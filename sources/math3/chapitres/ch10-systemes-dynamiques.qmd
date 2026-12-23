@@ -1,0 +1,1376 @@
+# Systèmes dynamiques {#sec-sy}
+
+```{r}
+#| label: sy-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Le chapitre 9 a démontré qu'un équilibre existe. Il n'a pas dit que quelqu'un le trouve.
+
+Imaginons un marché qui n'est pas à l'équilibre. Il manque du pain, et le prix monte. Il monte peut-être trop, et il redescend. Va-t-il se calmer, tourner, ou s'emballer ? Pour répondre, il faut décrire non plus un point, mais un **mouvement**.
+
+::: {.enonce titre="Le problème du chapitre"}
+Les prix vont-ils à l'équilibre ?
+:::
+
+La réponse dépend de la façon dont chaque prix agit sur les autres. On apprend d'abord à écrire un mouvement et à prouver qu'il est bien déterminé, puis à dire où il va, sans calculer la trajectoire (@fig-sy-carte).
+
+**Statut des résultats.** Tout est démontré, sauf deux résultats d'algèbre linéaire utilisés une fois (Cayley-Hamilton et le lemme des noyaux, dans la preuve du @thm-sy-instable). Le théorème de Poincaré et Bendixson est seulement cité.
+
+**Outils mathématiques.** Théorème du point fixe de Banach (*Mathématiques 2*, chapitre 10) ; projection sur un convexe (chapitre 1) ; valeurs propres (*Algèbre I*) ; fonctions concaves (chapitre 4) ; substituts bruts (chapitre 9).
+
+::: {#fig-sy-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-sy-ecrire} Écrire}\\ un mouvement};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-sy-cauchy} Une solution},\\ une seule};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-sy-un} Un prix}\\ lire les signes};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-sy-lineaire} Linéaire}\\ valeurs propres};
+  \node[boite=vertA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-sy-pres} De près}\\ linéariser};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-sy-lyapunov} De loin}\\ une altitude\\ qui baisse};
+  \node[boite=orangeA, text width=36mm, below=of f] (g) {\textbf{\ref*{sec-sy-prix} Tous les prix}\\ à la fois};
+  \node[boite=orangeA, text width=36mm, right=of g] (h) {\textbf{\ref*{sec-sy-numerique} Le calculer}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1892" lieu="Moscou"}
+Lyapunov soutient sa thèse, *Le problème général de la stabilité du mouvement* [@MacTutorLyapunov ; @Lyapunov1992].
+:::
+
+::: {.jalon an="1901" lieu="Suède"}
+Bendixson étudie les courbes définies par des équations différentielles [@Bendixson1901].
+:::
+
+::: {.jalon an="1941" lieu="États-Unis"}
+Samuelson écrit l'ajustement des prix comme un système d'équations différentielles [@Samuelson1941].
+:::
+
+::: {.jalon an="1956" lieu="États-Unis"}
+Solow décrit l'accumulation du capital par une seule équation [@Solow1956].
+:::
+
+::: {.jalon an="1958-1959" lieu="États-Unis"}
+Arrow, Block et Hurwicz démontrent que les prix convergent quand les biens sont substituts [@ArrowHurwicz1958 ; @ArrowBlockHurwicz1959].
+:::
+
+::: {.jalon an="1960" lieu="États-Unis"}
+Scarf donne trois biens et trois personnes dont les prix tournent sans fin [@Scarf1960].
+:::
+
+::: {.sources}
+Notices et résumés des articles cités ; notice de l'archive MacTutor. Les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Écrire un mouvement {#sec-sy-ecrire}
+
+### Du jour après jour au temps continu
+
+Dans *Microéconomie 1*, un prix était corrigé étape par étape : $p_{t+1} = p_t + \lambda\,Z(p_t)$. Si les corrections sont petites et fréquentes, on passe à la limite. La vitesse du prix est proportionnelle à ce qui manque :
+$$p'(t) = \lambda\,Z\big(p(t)\big).$$
+
+::: {#def-sy-systeme}
+## Système dynamique, trajectoire, équilibre
+
+Soit $U$ un ouvert de $\mathbb{R}^n$ et $f : U \to \mathbb{R}^n$ une fonction continue. Une **solution** du système $x' = f(x)$ sur un intervalle $I$ est une fonction dérivable $x : I \to U$ telle que $x'(t) = f\big(x(t)\big)$ pour tout $t \in I$. Son image est une **trajectoire**. Un **équilibre** est un point $x^*$ où $f(x^*) = 0$.
+:::
+
+- $x(t)$ : l'état à l'instant $t$ ; des prix, des quantités, un capital ;
+- $f(x)$ : la vitesse, qui ne dépend que de l'état présent ;
+- à un équilibre, la vitesse est nulle : la fonction constante $x(t) = x^*$ est une solution.
+
+::: {#exm-sy-pain}
+## Le marché du pain
+
+La demande excédentaire du pain est $Z(p) = 150 - 5p$. Le prix suit $p' = \lambda\,Z(p)$, avec $\lambda > 0$. Trouver $p(t)$ à partir de $p_0$. Comparer avec l'ajustement par étapes.
+:::
+
+**Résolution.** On pose $e = p - 30$. Alors $e' = -5\lambda e$, donc $e(t) = e_0\,\mathrm{e}^{-5\lambda t}$ :
+$$p(t) = 30 + (p_0 - 30)\,\mathrm{e}^{-5\lambda t}.$$
+
+**Résultat.** Le prix va vers $30$ **quelle que soit** la vitesse $\lambda$, sans jamais dépasser. Par étapes, l'écart était multiplié par $1 - 5\lambda$, et le prix s'éloignait dès que $5\lambda > 2$. Dans ce marché, ce n'était donc pas l'économie qui était instable, mais la taille des pas.
+
+::: {#exm-sy-sans-formule}
+## Un prix sans formule
+
+La demande est $\dfrac{100}{p}$ et l'offre $p + \dfrac{p^2}{10}$. Le prix suit $p' = z(p) = \dfrac{100}{p} - p - \dfrac{p^2}{10}$. À quelle vitesse se rapproche-t-il de son équilibre $p^* \approx 7{,}5488$ ?
+:::
+
+**Résolution.** Près de $p^*$, $z(p) \approx z'(p^*)(p - p^*)$, avec
+$$z'(p^*) = -\frac{100}{p^{*2}} - 1 - \frac{p^*}{5} \approx -1{,}755 - 1 - 1{,}510 = -4{,}265.$$
+L'écart se comporte comme $\mathrm{e}^{-4{,}265\,t}$ : il est divisé par deux tous les $\dfrac{\ln 2}{4{,}265} \approx 0{,}16$.
+
+**Résultat.** Un calcul numérique, à partir de $5$, donne $6{,}73$ à l'instant $0{,}25$, puis $7{,}27$ à $0{,}5$ et $7{,}52$ à $1$. On n'a pas de formule pour $p(t)$, et l'on n'en a pas besoin : le signe et la pente de $z$ ont suffi. C'est l'idée de tout le chapitre.
+
+## Une solution, et une seule {#sec-sy-cauchy}
+
+Avant de demander où va un mouvement, il faut savoir s'il est bien déterminé : le présent fixe-t-il l'avenir ?
+
+### Deux surprises
+
+::: {#exm-sy-solow-zero}
+## Un pays sans capital
+
+Le capital par personne suit $k' = 0{,}3\sqrt{k} - 0{,}1k$. On part de $k(0) = 0$. Que peut-il arriver ?
+:::
+
+**Résolution.** $k(t) = 0$ est une solution. Cherchons-en une autre, en posant $u = \sqrt k$ : là où $k > 0$, $u' = \dfrac{k'}{2\sqrt k} = \dfrac{0{,}3 - 0{,}1u}{2}$. Donc $u(t) = 3 + (u_0 - 3)\,\mathrm{e}^{-t/20}$, et avec $u_0 = 0$ :
+$$k(t) = 9\left(1 - \mathrm{e}^{-t/20}\right)^2.$$
+On vérifie : $k(0) = 0$, $k'(0) = 0$, et l'équation est satisfaite.
+
+**Résultat.** Du même point partent deux avenirs : rester à zéro, ou décoller vers $9$. On peut même attendre autant que l'on veut avant de décoller. L'équation ne détermine pas la suite. Le défaut vient de $\sqrt k$, dont la pente est infinie en $0$.
+
+::: {#exm-sy-explosion}
+## Une dette qui s'emballe
+
+Une dette $x$ augmente d'autant plus vite que la confiance se perd : $x' = x^2$, avec $x(0) = x_0 > 0$. Que devient-elle ?
+:::
+
+**Résolution.** $\left(\dfrac1x\right)' = -\dfrac{x'}{x^2} = -1$, donc $x(t) = \dfrac{1}{\frac{1}{x_0} - t}$.
+
+**Résultat.** La solution devient infinie à l'instant $\dfrac{1}{x_0}$. Elle est unique, mais elle n'existe pas pour toujours. Le modèle cesse d'avoir un sens avant.
+
+### Le théorème de Cauchy et Lipschitz
+
+::: {#def-sy-lipschitz}
+## Fonction lipschitzienne
+
+$f$ est **lipschitzienne** de constante $L$ sur une partie $K$ si $\lVert f(x) - f(y) \rVert \le L\lVert x - y \rVert$ pour tous $x, y \in K$. Elle est **localement lipschitzienne** sur $U$ si tout point de $U$ est le centre d'une boule où elle est lipschitzienne.
+:::
+
+::: {#lem-sy-c1}
+## Une fonction de classe $C^1$ convient
+
+Si $f$ est de classe $C^1$ sur $U$, elle est lipschitzienne sur toute partie convexe et compacte de $U$. En particulier, elle est localement lipschitzienne.
+:::
+
+::: {.proof}
+Soit $L$ le maximum de $\lVert Df(x) \rVert$ sur la partie $K$, convexe et compacte. Pour $x, y \in K$, le segment qui les joint est dans $K$, et $f(x) - f(y) = \displaystyle\int_0^1 Df\big(y + s(x - y)\big)(x - y)\,ds$. La norme de cette intégrale est inférieure ou égale à $L\lVert x - y \rVert$.
+:::
+
+::: {#thm-sy-cauchy}
+## Théorème de Cauchy-Lipschitz, cas global
+
+Si $f : \mathbb{R}^n \to \mathbb{R}^n$ est lipschitzienne, alors, pour tout $x_0$, le système $x' = f(x)$, $x(0) = x_0$, a une solution et une seule, définie pour tout $t \in \mathbb{R}$.
+:::
+
+::: {.proof}
+Soit $L$ la constante, et $T > 0$. Une fonction $x$ est solution sur $[0, T]$ si et seulement si elle est continue et vérifie
+$$x(t) = x_0 + \int_0^t f\big(x(s)\big)\,ds.$$
+C'est un **point fixe** : on cherche $x = \Phi(x)$, où $\Phi(x)$ est le membre de droite. Soit $E$ l'espace des fonctions continues de $[0, T]$ dans $\mathbb{R}^n$. On mesure la distance entre deux fonctions en donnant moins de poids aux dates lointaines :
+$$d(x, y) = \max_{0 \le t \le T}\ \mathrm{e}^{-2Lt}\,\lVert x(t) - y(t) \rVert.$$
+Cette distance est comprise entre $\mathrm{e}^{-2LT}$ fois et une fois la distance uniforme : $E$ est complet, comme pour la distance uniforme (*Mathématiques 2*, théorème 10.2). Et
+$$\lVert \Phi(x)(t) - \Phi(y)(t) \rVert \le \int_0^t L\lVert x(s) - y(s) \rVert\,ds \le L\,d(x, y)\int_0^t \mathrm{e}^{2Ls}\,ds \le \frac12\,\mathrm{e}^{2Lt}\,d(x, y).$$
+Donc $d\big(\Phi(x), \Phi(y)\big) \le \dfrac12\,d(x, y)$ : $\Phi$ est une contraction. Le théorème de Banach donne un point fixe et un seul. $T$ étant quelconque, la solution existe et est unique pour tout $t \ge 0$. Pour $t \le 0$, on applique le résultat à $-f$.
+:::
+
+Le poids $\mathrm{e}^{-2Lt}$ fait tout le travail : sans lui, $\Phi$ ne serait une contraction que sur un intervalle court.
+
+::: {#thm-sy-local}
+## Théorème de Cauchy-Lipschitz, cas local
+
+Soit $f$ localement lipschitzienne sur l'ouvert $U$ et $x_0 \in U$. Il existe $T \in {]0, +\infty]}$ et une solution unique sur $[0, T[$ que l'on ne peut pas prolonger. Si $T$ est fini, cette solution sort définitivement de toute partie compacte de $U$ avant l'instant $T$.
+:::
+
+::: {.proof}
+*Au départ d'un point.* Soit $B$ la boule fermée de centre $x_0$ et de rayon $r$, contenue dans $U$, où $f$ est lipschitzienne, et $M > 0$ un majorant de $\lVert f \rVert$ sur $B$. La projection $P_B$ ne dilate pas (@prp-ps-contraction), donc $f \circ P_B$ est lipschitzienne sur $\mathbb{R}^n$. Le @thm-sy-cauchy donne une solution, qui reste dans $B$ au moins pendant la durée $\dfrac rM$ : pendant ce temps, elle est solution de $x' = f(x)$. Toute autre solution issue de $x_0$ reste dans $B$ pendant la même durée, pour la même raison ; elle est aussi solution de $x' = f(P_B(x))$, donc égale à la première.
+
+*Unicité.* Deux solutions issues de $x_0$ coïncident au début. Soit $\tau$ la borne supérieure des instants jusqu'auxquels elles sont égales. Si elles existent encore toutes deux à l'instant $\tau$, elles y ont la même valeur, par continuité, et l'argument précédent, au départ de ce point, montre qu'elles restent égales un peu plus longtemps : contradiction. En réunissant toutes les solutions, on obtient la plus longue, sur $[0, T[$.
+
+*Sortie des compacts.* Soit $K \subset U$ compact. Quitte à diminuer $r$, on peut prendre le même rayon et le même majorant $M$ pour tous les points de $K$ : on recouvre $K$ par un nombre fini de boules. Une solution qui passe dans $K$ à l'instant $t$ existe donc au moins jusqu'à $t + \dfrac rM$. Si $T$ est fini, elle ne peut plus être dans $K$ après l'instant $T - \dfrac rM$.
+:::
+
+::: {#cor-sy-compact}
+## Rester borné, c'est durer
+
+Une solution qui reste dans une partie compacte de $U$ est définie pour tout $t \ge 0$.
+:::
+
+- **Unicité** : deux trajectoires différentes ne se croisent jamais. En particulier, on n'**atteint** pas un équilibre en un temps fini ; on s'en approche.
+- L'@exm-sy-solow-zero montre que l'hypothèse compte : $\sqrt k$ n'est pas lipschitzienne près de $0$.
+
+### Deux départs voisins
+
+::: {#lem-sy-gronwall}
+## Lemme de Grönwall
+
+Soit $u$ une fonction continue et positive ou nulle sur $[0, T]$, et $a, L \ge 0$. Si $u(t) \le a + L\displaystyle\int_0^t u(s)\,ds$ pour tout $t$, alors $u(t) \le a\,\mathrm{e}^{Lt}$.
+:::
+
+::: {.proof}
+Soit $v(t) = a + L\int_0^t u$. On a $u \le v$ et $v' = Lu \le Lv$. Donc $\left(v\,\mathrm{e}^{-Lt}\right)' = (v' - Lv)\,\mathrm{e}^{-Lt} \le 0$, et $v(t)\,\mathrm{e}^{-Lt} \le v(0) = a$.
+:::
+
+::: {#cor-sy-continuite}
+## Dépendance par rapport au départ
+
+Si $x$ et $y$ sont deux solutions qui restent dans une partie où $f$ est lipschitzienne de constante $L$, alors $\lVert x(t) - y(t) \rVert \le \mathrm{e}^{Lt}\,\lVert x(0) - y(0) \rVert$ pour $t \ge 0$.
+:::
+
+::: {.proof}
+$\lVert x(t) - y(t) \rVert \le \lVert x(0) - y(0) \rVert + \int_0^t L\lVert x(s) - y(s) \rVert\,ds$ : c'est l'hypothèse du @lem-sy-gronwall. Ce lemme est tiré d'un article de Grönwall sur la dépendance des solutions [@Gronwall1919].
+:::
+
+::: {#exm-sy-prevision}
+## Jusqu'où prévoir ?
+
+Un modèle a une constante $L = 0{,}5$ par an. On connaît l'état actuel à $1\,\%$ près. Que garantit le corollaire dans $2$ ans ? Dans $10$ ans ?
+:::
+
+**Résultat.** L'erreur est multipliée par $\mathrm{e}^{1} \approx 2{,}7$ au plus en $2$ ans, et par $\mathrm{e}^5 \approx 148$ en $10$ ans. À court terme, une petite erreur reste petite. À long terme, la garantie ne dit plus rien. Ce n'est qu'une borne : près d'un équilibre stable, l'erreur diminue au lieu d'augmenter.
+
+## Un seul prix : lire les signes {#sec-sy-un}
+
+### Stable, instable
+
+::: {#def-sy-stable}
+## Stabilité d'un équilibre
+
+Un équilibre $x^*$ est **stable** si, pour tout $\varepsilon > 0$, il existe $\eta > 0$ tel que toute solution partie à moins de $\eta$ de $x^*$ reste à moins de $\varepsilon$ de $x^*$ pour tout $t \ge 0$. Il est **asymptotiquement stable** s'il est stable et si toutes les solutions parties assez près tendent vers $x^*$. Il est **instable** s'il n'est pas stable.
+:::
+
+- **Stable** : un petit écart reste petit. **Asymptotiquement stable** : il disparaît.
+- L'ensemble des départs qui mènent à $x^*$ est son **bassin d'attraction**.
+
+::: {#thm-sy-un}
+## En dimension un
+
+Soit $f$ localement lipschitzienne sur un intervalle ouvert $J$, et $x$ une solution de $x' = f(x)$ qui ne part pas d'un équilibre.
+
+1. $x$ est strictement monotone, et n'atteint jamais un équilibre.
+2. Quand $t$ augmente, $x(t)$ tend vers le premier équilibre rencontré dans la direction du mouvement, ou, s'il n'y en a pas, vers l'extrémité de $J$.
+:::
+
+::: {.proof}
+*Point 1.* Si $x$ atteignait un équilibre $x^*$, elle serait égale, par unicité, à la solution constante $x^*$ : c'est exclu. Donc $f(x(t))$ ne s'annule pas et garde un signe constant : $x$ est strictement monotone.
+
+*Point 2.* Supposons $x$ croissante. Elle ne franchit pas le premier équilibre $x^*$ situé à droite, s'il existe. Elle a donc une limite $\ell$ dans $J$ ou à son extrémité. Si $\ell \in J$, la solution reste dans un compact et dure toujours ; $x'(t) \to f(\ell)$. Si $f(\ell) \ne 0$, la vitesse resterait loin de zéro, et $x$ ne serait pas bornée : contradiction. Donc $\ell$ est un équilibre, et c'est le premier.
+:::
+
+Une trajectoire en dimension un ne peut donc ni tourner, ni hésiter. Il suffit de placer les équilibres sur une droite, et de mettre une flèche entre eux.
+
+::: {#cor-sy-pente}
+## Le signe de la pente
+
+Si $f$ est de classe $C^1$ et $f(x^*) = 0$ : $x^*$ est asymptotiquement stable quand $f'(x^*) < 0$, et instable quand $f'(x^*) > 0$.
+:::
+
+::: {.proof}
+Si $f'(x^*) < 0$, $f$ est positive juste avant $x^*$ et négative juste après : les flèches vont vers $x^*$. Si $f'(x^*) > 0$, elles s'en éloignent.
+:::
+
+::: {#exm-sy-solow}
+## La croissance de Solow
+
+Un pays épargne $30\,\%$ de sa production $\sqrt k$ par personne ; chaque année, $10\,\%$ du capital par personne disparaît, par usure ou par augmentation de la population : $k' = 0{,}3\sqrt k - 0{,}1k$. Trouver l'équilibre et la vitesse du rattrapage à partir de $k_0 = 1$.
+:::
+
+**Résolution.** $0{,}3\sqrt k = 0{,}1k$ donne $\sqrt k = 3$ : $k^* = 9$. En dessous, l'épargne l'emporte et le capital augmente ; au-dessus, il diminue. Pour tout $k_0 > 0$, $k(t) \to 9$. La formule de l'@exm-sy-solow-zero donne, avec $u_0 = 1$, $\sqrt{k(t)} = 3 - 2\,\mathrm{e}^{-t/20}$ : $k(10) \approx 3{,}19$, $k(20) \approx 5{,}13$, $k(50) \approx 8{,}04$.
+
+**Résultat.** L'écart sur $\sqrt k$ est divisé par deux tous les $20\ln 2 \approx 14$ ans. Un pays pauvre rattrape son retard, dans ce modèle, mais lentement. Épargner davantage augmente le **niveau** final, pas la croissance à long terme : à l'équilibre, elle est nulle.
+
+::: {#exm-sy-trois}
+## Trois équilibres, deux destins
+
+Dans l'@exm-pn-trois, une même économie avait trois équilibres : $P = \frac18$, $1$ et $8$, où $P$ est le prix relatif du bien 1. Ce prix monte quand le bien 1 manque. Lesquels sont stables ?
+:::
+
+**Résolution.** D'après la loi de Walras, le bien 1 manque exactement quand le bien 2 est en trop. La @fig-pn-trois donne le signe : le bien 2 est en trop pour $P < \frac18$ et pour $1 < P < 8$. Le prix $P$ monte donc dans ces deux zones, et baisse dans les deux autres.
+
+**Résultat.** $\frac18$ et $8$ sont stables, $1$ est instable (@fig-sy-trois). Un prix de départ de $0{,}9$ mène à $\frac18$ ; un prix de $1{,}1$ mène à $8$. Deux économies presque identiques finissent très loin l'une de l'autre. L'équilibre symétrique, celui que l'on trouve en premier par le calcul, est le seul que l'on n'observerait pas.
+
+::: {#fig-sy-trois}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=1cm, font=\footnotesize]
+  \draw[axe] (0,0) -- (12.4,0) node[right, etiq] {$P$};
+  \foreach \x/\n in {3/\frac18,6/1,9/8} \node[below=5pt, etiq] at (\x,0) {$\n$};
+  \draw[->, line width=1.8pt, draw=vertA] (0.7,0.32) -- (2.6,0.32); \draw[->, line width=1.8pt, draw=vertA] (5.6,0.32) -- (3.4,0.32);
+  \draw[->, line width=1.8pt, draw=vertA] (6.4,0.32) -- (8.6,0.32); \draw[->, line width=1.8pt, draw=vertA] (11.4,0.32) -- (9.4,0.32);
+  \node[circle, fill=vertA, inner sep=3pt] at (3,0) {}; \node[circle, draw=rougeA, fill=white, line width=1.4pt, inner sep=2.6pt] at (6,0) {}; \node[circle, fill=vertA, inner sep=3pt] at (9,0) {};
+  \node[etiq, text=vertA, above=9pt] at (3,0.2) {stable}; \node[etiq, text=rougeA, above=9pt] at (6,0.2) {instable}; \node[etiq, text=vertA, above=9pt] at (9,0.2) {stable};
+\end{tikzpicture}
+```
+
+La droite des prix de l'@exm-sy-trois, en échelle multiplicative. Les flèches donnent le sens du mouvement ; entre deux équilibres stables, il y en a un instable.
+
+:::
+
+::: {#exm-sy-adoption}
+## Une technologie qui a besoin d'élan
+
+Une part $x$ des ménages utilise un nouveau moyen de paiement. Elle évolue selon $x' = x(1 - x)(x - 0{,}3)$. Que devient-elle si elle part de $0{,}2$ ? De $0{,}4$ ? Quel rôle joue une aide temporaire ?
+:::
+
+**Résolution.** Les équilibres sont $0$, $0{,}3$ et $1$. $f$ est négative sur $]0\,;0{,}3[$ et positive sur $]0{,}3\,;1[$ : $0$ et $1$ sont stables, $0{,}3$ est instable.
+
+**Résultat.** De $0{,}2$, l'usage disparaît ; de $0{,}4$, il se généralise. Une aide qui fait passer la part au-dessus de $0{,}3$ peut ensuite être supprimée : le mouvement continue seul. Une aide trop faible est perdue. Un effet **permanent** peut donc naître d'une mesure **temporaire**, mais seulement si elle franchit le seuil.
+
+## Plusieurs prix : le cas linéaire {#sec-sy-lineaire}
+
+### L'exponentielle d'une matrice
+
+Quand $x' = ax$, la solution est $x(t) = \mathrm{e}^{at}x_0$. Avec une matrice, la même formule reste vraie.
+
+::: {#def-sy-exponentielle}
+## Exponentielle d'une matrice
+
+Pour une matrice carrée $A$, on pose
+$$\mathrm{e}^A = I + A + \dfrac{A^2}{2!} + \dfrac{A^3}{3!} + \cdots$$
+:::
+
+La série converge, car $\lVert A^k \rVert \le \lVert A \rVert^k$ : ses termes sont plus petits que ceux de la série de $\mathrm{e}^{\lVert A \rVert}$.
+
+::: {#prp-sy-exponentielle}
+## La solution d'un système linéaire
+
+La solution de $x' = Ax$, $x(0) = x_0$, est $x(t) = \mathrm{e}^{tA}x_0$. Si $Av = \lambda v$, alors $\mathrm{e}^{tA}v = \mathrm{e}^{\lambda t}v$.
+:::
+
+::: {.proof}
+La solution existe et est unique (@thm-sy-cauchy) : $x \mapsto Ax$ est lipschitzienne. La série $\sum_k \dfrac{t^k A^k}{k!}$ et la série de ses dérivées convergent uniformément sur tout intervalle borné ; on dérive terme à terme : $\left(\mathrm{e}^{tA}\right)' = A\,\mathrm{e}^{tA}$, et $\mathrm{e}^{0} = I$. Si $Av = \lambda v$, alors $A^k v = \lambda^k v$, et la série donne $\mathrm{e}^{\lambda t}v$.
+:::
+
+::: {#exm-sy-substituts}
+## Deux marchés qui s'entraînent
+
+Les prix de deux biens s'écartent de l'équilibre de $x_1$ et $x_2$. Chacun revient vers l'équilibre, mais il est poussé vers le haut par la hausse de l'autre : $x_1' = -2x_1 + x_2$, $x_2' = x_1 - 2x_2$. Trouver les solutions.
+:::
+
+**Résolution.** $A = \begin{pmatrix} -2 & 1 \\ 1 & -2 \end{pmatrix}$ a pour vecteurs propres $(1, 1)$, de valeur propre $-1$, et $(1, -1)$, de valeur propre $-3$. On décompose le départ : si $x_0 = \alpha(1, 1) + \beta(1, -1)$,
+$$x(t) = \alpha\,\mathrm{e}^{-t}\begin{pmatrix} 1 \\ 1 \end{pmatrix} + \beta\,\mathrm{e}^{-3t}\begin{pmatrix} 1 \\ -1 \end{pmatrix}.$$
+
+**Résultat.** Tout revient à l'équilibre. La **différence** des écarts disparaît trois fois plus vite que leur **somme** : les deux prix se rejoignent d'abord, puis reviennent ensemble, lentement.
+
+### Le critère des valeurs propres
+
+::: {#lem-sy-triangle}
+## Rendre triangulaire
+
+Toute matrice carrée $A$ s'écrit $A = QTQ^{-1}$, où $Q$ et $T$ sont à coefficients complexes, et $T$ est triangulaire supérieure. Les valeurs propres de $A$ sont sur la diagonale de $T$.
+:::
+
+::: {.proof}
+Par récurrence sur la taille $n$. $A$ a une valeur propre complexe $\lambda$ et un vecteur propre $v$. On complète $v$ en une base : dans cette base, $A$ devient $\begin{pmatrix} \lambda & * \\ 0 & A_1 \end{pmatrix}$, où $A_1$ est de taille $n - 1$. On applique l'hypothèse à $A_1$.
+:::
+
+::: {#thm-sy-lineaire}
+## Stabilité d'un système linéaire
+
+Toutes les solutions de $x' = Ax$ tendent vers $0$ si et seulement si toutes les valeurs propres de $A$ ont une **partie réelle strictement négative**. Alors il existe $C, \mu > 0$ tels que $\lVert \mathrm{e}^{tA} \rVert \le C\,\mathrm{e}^{-\mu t}$ pour tout $t \ge 0$.
+:::
+
+::: {.proof}
+*Condition nécessaire.* Soit $\lambda = \alpha + i\beta$ une valeur propre avec $\alpha \ge 0$, et $v$ un vecteur propre. $\mathrm{e}^{\lambda t}v$ est une solution complexe, dont la norme est $\mathrm{e}^{\alpha t}\lVert v \rVert \ge \lVert v \rVert$. Ses parties réelle et imaginaire sont des solutions réelles ; elles ne tendent pas toutes les deux vers $0$.
+
+*Condition suffisante.* Avec le @lem-sy-triangle et $y = Q^{-1}x$, le système devient $y' = Ty$. Soit $\mu > 0$ tel que toutes les valeurs propres aient une partie réelle inférieure à $-\mu$. Montrons, de la dernière coordonnée à la première, que $|y_j(t)| \le C_j\,\mathrm{e}^{-\mu_j t}$, avec $\mu_j > \mu$. La dernière vérifie $y_n' = \lambda_n y_n$ : c'est clair. Ensuite, $y_j' = \lambda_j y_j + r_j(t)$, où $r_j$ est une combinaison des coordonnées suivantes, donc $|r_j(t)| \le C\,\mathrm{e}^{-\nu t}$ avec $\nu > \mu$. La solution est
+$$y_j(t) = \mathrm{e}^{\lambda_j t}\left(y_j(0) + \int_0^t \mathrm{e}^{-\lambda_j s}\,r_j(s)\,ds\right).$$
+Soit $\rho > \mu$ plus petit que $\nu$ et que $-\mathrm{Re}\,\lambda_j$. Le premier terme est majoré par $|y_j(0)|\,\mathrm{e}^{-\rho t}$, et le second par $C\displaystyle\int_0^t \mathrm{e}^{-\rho(t - s)}\,\mathrm{e}^{-\nu s}\,ds \le \dfrac{C}{\nu - \rho}\,\mathrm{e}^{-\rho t}$. Les constantes sont proportionnelles à la taille de $y(0)$ : on obtient la majoration de $\mathrm{e}^{tA}$.
+:::
+
+::: {#cor-sy-plan}
+## Dans le plan
+
+Pour une matrice réelle $2 \times 2$, toutes les solutions de $x' = Ax$ tendent vers $0$ si et seulement si $\operatorname{tr} A < 0$ et $\det A > 0$.
+:::
+
+::: {.proof}
+Les valeurs propres ont pour somme $\operatorname{tr} A$ et pour produit $\det A$. Si elles sont complexes conjuguées, $\alpha \pm i\beta$, le produit $\alpha^2 + \beta^2$ est positif, et la somme est $2\alpha$ : le critère est $\operatorname{tr} A < 0$. Si elles sont réelles, elles sont toutes deux strictement négatives si et seulement si leur produit est strictement positif et leur somme strictement négative.
+:::
+
+Le **discriminant** $(\operatorname{tr} A)^2 - 4\det A$ dit si l'on revient droit ou en tournant (@tbl-sy-portraits et @fig-sy-portraits).
+
+| Signes | Valeurs propres | Nom | Mouvement |
+|:-------------------------------|:-------------------------|:----------|:-----------------------|
+| $\det A < 0$ | réelles, de signes contraires | **selle** | on s'éloigne, sauf sur une droite |
+| $\det A > 0$, discriminant $\ge 0$ | réelles, de même signe | **nœud** | direct |
+| $\det A > 0$, discriminant $< 0$, $\operatorname{tr} A \ne 0$ | complexes | **foyer** | en spirale |
+| $\det A > 0$, $\operatorname{tr} A = 0$ | imaginaires pures | **centre** | on tourne sans fin |
+
+: Les mouvements linéaires dans le plan {#tbl-sy-portraits}
+
+::: {#exm-sy-spirale}
+## Deux biens qui se contrarient
+
+Une hausse du prix 1 fait monter le prix 2, mais une hausse du prix 2 fait baisser le prix 1 : $x_1' = -x_1 - 2x_2$, $x_2' = 2x_1 - x_2$. Le système revient-il à l'équilibre ? Comment ?
+:::
+
+**Résolution.** $\operatorname{tr} A = -2$ et $\det A = 1 + 4 = 5$ : tout revient à $0$. Le discriminant $4 - 20$ est négatif : c'est un foyer. Les valeurs propres sont $-1 \pm 2i$.
+
+**Résultat.** Les prix tournent autour de l'équilibre, avec un tour toutes les $\dfrac{2\pi}{2} = \pi$ unités de temps, et l'écart est multiplié par $\mathrm{e}^{-\pi} \approx 0{,}04$ à chaque tour. Observer des prix qui montent et descendent ne prouve donc pas que le marché soit instable.
+
+::: {#exm-sy-selle}
+## Un seul bon prix de départ
+
+Le prix d'un logement vérifie, en écarts à l'équilibre, $p' = p + 2k$, et le nombre de logements $k' = p$ : on construit quand le prix est haut. Montrer que l'équilibre est une selle. Pour un nombre de logements $k_0$ donné, quel prix de départ ramène à l'équilibre ?
+:::
+
+**Résolution.** Dans l'ordre $(k, p)$, $A = \begin{pmatrix} 0 & 1 \\ 2 & 1 \end{pmatrix}$ : $\det A = -2$. Les valeurs propres sont $2$ et $-1$. Le vecteur propre de $-1$ est $(1, -1)$.
+
+**Résultat.** Seuls les départs avec $p_0 = -k_0$ reviennent à l'équilibre, au rythme $\mathrm{e}^{-t}$. Tout autre prix s'éloigne : c'est une **bulle**, ou un effondrement. Le nombre de logements ne peut pas sauter, mais le prix le peut. Dans les modèles à anticipations, on suppose qu'il saute juste sur cette droite. Cette hypothèse porte tout le résultat.
+
+::: {#fig-sy-portraits}
+
+```{=latex}
+\begin{tikzpicture}[x=0.92cm, y=0.92cm, font=\footnotesize]
+  \begin{scope}
+    \draw[axe] (-2.2,0) -- (2.3,0); \draw[axe] (0,-2.2) -- (0,2.3); \node[font=\footnotesize\bfseries, text=encre] at (0,2.8) {Nœud};
+    \foreach \a/\b in {1.7/0.35,1.7/-0.35,-1.7/0.35,-1.7/-0.35,0.95/1.05,0.95/-1.05,-0.95/1.05,-0.95/-1.05} \draw[->, line width=0.9pt, draw=vertA, domain=0:2.4, samples=30] plot ({(\a*exp(-\x)+\b*exp(-3*\x))*0.98}, {(\a*exp(-\x)-\b*exp(-3*\x))*0.98});
+    \node[eq] at (0,0) {};
+  \end{scope}
+  \begin{scope}[shift={(5.4,0)}]
+    \draw[axe] (-2.2,0) -- (2.3,0); \draw[axe] (0,-2.2) -- (0,2.3); \node[font=\footnotesize\bfseries, text=encre] at (0,2.8) {Foyer};
+    \foreach \s in {1,-1} \draw[->, line width=0.9pt, draw=vertA, domain=0:2.6, samples=70, smooth] plot ({\s*2*exp(-\x)*cos(deg(2*\x))}, {\s*2*exp(-\x)*sin(deg(2*\x))});
+    \node[eq] at (0,0) {};
+  \end{scope}
+  \begin{scope}[shift={(10.8,0)}]
+    \draw[axe] (-2.2,0) -- (2.3,0) node[below, etiq] {$k$}; \draw[axe] (0,-2.2) -- (0,2.3) node[right, etiq] {$p$}; \node[font=\footnotesize\bfseries, text=encre] at (0,2.8) {Selle};
+    \draw[->, line width=1.3pt, draw=vertA] (-1.9,1.9) -- (-0.25,0.25); \draw[->, line width=1.3pt, draw=vertA] (1.9,-1.9) -- (0.25,-0.25);
+    \foreach \s in {1,-1} \foreach \q in {1,-1} \draw[->, line width=0.9pt, draw=rougeA, domain=0:1.55, samples=40, smooth] plot ({\s*(1.8*exp(-\x)+\q*0.045*exp(2*\x))}, {\s*(-1.8*exp(-\x)+\q*0.09*exp(2*\x))});
+    \node[eq] at (0,0) {};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Trois mouvements : le nœud de l'@exm-sy-substituts, le foyer de l'@exm-sy-spirale, la selle de l'@exm-sy-selle. En vert, les départs qui reviennent à l'équilibre.
+
+:::
+
+## Près d'un équilibre {#sec-sy-pres}
+
+Un marché n'est presque jamais linéaire. Mais, vue de près, toute courbe ressemble à sa tangente.
+
+### Une ellipse qui rétrécit
+
+::: {#prp-sy-equation}
+## Équation de Lyapunov
+
+Si toutes les valeurs propres de $A$ ont une partie réelle strictement négative, il existe une matrice symétrique définie positive $P$ telle que
+$$A^\top P + PA = -I.$$
+:::
+
+::: {.proof}
+On pose $P = \displaystyle\int_0^{+\infty} \mathrm{e}^{tA^\top}\mathrm{e}^{tA}\,dt$. L'intégrale converge, car $\lVert \mathrm{e}^{tA} \rVert \le C\,\mathrm{e}^{-\mu t}$ (@thm-sy-lineaire). $P$ est symétrique, et $x^\top Px = \int_0^{+\infty} \lVert \mathrm{e}^{tA}x \rVert^2\,dt > 0$ si $x \ne 0$. Enfin
+$$A^\top P + PA = \int_0^{+\infty} \frac{d}{dt}\left(\mathrm{e}^{tA^\top}\mathrm{e}^{tA}\right)dt = 0 - I.$$
+:::
+
+La fonction $V(x) = x^\top Px$ mesure une distance déformée à l'équilibre. Le long d'une solution de $x' = Ax$, $V' = x^\top(A^\top P + PA)x = -\lVert x \rVert^2$ : elle diminue toujours, même quand la distance ordinaire augmente un moment.
+
+::: {#exm-sy-detour}
+## S'éloigner pour mieux revenir
+
+Soit $A = \begin{pmatrix} -1 & 4 \\ 0 & -1 \end{pmatrix}$. Montrer que tout revient à $0$, mais que la distance à l'équilibre peut d'abord augmenter. Trouver $P$.
+:::
+
+**Résolution.** Les deux valeurs propres sont $-1$. En $x = (1, 1)$, $x' = (3, -1)$ et $x \cdot x' = 2 > 0$ : la distance augmente. Pour $P = \begin{pmatrix} a & b \\ b & c \end{pmatrix}$, l'équation $A^\top P + PA = -I$ donne $-2a = -1$, $4a - 2b = 0$ et $8b - 2c = -1$ : $a = \dfrac12$, $b = 1$, $c = \dfrac92$.
+
+**Résultat.** $V(x) = \dfrac12x_1^2 + 2x_1x_2 + \dfrac92x_2^2$ diminue le long de toute solution. Pour juger d'un ajustement, il faut choisir la bonne mesure : après un choc, un marché peut sembler empirer avant de revenir.
+
+### Le théorème de linéarisation
+
+::: {#thm-sy-stable}
+## Linéariser pour prouver la stabilité
+
+Soit $f$ de classe $C^1$, $x^*$ un équilibre de $x' = f(x)$ et $A = Df(x^*)$. Si toutes les valeurs propres de $A$ ont une partie réelle strictement négative, $x^*$ est asymptotiquement stable.
+:::
+
+::: {.proof}
+On pose $e = x - x^*$. Alors $e' = Ae + r(e)$, où $\dfrac{\lVert r(e) \rVert}{\lVert e \rVert} \to 0$ quand $e \to 0$. Soit $P$ la matrice de la @prp-sy-equation et $V = e^\top Pe$. Le long d'une solution,
+$$V' = -\lVert e \rVert^2 + 2e^\top P\,r(e).$$
+Il existe $\rho > 0$ tel que, pour $\lVert e \rVert \le \rho$, le second terme soit inférieur à $\dfrac12\lVert e \rVert^2$ : $V' \le -\dfrac12\lVert e \rVert^2$. Soient $0 < m \le M$ les valeurs propres extrêmes de $P$ : $m\lVert e \rVert^2 \le V \le M\lVert e \rVert^2$. Si $V(0) < m\rho^2$, la solution ne peut pas sortir de la boule de rayon $\rho$, puisque $V$ diminue tant qu'elle y est, et que $V \ge m\rho^2$ sur le bord. Alors $V' \le -\dfrac{1}{2M}V$ pour tout $t \ge 0$, donc $V(t) \le V(0)\,\mathrm{e}^{-t/2M} \to 0$, et $V$ reste petit si $V(0)$ l'est.
+:::
+
+::: {#thm-sy-instable}
+## Linéariser pour prouver l'instabilité
+
+Avec les mêmes notations, si une valeur propre de $A$ a une partie réelle strictement **positive**, $x^*$ est instable.
+:::
+
+::: {.proof}
+On sépare les valeurs propres de partie réelle strictement positive des autres. Le polynôme caractéristique est le produit de deux polynômes réels sans racine commune ; d'après le théorème de Cayley-Hamilton et le lemme des noyaux, $\mathbb{R}^n$ est la somme directe de deux sous-espaces que $A$ conserve. Dans une base adaptée, $e = (u, s)$ et $A = \begin{pmatrix} B & 0 \\ 0 & C \end{pmatrix}$, où $B$ regroupe les premières.
+
+La @prp-sy-equation, appliquée à $-B$, donne $P_u$, définie positive, avec $B^\top P_u + P_uB = I$. Soit $M$ sa plus grande valeur propre et $\beta = \dfrac{1}{4M}$. Appliquée à $C - \beta I$, dont les valeurs propres ont une partie réelle strictement négative, elle donne $P_s$ avec $C^\top P_s + P_sC = 2\beta P_s - I$. Soit $V = u^\top P_uu - s^\top P_ss$. Pour le système linéaire,
+$$V' - 2\beta V = \lVert u \rVert^2 + \lVert s \rVert^2 - 2\beta\,u^\top P_uu \ge (1 - 2\beta M)\lVert u \rVert^2 + \lVert s \rVert^2 \ge \frac12\lVert e \rVert^2.$$
+Le reste $r(e)$ ajoute un terme inférieur à $\dfrac12\lVert e \rVert^2$ sur une petite boule : on y a $V' \ge 2\beta V$. Partons de $s = 0$ et de $u$ aussi petit que l'on veut, non nul : $V(0) > 0$. Tant que la solution reste dans la boule, $V(t) \ge V(0)\,\mathrm{e}^{2\beta t}$, ce qui n'est pas borné : elle doit en sortir.
+:::
+
+::: {#exm-sy-entree}
+## Des entreprises qui entrent et qui sortent
+
+Le prix $p$ et la capacité de production $k$ suivent
+$$p' = \frac{100}{p} - k, \qquad k' = \frac{k\,(p - 10)}{10}.$$
+Le coût unitaire est $10$ : la capacité augmente quand le prix le dépasse. Trouver l'équilibre et dire comment on y revient.
+:::
+
+**Résolution.** $p^* = 10$ et $k^* = 10$. La matrice des dérivées y est $\begin{pmatrix} -\frac{100}{p^2} & -1 \\ \frac{k}{10} & \frac{p - 10}{10} \end{pmatrix} = \begin{pmatrix} -1 & -1 \\ 1 & 0 \end{pmatrix}$ : trace $-1$, déterminant $1$, discriminant $-3$. Les valeurs propres sont $-\dfrac12 \pm \dfrac{\sqrt3}{2}i$.
+
+**Résultat.** L'équilibre est stable, et l'on y revient en spirale (@fig-sy-entree). Un prix élevé attire des entreprises ; elles deviennent trop nombreuses, le prix passe sous le coût, certaines sortent, et ainsi de suite. Personne ne se trompe : le cycle vient seulement du **temps** qu'il faut pour entrer et sortir.
+
+::: {#fig-sy-entree}
+
+```{=latex}
+\begin{tikzpicture}[x=0.85cm, y=0.62cm]
+  \draw[axe] (6.5,6.5) -- (17,6.5) node[right, etiq] {prix $p$}; \draw[axe] (6.5,6.5) -- (6.5,14.2) node[above, etiq] {capacité $k$};
+  \draw[repere] (10,6.5) -- (10,14.2); \draw[line width=0.7pt, draw=coulD!70, dashed, domain=7.2:14.8, samples=40] plot (\x, {100/\x});
+  \draw[->, line width=1.3pt, draw=vertA] plot[smooth] coordinates {(16.000,8.000) (15.563,8.994) (14.963,10.010) (14.221,10.991) (13.369,11.873) (12.455,12.597) (11.535,13.117) (10.669,13.411) (9.911,13.488) (9.299,13.376) (8.850,13.125) (8.556,12.781) (8.398,12.389) (8.351,11.985) (8.385,11.593) (8.478,11.229) (8.609,10.901) (8.764,10.614) (8.930,10.368) (9.098,10.163) (9.263,9.996) (9.421,9.864) (9.567,9.763) (9.700,9.691) (9.818,9.644) (9.920,9.619) (10.006,9.612) (10.075,9.620) (10.130,9.640) (10.170,9.670) (10.197,9.706) (10.211,9.746) (10.216,9.789) (10.212,9.831) (10.201,9.873) (10.184,9.911) (10.164,9.947) (10.141,9.977) (10.117,10.004) (10.093,10.025) (10.070,10.041) (10.048,10.053) (10.029,10.061) (10.012,10.065) (9.998,10.066) (9.986,10.065) (9.977,10.061) (9.971,10.055) (9.966,10.049) (9.964,10.042) (9.964,10.034) (9.965,10.027) (9.967,10.020) (9.970,10.014) (9.974,10.008) (9.977,10.003) (9.981,9.999) (9.985,9.996) (9.989,9.993) (9.993,9.991) (9.996,9.990) (9.998,9.989) (10.001,9.989) (10.002,9.990) (10.004,9.990) (10.005,9.991) (10.005,9.992) (10.006,9.993) (10.006,9.995) (10.006,9.996)};
+  \node[eq] at (10,10) {}; \node[pt=encre] at (16,8) {}; \node[etiq, right] at (16,8) {départ};
+  \node[below, etiq] at (10,6.5) {$10$}; \node[left, etiq] at (6.5,10) {$10$}; \node[etiq, text=coulD, anchor=west] at (14.95,6.95) {prix constant}; \node[etiq, anchor=west] at (10.1,14.1) {capacité constante};
+\end{tikzpicture}
+```
+
+Le prix et la capacité de l'@exm-sy-entree. En pointillé, la droite où la capacité est constante et la courbe où le prix l'est ; la trajectoire traverse la première à l'horizontale et l'autre à la verticale.
+
+:::
+
+::: {#exm-sy-muet}
+## Quand le critère se tait
+
+Comparer $x' = -x^3$ et $x' = x^3$ près de $0$. Que dit la linéarisation ?
+:::
+
+**Résultat.** La dérivée en $0$ est nulle dans les deux cas : le critère ne dit rien. Pourtant, $0$ est stable pour la première équation et instable pour la seconde, comme le montrent les signes. Quand une valeur propre a une partie réelle nulle, il faut regarder plus loin que la tangente. C'est l'objet de la section suivante.
+
+## Une altitude qui baisse {#sec-sy-lyapunov}
+
+### Fonctions de Lyapunov
+
+La linéarisation ne parle que des départs proches. Pour les départs lointains, on cherche une **altitude** : une fonction qui baisse le long de tout mouvement. Une bille qui perd toujours de l'altitude finit par s'arrêter au fond.
+
+::: {#def-sy-lyapunov}
+## Fonction de Lyapunov
+
+Soit $x^*$ un équilibre de $x' = f(x)$ et $V$ une fonction de classe $C^1$ sur un ouvert $W$ qui contient $x^*$, avec $V(x^*) = 0$ et $V(x) > 0$ ailleurs. On note $\dot V(x) = \nabla V(x) \cdot f(x)$. $V$ est une **fonction de Lyapunov** si $\dot V \le 0$ sur $W$.
+:::
+
+$\dot V(x)$ est la vitesse de $V$ le long de la solution qui passe en $x$ : on la calcule **sans connaître** cette solution.
+
+::: {#thm-sy-lyapunov}
+## Théorème de Lyapunov
+
+S'il existe une fonction de Lyapunov, $x^*$ est stable. Si, de plus, $\dot V(x) < 0$ pour $x \ne x^*$, il est asymptotiquement stable.
+:::
+
+::: {.proof}
+Soit $\varepsilon > 0$ tel que la boule fermée $B$ de centre $x^*$ et de rayon $\varepsilon$ soit dans $W$, et $c > 0$ le minimum de $V$ sur son bord. Si $x_0 \in B$ et $V(x_0) < c$, ce qui est vrai assez près de $x^*$, la solution ne peut pas atteindre le bord, puisque $V$ ne monte pas : $x^*$ est stable. La solution reste dans $B$, donc elle dure toujours.
+
+Si $\dot V < 0$ hors de $x^*$, $V(x(t))$ diminue vers une limite $\ell \ge 0$. Si $\ell > 0$, la solution reste dans l'ensemble compact des $x \in B$ tels que $V(x) \ge \ell$. $\dot V$ y a un maximum $-\delta < 0$ : $V$ diminuerait au moins de $\delta$ par unité de temps, et deviendrait négative. Donc $\ell = 0$, et $x(t) \to x^*$, seul point de $B$ où $V$ s'annule.
+:::
+
+::: {#thm-sy-lasalle}
+## Principe de LaSalle
+
+Soit $x$ une solution qui reste dans un compact $K \subset U$, et $V$ une fonction de classe $C^1$ telle que $\dot V \le 0$ sur $K$. Si $y$ est la limite d'une suite $x(t_k)$ avec $t_k \to +\infty$, alors $V$ est **constante** le long de la solution issue de $y$. En particulier, $\dot V = 0$ en tous les points de cette solution.
+:::
+
+::: {.proof}
+$V(x(t))$ diminue et reste bornée : elle a une limite $\ell$. Donc $V(y) = \ell$. Soit $s \ge 0$. D'après le @cor-sy-continuite, $x(t_k + s)$, qui est la position au bout du temps $s$ en partant de $x(t_k)$, tend vers la position au bout du temps $s$ en partant de $y$. La valeur de $V$ y est donc la limite de $V(x(t_k + s))$, c'est-à-dire $\ell$.
+:::
+
+- **Mode d'emploi** : on cherche les solutions qui restent là où $\dot V = 0$. Si l'équilibre est la seule, tout y va.
+- Le résultat est dû à LaSalle [@LaSalle1960] : il permet de conclure même quand $V$ a des paliers.
+
+::: {#exm-sy-palier}
+## Reprendre l'entrée des entreprises
+
+Pour l'@exm-sy-entree, montrer que $V(p, k) = \dfrac{(p - 10)^2}{20} + k - 10 - 10\ln\dfrac{k}{10}$ est une fonction de Lyapunov. Conclure pour tous les départs à $p, k > 0$ où $V < 5$.
+:::
+
+**Résolution.** $V \ge 0$, et elle ne s'annule qu'en $(10, 10)$, car $\ln u \le u - 1$. Ensuite
+$$\dot V = \frac{p - 10}{10}\left(\frac{100}{p} - k\right) + \left(1 - \frac{10}{k}\right)\frac{k\,(p - 10)}{10} = \frac{p - 10}{10}\left(\frac{100}{p} - 10\right) = -\frac{(p - 10)^2}{p} \le 0.$$
+Là où $V < 5$, $|p - 10| < 10$, donc $p > 0$, et l'ensemble $V \le V(x_0)$ est compact : la solution y reste. $\dot V$ s'annule sur toute la droite $p = 10$. Mais une solution qui **reste** sur cette droite vérifie $p' = 10 - k = 0$ : $k = 10$.
+
+**Résultat.** D'après le principe de LaSalle, tous ces départs mènent à $(10, 10)$. La linéarisation ne le disait que pour les départs proches.
+
+### Monter la pente
+
+::: {#thm-sy-gradient}
+## Monter la pente d'une fonction concave
+
+Soit $g : \mathbb{R}^n \to \mathbb{R}$ concave, de classe $C^1$, à gradient localement lipschitzien, avec un **seul** maximum $x^*$. Toutes les solutions de $x' = \nabla g(x)$ sont définies pour $t \ge 0$ et tendent vers $x^*$.
+:::
+
+::: {.proof}
+Soit $V(x) = \dfrac12\lVert x - x^* \rVert^2$. Comme $g$ est concave, $g(x^*) \le g(x) + \nabla g(x) \cdot (x^* - x)$. Donc
+$$\dot V(x) = (x - x^*) \cdot \nabla g(x) \le g(x) - g(x^*),$$
+ce qui est strictement négatif si $x \ne x^*$. La solution reste dans une boule de centre $x^*$, et dure toujours. Comme dans la preuve du @thm-sy-lyapunov, $V$ tend vers $0$.
+:::
+
+La **distance** au maximum diminue à chaque instant, même si l'on ne va pas tout droit.
+
+::: {#exm-sy-gradient}
+## Une entreprise qui tâtonne
+
+Le profit d'une entreprise est $\pi(x, y) = 20x + 30y - x^2 - y^2 - xy$. Elle ne connaît pas cette formule, mais elle mesure ses profits marginaux et ajuste chaque quantité en proportion. Où va-t-elle, et à quelle vitesse ?
+:::
+
+**Résolution.** $\pi$ est strictement concave : sa hessienne $\begin{pmatrix} -2 & -1 \\ -1 & -2 \end{pmatrix}$ a pour valeurs propres $-1$ et $-3$. Le maximum vérifie $20 - 2x - y = 0$ et $30 - 2y - x = 0$ : $\left(\dfrac{10}{3}, \dfrac{40}{3}\right)$. L'ajustement $x' = \nabla\pi$ y mène, quel que soit le départ.
+
+**Résultat.** La vitesse est donnée par les valeurs propres : l'écart diminue au moins comme $\mathrm{e}^{-t}$. C'est la promesse du chapitre 6 : la **même** hessienne dit qu'un point est un maximum, et qu'il attire.
+
+::: {#exm-sy-dual}
+## Le régulateur, en temps continu
+
+Au chapitre 7, deux entreprises rejettent $60 - \frac32\lambda$ et $60 - 3\lambda$ tonnes au prix $\lambda \le 20$, et le plafond est $60$. Le régulateur ajuste $\lambda' = s\,(\text{rejets} - 60)$. Pour quels $s > 0$ le prix converge-t-il ?
+:::
+
+**Résolution.** $\lambda' = s\,(60 - 4{,}5\lambda)$ : l'écart avec $\dfrac{40}{3}$ est multiplié par $\mathrm{e}^{-4{,}5st}$.
+
+**Résultat.** Il converge pour **tous** les $s$. Par étapes, le pas $0{,}5$ faisait osciller le prix (@exm-dl-tatonnement). C'est général : ajuster les prix du dual, c'est descendre la pente de la fonction duale, qui est convexe. En temps continu, le @thm-sy-gradient garantit l'arrivée dès que le prix optimal est unique et que la fonction duale est assez régulière.
+
+### Tourner sans fin
+
+::: {#exm-sy-salaires}
+## Emploi et salaires
+
+L'emploi $x$ augmente quand les salaires $y$ sont bas, et les salaires augmentent quand l'emploi est élevé. Avec des unités bien choisies : $x' = x\,(1 - y)$, $y' = y\,(x - 1)$. Vers quoi va cette économie ?
+:::
+
+**Résolution.** L'équilibre est $(1, 1)$. La matrice des dérivées y est $\begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$, de valeurs propres $\pm i$ : la linéarisation se tait. On pose $V(x, y) = x - 1 - \ln x + y - 1 - \ln y$, positive et nulle seulement en $(1, 1)$. Alors
+$$\dot V = \left(1 - \frac1x\right)x\,(1 - y) + \left(1 - \frac1y\right)y\,(x - 1) = (x - 1)(1 - y) + (y - 1)(x - 1) = 0.$$
+
+**Résultat.** $V$ ne change jamais : l'économie parcourt une courbe fermée, sans fin (@fig-sy-salaires). L'équilibre est stable, mais il n'attire personne. Ces équations viennent de l'étude des populations [@Lotka1920] ; Goodwin en a tiré un modèle de cycle économique [@Goodwin1967]. Son défaut est visible : un petit choc change de courbe **pour toujours**. La moindre force de rappel ajoutée au modèle ferait disparaître le cycle.
+
+::: {#fig-sy-salaires}
+
+```{=latex}
+\begin{tikzpicture}[x=2.3cm, y=2cm]
+  \draw[axe] (0,0) -- (2.6,0) node[right, etiq] {emploi $x$}; \draw[axe] (0,0) -- (0,2.55) node[above, etiq] {salaires $y$};
+  \draw[repere] (1,0) -- (1,2.4); \draw[repere] (0,1) -- (2.45,1);
+  \draw[line width=1.2pt, draw=bleuA] plot[smooth cycle] coordinates {(1.500,1.000) (1.494,1.067) (1.474,1.136) (1.442,1.206) (1.397,1.274) (1.342,1.337) (1.280,1.392) (1.213,1.438) (1.142,1.472) (1.073,1.492) (1.006,1.500) (0.943,1.495) (0.884,1.478) (0.832,1.451) (0.787,1.415) (0.747,1.373) (0.714,1.325) (0.687,1.275) (0.665,1.222) (0.648,1.168) (0.636,1.115) (0.629,1.063) (0.626,1.013) (0.627,0.964) (0.632,0.919) (0.640,0.876) (0.652,0.837) (0.668,0.800) (0.687,0.767) (0.710,0.738) (0.735,0.712) (0.765,0.689) (0.797,0.669) (0.833,0.654) (0.873,0.641) (0.915,0.632) (0.960,0.627) (1.008,0.626) (1.059,0.629) (1.110,0.635) (1.164,0.647) (1.217,0.663) (1.270,0.685) (1.321,0.711) (1.369,0.744) (1.412,0.783) (1.448,0.828) (1.476,0.880) (1.494,0.937) (1.500,1.000)};
+  \draw[line width=1.2pt, draw=orangeA] plot[smooth cycle] coordinates {(2.200,1.000) (2.174,1.177) (2.094,1.376) (1.960,1.585) (1.784,1.787) (1.582,1.962) (1.373,2.095) (1.173,2.175) (0.997,2.200) (0.847,2.176) (0.723,2.112) (0.625,2.019) (0.548,1.908) (0.487,1.784) (0.441,1.658) (0.407,1.532) (0.381,1.410) (0.364,1.294) (0.352,1.185) (0.345,1.083) (0.344,0.990) (0.346,0.905) (0.353,0.828) (0.363,0.758) (0.377,0.695) (0.395,0.639) (0.416,0.589) (0.442,0.544) (0.471,0.505) (0.506,0.471) (0.545,0.441) (0.589,0.416) (0.640,0.394) (0.696,0.377) (0.759,0.363) (0.828,0.353) (0.906,0.346) (0.991,0.344) (1.084,0.346) (1.186,0.352) (1.295,0.364) (1.411,0.382) (1.533,0.407) (1.660,0.442) (1.787,0.488) (1.909,0.548) (2.021,0.626) (2.113,0.725) (2.176,0.848) (2.200,1.000)};
+  \draw[->, line width=1.2pt, draw=orangeA] (2.2,0.98) -- (2.2,1.06); \draw[->, line width=1.2pt, draw=bleuA] (1.5,0.98) -- (1.5,1.05);
+  \node[eq] at (1,1) {}; \node[below, etiq] at (1,0) {$1$}; \node[left, etiq] at (0,1) {$1$};
+\end{tikzpicture}
+```
+
+Deux trajectoires de l'@exm-sy-salaires. Chacune est fermée : selon le départ, le cycle est petit ou grand.
+
+:::
+
+Peut-il y avoir, dans le plan, des mouvements plus compliqués que l'arrivée à un équilibre ou un cycle ? Non : c'est, en gros, le théorème de Poincaré et Bendixson [@Bendixson1901]. En dimension trois ou plus, tout devient possible. Ce théorème est seulement cité ; on n'en aura pas besoin.
+
+::: {.portrait nom="Alexandre Lyapunov" dates="1857 – 1918" lieux="Iaroslavl, Kharkov, Saint-Pétersbourg, Odessa" initiales="AL" image="images/portraits/lyapunov.jpg" index="Lyapunov, Alexandre"}
+**Conclure sans résoudre.** Né à Iaroslavl, Lyapunov enseigne à l'université de Kharkov à partir de 1885. Il soutient en 1892, à Moscou, sa thèse sur *Le problème général de la stabilité du mouvement*. Il est professeur à Kharkov jusqu'en 1902, puis membre de l'Académie des sciences à Saint-Pétersbourg. En 1917, il part pour Odessa, où il meurt l'année suivante.
+
+**Lien avec le chapitre.** Ses deux idées : regarder la partie linéaire, et chercher une fonction qui diminue.
+
+::: {.plusloin}
+@Lyapunov1992, présentation d'une traduction parue cent ans après la thèse ; notice de l'archive MacTutor [@MacTutorLyapunov].
+:::
+:::
+
+## Tous les prix à la fois {#sec-sy-prix}
+
+### Le tâtonnement
+
+On revient à l'économie du chapitre 9. Il y a $n$ biens, et une demande excédentaire $z(p)$ définie pour des prix strictement positifs, de classe $C^1$, qui ne dépend que des **rapports** de prix et vérifie la loi de Walras $p \cdot z(p) = 0$. Chaque prix monte quand son bien manque, et baisse quand il en reste :
+$$p' = z(p).$$
+
+::: {#prp-sy-sphere}
+## La taille des prix ne change pas
+
+Le long d'une solution de $p' = z(p)$, la somme $p_1^2 + \dots + p_n^2$ est constante.
+:::
+
+::: {.proof}
+Sa dérivée est $2p \cdot p' = 2p \cdot z(p) = 0$.
+:::
+
+Les prix se déplacent donc sur une sphère : ils ne peuvent ni tous s'effondrer, ni tous s'envoler. Reste à savoir où ils vont **sur** cette sphère.
+
+### Quand tous les biens sont substituts
+
+::: {#thm-sy-substituts}
+## Convergence sous les substituts bruts
+
+On suppose que les biens sont substituts bruts (@def-pn-substituts) et qu'il existe un équilibre $p^*$ à prix strictement positifs. Alors, quel que soit le départ $p_0$ à prix strictement positifs, la solution de $p' = z(p)$ existe pour tout $t \ge 0$ et tend vers l'unique multiple de $p^*$ qui a la même somme des carrés que $p_0$.
+:::
+
+::: {.proof}
+On compare chaque prix à son prix d'équilibre : $r_i = \dfrac{p_i}{p_i^*}$. Soit $M(p) = \max_i r_i$ et $m(p) = \min_i r_i$.
+
+*Étape 1 : le bien le plus cher ne monte pas.* Soit $i$ un bien où $r_i = M$, et supposons $p$ non proportionnel à $p^*$. Alors $p \le Mp^*$, avec égalité pour le bien $i$, et l'un des autres prix au moins est strictement plus petit. On passe de $Mp^*$ à $p$ en baissant d'autres prix que $p_i$ : comme les biens sont substituts bruts, $z_i$ diminue strictement. Or $z_i(Mp^*) = z_i(p^*) = 0$. Donc $z_i(p) < 0$ : $p_i$ **baisse**. De même, un bien où $r_i = m$ a un prix qui **monte**.
+
+*Étape 2 : $M$ ne peut pas augmenter.* Supposons $M(p(t_1)) > M(p(t_0))$ avec $t_1 > t_0$. Soit $\varepsilon > 0$ assez petit pour que $M(p(t_1)) > M(p(t_0)) + \varepsilon(t_1 - t_0)$, et $\tau$ le dernier instant avant $t_1$ où $M(p(t)) \le M(p(t_0)) + \varepsilon(t - t_0)$. Il y a égalité en $\tau$. Juste après $\tau$, $M$ est plus grand. Les biens étant en nombre fini, un même bien $i$ vérifie $r_i(t) > r_i(\tau) + \varepsilon(t - \tau)$ pour des instants $t > \tau$ aussi proches de $\tau$ que l'on veut, avec $r_i(\tau) = M(p(\tau))$. Donc $r_i'(\tau) \ge \varepsilon > 0$, ce qui contredit l'étape 1. De même, $m$ ne peut pas diminuer.
+
+*Étape 3 : la solution dure.* Elle reste dans l'ensemble compact des prix tels que $m(p_0)\,p^* \le p \le M(p_0)\,p^*$, où tous les prix sont strictement positifs.
+
+*Étape 4 : la limite.* $M(p(t))$ diminue vers une limite $\bar M$. Soit $q$ la limite d'une suite $p(t_k)$, avec $t_k \to +\infty$. Comme dans la preuve du @thm-sy-lasalle, $M$ reste égal à $\bar M$ tout le long de la solution issue de $q$. Si $q$ n'était pas proportionnel à $p^*$, l'étape 1 dirait que, en $q$, tous les biens où $r_i = \bar M$ ont un prix qui baisse strictement ; les autres rapports sont strictement plus petits que $\bar M$. Un peu plus tard, $M$ serait donc strictement plus petit : contradiction. Ainsi $q$ est un multiple de $p^*$. D'après la @prp-sy-sphere, sa somme des carrés est celle de $p_0$ : il n'y a qu'un seul choix possible. Toutes les suites ont la même limite, donc $p(t)$ converge.
+:::
+
+- L'idée est celle de la preuve d'unicité du chapitre 9, mise en **mouvement** : le bien relativement le plus cher est toujours en trop.
+- La preuve n'utilise pas la forme exacte $p' = z(p)$ : il suffit que chaque prix ait le même signe de variation que sa demande excédentaire, pourvu que la solution reste déterminée et que la limite soit identifiée.
+
+::: {#exm-sy-quatre}
+## Les quatre biens du chapitre 9
+
+L'économie de l'@exm-pn-quatre a pour équilibre $p^* = (0{,}4\,;0{,}3\,;0{,}2\,;0{,}1)$. On part de quatre prix égaux à $0{,}25$. Vers quoi les prix vont-ils ? Suivre $M$ et $m$.
+:::
+
+**Résolution.** Les biens sont substituts bruts (@exm-pn-substituts) : les prix convergent vers $\mu p^*$, avec $\mu^2 \times 0{,}30 = 4 \times 0{,}25^2 = 0{,}25$, donc $\mu \approx 0{,}913$. Au départ, les rapports sont $0{,}625$, $0{,}833$, $1{,}25$ et $2{,}5$.
+
+| Instant | $p_1$ | $p_2$ | $p_3$ | $p_4$ | $m$ | $M$ |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $0$ | $0{,}250$ | $0{,}250$ | $0{,}250$ | $0{,}250$ | $0{,}625$ | $2{,}500$ |
+| $0{,}01$ | $0{,}283$ | $0{,}278$ | $0{,}233$ | $0{,}195$ | $0{,}709$ | $1{,}952$ |
+| $0{,}05$ | $0{,}342$ | $0{,}292$ | $0{,}195$ | $0{,}098$ | $0{,}856$ | $0{,}978$ |
+| $0{,}20$ | $0{,}365$ | $0{,}274$ | $0{,}183$ | $0{,}091$ | $0{,}912$ | $0{,}914$ |
+
+: Les prix se rapprochent de $0{,}913\,p^*$ {#tbl-sy-quatre}
+
+**Résultat.** Le @tbl-sy-quatre montre $m$ qui monte et $M$ qui descend : les deux se referment sur $0{,}913$. Un prix particulier peut monter puis redescendre, comme $p_2$ ; le plus grand **rapport**, lui, ne remonte jamais.
+
+### Quand les prix tournent
+
+::: {#exm-sy-scarf}
+## L'exemple de Scarf
+
+Trois personnes possèdent chacune une unité d'un bien, la personne $i$ du bien $i$. La première consomme les biens 1 et 2 en quantités égales, la deuxième les biens 2 et 3, la troisième les biens 3 et 1. Montrer que l'équilibre est unique, mais que les prix n'y vont pas.
+:::
+
+**Résolution.** Dans *Mathématiques 2* (exercice 12.24), on a trouvé $z_1 = r_1 + r_3 - 1$, avec $r_1 = \dfrac{p_1}{p_1 + p_2}$ et $r_3 = \dfrac{p_3}{p_3 + p_1}$, et de même pour les autres ; l'équilibre est unique, à trois prix égaux. On écrit
+$$z_1 = \frac{p_3}{p_1 + p_3} - \frac{p_2}{p_1 + p_2}.$$
+Soit $\Pi = p_1p_2p_3$. La dérivée de $\ln\Pi$ est $\dfrac{z_1}{p_1} + \dfrac{z_2}{p_2} + \dfrac{z_3}{p_3}$. Regroupons les deux termes de cette somme où figure $p_1 + p_2$ :
+$$-\frac{p_2}{p_1(p_1 + p_2)} + \frac{p_1}{p_2(p_1 + p_2)} = \frac{p_1^2 - p_2^2}{p_1p_2(p_1 + p_2)} = \frac{1}{p_2} - \frac{1}{p_1}.$$
+Les deux autres groupes donnent $\dfrac1{p_3} - \dfrac1{p_2}$ et $\dfrac1{p_1} - \dfrac1{p_3}$. La somme est nulle.
+
+**Résultat.** Deux quantités ne changent jamais : $p_1^2 + p_2^2 + p_3^2$ et $p_1p_2p_3$. À somme des carrés donnée, le produit est le plus grand quand les trois prix sont égaux. Si l'on n'est pas à l'équilibre au départ, le produit reste **strictement** plus petit que cette valeur : on n'y arrive jamais. Les prix tournent (@fig-sy-scarf). À partir de $(1{,}2\,;1{,}05\,;0{,}75)$, la somme des carrés reste égale à $3{,}105$ et le produit à $0{,}945$.
+
+::: {#fig-sy-scarf}
+
+```{=latex}
+\begin{tikzpicture}[x=5.6cm, y=5.6cm, font=\footnotesize]
+  \draw[line width=0.9pt, draw=encre] (0,0) -- (1,0) -- (0.5,0.866) -- cycle;
+  \draw[line width=1.2pt, draw=bleuA] plot[smooth cycle] coordinates {(0.475,0.216) (0.485,0.214) (0.495,0.213) (0.506,0.213) (0.516,0.214) (0.526,0.217) (0.535,0.220) (0.544,0.225) (0.552,0.230) (0.559,0.237) (0.565,0.244) (0.570,0.252) (0.574,0.261) (0.576,0.270) (0.577,0.280) (0.577,0.290) (0.576,0.300) (0.573,0.310) (0.569,0.319) (0.564,0.328) (0.559,0.337) (0.552,0.345) (0.544,0.351) (0.536,0.357) (0.528,0.362) (0.518,0.365) (0.509,0.367) (0.500,0.368) (0.490,0.367) (0.481,0.365) (0.472,0.362) (0.463,0.357) (0.455,0.351) (0.448,0.344) (0.441,0.336) (0.435,0.328) (0.430,0.318) (0.427,0.309) (0.424,0.299) (0.423,0.289) (0.423,0.279) (0.424,0.270) (0.426,0.260) (0.430,0.252) (0.435,0.243) (0.441,0.236) (0.448,0.230) (0.457,0.224) (0.465,0.220) (0.475,0.216)};
+  \draw[line width=1.2pt, draw=violetA] plot[smooth cycle] coordinates {(0.417,0.144) (0.438,0.138) (0.460,0.133) (0.483,0.131) (0.506,0.131) (0.529,0.132) (0.552,0.136) (0.574,0.141) (0.594,0.149) (0.613,0.159) (0.630,0.171) (0.644,0.185) (0.655,0.201) (0.663,0.220) (0.668,0.239) (0.669,0.260) (0.668,0.281) (0.664,0.303) (0.657,0.325) (0.648,0.346) (0.638,0.366) (0.625,0.386) (0.612,0.404) (0.596,0.421) (0.580,0.436) (0.562,0.448) (0.544,0.458) (0.524,0.464) (0.505,0.467) (0.485,0.466) (0.465,0.461) (0.446,0.453) (0.428,0.442) (0.411,0.428) (0.395,0.412) (0.381,0.395) (0.368,0.376) (0.356,0.356) (0.347,0.335) (0.339,0.313) (0.334,0.291) (0.331,0.270) (0.331,0.249) (0.334,0.229) (0.341,0.210) (0.350,0.192) (0.363,0.177) (0.379,0.164) (0.397,0.153) (0.417,0.144)};
+  \draw[line width=1.2pt, draw=orangeA] plot[smooth cycle] coordinates {(0.323,0.056) (0.362,0.049) (0.401,0.044) (0.439,0.041) (0.478,0.040) (0.516,0.040) (0.554,0.041) (0.593,0.043) (0.632,0.048) (0.671,0.054) (0.709,0.064) (0.745,0.079) (0.774,0.100) (0.794,0.129) (0.803,0.163) (0.802,0.200) (0.794,0.239) (0.782,0.276) (0.767,0.313) (0.750,0.348) (0.733,0.383) (0.714,0.416) (0.694,0.449) (0.673,0.481) (0.651,0.513) (0.626,0.544) (0.599,0.573) (0.569,0.598) (0.537,0.617) (0.503,0.624) (0.469,0.619) (0.436,0.602) (0.406,0.578) (0.378,0.549) (0.353,0.518) (0.330,0.486) (0.309,0.454) (0.289,0.422) (0.270,0.388) (0.252,0.354) (0.236,0.319) (0.221,0.283) (0.208,0.245) (0.199,0.207) (0.196,0.169) (0.203,0.134) (0.221,0.105) (0.250,0.082) (0.285,0.067) (0.323,0.056)};
+  \node[eq] at (0.5,0.2887) {}; \draw[line width=0.4pt, draw=encre!60] (0.5,0.2887) -- (0.93,0.66); \node[etiq, anchor=west] at (0.93,0.67) {équilibre};
+  \node[below left] at (0,0) {bien 1}; \node[below right] at (1,0) {bien 2}; \node[above] at (0.5,0.866) {bien 3};
+  \node[etiq, anchor=west, text width=52mm] at (1.12,0.36) {Près d'un sommet, un seul bien est cher. Chaque courbe est parcourue sans fin, toujours dans le même sens. L'équilibre existe, il est unique, et aucun de ces mouvements ne s'en approche.};
+\end{tikzpicture}
+```
+
+L'exemple de Scarf : trois trajectoires de prix, ramenés à la somme $1$. Le tour complet dure environ $14{,}5$ unités de temps près de l'équilibre.
+
+:::
+
+**Pourquoi l'hypothèse tombe-t-elle ?** Ici, les biens sont **complémentaires** pour chaque personne : quand $p_2$ monte, la première achète moins de bien 1 aussi. $z_1$ diminue : le bien 2 n'est pas un substitut du bien 1.
+
+::: {.attention titre="Ce que cet exemple oblige à dire"}
+On ne peut pas écrire « le marché va vers l'équilibre » comme si c'était une conséquence de la concurrence. C'est vrai sous une **hypothèse** sur les goûts et les revenus, et faux sans elle. De plus, le tâtonnement reste une fiction : personne n'y échange avant que les prix soient bons. Comment se forment les prix pendant que l'on échange est une autre question, encore ouverte sur bien des points.
+:::
+
+Peut-on inventer un ajustement qui marche toujours ? Smale en propose un, qui utilise non seulement $z(p)$, mais aussi toutes ses dérivées [@Smale1976]. Un marché réel n'a personne pour les connaître. Moins on suppose sur l'économie, plus le mécanisme d'ajustement doit être informé.
+
+Le @tbl-sy-bilan-prix rassemble ce que les chapitres 9 et 10 ont établi.
+
+| | Existence | Unicité | Convergence |
+|:----------------------------|:-----------:|:-----------:|:-----------:|
+| Hypothèses du @thm-pn-existence | oui | non | non |
+| Avec, en plus, les substituts bruts | oui | oui | oui |
+| Exemple de Scarf | oui | oui | **non** |
+| Trois équilibres (@exm-pn-trois) | oui | **non** | selon le départ |
+
+: Trois questions différentes ; la convergence est celle du tâtonnement {#tbl-sy-bilan-prix}
+
+::: {.portrait nom="Herbert Scarf" dates="1930 – 2015" lieux="Philadelphie, Princeton, Stanford, Yale" initiales="HS" image="images/portraits/scarf.jpg" index="Scarf, Herbert"}
+**Montrer que cela peut mal tourner, puis réparer.** Né à Philadelphie, Scarf soutient en 1954 une thèse de mathématiques à Princeton, où il croise John Nash et Lloyd Shapley. Il travaille à la RAND Corporation, enseigne à Stanford, puis à Yale à partir de 1963. Avec Gérard Debreu, il démontre un résultat célèbre sur les grandes économies d'échange. En 1960, il publie des économies dont l'équilibre est instable ; en 1967, une méthode qui calcule cet équilibre sans suivre le mouvement des prix.
+
+**Lien avec le chapitre.** L'@exm-sy-scarf, et l'algorithme du chapitre 9.
+
+::: {.plusloin}
+@Scarf1960 ; @Scarf1967 ; hommages de l'université Yale [@YaleScarf] et de la fondation Cowles [@CowlesScarf].
+:::
+:::
+
+## Suivre un mouvement par le calcul {#sec-sy-numerique}
+
+### Avancer par petits pas
+
+La plupart des systèmes n'ont pas de formule. On avance alors par pas de durée $h$.
+
+::: {#def-sy-euler}
+## Méthodes d'Euler et de Runge-Kutta
+
+La **méthode d'Euler** suit la vitesse du départ de chaque pas : $x_{k+1} = x_k + h\,f(x_k)$. La méthode de **Runge-Kutta** d'ordre $4$ fait la moyenne de quatre vitesses :
+$$x_{k+1} = x_k + \frac h6\,(a + 2b + 2c + d),$$
+avec $a = f(x_k)$, $\ b = f\left(x_k + \frac h2a\right)$, $\ c = f\left(x_k + \frac h2b\right)$, $\ d = f(x_k + hc)$.
+:::
+
+::: {#prp-sy-euler}
+## Erreur de la méthode d'Euler
+
+Soit $f$ lipschitzienne de constante $L > 0$, et $x$ une solution de classe $C^2$ sur $[0, T]$, avec $\lVert x'' \rVert \le K$. Si $x_0 = x(0)$, alors, pour tout $k$ tel que $kh \le T$,
+$$\lVert x_k - x(kh) \rVert \le \frac{Kh}{2L}\left(\mathrm{e}^{LT} - 1\right).$$
+:::
+
+::: {.proof}
+Soit $e_k$ cette erreur. La formule de Taylor donne $x\big((k + 1)h\big) = x(kh) + h\,f(x(kh)) + \rho_k$, avec $\lVert \rho_k \rVert \le \dfrac{Kh^2}{2}$. Donc $e_{k+1} \le (1 + Lh)\,e_k + \dfrac{Kh^2}{2}$. Comme $e_0 = 0$, on obtient $e_k \le \dfrac{Kh^2}{2} \times \dfrac{(1 + Lh)^k - 1}{Lh}$, et $(1 + Lh)^k \le \mathrm{e}^{Lkh} \le \mathrm{e}^{LT}$.
+:::
+
+L'erreur est proportionnelle à $h$ : pour dix fois plus de précision, dix fois plus de pas. Mais la constante augmente très vite avec la durée $T$.
+
+::: {#exm-sy-pas}
+## Un pas trop grand change la réponse
+
+Appliquer la méthode d'Euler (a) au marché du pain, $p' = 5\lambda(30 - p)$ ; (b) à un mouvement circulaire, $x' = -\omega y$, $y' = \omega x$. La méthode dit-elle toujours la vérité ?
+:::
+
+**Résolution.** *(a)* $p_{k+1} - 30 = (1 - 5\lambda h)(p_k - 30)$ : c'est l'ajustement par étapes de *Microéconomie 1*. Il converge si et seulement si $5\lambda h < 2$. *(b)* $x_{k+1}^2 + y_{k+1}^2 = (x_k - h\omega y_k)^2 + (y_k + h\omega x_k)^2 = (1 + h^2\omega^2)(x_k^2 + y_k^2)$.
+
+**Résultat.** *(a)* Avec un pas trop grand, un marché stable paraît instable. *(b)* Un cercle parfait devient une spirale qui s'ouvre, **quel que soit** le pas. C'est ce qui arrivait aux prix de Scarf dans *Mathématiques 2* : ils s'éloignaient peu à peu, à cause du calcul, non de l'économie. Avant de croire une simulation, on contrôle une quantité qui devrait rester constante.
+
+### Programmer
+
+*À la main d'abord.* Pour le « prix sans formule », $z(5) = 20 - 5 - 2{,}5 = 12{,}5$. Un pas d'Euler de $0{,}1$ donne $5 + 1{,}25 = 6{,}25$. Ensuite $z(6{,}25) = 16 - 6{,}25 - 3{,}91 = 5{,}84$, d'où $6{,}83$. La valeur exacte à l'instant $0{,}2$ est $6{,}53$ : le pas est trop grand pour être précis, mais la direction est bonne.
+
+```{r}
+#| label: sy-methodes-r
+euler <- function(f, x, h, n) {
+  X <- matrix(x, 1)
+  for (k in 1:n) { x <- x + h * f(x); X <- rbind(X, x) }
+  unname(X) }
+runge <- function(f, x, h, n) {
+  X <- matrix(x, 1)
+  for (k in 1:n) {
+    a <- f(x); b <- f(x + h / 2 * a); c <- f(x + h / 2 * b); d <- f(x + h * c)
+    x <- x + h / 6 * (a + 2 * b + 2 * c + d); X <- rbind(X, x) }
+  unname(X) }
+
+z <- function(p) 100 / p - p - p^2 / 10
+round(euler(z, 5, 0.1, 2)[, 1], 2)
+# attendu : 5 6.25 6.83
+round(runge(z, 5, 0.01, 100)[c(21, 26, 51, 101), 1], 2)
+# attendu : 6.53 6.73 7.27 7.52
+
+M <- rbind(c(5, 4, 3, 2), c(2, 3, 4, 5), c(2, 2, 2, 2), c(1, 1, 1, 1)) / 10
+quatre <- function(p) 10 * (as.vector(M %*% p) / p - 1)
+P <- runge(quatre, rep(0.25, 4), 0.0005, 400)
+R <- sweep(P, 2, c(4, 3, 2, 1) / 10, "/")
+round(cbind(P, apply(R, 1, min), apply(R, 1, max))[c(21, 101, 401), ], 3)
+# attendu : 0.283 0.278 0.233 0.195 0.709 1.952
+# attendu : 0.342 0.292 0.195 0.098 0.856 0.978
+# attendu : 0.365 0.274 0.183 0.091 0.912 0.914
+```
+
+En Python, on suit les prix de Scarf avec les deux méthodes, et l'on contrôle les deux quantités qui ne devraient pas changer.
+
+```{python}
+#| label: sy-scarf-python
+import numpy as np
+
+def euler(f, x, h, n):
+    x = np.array(x, float)
+    for _ in range(n):
+        x = x + h * f(x)
+    return x
+
+def runge(f, x, h, n):
+    x = np.array(x, float)
+    for _ in range(n):
+        a = f(x); b = f(x + h/2*a); c = f(x + h/2*b); d = f(x + h*c)
+        x = x + h/6 * (a + 2*b + 2*c + d)
+    return x
+
+def scarf(p):
+    r = p / (p + np.roll(p, -1))
+    return r + np.roll(r, 1) - 1
+
+p0 = [1.2, 1.05, 0.75]
+for methode in (runge, euler):
+    p = methode(scarf, p0, 0.1, 600)
+    print(round((p**2).sum(), 3), round(p.prod(), 3))
+# attendu : 3.105 0.945
+# attendu : 3.332 0.837
+```
+
+Avec Runge-Kutta, les deux quantités sont conservées à trois décimales après $60$ unités de temps. Avec Euler, la somme des carrés a augmenté de $7\,\%$ et le produit a baissé : le calcul **invente** un éloignement.
+
+## Synthèse {#sec-sy-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Cauchy-Lipschitz** : si $f$ est localement lipschitzienne, le départ détermine toute la suite. Une solution bornée dure toujours.
+- **Dimension un** : les signes de $f$ suffisent. On va au premier équilibre rencontré.
+- **Linéaire** : tout revient à zéro si et seulement si les valeurs propres ont une partie réelle négative ; dans le plan, trace négative et déterminant positif.
+- **De près** : la matrice des dérivées décide, sauf si une valeur propre a une partie réelle nulle.
+- **De loin** : une fonction de Lyapunov baisse. Le principe de LaSalle conclut quand elle a des paliers.
+- **Prix** : sous les substituts bruts, le tâtonnement converge. Sans eux, il peut tourner sans fin.
+- **Calcul** : un pas trop grand peut inventer une instabilité.
+:::
+
+La @fig-sy-organigramme aide à choisir une méthode, la @fig-sy-demonstrations montre l'ordre des démonstrations, et le @tbl-sy-methodes rassemble les outils.
+
+::: {#fig-sy-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 12mm, font=\small]
+  \node[boite=bleuA, text width=42mm] (a) {Un équilibre $x^*$ de $x' = f(x)$};
+  \node[decision, below=of a] (b) {Dimension un ?}; \node[boite=vertA, text width=44mm, right=of b] (b1) {Lire les signes de $f$};
+  \node[decision, below=of b] (c) {Valeurs propres\\ de $Df(x^*)$ ?};
+  \node[boite=vertA, text width=44mm, right=of c, yshift=9mm] (c1) {Toutes à gauche : \textbf{stable}\\ (départs proches)};
+  \node[boite=rougeA, text width=44mm, right=of c, yshift=-9mm] (c2) {Une à droite : \textbf{instable}};
+  \node[boite=violetA, text width=48mm, below=9mm of c] (d) {Sur l'axe, ou départs lointains :\\ chercher une altitude $V$};
+  \node[decision, below=of d] (e) {$\dot V < 0$ ?}; \node[boite=vertA, text width=44mm, right=of e] (e1) {\textbf{Tout y va} (Lyapunov)};
+  \node[boite=orangeA, text width=48mm, below=of e] (f) {$\dot V \le 0$ : chercher les solutions\\ qui restent où $\dot V = 0$ (LaSalle)};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[left, etiq] {non} (c); \draw[fleche] (c) -- (c1.west); \draw[fleche] (c) -- (c2.west); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- node[above, etiq] {oui} (e1); \draw[fleche] (e) -- node[left, etiq] {non} (f);
+\end{tikzpicture}
+```
+
+Un équilibre attire-t-il ? L'ordre des questions.
+
+:::
+
+::: {#fig-sy-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (ba) {Point fixe de Banach\\ (\textit{Mathématiques 2})};
+  \node[boite=orA, text width=37mm, right=of ba] (tr) {Matrice\\ triangulaire};
+  \node[boite=orA, text width=37mm, right=of tr] (sb) {Substituts bruts\\ (chapitre 9)};
+  \node[boite=bleuA, text width=37mm, below=of ba] (cl) {\textbf{Cauchy-Lipschitz},\\ Grönwall};
+  \node[boite=vertA, text width=37mm, below=of tr] (li) {\textbf{Système linéaire}};
+  \node[boite=orangeA, text width=37mm, below=of sb] (ta) {\textbf{Convergence}\\ \textbf{des prix}};
+  \node[boite=vertA, text width=37mm, below=of cl] (un) {\textbf{Dimension un}};
+  \node[boite=vertA, text width=37mm, below=of li] (pr) {Équation de Lyapunov,\\ \textbf{linéarisation}};
+  \node[boite=violetA, text width=37mm, below=of ta] (la) {\textbf{Lyapunov, LaSalle},\\ gradient};
+  \draw[fleche] (ba) -- (cl); \draw[fleche] (tr) -- (li); \draw[fleche] (cl) -- (li); \draw[fleche] (cl) -- (un); \draw[fleche] (li) -- (pr); \draw[fleche] (sb) -- (ta); \draw[fleche] (la) -- (ta);
+  \draw[fleche] (cl.south east) -- ++(0.35,-0.45) |- ++(1,-2.35) -| (la.south);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le théorème de Cauchy-Lipschitz sert partout : sans lui, on ne pourrait pas parler de « la » solution.
+
+:::
+
+| Question | Méthode à la main | R / Python |
+|:-------------------------------|:---------------------------------------|:-----------------|
+| Une seule solution ? | $f$ de classe $C^1$ (@lem-sy-c1) | |
+| Où va un seul prix ? | Signes de $f$ (@thm-sy-un) | |
+| Deux prix, de près ? | Trace et déterminant (@cor-sy-plan) | |
+| $n$ prix, de près ? | Valeurs propres (@thm-sy-stable) | `eigen()` |
+| De loin ? | Une fonction qui baisse (@thm-sy-lasalle) | |
+| Tous les prix d'une économie ? | Substituts bruts (@thm-sy-substituts) | |
+| La trajectoire elle-même ? | Un ou deux pas d'Euler | `runge()` |
+
+: Méthodes du chapitre {#tbl-sy-methodes}
+
+::: {.passerelles}
+- ***Microéconomie avancée*.** La stabilité de l'équilibre et la critique du tâtonnement.
+- ***Théorie de l'équilibre général*.** Ajustements avec échanges hors de l'équilibre ; anticipations.
+- ***Théorie des jeux*.** Les dynamiques d'apprentissage et d'évolution, écrites comme des équations différentielles.
+- ***Mathématiques 4*.** Des mouvements où intervient le hasard.
+:::
+
+**Retour au problème.** *Les prix vont-ils à l'équilibre ?* Sur un seul marché ordinaire, oui. Sur plusieurs marchés, oui si tous les biens sont substituts ; sinon, ils peuvent tourner sans fin autour d'un équilibre qui existe et qui est unique. Existence, unicité et stabilité sont trois propriétés différentes : aucune ne découle des autres.
+
+```{=latex}
+\clearpage
+```
+
+### Bilan du volume
+
+Une seule question traversait ce livre : **quand un choix optimal est-il soutenu par des prix ?** Le @tbl-sy-volume relie les dix chapitres.
+
+| Chapitre | Question | Ce que l'on retient |
+|:-----------------------------|:-----------------------------------|:-------------------------------|
+| 1. Séparation | Un choix efficace a-t-il des prix ? | oui, si l'ensemble est convexe |
+| 2. Lemme de Farkas | Comment prouver qu'il n'y en a pas de meilleur ? | des poids positifs font la preuve |
+| 3. Décrire un convexe | Que disent les prix d'une technique ? | tout, si elle est convexe |
+| 4. Sans dérivée | Et s'il y a un coin ? | un intervalle de prix |
+| 5. Conditions KKT | D'où viennent les multiplicateurs ? | des contraintes qui serrent |
+| 6. Second ordre | Est-ce un maximum, et bouge-t-il ? | la courbure répond aux deux |
+| 7. Dualité | Peut-on remplacer un ordre par un prix ? | oui, sans saut de dualité |
+| 8. Programmation linéaire | Que vaut une heure de machine ? | $2$, entre $55$ et $220$ heures |
+| 9. Points fixes | Des prix existent-ils pour tous ? | oui, sous cinq hypothèses |
+| 10. Systèmes dynamiques | Les prix y vont-ils ? | pas toujours |
+
+: Les dix chapitres et leur question {#tbl-sy-volume}
+
+La convexité a répondu presque chaque fois. Le dernier chapitre montre sa limite : elle donne des prix, elle ne donne pas le chemin.
+
+## Questions de compréhension {#sec-sy-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Partant d'ailleurs, on atteint l'équilibre au bout d'un temps assez long. »
+
+*Réponse.* Faux si $f$ est localement lipschitzienne : on s'en approche sans jamais l'atteindre. Sinon, deux solutions se rejoindraient, ce que l'unicité interdit.
+
+**Question 2.** « Un prix qui oscille prouve que le marché est instable. »
+
+*Réponse.* Faux : un foyer stable oscille en revenant à l'équilibre (@exm-sy-spirale).
+
+**Question 3.** « Si $\dot V \le 0$, toutes les solutions vont vers l'équilibre. »
+
+*Réponse.* Faux : dans l'@exm-sy-salaires, $\dot V = 0$ partout, et l'on tourne. Il faut $\dot V < 0$, ou le principe de LaSalle.
+
+**Question 4.** « Si l'équilibre est unique, le tâtonnement y conduit. »
+
+*Réponse.* Faux : c'est l'exemple de Scarf.
+
+**Question 5.** « Une matrice dont tous les coefficients diagonaux sont négatifs donne un système stable. »
+
+*Réponse.* Faux : $\begin{pmatrix} -1 & 2 \\ 2 & -1 \end{pmatrix}$ a pour valeurs propres $1$ et $-3$. Les effets croisés comptent.
+
+**Question 6.** « Avec un pas assez petit, la méthode d'Euler donne la bonne réponse, même pour une durée très longue. »
+
+*Réponse.* Faux : pour une durée **fixée**, oui. Mais, sur un cercle, elle s'éloigne pour tout pas, si l'on attend assez.
+
+## Exercices corrigés {#sec-sy-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Écrire, exister, être unique
+
+::: {#exr-sy-1}
+## Un premier mouvement
+
+Un prix suit $p' = 2(10 - p)$ avec $p(0) = 4$. Trouver $p(t)$. Quand l'écart est-il divisé par deux ? Quand le prix atteint-il $9$ ?
+:::
+
+**Solution.** $p(t) = 10 - 6\,\mathrm{e}^{-2t}$. L'écart est divisé par deux tous les $\dfrac{\ln 2}{2} \approx 0{,}35$. $6\,\mathrm{e}^{-2t} = 1$ donne $t = \dfrac{\ln 6}{2} \approx 0{,}90$. Le prix $10$, lui, n'est jamais atteint.
+
+::: {#exr-sy-2}
+## Après un choc
+
+Dans l'@exm-sy-pain, avec $\lambda = 0{,}1$, le marché est à l'équilibre quand la demande augmente de $30$ à chaque prix. Trouver le nouveau mouvement, et le temps nécessaire pour faire $90\,\%$ du chemin.
+:::
+
+**Solution.** $Z(p) = 180 - 5p$ : le prix d'équilibre passe à $36$. $p(t) = 36 - 6\,\mathrm{e}^{-0{,}5t}$. Il reste $10\,\%$ quand $\mathrm{e}^{-0{,}5t} = 0{,}1$ : $t = 2\ln 10 \approx 4{,}6$. Pendant ce temps, il manque du pain. La statique comparative compare les deux équilibres ; elle oublie ce temps.
+
+::: {#exr-sy-3}
+## Plusieurs avenirs
+
+Montrer que $x' = 3x^{2/3}$, $x(0) = 0$, a une infinité de solutions sur $[0, +\infty[$. Quelle hypothèse manque ?
+:::
+
+**Solution.** $x(t) = 0$ et $x(t) = t^3$ conviennent. Pour tout $a > 0$, la fonction nulle jusqu'à $a$, puis égale à $(t - a)^3$, est dérivable et convient aussi. $x^{2/3}$ a une pente infinie en $0$ : elle n'y est pas lipschitzienne.
+
+::: {#exr-sy-4}
+## Quand une solution dure toujours
+
+Soit $f$ localement lipschitzienne sur $\mathbb{R}^n$ avec $\lVert f(x) \rVert \le a + b\lVert x \rVert$, où $a, b > 0$. Montrer que toutes les solutions existent pour tout $t \ge 0$.
+:::
+
+**Solution.** Sur un intervalle $[0, T[$ avec $T$ fini, $\lVert x(t) \rVert \le \lVert x_0 \rVert + aT + b\int_0^t \lVert x(s) \rVert\,ds$. Le @lem-sy-gronwall donne $\lVert x(t) \rVert \le (\lVert x_0 \rVert + aT)\,\mathrm{e}^{bT}$ : la solution reste dans une boule. D'après le @thm-sy-local, elle ne s'arrête pas en $T$. L'@exm-sy-explosion, avec $x^2$, augmente trop vite pour ce critère.
+
+::: {#exr-sy-5}
+## Garder l'ordre
+
+Deux pays suivent la même équation $k' = f(k)$, avec $f$ localement lipschitzienne. L'un part devant l'autre. Peut-il être dépassé ?
+:::
+
+**Solution.** Non. Si les deux solutions se croisaient à un instant, elles seraient égales à cet instant, donc toujours, par unicité. L'écart garde son signe. Il peut en revanche se réduire, comme dans le modèle de Solow.
+
+### Un seul prix, une seule quantité
+
+::: {#exr-sy-6}
+## Combien pêcher ?
+
+Un stock de poissons, mesuré en part de son maximum, suit $x' = x(1 - x) - h$, où $h$ est la pêche. Étudier les cas $h = 0{,}16$, $h = 0{,}25$ et $h = 0{,}3$.
+:::
+
+**Solution.** $x(1 - x)$ a pour maximum $0{,}25$. *$h = 0{,}16$* : équilibres $0{,}2$ (instable) et $0{,}8$ (stable). Le stock se maintient s'il part au-dessus de $0{,}2$. *$h = 0{,}25$* : un seul équilibre, $0{,}5$, stable d'un côté et instable de l'autre : la moindre perte est fatale. *$h = 0{,}3$* : $x' < 0$ partout, le stock disparaît.
+
+**Interprétation.** La pêche la plus élevée que le stock supporte est aussi la plus dangereuse. Entre $0{,}25$ et $0{,}26$, il n'y a pas une petite différence, mais une disparition.
+
+::: {#exr-sy-7}
+## Épargner, mais combien ?
+
+Dans l'@exm-sy-solow, le taux d'épargne est $s$. Trouver $k^*$, la consommation $(1 - s)\sqrt{k^*}$ à l'équilibre, et le taux qui la rend la plus grande.
+:::
+
+**Solution.** $s\sqrt k = 0{,}1k$ : $\sqrt{k^*} = 10s$ et $k^* = 100s^2$. La consommation est $10s(1 - s)$, maximale pour $s = \dfrac12$, où elle vaut $2{,}5$. Épargner davantage donne plus de capital, mais **moins** de consommation, pour toujours.
+
+::: {#exr-sy-8}
+## Une demande excédentaire décroissante
+
+Sur un marché, $z$ est de classe $C^1$ et strictement décroissante sur $]0, +\infty[$, positive près de $0$ et négative pour les grands prix. Montrer que l'ajustement $p' = z(p)$ mène à l'équilibre depuis tout prix de départ.
+:::
+
+**Solution.** $z$ s'annule en un seul point $p^*$, est positive avant et négative après. D'après le @thm-sy-un, le prix monte vers $p^*$ s'il part en dessous, et baisse vers $p^*$ s'il part au-dessus. Pour un seul marché, la pente négative de $z$ règle la question. À plusieurs, rien d'aussi simple n'est vrai.
+
+::: {#exr-sy-9}
+## Une dette publique
+
+Une dette $b$ augmente des intérêts et diminue de l'excédent $s$ du budget : $b' = rb - s$, avec $r = 0{,}04$ et $s = 2$. Trouver l'équilibre et sa stabilité. Que se passe-t-il à partir de $40$ ? De $60$ ?
+:::
+
+**Solution.** $b^* = \dfrac{2}{0{,}04} = 50$. La pente est $r > 0$ : l'équilibre est instable. À partir de $40$, $b' = -0{,}4$ : la dette diminue, et de plus en plus vite. À partir de $60$, $b' = 0{,}4$ : elle augmente sans limite. Si $s$ reste fixe, tout dépend du départ ; pour stabiliser la dette à $60$, il faut un excédent de $2{,}4$.
+
+### Systèmes linéaires
+
+::: {#exr-sy-10}
+## Reconnaître
+
+Classer les systèmes $x' = Ax$ pour $A$ égale à (a) $\begin{pmatrix} -3 & 1 \\ 1 & -3 \end{pmatrix}$ ; (b) $\begin{pmatrix} -1 & 2 \\ 2 & -1 \end{pmatrix}$ ; (c) $\begin{pmatrix} -1 & 3 \\ -3 & -1 \end{pmatrix}$ ; (d) $\begin{pmatrix} 0 & 2 \\ -2 & 0 \end{pmatrix}$.
+:::
+
+**Solution.** *(a)* Trace $-6$, déterminant $8$, discriminant $4$ : nœud stable. *(b)* Déterminant $-3$ : selle. *(c)* Trace $-2$, déterminant $10$, discriminant $-36$ : foyer stable. *(d)* Trace nulle, déterminant $4$ : centre.
+
+::: {#exr-sy-11}
+## Jusqu'où s'influencer ?
+
+Deux marchés suivent $x_1' = -x_1 + ax_2$, $x_2' = ax_1 - x_2$. Pour quelles valeurs de $a$ reviennent-ils à l'équilibre ? Et si le second effet est $-a$ ?
+:::
+
+**Solution.** Trace $-2$ et déterminant $1 - a^2$ : il faut $|a| < 1$. Chaque prix doit réagir davantage à son propre écart qu'à celui de l'autre. Si le second effet est $-a$, le déterminant est $1 + a^2 > 0$ : le retour a toujours lieu, en tournant dès que $a \ne 0$.
+
+::: {#exr-sy-12}
+## Deux exponentielles
+
+Calculer $\mathrm{e}^{tA}$ pour $A = \begin{pmatrix} 0 & 1 \\ 0 & 0 \end{pmatrix}$ et pour $A = \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$.
+:::
+
+**Solution.** *Première* : $A^2 = 0$, donc $\mathrm{e}^{tA} = I + tA = \begin{pmatrix} 1 & t \\ 0 & 1 \end{pmatrix}$. Les valeurs propres sont nulles, et pourtant la solution peut augmenter sans limite. *Seconde* : $A^2 = -I$, donc les puissances paires donnent $\cos t$ et les impaires $\sin t$ : $\mathrm{e}^{tA} = \begin{pmatrix} \cos t & -\sin t \\ \sin t & \cos t \end{pmatrix}$, une rotation.
+
+::: {#exr-sy-13}
+## Des producteurs qui s'ajustent
+
+$n$ entreprises vendent au prix $100 - Q$ et produisent au coût $10$. Chacune se rapproche peu à peu de sa meilleure réponse : $q_i' = \dfrac{90 - Q_{-i}}{2} - q_i$, où $Q_{-i}$ est la production des autres. Le mouvement va-t-il vers l'équilibre ? Et si toutes sautaient à leur meilleure réponse à chaque étape ?
+:::
+
+**Solution.** L'équilibre est $q_i = \dfrac{90}{n + 1}$. La matrice a $-1$ sur la diagonale et $-\frac12$ ailleurs. Sur les vecteurs de somme nulle, elle agit comme $-\frac12$ ; sur $(1, \dots, 1)$, comme $-1 - \dfrac{n - 1}{2} = -\dfrac{n + 1}{2}$. Toutes ses valeurs propres sont négatives : on converge pour tout $n$. *Par étapes*, l'écart est multiplié par la matrice qui a $0$ sur la diagonale et $-\frac12$ ailleurs, dont une valeur propre est $-\dfrac{n - 1}{2}$ : à trois entreprises, on alterne sans fin ; à quatre ou plus, on s'éloigne.
+
+**Interprétation.** Ajuster doucement suffit à calmer un marché que des réactions brusques rendraient instable.
+
+::: {#exr-sy-14}
+## Une petite erreur sur le prix
+
+Dans l'@exm-sy-selle, $k_0 = 10$. Quel est le bon prix de départ ? On se trompe de $0{,}1$. Quand l'écart dû à cette erreur vaut-il $10$ sur $k$ ?
+:::
+
+**Solution.** Le bon prix est $p_0 = -10$, en écart à l'équilibre. Avec $-9{,}9$, on écrit $(10\,;-9{,}9) = a(1, -1) + b(1, 2)$ : $b = \dfrac{1}{30}$. La partie instable de $k$ est $\dfrac{\mathrm{e}^{2t}}{30}$ ; elle vaut $10$ quand $\mathrm{e}^{2t} = 300$ : $t \approx 2{,}85$. Une erreur de $1\,\%$ suffit pour tout manquer en moins de trois périodes.
+
+### Près d'un équilibre
+
+::: {#exr-sy-15}
+## Droit ou en spirale ?
+
+Dans l'@exm-sy-entree, le coût unitaire est $c > 0$ au lieu de $10$ : $k' = \dfrac{k(p - c)}{10}$. Montrer que l'équilibre est toujours stable. Pour quels coûts y revient-on en spirale ?
+:::
+
+**Solution.** L'équilibre est $\left(c, \dfrac{100}{c}\right)$. La matrice y est $\begin{pmatrix} -\frac{100}{c^2} & -1 \\ \frac{10}{c} & 0 \end{pmatrix}$ : la trace est négative et le déterminant, $\dfrac{10}{c}$, positif. Le discriminant $\dfrac{10^4}{c^4} - \dfrac{40}{c}$ est négatif si $c^3 > 250$, soit $c > 6{,}3$. Quand le coût est faible, le prix réagit si fort que les oscillations disparaissent.
+
+::: {#exr-sy-16}
+## Trouver une matrice $P$
+
+Résoudre $A^\top P + PA = -I$ pour $A = \begin{pmatrix} -1 & 0 \\ 0 & -2 \end{pmatrix}$. Que devient $P$ si la seconde valeur propre s'approche de $0$ ?
+:::
+
+**Solution.** $P = \begin{pmatrix} \frac12 & 0 \\ 0 & \frac14 \end{pmatrix}$. Avec une valeur propre $-\mu$, le coefficient est $\dfrac{1}{2\mu}$ : il devient très grand. $P$ mesure la durée du retour : plus un écart met de temps à disparaître, plus il compte.
+
+::: {#exr-sy-17}
+## Une condition facile à vérifier
+
+Montrer que si $A + A^\top$ est définie négative, toutes les solutions de $x' = Ax$ tendent vers $0$, et que leur distance à $0$ ne fait que diminuer. La condition est-elle nécessaire ?
+:::
+
+**Solution.** Avec $V = \lVert x \rVert^2$, $\dot V = x^\top(A + A^\top)x < 0$ pour $x \ne 0$ : le @thm-sy-lyapunov s'applique, et la preuve vaut depuis tout départ. Elle n'est pas nécessaire : dans l'@exm-sy-detour, le système est stable, mais $A + A^\top = \begin{pmatrix} -2 & 4 \\ 4 & -2 \end{pmatrix}$ a pour valeur propre $2$.
+
+::: {#exr-sy-18}
+## Un marché qui apparaît
+
+Le volume d'un marché suit $x' = x(a - x)$, avec $x \ge 0$, où $a$ est l'écart entre ce que les clients sont prêts à payer et le coût. Étudier les équilibres selon le signe de $a$.
+:::
+
+**Solution.** Les équilibres sont $0$ et, si $a > 0$, $a$. La pente en $0$ est $a$, et en $a$ elle est $-a$. *Si $a < 0$*, $0$ est stable : pas de marché. *Si $a > 0$*, $0$ devient instable et $a$ est stable : le moindre échange fait naître le marché. Quand $a = 0$, la linéarisation se tait, et c'est justement là que tout change : on appelle ce point une **bifurcation**.
+
+### Une altitude
+
+::: {#exr-sy-19}
+## Là où la linéarisation se tait
+
+Étudier $x' = y - x^3$, $y' = -x - y^3$ près de $(0, 0)$, puis pour tous les départs.
+:::
+
+**Solution.** La partie linéaire a pour valeurs propres $\pm i$ : elle ne dit rien. Avec $V = x^2 + y^2$ : $\dot V = 2x(y - x^3) + 2y(-x - y^3) = -2(x^4 + y^4) < 0$. $V$ est une fonction de Lyapunov sur tout le plan, et les ensembles $V \le c$ sont compacts : toutes les solutions tendent vers $(0, 0)$, en tournant de plus en plus lentement.
+
+::: {#exr-sy-20}
+## Un stock et sa correction
+
+Un stock s'écarte de $x$ du niveau voulu, et change à la vitesse $y$. On corrige cette vitesse selon le stock et selon la vitesse elle-même : $x' = y$, $y' = -x - y$. Montrer que tout revient à $0$ à l'aide de $V = x^2 + y^2$.
+:::
+
+**Solution.** $\dot V = 2xy + 2y(-x - y) = -2y^2 \le 0$ : les solutions restent bornées. $\dot V = 0$ si $y = 0$. Une solution qui reste sur $y = 0$ vérifie $y' = -x = 0$ : c'est l'équilibre. Le principe de LaSalle conclut. Sans le terme $-y$, qui freine, on tournerait sans fin.
+
+::: {#exr-sy-21}
+## À quelle vitesse monte-t-on ?
+
+Dans le @thm-sy-gradient, montrer que $g(x(t))$ augmente, et que $g(x^*) - g(x(t)) \le \dfrac{\lVert x_0 - x^* \rVert^2}{2t}$.
+:::
+
+**Solution.** La dérivée de $g(x(t))$ est $\nabla g \cdot x' = \lVert \nabla g(x(t)) \rVert^2 \ge 0$. La preuve du théorème donne $\dot V \le -\big(g(x^*) - g(x)\big)$. On intègre de $0$ à $t$ : $\int_0^t \big(g(x^*) - g(x(s))\big)\,ds \le V(x_0)$. L'écart sous l'intégrale diminue avec $s$ : l'intégrale vaut au moins $t\,\big(g(x^*) - g(x(t))\big)$. C'est le résultat, puisque $V(x_0) = \dfrac12\lVert x_0 - x^* \rVert^2$.
+
+### Tous les prix
+
+::: {#exr-sy-22}
+## Avec deux biens, on arrive toujours quelque part
+
+Une économie a deux biens et un nombre fini d'équilibres, tous à prix strictement positifs. Le bien 1 manque quand son prix relatif est assez bas, et le bien 2 quand il est assez haut. Montrer que le tâtonnement mène toujours à un équilibre.
+:::
+
+**Solution.** Soit $P = \dfrac{p_1}{p_2}$. D'après la loi de Walras, $z_1$ et $z_2$ sont de signes contraires, donc $P$ monte quand $z_1 > 0$ et baisse quand $z_1 < 0$. Le signe de $z_1$ ne dépend que de $P$. On raisonne comme en dimension un : $P$ est monotone, et borné par les hypothèses ; il a une limite, où $z_1$ s'annule. Pour tourner, il faut au moins **trois** biens.
+
+::: {#exr-sy-23}
+## Des marchés plus ou moins rapides
+
+Chaque marché a sa vitesse : $p_i' = k_i\,z_i(p)$, avec $k_i > 0$. Montrer que le @thm-sy-substituts reste vrai. Quelle quantité est conservée ?
+:::
+
+**Solution.** La quantité $\sum_i \dfrac{p_i^2}{k_i}$ a pour dérivée $2\sum_i p_iz_i = 0$. L'étape 1 de la preuve ne parle que du **signe** de $z_i$ : elle ne change pas. Les étapes 2 à 4 non plus, avec cette nouvelle quantité pour identifier la limite. La convergence sous les substituts bruts ne dépend donc pas de la vitesse relative des marchés.
+
+### Problème de synthèse
+
+::: {#exr-sy-24}
+## L'atelier cherche ses prix
+
+L'atelier ajuste ses quantités $q = (q_1, q_2)$ selon les marges nettes du coût des heures, et le prix des heures $y = (y_1, y_2)$ monte quand elles manquent. Avec $A = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$, $c = (5, 4)$ et $b = (100, 110)$ :
+$$q' = c - Ay, \qquad y' = Aq - b.$$
+
+1. Interpréter ces équations. Trouver l'équilibre.
+2. Montrer que $V = \lVert q - q^* \rVert^2 + \lVert y - y^* \rVert^2$ ne change jamais. Conclure.
+3. Étudier séparément la somme et la différence des deux écarts. Montrer que tout revient au départ au bout de $2\pi$ unités de temps.
+4. On part de $q = (30{,}5\,;40)$ et des bons prix. Trouver $q_1(t)$. Les prix restent-ils positifs ?
+5. Les marges baissent maintenant avec les quantités : la marge du produit $i$ est $8 - 0{,}1q_i$. Montrer que l'équilibre est le même, et que cette fois tout y revient.
+6. À quelle vitesse ? Que retenir ?
+:::
+
+**Solution.** *Question 1.* $(Ay)_1 = 2y_1 + y_2$ est ce que coûtent les heures d'une unité du produit 1 : on en produit plus tant que sa marge dépasse ce coût. $(Aq)_1 - b_1$ est le nombre d'heures de machine qui manquent : leur prix monte. L'équilibre vérifie $Ay^* = c$ et $Aq^* = b$ : $y^* = (2, 1)$ et $q^* = (30, 40)$, la solution du chapitre 8.
+
+*Question 2.* Soit $u = q - q^*$ et $v = y - y^*$ : $u' = -Av$ et $v' = Au$. Donc $V' = -2u \cdot Av + 2v \cdot Au = 0$, car $A$ est symétrique. La distance à l'équilibre est constante : si l'on n'y est pas, on n'y va jamais.
+
+*Question 3.* $A$ a pour vecteurs propres $(1, 1)$, de valeur propre $3$, et $(1, -1)$, de valeur propre $1$. Avec $s = u_1 + u_2$ et $\sigma = v_1 + v_2$ : $s' = -3\sigma$ et $\sigma' = 3s$, une rotation à la vitesse $3$, de période $\dfrac{2\pi}{3}$. Avec $d = u_1 - u_2$ et $\delta = v_1 - v_2$ : $d' = -\delta$ et $\delta' = d$, de période $2\pi$. Au bout de $2\pi$, la première a fait trois tours et la seconde un.
+
+*Question 4.* $s(0) = d(0) = 0{,}5$ et $\sigma(0) = \delta(0) = 0$ : $s = 0{,}5\cos 3t$ et $d = 0{,}5\cos t$. Donc $q_1(t) = 30 + 0{,}25\,(\cos 3t + \cos t)$. L'écart $\lVert v \rVert$ ne dépasse jamais $0{,}5$ : les prix restent au-dessus de $1{,}5$ et de $0{,}5$.
+
+*Question 5.* En $(30, 40)$, les marges sont $8 - 3 = 5$ et $8 - 4 = 4$ : l'équilibre n'a pas changé. Mais $u' = -0{,}1u - Av$, donc $V' = -0{,}2\,\lVert u \rVert^2 \le 0$. Une solution qui reste là où $V' = 0$ vérifie $u = 0$, donc $u' = -Av = 0$, et $v = 0$. D'après le principe de LaSalle, toutes les solutions tendent vers l'équilibre.
+
+*Question 6.* $s'' = -0{,}1s' - 9s$ : les valeurs propres sont $-0{,}05 \pm 3{,}00i$, et de même $-0{,}05 \pm 0{,}999i$ pour la différence. L'écart est divisé par deux en $\dfrac{\ln 2}{0{,}05} \approx 14$ unités de temps, soit plus de deux tours complets (@fig-sy-synthese).
+
+**Interprétation.** Avec des marges fixes, les prix sont exacts, mais rien ne calme le mouvement : l'atelier produit trop, le prix des heures monte, il produit trop peu, et ainsi de suite. Une baisse légère des marges joue le rôle d'un frein. Le chapitre 7 l'annonçait : c'est la courbure qui rend un prix capable de **conduire** à une décision. Un problème linéaire a de bons prix ; il n'a pas de chemin vers eux.
+
+::: {#fig-sy-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.31cm, y=3.1cm]
+  \draw[axe] (0,-0.62) -- (42,-0.62) node[right, etiq] {temps}; \draw[axe] (0,-0.62) -- (0,0.72) node[above, etiq] {$q_1$};
+  \draw[repere] (0,0) -- (41,0); \node[left, etiq] at (0,0) {$30$}; \node[left, etiq] at (0,0.5) {$30{,}5$}; \node[left, etiq] at (0,-0.5) {$29{,}5$};
+  \draw[line width=0.8pt, draw=orangeA!75, domain=0:40, samples=420, smooth] plot (\x, {0.25*(cos(deg(3*\x)) + cos(deg(\x)))});
+  \draw[line width=1.4pt, draw=bleuA, domain=0:40, samples=420, smooth] plot (\x, {0.25*exp(-0.05*\x)*(cos(deg(3*\x)) + cos(deg(\x)))});
+  \foreach \x/\n in {6.283/2\pi,12.566/4\pi,25.13/8\pi,37.70/12\pi} \node[below, etiq] at (\x,-0.62) {$\n$};
+  \node[etiq, text=orangeA, anchor=west] at (26.5,0.63) {marges fixes}; \node[etiq, text=bleuA, anchor=west] at (13.5,0.63) {marges qui baissent};
+\end{tikzpicture}
+```
+
+La production du produit 1. Avec des marges fixes, le mouvement se répète sans fin. Avec des marges qui baissent, il s'éteint.
+
+:::
+
+```{r}
+#| label: sy-synthese-r
+A <- rbind(c(2, 1), c(1, 2)); b <- c(100, 110)
+atelier <- function(marge) function(x) {
+  q <- x[1:2]; y <- x[3:4]
+  c(marge(q) - A %*% y, A %*% q - b) }
+depart <- c(30.5, 40, 2, 1); but <- c(30, 40, 2, 1); h <- 2 * pi / 1000
+fixe  <- runge(atelier(function(q) c(5, 4)), depart, h, 1000)
+frein <- runge(atelier(function(q) 8 - 0.1 * q), depart, h, 10000)
+round(fixe[1001, ], 4)                         # après 2 pi
+# attendu : 30.5 40 2 1
+round(range(rowSums(sweep(fixe, 2, but)^2)), 6)
+# attendu : 0.25 0.25
+round(frein[10001, ], 3)                       # après 20 pi
+# attendu : 30.022 40 2 1
+```
+
+```{python}
+#| label: sy-synthese-python
+A = np.array([[2, 1], [1, 2]]); O = np.zeros((2, 2))
+for frein in (0, 0.1):
+    J = np.block([[-frein * np.eye(2), -A], [A, O]])
+    v = np.linalg.eigvals(J)
+    print(np.round(sorted(set(np.round(v.real, 3) + 0.0)), 3),
+          np.round(sorted(np.abs(v.imag)), 3))
+# attendu : 0 1 1 3 3
+# attendu : -0.05 0.999 0.999 3 3
+```
+
+## Exercices complémentaires {#sec-sy-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-sy-c1}
+## Presque arrivé
+
+Dans l'@exm-sy-pain, avec $\lambda = 0{,}1$, combien de temps faut-il pour effacer $99\,\%$ de l'écart ?
+:::
+
+*Réponse.* $2\ln 100 \approx 9{,}2$ unités de temps.
+
+::: {#exr-sy-c2}
+## Une infinité d'équilibres
+
+Quels sont les équilibres stables de $x' = \cos x$ ?
+:::
+
+*Réponse.* $\dfrac\pi2 + 2k\pi$, avec $k$ entier ; les équilibres $-\dfrac\pi2 + 2k\pi$ sont instables.
+
+::: {#exr-sy-c3}
+## Un coefficient qui décide
+
+Classer $x' = Ax$ avec $A = \begin{pmatrix} a & 1 \\ -1 & a \end{pmatrix}$ selon $a$.
+:::
+
+*Réponse.* Valeurs propres $a \pm i$ : foyer stable si $a < 0$, centre si $a = 0$, foyer instable si $a > 0$.
+
+::: {#exr-sy-c4}
+## Les prix de Scarf restent loin de zéro
+
+Dans l'@exm-sy-scarf, on part de $(2\,;0{,}9\,;0{,}2)$. Montrer qu'aucun prix ne descend sous $0{,}07$.
+:::
+
+*Réponse.* Le produit reste $0{,}36$ et chaque prix au carré est inférieur à $4{,}85$ : $p_i \ge \dfrac{0{,}36}{4{,}85} \approx 0{,}074$.
+
+::: {#exr-sy-c5}
+## Un pas de Runge-Kutta
+
+Appliquer un pas de longueur $1$ à $x' = x$, $x(0) = 1$. Comparer avec $\mathrm{e}$ et avec la méthode d'Euler.
+:::
+
+*Réponse.* $1 + 1 + \frac12 + \frac16 + \frac{1}{24} \approx 2{,}708$ ; Euler donne $2$ ; $\mathrm{e} \approx 2{,}718$.
+
+::: {#exr-sy-c6}
+## Le plus grand pas permis
+
+Pour le système de l'@exm-sy-substituts, quels pas $h$ la méthode d'Euler accepte-t-elle sans s'éloigner de l'équilibre ?
+:::
+
+*Réponse.* Il faut $|1 - h| < 1$ et $|1 - 3h| < 1$ : $h < \dfrac23$. C'est la valeur propre la plus rapide qui décide.
+
+::: {#exr-sy-c7}
+## Deux populations de clients
+
+Dans l'@exm-sy-adoption, à partir de quelle part l'usage continue-t-il seul si l'équation devient $x' = x(1 - x)(2x - 1)$ ?
+:::
+
+*Réponse.* Au-dessus de $\dfrac12$ : l'équilibre instable s'est déplacé.
+
+::: {#exr-sy-c8}
+## Programmer un portrait
+
+Écrire en R et en Python une fonction qui reçoit une matrice $2 \times 2$ et renvoie « selle », « nœud », « foyer » ou « centre », et « stable » ou « instable ». L'essayer sur les quatre matrices de l'@exr-sy-10.
+:::
+
+*Réponse.* Nœud stable, selle, foyer stable, centre.
