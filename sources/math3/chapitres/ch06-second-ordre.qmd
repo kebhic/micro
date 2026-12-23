@@ -1,0 +1,1245 @@
+# Second ordre et sensibilité {#sec-sd}
+
+```{r}
+#| label: sd-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Le prix de l'énergie augmente. Une usine réduit sa consommation. La réduit-elle davantage **tout de suite**, ou **après** avoir changé ses machines ? Et de combien ?
+
+Le chapitre 5 a donné des candidats. Il reste deux questions. Le candidat est-il un vrai maximum, au moins près de lui ? Et comment se déplace-t-il quand un prix, un revenu ou un plafond change ? Elles semblent différentes. Elles ont pourtant la même réponse, qui tient dans une seule matrice : la hessienne **bordée** par les gradients des contraintes.
+
+::: {.enonce titre="Le problème du chapitre"}
+Ce candidat est-il le bon, et comment bouge-t-il quand le monde change ?
+:::
+
+On apprend d'abord à regarder une hessienne dans les seules directions permises. On en tire un test, puis la dérivée de la solution, et enfin des **signes** : ce que l'on peut affirmer sans connaître les formules (@fig-sd-carte).
+
+**Statut des résultats.** Tout est démontré. Le critère des mineurs bordés, admis au chapitre 9 de *Mathématiques 2* et dans les *Compléments d'algèbre*, l'est à la @sec-sd-mineurs.
+
+**Outils mathématiques.** Conditions KKT (chapitre 5) ; formes quadratiques et mineurs dominants (*Compléments d'algèbre*, chapitre 2) ; formule de Taylor et fonctions implicites (*Mathématiques 2*, chapitres 6 et 10).
+
+::: {#fig-sd-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-sd-sousespace} Directions}\\ permises, Finsler};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-sd-mineurs} Mineurs bordés}\\ un test par\\ déterminants};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-sd-inegalites} Inégalités}\\ directions critiques};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-sd-sensibilite} Sensibilité}\\ dériver la solution};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-sd-signes} Des signes}\\ symétrie,\\ Le Chatelier};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-sd-energie} L'énergie},\\ \textbf{\ref*{sec-sd-numerique} calcul}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1884" lieu="Paris"}
+Henry Le Chatelier énonce un principe sur les équilibres chimiques. Il le publie en détail en 1888.
+:::
+
+::: {.jalon an="1937" lieu="Zurich"}
+Finsler étudie les familles de formes quadratiques où l'une est définie [@Finsler1937].
+:::
+
+::: {.jalon an="1943" lieu="États-Unis"}
+Mann donne un critère par déterminants pour les formes quadratiques sous contraintes linéaires [@Mann1943].
+:::
+
+::: {.jalon an="1947" lieu="Cambridge (Massachusetts)"}
+Samuelson fait du second ordre la source des « théorèmes significatifs » de l'économie, et y importe le principe de Le Chatelier [@Samuelson1947].
+:::
+
+::: {.jalon an="1967" lieu="États-Unis"}
+McCormick établit les conditions du second ordre avec des inégalités [@McCormick1967].
+:::
+
+::: {.jalon an="1976" lieu="Washington"}
+Fiacco étudie la dérivée de la solution d'un problème sous contraintes [@Fiacco1976].
+:::
+
+::: {.sources}
+@UniversalisLeChatelier ; @OhioStateMann ; résumés des articles cités. Les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Regarder seulement les directions permises {#sec-sd-sousespace}
+
+### Une forme sur un sous-espace
+
+Pour $f(x) = x_1x_2$, la hessienne est $\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ : positive dans la direction $(1, 1)$, négative dans la direction $(1, -1)$. Le consommateur du fil rouge est pourtant à un maximum. C'est que son budget lui interdit la direction $(1, 1)$.
+
+::: {#def-sd-restreinte}
+## Forme définie négative sur un sous-espace
+
+Soit $H$ une matrice symétrique $n \times n$ et $E$ un sous-espace de $\mathbb{R}^n$. La forme $H$ est **définie négative sur $E$** si $v^\top Hv < 0$ pour tout $v \in E$, $v \ne 0$. Elle est **semi-définie négative sur $E$** si $v^\top Hv \le 0$ pour tout $v \in E$.
+:::
+
+- $H$ sera la hessienne du lagrangien, et $E$ l'ensemble des directions que les contraintes permettent ;
+- on définit de même les formes positives, en changeant le sens des inégalités.
+
+Dans la suite, $A$ est une matrice $m \times n$ de rang $m$, avec $m < n$. Ses lignes seront les gradients des contraintes, et $E = \{v : Av = 0\}$.
+
+::: {#prp-sd-reduite}
+## Se ramener à une matrice plus petite
+
+Soit $Z$ une matrice $n \times (n - m)$ dont les colonnes forment une base de $E$. La forme $H$ est définie négative sur $E$ si et seulement si la **matrice réduite** $Z^\top HZ$ est définie négative.
+:::
+
+::: {.proof}
+Tout $v \in E$ s'écrit $v = Zw$, avec $w \ne 0$ si $v \ne 0$, et $v^\top Hv = w^\top(Z^\top HZ)w$.
+:::
+
+::: {#exm-sd-fil}
+## Le long du budget
+
+Aux prix $30$ et $60$, la hessienne de $x_1x_2$ est-elle définie négative sur les directions du budget ?
+:::
+
+**Résolution.** $30v_1 + 60v_2 = 0$ : $E$ est engendré par $Z = \begin{pmatrix} 2 \\ -1 \end{pmatrix}$. Alors $Z^\top HZ = 2 \times 2 \times (-1) = -4$.
+
+**Résultat.** Oui. En avançant de $t$ le long du budget depuis $(20, 10)$, l'utilité devient $(20 + 2t)(10 - t) = 200 - 2t^2$ : une bosse, sur une surface en forme de selle (@fig-sd-selle).
+
+::: {#fig-sd-selle}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.135cm, y=0.19cm]
+    \begin{scope}\clip (0,0) rectangle (43,23);
+      \foreach \u/\c in {100/25,200/100,300/25,400/25} {\draw[draw=vertA!\c, line width=0.9pt, domain=3:43, samples=70] plot (\x,{\u/\x});}
+      \draw[line width=1.4pt, draw=bleuA] (0,20) -- (40,0);
+    \end{scope}
+    \draw[axe] (0,0) -- (45,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,25) node[left, etiq] {$x_2$};
+    \draw[->, line width=1.2pt, draw=bleuA] (20,10) -- (28,6); \draw[->, line width=1.2pt, draw=rougeA] (20,10) -- (25.5,15.5); \node[eq] at (20,10) {};
+    \node[etiq, text=bleuA, anchor=west] at (27,8.7) {permise}; \node[etiq, text=rougeA, anchor=south] at (27,15.8) {interdite}; \node[font=\footnotesize\bfseries, text=encre] at (21,28) {Deux directions};
+  \end{scope}
+  \begin{scope}[xshift=8.3cm, yshift=0cm, x=0.42cm, y=0.075cm]
+    \draw[axe] (0,0) -- (11,0) node[below, etiq] {pas $t$}; \draw[axe] (0,0) -- (0,63) node[left, etiq] {utilité};
+    \begin{scope}\clip (0,0) rectangle (10.4,60); \draw[line width=1.4pt, draw=bleuA] plot[domain=0:10, samples=60] (\x,{30-1.2*(\x-5)^2}); \draw[line width=1.1pt, draw=rougeA] plot[domain=3.6:7, samples=40] (\x,{30+12*(\x-5)}); \end{scope}
+    \node[eq] at (5,30) {}; \draw[repere] (5,0) node[below, etiq] {$0$} -- (5,30) -- (0,30) node[left, etiq] {$200$};
+    \node[etiq, text=bleuA, anchor=west] at (7.6,25) {budget}; \node[etiq, text=rougeA, anchor=east] at (6.4,52) {interdite}; \node[font=\footnotesize\bfseries, text=encre] at (5,71) {Ce que l'on observe};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le long du budget, l'utilité passe par un maximum. Dans la direction interdite, elle augmente toujours.
+
+:::
+
+::: {#exm-sd-trois}
+## Trois biens, deux directions
+
+Soit $H$ la hessienne de $x_1x_2x_3$ en $(1, 1, 1)$, avec la contrainte $x_1 + x_2 + x_3 = 3$. Calculer la matrice réduite.
+:::
+
+**Résolution.** $H$ a des $0$ sur la diagonale et des $1$ ailleurs. On prend $Z$ de colonnes $(1, -1, 0)$ et $(1, 0, -1)$ :
+$$Z^\top HZ = \begin{pmatrix} -2 & -1 \\ -1 & -2 \end{pmatrix}, \qquad \text{mineurs } -2 \text{ et } 3.$$
+
+**Résultat.** Définie négative : le point est un maximum local strict. On retrouve, avec deux nombres, le calcul fait à la main dans *Mathématiques 2*.
+
+### Pénaliser au lieu d'interdire
+
+::: {#lem-sd-finsler}
+## Lemme de Finsler
+
+La forme $H$ est définie négative sur $E = \{v : Av = 0\}$ si et seulement s'il existe $\rho \ge 0$ tel que $H - \rho A^\top A$ soit définie négative sur $\mathbb{R}^n$ **tout entier**.
+:::
+
+::: {.proof}
+*Suffisant.* Si $Av = 0$ et $v \ne 0$, $v^\top Hv = v^\top(H - \rho A^\top A)v < 0$.
+
+*Nécessaire.* Supposons le contraire : pour chaque entier $k$, il existe $v_k$ de norme $1$ avec $v_k^\top Hv_k \ge k\lVert Av_k \rVert^2$. On extrait une suite qui converge vers $v$, de norme $1$. Comme $v_k^\top Hv_k$ est borné, $\lVert Av_k \rVert^2 \to 0$ : $Av = 0$. Et $v_k^\top Hv_k \ge 0$ donne $v^\top Hv \ge 0$. C'est contraire à l'hypothèse.
+:::
+
+- $\lVert Av \rVert^2$ mesure de combien $v$ **viole** la contrainte ;
+- $\rho$ est une amende : assez forte, elle rend inutile l'interdiction. Beaucoup d'algorithmes reposent sur cette idée.
+
+::: {#exm-sd-finsler}
+## Quelle amende suffit ?
+
+Pour $H = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ et $A = (1 \ \ 2)$, trouver les $\rho$ qui conviennent.
+:::
+
+**Résolution.** $H - \rho A^\top A = \begin{pmatrix} -\rho & 1 - 2\rho \\ 1 - 2\rho & -4\rho \end{pmatrix}$. Elle est définie négative si $\rho > 0$ et si son déterminant, $4\rho^2 - (1 - 2\rho)^2 = 4\rho - 1$, est strictement positif.
+
+**Résultat.** Tout $\rho > \dfrac14$ convient. Une amende plus faible laisse un avantage à tricher.
+
+## Les mineurs bordés {#sec-sd-mineurs}
+
+### Un déterminant qui sait tout
+
+::: {#def-sd-bordee}
+## Matrice bordée
+
+La **matrice bordée** de $H$ par $A$ est la matrice symétrique d'ordre $m + n$
+$$B = \begin{pmatrix} 0 & A \\ A^\top & H \end{pmatrix}.$$
+Pour $m < r \le n$, on note $D_r$ le déterminant de la matrice formée des $m + r$ premières lignes et colonnes de $B$ : on ne garde que les $r$ premières variables.
+:::
+
+- le bloc $0$ : les multiplicateurs n'interagissent pas entre eux ;
+- $D_r$ : le **mineur bordé** des $r$ premières variables. Il y en a $n - m$, un par dimension de $E$.
+
+On suppose que les $m$ premières colonnes de $A$ forment une matrice $A_1$ inversible ; au besoin, on change l'ordre des variables. On écrit $A = (A_1 \ \ A_2)$. Une base de $E$ est alors donnée par les colonnes de $Z = \begin{pmatrix} -A_1^{-1}A_2 \\ I \end{pmatrix}$.
+
+::: {#lem-sd-determinant}
+## Le déterminant bordé
+
+$$\det B = (-1)^m\,(\det A_1)^2\,\det(Z^\top HZ).$$
+:::
+
+::: {.proof}
+Soit $Q = \begin{pmatrix} A_1^{-1} & -A_1^{-1}A_2 \\ 0 & I \end{pmatrix}$, dont les dernières colonnes sont $Z$. On a $AQ = (I \ \ 0)$. Soit $P$ la matrice formée des blocs diagonaux $I$ et $Q$, et $K = Q^\top HQ$, découpée en blocs $K_{11}, K_{12}, K_{21}, K_{22}$, avec $K_{22} = Z^\top HZ$. Alors
+$$P^\top BP = \begin{pmatrix} 0 & I & 0 \\ I & K_{11} & K_{12} \\ 0 & K_{21} & K_{22} \end{pmatrix}.$$
+Avec la première ligne de blocs, on annule $K_{11}$ et $K_{21}$ ; avec la première colonne, $K_{12}$. Le déterminant est donc celui de $\begin{pmatrix} 0 & I \\ I & 0 \end{pmatrix}$, qui vaut $(-1)^m$, multiplié par $\det K_{22}$. Enfin, $\det P = \det Q = \dfrac{1}{\det A_1}$, donc $\det B = (\det A_1)^2\,(-1)^m\,\det K_{22}$.
+:::
+
+::: {#thm-sd-mineurs}
+## Critère des mineurs bordés
+
+On suppose $A_1$ inversible. La forme $H$ est :
+
+1. définie **négative** sur $E$ si et seulement si $(-1)^rD_r > 0$ pour $r = m + 1, \dots, n$ ;
+2. définie **positive** sur $E$ si et seulement si $(-1)^mD_r > 0$ pour $r = m + 1, \dots, n$.
+:::
+
+::: {.proof}
+Appliquons le @lem-sd-determinant aux $r$ premières variables. La base correspondante est formée des $r - m$ premières colonnes de $Z$, privées de leurs derniers termes, qui sont nuls. La matrice réduite est donc le bloc des $r - m$ premières lignes et colonnes de $Z^\top HZ$ ; notons $M_{r-m}$ son déterminant. On obtient
+$$D_r = (-1)^m\,(\det A_1)^2\,M_{r-m}.$$
+Les $M_k$, $k = 1, \dots, n - m$, sont les mineurs dominants de $Z^\top HZ$. Cette matrice est définie positive si et seulement si $M_k > 0$ pour tout $k$, définie négative si et seulement si $(-1)^kM_k > 0$ pour tout $k$ (*Compléments d'algèbre*, chapitre 2). Dans le second cas, avec $k = r - m$ : $(-1)^rD_r = (-1)^{m + r}(\det A_1)^2M_{r-m} = (\det A_1)^2(-1)^{r-m}M_{r-m} > 0$.
+:::
+
+Avec **une** contrainte, les signes sont $+, -, +, \dots$ à partir de $D_2$ pour un maximum, et tous négatifs pour un minimum. C'est l'énoncé admis dans *Mathématiques 2*.
+
+::: {#exm-sd-mineurs}
+## Un maximum, un minimum
+
+Calculer les mineurs bordés (a) pour $x_1x_2x_3$ en $(1, 1, 1)$ sous $x_1 + x_2 + x_3 = 3$ ; (b) pour $x_1^2 + x_2^2 + x_3^2$ au même point, sous la même contrainte.
+:::
+
+**Résolution.** *(a)* $D_2 = \det\begin{pmatrix} 0 & 1 & 1 \\ 1 & 0 & 1 \\ 1 & 1 & 0 \end{pmatrix} = 2$ et $D_3 = -3$. *(b)* $H = 2I$ : $D_2 = -4$ et $D_3 = -12$.
+
+**Résultat.** *(a)* Signes $+, -$ : maximum local strict. *(b)* Signes $-, -$ : minimum local strict. On vérifie le lemme : dans (a), $\det A_1 = 1$ et $\det(Z^\top HZ) = 3$, donc $D_3 = -3$.
+
+::: {#exm-sd-deux-contraintes}
+## Deux contraintes, un seul nombre
+
+Soit $f = x^2 + y^2 - 3z^2$, avec $x + y + z = 0$ et $x - y = 0$. L'origine est-elle un maximum ?
+:::
+
+**Résolution.** $n = 3$ et $m = 2$ : un seul mineur, $D_3 = \det B$, avec $H$ diagonale, de termes $2, 2, -6$. Ici $A_1 = \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}$, de déterminant $-2$, et $Z = \left(-\tfrac12, -\tfrac12, 1\right)^\top$. Donc $Z^\top HZ = \dfrac12 + \dfrac12 - 6 = -5$ et $D_3 = (+1) \times 4 \times (-5) = -20$.
+
+**Résultat.** $(-1)^3D_3 = 20 > 0$ : maximum. Les deux contraintes ne laissent qu'une direction, $(1, 1, -2)$, où $f$ décroît, même si $f$ croît selon $x$ et selon $y$.
+
+::: {.critique titre="Faut-il encore calculer des déterminants ?"}
+**À la main**, oui, jusqu'à trois ou quatre variables : les mineurs bordés donnent aussi le signe des dérivées de la solution (@sec-sd-signes).
+
+**Sur ordinateur**, non. Un déterminant d'ordre élevé peut être énorme ou minuscule sans que cela signifie rien, et son signe se perd dans les arrondis. On calcule $Z$, puis les valeurs propres de $Z^\top HZ$.
+
+**Un mineur nul ne dit rien.** Il faut revenir aux directions, ou à un ordre plus élevé.
+:::
+
+La @fig-sd-organigramme-test aide à choisir.
+
+::: {#fig-sd-organigramme-test}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 13mm, font=\small]
+  \node[decision, text width=31mm] (q0) {$f$ concave,\\ $g_j$ convexes ?};
+  \node[boite=vertA, text width=52mm, right=of q0] (r0) {Maximum global : aucun test};
+  \node[decision, below=of q0, text width=31mm] (q1) {autant de contraintes\\ que de variables ?};
+  \node[boite=vertA, text width=52mm, right=of q1] (r1) {Plus de direction : maximum strict\\ si les multiplicateurs sont positifs};
+  \node[decision, below=of q1, text width=31mm] (q2) {$n - m \le 2$ ?};
+  \node[boite=bleuA, text width=52mm, right=of q2] (r2) {À la main : mineurs bordés,\\ ou matrice réduite};
+  \node[boite=orangeA, text width=46mm, below=of q2] (e) {Sur ordinateur : valeurs propres\\ de $Z^\top HZ$};
+  \draw[fleche] (q0) -- node[above, font=\scriptsize] {oui} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {non} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : quel test du second ordre ? On compte ici les contraintes saturées de multiplicateur strictement positif.
+
+:::
+
+::: {.portrait nom="Henry B. Mann" dates="1905 – 2000" lieux="Vienne, New York, Columbus, Tucson" initiales="HM" image="images/portraits/mann.jpg" index="Mann, Henry B."}
+**Un théoricien des nombres chez les statisticiens.** Mann soutient sa thèse à Vienne en 1935, sur la théorie algébrique des nombres. Il émigre aux États-Unis en 1938 et vit à New York de leçons particulières. C'est là qu'il s'intéresse à la statistique. En 1942, une bourse lui permet de travailler à Columbia avec Abraham Wald. Il enseigne ensuite à l'université d'État de l'Ohio, de 1946 à 1964. Le test de Mann et Whitney porte son nom et celui de son élève.
+
+**Lien avec le chapitre.** Son court article de 1943, quatre pages, donne le critère des mineurs bordés.
+
+::: {.plusloin}
+@Mann1943 ; notice de l'université d'État de l'Ohio [@OhioStateMann].
+:::
+:::
+
+## Second ordre avec des inégalités {#sec-sd-inegalites}
+
+### Les directions critiques
+
+On revient au problème du chapitre 5 : maximiser $f(x)$ sous $g_j(x) \le c_j$ et $h_i(x) = b_i$, avec des fonctions de classe $C^2$. Soit $a$ un point qui vérifie les conditions KKT avec des multiplicateurs $\lambda_j \ge 0$ et $\nu_i$. On note
+$$\Lambda(x) = f(x) - \sum_j \lambda_jg_j(x) - \sum_i \nu_ih_i(x), \qquad H = H_\Lambda(a),$$
+de sorte que $\nabla\Lambda(a) = 0$.
+
+::: {#def-sd-critiques}
+## Direction critique
+
+Une direction $d$ est **critique** en $a$ si $\nabla h_i(a) \cdot d = 0$ pour tout $i$ et, pour chaque contrainte saturée $j$ :
+$$\nabla g_j(a) \cdot d = 0 \ \text{ si } \lambda_j > 0, \qquad \nabla g_j(a) \cdot d \le 0 \ \text{ si } \lambda_j = 0.$$
+On note $K(a)$ leur ensemble.
+:::
+
+- une direction critique est permise, et ne change pas $f$ au premier ordre : c'est là que le **second ordre** décide ;
+- s'écarter d'une contrainte de prix $\lambda_j > 0$ coûte déjà au premier ordre : inutile de regarder plus loin ;
+- si $\lambda_j = 0$, s'en écarter ne coûte rien au premier ordre : il faut regarder.
+
+::: {#thm-sd-necessaire}
+## Condition nécessaire du second ordre
+
+Soit $a$ un maximum local. On suppose que les gradients des contraintes saturées, égalités comprises, sont linéairement indépendants. Alors $d^\top Hd \le 0$ pour toute direction critique $d$.
+:::
+
+::: {.proof}
+Soit $d \in K(a)$ et $J$ l'ensemble des contraintes saturées avec $\nabla g_j(a) \cdot d = 0$. Le @lem-kk-courbe, appliqué aux $h_i$ et aux $g_j$, $j \in J$, donne une courbe $x(t)$ avec $x(0) = a$ et $x'(0) = d$, le long de laquelle ces fonctions sont constantes. Elle est de classe $C^2$, car la formule de la dérivée d'une fonction implicite montre que cette dérivée est ici de classe $C^1$. Les autres contraintes saturées ont $\nabla g_j(a) \cdot d < 0$ : pour $t > 0$ petit, $x(t)$ respecte toutes les contraintes. Donc $f(x(t)) \le f(a)$.
+
+Une contrainte de multiplicateur $\lambda_j > 0$ est dans $J$. Donc $\Lambda(x(t)) - \Lambda(a) = f(x(t)) - f(a) \le 0$. Soit $\varphi(t) = \Lambda(x(t))$ : $\varphi'(0) = \nabla\Lambda(a) \cdot d = 0$ et $\varphi''(0) = d^\top Hd + \nabla\Lambda(a) \cdot x''(0) = d^\top Hd$. Comme $\varphi(t) \le \varphi(0)$ pour $t > 0$ petit, $\varphi''(0) \le 0$.
+:::
+
+::: {#thm-sd-suffisante}
+## Condition suffisante du second ordre
+
+Soit $a$ un point qui vérifie les conditions KKT. Si $d^\top Hd < 0$ pour toute direction critique $d \ne 0$, alors $a$ est un maximum local **strict**.
+:::
+
+::: {.proof}
+Sinon, il existe des points permis $x_k \to a$, $x_k \ne a$, avec $f(x_k) \ge f(a)$. Soit $r_k = \lVert x_k - a \rVert$ et $d_k = \dfrac{x_k - a}{r_k}$ ; on extrait une suite $d_k \to d$, de norme $1$.
+
+*$d$ est critique.* Comme au chapitre 5, $\nabla h_i(a) \cdot d = 0$, $\nabla g_j(a) \cdot d \le 0$ pour les contraintes saturées, et $\nabla f(a) \cdot d \ge 0$. Or $\nabla f(a) \cdot d = \sum_j \lambda_j\nabla g_j(a) \cdot d \le 0$. Cette somme est donc nulle, et chacun de ses termes aussi : $\nabla g_j(a) \cdot d = 0$ si $\lambda_j > 0$.
+
+*Contradiction.* $\Lambda(x_k) - \Lambda(a) = f(x_k) - f(a) - \sum_j \lambda_j\big(g_j(x_k) - g_j(a)\big) \ge 0$, car $\lambda_jg_j(x_k) \le \lambda_jc_j = \lambda_jg_j(a)$. Comme $\nabla\Lambda(a) = 0$, la formule de Taylor donne $\dfrac{r_k^2}{2}\,d_k^\top H_\Lambda(z_k)\,d_k \ge 0$, avec $z_k \to a$. On divise et l'on passe à la limite : $d^\top Hd \ge 0$, contraire à l'hypothèse.
+:::
+
+::: {#cor-sd-sommet}
+## Quand il n'y a plus de direction
+
+Si $n$ contraintes saturées ont des gradients indépendants et des multiplicateurs strictement positifs, $a$ est un maximum local strict, quel que soit $H$.
+:::
+
+::: {.proof}
+Une direction critique est orthogonale à $n$ vecteurs indépendants : elle est nulle.
+:::
+
+::: {#exm-sd-atelier}
+## Trier les candidats de l'atelier
+
+Au chapitre 5, l'atelier de gain $q_1^2 + q_2^2$ avait six candidats. Lesquels sont des maximums locaux ?
+:::
+
+**Résolution.** Les contraintes sont affines : $H = 2I$, et $d^\top Hd = 2\lVert d \rVert^2 > 0$ pour tout $d \ne 0$. *Aux points $(30, 40)$, $(50, 0)$ et $(0, 55)$*, deux contraintes ont un prix strictement positif : pas de direction critique. *En $(40, 20)$*, la machine seule : $K(a)$ est la droite dirigée par $(1, -2)$. *En $(22, 44)$*, le travail seul : la droite dirigée par $(2, -1)$. *En $(0, 0)$*, les deux multiplicateurs sont nuls : $K(a)$ est tout le quadrant positif.
+
+**Résultat.** Trois maximums locaux stricts, et trois points qui ne le sont pas (@fig-sd-critiques). Le calcul trie les candidats sans comparer leurs valeurs ; pour trouver le maximum **global**, il faut encore comparer.
+
+::: {#fig-sd-critiques}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=0.088cm]
+  \fill[bleuB] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle; \draw[line width=1.2pt, draw=bleuA] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle;
+  \draw[axe] (0,0) -- (63,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,66) node[above, etiq] {$q_2$};
+  \draw[<->, line width=1.6pt, draw=rougeA] (35.5,29) -- (44.5,11); \draw[<->, line width=1.6pt, draw=rougeA] (13,48.5) -- (31,39.5);
+  \draw[->, line width=1.4pt, draw=rougeA] (0,0) -- (11,0); \draw[->, line width=1.4pt, draw=rougeA] (0,0) -- (0,12); \draw[->, line width=1.4pt, draw=rougeA] (0,0) -- (8,8.5);
+  \foreach \a/\b in {40/20,22/44,0/0} {\node[pt=rougeA] at (\a,\b) {};} \foreach \a/\b in {30/40,50/0,0/55} {\node[pt=vertA] at (\a,\b) {};}
+  \node[etiq, text=vertA, anchor=south west] at (31,41) {$(30, 40)$ : aucune direction}; \node[etiq, text=rougeA, anchor=west] at (43.5,21) {$(40, 20)$ : une droite}; \node[etiq, text=rougeA, anchor=south] at (27,55) {$(22, 44)$ : une droite}; \draw[->, draw=grisA] (25,55) -- (22.4,46.2);
+  \node[etiq, text=rougeA, anchor=west] at (9,9.5) {$(0, 0)$ : un cône};
+\end{tikzpicture}
+```
+
+Les directions critiques aux six candidats. Le gain est convexe : dès qu'une direction reste libre, le point n'est pas un maximum.
+
+:::
+
+::: {#exm-sd-piege}
+## Une contrainte saturée qui ne coûte rien
+
+Le point $0$ est-il un maximum de $f(x) = x^2$ sous $x \le 0$ ? Que conclurait-on en traitant la contrainte comme une égalité ?
+:::
+
+**Résolution.** $f'(0) = 0 = \lambda \times 1$ : $\lambda = 0$, et KKT est vérifié. *Comme une égalité*, il n'y aurait aucune direction, donc un « maximum strict ». *Avec la définition*, $\lambda = 0$ laisse les directions $d \le 0$, et $H = 2$ : $d^\top Hd = 2d^2 > 0$.
+
+**Résultat.** Ce n'est pas un maximum : c'est le minimum. Une contrainte saturée par hasard ne retient rien.
+
+::: {#exm-sd-courbure}
+## La courbure de la contrainte compte aussi
+
+Le point $(0, 0)$ est-il un maximum local de $f = y + x^2$ sous $y \le -2x^2$ ? et sous $y \le -\dfrac{x^2}{2}$ ?
+:::
+
+**Résolution.** Dans les deux cas, $\nabla f = (0, 1) = 1 \times \nabla g$, donc $\lambda = 1$, et les directions critiques sont $(d_1, 0)$. *Premier cas :* $\Lambda = y + x^2 - (y + 2x^2) = -x^2$, et $d^\top Hd = -2d_1^2 < 0$. *Second cas :* $\Lambda = \dfrac{x^2}{2}$, et $d^\top Hd = d_1^2 > 0$.
+
+**Résultat.** Maximum strict, puis pas de maximum (@fig-sd-courbure). La hessienne de $f$ est la même. C'est celle du **lagrangien** qui compte : elle compare la courbure de l'objectif et celle de la frontière.
+
+::: {#fig-sd-courbure}
+
+```{=latex}
+\begin{tikzpicture}
+  \foreach \k/\t/\dx/\res/\c in {2/{$y \le -2x^2$}/0/{maximum strict}/vertA, 0.5/{$y \le -x^2/2$}/6.9/{pas un maximum}/rougeA} {
+    \begin{scope}[xshift=\dx cm, x=1.55cm, y=1.35cm]
+      \begin{scope}\clip (-1.6,-2) rectangle (1.6,0.75);
+        \fill[bleuB] plot[domain=-1.6:1.6, samples=60] (\x,{-\k*\x*\x}) -- (1.6,-6) -- (-1.6,-6) -- cycle;
+        \draw[line width=1.4pt, draw=bleuA] plot[domain=-1.6:1.6, samples=60] (\x,{-\k*\x*\x});
+        \draw[line width=1.1pt, draw=orangeA] plot[domain=-1.6:1.6, samples=60] (\x,{-\x*\x}); \draw[line width=0.8pt, draw=orangeA, dashed] plot[domain=-1.6:1.6, samples=60] (\x,{0.5-\x*\x});
+      \end{scope}
+      \draw[axe] (-1.75,0) -- (1.8,0) node[below, etiq] {$x$}; \draw[axe] (0,-2.05) -- (0,1) node[right, etiq] {$y$};
+      \node[eq] at (0,0) {}; \node[font=\footnotesize\bfseries, text=encre] at (0,1.45) {\t}; \node[etiq, text=\c] at (0,-2.35) {\res};
+    \end{scope}}
+\end{tikzpicture}
+```
+
+En bleu, l'ensemble permis ; en orange, les courbes de niveau $0$ et $\frac12$ de $f$. À droite, la frontière est plus plate que la courbe de niveau : on peut la suivre et gagner.
+
+:::
+
+::: {#exm-sd-muet}
+## Quand le test se tait
+
+Que dit le second ordre en $0$ pour $-x^4$, $x^3$ et $x^4$, sans contrainte ?
+:::
+
+**Résolution.** Dans les trois cas, $H = 0$ : la condition nécessaire est vérifiée, la condition suffisante ne l'est pas.
+
+**Résultat.** $0$ est un maximum pour la première, rien pour la deuxième, un minimum pour la troisième. Entre « nécessaire » et « suffisant », il y a une zone où il faut un autre argument.
+
+## Le choix bouge : dériver la solution {#sec-sd-sensibilite}
+
+### Le théorème
+
+On fait dépendre $f$ et les contraintes d'un paramètre $\theta$ : un prix, un revenu, un plafond. On cherche $x(\theta)$ et $\lambda(\theta)$.
+
+::: {#lem-sd-inversible}
+## La matrice bordée est inversible
+
+Si $A$ est de rang $m$ et $H$ définie négative sur $E = \{v : Av = 0\}$, la matrice bordée $B$ est inversible.
+:::
+
+::: {.proof}
+Soit $B\begin{pmatrix} u \\ v \end{pmatrix} = 0$ : $Av = 0$ et $A^\top u + Hv = 0$. Alors $v^\top Hv = -(Av)^\top u = 0$, donc $v = 0$. Il reste $A^\top u = 0$, donc $u = 0$, car les lignes de $A$ sont indépendantes.
+:::
+
+::: {#thm-sd-sensibilite}
+## Dériver la solution
+
+Soit $f(x, \theta)$ et $g_j(x, \theta)$ de classe $C^2$, et $a$ un point qui vérifie les conditions KKT pour $\theta = \theta_0$, sous les contraintes $g_j(x, \theta) \le c_j$. On suppose que, parmi les contraintes saturées :
+
+1. les gradients sont linéairement indépendants ;
+2. tous les multiplicateurs sont **strictement** positifs ;
+3. $H$ est définie négative sur les directions orthogonales à ces gradients.
+
+Alors, pour $\theta$ proche de $\theta_0$, il existe un maximum local strict $x(\theta)$, de multiplicateurs $\lambda(\theta)$, fonctions de classe $C^1$ de $\theta$, avec $x(\theta_0) = a$ et les **mêmes** contraintes saturées. Leurs dérivées sont la solution du système linéaire
+$$\begin{pmatrix} 0 & A \\ A^\top & H \end{pmatrix}\begin{pmatrix} -\lambda' \\ x' \end{pmatrix} = -\begin{pmatrix} \partial_\theta g \\ \partial_\theta\nabla_x\Lambda \end{pmatrix}.$$
+:::
+
+::: {.proof}
+On garde les seules contraintes saturées, comme des égalités : $g(x, \theta) = c$ et $\nabla_x\Lambda(x, \lambda, \theta) = \nabla_xf - \sum_j\lambda_j\nabla_xg_j = 0$. Ce système de $m + n$ équations en $(\lambda, x)$ est vérifié en $\theta_0$. Sa matrice jacobienne par rapport à $(-\lambda, x)$ est $B$, inversible (@lem-sd-inversible). Le théorème des fonctions implicites donne $x(\theta)$ et $\lambda(\theta)$, de classe $C^1$. En dérivant le système : $Ax' + \partial_\theta g = 0$ et $-A^\top\lambda' + Hx' + \partial_\theta\nabla_x\Lambda = 0$ ; c'est le système annoncé.
+
+*C'est bien un maximum.* Par continuité, pour $\theta$ proche de $\theta_0$, les autres contraintes restent non saturées, les multiplicateurs restent strictement positifs et les gradients indépendants. L'hypothèse 3 se conserve aussi : d'après le @lem-sd-finsler, $H - \rho A^\top A$ est définie négative pour un certain $\rho$, et ses mineurs dominants gardent leur signe. On applique le @thm-sd-suffisante.
+:::
+
+- $\partial_\theta g$ : comment la **contrainte** se déplace quand $\theta$ change ;
+- $\partial_\theta\nabla_x\Lambda$ : comment l'**incitation** à changer $x$ se déplace ;
+- pour des **égalités**, le même calcul vaut sans l'hypothèse 2 : leurs multiplicateurs ont un signe quelconque ;
+- $B$ ne dépend pas du paramètre choisi : on l'inverse une fois, et l'on répond à toutes les questions.
+
+Si c'est le second membre $c_j$ qui bouge, on écrit la contrainte $g_j(x) - \theta \le 0$ : le second membre du système vaut $1$ sur la ligne $j$, et $0$ ailleurs.
+
+::: {#cor-sd-valeur}
+## La valeur et ses deux dérivées
+
+Soit $V(c_j)$ la valeur du problème quand le second membre $c_j$ varie, les hypothèses du @thm-sd-sensibilite étant vérifiées. Alors
+$$V'(c_j) = \lambda_j, \qquad V''(c_j) = \frac{d\lambda_j}{dc_j}.$$
+:::
+
+::: {.proof}
+$V(\theta) = f(x(\theta))$, donc $V' = \nabla f \cdot x' = \sum_k\lambda_k\nabla g_k \cdot x'$. Or $\nabla g_k \cdot x'$ vaut $1$ si $k = j$, et $0$ sinon. On dérive une seconde fois.
+:::
+
+::: {#exm-sd-revenu}
+## Soixante dinars de plus, au second ordre
+
+Pour le consommateur du fil rouge, calculer $x'$, $\lambda'$ par la matrice bordée quand le revenu $R$ varie. Prévoir l'utilité avec $60$ dinars de plus.
+:::
+
+**Résolution.** On résout
+$$\begin{pmatrix} 0 & 30 & 60 \\ 30 & 0 & 1 \\ 60 & 1 & 0 \end{pmatrix}\begin{pmatrix} -\lambda' \\ x_1' \\ x_2' \end{pmatrix} = \begin{pmatrix} 1 \\ 0 \\ 0 \end{pmatrix} : \qquad x_2' = 30\lambda', \quad x_1' = 60\lambda', \quad 3\,600\lambda' = 1.$$
+Donc $\lambda' = \dfrac{1}{3\,600}$, $x_1' = \dfrac{1}{60}$ et $x_2' = \dfrac{1}{120}$.
+
+**Résultat.** Avec $60$ de plus, $x$ passe de $(20, 10)$ à $(21\,;10{,}5)$. Premier ordre : $V \approx 200 + \dfrac13 \times 60 = 220$. Second ordre : $+\dfrac12 \times \dfrac{1}{3\,600} \times 60^2 = 0{,}5$. La valeur exacte est $21 \times 10{,}5 = 220{,}5$. Ici, le multiplicateur **augmente** avec le revenu, de $\dfrac13$ à $0{,}35$ : $V$ n'est pas concave, car $x_1x_2$ ne l'est pas.
+
+::: {#exm-sd-risque}
+## Le prix du risque baisse
+
+Reprendre l'@exm-kk-risque : $\max 3x_1 + 8x_2$ sous $x_1^2 + 4x_2^2 \le c$. Comment le choix et le prix du risque bougent-ils près de $c = 100$ ?
+:::
+
+**Résolution.** En $(6, 4)$, avec $\lambda = \dfrac14$ : $A = (12 \ \ 32)$ et $H = -\lambda\begin{pmatrix} 2 & 0 \\ 0 & 8 \end{pmatrix} = \begin{pmatrix} -0{,}5 & 0 \\ 0 & -2 \end{pmatrix}$. Les deux dernières équations donnent $-0{,}5x_1' = 12\lambda'$ et $-2x_2' = 32\lambda'$, soit $x_1' = -24\lambda'$ et $x_2' = -16\lambda'$. La première : $-(288 + 512)\lambda' = 1$.
+
+**Résultat.** $\lambda' = -\dfrac{1}{800}$ et $x' = (0{,}03\,;0{,}02)$. Avec $110$ au lieu de $100$, on prévoit $\lambda \approx 0{,}2375$ ; la valeur exacte, $\dfrac{5}{2\sqrt{110}}$, est $0{,}2384$. Le prix **baisse** quand le plafond se desserre : l'objectif est concave et la contrainte convexe.
+
+::: {#exm-sd-taxe}
+## Une taxe sur un monopole
+
+Un monopole vend au prix $100 - q$ ; chaque unité lui coûte $20$, plus une taxe $\theta$. Quelle part de la taxe se retrouve dans le prix ?
+:::
+
+**Résolution.** Aucune contrainte : le système se réduit à $Hx' = -\partial_\theta\nabla_x\Lambda$. Le profit est $(80 - \theta)q - q^2$ : $H = -2$ et $\partial_\theta f' = -1$, donc $q' = -\dfrac12$.
+
+**Résultat.** Le prix augmente de $\dfrac12$ par dinar de taxe (@fig-sd-taxe). La moitié est payée par le client, l'autre par le monopole. Avec une autre demande, la part serait différente : elle dépend de $H$, donc de la **courbure** de la demande.
+
+::: {#fig-sd-taxe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=0.05cm]
+  \draw[axe] (0,0) -- (108,0) node[right, etiq] {$q$}; \draw[axe] (0,0) -- (0,112) node[above, etiq] {prix, coût};
+  \draw[line width=1.4pt, draw=bleuA] (0,100) -- (100,0); \draw[line width=1.1pt, draw=violetA] (0,100) -- (50,0);
+  \draw[line width=1.1pt, draw=vertA] (0,20) -- (86,20); \draw[line width=1.1pt, draw=orangeA] (0,40) -- (72,40);
+  \node[eq] at (40,60) {}; \node[eq] at (30,70) {}; \node[pt=vertA] at (40,20) {}; \node[pt=orangeA] at (30,40) {};
+  \draw[repere] (40,0) node[below, etiq] {$40$} -- (40,60) -- (0,60) node[left, etiq] {$60$}; \draw[repere] (30,0) node[below, etiq] {$30$} -- (30,70) -- (0,70) node[left, etiq] {$70$}; \node[left, etiq] at (0,20) {$20$}; \node[left, etiq] at (0,40) {$40$};
+  \node[etiq, text=vertA, anchor=west] at (87,20) {coût $20$}; \node[etiq, text=orangeA, anchor=west] at (73,40) {coût et taxe de $20$}; \node[etiq, text=bleuA, anchor=west] at (24,82) {demande}; \node[etiq, text=violetA, anchor=west] at (46.5,10) {recette marginale};
+\end{tikzpicture}
+```
+
+Une taxe de $20$ fait passer le prix de $60$ à $70$. Le profit étant quadratique, la prévision est ici exacte.
+
+:::
+
+La @fig-sd-organigramme-derivee rappelle quand on peut dériver une solution.
+
+::: {#fig-sd-organigramme-derivee}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 13mm, font=\small]
+  \node[decision, text width=31mm] (q0) {gradients saturés\\ indépendants ?};
+  \node[boite=rougeA, text width=54mm, right=of q0] (r0) {Plusieurs prix possibles :\\ étudier chaque côté à part};
+  \node[decision, below=of q0, text width=31mm] (q1) {tous les prix\\ strictement positifs ?};
+  \node[boite=rougeA, text width=54mm, right=of q1] (r1) {Une contrainte va changer de rôle :\\ étudier chaque côté à part};
+  \node[decision, below=of q1, text width=31mm] (q2) {second ordre\\ strict ?};
+  \node[boite=rougeA, text width=54mm, right=of q2] (r2) {Le choix peut sauter,\\ ou ne pas être unique};
+  \node[boite=vertA, text width=46mm, below=of q2] (e) {Résoudre le système bordé,\\ puis vérifier par un petit pas};
+  \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {non} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {oui} (e);
+\end{tikzpicture}
+```
+
+Organigramme : peut-on dériver la solution ?
+
+:::
+
+### Quand le théorème s'arrête
+
+::: {#exm-sd-coude}
+## Le programme de l'atelier change de route
+
+L'atelier de marges $5$ et $4$ a $h$ heures de machine. Comment son programme bouge-t-il près de $h = 55$ ?
+:::
+
+**Résolution.** D'après l'@exm-cs-atelier : avant $55$, $(0, h)$, de dérivée $(0, 1)$ ; après, $\left(\dfrac{2h - 110}{3}, \dfrac{220 - h}{3}\right)$, de dérivée $\left(\dfrac23, -\dfrac13\right)$.
+
+**Résultat.** Pas de dérivée en $55$ (@fig-sd-coude). Trois contraintes sont saturées pour deux variables : leurs gradients ne sont pas indépendants, et les multiplicateurs ne sont pas uniques. Avant, une heure de plus sert à fabriquer du produit 2 ; après, à **remplacer** une partie du produit 2 par du produit 1.
+
+::: {#fig-sd-coude}
+
+```{=latex}
+\begin{tikzpicture}[x=0.088cm, y=0.072cm]
+  \draw[line width=0.8pt, draw=bleuA!50] (0,55) -- (52,29); \node[etiq, text=bleuA, anchor=west] at (52.5,30) {travail : $q_1 + 2q_2 = 110$};
+  \begin{scope}\clip (0,0) rectangle (70,60); \draw[line width=0.7pt, draw=grisA, dashed] (0,30) -- (15,0); \draw[line width=0.7pt, draw=grisA, dashed] (0,55) -- (27.5,0); \draw[line width=0.7pt, draw=grisA, dashed] (20,60) -- (50,0); \end{scope}
+  \draw[axe] (0,0) -- (72,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,68) node[above, etiq] {$q_2$};
+  \draw[->, line width=2pt, draw=vertA] (0,0) -- (0,53); \draw[->, line width=2pt, draw=orangeA] (0,55) -- (44,33);
+  \node[eq] at (0,30) {}; \node[eq] at (0,55) {}; \node[eq] at (30,40) {};
+  \node[left, etiq] at (0,30) {$h = 30$}; \node[left, etiq] at (0,55) {$h = 55$}; \node[etiq, anchor=south west] at (30,41) {$h = 100$}; \node[etiq, anchor=north] at (14,-1) {$h = 30$}; \node[etiq, anchor=north] at (29.5,-1) {$h = 55$}; \node[etiq, anchor=north] at (50,-1) {$h = 100$};
+\end{tikzpicture}
+```
+
+Le chemin du programme quand $h$ augmente. En $55$, une nouvelle contrainte entre en jeu, et le chemin tourne.
+
+:::
+
+::: {.methode titre="Dériver une solution"}
+1. Trouver la solution, les contraintes saturées et les multiplicateurs.
+2. Contrôler les trois hypothèses. Si un multiplicateur est nul, étudier chaque côté à part.
+3. Écrire $A$, $H$ et le second membre du système.
+4. Résoudre, puis **vérifier** en résolvant à nouveau pour une petite variation.
+5. Donner la prévision avec son domaine : tant que les mêmes contraintes sont saturées.
+:::
+
+## Des signes sans formules {#sec-sd-signes}
+
+### Les effets de prix
+
+On maximise maintenant $f(x) - p \cdot x$ sous des contraintes $h_i(x) = b_i$, $i = 1, \dots, m$, qui ne dépendent pas de $p$. Ce cadre contient le **profit** (sans contrainte) et la **dépense minimale** pour un niveau d'utilité donné ($f = 0$).
+
+::: {#thm-sd-prix}
+## Symétrie et signe des effets de prix
+
+Sous les hypothèses du @thm-sd-sensibilite, soit $S = \left(\dfrac{\partial x_i}{\partial p_j}\right)$ la matrice des effets de prix. Alors $S$ est **symétrique** et **semi-définie négative**. En particulier, $\dfrac{\partial x_i}{\partial p_i} \le 0$ pour tout $i$.
+:::
+
+::: {.proof}
+Le paramètre $p$ n'entre que dans $\nabla_x\Lambda$, avec $\partial_p\nabla_x\Lambda = -I$. Pour une variation $q$ de $p$, la variation $v = Sq$ de $x$ vérifie donc $Av = 0$ et $A^\top u + Hv = q$, avec un certain $u$. $S$ est le bloc inférieur droit de $B^{-1}$ ; $B$ est symétrique, donc $B^{-1}$ et $S$ aussi. Enfin, $q \cdot Sq = q \cdot v = u \cdot Av + v^\top Hv = v^\top Hv \le 0$.
+:::
+
+- $S_{ij} = S_{ji}$ : l'effet du prix du bien 1 sur la quantité du bien 2 est égal à l'effet du prix du bien 2 sur la quantité du bien 1. Aucune intuition ne le laissait prévoir ;
+- $q \cdot Sq \le 0$ : prix et quantités varient en sens contraire, en moyenne. C'est la **loi de la demande compensée**.
+
+::: {#exm-sd-slutsky}
+## Garder la même satisfaction
+
+Pour le consommateur du fil rouge, calculer les effets de prix à utilité constante, $x_1x_2 = 200$.
+:::
+
+**Résolution.** On minimise $p \cdot x$ sous $x_1x_2 = 200$. En $(20, 10)$, $p = \mu(x_2, x_1)$ donne $\mu = 3$, donc $H = 3\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ et $A = (10 \ \ 20)$. Les variations permises sont $v = s(2, -1)$. Pour $q = (1, 0)$, $v^\top q = v^\top Hv$ : $2s = -12s^2$, donc $s = -\dfrac16$ et $v = \left(-\dfrac13, \dfrac16\right)$. Pour $q = (0, 1)$ : $-s = -12s^2$, $s = \dfrac{1}{12}$ et $v = \left(\dfrac16, -\dfrac{1}{12}\right)$.
+
+**Résultat.**
+$$S = \begin{pmatrix} -\frac13 & \frac16 \\ \frac16 & -\frac{1}{12} \end{pmatrix}.$$
+Elle est symétrique, et $S\begin{pmatrix} 30 \\ 60 \end{pmatrix} = 0$ : si tous les prix augmentent dans la même proportion, le panier compensé ne change pas.
+
+::: {#exm-sd-estimation}
+## Une estimation impossible
+
+Une étude estime, pour deux facteurs de production, $S = \begin{pmatrix} -4 & 3 \\ 3 & -2 \end{pmatrix}$. Ces nombres peuvent-ils venir d'une entreprise qui maximise son profit ?
+:::
+
+**Résolution.** $S$ est symétrique, et ses termes diagonaux sont négatifs. Mais $\det S = 8 - 9 = -1 < 0$ : elle n'est pas semi-définie négative. Avec $q = (1, 1)$, $q \cdot Sq = -4 + 6 - 2 = 0$ ; avec $q = (2, 3)$, $q \cdot Sq = -16 + 36 - 18 = 2 > 0$.
+
+**Résultat.** Non. Une hausse simultanée des deux prix, de $2$ et de $3$, augmenterait en moyenne les quantités. Il faut chercher l'erreur dans les données, dans la formule estimée, ou dans l'hypothèse de maximisation. En économétrie, on peut **tester** ces restrictions, ou les imposer.
+
+### Moins de liberté, moins de réaction
+
+::: {#thm-sd-chatelier}
+## Principe de Le Chatelier, version de Samuelson
+
+Dans le cadre du @thm-sd-prix, on ajoute des contraintes que le choix optimal $x(p^0)$ vérifie déjà, avec des multiplicateurs nuls et des gradients toujours indépendants. Soit $S'$ la nouvelle matrice des effets de prix en $p^0$. Alors, pour tout $q$,
+$$q \cdot Sq \ \le\ q \cdot S'q \ \le\ 0.$$
+En particulier, $\left\lvert \dfrac{\partial x_i'}{\partial p_i} \right\rvert \le \left\lvert \dfrac{\partial x_i}{\partial p_i} \right\rvert$ : chaque quantité réagit **moins** à son propre prix quand il y a plus de contraintes.
+:::
+
+::: {.proof}
+Les multiplicateurs ajoutés sont nuls : $H$ ne change pas. L'ensemble $E = \{v : Av = 0\}$ est remplacé par un sous-espace $E' \subset E$. Pour $q$ fixé, soit
+$$M(E) = \max_{v \in E}\left(\tfrac12v^\top Hv - q \cdot v\right).$$
+$H$ étant définie négative sur $E$, ce maximum est atteint en un seul point, où $Hv - q$ est orthogonal à $E$, c'est-à-dire de la forme $-A^\top u$ : c'est $v = Sq$. Comme $q \cdot v = v^\top Hv$, $M(E) = -\dfrac12q \cdot Sq$. De même, $M(E') = -\dfrac12q \cdot S'q$. Or $E' \subset E$ donne $M(E') \le M(E)$.
+:::
+
+- *contraintes ajoutées* : à court terme, la quantité de machines est **fixe**, à son niveau déjà optimal ;
+- *résultat* : la demande d'énergie réagit moins à court terme qu'à long terme. C'est vrai pour toute technologie, sans formule.
+
+::: {.portrait nom="Henry Le Chatelier" dates="1850 – 1936" lieux="Paris, Miribel-les-Échelles" initiales="HL" image="images/portraits/lechatelier.jpg" index="Le Chatelier, Henry"}
+**Un chimiste cité par les économistes.** Élève de Polytechnique, puis de l'École des mines, Le Chatelier travaille deux ans comme ingénieur avant d'enseigner la chimie aux Mines, à partir de 1877. Il étudie les ciments, les aciers et les explosifs, et construit des instruments pour mesurer les hautes températures. Son principe, formulé en 1884, dit dans quel sens un équilibre chimique se déplace quand on change la température ou la pression.
+
+**Lien avec le chapitre.** Samuelson a vu dans ce principe une propriété de tous les problèmes de maximum. L'idée passe alors de la chimie à l'économie, avec un énoncé précis et une démonstration.
+
+::: {.plusloin}
+Notice de l'*Encyclopædia Universalis* [@UniversalisLeChatelier] ; @Samuelson1947.
+:::
+:::
+
+::: {#exm-sd-contre}
+## Un principe local
+
+Une usine choisit entre trois procédés. A : recette $10$, $3$ unités d'énergie, pas de machine. B : recette $4$, ni énergie ni machine. C : recette $10$, $1$ unité d'énergie, une machine à $2{,}5$. Le prix de l'énergie passe de $1$ à $3$. Comparer les réactions à court terme, sans machine possible, et à long terme.
+:::
+
+**Résolution.** *Prix $1$ :* A rapporte $7$, B $4$, C $6{,}5$. On choisit A. *Prix $3$, court terme :* A rapporte $1$, B $4$. On choisit B : l'énergie passe de $3$ à $0$. *Long terme :* C rapporte $10 - 3 - 2{,}5 = 4{,}5$. On choisit C : l'énergie passe de $3$ à $1$.
+
+**Résultat.** La réaction est **plus forte à court terme** (@fig-sd-contre). Le théorème parle de dérivées ; ici, le changement est grand et les choix sont séparés. Milgrom et Roberts donnent des conditions pour que le principe vaille aussi pour de grands changements [@MilgromRoberts1996].
+
+::: {#fig-sd-contre}
+
+```{=latex}
+\begin{tikzpicture}[x=2.3cm, y=0.5cm]
+  \draw[axe] (0.6,0) -- (3.9,0) node[right, etiq] {prix de l'énergie $w$}; \draw[axe] (0.6,0) -- (0.6,8.9) node[above, etiq] {profit};
+  \draw[line width=1.4pt, draw=bleuA] (0.6,8.2) -- (3.33,0); \draw[line width=1.4pt, draw=orangeA] (0.6,4) -- (3.6,4); \draw[line width=1.4pt, draw=vertA] (0.6,6.9) -- (3.6,3.9);
+  \draw[repere] (1,0) node[below, etiq] {$1$} -- (1,7); \draw[repere] (3,0) node[below, etiq] {$3$} -- (3,4.5);
+  \node[eq] at (1,7) {}; \node[pt=orangeA] at (3,4) {}; \node[pt=vertA] at (3,4.5) {};
+  \node[etiq, text=bleuA, anchor=east] at (2.55,2) {A : $3$ unités}; \node[etiq, text=orangeA, anchor=west] at (3.63,3.85) {B : aucune}; \node[etiq, text=vertA, anchor=south west] at (2.55,5.1) {C : $1$ unité, avec machine};
+\end{tikzpicture}
+```
+
+Le profit de chaque procédé. Au prix $3$, C est le meilleur, mais il demande une machine ; à court terme, il ne reste que B.
+
+:::
+
+## Application : l'énergie, tout de suite et plus tard {#sec-sd-energie}
+
+Une usine produit $4\,E^{1/4}K^{1/4}$ avec de l'énergie $E$ et des machines $K$. Elle vend au prix $8$ ; l'énergie coûte $w$ et la machine $r$. Au départ, $w = r = 1$.
+
+::: {#exm-sd-long}
+## Quand tout peut changer
+
+Trouver le choix de départ, vérifier le second ordre, puis calculer les effets de prix.
+:::
+
+**Résolution.** Le profit est $32E^{1/4}K^{1/4} - wE - rK$. Premier ordre : $8E^{-3/4}K^{1/4} = w$ et $8E^{1/4}K^{-3/4} = r$. Avec $w = r = 1$, $E = K$ et $8E^{-1/2} = 1$ : $E = K = 64$. En ce point,
+$$H = \frac{1}{512}\begin{pmatrix} -6 & 2 \\ 2 & -6 \end{pmatrix}, \qquad S = H^{-1} = \begin{pmatrix} -96 & -32 \\ -32 & -96 \end{pmatrix}.$$
+
+**Résultat.** Les mineurs de $H$ sont négatif, puis positif : maximum. À long terme, $\dfrac{\partial E}{\partial w} = -96$, soit une élasticité $-96 \times \dfrac{1}{64} = -\dfrac32$. Une énergie plus chère réduit **aussi** le nombre de machines : $\dfrac{\partial K}{\partial w} = -32$.
+
+::: {#exm-sd-court}
+## Quand les machines sont là
+
+À court terme, $K$ reste à $64$. Calculer l'effet de $w$ sur $E$, et comparer.
+:::
+
+**Résolution.** Une seule variable : $\dfrac{\partial E}{\partial w} = \dfrac{1}{H_{11}} = -\dfrac{512}{6} \approx -85{,}3$, soit une élasticité de $-\dfrac43$.
+
+**Résultat.** $-85{,}3$ à court terme, $-96$ à long terme : le principe de Le Chatelier est vérifié (@fig-sd-chatelier). L'écart vient des machines : à long terme, on en a moins, et moins de machines rend l'énergie moins utile.
+
+::: {#fig-sd-chatelier}
+
+```{=latex}
+\begin{tikzpicture}[x=0.075cm, y=3.6cm]
+  \draw[axe] (0,0.55) -- (112,0.55) node[right, etiq] {énergie $E$}; \draw[axe] (0,0.55) -- (0,1.78) node[above, etiq] {prix $w$};
+  \draw[line width=1.5pt, draw=vertA, domain=0.7:1.6, samples=60, variable=\w] plot ({64*\w^(-1.5)},{\w}); \draw[line width=1.5pt, draw=orangeA, domain=0.7:1.6, samples=60, variable=\w] plot ({64*\w^(-1.33333)},{\w});
+  \node[eq] at (64,1) {}; \draw[repere] (0,1) node[left, etiq] {$1$} -- (64,1) -- (64,0.55) node[below, etiq] {$64$};
+  \draw[repere] (0,1.5) node[left, etiq] {$1{,}5$} -- (37.3,1.5); \node[pt=vertA] at (34.8,1.5) {}; \node[pt=orangeA] at (37.3,1.5) {};
+  \draw[->, draw=grisA] (62,1.6) -- (38.6,1.51); \node[etiq, text=orangeA, anchor=west] at (62,1.61) {court terme : $37{,}3$}; \draw[->, draw=grisA] (24,1.32) -- (34,1.48); \node[etiq, text=vertA, anchor=north] at (20,1.31) {long terme : $34{,}8$};
+\end{tikzpicture}
+```
+
+La demande d'énergie. Les deux courbes se croisent au point de départ ; celle de long terme est la plus sensible au prix.
+
+:::
+
+::: {#exm-sd-prevision}
+## Jusqu'où va la prévision ?
+
+Le prix de l'énergie augmente de $10\,\%$, puis de $50\,\%$. Comparer la prévision linéaire et la valeur exacte à long terme.
+:::
+
+**Résolution.** La solution exacte est $E = 64\,w^{-3/2}$. *Pour $w = 1{,}1$ :* prévision $64 - 9{,}6 = 54{,}4$ ; valeur exacte $55{,}5$. *Pour $w = 1{,}5$ :* prévision $64 - 48 = 16$ ; valeur exacte $34{,}8$.
+
+**Résultat.** L'erreur est de $2\,\%$ dans le premier cas, de plus de moitié dans le second. Une dérivée est faite pour de petits changements. Pour un grand, on utilise l'élasticité avec prudence, ou l'on résout à nouveau.
+
+::: {.donnees titre="Vers l'économétrie : ne pas confondre les deux horizons"}
+**Ce que mesurent des données mensuelles.** D'un mois à l'autre, les machines changent peu. Une régression sur ces données mesure surtout la réaction de **court terme**. L'utiliser pour prévoir l'effet d'une politique durable sous-estime cet effet, si le changement est modéré.
+
+**Séparer les deux.** Un modèle à retards échelonnés, comme un ARDL, estime une réaction immédiate et une réaction de long terme. La théorie donne une contrainte à vérifier : la seconde devrait être au moins aussi forte que la première, à prix de vente donné.
+
+**Prudence.** Si l'estimation donne le contraire, ce n'est pas une preuve que la théorie est fausse. Les autres prix ont pu bouger, les anticipations compter, ou les séries être trop courtes.
+:::
+
+## Sur ordinateur {#sec-sd-numerique}
+
+*À la main d'abord.* L'@exm-sd-revenu a donné $\lambda' = \dfrac{1}{3\,600} \approx 0{,}00028$, $x_1' = \dfrac{1}{60} \approx 0{,}0167$ et $x_2' = \dfrac{1}{120} \approx 0{,}0083$. L'ordinateur doit retrouver ces trois nombres, puis les confirmer par un autre chemin.
+
+```{r}
+#| label: sd-bordee-r
+bordee <- function(A, H) {                    # A : gradients en lignes
+  A <- rbind(A); m <- nrow(A)
+  rbind(cbind(matrix(0, m, m), A), cbind(t(A), H)) }
+mineurs <- function(A, H) {                   # D_{m+1}, ..., D_n
+  B <- bordee(A, H); m <- nrow(rbind(A)); n <- ncol(H)
+  sapply((m + 1):n, function(r) det(B[1:(m + r), 1:(m + r)])) }
+reduite <- function(A, H) {                   # valeurs propres de Z'HZ
+  A <- rbind(A); m <- nrow(A); n <- ncol(A)
+  Z <- qr.Q(qr(t(A)), complete = TRUE)[, (m + 1):n, drop = FALSE]
+  eigen(t(Z) %*% H %*% Z, symmetric = TRUE)$values }
+H <- matrix(1, 3, 3) - diag(3)                # x1 x2 x3 en (1, 1, 1)
+round(mineurs(c(1, 1, 1), H), 6)              # attendu : 2 -3
+round(reduite(c(1, 1, 1), H), 6)              # attendu : -1 -1
+B <- bordee(c(30, 60), matrix(c(0, 1, 1, 0), 2))      # fil rouge
+round(solve(B, c(1, 0, 0)) * c(-1, 1, 1), 5)
+# attendu : 0.00028 0.01667 0.00833
+choix <- function(R) c(R / 60, R / 120)               # nouvelle résolution
+round(choix(1201) - choix(1200), 5)
+# attendu : 0.01667 0.00833
+B <- bordee(c(10, 20), 3 * matrix(c(0, 1, 1, 0), 2))  # prix compensés
+round(solve(B)[2:3, 2:3], 4)
+# attendu : -0.3333 0.1667 0.1667 -0.0833
+```
+
+Les valeurs propres de la matrice réduite dépendent de la base choisie pour $E$, mais pas leurs **signes**. Ici, la base est orthonormée.
+
+```{python}
+#| label: sd-sensibilite-python
+import numpy as np
+from scipy.optimize import minimize
+
+def profit(v, w):
+    E, K = v
+    return 32 * E**0.25 * K**0.25 - w*E - K
+
+def choix(w, K_fixe=None):
+    """Énergie et machines qui maximisent le profit."""
+    if K_fixe is None:
+        r = minimize(lambda z: -profit(np.exp(z), w), [4, 4], tol=1e-12)
+        return np.exp(r.x)
+    r = minimize(lambda z: -profit((np.exp(z[0]), K_fixe), w), [4], tol=1e-12)
+    return np.array([np.exp(r.x[0]), K_fixe])
+
+print(np.round(choix(1.0), 2))
+# attendu : 64 64
+pas = 0.01
+long = (choix(1 + pas) - choix(1 - pas)) / (2*pas)
+court = (choix(1 + pas, 64) - choix(1 - pas, 64)) / (2*pas)
+print(np.round(long, 1), np.round(court, 1))
+# attendu : -96 -32 -85.3 0
+for w in (1.1, 1.5):
+    print(w, np.round(choix(w)[0], 1), np.round(choix(w, 64)[0], 1),
+          round(64 - 96*(w - 1), 1))
+# attendu : 1.1 55.5 56.4 54.4 1.5 34.8 37.3 16
+```
+
+La résolution répétée confirme les dérivées calculées à la main. Elle montre aussi où la prévision linéaire, dernière colonne, cesse d'être utile.
+
+## Synthèse {#sec-sd-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Second ordre sous contrainte** : on teste la hessienne du **lagrangien**, dans les seules directions permises.
+- **Trois tests équivalents** : la matrice réduite $Z^\top HZ$ ; les mineurs bordés ; une amende assez forte (Finsler).
+- **Inégalités** : on regarde les directions critiques. Une contrainte saturée de prix nul ne retient rien.
+- **Sensibilité** : si les gradients sont indépendants, les prix strictement positifs et le second ordre strict, la solution se dérive en résolvant un système linéaire.
+- **Valeur** : sa dérivée est le multiplicateur ; sa dérivée seconde, la vitesse à laquelle ce prix change.
+- **Effets de prix** : matrice symétrique et semi-définie négative, sans rien savoir des formules.
+- **Le Chatelier** : plus il y a de contraintes, moins on réagit. Le résultat est local.
+:::
+
+La @fig-sd-demonstrations montre l'ordre des démonstrations, et le @tbl-sd-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | R / Python |
+|:----------------------------|:---------------------------------------|:-----------------|
+| Maximum, une ou deux directions ? | Matrice réduite (@prp-sd-reduite) | `reduite()` |
+| Avec des déterminants ? | Mineurs bordés (@thm-sd-mineurs) | `mineurs()` |
+| Avec des inégalités ? | Directions critiques (@thm-sd-suffisante) | |
+| Comment bouge la solution ? | Système bordé (@thm-sd-sensibilite) | `bordee()` |
+| Des effets de prix cohérents ? | Symétrie et signe (@thm-sd-prix) | `solve()` |
+| Court ou long terme ? | Ajouter une contrainte (@thm-sd-chatelier) | `choix()` |
+
+: Méthodes du chapitre {#tbl-sd-methodes}
+
+::: {#fig-sd-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (mi) {Mineurs dominants\\ (\textit{Compléments})};
+  \node[boite=orA, text width=37mm, right=of mi] (co) {Suivre une surface\\ (chapitre 5)};
+  \node[boite=orA, text width=37mm, right=of co] (im) {Fonctions implicites\\ (\textit{Mathématiques 2})};
+  \node[boite=bleuA, text width=37mm, below=of mi] (mb) {\textbf{Mineurs bordés}};
+  \node[boite=vertA, text width=37mm, below=of co] (so) {\textbf{Second ordre}\\ avec inégalités};
+  \node[boite=violetA, text width=37mm, below=of im] (se) {\textbf{Dériver la solution}};
+  \node[boite=bleuA, text width=37mm, below=of mb] (fi) {Lemme de Finsler};
+  \node[boite=violetA, text width=37mm, below=of so] (lc) {\textbf{Le Chatelier}};
+  \node[boite=violetA, text width=37mm, below=of se] (pr) {Symétrie et signe\\ des effets de prix};
+  \draw[fleche] (mi) -- (mb); \draw[fleche] (co) -- (so); \draw[fleche] (im) -- (se); \draw[fleche] (so) -- (se); \draw[fleche] (se) -- (pr); \draw[fleche] (pr) -- (lc);
+  \draw[fleche] (fi.south) -- ++(0,-5mm) -| ([xshift=3.5mm]pr.east) |- (se.east);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le lemme de Finsler sert à montrer que le second ordre se conserve quand le paramètre bouge.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 7.** Dualité : la valeur comme fonction des contraintes, sans dérivée.
+- **Chapitre 10.** Stabilité : la même hessienne dit si un équilibre attire.
+- ***Microéconomie avancée*.** Équation de Slutsky à $n$ biens ; intégrabilité de la demande.
+- ***Économétrie*.** Estimer un système de demandes en imposant symétrie et signe ; court et long terme.
+:::
+
+**Retour au problème.** *Ce candidat est-il le bon, et comment bouge-t-il ?* Il est bon, près de lui, si le lagrangien se courbe vers le bas dans toutes les directions critiques. Dans ce cas, la même matrice donne son déplacement. L'usine réduit donc sa consommation d'énergie tout de suite, et davantage ensuite, tant que le changement de prix est modéré.
+
+## Questions de compréhension {#sec-sd-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « En un maximum sous contrainte, la hessienne de l'objectif est semi-définie négative. »
+
+*Réponse.* Faux. C'est celle du lagrangien qui compte, et seulement dans les directions critiques (@exm-sd-fil et @exm-sd-courbure).
+
+**Question 2.** « Avec trois variables et une contrainte, il faut deux mineurs bordés. »
+
+*Réponse.* Vrai : $n - m = 2$, soit $D_2$ et $D_3$.
+
+**Question 3.** « Une contrainte saturée se traite toujours comme une égalité. »
+
+*Réponse.* Faux si son multiplicateur est nul (@exm-sd-piege).
+
+**Question 4.** « La demande de facteurs d'une entreprise peut augmenter avec son propre prix. »
+
+*Réponse.* Faux pour une entreprise qui maximise son profit à prix donnés : $S_{ii} \le 0$. Pour un consommateur, l'effet de revenu peut inverser le signe ; seul l'effet **compensé** est garanti.
+
+**Question 5.** « À long terme, on réagit toujours davantage. »
+
+*Réponse.* Vrai pour de petits changements de son propre prix, à partir d'un choix de long terme. Pas toujours pour de grands (@exm-sd-contre).
+
+**Question 6.** « Si la valeur a un coin, le théorème de sensibilité se trompe. »
+
+*Réponse.* Faux : il ne s'applique pas. En un coin, l'une de ses hypothèses manque.
+
+## Exercices corrigés {#sec-sd-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Formes sur un sous-espace
+
+::: {#exr-sd-1}
+## Une selle, une droite
+
+Soit $H = \begin{pmatrix} 1 & 3 \\ 3 & 1 \end{pmatrix}$. Est-elle définie négative sur $\{v_1 + v_2 = 0\}$ ? sur $\mathbb{R}^2$ ? Sur $\{v_1 - v_2 = 0\}$ ?
+:::
+
+**Solution.** Avec $(1, -1)$ : $1 - 6 + 1 = -4 < 0$, oui. Avec $(1, 1)$ : $1 + 6 + 1 = 8 > 0$ : non sur $\mathbb{R}^2$, et définie positive sur la seconde droite.
+
+::: {#exr-sd-2}
+## Un paramètre
+
+Pour quels $c$ la forme $v_1^2 + cv_1v_2 + v_2^2$ est-elle définie négative sur la droite $v_1 = v_2$ ? Et sur la droite $v_1 = -v_2$ ?
+:::
+
+**Solution.** Sur la première, $2 + c < 0$, soit $c < -2$. Sur la seconde, $2 - c < 0$, soit $c > 2$. Jamais les deux à la fois : la somme des deux valeurs est $4 > 0$.
+
+::: {#exr-sd-3}
+## L'amende minimale
+
+Soit $H = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}$ et $A = (1 \ \ 0)$. Trouver les $\rho$ du lemme de Finsler. Que se passe-t-il pour $\rho = 1$ ?
+:::
+
+**Solution.** $H - \rho A^\top A$ est diagonale, de termes $1 - \rho$ et $-1$ : il faut $\rho > 1$. Pour $\rho = 1$, elle est seulement semi-définie : violer la contrainte ne rapporte rien et ne coûte rien.
+
+::: {#exr-sd-4}
+## Ni l'un ni l'autre
+
+La forme $x^2 + y^2 - 4z^2$ a-t-elle un signe sur le plan $x + y + z = 0$ ?
+:::
+
+**Solution.** $(1, -1, 0)$ donne $2 > 0$, et $(1, 1, -2)$ donne $2 - 16 = -14 < 0$. Non : l'origine est un point selle, même sous la contrainte.
+
+::: {#exr-sd-5}
+## Hériter du signe
+
+Montrer qu'une forme définie négative sur $E$ l'est sur tout sous-espace de $E$. En déduire qu'ajouter une contrainte affine saturée ne détruit jamais une condition suffisante du second ordre.
+:::
+
+**Solution.** L'inégalité $v^\top Hv < 0$ est vraie pour moins de vecteurs. Une contrainte affine a une hessienne nulle : $H$ ne change pas, et l'ensemble des directions critiques diminue.
+
+**Interprétation.** Plus on est contraint, plus il est facile qu'un point soit un maximum. C'est une autre face du principe de Le Chatelier.
+
+### Mineurs bordés
+
+::: {#exr-sd-6}
+## Un coût à minimiser
+
+Minimiser $x^2 + 2y^2 + 3z^2$ sous $x + y + z = 11$. Vérifier avec les mineurs bordés.
+:::
+
+**Solution.** $2x = 4y = 6z = \lambda$ : $\lambda\left(\dfrac12 + \dfrac14 + \dfrac16\right) = 11$ donne $\lambda = 12$ et $(6, 3, 2)$, de coût $66$. Avec $H$ diagonale, de termes $2, 4, 6$ : $D_2 = -(2 + 4) = -6$ et $D_3 = -(2 \times 4 + 2 \times 6 + 4 \times 6) = -44$. Tous négatifs : minimum.
+
+::: {#exr-sd-7}
+## Quand un mineur est nul
+
+Maximiser $xy + yz$ sous $x + y + z = 4$. Que donnent les mineurs bordés ? Conclure autrement.
+:::
+
+**Solution.** $(y, x + z, y) = \lambda(1, 1, 1)$ : $y = x + z = 2$, une droite entière de candidats. $D_2 = 2$ et $D_3 = 0$ : le test se tait, car la direction $(1, 0, -1)$ ne change rien. Directement : $f = y(x + z) = y(4 - y) \le 4$. Tous ces candidats sont des maximums, de valeur $4$.
+
+::: {#exr-sd-8}
+## Deux contraintes, quatre variables
+
+Combien de mineurs bordés faut-il calculer, et quels signes pour un maximum ? Vérifier avec $H = -I$ et $A = \begin{pmatrix} 1 & 0 & 1 & 0 \\ 0 & 1 & 0 & 1 \end{pmatrix}$.
+:::
+
+**Solution.** Deux : $D_3 < 0$ et $D_4 > 0$. Ici, $A_1 = I$, $Z$ a pour colonnes $(-1, 0, 1, 0)$ et $(0, -1, 0, 1)$, et $Z^\top HZ = -2I$. Donc $D_3 = -2$ et $D_4 = 4$.
+
+::: {#exr-sd-9}
+## Le plus loin, le plus près
+
+Sur l'ellipse $x^2 + 4y^2 = 100$, tester les points $(10, 0)$ et $(0, 5)$ pour $f = x^2 + y^2$.
+:::
+
+**Solution.** *En $(10, 0)$ :* $\lambda = 1$, $H$ diagonale, de termes $0$ et $-6$, $A = (20 \ \ 0)$, $D_2 = -20^2 \times (-6) = 2\,400 > 0$ : maximum. *En $(0, 5)$ :* $\lambda = \dfrac14$, termes $1{,}5$ et $0$, $A = (0 \ \ 40)$, $D_2 = -40^2 \times 1{,}5 = -2\,400 < 0$ : minimum.
+
+::: {#exr-sd-10}
+## L'ordre des variables
+
+Pour $f = -x^2 - y^2$ sous $z = 0$, calculer $D_2$ dans l'ordre $(x, y, z)$. Pourquoi le critère semble-t-il échouer ? Réparer.
+:::
+
+**Solution.** $A = (0 \ \ 0 \ \ 1)$ : la première ligne de $D_2$ est nulle, donc $D_2 = 0$. Mais $A_1 = 0$ n'est pas inversible : le théorème ne s'applique pas. Dans l'ordre $(z, x, y)$, $D_2 = -(-2) = 2$ et $D_3 = -(-2)(-2) = -4$ : maximum.
+
+### Second ordre avec inégalités
+
+::: {#exr-sd-11}
+## Un candidat écarté
+
+Pour l'atelier de gain $q_1^2 + q_2^2$, montrer sans le théorème que $(22, 44)$ n'est pas un maximum local.
+:::
+
+**Solution.** Le long de la contrainte de travail, $(22 + 2t, 44 - t)$ : le gain est $2\,420 + (88 - 88)t + 5t^2$. Il augmente des deux côtés.
+
+::: {#exr-sd-12}
+## Saturée par hasard
+
+Maximiser $-(x - 1)^2 - (y - 1)^2$ sous $x + y \le c$. Trouver la valeur $V(c)$. Que valent $V'$ et $V''$ de part et d'autre de $c = 2$ ? Quelle hypothèse du @thm-sd-sensibilite manque en $c = 2$ ?
+:::
+
+**Solution.** Si $c \ge 2$, la solution est $(1, 1)$ et $V = 0$. Si $c < 2$, $x = y = \dfrac c2$ et $V = -\dfrac{(2 - c)^2}{2}$. $V'(c) = 2 - c$ avant $2$, $0$ après : continue. $V''$ passe de $-1$ à $0$. En $c = 2$, la contrainte est saturée avec un multiplicateur nul.
+
+::: {#exr-sd-13}
+## Sur une sphère
+
+Trouver les candidats pour le maximum de $xy$ sous $x^2 + y^2 + z^2 = 2$. Tester $(1, 1, 0)$ et $(0, 0, \sqrt2)$.
+:::
+
+**Solution.** $(y, x, 0) = 2\lambda(x, y, z)$. *$(1, 1, 0)$ :* $\lambda = \dfrac12$ ; $H$ a des $-1$ sur la diagonale et un $1$ entre $x$ et $y$. Directions $d_1 + d_2 = 0$ : $(1, -1, 0)$ donne $-4$, $(0, 0, 1)$ donne $-1$, et leur produit croisé est nul : maximum. *$(0, 0, \sqrt2)$ :* $\lambda = 0$, $d_3 = 0$, et $(1, 1, 0)$ donne $2 > 0$ : non. Les autres candidats sont $(-1, -1, 0)$, un maximum, $\pm(1, -1, 0)$, des minimums, et $(0, 0, -\sqrt2)$.
+
+::: {#exr-sd-14}
+## La courbure de la frontière
+
+Pour quels $k$ l'origine est-elle un maximum local de $f = y + x^2$ sous $y \le -kx^2$ ?
+:::
+
+**Solution.** $\Lambda = (1 - k)x^2$. Si $k > 1$, maximum strict ; si $k < 1$, non. Si $k = 1$, le test se tait ; mais sur l'ensemble permis, $f \le -x^2 + x^2 = 0$ : c'est un maximum, non strict.
+
+::: {#exr-sd-15}
+## Un producteur aux rendements croissants
+
+Une entreprise minimise $L + K$ sous $LK \ge 100$. La production $LK$ n'est pas concave. Vérifier le second ordre en $(10, 10)$.
+:::
+
+**Solution.** On maximise $-(L + K)$ sous $-LK \le -100$ : $(-1, -1) = \lambda(-10, -10)$, $\lambda = \dfrac{1}{10}$. $\Lambda = -(L + K) + \lambda LK$, donc $H = \dfrac{1}{10}\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$. Direction critique $(1, -1)$ : $-\dfrac{2}{10} < 0$. Minimum local strict du coût. Les rendements croissants n'empêchent pas de minimiser un **coût** ; ils empêchent de maximiser un **profit** à prix donnés.
+
+### Sensibilité
+
+::: {#exr-sd-16}
+## Le prix d'une capacité
+
+Un monopole de profit $80q - q^2$ a une capacité $k < 40$. Calculer $\lambda(k)$, $V'(k)$ et $V''(k)$. Que se passe-t-il en $k = 40$ ?
+:::
+
+**Solution.** $q = k$, $\lambda = 80 - 2k$, $V = 80k - k^2$ : $V' = \lambda$ et $V'' = -2 = \lambda'$. En $k = 40$, $\lambda = 0$ ; au-delà, $q = 40$ et $V'' = 0$. La vitesse à laquelle le prix baisse saute.
+
+::: {#exr-sd-17}
+## La même demande, un autre prix du revenu
+
+Un consommateur a pour utilité $\ln x_1 + 2\ln x_2$, un revenu $300$ et des prix $10$ et $20$. Calculer sa demande, $\lambda$ et $\lambda'$. Comparer le signe de $\lambda'$ avec l'@exm-sd-revenu.
+:::
+
+**Solution.** $x_1 = \dfrac{R}{3 \times 10} = 10$, $x_2 = \dfrac{2R}{3 \times 20} = 10$, $\lambda = \dfrac3R = 0{,}01$ et $\lambda' = -\dfrac{3}{R^2} = -\dfrac{1}{30\,000}$. Ici, $\lambda$ baisse avec le revenu. L'objectif est concave.
+
+**Interprétation.** « L'utilité marginale du revenu diminue » dépend de l'échelle choisie pour l'utilité. Avec $x_1x_2^2$, qui donne la même demande, elle augmenterait.
+
+::: {#exr-sd-18}
+## Le plafond de pollution, dérivé
+
+Dans l'@exr-kk-24, avec $E = 30$, retrouver par la matrice bordée comment $q$, $z$ et $\lambda$ réagissent à $E$.
+:::
+
+**Solution.** Contrainte $q - z \le E$ : $A = (1 \ \ {-1})$, et $H$ est diagonale, de termes $-1$ et $-2$. Les deux dernières équations : $-q' = \lambda'$ et $-2z' = -\lambda'$. La première : $q' - z' = 1$, soit $-\lambda' - \dfrac{\lambda'}{2} = 1$. Donc $\lambda' = -\dfrac23$, $q' = \dfrac23$ et $z' = -\dfrac13$. Une tonne permise de plus : deux tiers en production, un tiers en moindre effort d'élimination.
+
+::: {#exr-sd-19}
+## Une demande courbe
+
+Un monopole fait face à $p = 100 - q^2$ et à un coût unitaire $c = 25$. Trouver $q$, $p$ et la part d'une hausse de coût qui passe dans le prix.
+:::
+
+**Solution.** $100 - 3q^2 = c$ : $q = 5$ et $p = 75$. $H = -6q = -30$ et $q' = -\dfrac{1}{30}$, donc $p' = -2q\,q' = \dfrac13$. Seul un tiers passe dans le prix, contre la moitié pour une demande linéaire.
+
+::: {#exr-sd-20}
+## Une contrainte qui entre en jeu
+
+Maximiser $\theta x - x^2$ sous $x \le 1$. Tracer $x(\theta)$ et $\lambda(\theta)$ pour $0 \le \theta \le 4$. Où le théorème de sensibilité ne s'applique-t-il pas ?
+:::
+
+**Solution.** $x = \dfrac\theta2$ et $\lambda = 0$ tant que $\theta \le 2$ ; ensuite $x = 1$ et $\lambda = \theta - 2$. En $\theta = 2$, la contrainte est saturée avec un prix nul. À gauche, $x' = \dfrac12$ ; à droite, $x' = 0$. Partout ailleurs, le théorème s'applique.
+
+### Signes
+
+::: {#exr-sd-21}
+## Trois tableaux d'effets de prix
+
+Aux prix $(1, 2)$, lesquelles de ces matrices peuvent être des effets de prix **compensés** d'un consommateur ?
+$$S_1 = \begin{pmatrix} -4 & 2 \\ 2 & -1 \end{pmatrix}, \qquad S_2 = \begin{pmatrix} -4 & 1 \\ 2 & -1 \end{pmatrix}, \qquad S_3 = \begin{pmatrix} -1 & 1 \\ 1 & -2 \end{pmatrix}.$$
+On rappelle que $Sp = 0$ : multiplier tous les prix par un même nombre ne change pas le panier compensé.
+:::
+
+**Solution.** $S_1$ : symétrique, $\det S_1 = 0$, diagonale négative, et $S_1p = (0, 0)$ : oui. $S_2$ n'est pas symétrique : non. $S_3$ est symétrique et définie négative, mais $S_3p = (1, -3) \ne 0$ : non.
+
+::: {#exr-sd-22}
+## Deux biens sont toujours substituables
+
+Avec deux biens et des prix strictement positifs, montrer que l'effet compensé $S_{12}$ est positif ou nul. Est-ce encore vrai avec trois biens ?
+:::
+
+**Solution.** $S_{11}p_1 + S_{12}p_2 = 0$ et $S_{11} \le 0$ donnent $S_{12} = -\dfrac{p_1}{p_2}S_{11} \ge 0$. Avec trois biens, on sait seulement que $S_{12}p_2 + S_{13}p_3 \ge 0$ : l'un des deux peut être négatif. Voiture et carburant peuvent être complémentaires, si le train est un substitut.
+
+::: {#exr-sd-23}
+## Énergie et machines, l'effet croisé
+
+Dans l'@exm-sd-long, le prix des machines augmente de $10\,\%$. Prévoir la variation de $E$. Comparer avec l'effet du prix de l'énergie sur $K$.
+:::
+
+**Solution.** $\dfrac{\partial E}{\partial r} = -32$ : $E$ baisse d'environ $3{,}2$, à $60{,}8$. La valeur exacte est $64 \times 1{,}1^{-1/2} \approx 61{,}0$. C'est, par symétrie, l'effet d'une hausse de $10\,\%$ de l'énergie sur les machines.
+
+### Problème de synthèse
+
+::: {#exr-sd-24}
+## Une taxe sur l'énergie
+
+Une entreprise doit livrer une quantité fixée, qui demande $EKL = 1\,000$, avec de l'énergie, des machines et du travail. Les trois prix valent $1$. Elle minimise son coût.
+
+1. Trouver son choix, le multiplicateur, et vérifier le second ordre par les mineurs bordés.
+2. Calculer la matrice $S$ des effets de prix à long terme. Vérifier qu'elle est symétrique et que $Sp = 0$.
+3. À court terme, $K$ est fixé à son niveau de départ. Calculer l'effet du prix de l'énergie sur $E$ et sur $L$. Vérifier le principe de Le Chatelier.
+4. Une taxe porte le prix de l'énergie à $1{,}1$, puis à $1{,}728$. Comparer prévisions et valeurs exactes, à court et à long terme.
+5. De combien le coût augmente-t-il pour $1{,}1$ ? Le prévoir sans calculer le nouveau choix.
+6. Un analyste estime l'élasticité sur six mois et s'en sert pour prévoir l'effet d'une taxe durable. Quelle erreur commet-il ?
+:::
+
+**Solution.** *Question 1.* Par symétrie, $E = K = L = 10$, pour un coût de $30$. On maximise $-(E + K + L)$ sous $EKL = 1\,000$ : $-1 = \nu \times 100$, donc $\nu = -0{,}01$. $H = -\nu\,H_{EKL}$ a des $0$ sur la diagonale et $0{,}1$ ailleurs ; $A = (100 \ \ 100 \ \ 100)$. $D_2 = 2 \times 100 \times 100 \times 0{,}1 = 2\,000 > 0$ et $D_3 = -3 \times 100^2 \times 0{,}1^2 = -300 < 0$ : maximum, donc coût minimal.
+
+*Question 2.* Les variations permises vérifient $v_1 + v_2 + v_3 = 0$. Sur ce plan, $Hv = -0{,}1v$. Pour une hausse $q$ des prix, $v$ est donc $-10$ fois la projection de $q$ sur ce plan :
+$$S = -10\left(I - \frac13\begin{pmatrix} 1 & 1 & 1 \\ 1 & 1 & 1 \\ 1 & 1 & 1 \end{pmatrix}\right) = \frac{10}{3}\begin{pmatrix} -2 & 1 & 1 \\ 1 & -2 & 1 \\ 1 & 1 & -2 \end{pmatrix}.$$
+Elle est symétrique, et la somme de chaque ligne est nulle : $Sp = 0$ pour $p = (1, 1, 1)$.
+
+*Question 3.* $EL = 100$ : les variations permises sont $s(1, -1)$, et pour $q = (1, 0)$, $s = v^\top Hv = -0{,}2s^2$, donc $s = -5$. $E$ baisse de $5$, $L$ augmente de $5$. À long terme, $E$ baisse de $6{,}67$ : le principe est vérifié.
+
+*Question 4.* À long terme, $E = 10w^{-2/3}$ ; à court terme, $E = 10w^{-1/2}$.
+
+| Prix $w$ | Long terme : prévu, exact | Court terme : prévu, exact |
+|:-----:|:-----------------:|:-----------------:|
+| $1{,}1$ | $9{,}33$ ; $9{,}38$ | $9{,}50$ ; $9{,}53$ |
+| $1{,}728$ | $5{,}15$ ; $6{,}94$ | $6{,}36$ ; $7{,}61$ |
+
+*Question 5.* La dérivée du coût est la quantité d'énergie, $10$ : $+1$ environ. La valeur exacte est $30 \times (1{,}1^{1/3} - 1) \approx 0{,}97$ à long terme, et $20 \times (\sqrt{1{,}1} - 1) \approx 0{,}98$ à court terme.
+
+*Question 6.* Il trouve $-\dfrac12$ au lieu de $-\dfrac23$. Pour $w = 1{,}728$, il prévoit $7{,}61$ au lieu de $6{,}94$ : une baisse de $24\,\%$ au lieu de $31\,\%$. Il sous-estime l'économie d'énergie, et surestime la recette de la taxe.
+
+**Interprétation.** Le modèle garde la production fixe. Une entreprise pourrait aussi produire moins, ou ailleurs. Il suppose que les machines s'ajustent sans délai ni coût « à long terme », sans dire combien d'années cela prend : c'est aux données de le dire (@fig-sd-synthese).
+
+::: {#fig-sd-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=7.2cm, y=0.72cm]
+  \draw[axe] (0.95,4.5) -- (1.93,4.5) node[right, etiq] {prix $w$}; \draw[axe] (0.95,4.5) -- (0.95,11) node[above, etiq] {énergie $E$};
+  \draw[line width=1.5pt, draw=vertA, domain=1:1.85, samples=60] plot (\x,{10*\x^(-0.66667)}); \draw[line width=1.5pt, draw=orangeA, domain=1:1.85, samples=60] plot (\x,{10*\x^(-0.5)});
+  \draw[dashed, line width=0.9pt, draw=vertA] (1,10) -- (1.78,4.8); \draw[dashed, line width=0.9pt, draw=orangeA] (1,10) -- (1.85,5.75);
+  \draw[repere] (1.728,4.5) node[below, etiq] {$1{,}728$} -- (1.728,7.61); \draw[repere] (0.95,10) node[left, etiq] {$10$} -- (1,10); \node[below, etiq] at (1.1,4.5) {$1{,}1$}; \draw[repere] (1.1,4.5) -- (1.1,9.53);
+  \node[eq] at (1,10) {}; \node[pt=orangeA] at (1.728,7.607) {}; \node[pt=vertA] at (1.728,6.944) {};
+  \node[etiq, text=orangeA, anchor=south west] at (1.4,8.55) {court terme}; \node[etiq, text=vertA, anchor=north] at (1.25,6.8) {long terme}; \draw[->, draw=grisA] (1.3,6.85) -- (1.41,7.9);
+  \node[etiq, anchor=west] at (1.87,5.6) {prévisions}; \node[etiq, anchor=west] at (1.87,5.05) {linéaires};
+\end{tikzpicture}
+```
+
+La réponse à une taxe sur l'énergie. Les droites, justes au départ, exagèrent les grands effets.
+
+:::
+
+```{r}
+#| label: sd-synthese-r
+A <- c(100, 100, 100); H <- 0.1 * (matrix(1, 3, 3) - diag(3))
+round(mineurs(A, H), 4)                        # attendu : 2000 -300
+S <- solve(bordee(A, H))[2:4, 2:4]; round(S, 3)
+# attendu : -6.667 3.333 3.333 -6.667
+A2 <- rbind(A, c(0, 1, 0))                     # machines fixées
+S2 <- solve(bordee(A2, H))[3:5, 3:5]; round(S2, 3)
+# attendu : -5 0 5 -5
+round(eigen(S2 - S, symmetric = TRUE)$values, 4)
+# attendu : 10 0 0
+w <- c(1.1, 1.728)
+round(cbind(long = 10 * w^(-2 / 3), court = 10 * w^(-1 / 2)), 2)
+# attendu : 9.38 6.94 9.53 7.61
+```
+
+La matrice $S' - S$ a des valeurs propres positives ou nulles : c'est exactement l'énoncé du principe de Le Chatelier.
+
+```{python}
+#| label: sd-synthese-python
+def cout_min(w, K=None):
+    """Énergie et coût minimal pour E K L = 1000 (en logarithmes)."""
+    if K is None:
+        f = lambda z: w*np.exp(z[0]) + np.exp(z[1]) \
+            + 1000 / np.exp(z[0] + z[1])
+        r = minimize(f, [2, 2], tol=1e-12)
+    else:
+        f = lambda z: w*np.exp(z[0]) + K + 1000 / (K * np.exp(z[0]))
+        r = minimize(f, [2], tol=1e-12)
+    return np.exp(r.x[0]), r.fun
+
+for w in (1.1, 1.728):
+    long, court = cout_min(w), cout_min(w, 10)
+    print(w, np.round(long, 2), np.round(court, 2))
+# attendu : 1.1 9.38 30.97 9.53 30.98 1.728 6.94 36 7.61 36.29
+```
+
+À court terme, l'entreprise paie toujours un peu plus qu'à long terme : elle a moins de façons de s'adapter.
+
+## Exercices complémentaires {#sec-sd-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-sd-c1}
+## Compter les tests
+
+Avec $n = 5$ variables et $m = 3$ contraintes, combien de mineurs bordés ? De quel ordre est le premier ?
+:::
+
+*Réponse.* Deux ; le premier, $D_4$, est d'ordre $7$.
+
+::: {#exr-sd-c2}
+## Un déterminant sans calcul
+
+$H$ est définie négative sur $\mathbb{R}^3$, avec une contrainte. Quel est le signe de $\det B$ ?
+:::
+
+*Réponse.* Négatif : $(-1)^3D_3 > 0$.
+
+::: {#exr-sd-c3}
+## Des parts constantes
+
+Pour l'utilité $x_1x_2$, montrer que la part du revenu consacrée au bien 1 ne dépend ni du revenu ni des prix. Est-ce compatible avec $S_{12} > 0$ ?
+:::
+
+*Réponse.* $p_1x_1 = \dfrac R2$. Oui : l'effet compensé positif est exactement annulé par l'effet de revenu.
+
+::: {#exr-sd-c4}
+## Une amende dans un algorithme
+
+Minimiser $-x_1x_2 + \dfrac\rho2(x_1 + 2x_2 - 40)^2$. Pour quels $\rho$ ce problème a-t-il un minimum ? Vers quoi tend-il ?
+:::
+
+*Réponse.* $\rho > \dfrac14$. Vers $(20, 10)$ quand $\rho \to +\infty$.
+
+::: {#exr-sd-c5}
+## La courbure de la valeur
+
+Montrer que si $f$ est concave et les $g_j$ convexes, chaque $\lambda_j$ est une fonction décroissante, au sens large, de $c_j$.
+:::
+
+*Réponse.* $V$ est concave : un mélange de deux choix permis est permis pour le mélange des seconds membres, et vaut au moins le mélange des valeurs. Donc $V' = \lambda_j$ décroît.
+
+::: {#exr-sd-c6}
+## Trois horizons
+
+Une entreprise peut ajuster $E$ en un mois, $E$ et $L$ en un an, tout en dix ans. Ranger les trois effets du prix de l'énergie sur $E$, à production libre.
+:::
+
+*Réponse.* En valeur absolue, du plus faible au plus fort : un mois, un an, dix ans.
+
+::: {#exr-sd-c7}
+## Une selle utile
+
+Pour $\Lambda = x_1x_2 - \lambda(x_1 + 2x_2 - 40)$, montrer que la hessienne par rapport à $(\lambda, x_1, x_2)$ n'est jamais définie. Est-ce un défaut ?
+:::
+
+*Réponse.* Son premier terme diagonal est nul, avec des termes non nuls à côté. Non : un lagrangien n'a pas de maximum en $(\lambda, x)$, mais un point selle, objet du chapitre 7.
+
+::: {#exr-sd-c8}
+## Programmer un contrôle
+
+Écrire en R et en Python une fonction qui reçoit une matrice $S$ estimée et des prix $p$, et teste symétrie, signe et $Sp = 0$, avec une tolérance. L'essayer sur l'@exr-sd-21.
+:::
+
+*Réponse.* `isSymmetric()` et `eigen()` en R ; `np.allclose()` et `np.linalg.eigvalsh()` en Python. Seule $S_1$ passe les trois tests.

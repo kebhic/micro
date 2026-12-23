@@ -1,0 +1,1627 @@
+# Topologie de $\mathbb{R}^n$ {#sec-tp}
+
+```{r}
+#| label: tp-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require("numpy")
+```
+
+::: {.epigraphe}
+« […] lorsque toute infinité de ses éléments donne lieu à au moins un élément limite. »
+
+M. Fréchet, fin de la définition d'un ensemble *compact*, 1906
+:::
+
+Un consommateur dispose de $1\,200$ dinars ; les prix sont $30$ et $60$. Un règlement maladroit lui impose de dépenser **strictement moins** que son revenu. Son utilité est $x_1 x_2$. Le panier $(19, 10)$ est permis, et donne $190$. Le panier $(19{,}9 ; 10)$ est meilleur, $(19{,}99 ; 10)$ encore meilleur. Il s'approche de $(20, 10)$ autant qu'il veut, sans jamais pouvoir l'acheter. Quel est son meilleur choix ? Il n'en a pas.
+
+::: {.enonce titre="Le problème du chapitre"}
+On peut parfois approcher un panier autant que l'on veut sans jamais pouvoir l'acheter. Quelles propriétés d'un ensemble de choix écartent cette situation ?
+:::
+
+La réponse tient en deux mots. L'ensemble doit être **fermé** : il contient ses limites. Il doit être **borné** : on ne peut pas s'échapper vers des quantités infinies. Toute suite de paniers permis s'accumule alors près d'un panier **permis**. Le chapitre 5 en déduira l'existence d'un meilleur choix ; celui-ci construit le vocabulaire et les théorèmes (@fig-tp-carte).
+
+**Statut des résultats.** Tout est démontré, à partir du chapitre 1. L'inégalité de Cauchy-Schwarz et l'inégalité triangulaire de la norme euclidienne ont été démontrées dans les *Compléments d'algèbre* (chapitre 4) ; on les utilise sans les redémontrer.
+
+**Outils mathématiques.** Borne supérieure, suites, théorème de Bolzano-Weierstrass (chapitre 1) ; produit scalaire et ensembles convexes (*Compléments d'algèbre*).
+
+::: {#fig-tp-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=26mm] (a) {\textbf{\ref*{sec-tp-norme} Distances}\\ écart entre\\ deux paniers};
+  \node[boite=bleuA, text width=26mm, right=of a] (b) {\textbf{\ref*{sec-tp-suites} Suites}\\ coordonnée par\\ coordonnée};
+  \node[boite=vertA, text width=26mm, right=of b] (c) {\textbf{\ref*{sec-tp-ouverts} Ouverts,}\\ \textbf{fermés}\\ garder ses limites};
+  \node[boite=vertA, text width=26mm, right=of c] (d) {\textbf{\ref*{sec-tp-interieur} Intérieur,}\\ \textbf{frontière}\\ coin ou non};
+  \node[boite=violetA, text width=26mm, below=of d] (e) {\textbf{\ref*{sec-tp-compacts}}\\ \textbf{Compacts}\\ fermé et borné};
+  \node[boite=orangeA, text width=26mm, below=of c] (f) {\textbf{\ref*{sec-tp-sommes} Sommes}\\ agréger des\\ ensembles};
+  \node[boite=tealA, text width=26mm, below=of b] (g) {\textbf{\ref*{sec-tp-connexes}}\\ \textbf{Connexes}\\ d'un seul tenant};
+  \node[boite=orA, text width=26mm, below=of a] (h) {\textbf{\ref*{sec-tp-recouvrements}} à \textbf{\ref*{sec-tp-synthese}}\\ recouvrements,\\ calcul, synthèse};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d);
+  \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1872" lieu="Halle"}
+Cantor définit les points limites d'un ensemble de points de la droite, et l'ensemble dérivé qu'ils forment [@Moore2008].
+:::
+
+::: {.jalon an="1872" lieu="Halle"}
+Heine démontre la continuité uniforme sur un segment ; son argument ressemble à celui que Borel utilisera pour les recouvrements [@RamanSundstrom2015].
+:::
+
+::: {.jalon an="1895" lieu="Paris"}
+Borel publie sa thèse. Elle contient le théorème de recouvrement qui porte aujourd'hui son nom [@Borel1895 ; @MacTutorBorel].
+:::
+
+::: {.jalon an="1906" lieu="Paris"}
+Dans sa thèse, Fréchet étudie des ensembles d'éléments quelconques munis d'un écart, et leur applique le mot *compact* [@Frechet1906 ; @MacTutorFrechet].
+:::
+
+::: {.jalon an="1914" lieu="Leipzig"}
+Hausdorff publie *Grundzüge der Mengenlehre*, qui bâtit une théorie des espaces topologiques et métriques [@Hausdorff1914 ; @MacTutorHausdorff].
+:::
+
+::: {.jalon an="1959" lieu="New York"}
+Debreu fonde sa *Theory of Value* sur des ensembles de consommation et de production dont il demande qu'ils soient fermés [@Debreu1959].
+:::
+
+::: {.sources}
+@Moore2008 ; @RamanSundstrom2015 ; @MacTutorBorel ; @MacTutorFrechet ; @MacTutorHausdorff. La lecture repose sur ces travaux d'histoire et sur ces notices ; les textes originaux de 1872 à 1914 n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Mesurer l'écart entre deux paniers {#sec-tp-norme}
+
+### Trois façons de mesurer
+
+Sur la droite, l'écart entre deux nombres est $\lvert x - y \rvert$. Entre deux paniers, il y a un écart **par bien**. Il faut les résumer en un seul nombre.
+
+::: {#def-tp-norme}
+## Norme, distance
+
+Une **norme** sur $\mathbb{R}^n$ associe à chaque vecteur $x$ un nombre $\lVert x \rVert \ge 0$ tel que, pour tous $x, y \in \mathbb{R}^n$ et tout réel $\lambda$ :
+
+1. $\lVert x \rVert = 0$ seulement si $x = 0$ ;
+2. $\lVert \lambda x \rVert = \lvert \lambda \rvert\, \lVert x \rVert$ ;
+3. $\lVert x + y \rVert \le \lVert x \rVert + \lVert y \rVert$ (inégalité triangulaire).
+
+La **distance** entre $x$ et $y$ est $\lVert x - y \rVert$.
+:::
+
+La condition 1 dit que deux paniers à distance nulle sont égaux ; la condition 2, que doubler un échange double sa longueur ; la condition 3, qu'un détour n'est jamais plus court.
+
+::: {#def-tp-usuelles}
+## Les trois normes usuelles
+
+Pour $x = (x_1, \dots, x_n)$ :
+$$\lVert x \rVert_1 = \sum_{i=1}^n \lvert x_i \rvert, \qquad \lVert x \rVert_2 = \sqrt{\sum_{i=1}^n x_i^2}, \qquad \lVert x \rVert_\infty = \max_{1 \le i \le n} \lvert x_i \rvert.$$
+Ce sont la norme de la **somme**, la norme **euclidienne** et la norme du **maximum**. Sans précision, $\lVert x \rVert$ désigne la norme euclidienne.
+:::
+
+L'inégalité triangulaire de $\lVert \cdot \rVert_2$ a été démontrée dans les *Compléments d'algèbre*. Pour les deux autres, on part de $\lvert x_i + y_i \rvert \le \lvert x_i \rvert + \lvert y_i \rvert$ : on additionne ces inégalités, ou l'on prend le maximum.
+
+::: {#exm-tp-ecart}
+## Un écart, trois mesures
+
+Mesurer la distance entre les paniers $(10, 10)$ et $(13, 14)$ avec les trois normes.
+:::
+
+**Résolution.** Les écarts par bien sont $3$ et $4$. Somme : $3 + 4 = 7$. Euclidienne : $\sqrt{9 + 16} = 5$. Maximum : $4$.
+
+**Résultat.** $7$, $5$ ou $4$. La somme compte toutes les unités déplacées, le maximum ne retient que le plus grand changement, et la norme euclidienne est la distance à la règle sur un dessin (@fig-tp-boules).
+
+::: {#fig-tp-boules}
+
+```{=latex}
+\begin{tikzpicture}[x=1.25cm,y=1.25cm]
+  \foreach \k/\t in {0/{somme}, 1/{euclidienne}, 2/{maximum}}{
+  \begin{scope}[xshift=\k*4.6cm]
+    \ifcase\k \draw[ens=bleuA] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+    \or \draw[ens=vertA] (0,0) circle (1);
+    \or \draw[ens=orangeA] (-1,-1) rectangle (1,1); \fi
+    \draw[axe] (-1.4,0) -- (1.5,0) node[below, etiq] {$x_1$}; \draw[axe] (0,-1.4) -- (0,1.5) node[left, etiq] {$x_2$};
+    \node[below right, etiq] at (1,0) {$1$}; \node[above right, etiq] at (0,1) {$1$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,-1.7) {\t};
+  \end{scope}}
+\end{tikzpicture}
+```
+
+Les vecteurs de norme au plus $1$, pour les trois normes. Chaque figure est contenue dans la suivante.
+
+:::
+
+### Laquelle choisir ?
+
+::: {#prp-tp-comparer}
+## Les trois normes se contrôlent
+
+Pour tout $x \in \mathbb{R}^n$ :
+$$\lVert x \rVert_\infty \;\le\; \lVert x \rVert_2 \;\le\; \lVert x \rVert_1 \;\le\; n\,\lVert x \rVert_\infty.$$
+:::
+
+::: {.proof}
+*Première inégalité.* Le carré du plus grand $\lvert x_i \rvert$ est l'un des termes de la somme $\sum x_i^2$, dont tous les termes sont positifs.
+
+*Deuxième.* En développant, $\left(\sum \lvert x_i \rvert\right)^2 = \sum x_i^2 + \sum_{i \ne j} \lvert x_i \rvert \lvert x_j \rvert \ge \sum x_i^2$. On prend la racine carrée.
+
+*Troisième.* Chacun des $n$ termes de $\sum \lvert x_i \rvert$ est au plus $\lVert x \rVert_\infty$.
+:::
+
+Si l'une des trois distances devient aussi petite que l'on veut, les deux autres aussi. « S'approcher » a donc le même sens pour les trois : on choisit, dans chaque démonstration, la plus commode.
+
+::: {#exm-tp-unites}
+## Des kilos ou des grammes ?
+
+Un panier contient $2$ kg de riz et $3$ litres de lait. On le compare à $B = (2{,}1 ; 3)$ et à $C = (2 ; 3{,}5)$. Lequel est le plus proche ? Et si le riz est mesuré en grammes ?
+:::
+
+**Résolution.** *En kilos.* Les distances sont $0{,}1$ pour $B$ et $0{,}5$ pour $C$. *En grammes.* L'écart de riz devient $100$ : les distances sont $100$ pour $B$ et $0{,}5$ pour $C$.
+
+**Résultat.** $B$ est le plus proche en kilos, $C$ en grammes. Une distance entre paniers n'a **pas de sens économique par elle-même** : elle dépend des unités. En revanche, une suite de paniers qui tend vers une limite en kilos tend vers la même limite en grammes, puisque les écarts sont multipliés par un nombre fixe. Le chapitre n'utilise que cette seconde idée.
+
+## Suites de paniers {#sec-tp-suites}
+
+### Convergence
+
+On note $x^{(k)}$ le $k$-ième panier d'une suite, avec un exposant entre parenthèses, car l'indice sert déjà aux biens : $x^{(k)}_i$ est la quantité de bien $i$ dans le panier $k$.
+
+::: {#def-tp-limite}
+## Convergence dans $\mathbb{R}^n$
+
+La suite $(x^{(k)})$ **converge** vers $x \in \mathbb{R}^n$ si $\lVert x^{(k)} - x \rVert \to 0$ quand $k \to +\infty$. On écrit $x^{(k)} \to x$.
+:::
+
+C'est une limite de nombres : celle du chapitre 1, appliquée à la distance.
+
+::: {#thm-tp-coord}
+## Convergence coordonnée par coordonnée
+
+$x^{(k)} \to x$ dans $\mathbb{R}^n$ si et seulement si, pour chaque $i$, $x^{(k)}_i \to x_i$ dans $\mathbb{R}$.
+:::
+
+::: {.proof}
+Pour chaque $i$, la @prp-tp-comparer donne
+$$\lvert x^{(k)}_i - x_i \rvert \;\le\; \lVert x^{(k)} - x \rVert \;\le\; \sum_{j=1}^n \lvert x^{(k)}_j - x_j \rvert.$$
+Si le terme du milieu tend vers $0$, celui de gauche aussi. Si toutes les coordonnées convergent, le terme de droite est une somme de $n$ suites qui tendent vers $0$ : il tend vers $0$, et celui du milieu aussi (@prp-rs-ordre).
+:::
+
+Tout ce que l'on sait des suites réelles se transporte donc bien par bien. En particulier, la limite est unique et une suite convergente est bornée.
+
+::: {#cor-tp-operations}
+## Opérations et inégalités
+
+Si $x^{(k)} \to x$ et $y^{(k)} \to y$ dans $\mathbb{R}^n$, et si $\lambda_k \to \lambda$ dans $\mathbb{R}$, alors $x^{(k)} + y^{(k)} \to x + y$, $\lambda_k x^{(k)} \to \lambda x$ et $x^{(k)} \cdot y^{(k)} \to x \cdot y$. En particulier, si $p \cdot x^{(k)} \le m$ pour tout $k$, alors $p \cdot x \le m$.
+:::
+
+::: {.proof}
+Chaque coordonnée, et le produit scalaire $\sum_i x^{(k)}_i y^{(k)}_i$, sont des sommes et des produits de suites réelles convergentes (@thm-rs-operations). La dernière phrase vient du passage à la limite dans une inégalité large (@prp-rs-ordre).
+:::
+
+::: {#exm-tp-glisse}
+## Glisser le long de la droite de budget
+
+Avec les prix $30$ et $60$, étudier la suite $x^{(k)} = \left(20 + \dfrac{10}{k} ,\; 10 - \dfrac5k\right)$ : dépense, limite, distance à la limite.
+:::
+
+**Résolution.** Dépense : $600 + \dfrac{300}{k} + 600 - \dfrac{300}{k} = 1\,200$ pour tout $k$. Chaque coordonnée converge : la limite est $(20, 10)$. La distance est $\sqrt{\dfrac{100}{k^2} + \dfrac{25}{k^2}} = \dfrac{5\sqrt5}{k} \approx \dfrac{11{,}18}{k}$.
+
+**Résultat.** Tous les paniers coûtent $1\,200$, et leur limite aussi (@fig-tp-suites, à gauche).
+
+### Extraire une suite qui converge
+
+::: {#thm-tp-bw}
+## Théorème de Bolzano-Weierstrass dans $\mathbb{R}^n$
+
+Toute suite **bornée** de $\mathbb{R}^n$ possède une sous-suite convergente.
+:::
+
+::: {.proof}
+Écrivons la preuve pour $n = 2$. La suite réelle $(x^{(k)}_1)$ est bornée : elle a une sous-suite convergente (@thm-rs-bw). Ne gardons que les paniers correspondants. Dans cette nouvelle suite, les secondes coordonnées forment encore une suite réelle bornée : on en extrait à nouveau une sous-suite convergente. Les premières coordonnées, qui convergeaient, convergent toujours vers la même limite (@prp-rs-soussuite). Les deux coordonnées convergent : on conclut par le @thm-tp-coord. Pour $n$ biens, on extrait $n$ fois de suite.
+:::
+
+::: {.attention titre="Extraire successivement, non séparément"}
+Choisir une sous-suite pour le bien 1 et une **autre** pour le bien 2 ne donnerait rien : les deux ne parleraient pas des mêmes paniers. La seconde extraction se fait à l'intérieur de la première.
+:::
+
+::: {#exm-tp-alterne}
+## Un consommateur qui alterne
+
+Soit $x^{(k)} = \left(10 + 5\,(-1)^k ,\; 10 - \dfrac{10}{k}\right)$ pour $k \ge 1$. La suite converge-t-elle ? Donner ses sous-suites convergentes les plus simples.
+:::
+
+**Résolution.** La première coordonnée vaut $15$ aux rangs pairs, $5$ aux rangs impairs : elle ne converge pas, donc la suite non plus. Elle est bornée : $0 \le x_1^{(k)} \le 15$ et $0 \le x_2^{(k)} \le 10$. Les rangs pairs tendent vers $(15, 10)$, les rangs impairs vers $(5, 10)$.
+
+**Résultat.** Deux valeurs d'adhérence, $(15, 10)$ et $(5, 10)$ (@fig-tp-suites, à droite). Comme au chapitre 1, « s'accumuler » n'est pas « se stabiliser ».
+
+::: {#fig-tp-suites}
+
+```{=latex}
+\begin{tikzpicture}[x=0.125cm,y=0.2cm]
+  \begin{scope}
+    \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle;
+    \draw[courbeD] (40,0) -- (0,20);
+    \draw[axe] (0,0) -- (45,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,23) node[left, etiq] {$x_2$};
+    \foreach \k in {1,2,3,4,6,9,14}{\node[pt=rougeA] at ({20+10/\k},{10-5/\k}) {};}
+    \node[eq] at (20,10) {}; \draw[repere] (0,10) node[left, etiq] {$10$} -- (20,10) -- (20,0) node[below, etiq] {$20$};
+    \node[etiq, text=rougeA, anchor=west] at (31,6) {$x^{(1)}$};
+    \node[etiq, anchor=south west] at (20.5,10.5) {limite};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.26cm]
+    \draw[axe] (0,0) -- (19,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,14) node[left, etiq] {$x_2$};
+    \foreach \k in {2,4,6,8,12,20}{\node[pt=rougeA] at (15,{10-10/\k}) {};}
+    \foreach \k in {1,3,5,7,11,19}{\node[pt=vertA] at (5,{10-10/\k}) {};}
+    \node[eq] at (15,10) {}; \node[eq] at (5,10) {};
+    \draw[repere] (0,10) node[left, etiq] {$10$} -- (15,10);
+    \node[below, etiq] at (5,0) {$5$}; \node[below, etiq] at (15,0) {$15$};
+    \node[etiq, text=vertA, anchor=west] at (5.4,4.5) {rangs impairs}; \node[etiq, text=rougeA, anchor=west] at (15.4,5.5) {pairs};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, une suite qui converge en restant sur la droite de budget. À droite, une suite bornée à deux valeurs d'adhérence.
+
+:::
+
+::: {#cor-tp-cauchy}
+## Suites de Cauchy
+
+Une suite de $\mathbb{R}^n$ converge si et seulement si elle est de **Cauchy**, c'est-à-dire si, pour tout $\varepsilon > 0$, il existe un rang $N$ tel que $\lVert x^{(k)} - x^{(l)} \rVert \le \varepsilon$ dès que $k, l \ge N$.
+:::
+
+::: {.proof}
+Par les inégalités du @thm-tp-coord, appliquées à $x^{(k)} - x^{(l)}$, la suite est de Cauchy si et seulement si chaque coordonnée l'est. On conclut par le critère de Cauchy dans $\mathbb{R}$ (@thm-rs-cauchy).
+:::
+
+## Ouverts et fermés {#sec-tp-ouverts}
+
+### Avoir de la marge
+
+::: {#def-tp-boule}
+## Boule ouverte
+
+La **boule ouverte** de centre $a$ et de rayon $r > 0$ est $B(a, r) = \{x \in \mathbb{R}^n : \lVert x - a \rVert < r\}$. C'est l'ensemble des paniers à une distance de $a$ strictement plus petite que $r$.
+:::
+
+::: {#def-tp-ouvert}
+## Ouvert, fermé
+
+Une partie $U$ de $\mathbb{R}^n$ est **ouverte** si, autour de chacun de ses points, une boule entière reste dans $U$ : pour tout $a \in U$, il existe $r > 0$ tel que $B(a, r) \subset U$.
+
+Une partie $F$ est **fermée** si son complémentaire $\mathbb{R}^n \setminus F$ est ouvert.
+:::
+
+- Le rayon $r$ dépend du point $a$ : près du bord, la marge est petite, mais elle n'est jamais nulle ;
+- remplacer la norme euclidienne par l'une des deux autres ne change pas la liste des ouverts, d'après la @prp-tp-comparer ;
+- l'ensemble vide et $\mathbb{R}^n$ sont ouverts, donc chacun est aussi fermé.
+
+::: {.attention titre="Fermé n'est pas le contraire d'ouvert"}
+Une porte est ouverte ou fermée. Un ensemble peut n'être **ni l'un ni l'autre**, comme $\left]0, 1\right]$, ou **les deux**, comme $\mathbb{R}^n$. Pour montrer qu'un ensemble est fermé, il ne sert à rien de montrer qu'il n'est pas ouvert.
+:::
+
+::: {#prp-tp-boule}
+## Une boule ouverte est ouverte
+
+Pour tout $a \in \mathbb{R}^n$ et tout $r > 0$, $B(a, r)$ est un ouvert.
+:::
+
+::: {.proof}
+Soit $y \in B(a, r)$ et $s = r - \lVert y - a \rVert > 0$, la marge qui reste. Si $\lVert z - y \rVert < s$, alors $\lVert z - a \rVert \le \lVert z - y \rVert + \lVert y - a \rVert < s + \lVert y - a \rVert = r$. Donc $B(y, s) \subset B(a, r)$.
+:::
+
+::: {#exm-tp-marge}
+## La marge de sécurité d'un acheteur
+
+Un consommateur achète $(10, 10)$ aux prix $30$ et $60$, avec un revenu de $1\,200$. Les quantités livrées peuvent différer un peu de la commande. De combien peut-on s'écarter, dans n'importe quelle direction, sans dépasser le revenu ?
+:::
+
+**Résolution.** Le panier coûte $900$ ; il reste $300$. Un écart $h = (h_1, h_2)$ coûte $p \cdot h$ de plus. Par l'inégalité de Cauchy-Schwarz,
+$$p \cdot h \;\le\; \lVert p \rVert\, \lVert h \rVert = \sqrt{30^2 + 60^2}\; \lVert h \rVert \approx 67{,}08\, \lVert h \rVert.$$
+Le revenu n'est pas dépassé tant que $\lVert h \rVert \le \dfrac{300}{67{,}08} \approx 4{,}47$. Avec un tel écart, les quantités restent positives.
+
+**Résultat.** Un rayon de $4{,}47$ (@fig-tp-marge). C'est la distance du panier à la droite de budget, atteinte dans la direction des prix : l'écart le plus coûteux ajoute deux fois plus de bien 2 que de bien 1. Un panier situé **sur** la droite n'a aucune marge.
+
+::: {#fig-tp-marge}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm,y=0.2cm]
+  \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \draw[courbeD] (40,0) -- (0,20);
+  \draw[axe] (0,0) -- (44,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,23) node[left, etiq] {$x_2$};
+  \draw[ens=vertA] (10,10) circle (4.472); \node[pt=vertA] at (10,10) {};
+  \draw[->, line width=0.9pt, draw=orangeA] (10,10) -- (12,14);
+  \node[etiq, text=orangeA, anchor=west] at (12.6,15.6) {$4{,}47$, dans la direction de $p$};
+  \draw[ens=rougeA] (20,10) circle (3); \node[pt=rougeA] at (20,10) {};
+  \node[etiq, text=rougeA, anchor=west] at (23.4,11) {aucune marge en $(20, 10)$};
+  \node[below, etiq] at (40,0) {$40$}; \node[left, etiq] at (0,20) {$20$};
+  \draw[repere] (10,0) node[below, etiq] {$10$} -- (10,10) -- (0,10) node[left, etiq] {$10$};
+\end{tikzpicture}
+```
+
+Autour de $(10, 10)$, tout un disque est accessible. Autour de $(20, 10)$, toute boule dépasse le budget.
+
+:::
+
+### Garder ses limites
+
+La définition d'un fermé passe par son complémentaire. Le théorème suivant en donne une forme directe : c'est elle que l'on utilise presque toujours.
+
+::: {#thm-tp-sequentiel}
+## Un fermé contient ses limites
+
+$F \subset \mathbb{R}^n$ est fermé si et seulement si, pour toute suite $(x^{(k)})$ d'éléments de $F$ qui converge vers un point $x$ de $\mathbb{R}^n$, on a $x \in F$.
+:::
+
+::: {.proof}
+*Si $F$ est fermé.* Soit $x^{(k)} \to x$ avec $x^{(k)} \in F$. Supposons $x \notin F$. Le complémentaire est ouvert et contient $x$ : il contient une boule $B(x, r)$. À partir d'un certain rang, $\lVert x^{(k)} - x \rVert < r$, donc $x^{(k)} \notin F$ : contradiction.
+
+*Si $F$ n'est pas fermé.* Son complémentaire n'est pas ouvert : il contient un point $x$ dont aucune boule ne reste hors de $F$. Pour chaque $k \ge 1$, la boule $B\left(x, \dfrac1k\right)$ contient donc un point $x^{(k)}$ de $F$. Alors $x^{(k)} \to x$ et $x \notin F$ : la propriété des suites est fausse.
+:::
+
+::: {.interpretation titre="Fermé : pas de mauvaise surprise à la limite"}
+Dans un ensemble de choix fermé, tout ce que l'on peut approcher autant que l'on veut par des choix permis est lui-même permis. C'est exactement ce qui manquait au consommateur de l'introduction.
+:::
+
+::: {#exm-tp-strict}
+## Le règlement maladroit
+
+Aux prix $30$ et $60$, l'ensemble des paniers de dépense **strictement inférieure** à $1\,200$ est-il fermé ? L'utilité $x_1 x_2$ y a-t-elle un maximum ?
+:::
+
+**Résolution.** Soit $x^{(k)} = \left(20 - \dfrac1k , 10\right)$. Sa dépense est $1\,200 - \dfrac{30}{k} < 1\,200$ : il est permis. Sa limite $(20, 10)$ coûte $1\,200$ : elle ne l'est pas. L'ensemble n'est pas fermé.
+
+L'utilité de $x^{(k)}$ est $200 - \dfrac{10}{k}$. Or, sous la contrainte $p \cdot x \le 1\,200$, l'utilité est au plus $200$, et ne vaut $200$ qu'en $(20, 10)$ (*Microéconomie 1*, chapitre 5).
+
+**Résultat.** La borne supérieure est $200$, mais aucun panier permis ne l'atteint. Le défaut ne vient pas des goûts : il vient de l'ensemble de choix.
+
+### Construire des ouverts et des fermés
+
+::: {#prp-tp-operations}
+## Réunions et intersections
+
+1. Toute réunion d'ouverts, finie ou infinie, est ouverte. Une intersection **finie** d'ouverts est ouverte.
+2. Toute intersection de fermés, finie ou infinie, est fermée. Une réunion **finie** de fermés est fermée.
+:::
+
+::: {.proof}
+*Point 1.* Si $a$ est dans la réunion, il est dans l'un des ouverts, qui contient une boule autour de $a$ ; la réunion aussi. Si $a$ est dans $U_1 \cap \dots \cap U_q$, chaque $U_j$ contient une boule $B(a, r_j)$ ; la boule de rayon $\min(r_1, \dots, r_q) > 0$ convient.
+
+*Point 2.* Le complémentaire d'une intersection est la réunion des complémentaires, et inversement. On applique le point 1.
+:::
+
+::: {#exm-tp-infini}
+## Pourquoi « finie » ?
+
+Calculer la réunion des segments $\left[\dfrac1k , 1\right]$ pour $k \ge 1$, et l'intersection des intervalles $\left]-\dfrac1k , \dfrac1k\right[$.
+:::
+
+**Résolution.** Un nombre $x > 0$ vérifie $\dfrac1k \le x$ dès que $k$ est assez grand (propriété d'Archimède) ; $0$ n'est dans aucun segment. La réunion est $\left]0, 1\right]$. Un nombre $x \ne 0$ sort de l'intervalle dès que $\dfrac1k \le \lvert x \rvert$ : l'intersection est $\{0\}$.
+
+**Résultat.** Une réunion infinie de fermés peut ne pas être fermée, une intersection infinie d'ouverts peut ne pas être ouverte. Dans la preuve, le minimum d'une infinité de rayons positifs pourrait être nul.
+
+::: {#prp-tp-demi}
+## Demi-espaces
+
+Soit $p \in \mathbb{R}^n$, non nul, et $m \in \mathbb{R}$. Le demi-espace $\{x : p \cdot x \le m\}$ et l'hyperplan $\{x : p \cdot x = m\}$ sont fermés. Le demi-espace strict $\{x : p \cdot x < m\}$ est ouvert.
+:::
+
+::: {.proof}
+Le @cor-tp-operations dit que l'inégalité large passe à la limite : le demi-espace est fermé par le @thm-tp-sequentiel. Le demi-espace strict est le complémentaire de $\{p \cdot x \ge m\} = \{(-p) \cdot x \le -m\}$, fermé : il est ouvert. L'hyperplan est l'intersection de deux demi-espaces fermés.
+:::
+
+::: {#cor-tp-budget}
+## L'ensemble budgétaire est fermé
+
+Quels que soient les prix $p$ et le revenu $m$, l'ensemble $\{x \in \mathbb{R}^n : x \ge 0,\ p \cdot x \le m\}$ est fermé.
+:::
+
+::: {.proof}
+C'est l'intersection de $n + 1$ demi-espaces fermés : $x_i \ge 0$ pour chaque bien, et $p \cdot x \le m$. Si $p = 0$, la dernière condition est toujours vraie ou toujours fausse, et la conclusion demeure.
+:::
+
+::: {#exm-tp-remise}
+## « Plus de dix » ou « à partir de dix » ?
+
+Un acheteur a $400$ dinars. Le prix unitaire est $30$, ramené à $20$ **sur toutes les unités** en cas d'achat important. On note $q$ la quantité et $y$ l'argent restant. L'ensemble des couples $(q, y)$ accessibles est-il fermé, si la remise vaut *a)* pour **plus de** $10$ unités, *b)* **à partir de** $10$ unités ?
+:::
+
+**Résolution.** *Cas a).* Pour $q = 10 + \dfrac1k$, la remise s'applique : on peut garder $y = 400 - 20q = 200 - \dfrac{20}{k}$. Ces couples tendent vers $(10, 200)$. Mais pour $q = 10$, il n'y a pas de remise : $y \le 100$. La limite n'est pas accessible.
+
+*Cas b).* L'ensemble est la réunion de deux morceaux, $\{0 \le q \le 10,\ 0 \le y \le 400 - 30q\}$ et $\{q \ge 10,\ 0 \le y \le 400 - 20q\}$. En $q = 10$, le premier donne $y \le 100$, déjà permis par le second. Chaque morceau est une intersection de demi-plans fermés ; leur réunion est fermée.
+
+**Résultat.** *a)* non, *b)* oui (@fig-tp-remise). Un seul mot du contrat change la nature de l'ensemble. Dans le cas *a)*, un acheteur qui veut dix unités à bas prix n'a pas de meilleur choix : il en achète $10$ et « un tout petit peu ».
+
+::: {#fig-tp-remise}
+
+```{=latex}
+\begin{tikzpicture}[x=0.27cm,y=0.0095cm]
+  \foreach \k/\t in {0/{« plus de $10$ »}, 1/{« à partir de $10$ »}}{
+  \begin{scope}[xshift=\k*7.6cm]
+    \fill[bleuB] (0,0) -- (0,400) -- (10,100) -- (10,200) -- (20,0) -- cycle;
+    \draw[courbeD] (0,400) -- (10,100); \draw[courbeD] (10,200) -- (20,0);
+    \draw[axe] (0,0) -- (23,0) node[below, etiq] {$q$}; \draw[axe] (0,0) -- (0,450) node[left, etiq] {$y$};
+    \draw[repere] (0,200) node[left, etiq] {$200$} -- (10,200); \draw[repere] (0,100) node[left, etiq] {$100$} -- (10,100);
+    \draw[repere] (10,100) -- (10,0) node[below, etiq] {$10$};
+    \node[left, etiq] at (0,400) {$400$}; \node[below, etiq] at (20,0) {$20$};
+    \ifnum\k=0 \draw[dashed, line width=0.9pt, draw=rougeA] (10,100) -- (10,200);
+      \node[circle, draw=rougeA, fill=white, inner sep=1.6pt, line width=0.9pt] at (10,200) {}; \node[pt=bleuA] at (10,100) {};
+      \node[etiq, text=rougeA, anchor=west] at (10.6,225) {approché, jamais atteint};
+    \else \draw[line width=1.2pt, draw=vertA] (10,100) -- (10,200); \node[pt=vertA] at (10,200) {};
+      \node[etiq, text=vertA, anchor=west] at (10.6,225) {accessible}; \fi
+    \node[font=\footnotesize\bfseries, text=encre] at (11,490) {\t};
+  \end{scope}}
+\end{tikzpicture}
+```
+
+Le même tarif, à un mot près. À gauche, le segment tireté manque : l'ensemble n'est pas fermé.
+
+:::
+
+::: {#exm-tp-lexico}
+## Au moins aussi bon que $(20, 10)$
+
+Comparer deux ensembles de paniers au moins aussi bons que $(20, 10)$ : pour l'utilité $x_1 x_2$, et pour la préférence lexicographique du chapitre 1, qui regarde d'abord le bien 1, puis le bien 2 en cas d'égalité. Sont-ils fermés ?
+:::
+
+**Résolution.** *Utilité $x_1 x_2$.* L'ensemble est $\{x \ge 0 : x_1 x_2 \ge 200\}$. Si $x^{(k)} \to x$ avec $x_1^{(k)} x_2^{(k)} \ge 200$ et $x^{(k)} \ge 0$, on passe à la limite dans le produit et dans les inégalités : $x_1 x_2 \ge 200$ et $x \ge 0$.
+
+*Lexicographique.* L'ensemble contient les paniers avec $x_1 > 20$, et ceux avec $x_1 = 20$ et $x_2 \ge 10$. Le panier $\left(20 + \dfrac1k , 0\right)$ en fait partie pour tout $k$. Sa limite $(20, 0)$ n'en fait pas partie : à quantité égale de bien 1, elle a moins de bien 2.
+
+**Résultat.** Fermé dans le premier cas, non fermé dans le second (@fig-tp-lexico). Quand ces ensembles sont fermés, et ceux des paniers **au plus** aussi bons aussi, la préférence ne change pas brutalement d'avis à la limite : on dit qu'elle est **continue** (*Microéconomie 2*). La préférence lexicographique ne l'est pas, et le chapitre 1 a montré qu'elle n'a pas d'utilité.
+
+::: {#fig-tp-lexico}
+
+```{=latex}
+\begin{tikzpicture}[x=0.13cm,y=0.16cm]
+  \begin{scope}
+    \fill[vertB] plot[domain=9:42, samples=60] (\x,{200/\x}) -- (42,23) -- (9,23) -- cycle;
+    \draw[line width=1.2pt, draw=vertA, domain=8.7:42, samples=60] plot (\x,{200/\x});
+    \draw[axe] (0,0) -- (45,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,25) node[left, etiq] {$x_2$};
+    \draw[repere] (0,10) node[left, etiq] {$10$} -- (20,10) -- (20,0) node[below, etiq] {$20$}; \node[eq] at (20,10) {};
+    \node[font=\footnotesize\bfseries, text=encre] at (22,27.5) {utilité $x_1 x_2$ : fermé};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm]
+    \fill[orangeB] (20,0) rectangle (42,23);
+    \draw[dashed, line width=0.9pt, draw=rougeA] (20,0) -- (20,10); \draw[line width=1.2pt, draw=vertA] (20,10) -- (20,23);
+    \draw[axe] (0,0) -- (45,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,25) node[left, etiq] {$x_2$};
+    \draw[repere] (0,10) node[left, etiq] {$10$} -- (20,10); \node[eq] at (20,10) {};
+    \foreach \v in {38,32,28,25,23}{\node[pt=bleuA] at (\v,0) {};}
+    \node[circle, draw=rougeA, fill=white, inner sep=1.6pt, line width=0.9pt] at (20,0) {}; \node[below, etiq] at (20,-0.4) {$20$};
+    \draw[->, draw=bleuA] (37,2) -- (24,2);
+    \node[font=\footnotesize\bfseries, text=encre] at (22,27.5) {lexicographique : non fermé};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les paniers au moins aussi bons que $(20, 10)$. À droite, le bord tireté ne fait pas partie de l'ensemble.
+
+:::
+
+La @fig-tp-organigramme-ferme résume la marche à suivre.
+
+::: {#fig-tp-organigramme-ferme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.86, transform shape]
+  \node[decision, text width=38mm] (a) {Conditions larges\\ ($\le$, $\ge$, $=$) ?};
+  \node[boite=vertA, right=of a, text width=54mm] (a1) {Si leurs deux membres passent à la limite : \textbf{fermé}};
+  \node[decision, below=of a, text width=38mm] (b) {Réunion finie ou\\ intersection de fermés ?};
+  \node[boite=vertA, right=of b, text width=54mm] (b1) {\textbf{Fermé}, sans autre calcul};
+  \node[decision, below=of b, text width=38mm] (c) {Une suite permise\\ sort-elle à la limite ?};
+  \node[boite=rougeA, right=of c, text width=54mm] (c1) {\textbf{Non fermé} : un seul exemple de suite suffit};
+  \node[boite=orangeA, below=of c, text width=54mm] (d) {Prendre une suite quelconque et montrer que sa limite est permise};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : un ensemble de choix est-il fermé ?
+
+:::
+
+## Intérieur, adhérence, frontière {#sec-tp-interieur}
+
+Un ensemble quelconque a un plus grand ouvert à l'intérieur et un plus petit fermé autour. Ce qui sépare les deux est son bord.
+
+Le mot « intérieur » a été employé au chapitre 2 pour un intervalle privé de ses extrémités (@def-fv-local). En voici la définition générale.
+
+::: {#def-tp-interieur}
+## Intérieur, adhérence, frontière
+
+Soit $A \subset \mathbb{R}^n$ et $a \in \mathbb{R}^n$.
+
+- $a$ est **intérieur** à $A$ si une boule $B(a, r)$ est contenue dans $A$. L'ensemble de ces points est l'**intérieur** de $A$, noté $\mathring{A}$.
+- $a$ est **adhérent** à $A$ si toute boule $B(a, r)$ contient au moins un point de $A$. L'ensemble de ces points est l'**adhérence** de $A$, notée $\overline{A}$.
+- La **frontière** de $A$ est $\overline{A} \setminus \mathring{A}$.
+:::
+
+On a toujours $\mathring{A} \subset A \subset \overline{A}$. Un point de la frontière est un point dont **toute** boule touche à la fois $A$ et son complémentaire.
+
+::: {#prp-tp-adherence}
+## L'adhérence par les suites
+
+1. $a \in \overline{A}$ si et seulement si $a$ est la limite d'une suite d'éléments de $A$.
+2. $\overline{A}$ est le plus petit fermé contenant $A$ ; $A$ est fermé si et seulement si $A = \overline{A}$.
+3. $\mathring{A}$ est le plus grand ouvert contenu dans $A$ ; $A$ est ouvert si et seulement si $A = \mathring{A}$.
+:::
+
+::: {.proof}
+*Point 1.* Si $a \in \overline A$, on choisit pour chaque $k$ un point $x^{(k)}$ de $A$ dans $B\left(a, \frac1k\right)$ : la suite tend vers $a$. Inversement, si $x^{(k)} \to a$, toute boule de centre $a$ contient des $x^{(k)}$.
+
+*Point 2.* Si $a \notin \overline A$, une boule $B(a, r)$ ne rencontre pas $A$. Cette boule est ouverte : chacun de ses points a aussi une boule sans point de $A$, donc n'est pas adhérent. Le complémentaire de $\overline A$ est donc ouvert, et $\overline A$ est fermé. Si $F$ est un fermé contenant $A$, il contient les limites de suites de $A$, donc $\overline A \subset F$ par le point 1. L'équivalence en résulte.
+
+*Point 3.* Si $B(a, r) \subset A$, chaque point de cette boule ouverte est lui aussi intérieur à $A$ : $\mathring A$ est ouvert. Un ouvert $U \subset A$ contient une boule autour de chacun de ses points, donc $U \subset \mathring A$.
+:::
+
+::: {#exm-tp-frontiere}
+## La frontière de l'ensemble budgétaire
+
+Décrire l'intérieur et la frontière de $B = \{x \in \mathbb{R}^2 : x \ge 0,\ 30x_1 + 60x_2 \le 1\,200\}$.
+:::
+
+**Résolution.** Les points où les trois inégalités sont strictes forment un ouvert, intersection de trois demi-plans ouverts : ils sont intérieurs. Si l'une des trois est une égalité, on la viole en se déplaçant aussi peu que l'on veut : le point n'est pas intérieur. Comme $B$ est fermé, sa frontière est $B \setminus \mathring B$.
+
+**Résultat.** La frontière est formée des **trois** côtés du triangle : la droite de budget, mais aussi les deux axes, où l'un des biens n'est pas acheté (@fig-tp-frontiere).
+
+::: {.interpretation titre="Solution intérieure, solution en coin"}
+Un panier où tous les biens sont achetés et où tout le revenu est dépensé est, lui aussi, sur la frontière de $B$. Quand les économistes parlent de « solution intérieure », ils veulent dire : intérieure à $\mathbb{R}^n_+$, c'est-à-dire que toutes les quantités sont strictement positives. En « coin », une quantité au moins est nulle, et l'on ne peut s'écarter que dans un sens. Les conditions d'optimalité ne sont pas les mêmes : ce sera l'objet du chapitre 9.
+:::
+
+::: {#fig-tp-frontiere}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm,y=0.2cm]
+  \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \draw[axe] (0,0) -- (46,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,23.5) node[left, etiq] {$x_2$};
+  \draw[line width=1.6pt, draw=orangeA] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \node[pt=vertA] at (11,6) {}; \draw[draw=vertA, line width=0.7pt] (11,6) circle (0.42cm); \node[etiq, text=vertA, anchor=west] at (13.8,6) {intérieur};
+  \node[eq] at (20,10) {}; \draw[draw=rougeA, line width=0.7pt] (20,10) circle (0.42cm);
+  \node[etiq, anchor=west] at (23.2,11.4) {sur la droite de budget};
+  \node[eq] at (0,14) {}; \draw[draw=rougeA, line width=0.7pt] (0,14) circle (0.42cm);
+  \draw[->, draw=grisA] (12.5,19.5) -- (3.2,14.9); \node[etiq, anchor=west] at (12.5,20) {en coin : pas de bien 1};
+  \node[below, etiq] at (40,0) {$40$}; \node[left, etiq] at (0,20) {$20$};
+\end{tikzpicture}
+```
+
+La frontière de l'ensemble budgétaire a trois côtés. Toute boule centrée sur elle sort de l'ensemble.
+
+:::
+
+::: {#exm-tp-ni}
+## Ni ouvert ni fermé
+
+Soit $A$ l'ensemble des paniers de $\mathbb{R}^2$ dont les deux quantités sont **strictement** positives et dont la dépense est **au plus** $1\,200$. Est-il ouvert ? fermé ? Trouver son adhérence.
+:::
+
+**Résolution.** $(20, 10) \in A$, mais aucune boule autour de lui ne reste dans $A$ : pas ouvert. $\left(\dfrac1k , 1\right) \in A$ tend vers $(0, 1) \notin A$ : pas fermé.
+
+*Adhérence.* $B$ est fermé et contient $A$, donc $\overline A \subset B$. Soit $x \in B$. Les paniers $x^{(k)} = \left(1 - \dfrac1k\right) x + \dfrac1k\,(1, 1)$ ont des quantités strictement positives et coûtent au plus $\left(1 - \dfrac1k\right) 1\,200 + \dfrac{90}{k} \le 1\,200$ : ils sont dans $A$, et tendent vers $x$.
+
+**Résultat.** Ni l'un ni l'autre ; $\overline A = B$. Prendre l'adhérence a simplement remplacé les inégalités strictes par des inégalités larges. Ce n'est pas toujours vrai : $\{x \in \mathbb{R} : x^2 < 0\}$ est vide, et son adhérence aussi, alors que $\{x : x^2 \le 0\} = \{0\}$.
+
+::: {#def-tp-dense}
+## Partie dense
+
+$A \subset \mathbb{R}^n$ est **dense** si $\overline A = \mathbb{R}^n$, c'est-à-dire si tout point de $\mathbb{R}^n$ est limite d'une suite d'éléments de $A$.
+:::
+
+::: {#exm-tp-rationnels}
+## Des quantités avec un nombre fini de décimales
+
+Une balance affiche un nombre fini de décimales. L'ensemble $\mathbb{Q}^n$ des paniers à quantités rationnelles est-il dense ? Quel est son intérieur ?
+:::
+
+**Résolution.** Soit $x \in \mathbb{R}^n$. Pour chaque $i$ et chaque $k$, il existe un rationnel entre $x_i$ et $x_i + \dfrac1k$ (@prp-rs-densite) ; ces rationnels tendent vers $x_i$. Donc $\mathbb{Q}^n$ est dense. Toute boule contient aussi des points à coordonnées irrationnelles : aucun point n'est intérieur.
+
+**Résultat.** $\overline{\mathbb{Q}^n} = \mathbb{R}^n$ et l'intérieur est vide : tout point de $\mathbb{R}^n$ est sur la frontière de $\mathbb{Q}^n$. On ne perd rien à calculer avec des décimaux, à condition d'accepter que la limite n'en soit pas un.
+
+::: {.portrait nom="Felix Hausdorff" dates="1868 – 1942" lieux="Breslau, Leipzig, Bonn" initiales="FH" image="images/portraits/hausdorff.jpg" index="Hausdorff, Felix"}
+**Les ensembles de points comme théorie générale.** Docteur à Leipzig en 1891 pour un travail d'astronomie, il enseigne à Leipzig, à Greifswald et à Bonn. Il publie aussi des œuvres littéraires sous le nom de Paul Mongré. Son traité de 1914 construit une théorie des espaces topologiques et métriques. Le régime nazi le contraint à la retraite en 1935. Menacé d'internement avec sa femme, il meurt à Bonn en janvier 1942.
+
+**Lien avec le chapitre.** Ouverts, fermés, frontière : le vocabulaire de cette section, dégagé ici dans $\mathbb{R}^n$, sera étendu aux espaces métriques au chapitre 10.
+
+::: {.plusloin}
+@Hausdorff1914 ; @Moore2008 ; notice de l'archive MacTutor [@MacTutorHausdorff].
+:::
+:::
+
+## Compacts {#sec-tp-compacts}
+
+### Le théorème central
+
+::: {#def-tp-compact}
+## Partie bornée, partie compacte
+
+$A \subset \mathbb{R}^n$ est **bornée** s'il existe $M$ tel que $\lVert x \rVert \le M$ pour tout $x \in A$.
+
+$K \subset \mathbb{R}^n$ est **compacte** si toute suite d'éléments de $K$ possède une sous-suite qui converge vers un élément **de** $K$.
+:::
+
+Pour des nombres, « bornée » a le même sens qu'au chapitre 1 (@def-rs-majorant). La compacité, elle, réunit deux exigences : il y a une limite, et cette limite est permise. Dans $\mathbb{R}^n$, chacune correspond à une propriété facile à vérifier.
+
+::: {#thm-tp-compact}
+## Compact équivaut à fermé et borné
+
+Une partie $K$ de $\mathbb{R}^n$ est compacte si et seulement si elle est fermée et bornée.
+:::
+
+::: {.proof}
+*Si $K$ est fermée et bornée.* Une suite de $K$ est bornée : elle a une sous-suite convergente (@thm-tp-bw). Sa limite est dans $K$, puisque $K$ est fermée (@thm-tp-sequentiel).
+
+*Si $K$ est compacte, elle est fermée.* Soit $x^{(k)} \to x$ avec $x^{(k)} \in K$. Une sous-suite converge vers un élément $y$ de $K$. Or toute sous-suite de $(x^{(k)})$ tend vers $x$ : $y = x$, donc $x \in K$.
+
+*Si $K$ est compacte, elle est bornée.* Sinon, pour chaque $k$, il existe $x^{(k)} \in K$ avec $\lVert x^{(k)} \rVert \ge k$. Aucune sous-suite n'est bornée, donc aucune ne converge : contradiction.
+:::
+
+L'implication utile, « fermé et borné donc compact », repose sur le théorème de Bolzano-Weierstrass, et donc, en dernier ressort, sur l'axiome de la borne supérieure. Elle devient fausse dans des espaces de dimension infinie, que ce livre ne traite pas.
+
+| Ensemble | Fermé ? | Borné ? | Une suite qui échappe |
+|:----------------------------------|:-----:|:-----:|:-----------------------------|
+| $\{x \in \mathbb{R}^2 : x \ge 0\}$ | oui | non | $(k, k)$ part à l'infini |
+| $\{x \ge 0 : p \cdot x < 1\,200\}$ | non | oui | $\left(20 - \frac1k, 10\right)$ sort à la limite |
+| $\{x \ge 0 : x_1 < 10\}$ | non | non | les deux défauts à la fois |
+| $\{x \ge 0 : p \cdot x \le 1\,200\}$ | oui | oui | aucune : compact |
+
+: Trois façons de ne pas être compact, avec $p = (30, 60)$ {#tbl-tp-contre}
+
+Le @tbl-tp-contre montre que les deux conditions sont indépendantes.
+
+::: {.portrait nom="Maurice Fréchet" dates="1878 – 1973" lieux="Maligny, Strasbourg, Paris" initiales="MF" image="images/portraits/frechet.jpg" index="Fréchet, Maurice"}
+**Le mot « compact ».** Fréchet soutient en 1906 une thèse où les « points » peuvent être des fonctions ou des courbes, pourvu que l'on sache mesurer un écart entre eux. Il veut y étendre le théorème de Weierstrass sur l'existence d'un maximum. Il enseigne ensuite à Poitiers, à Strasbourg, puis à Paris jusqu'à sa retraite en 1948.
+
+**Lien avec le chapitre.** Sa définition est celle de l'épigraphe : toute infinité d'éléments s'accumule quelque part. Il ne demandait pas que l'ensemble soit fermé ; la @def-tp-compact ajoute que la limite appartient à l'ensemble.
+
+::: {.plusloin}
+@Frechet1906 ; @RamanSundstrom2015 ; notice de l'archive MacTutor [@MacTutorFrechet].
+:::
+:::
+
+### Quand le budget est-il compact ?
+
+::: {#thm-tp-budget}
+## L'ensemble budgétaire et les prix
+
+Soit $p \ge 0$ un vecteur de prix et $m \ge 0$ un revenu. L'ensemble $B(p, m) = \{x \in \mathbb{R}^n : x \ge 0,\ p \cdot x \le m\}$ est compact si et seulement si **tous** les prix sont strictement positifs.
+:::
+
+::: {.proof}
+$B(p, m)$ est toujours fermé (@cor-tp-budget). La question est donc : est-il borné ?
+
+*Si tous les prix sont strictement positifs.* Pour $x \in B(p, m)$ et chaque bien $i$, $p_i x_i \le p \cdot x \le m$, car les autres termes sont positifs. Donc $0 \le x_i \le \dfrac{m}{p_i}$ : l'ensemble est borné.
+
+*Si un prix est nul, disons $p_j = 0$.* Le panier qui contient $t$ unités du bien $j$ et rien d'autre coûte $0 \le m$, pour tout $t \ge 0$. L'ensemble n'est pas borné.
+:::
+
+::: {#exm-tp-eclate}
+## Un budget qui éclate
+
+Le revenu est $1\,200$ et $p_1 = 30$. Donner un rectangle qui contient $B$ quand $p_2 = 60$ ; $30$ ; $6$ ; $0{,}6$. Que se passe-t-il quand $p_2 \to 0$ ?
+:::
+
+**Résolution.** $0 \le x_1 \le \dfrac{1\,200}{30} = 40$ dans tous les cas, et $0 \le x_2 \le \dfrac{1\,200}{p_2}$, soit $20$ ; $40$ ; $200$ ; $2\,000$.
+
+**Résultat.** Chaque ensemble est compact, mais aucun rectangle ne les contient tous (@fig-tp-eclate). Avec l'utilité $x_1 x_2$, la demande de bien 2 est $\dfrac{600}{p_2}$ (*Microéconomie 1*, chapitre 5) : elle tend vers l'infini. C'est l'une des difficultés des preuves d'existence d'un équilibre, où l'on doit traiter à part les prix nuls.
+
+::: {#fig-tp-eclate}
+
+```{=latex}
+\begin{tikzpicture}[x=0.075cm,y=0.075cm]
+  \fill[bleuA!8] (0,0) -- (40,0) -- (17.5,45) -- (0,45) -- cycle;
+  \fill[bleuA!16] (0,0) -- (40,0) -- (0,40) -- cycle;
+  \fill[bleuA!28] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \draw[courbeD] (40,0) -- (0,20); \draw[courbeD] (40,0) -- (0,40); \draw[courbeD] (40,0) -- (17.5,45);
+  \draw[line width=1.2pt, draw=rougeA] (40,0) -- (40,45); \draw[->, line width=1.2pt, draw=rougeA] (40,42) -- (40,48);
+  \draw[axe] (0,0) -- (60,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,52) node[left, etiq] {$x_2$};
+  \node[below, etiq] at (40,0) {$40$}; \node[left, etiq] at (0,20) {$20$}; \node[left, etiq] at (0,40) {$40$};
+  \draw[->, draw=grisA] (62,14) -- (24,8.6); \node[etiq, anchor=west] at (62,14) {$p_2 = 60$};
+  \draw[->, draw=grisA] (62,23) -- (20,20.6); \node[etiq, anchor=west] at (62,23) {$p_2 = 30$};
+  \draw[->, draw=grisA] (62,32) -- (25,30.6); \node[etiq, anchor=west] at (62,32) {$p_2 = 15$};
+  \draw[->, draw=rougeA] (62,41) -- (41,41); \node[etiq, text=rougeA, anchor=west] at (62,41) {$p_2 = 0$ : plus de borne en hauteur};
+\end{tikzpicture}
+```
+
+La droite de budget pivote autour de $(40, 0)$. À la limite, elle devient verticale et l'ensemble n'est plus borné.
+
+:::
+
+### Reconnaître et construire des compacts
+
+::: {#prp-tp-stabilite}
+## Construire des compacts
+
+1. Une partie fermée d'un compact est compacte.
+2. Une réunion finie de compacts est compacte ; une intersection quelconque de compacts est compacte.
+3. Si $K \subset \mathbb{R}^n$ et $L \subset \mathbb{R}^q$ sont compacts, leur produit $K \times L \subset \mathbb{R}^{n+q}$ est compact.
+4. **(Compacts emboîtés.)** Si $K_1 \supset K_2 \supset K_3 \supset \cdots$ sont des compacts **non vides**, leur intersection n'est pas vide.
+:::
+
+::: {.proof}
+*Points 1 et 2.* Être fermé et être borné se conservent dans chacun de ces cas (@prp-tp-operations).
+
+*Point 3.* Une suite de $K \times L$ s'écrit $(x^{(k)}, y^{(k)})$. On extrait pour que $x^{(k)}$ converge dans $K$, puis à nouveau pour que $y^{(k)}$ converge dans $L$.
+
+*Point 4.* On choisit $x^{(k)} \in K_k$ pour chaque $k$. C'est une suite du compact $K_1$ : une sous-suite converge vers un point $x$. Pour chaque $j$, les termes de cette sous-suite sont dans $K_j$ à partir d'un certain rang ; $K_j$ étant fermé, $x \in K_j$. Donc $x$ est dans tous les $K_j$.
+:::
+
+Le point 4 généralise les segments emboîtés du chapitre 1. Il échoue sans la compacité : les fermés $[k, +\infty[$ sont emboîtés, et leur intersection est vide.
+
+::: {#exm-tp-prix}
+## Les prix dont la somme vaut 1
+
+Seuls les prix **relatifs** comptent : on peut diviser tous les prix par leur somme. L'ensemble $\Delta = \{p \in \mathbb{R}^n : p \ge 0,\ p_1 + \cdots + p_n = 1\}$ est-il compact ? Et si l'on exige des prix strictement positifs ?
+:::
+
+**Résolution.** $\Delta$ est défini par des égalités et des inégalités larges qui passent à la limite : il est fermé. Chaque $p_i$ est entre $0$ et $1$ : il est borné. Avec $p_i > 0$, la suite $\left(\dfrac1k , 1 - \dfrac1k\right)$, pour $n = 2$ et $k \ge 2$, tend vers $(0, 1)$, qui n'est pas permis.
+
+**Résultat.** $\Delta$ est compact ; l'ensemble des prix strictement positifs ne l'est pas. D'où une tension : on aime $\Delta$ parce qu'il est compact, mais il contient des prix nuls, pour lesquels le budget **ne l'est pas** (@thm-tp-budget). Le chapitre 12 concilie les deux (@thm-pf-echange).
+
+::: {#exm-tp-edgeworth}
+## Les partages d'une boîte d'Edgeworth
+
+Deux personnes se partagent $12$ pains et $6$ litres de lait. On note $x$ le panier de la première et $y$ celui de la seconde. L'ensemble des partages sans perte est-il compact ?
+:::
+
+**Résolution.** Un partage est un vecteur $(x, y)$ de $\mathbb{R}^4$ avec $x \ge 0$, $y \ge 0$ et $x + y = (12, 6)$. Ce sont des conditions larges : l'ensemble est fermé. Toutes les quantités sont entre $0$ et $12$ : il est borné.
+
+**Résultat.** Oui. Ce qui borne les choix n'est plus un prix, mais la **rareté** des ressources. L'ensemble reste compact si l'on accepte des pertes ($x + y \le (12, 6)$).
+
+### Une première application : le plus proche
+
+::: {#thm-tp-distance}
+## La distance à un fermé est atteinte
+
+Soit $F$ un fermé **non vide** de $\mathbb{R}^n$ et $a \in \mathbb{R}^n$. Il existe un point $y$ de $F$ tel que $\lVert a - y \rVert \le \lVert a - x \rVert$ pour tout $x \in F$.
+:::
+
+::: {.proof}
+Soit $d$ la borne inférieure des nombres $\lVert a - x \rVert$ pour $x \in F$ ; elle existe, car ces nombres sont positifs. Pour chaque $k \ge 1$, il y a un point $x^{(k)} \in F$ avec $d \le \lVert a - x^{(k)} \rVert \le d + \dfrac1k$ (caractérisation de la borne inférieure).
+
+La suite est bornée, puisque $\lVert x^{(k)} \rVert \le \lVert a \rVert + d + 1$. Une sous-suite converge vers un point $y$ (@thm-tp-bw), et $y \in F$ car $F$ est fermé.
+
+Enfin, l'inégalité triangulaire donne $\lVert a - y \rVert \le \lVert a - x^{(k)} \rVert + \lVert x^{(k)} - y \rVert \le d + \dfrac1k + \lVert x^{(k)} - y \rVert$. Le long de la sous-suite, le terme de droite tend vers $d$ : $\lVert a - y \rVert \le d$. Comme $y \in F$, on a aussi $\lVert a - y \rVert \ge d$.
+:::
+
+::: {.methode titre="Le schéma de toutes les preuves d'existence"}
+1. Prendre la borne inférieure (ou supérieure) du critère : elle existe, mais n'est peut-être pas atteinte.
+2. Choisir une suite de points permis dont le critère tend vers cette borne.
+3. La suite est bornée : en extraire une sous-suite convergente.
+4. L'ensemble est fermé : la limite est permise.
+5. Le critère passe à la limite : la limite réalise la borne.
+
+Le théorème de Weierstrass, au chapitre 5, suivra exactement ces cinq étapes, avec une utilité à la place de la distance.
+:::
+
+::: {#exm-tp-proche}
+## Le panier accessible le plus proche
+
+Un client voudrait $(30, 20)$, qui coûte $2\,100$ aux prix $30$ et $60$. Il n'a que $1\,200$. Quel panier de son ensemble budgétaire est le plus proche de son souhait ?
+:::
+
+**Résolution.** *Existence.* L'ensemble budgétaire est fermé et non vide : le @thm-tp-distance s'applique.
+
+*Borne.* Pour tout panier $x$ accessible, $p \cdot (a - x) = 2\,100 - p \cdot x \ge 900$. Par Cauchy-Schwarz, $900 \le \lVert p \rVert\, \lVert a - x \rVert$, donc $\lVert a - x \rVert \ge \dfrac{900}{67{,}08} \approx 13{,}42$.
+
+*Panier.* L'égalité demande que $a - x$ soit proportionnel à $p$. On cherche $x = (30 - 30t ,\, 20 - 60t)$ de coût $1\,200$ : $2\,100 - 4\,500\,t = 1\,200$ donne $t = 0{,}2$ et $x = (24, 8)$.
+
+**Résultat.** $(24, 8)$, à la distance $13{,}42$ (@fig-tp-proche). Ce panier est le plus proche au sens de la règle, non le plus utile : $24 \times 8 = 192 < 200$. L'existence est garantie pour tout fermé ; l'**unicité** tient ici à la convexité du budget, et sera démontrée en général dans *Mathématiques 3*.
+
+::: {#fig-tp-proche}
+
+```{=latex}
+\begin{tikzpicture}[x=0.19cm,y=0.19cm]
+  \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle; \draw[courbeD] (40,0) -- (0,20);
+  \draw[axe] (0,0) -- (47,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,25) node[left, etiq] {$x_2$};
+  \draw[draw=orangeA, dashed, line width=0.7pt] (30,20) ++(229:13.416) arc (229:290:13.416);
+  \draw[->, line width=1pt, draw=orangeA] (30,20) -- (24.2,8.4);
+  \draw[line width=0.5pt, draw=grisA] (25.61,7.2) -- (26.41,8.8) -- (24.8,9.6);
+  \node[pt=rougeA] at (30,20) {}; \node[etiq, text=rougeA, anchor=west] at (30.8,20.6) {souhait $(30, 20)$};
+  \node[eq] at (24,8) {}; \node[etiq, anchor=north east] at (23.6,7.6) {$(24, 8)$};
+  \node[etiq, text=orangeA, anchor=west] at (28.4,14) {$13{,}42$};
+  \node[eq] at (20,10) {}; \node[etiq, anchor=east] at (19,9.6) {$(20, 10)$};
+  \node[below, etiq] at (40,0) {$40$}; \node[left, etiq] at (0,20) {$20$};
+\end{tikzpicture}
+```
+
+Le panier accessible le plus proche : la boule centrée sur le souhait touche le budget en un seul point.
+
+:::
+
+La @fig-tp-organigramme-compact résume la méthode.
+
+::: {#fig-tp-organigramme-compact}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.86, transform shape]
+  \node[decision, text width=38mm] (a) {L'ensemble est-il\\ fermé ?};
+  \node[boite=rougeA, right=of a, text width=54mm] (a1) {Non compact : une suite permise sort à la limite};
+  \node[decision, below=of a, text width=38mm] (b) {Chaque quantité est-elle\\ bornée (prix $> 0$) ?};
+  \node[boite=vertA, right=of b, text width=54mm] (b1) {\textbf{Compact}};
+  \node[decision, below=of b, text width=38mm] (c) {Autre borne : stock,\\ rationnement ?};
+  \node[boite=vertA, right=of c, text width=54mm] (c1) {\textbf{Compact}};
+  \node[boite=rougeA, below=of c, text width=54mm] (d) {Non compact : une suite part à l'infini};
+  \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[right, etiq] {oui} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : un ensemble de choix est-il compact ?
+
+:::
+
+**Vérification.** On retrouve les trois normes de l'@exm-tp-ecart, puis le panier le plus proche, par une recherche sur une grille de pas $0{,}5$.
+
+```{r}
+#| label: tp-proche-r
+h <- c(13, 14) - c(10, 10)
+c(sum(abs(h)), sqrt(sum(h^2)), max(abs(h)))   # attendu : 7 5 4
+p <- c(30, 60); m <- 1200; a <- c(30, 20)
+g <- expand.grid(x1 = seq(0, 40, 0.5), x2 = seq(0, 20, 0.5))
+g <- g[p[1] * g$x1 + p[2] * g$x2 <= m, ]
+d <- sqrt((g$x1 - a[1])^2 + (g$x2 - a[2])^2)
+c(unlist(g[which.min(d), ]), min(d))       # attendu : 24 8 13.41641
+```
+
+```{python}
+#| label: tp-proche-python
+import numpy as np
+h = np.array([13, 14]) - np.array([10, 10])
+print(*[round(float(np.linalg.norm(h, o)), 4)
+        for o in (1, 2, np.inf)])          # attendu : 7 5 4
+p, m, a = np.array([30, 60]), 1200, np.array([30, 20])
+x1, x2 = np.meshgrid(np.arange(0, 40.5, 0.5), np.arange(0, 20.5, 0.5))
+g = np.column_stack([x1.ravel(), x2.ravel()])
+g = g[g @ p <= m]
+d = np.linalg.norm(g - a, axis=1)
+print(g[d.argmin()], round(float(d.min()), 5))  # attendu : 24 8 13.41641
+```
+
+La grille contient ici la solution exacte. En général, elle n'en donnerait qu'une valeur approchée : c'est la démonstration, non le calcul, qui établit que $(24, 8)$ est le meilleur.
+
+## Additionner des ensembles {#sec-tp-sommes}
+
+Deux ateliers ont chacun leur ensemble de productions possibles. Ensemble, que peuvent-ils produire ? On additionne tous les choix possibles.
+
+::: {#def-tp-somme}
+## Somme de deux ensembles
+
+La **somme** de $A$ et $B$, parties de $\mathbb{R}^n$, est $A + B = \{a + b : a \in A,\ b \in B\}$.
+:::
+
+::: {#exm-tp-ateliers}
+## Deux ateliers
+
+L'atelier 1 peut produire $(q_1, q_2) \ge 0$ avec $q_1 + q_2 \le 4$, l'atelier 2 avec $2q_1 + q_2 \le 6$. Que peuvent-ils produire ensemble au plus de bien 2, si l'on exige $4$ unités de bien 1 ? et $7$ unités ?
+:::
+
+**Résolution.** Dans l'atelier 1, une unité de bien 1 coûte $1$ unité de bien 2 ; dans l'atelier 2, elle en coûte $2$. On utilise d'abord l'atelier 1. Sans bien 1, on produit $4 + 6 = 10$ unités de bien 2. Les $4$ premières unités de bien 1 viennent de l'atelier 1 : il reste $0 + 6 = 6$ unités de bien 2. Les $3$ suivantes viennent de l'atelier 2 : il reste $0$.
+
+**Résultat.** $(4, 6)$ et $(7, 0)$. La somme a pour bord supérieur la ligne brisée $(0, 10)$, $(4, 6)$, $(7, 0)$ (@fig-tp-sommes, à gauche). Elle est compacte, comme les deux ensembles de départ. Est-ce toujours le cas ?
+
+::: {#prp-tp-somme}
+## Somme et topologie
+
+1. La somme de deux compacts est compacte.
+2. La somme d'un compact et d'un fermé est fermée.
+:::
+
+::: {.proof}
+*Point 2.* Soit $K$ compact, $F$ fermé, et $z^{(k)} = x^{(k)} + y^{(k)} \to z$, avec $x^{(k)} \in K$ et $y^{(k)} \in F$. Une sous-suite de $(x^{(k)})$ converge vers $x \in K$. Le long de cette sous-suite, $y^{(k)} = z^{(k)} - x^{(k)}$ tend vers $z - x$, qui est dans $F$ puisque $F$ est fermé. Donc $z = x + (z - x) \in K + F$.
+
+*Point 1.* La somme est fermée par le point 2, et bornée puisque $\lVert x + y \rVert \le \lVert x \rVert + \lVert y \rVert$.
+:::
+
+::: {#exm-tp-hyperbole}
+## Deux fermés dont la somme n'est pas fermée
+
+Soit $A = \{x \in \mathbb{R}^2 : x_1 > 0,\ x_1 x_2 \ge 1\}$ et $D = \{(t, 0) : t \in \mathbb{R}\}$, l'axe horizontal. Montrer que $A$ et $D$ sont fermés, et calculer $A + D$.
+:::
+
+**Résolution.** $D$ est une droite. Pour $A$, la condition équivaut à $x_1 \ge 0$, $x_2 \ge 0$ et $x_1 x_2 \ge 1$, qui passent à la limite : $A$ est fermé.
+
+Un élément de $A + D$ a pour seconde coordonnée un $x_2 > 0$. Inversement, soit $(z_1, z_2)$ avec $z_2 > 0$ : le point $\left(\dfrac{1}{z_2}, z_2\right)$ est dans $A$, et $\left(z_1 - \dfrac{1}{z_2}, 0\right)$ dans $D$ ; leur somme est $(z_1, z_2)$.
+
+**Résultat.** $A + D = \{z : z_2 > 0\}$, un demi-plan **ouvert** (@fig-tp-sommes, à droite). La limite manquante $(0, 0)$ est approchée par $\left(k, \dfrac1k\right) + (-k, 0)$ : deux suites qui partent à l'infini en sens opposés, et dont la somme reste bornée.
+
+::: {#fig-tp-sommes}
+
+```{=latex}
+\begin{tikzpicture}[x=0.55cm,y=0.42cm]
+  \begin{scope}
+    \fill[vertB] (0,0) -- (0,10) -- (4,6) -- (7,0) -- cycle;
+    \draw[line width=1.2pt, draw=vertA] (0,10) -- (4,6) -- (7,0);
+    \draw[line width=1pt, draw=bleuA] (0,4) -- (4,0); \draw[line width=1pt, draw=orangeA] (0,6) -- (3,0);
+    \draw[axe] (0,0) -- (8.4,0) node[below, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,11.3) node[left, etiq] {$q_2$};
+    \node[eq] at (4,6) {}; \node[etiq, anchor=west] at (4.3,6.4) {$(4, 6)$};
+    \foreach \v in {4,6,10}{\node[left, etiq] at (0,\v) {$\v$};} \foreach \v in {3,4,7}{\node[below, etiq] at (\v,0) {$\v$};}
+    \node[etiq, text=bleuA, anchor=west] at (2.7,1.7) {atelier 1}; \node[etiq, text=orangeA, anchor=west] at (0.55,5.3) {atelier 2};
+    \node[etiq, text=vertA, anchor=west] at (2.3,8.6) {ensemble};
+  \end{scope}
+  \begin{scope}[xshift=9.2cm, x=0.62cm, y=0.95cm]
+    \fill[orangeB] (-3.3,0) rectangle (4.6,4.4);
+    \fill[bleuA!22] plot[domain=0.2273:4.6, samples=90] (\x,{1/\x}) -- (4.6,4.4) -- cycle;
+    \draw[line width=1.2pt, draw=bleuA, domain=0.2273:4.6, samples=90] plot (\x,{1/\x});
+    \draw[axe] (0,0) -- (0,4.8) node[left, etiq] {$z_2$};
+    \draw[dashed, line width=1.2pt, draw=rougeA] (-3.3,0) -- (4.6,0); \node[below, etiq] at (4.5,0) {$z_1$};
+    \node[etiq, text=bleuA] at (2.6,2.5) {$A$}; \node[etiq, text=orangeA] at (-1.7,2.5) {$A + D$};
+    \node[etiq, text=rougeA, anchor=north] at (0.2,-0.1) {bord approché, jamais atteint};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, deux compacts : la somme garde son bord. À droite, deux fermés non bornés : la somme perd le sien.
+
+:::
+
+::: {.application titre="Agréger la production"}
+En équilibre général, on additionne les ensembles de production des entreprises. Même si chacun est fermé, leur somme peut ne pas l'être : l'exemple précédent montre comment. Il faut donc une hypothèse de plus. La *Theory of Value* de Debreu obtient ce résultat par une condition sur le comportement des ensembles à l'infini, les cônes asymptotiques ; des travaux récents cherchent des conditions plus élémentaires [@Debreu1959 ; @MurakamiUrai2019].
+:::
+
+## Connexes : d'un seul tenant {#sec-tp-connexes}
+
+Le chapitre 2 a trouvé un prix d'équilibre parce qu'un intervalle n'a pas de trou. Quelle est la notion correspondante dans $\mathbb{R}^n$ ?
+
+::: {#def-tp-connexe}
+## Partie connexe
+
+Une partie $A$ de $\mathbb{R}^n$ est **coupée** par deux ouverts $U$ et $V$ si $A \subset U \cup V$, si $U$ et $V$ contiennent chacun au moins un point de $A$, et si aucun point de $A$ n'est dans les deux à la fois. Une partie qu'aucun couple d'ouverts ne coupe est dite **connexe**.
+:::
+
+L'idée : un ensemble non connexe se sépare en deux morceaux qui ne se touchent pas. Par exemple, $\{0, 1\}$ est coupé par $\left]-\infty, \frac12\right[$ et $\left]\frac12, +\infty\right[$.
+
+::: {#thm-tp-intervalles}
+## Les connexes de la droite
+
+Une partie de $\mathbb{R}$ est connexe si et seulement si c'est un intervalle.
+:::
+
+::: {.proof}
+*Si $A$ n'est pas un intervalle*, il existe $a < c < b$ avec $a, b \in A$ et $c \notin A$. Les ouverts $]-\infty, c[$ et $]c, +\infty[$ coupent $A$.
+
+*Si $A$ est un intervalle*, supposons que $U$ et $V$ le coupent, avec $a \in U \cap A$, $b \in V \cap A$ et, par exemple, $a < b$. Alors $[a, b] \subset A$. Soit $s$ la borne supérieure de l'ensemble des $t \in [a, b]$ tels que $[a, t] \subset U$. Tous les points de $[a, s[$ sont dans $U$.
+
+- Si $s \in U$ : $s \ne b$, car $b \in V$. Comme $U$ est ouvert, un petit intervalle autour de $s$ est dans $U$ ; donc $[a, t] \subset U$ pour un $t > s$, ce qui contredit la définition de $s$.
+- Si $s \in V$ : $s \ne a$, car $a \in U$. Comme $V$ est ouvert, des points de $[a, s[$ assez proches de $s$ sont dans $V$. Ils sont aussi dans $U$ : interdit.
+
+Or $s \in A \subset U \cup V$ : l'un des deux cas doit se produire. Contradiction.
+:::
+
+::: {#thm-tp-convexe}
+## Tout convexe est connexe
+
+Toute partie convexe de $\mathbb{R}^n$ est connexe.
+:::
+
+::: {.proof}
+Soit $C$ convexe, coupé par $U$ et $V$, avec $a \in U \cap C$ et $b \in V \cap C$. Le segment de $a$ à $b$ est dans $C$. Soit
+$$U' = \{t \in \mathbb{R} : a + t\,(b - a) \in U\}, \qquad V' = \{t \in \mathbb{R} : a + t\,(b - a) \in V\}.$$
+Ce sont des ouverts de $\mathbb{R}$ : si le point $a + t(b-a)$ a une boule de rayon $r$ dans $U$, tous les $t'$ avec $\lvert t' - t \rvert\, \lVert b - a \rVert < r$ sont dans $U'$. De plus, $0 \in U'$, $1 \in V'$, $[0, 1] \subset U' \cup V'$, et aucun $t \in [0, 1]$ n'est dans les deux. Ils coupent donc l'intervalle $[0, 1]$, ce qui contredit le @thm-tp-intervalles.
+:::
+
+::: {#prp-tp-brisees}
+## Joindre par une ligne brisée
+
+Si deux points quelconques de $A$ peuvent être joints par une ligne brisée contenue dans $A$, alors $A$ est connexe.
+:::
+
+::: {.proof}
+Supposons $A$ coupé par $U$ et $V$. Une ligne brisée va d'un point de $U$ à un point de $V$. Parmi ses sommets, soit $c$ le dernier avant le premier sommet qui est dans $V$ : $c \in U$, et le sommet suivant est dans $V$. Le segment qui les joint est contenu dans $A$ et coupé par $U$ et $V$, alors qu'il est convexe : contradiction.
+:::
+
+::: {#cor-tp-deux}
+## Les parties à la fois ouvertes et fermées
+
+Les seules parties de $\mathbb{R}^n$ à la fois ouvertes et fermées sont $\varnothing$ et $\mathbb{R}^n$.
+:::
+
+::: {.proof}
+Si $U$ est une autre partie de ce type, $U$ et son complémentaire sont deux ouverts non vides qui coupent $\mathbb{R}^n$. Or $\mathbb{R}^n$ est convexe, donc connexe.
+:::
+
+::: {#exm-tp-couronne}
+## Connexe sans être convexe
+
+La couronne $\{x \in \mathbb{R}^2 : 1 \le \lVert x \rVert \le 2\}$ est-elle convexe ? connexe ?
+:::
+
+**Résolution.** $(-1, 0)$ et $(1, 0)$ y sont, leur milieu $(0, 0)$ non : elle n'est pas convexe.
+
+Considérons l'hexagone régulier centré en $0$ dont les sommets sont à la distance $1{,}5$. Ses côtés passent à $1{,}5 \times \dfrac{\sqrt3}{2} \approx 1{,}30$ du centre : il est tout entier dans la couronne. Depuis un point quelconque, on rejoint l'hexagone le long d'un rayon, on suit l'hexagone, puis on repart le long d'un rayon. C'est une ligne brisée contenue dans la couronne.
+
+**Résultat.** Elle est connexe par la @prp-tp-brisees, sans être convexe (@fig-tp-connexes, à gauche).
+
+::: {#exm-tp-indivisible}
+## Un bien qui ne se divise pas
+
+Le bien 1 est une paire de chaussures : $x_1$ est un entier. Le bien 2 est du lait. Avec $30x_1 + 60x_2 \le 1\,200$, l'ensemble de choix est-il compact ? connexe ? Et si le bien 2 se vend aussi à l'unité ?
+:::
+
+**Résolution.** Pour $x_1 = 0, 1, \dots, 40$, le bien 2 varie dans $\left[0, 20 - \dfrac{x_1}{2}\right]$ : l'ensemble est une réunion de $41$ segments, donc un compact. Les ouverts $\left\{x_1 < \dfrac12\right\}$ et $\left\{x_1 > \dfrac12\right\}$ le coupent.
+
+Si les deux biens sont entiers, il y a $41 - 2x_2$ choix de $x_1$ pour chaque $x_2 = 0, \dots, 20$ : au total $41 \times 21 - 2 \times 210 = 441$ paniers.
+
+**Résultat.** Compact mais non connexe (@fig-tp-connexes, à droite) ; dans le second cas, un ensemble fini, compact lui aussi. Un meilleur choix existera encore, mais la demande **sautera** quand les prix changent. Les raisonnements de type « valeurs intermédiaires » demandent un ensemble d'un seul tenant.
+
+::: {#fig-tp-connexes}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.05cm,y=1.05cm]
+    \fill[tealB, even odd rule] (0,0) circle (2) (0,0) circle (1);
+    \draw[draw=tealA, line width=0.9pt] (0,0) circle (2); \draw[draw=tealA, line width=0.9pt] (0,0) circle (1);
+    \draw[dashed, line width=0.6pt, draw=grisA] (0:1.5) -- (60:1.5) -- (120:1.5) -- (180:1.5) -- (240:1.5) -- (300:1.5) -- cycle;
+    \draw[line width=1.3pt, draw=orangeA] (200:1.85) -- (200:1.36) -- (180:1.5) -- (120:1.5) -- (60:1.5) -- (20:1.36) -- (20:1.1);
+    \node[pt=rougeA] at (200:1.85) {}; \node[pt=rougeA] at (20:1.1) {};
+  \end{scope}
+  \begin{scope}[xshift=4.2cm, yshift=-1.9cm, x=0.92cm, y=0.185cm]
+    \draw[axe] (0,0) -- (6.6,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,23) node[left, etiq] {$x_2$};
+    \foreach \i in {0,1,2,3,4,5}{\draw[line width=2pt, draw=bleuA] (\i,0) -- (\i,{20-0.5*\i}); \node[below, etiq] at (\i,0) {$\i$};}
+    \node[etiq] at (5.8,9) {$\cdots$}; \node[left, etiq] at (0,20) {$20$};
+    \draw[dashed, line width=0.9pt, draw=rougeA] (0.5,-1) -- (0.5,22.5);
+    \node[etiq, text=rougeA, anchor=west] at (0.6,22) {une coupure};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, une couronne : une ligne brisée joint deux points quelconques. À droite, un bien indivisible : les premiers des $41$ segments.
+
+:::
+
+```{=latex}
+\needspace{7cm}
+```
+
+## Pour aller plus loin : les recouvrements {#sec-tp-recouvrements}
+
+Cette section peut être omise en première lecture : la suite du livre n'utilise que la définition par les suites. Beaucoup d'ouvrages définissent pourtant les compacts autrement ; voici le pont entre les deux.
+
+::: {#def-tp-recouvrement}
+## Recouvrement ouvert
+
+Un **recouvrement ouvert** de $A \subset \mathbb{R}^n$ est une famille d'ouverts dont la réunion contient $A$. En **extraire** un recouvrement fini, c'est trouver un nombre fini de ces ouverts dont la réunion contient encore $A$.
+:::
+
+::: {#exm-tp-recouvrement}
+## Un recouvrement dont on ne peut rien retirer
+
+Les ouverts $U_k = \left]\dfrac1k , 2\right[$, pour $k \ge 1$, recouvrent-ils $\left]0, 1\right]$ ? Peut-on n'en garder qu'un nombre fini ? Et pour $[0, 1]$, si l'on ajoute l'ouvert $]-0{,}1 ; 0{,}1[$ ?
+:::
+
+**Résolution.** Tout $x \in \left]0, 1\right]$ est dans $U_k$ dès que $\dfrac1k < x$ : ils recouvrent. Un nombre fini d'entre eux a pour réunion le plus grand, $\left]\dfrac1K , 2\right[$, qui ne contient pas $\dfrac1K$. Pour $[0, 1]$, l'ouvert ajouté et $U_{11} = \left]\dfrac{1}{11} , 2\right[$ suffisent, car $\dfrac{1}{11} < 0{,}1$.
+
+**Résultat.** Le point manquant $0$ oblige à garder une infinité d'ouverts ; une fois $0$ ajouté, deux suffisent.
+
+::: {#thm-tp-borel}
+## Théorème de Borel-Lebesgue
+
+Une partie $K$ de $\mathbb{R}^n$ est compacte si et seulement si, de **tout** recouvrement ouvert de $K$, on peut extraire un recouvrement fini.
+:::
+
+::: {.proof}
+*Si $K$ est compacte.* Soit un recouvrement ouvert de $K$.
+
+*Étape 1.* Il existe $r > 0$ tel que, pour tout $x \in K$, la boule $B(x, r)$ soit contenue tout entière dans **au moins un** des ouverts. Sinon, pour chaque $k$, il existe $x^{(k)} \in K$ tel que $B\left(x^{(k)}, \frac1k\right)$ ne soit contenue dans aucun. Une sous-suite tend vers un $x \in K$ ; $x$ est dans un ouvert $U$ de la famille, qui contient une boule $B(x, 2\rho)$. Pour $k$ assez grand dans la sous-suite, $\lVert x^{(k)} - x \rVert < \rho$ et $\frac1k < \rho$, donc $B\left(x^{(k)}, \frac1k\right) \subset B(x, 2\rho) \subset U$ : contradiction.
+
+*Étape 2.* Un nombre fini de boules de rayon $r$ centrées dans $K$ recouvre $K$. Sinon, on choisit $y^{(1)} \in K$, puis $y^{(2)} \in K$ hors de la première boule, puis $y^{(3)}$ hors des deux premières, et ainsi de suite. Deux termes quelconques sont à une distance au moins $r$ : aucune sous-suite n'est de Cauchy, donc aucune ne converge. Contradiction.
+
+*Conclusion.* Chacune de ces boules est contenue dans un ouvert de la famille. Ces ouverts, en nombre fini, recouvrent $K$.
+
+*Inversement*, supposons la propriété des recouvrements. Les boules $B(0, k)$, $k \ge 1$, recouvrent $K$ ; un nombre fini suffit, donc $K$ est bornée. Soit $a \notin K$. Les ensembles $\left\{x : \lVert x - a \rVert > \frac1k\right\}$ sont ouverts et recouvrent $K$ ; un nombre fini suffit, donc il existe un $N$ tel que tous les points de $K$ soient à une distance de $a$ supérieure à $\frac1N$. La boule $B\left(a, \frac1N\right)$ ne rencontre pas $K$ : le complémentaire de $K$ est ouvert. $K$ est fermée et bornée, donc compacte.
+:::
+
+::: {.interpretation titre="Du local au global"}
+Un recouvrement attache à chaque point une propriété vraie **près de lui**. Sur un compact, un nombre fini de voisinages suffit : on peut alors prendre un maximum, un minimum ou une somme finie, et obtenir une propriété vraie **partout**. C'est la raison d'être de cette seconde forme.
+:::
+
+::: {.portrait nom="Émile Borel" dates="1871 – 1956" lieux="Saint-Affrique, Paris" initiales="EB" image="images/portraits/borel.jpg" index="Borel, Émile"}
+**Un mathématicien dans la cité.** Borel soutient sa thèse sous la direction de Darboux, puis enseigne à l'École normale supérieure et à la Sorbonne. Il consacre une grande partie de son œuvre aux probabilités et à leurs applications. Entre 1921 et 1927, il publie des notes sur les jeux de stratégie. Il est aussi député de l'Aveyron de 1924 à 1936 et ministre de la Marine en 1925.
+
+**Lien avec le chapitre.** Le théorème de recouvrement figure dans sa thèse, pour un segment. Il porte aussi le nom de Heine, ou celui de Lebesgue, qui en a publié en 1904 une preuve pour des recouvrements quelconques.
+
+::: {.plusloin}
+@Borel1895 ; @RamanSundstrom2015 ; notice de l'archive MacTutor [@MacTutorBorel].
+:::
+:::
+
+## Les limites de l'ordinateur {#sec-tp-numerique}
+
+Un ordinateur calcule avec un nombre fini de chiffres. Que devient la différence entre $<$ et $\le$, dont tout ce chapitre dépend ?
+
+::: {#exm-tp-flottant}
+## Trois articles à dix centimes
+
+Un client a $0{,}30$ dinar et veut trois articles à $0{,}10$. Le panier est-il dans son ensemble budgétaire ? Qu'en dit l'ordinateur ?
+:::
+
+**Résolution.** *À la main.* $3 \times 0{,}10 = 0{,}30 \le 0{,}30$ : oui, le panier est sur la frontière.
+
+*À l'ordinateur.* $0{,}1$ n'a pas d'écriture binaire finie (@sec-rs-flottants). Le produit calculé est $0{,}30000000000000004$, un peu plus que la valeur enregistrée pour $0{,}3$ : le test répond **non**.
+
+**Résultat.** Sur la frontière, un test en nombres flottants n'est pas fiable. On accorde une petite tolérance : $p \cdot x \le m + 10^{-9}$.
+
+```{r}
+#| label: tp-flottant-r
+x <- 3 * 0.1
+sprintf("%.17f", x)               # attendu : 0.30000000000000004
+c(x <= 0.3, x <= 0.3 + 1e-9)      # FALSE, puis TRUE
+k <- c(1, 10, 100, 1e6)
+tab <- rbind(depense = 30 * (20 - 1 / k) + 600,
+             utilite = (20 - 1 / k) * 10)
+print(tab, digits = 9)
+# attendu : 1170 1197 1199.7 1199.99997 190 199 199.9 199.99999
+```
+
+```{python}
+#| label: tp-flottant-python
+x = 3 * 0.1
+print(x)                          # attendu : 0.30000000000000004
+print(x <= 0.3, x <= 0.3 + 1e-9)  # False, puis True
+for k in (1, 10, 100, 10**6):
+    print(k, 30 * (20 - 1/k) + 600, (20 - 1/k) * 10)
+# attendu : 1170 1197 1199.7 1199.99997 190 199 199.9 199.99999
+```
+
+Les dernières lignes suivent la suite de l'@exm-tp-strict : l'utilité semble tendre vers $200$. Le calcul **suggère** la borne ; il ne peut pas dire si elle est atteinte.
+
+::: {.donnees titre="Aucune observation ne montre un ensemble ouvert"}
+Un échantillon est un ensemble **fini** de points : il est toujours fermé, borné, donc compact. De plus, un ensemble et son adhérence sont à distance nulle l'un de l'autre ; aucun instrument de précision limitée ne les distingue. « Fermé » n'est donc pas un fait que l'on constate. C'est une propriété du **modèle**, que l'on choisit parce qu'elle est commode et parce que son contraire produirait des paradoxes sans portée pratique, comme celui du règlement maladroit.
+:::
+
+::: {.critique titre="Ce que suppose un ensemble de choix compact et convexe"}
+Un panier de $\mathbb{R}^n$ peut contenir $\sqrt2$ pains. La divisibilité parfaite est une hypothèse ; elle rend les ensembles d'un seul tenant et permet de parler de limites. Pour des biens indivisibles, un ensemble de choix borné est fini : l'existence d'un meilleur choix devient évidente, et c'est la **régularité** de la demande qui se perd (@exm-tp-indivisible). La topologie n'explique pas les choix. Elle dit quelles descriptions des choix possibles permettent de raisonner sans contradiction.
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-tp-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- Les trois normes usuelles donnent les mêmes limites ; une suite de paniers converge **bien par bien**.
+- **Fermé** $=$ contient les limites de ses suites. Les conditions larges ($\le$, $=$) qui passent à la limite donnent des fermés.
+- Réunion **finie** ou intersection quelconque de fermés : fermé.
+- **Compact** $=$ toute suite a une sous-suite qui converge **dans** l'ensemble $=$ **fermé et borné** dans $\mathbb{R}^n$.
+- L'ensemble budgétaire est toujours fermé ; il est compact si et seulement si **tous les prix sont strictement positifs**.
+- La distance à un fermé non vide est atteinte ; c'est le modèle de toutes les preuves d'existence.
+- La somme de deux fermés peut ne pas être fermée ; compact $+$ fermé l'est.
+- **Connexe** $=$ d'un seul tenant. Dans $\mathbb{R}$ : les intervalles. Tout convexe est connexe.
+:::
+
+La @fig-tp-implications montre l'ordre des démonstrations, et le @tbl-tp-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:-----------------------|
+| Distance de deux paniers ? | Une des trois normes (@def-tp-usuelles) | `sqrt(sum((x-y)^2))`, `norm()` |
+| Une suite converge-t-elle ? | Coordonnée par coordonnée (@thm-tp-coord) | grands rangs : indice seulement |
+| Ensemble fermé ? | Conditions larges, ou suites (@thm-tp-sequentiel) | aucune |
+| Ensemble non fermé ? | Une suite permise dont la limite ne l'est pas | aucune |
+| Ensemble compact ? | Fermé et borné (@thm-tp-compact) | bornes $m / p_i$ |
+| Plus proche point ? | Cauchy-Schwarz, direction $p$ | grille, puis preuve |
+| D'un seul tenant ? | Convexe, ou lignes brisées (@prp-tp-brisees) | aucune |
+| Panier sur la frontière ? | Égalité dans une contrainte | tolérance `1e-9` |
+
+: Méthodes du chapitre {#tbl-tp-methodes}
+
+::: {#fig-tp-implications}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=orA, text width=36mm] (bw1) {Bolzano-Weierstrass\\ dans $\mathbb{R}$ (chapitre 1)};
+  \node[boite=bleuA, text width=36mm, right=12mm of bw1] (co) {Convergence\\ par coordonnée};
+  \node[boite=orA, text width=34mm, right=12mm of co] (sup) {Borne supérieure\\ (chapitre 1)};
+  \node[boite=vertA, text width=36mm, below=of bw1] (bw) {Bolzano-Weierstrass\\ dans $\mathbb{R}^n$};
+  \node[boite=vertA, text width=36mm, below=of co] (fe) {\textbf{Fermé} : contient\\ ses limites};
+  \node[boite=tealA, text width=34mm, below=of sup] (int) {Intervalles connexes};
+  \node[boite=violetA, text width=36mm, below=of bw] (cp) {\textbf{Compact} $=$\\ fermé et borné};
+  \node[boite=bleuA, text width=36mm, below=of fe] (bu) {\textbf{Budget} compact :\\ prix tous positifs};
+  \node[boite=tealA, text width=34mm, below=of int] (cv) {Convexe $\Rightarrow$ connexe};
+  \node[boite=orangeA, text width=36mm, below=of cp] (bl) {Borel-Lebesgue,\\ sommes};
+  \node[boite=orangeA, text width=36mm, below=of bu] (di) {Distance atteinte};
+  \draw[fleche] (bw1) -- (bw); \draw[fleche] (co) -- (bw); \draw[fleche] (co) -- (fe);
+  \draw[fleche] (bw) -- (cp); \draw[fleche] (fe) -- (cp); \draw[fleche] (cp) -- (bu); \draw[fleche] (cp) -- (bl);
+  \draw[fleche] (sup) -- (int); \draw[fleche] (int) -- (cv);
+  \draw[fleche] (bw.south east) -- ++(3mm,-3mm) |- ([yshift=2mm]di.west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Deux branches : celle des suites, à gauche, et celle des intervalles, à droite.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 5.** Une fonction continue sur un compact atteint son maximum : la demande existe. Toutes les normes de $\mathbb{R}^n$ sont équivalentes.
+- **Chapitre 9.** Solutions intérieures et solutions en coin.
+- **Chapitre 10.** Ouverts, fermés et compacts dans un espace métrique.
+- **Chapitres 11 et 12.** Comment l'ensemble budgétaire varie avec les prix ; les prix de somme $1$ et les points fixes.
+- ***Microéconomie 1*.** Chapitre 4 : préférence lexicographique ; chapitre 5 : ensemble budgétaire ; chapitre 11 : boîte d'Edgeworth.
+- ***Microéconomie 2*.** Continuité des préférences.
+- ***Mathématiques 3*.** Projection sur un convexe fermé et séparation.
+:::
+
+**Retour au problème.** *Quelles propriétés écartent un panier que l'on approche sans l'atteindre ?* Il faut que l'ensemble soit fermé : alors ce que l'on approche est permis. Il faut aussi qu'il soit borné, pour que les paniers de plus en plus bons ne s'enfuient pas à l'infini. Avec des prix strictement positifs et une contrainte large, l'ensemble budgétaire a les deux propriétés.
+
+## Questions de compréhension {#sec-tp-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Un ensemble qui n'est pas ouvert est fermé. »
+
+*Réponse.* Faux. $\left]0, 1\right]$ n'est ni l'un ni l'autre, et $\mathbb{R}^n$ est les deux.
+
+**Question 2.** « Si le prix d'un bien est nul, l'ensemble budgétaire n'est plus fermé. »
+
+*Réponse.* Faux. Il reste fermé (@cor-tp-budget) ; c'est la borne qui disparaît (@thm-tp-budget).
+
+**Question 3.** « Une suite de paniers bornée converge. »
+
+*Réponse.* Faux. Elle a une sous-suite convergente, mais peut alterner sans fin (@exm-tp-alterne).
+
+**Question 4.** « Si un ensemble de choix n'est pas compact, il n'y a jamais de meilleur choix. »
+
+*Réponse.* Faux. La compacité suffit, elle n'est pas nécessaire. Avec un prix $p_2 = 0$, un consommateur qui n'aime que le bien 1 choisit $x_1 = \dfrac{m}{p_1}$ sans difficulté.
+
+**Question 5.** « La somme de deux ensembles compacts est compacte. »
+
+*Réponse.* Vrai (@prp-tp-somme). C'est pour des fermés non bornés que la somme peut perdre son bord.
+
+**Question 6.** « Un ensemble connexe est convexe. »
+
+*Réponse.* Faux : la couronne de l'@exm-tp-couronne. C'est l'implication inverse qui est vraie.
+
+## Exercices corrigés {#sec-tp-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Normes et suites
+
+::: {#exr-tp-1}
+## Trois normes
+
+Calculer les trois normes de $x = (-3, 4, 12)$ et vérifier les inégalités de la @prp-tp-comparer.
+:::
+
+**Solution.** $\lVert x \rVert_1 = 19$, $\lVert x \rVert_2 = \sqrt{9 + 16 + 144} = 13$, $\lVert x \rVert_\infty = 12$. On a bien $12 \le 13 \le 19 \le 36$.
+
+::: {#exr-tp-2}
+## Une norme faite de prix
+
+Montrer que $N(x) = 30\,\lvert x_1 \rvert + 60\,\lvert x_2 \rvert$ est une norme sur $\mathbb{R}^2$. Quel lien y a-t-il entre l'ensemble $\{N(x) \le 1\,200\}$ et l'ensemble budgétaire ? Que se passe-t-il si un prix est nul ?
+:::
+
+**Solution.** Si $N(x) = 0$, les deux termes, positifs, sont nuls, donc $x = 0$. On a $N(\lambda x) = \lvert \lambda \rvert\, N(x)$. L'inégalité triangulaire vient de $\lvert x_i + y_i \rvert \le \lvert x_i \rvert + \lvert y_i \rvert$, multipliée par des prix positifs. L'ensemble budgétaire est la partie de $\{N \le 1\,200\}$ située dans le quadrant positif.
+
+Avec $p_2 = 0$, $N(0, 1) = 0$ alors que $(0, 1) \ne 0$ : la condition 1 échoue. C'est la même raison qui rend le budget non borné.
+
+::: {#exr-tp-3}
+## Trois suites
+
+Étudier la convergence de $\left(\dfrac{2k+1}{k} , \left(1 + \dfrac1k\right)^k\right)$ ; $\left(\dfrac{k}{k+1} , \dfrac{(-1)^k}{k}\right)$ ; $\left(k , \dfrac1k\right)$.
+:::
+
+**Solution.** *Première.* Limite $(2, e)$ (@thm-in-composes). *Deuxième.* Limite $(1, 0)$. *Troisième.* La première coordonnée tend vers $+\infty$ : la suite n'est pas bornée, elle diverge, même si l'autre coordonnée converge.
+
+::: {#exr-tp-4}
+## Quatre valeurs d'adhérence
+
+Soit $x^{(k)} = \left((-1)^k ,\; (-1)^{k(k+1)/2}\right)$ pour $k \ge 1$. Trouver toutes ses valeurs d'adhérence.
+:::
+
+**Solution.** Pour $k = 1, 2, 3, 4$ : $\dfrac{k(k+1)}{2} = 1, 3, 6, 10$. Les termes sont $(-1, -1)$, $(1, -1)$, $(-1, 1)$, $(1, 1)$. Quand $k$ augmente de $4$, $\dfrac{k(k+1)}{2}$ augmente de $4k + 10$, qui est pair : la suite se répète tous les quatre termes. Chacun des quatre points est pris une infinité de fois : ce sont des valeurs d'adhérence. Il n'y en a pas d'autre, car tout autre point a une boule qui n'en contient aucun.
+
+::: {#exr-tp-5}
+## La norme passe à la limite
+
+Montrer que $\big\lvert \lVert x \rVert - \lVert y \rVert \big\rvert \le \lVert x - y \rVert$. En déduire que, si $x^{(k)} \to x$, alors $\lVert x^{(k)} \rVert \to \lVert x \rVert$, puis que la boule fermée $\{\lVert x - a \rVert \le r\}$ et la sphère $\{\lVert x - a \rVert = r\}$ sont des compacts.
+:::
+
+**Solution.** $\lVert x \rVert \le \lVert x - y \rVert + \lVert y \rVert$, donc $\lVert x \rVert - \lVert y \rVert \le \lVert x - y \rVert$ ; on échange $x$ et $y$ pour l'autre signe. Avec $y = x^{(k)}$, le membre de droite tend vers $0$. Les conditions $\lVert x - a \rVert \le r$ et $\lVert x - a \rVert = r$ passent donc à la limite : ces ensembles sont fermés. Ils sont bornés par $\lVert a \rVert + r$.
+
+### Ouverts et fermés
+
+::: {#exr-tp-6}
+## Classer quatre ensembles
+
+Dire si chaque partie de $\mathbb{R}^2$ est ouverte, fermée, ou ni l'un ni l'autre : *a)* $\{x_1 x_2 > 1\}$ ; *b)* $\{x_1 \ge 0,\ x_1 + x_2 \le 1\}$ ; *c)* $\{0 < x_1 \le 1\}$ ; *d)* les points à coordonnées entières.
+:::
+
+**Solution.** *a)* Ouverte : son complémentaire $\{x_1 x_2 \le 1\}$ est défini par une condition large qui passe à la limite. *b)* Fermée : deux demi-plans fermés. *c)* Ni l'un ni l'autre : $\left(\frac1k, 0\right)$ sort à la limite, et $(1, 0)$ n'a aucune marge vers la droite. *d)* Fermée : une suite convergente de points entiers est constante à partir d'un certain rang, car deux points entiers distincts sont à une distance au moins $1$. Non ouverte.
+
+::: {#exr-tp-7}
+## Ajouter le point manquant
+
+L'ensemble $A = \left\{\dfrac1k : k \ge 1\right\}$ est-il fermé dans $\mathbb{R}$ ? Montrer que $A \cup \{0\}$ est compact.
+:::
+
+**Solution.** $\frac1k \to 0 \notin A$ : non fermé. Le complémentaire de $A \cup \{0\}$ est la réunion de $]-\infty, 0[$, de $]1, +\infty[$ et des intervalles $\left]\frac{1}{k+1}, \frac1k\right[$ : c'est un ouvert. Donc $A \cup \{0\}$ est fermé ; il est contenu dans $[0, 1]$, donc borné.
+
+::: {#exr-tp-8}
+## Intérieur, adhérence, frontière
+
+Soit $A = \{x \in \mathbb{R}^2 : x_1 \ge 0,\ x_2 > 0,\ x_1 + x_2 < 1\}$. Déterminer $\mathring A$, $\overline A$ et la frontière.
+:::
+
+**Solution.** $\mathring A = \{x_1 > 0,\ x_2 > 0,\ x_1 + x_2 < 1\}$ : cet ensemble est ouvert, et un point de $A$ avec $x_1 = 0$ n'est pas intérieur. $\overline A = \{x_1 \ge 0,\ x_2 \ge 0,\ x_1 + x_2 \le 1\}$ : ce triangle est fermé et contient $A$ ; tout point $x$ du triangle est la limite des points $\left(1 - \frac1k\right) x + \frac1k \left(\frac14, \frac14\right)$ de $A$. La frontière est formée des trois côtés.
+
+::: {#exr-tp-9}
+## La courbe d'indifférence comme frontière
+
+Soit $A = \{x \in \mathbb{R}^2 : x \ge 0,\ x_1 x_2 \ge 200\}$. Montrer que l'intérieur de $A$ est $\{x \ge 0 : x_1 x_2 > 200\}$. Quelle est sa frontière ?
+:::
+
+**Solution.** $\{x_1 > 0,\ x_2 > 0,\ x_1 x_2 > 200\}$ est ouvert : c'est l'intersection de trois ensembles dont le complémentaire est défini par une condition large. Il est donc contenu dans $\mathring A$. Si $x_1 x_2 = 200$, les points $\left(1 - \frac1k\right) x$ donnent $\left(1 - \frac1k\right)^2 \times 200 < 200$ et tendent vers $x$ : $x$ n'est pas intérieur. Comme $A$ est fermé, sa frontière est $\{x \ge 0 : x_1 x_2 = 200\}$, la courbe d'indifférence de $(20, 10)$.
+
+**Interprétation.** La courbe est « fine » parce que, partout, on peut augmenter ou diminuer un peu l'utilité. Des préférences avec une zone d'indifférence épaisse n'auraient pas cette propriété.
+
+::: {#exr-tp-10}
+## L'adhérence d'un convexe
+
+Montrer que si $C$ est convexe, $\overline C$ l'est aussi.
+:::
+
+**Solution.** Soit $x, y \in \overline C$ et $t \in [0, 1]$. Il existe des suites de $C$ avec $x^{(k)} \to x$ et $y^{(k)} \to y$. Les points $(1 - t)\,x^{(k)} + t\,y^{(k)}$ sont dans $C$ et tendent vers $(1 - t)\,x + t\,y$, qui est donc dans $\overline C$.
+
+::: {#exr-tp-11}
+## Un abonnement
+
+Un acheteur a $400$ dinars. Il peut acheter au prix $20$, ou payer un abonnement de $100$ puis acheter au prix $10$. On note $q$ la quantité et $y$ l'argent restant. L'ensemble des couples accessibles est-il compact ? convexe ?
+:::
+
+**Solution.** C'est la réunion de $\{q \ge 0,\ 0 \le y \le 400 - 20q\}$ et de $\{q \ge 0,\ 0 \le y \le 300 - 10q\}$ : deux triangles compacts. La réunion est compacte.
+
+Elle n'est pas convexe : $(0, 400)$ et $(30, 0)$ y sont. Leur milieu est $(15, 200)$. Or, pour $q = 15$, l'argent restant est au plus $\max(100, 150) = 150$.
+
+**Interprétation.** L'existence d'un meilleur choix ne sera pas en cause ; l'unicité, si : un acheteur peut hésiter entre peu acheter sans abonnement et beaucoup acheter avec.
+
+### Compacts
+
+::: {#exr-tp-12}
+## Compact ou non ?
+
+Parmi ces parties de $\mathbb{R}^2$, lesquelles sont compactes ? *a)* $\{x \ge 0,\ x_1 x_2 \le 1\}$ ; *b)* $\{x_1^2 + 4x_2^2 \le 4\}$ ; *c)* $\{x \ge 0,\ x_1 x_2 = 200,\ 30x_1 + 60x_2 \le 1\,200\}$ ; *d)* $\left\{\left(t, \frac1t\right) : 0 < t \le 1\right\}$.
+:::
+
+**Solution.** *a)* Non : $(k, 0)$ y est pour tout $k$. *b)* Oui : fermée, avec $\lvert x_1 \rvert \le 2$ et $\lvert x_2 \rvert \le 1$. *c)* Oui : fermée et contenue dans l'ensemble budgétaire. C'est même le seul point $(20, 10)$, car $(30x_1 - 60x_2)^2 \ge 0$ donne $(30x_1 + 60x_2)^2 \ge 4 \times 1\,800\, x_1 x_2 = 1\,200^2$, avec égalité si $30x_1 = 60x_2$. *d)* Non : elle n'est pas bornée ; elle est pourtant fermée.
+
+::: {#exr-tp-13}
+## Un bien gratuit mais rationné
+
+Trois biens ont pour prix $p = (10, 0, 5)$ ; le revenu est $100$. L'ensemble budgétaire est-il compact ? Et si l'on ne peut prendre que $8$ unités du bien 2 ?
+:::
+
+**Solution.** Non : le bien 2 est gratuit, sa quantité n'est pas bornée (@thm-tp-budget). Avec $x_2 \le 8$, l'ensemble est fermé, et contenu dans $[0, 10] \times [0, 8] \times [0, 20]$ : il est compact. Le rationnement joue le rôle que le prix ne joue plus.
+
+::: {#exr-tp-14}
+## Quand la projection tombe dehors
+
+Trouver le panier de l'ensemble budgétaire ($p = (30, 60)$, $m = 1\,200$) le plus proche de $(10, 30)$, puis de $(0, 30)$.
+:::
+
+**Solution.** *Pour $(10, 30)$.* Coût : $2\,100$. Comme dans l'@exm-tp-proche, $t = \dfrac{900}{4\,500} = 0{,}2$ et $x = (4, 18)$, à la distance $13{,}42$.
+
+*Pour $(0, 30)$.* Coût : $1\,800$, $t = \dfrac{600}{4\,500}$, et la formule donne $(-4, 22)$ : une quantité négative, non permise. On raisonne directement : tout panier accessible a $x_2 \le 20$, donc est à une distance au moins $10$ de $(0, 30)$. Le panier $(0, 20)$ est à la distance $10$ : c'est lui. La solution est en coin.
+
+::: {#exr-tp-15}
+## Deux ensembles qui se frôlent
+
+Soit $A = \{x_1 > 0,\ x_1 x_2 \ge 1\}$ et $D$ l'axe horizontal (@exm-tp-hyperbole). Montrer que la borne inférieure des distances entre un point de $A$ et un point de $D$ est $0$, sans être atteinte. Montrer que cela est impossible entre un compact $K$ et un fermé $F$, tous deux non vides.
+:::
+
+**Solution.** $\left(k, \frac1k\right) \in A$ et $(k, 0) \in D$ sont à la distance $\frac1k$. La distance $0$ demanderait un point commun, or $x_2 > 0$ sur $A$.
+
+Entre $K$ et $F$ : on choisit $x^{(k)} \in K$, $y^{(k)} \in F$ dont la distance tend vers la borne $d$. On extrait pour que $x^{(k)} \to x \in K$. Alors $y^{(k)}$ est bornée, et l'on extrait encore : $y^{(k)} \to y \in F$. Par l'@exr-tp-5, $\lVert x - y \rVert = d$ : la borne est atteinte.
+
+::: {#exr-tp-16}
+## Un revenu qui baisse
+
+Soit $B_k$ l'ensemble budgétaire aux prix $(30, 60)$ avec le revenu $1\,200 + \dfrac1k$. Montrer que l'intersection des $B_k$ est l'ensemble budgétaire de revenu $1\,200$. Que devient ce résultat pour les ensembles $C_k$ de revenu $1\,200 - \dfrac1k$ et leur **réunion** ?
+:::
+
+**Solution.** $p \cdot x \le 1\,200 + \frac1k$ pour tout $k$ équivaut, à la limite, à $p \cdot x \le 1\,200$. La réunion des $C_k$ est $\{x \ge 0 : p \cdot x < 1\,200\}$, puisque $p \cdot x < 1\,200$ équivaut à $p \cdot x \le 1\,200 - \frac1k$ pour un certain $k$. Elle n'est pas fermée : on retrouve le règlement maladroit.
+
+::: {#exr-tp-17}
+## Prix et paniers ensemble
+
+Soit $G = \{(p_2, x) : 30 \le p_2 \le 60,\ x \in \mathbb{R}^2,\ x \ge 0,\ 30x_1 + p_2 x_2 \le 1\,200\}$. Montrer que $G$ est un compact de $\mathbb{R}^3$. Et si $0 < p_2 \le 60$ ?
+:::
+
+**Solution.** Si $(p_2^{(k)}, x^{(k)}) \to (p_2, x)$, toutes les inégalités sont larges et le produit $p_2^{(k)} x_2^{(k)}$ converge vers $p_2 x_2$ : $G$ est fermé. De plus $x_1 \le 40$ et $x_2 \le \dfrac{1\,200}{30} = 40$ : il est borné. Si $p_2$ peut s'approcher de $0$, $x_2 = \dfrac{1\,200}{p_2}$ n'est plus borné.
+
+**Interprétation.** Quand les prix restent dans un compact de prix strictement positifs, tous les paniers accessibles restent dans un même compact. Le chapitre 11 s'en sert pour étudier la demande (@thm-co-budget).
+
+### Sommes et connexes
+
+::: {#exr-tp-18}
+## Additionner avec soin
+
+Calculer $A + A$ et $2A = \{2a : a \in A\}$ pour $A = \{0, 1\} \subset \mathbb{R}$. Montrer que $A + A = 2A$ si $A$ est convexe.
+:::
+
+**Solution.** $A + A = \{0, 1, 2\}$ et $2A = \{0, 2\}$. En général, $2a = a + a$ donne $2A \subset A + A$. Si $A$ est convexe, $a + b = 2 \times \dfrac{a + b}{2}$ et $\dfrac{a+b}{2} \in A$, donc $A + A \subset 2A$.
+
+::: {#exr-tp-19}
+## Mettre les revenus en commun
+
+Aux mêmes prix $p$, deux personnes ont les revenus $m_1 = 1\,200$ et $m_2 = 600$. Montrer que $B(p, m_1) + B(p, m_2) = B(p, m_1 + m_2)$.
+:::
+
+**Solution.** Si $x \in B(p, m_1)$ et $y \in B(p, m_2)$, alors $x + y \ge 0$ et $p \cdot (x + y) \le 1\,800$. Inversement, soit $z \in B(p, 1\,800)$. Alors $x = \dfrac23 z$ et $y = \dfrac13 z$ sont positifs, coûtent au plus $1\,200$ et $600$, et $x + y = z$.
+
+**Interprétation.** Pour les **possibilités**, seul le revenu total compte. Pour les **choix**, il faudrait des conditions très fortes sur les préférences (*Microéconomie 2*).
+
+::: {#exr-tp-20}
+## D'un seul tenant ?
+
+Ces parties de $\mathbb{R}^2$ sont-elles connexes ? *a)* $\{x_1 x_2 > 0\}$ ; *b)* $\{x_1 x_2 \ge 0\}$ ; *c)* le plan privé d'un point ; *d)* le plan privé d'une droite.
+:::
+
+**Solution.** *a)* Non : $\{x_1 > 0\}$ et $\{x_1 < 0\}$ la coupent. *b)* Oui : tout point se joint à $(0, 0)$ par un segment contenu dans l'ensemble, donc deux points se joignent par une ligne brisée. *c)* Oui : si le segment entre deux points passe par le point retiré, on le contourne par un troisième point. *d)* Non : les deux demi-plans ouverts la coupent.
+
+::: {#exr-tp-21}
+## Une réunion de connexes
+
+Montrer que si $A_1$ et $A_2$ sont connexes et ont un point commun $c$, leur réunion est connexe.
+:::
+
+**Solution.** Supposons $A_1 \cup A_2$ coupée par $U$ et $V$, avec $c \in U$ par exemple. $V$ contient un point de la réunion, disons de $A_1$. Alors $U$ et $V$ contiennent chacun un point de $A_1$, le recouvrent, et n'ont aucun point de $A_1$ en commun : ils coupent $A_1$, qui est connexe. Contradiction.
+
+### Applications économiques
+
+::: {#exr-tp-22}
+## Des prix qui tendent vers zéro
+
+Un consommateur d'utilité $x_1 x_2$ possède le panier $(1, 1)$. Les prix sont $p^{(k)} = \left(\dfrac1k , 1 - \dfrac1k\right)$, $k \ge 2$. Calculer son revenu et sa demande $x^{(k)}$. La suite des prix converge-t-elle ? celle des demandes ?
+:::
+
+**Solution.** Le revenu est $p^{(k)} \cdot (1, 1) = 1$. Chaque bien reçoit la moitié du revenu : $x^{(k)} = \left(\dfrac k2 , \dfrac{k}{2(k-1)}\right)$. Les prix tendent vers $(0, 1)$, qui est dans le compact $\Delta$ de l'@exm-tp-prix. La demande n'est pas bornée : $x_1^{(k)} \to +\infty$.
+
+**Interprétation.** Un bien désiré ne peut pas avoir un prix nul à l'équilibre : la demande dépasserait toute quantité disponible. Cette remarque permettra d'écarter le bord de $\Delta$.
+
+::: {#exr-tp-23}
+## Les échanges acceptables
+
+Dans une boîte d'Edgeworth de $12$ pains et $6$ litres de lait, les deux personnes ont l'utilité « pains $\times$ lait ». Elles possèdent au départ $(10, 1)$ et $(2, 5)$. Soit $E$ l'ensemble des partages $(x, y)$ sans perte où aucune des deux ne perd en utilité. Montrer que $E$ est un compact non vide qui ne se réduit pas au point de départ.
+:::
+
+**Solution.** Les utilités de départ sont $10$ et $10$. $E$ est la partie de l'ensemble des partages de l'@exm-tp-edgeworth, compact, définie par $x_1 x_2 \ge 10$ et $y_1 y_2 \ge 10$. Ces conditions passent à la limite : $E$ est une partie fermée d'un compact, donc un compact (@prp-tp-stabilite). Il contient le point de départ, et aussi le partage $(6, 3)$, $(6, 3)$, qui donne $18$ à chacun.
+
+### Problème de synthèse
+
+::: {#exr-tp-24}
+## Subsistance et rationnement
+
+Les prix sont $30$ (pain) et $60$ (lait), le revenu est $m$. Une personne doit consommer au moins $10$ pains et $5$ litres de lait. Le lait est rationné à $r$ litres. Soit
+$$E = \{x \in \mathbb{R}^2 : x_1 \ge 10,\ 5 \le x_2 \le r,\ 30x_1 + 60x_2 \le m\}.$$
+
+1. À quelle condition sur $m$ et $r$ l'ensemble $E$ est-il non vide ?
+2. Montrer que $E$ est compact et convexe. Est-il encore compact si le lait devient gratuit ?
+3. Pour $m = 1\,200$ et $r = 8$, trouver les sommets de $E$, puis le panier de $E$ qui maximise $x_1 x_2$.
+4. Le texte officiel est modifié : il faut consommer **strictement plus** que $5$ litres de lait. Une personne qui n'aime que le pain a-t-elle encore un meilleur choix ?
+:::
+
+**Solution.** *Question 1.* Le panier le moins cher qui couvre les besoins est $(10, 5)$ ; il coûte $600$. $E$ est non vide si et seulement si $m \ge 600$ et $r \ge 5$ : ces conditions sont nécessaires, et alors $(10, 5) \in E$.
+
+*Question 2.* $E$ est une intersection de quatre demi-plans fermés : il est fermé et convexe. Il est borné, puisque $10 \le x_1 \le \dfrac{m}{30}$ et $5 \le x_2 \le r$. Si le lait est gratuit, ces bornes demeurent grâce au rationnement : $E$ reste compact.
+
+*Question 3.* Les sommets sont $(10, 5)$ ; $(30, 5)$, qui coûte $900 + 300$ ; $(24, 8)$, qui coûte $720 + 480$ ; $(10, 8)$ (@fig-tp-subsistance). À $x_2$ fixé, on prend le plus de pain possible : $x_1 = 40 - 2x_2$, au moins égal à $24$. L'utilité est alors $40x_2 - 2x_2^2$, croissante pour $x_2 \le 10$, donc sur $[5, 8]$. Le meilleur panier est $(24, 8)$, d'utilité $192$. Sans rationnement, ce serait $(20, 10)$, d'utilité $200$.
+
+*Question 4.* Cette personne veut le plus de pain possible, donc le moins de lait possible. Le panier $\left(30 - \dfrac2k , 5 + \dfrac1k\right)$ est permis pour $k \ge 1$, et la quantité de pain se rapproche de $30$. Mais $30$ pains ne laissent de quoi acheter que $5$ litres, ce qui n'est plus permis. L'ensemble n'est pas fermé, et il n'y a pas de meilleur choix.
+
+**Interprétation.** Chaque hypothèse a son rôle : la contrainte de revenu et le rationnement bornent l'ensemble ; les inégalités larges le ferment ; un seul « strictement » suffit à faire disparaître la solution.
+
+::: {#fig-tp-subsistance}
+
+```{=latex}
+\begin{tikzpicture}[x=0.19cm,y=0.21cm]
+  \draw[line width=0.8pt, draw=bleuA, dashed] (40,0) -- (0,20);
+  \fill[vertA!22] (10,5) -- (30,5) -- (24,8) -- (10,8) -- cycle;
+  \draw[line width=1.2pt, draw=vertA] (10,5) -- (30,5) -- (24,8) -- (10,8) -- cycle;
+  \draw[axe] (0,0) -- (45,0) node[below, etiq] {pain $x_1$}; \draw[axe] (0,0) -- (0,23) node[left, etiq] {lait $x_2$};
+  \draw[line width=0.8pt, draw=orangeA, domain=9.3:42, samples=60] plot (\x,{192/\x});
+  \draw[repere] (0,5) node[left, etiq] {$5$} -- (10,5) -- (10,0) node[below, etiq] {$10$};
+  \draw[repere] (0,8) node[left, etiq] {$8$} -- (10,8); \draw[repere] (24,8) -- (24,0) node[below, etiq] {$24$}; \draw[repere] (30,5) -- (30,0) node[below, etiq] {$30$};
+  \node[eq] at (24,8) {}; \node[etiq, anchor=south west] at (24.6,8.4) {$(24, 8)$, utilité $192$};
+  \node[etiq, text=vertA] at (17,6.5) {$E$};
+  \node[etiq, text=bleuA, anchor=west] at (0.6,11.3) {sous le budget};
+\end{tikzpicture}
+```
+
+L'ensemble $E$ pour $m = 1\,200$ et $r = 8$, et la courbe d'indifférence d'utilité $192$.
+
+:::
+
+```{r}
+#| label: tp-synthese-r
+g <- expand.grid(x1 = seq(10, 40, 0.25), x2 = seq(5, 8, 0.25))
+E <- g[30 * g$x1 + 60 * g$x2 <= 1200 + 1e-9, ]
+u <- E$x1 * E$x2
+c(unlist(E[which.max(u), ]), max(u))        # attendu : 24 8 192
+k <- c(1, 10, 1000)
+30 - 2 / k                                  # attendu : 28 29.8 29.998
+```
+
+```{python}
+#| label: tp-synthese-python
+x1, x2 = np.meshgrid(np.arange(10, 40.25, 0.25), np.arange(5, 8.25, 0.25))
+ok = 30 * x1 + 60 * x2 <= 1200 + 1e-9
+u = np.where(ok, x1 * x2, -np.inf)
+i = np.unravel_index(u.argmax(), u.shape)
+print(x1[i], x2[i], u[i])                   # attendu : 24 8 192
+print([30 - 2 / k for k in (1, 10, 1000)])  # attendu : 28 29.8 29.998
+```
+
+## Exercices complémentaires {#sec-tp-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-tp-c1}
+## Cas d'égalité
+
+Dans la @prp-tp-comparer, pour quels vecteurs non nuls a-t-on $\lVert x \rVert_\infty = \lVert x \rVert_1$ ? et $\lVert x \rVert_1 = n\,\lVert x \rVert_\infty$ ?
+:::
+
+*Réponse.* Une seule coordonnée non nulle ; toutes les coordonnées de même valeur absolue.
+
+::: {#exr-tp-c2}
+## Une intersection d'ouverts
+
+Calculer l'intersection des intervalles $\left]-\dfrac1k , 1 + \dfrac1k\right[$, $k \ge 1$. Est-elle ouverte ?
+:::
+
+*Réponse.* $[0, 1]$, compact et non ouvert.
+
+::: {#exr-tp-c3}
+## La frontière est fermée
+
+Montrer que la frontière de toute partie $A$ de $\mathbb{R}^n$ est fermée.
+:::
+
+*Réponse.* C'est l'intersection de $\overline A$ et du complémentaire de $\mathring A$, deux fermés.
+
+::: {#exr-tp-c4}
+## Adhérence et opérations
+
+Montrer que $\overline{A \cup B} = \overline A \cup \overline B$. Donner deux ensembles tels que $\overline{A \cap B} \ne \overline A \cap \overline B$.
+:::
+
+*Réponse.* $\overline A \cup \overline B$ est un fermé qui contient $A \cup B$, et il est contenu dans $\overline{A \cup B}$. Avec $A = \left]0, 1\right[$ et $B = \left]1, 2\right[$ : $\varnothing$ et $\{1\}$.
+
+::: {#exr-tp-c5}
+## Le plus grand élément d'un compact
+
+Montrer qu'un compact non vide de $\mathbb{R}$ a un plus grand et un plus petit élément.
+:::
+
+*Réponse.* Il est borné, donc a une borne supérieure ; elle est limite d'une suite d'éléments du compact, et le compact est fermé.
+
+::: {#exr-tp-c6}
+## Les fractions ne sont pas d'un seul tenant
+
+Montrer que $\mathbb{Q}$ n'est pas connexe.
+:::
+
+*Réponse.* Ce n'est pas un intervalle ; $\left]-\infty, \sqrt2\right[$ et $\left]\sqrt2, +\infty\right[$ le coupent.
+
+::: {#exr-tp-c7}
+## Plusieurs plus proches
+
+Aux prix $(30, 60)$ et avec le revenu $1\,200$, un client doit dépenser **au moins** $600$ ou ne rien acheter. Son ensemble de choix est-il fermé ? connexe ? Quels en sont les points les plus proches de $a = (2, 4)$ ?
+:::
+
+*Réponse.* Fermé, non connexe : l'origine est isolée. Le point $a$ est à la distance $\sqrt{20} \approx 4{,}47$ de l'origine et à $\dfrac{300}{67{,}08} \approx 4{,}47$ de la droite de dépense $600$, atteinte en $(4, 8)$ : deux points sont à égalité.
+
+::: {#exr-tp-c8}
+## Programmer le panier le plus proche
+
+Écrire en R et en Python une fonction qui, pour deux biens, des prix strictement positifs et un revenu donnés, renvoie le panier accessible le plus proche d'un souhait $a \ge 0$. La tester sur $(30, 20)$, $(10, 30)$ et $(0, 30)$.
+:::
+
+*Réponse.* Si $p \cdot a \le m$, renvoyer $a$. Sinon calculer $a - \dfrac{p \cdot a - m}{p \cdot p}\,p$. Si une quantité est négative, la mettre à $0$ ; l'autre vaut $\min(a_i, m / p_i)$. On trouve $(24, 8)$, $(4, 18)$ et $(0, 20)$.

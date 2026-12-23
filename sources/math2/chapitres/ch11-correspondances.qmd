@@ -1,0 +1,1350 @@
+# Correspondances et théorème du maximum {#sec-co}
+
+```{r}
+#| label: co-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un consommateur dépense $1\,200$ dinars. Deux biens lui rendent le même service, mais une unité du premier vaut deux unités du second : $u = 2x_1 + x_2$. Le prix du second est $15$.
+
+- Si $p_1 = 29$, il n'achète que du bien 1 : environ $41$ unités.
+- Si $p_1 = 31$, il n'en achète plus du tout.
+- Si $p_1 = 30$, tout lui est égal : $0$, $17$, $40$ unités, chaque répartition du budget donne la même utilité, $80$.
+
+À $p_1 = 30$, la demande n'est pas un nombre. C'est un **ensemble** : tout l'intervalle $[0, 40]$. Le chapitre 5 avait démontré que la demande est continue quand le meilleur panier est unique. Ici il ne l'est pas, et l'on dirait que la demande saute.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que reste-t-il de la continuité quand la réponse à un prix, à une taxe ou à un concurrent n'est pas un point, mais un ensemble ?
+:::
+
+La réponse tient en deux idées. La continuité se partage en deux moitiés : l'ensemble des réponses n'**explose** pas, et il ne s'**effondre** pas. Et quand l'ensemble des choix possibles a ces deux qualités, le résultat du meilleur choix est continu, et l'ensemble des meilleurs choix garde la première. C'est le théorème du maximum (@fig-co-carte).
+
+**Statut des résultats.** Tous les énoncés du chapitre sont démontrés. Le @thm-cn-maximum, démontré directement au chapitre 5, devient un cas particulier.
+
+**Outils mathématiques.** Suites et compacts de $\mathbb{R}^n$ (chapitre 4) ; théorème de Weierstrass (chapitre 5) ; fonctions quasi-concaves (chapitre 8) ; contractions et équation de Bellman (chapitre 10).
+
+::: {#fig-co-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-co-def} Une réponse}\\ \textbf{qui est un ensemble}\\ graphe, exemples};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-co-hcs} Ne pas}\\ \textbf{exploser}\\ graphe fermé};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-co-hci} Ne pas}\\ \textbf{s'effondrer}\\ continuité};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-co-budget} L'ensemble}\\ \textbf{budgétaire}\\ réduire un panier};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-co-maximum} Le théorème}\\ \textbf{du maximum}\\ valeur et choix};
+  \node[boite=orA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-co-numerique}} et \textbf{\ref*{sec-co-synthese}}\\ calcul,\\ synthèse};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1899" lieu="Paris"}
+Dans sa thèse sur les fonctions de variables réelles, Baire étudie les fonctions discontinues [@Baire1899]. Il reviendra en 1927 sur l'origine de la semi-continuité [@Baire1927].
+:::
+
+::: {.jalon an="1932" lieu="Lwów"}
+Kuratowski étudie les fonctions semi-continues dont les valeurs sont des ensembles fermés [@Kuratowski1932].
+:::
+
+::: {.jalon an="1941" lieu="Princeton"}
+Kakutani étend le théorème du point fixe de Brouwer aux correspondances [@Kakutani1941]. C'est le sujet du chapitre 12.
+:::
+
+::: {.jalon an="1952" lieu="Chicago"}
+Debreu démontre l'existence d'un équilibre quand l'ensemble des choix de chacun dépend du choix des autres [@Debreu1952].
+:::
+
+::: {.jalon an="1959" lieu="Paris"}
+Berge publie *Espaces topologiques : fonctions multivoques*. Le théorème du maximum y figure [@Berge1959 ; @Wilkins2018].
+:::
+
+::: {.jalon an="1973" lieu="États-Unis"}
+Hogan rassemble ces outils pour l'optimisation [@Hogan1973].
+:::
+
+::: {.sources}
+@Wilkins2018 ; @MacTutorBerge ; @MacTutorKuratowski ; @MacTutorBaire. La lecture repose sur les résumés et les notices de ces travaux ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Une réponse qui est un ensemble {#sec-co-def}
+
+### Correspondance et graphe
+
+Une fonction donne une réponse à chaque question. Une correspondance donne une **liste** de réponses.
+
+::: {#def-co-correspondance}
+## Correspondance, graphe, image
+
+Soit $\Theta \subset \mathbb{R}^p$ et $X \subset \mathbb{R}^n$. Une **correspondance** $F$ de $\Theta$ dans $X$, notée $F : \Theta \rightrightarrows X$, associe à chaque $\theta \in \Theta$ une partie **non vide** $F(\theta)$ de $X$.
+
+- Son **graphe** est $\{(\theta, x) : \theta \in \Theta,\ x \in F(\theta)\}$, une partie de $\Theta \times X$.
+- L'**image** de $L \subset \Theta$ est $F(L) = \displaystyle\bigcup_{\theta \in L} F(\theta)$.
+- $F$ est **à valeurs** fermées, compactes ou convexes si chaque ensemble $F(\theta)$ est fermé, compact ou convexe.
+:::
+
+- $\theta$ : ce que l'on subit, un prix, un revenu, une taxe ; on dit **paramètre** ;
+- $x$ : ce que l'on choisit ;
+- $F(\theta)$ : soit les choix **possibles**, soit les **meilleurs** choix.
+
+Une fonction $f$ est la correspondance $\theta \mapsto \{f(\theta)\}$, dont chaque valeur contient un seul point ; l'image de $L$ est alors celle du chapitre 5 (@def-cn-reciproque).
+
+::: {#exm-co-substituts}
+## Le prix où tout bascule
+
+Pour $u = 2x_1 + x_2$, $p_2 = 15$ et $m = 1\,200$, écrire la demande de bien 1 et l'utilité atteinte, en fonction de $p_1$.
+:::
+
+**Résolution.** Un dinar dépensé en bien 1 rapporte $\dfrac{2}{p_1}$ d'utilité ; en bien 2, $\dfrac{1}{15}$. Ils sont égaux quand $p_1 = 30$.
+$$X_1(p_1) = \begin{cases} \{1\,200/p_1\} & \text{si } p_1 < 30, \\ [0, 40] & \text{si } p_1 = 30, \\ \{0\} & \text{si } p_1 > 30, \end{cases} \qquad v(p_1) = \max\left(\frac{2\,400}{p_1},\ 80\right).$$
+
+**Résultat.** Le graphe de $X_1$ a un trait **vertical** au-dessus de $30$ (@fig-co-substituts). La quantité bascule, mais l'utilité ne saute pas : les deux branches de $v$ valent $80$ en $30$. Tout le chapitre est dans cette image.
+
+::: {#fig-co-substituts}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.155cm,y=0.062cm]
+    \draw[axe] (12,0) -- (50,0) node[below, etiq] {$p_1$}; \draw[axe] (12,0) -- (12,72) node[left, etiq] {$x_1$};
+    \draw[line width=1.4pt, draw=bleuA] plot[domain=18:30, samples=40] (\x,{1200/\x}) -- (30,0) -- (47,0);
+    \draw[repere] (12,40) node[left, etiq] {$40$} -- (30,40); \node[below, etiq] at (30,0) {$30$};
+    \node[etiq, text=bleuA, anchor=west] at (32,22) {tout $[0, 40]$}; \draw[->, draw=grisA] (31.8,22) -- (30.4,22);
+    \node[font=\footnotesize\bfseries, text=encre] at (30,80) {La demande};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.155cm,y=0.031cm]
+    \draw[axe] (12,0) -- (50,0) node[below, etiq] {$p_1$}; \draw[axe] (12,0) -- (12,144) node[left, etiq] {$v$};
+    \draw[line width=1.4pt, draw=vertA] plot[domain=18:30, samples=40] (\x,{2400/\x}) -- (47,80);
+    \draw[repere] (12,80) node[left, etiq] {$80$} -- (30,80) -- (30,0) node[below, etiq] {$30$};
+    \node[font=\footnotesize\bfseries, text=encre] at (30,160) {L'utilité atteinte};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À $p_1 = 30$, la demande est un intervalle entier. L'utilité atteinte a un coude, mais pas de saut.
+
+:::
+
+### Du côté des entreprises
+
+::: {#exm-co-offre}
+## Tout ou rien
+
+Produire $q > 0$ coûte $100 + q^2$ ; ne rien produire ne coûte rien. Trouver l'offre $S(p)$ et le profit.
+:::
+
+**Résolution.** Si l'on produit, $pq - q^2$ est maximal en $q = \dfrac p2$ et le profit vaut $\dfrac{p^2}{4} - 100$. Il est positif ou nul quand $p \ge 20$. Donc $S(p) = \{0\}$ si $p < 20$, $S(20) = \{0\,; 10\}$ et $S(p) = \left\{\dfrac p2\right\}$ si $p > 20$. Le profit est $\pi(p) = \max\left(0\,; \dfrac{p^2}{4} - 100\right)$.
+
+**Résultat.** Au prix $20$, produire $0$ ou $10$ rapporte autant : rien. Mais produire $5$ ferait **perdre** $25$. La valeur $\{0\,; 10\}$ n'est pas convexe : c'est l'effet du coût fixe (@fig-co-offres).
+
+::: {#exm-co-machines}
+## Deux machines
+
+Une usine a une bonne machine ($10$ dinars l'unité, $50$ unités au plus) et une vieille ($20$ dinars, $50$ unités au plus). Trouver son offre.
+:::
+
+**Résolution.** Chaque machine tourne à plein si le prix dépasse son coût, s'arrête s'il est inférieur, et fait n'importe quoi en cas d'égalité. $S(p) = \{0\}$ pour $p < 10$ ; $[0, 50]$ pour $p = 10$ ; $\{50\}$ entre $10$ et $20$ ; $[50, 100]$ pour $p = 20$ ; $\{100\}$ au-delà.
+
+**Résultat.** L'offre est un **escalier** avec ses contremarches. Les valeurs sont convexes : aucune quantité intermédiaire ne manque.
+
+::: {#fig-co-offres}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.165cm,y=0.20cm]
+    \draw[axe] (0,0) -- (36,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,19) node[left, etiq] {$q$};
+    \draw[line width=1.4pt, draw=bleuA] (0,0) -- (20,0); \draw[line width=1.4pt, draw=bleuA] (20,10) -- (34,17);
+    \draw[repere] (0,10) node[left, etiq] {$10$} -- (20,10) -- (20,0) node[below, etiq] {$20$};
+    \node[pt=bleuA] at (20,0) {}; \node[pt=bleuA] at (20,10) {};
+    \node[etiq, text=rougeA, anchor=west] at (22,5) {rien entre les deux};
+    \node[font=\footnotesize\bfseries, text=encre] at (17,21.5) {Coût fixe};
+  \end{scope}
+  \begin{scope}[xshift=8cm, x=0.165cm,y=0.036cm]
+    \draw[axe] (0,0) -- (36,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,114) node[left, etiq] {$q$};
+    \draw[line width=1.4pt, draw=vertA] (0,0) -- (10,0) -- (10,50) -- (20,50) -- (20,100) -- (33,100);
+    \draw[repere] (0,50) node[left, etiq] {$50$} -- (10,50); \draw[repere] (0,100) node[left, etiq] {$100$} -- (20,100); \draw[repere] (20,50) -- (20,0);
+    \node[below, etiq] at (10,0) {$10$}; \node[below, etiq] at (20,0) {$20$};
+    \node[font=\footnotesize\bfseries, text=encre] at (17,119.4) {Deux machines};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux offres. À gauche, la valeur en $20$ est faite de deux points isolés. À droite, chaque contremarche appartient au graphe.
+
+:::
+
+## Ne pas exploser {#sec-co-hcs}
+
+### Une définition, deux lectures
+
+Quand le prix bouge un peu, on ne veut pas voir apparaître une réponse **loin** de toutes les anciennes.
+
+::: {#def-co-hcs}
+## Hémicontinuité supérieure
+
+$F : \Theta \rightrightarrows X$ est **hémicontinue supérieurement** en $\theta_0$ (on écrit **hcs**) si, pour tout ouvert $U$ de $\mathbb{R}^n$ qui contient $F(\theta_0)$, il existe $\delta > 0$ tel que $F(\theta) \subset U$ pour tout $\theta \in \Theta$ avec $\lVert \theta - \theta_0 \rVert < \delta$. Elle est hcs si elle l'est en tout point.
+:::
+
+- $U$ : une enveloppe autour de l'ancien ensemble, aussi serrée que l'on veut ;
+- $F(\theta) \subset U$ : **toutes** les nouvelles réponses restent dans l'enveloppe.
+
+La valeur en $\theta_0$ peut être bien plus grande que ses voisines. C'est le cas des substituts : en $30$, un intervalle ; à côté, un point (@fig-co-enveloppe).
+
+::: {#fig-co-enveloppe}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.16cm,y=0.075cm]
+    \fill[bleuB] (27.6,-3.4) rectangle (32.4,46.8);
+    \draw[axe] (16,0) -- (47,0) node[below, etiq] {$\theta$}; \draw[axe] (16,-5) -- (16,64) node[left, etiq] {$x$};
+    \draw[line width=1.4pt, draw=bleuA] plot[domain=20:30, samples=40] (\x,{1200/\x}) -- (30,0) -- (45,0);
+    \draw[line width=0.8pt, draw=orangeA, dashed] (16,-3.4) -- (45,-3.4) (16,46.8) -- (45,46.8);
+    \node[etiq, text=orangeA, anchor=west] at (45.5,46.8) {$U$}; \node[below, etiq] at (30,-5) {$\theta_0$};
+    \node[font=\footnotesize\bfseries, text=vertA] at (31,72) {N'explose pas};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.16cm,y=0.075cm]
+    \draw[axe] (16,0) -- (47,0) node[below, etiq] {$\theta$}; \draw[axe] (16,-5) -- (16,64) node[left, etiq] {$x$};
+    \fill[rougeB] (16,8) rectangle (45,50); \draw[line width=0.8pt, draw=rougeA] (16,8) -- (45,8) (16,50) -- (45,50);
+    \draw[line width=2.4pt, draw=white] (30,7) -- (30,51); \node[pt=rougeA] at (30,20) {};
+    \draw[line width=0.8pt, draw=orangeA, dashed] (16,15) -- (45,15) (16,25) -- (45,25);
+    \node[etiq, text=orangeA, anchor=west] at (45.5,20) {$U$}; \node[below, etiq] at (30,-5) {$\theta_0$};
+    \node[font=\footnotesize\bfseries, text=rougeA] at (31,72) {Explose};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, la bande $U$ contient $F(\theta_0)$ et toutes les valeurs voisines. À droite, $F(\theta_0)$ est un seul point : ses voisines sortent de $U$ aussitôt.
+
+:::
+
+La définition se voit ; pour démontrer, on préfère les suites.
+
+::: {#thm-co-hcs}
+## L'hémicontinuité supérieure par les suites
+
+On suppose $F(\theta_0)$ compact. $F$ est hcs en $\theta_0$ **si et seulement si**, pour toute suite $\theta_k \to \theta_0$ de $\Theta$ et tout choix $x_k \in F(\theta_k)$, la suite $(x_k)$ a une sous-suite qui converge vers un point **de** $F(\theta_0)$.
+:::
+
+::: {.proof}
+*Si $F$ est hcs.* L'ensemble $U_\varepsilon$ des points à une distance inférieure à $\varepsilon$ de $F(\theta_0)$ est ouvert et contient $F(\theta_0)$. À partir d'un certain rang, $x_k \in F(\theta_k) \subset U_\varepsilon$. Ainsi la distance $d_k$ de $x_k$ à $F(\theta_0)$ tend vers $0$. On prend $y_k \in F(\theta_0)$ avec $\lVert x_k - y_k \rVert \le d_k + \dfrac1k$. Comme $F(\theta_0)$ est compact, une sous-suite de $(y_k)$ converge vers $y \in F(\theta_0)$ ; la sous-suite correspondante de $(x_k)$ aussi.
+
+*Si $F$ n'est pas hcs.* Il existe un ouvert $U \supset F(\theta_0)$, une suite $\theta_k \to \theta_0$ et des points $x_k \in F(\theta_k)$ hors de $U$. Le complémentaire de $U$ est fermé : toute limite d'une sous-suite de $(x_k)$ est hors de $U$, donc hors de $F(\theta_0)$. La propriété des suites est fausse.
+:::
+
+::: {#exm-co-suites}
+## Le contrôle des substituts
+
+Vérifier avec les suites que la demande $X_1$ de l'@exm-co-substituts est hcs en $30$.
+:::
+
+**Résolution.** Soit $p_k \to 30$ et $x_k \in X_1(p_k)$. À partir d'un certain rang $p_k \ge 24$, donc $0 \le x_k \le 50$ : une sous-suite converge vers un $x \ge 0$. Or $p_k x_k \le 1\,200$ donne à la limite $30x \le 1\,200$, soit $x \le 40$.
+
+**Résultat.** $x \in [0, 40] = X_1(30)$ : la demande est hcs. On a utilisé deux choses : les réponses restent bornées, et la limite d'une réponse est une réponse. Le théorème suivant en fait une règle.
+
+### Le graphe fermé
+
+::: {#thm-co-ferme}
+## Théorème du graphe fermé
+
+Soit $K$ un **compact** et $F : \Theta \rightrightarrows K$. Il y a équivalence entre :
+
+1. $F$ est hcs et à valeurs fermées ;
+2. le graphe de $F$ est fermé dans $\Theta \times K$ : si $\theta_k \to \theta \in \Theta$, $x_k \in F(\theta_k)$ et $x_k \to x$, alors $x \in F(\theta)$.
+:::
+
+::: {.proof}
+*1 donne 2.* $F(\theta)$ est fermé dans un compact, donc compact. Soit $\theta_k \to \theta$ et $x_k \in F(\theta_k)$ avec $x_k \to x$. Une sous-suite de $(x_k)$ converge vers un point de $F(\theta)$ (@thm-co-hcs) ; sa limite est $x$.
+
+*2 donne 1.* Avec la suite constante $\theta_k = \theta$, le point 2 dit que $F(\theta)$ est fermé, donc compact. Soit $\theta_k \to \theta$ et $x_k \in F(\theta_k)$. Comme $K$ est compact, une sous-suite converge vers un $x$ ; par le point 2, $x \in F(\theta)$. Le @thm-co-hcs conclut.
+:::
+
+L'hémicontinuité se juge près d'un point : il suffit que les valeurs restent dans un même compact **pour $\theta$ voisin de $\theta_0$**.
+
+::: {#exm-co-ferme}
+## Un graphe fermé qui explose quand même
+
+Soit $F(\theta) = \left\{\dfrac1\theta\right\}$ si $\theta > 0$ et $F(0) = \{0\}$. Le graphe est-il fermé ? $F$ est-elle hcs en $0$ ?
+:::
+
+**Résolution.** Si $\theta_k \to 0$ avec $\theta_k > 0$, la suite $\dfrac{1}{\theta_k}$ n'a pas de limite : aucune suite ne contredit la fermeture en $0$. Le graphe est fermé. Mais $U = {]-1, 1[}$ contient $F(0)$, et $F(\theta)$ en sort dès que $\theta < 1$.
+
+**Résultat.** Graphe fermé, et pourtant pas hcs. Les réponses se sont enfuies à l'infini : c'est le **compact** du théorème qui l'interdit.
+
+::: {#exm-co-remplir}
+## Remplir la contremarche
+
+Au chapitre 2, une offre passait d'un coup d'une quantité à une autre. Une fonction qui saute, vue comme correspondance, est-elle hcs ? Que faut-il lui ajouter ?
+:::
+
+**Résolution.** Soit $s(p) = 0$ si $p < 20$ et $\dfrac p2$ si $p \ge 20$. Avec $p_k = 20 - \dfrac1k$, $x_k = 0 \to 0$, qui n'est pas dans $\{s(20)\} = \{10\}$ : le graphe n'est pas fermé. Si l'on ajoute la limite manquante, $S(20) = \{0\,; 10\}$, il l'est.
+
+**Résultat.** Ajouter les limites donne une correspondance hcs, celle de l'@exm-co-offre. L'économie fait ce travail toute seule : au prix du saut, les deux quantités sont **vraiment** des meilleurs choix.
+
+### Construire, combiner
+
+::: {#thm-co-image}
+## Image d'un compact
+
+Soit $F$ hcs à valeurs compactes et $L \subset \Theta$ compact. Alors $F(L)$ est compact.
+:::
+
+::: {.proof}
+Soit $x_k \in F(\theta_k)$ avec $\theta_k \in L$. Une sous-suite de $(\theta_k)$ converge vers $\theta \in L$. Le long de celle-ci, le @thm-co-hcs donne une nouvelle sous-suite de $(x_k)$ qui converge vers un point de $F(\theta) \subset F(L)$.
+:::
+
+C'est le @thm-cn-compact, sur l'image continue d'un compact, étendu aux correspondances.
+
+::: {#exm-co-image}
+## Toutes les quantités possibles
+
+Le prix $p_1$ peut prendre toute valeur de $[24, 40]$. Quelles quantités de bien 1 peut-on observer dans l'@exm-co-substituts ?
+:::
+
+**Résolution.** De $24$ à $30$, $\dfrac{1\,200}{p_1}$ descend de $50$ à $40$. En $30$ s'ajoute $[0, 40]$ ; au-delà, $0$.
+
+**Résultat.** $X_1([24, 40]) = [0, 50]$, un compact, comme annoncé. Un vendeur qui connaît la fourchette de prix peut borner ses ventes.
+
+::: {#prp-co-somme}
+## Produit, somme, transformation
+
+Soit $F$ et $G$ deux correspondances hcs à valeurs compactes sur $\Theta$, à valeurs dans $\mathbb{R}^n$, et $h$ une fonction continue sur $\mathbb{R}^n$. Alors $\theta \mapsto F(\theta) \times G(\theta)$, $\theta \mapsto F(\theta) + G(\theta)$ et $\theta \mapsto h(F(\theta))$ sont hcs à valeurs compactes.
+:::
+
+::: {.proof}
+Les valeurs sont compactes (@prp-tp-stabilite, @thm-cn-compact). *Produit.* Soit $\theta_k \to \theta$, $x_k \in F(\theta_k)$ et $y_k \in G(\theta_k)$. On extrait une sous-suite pour que $x_k$ converge dans $F(\theta)$, puis une autre pour que $y_k$ converge dans $G(\theta)$. *Transformation.* Si $x_k \to x \in F(\theta)$ le long d'une sous-suite, $h(x_k) \to h(x) \in h(F(\theta))$. *Somme.* C'est l'image du produit par l'addition, qui est continue.
+:::
+
+::: {#exm-co-somme}
+## La demande d'un marché
+
+Trois consommateurs : deux ont l'utilité $2x_1 + x_2$, avec $1\,200$ et $600$ dinars ; le troisième $x_1 + x_2$, avec $600$ dinars. $p_2 = 15$. Trouver la demande totale de bien 1.
+:::
+
+**Résolution.** Les deux premiers basculent à $p_1 = 30$, le troisième à $p_1 = 15$. On ajoute : $\dfrac{2\,400}{p_1}$ si $p_1 < 15$ ; $120 + [0, 40]$ en $15$ ; $\dfrac{1\,800}{p_1}$ entre $15$ et $30$ ; $[0, 60]$ en $30$ ; $0$ au-delà.
+
+**Résultat.** La demande totale est hcs, à valeurs convexes. Il y a deux bascules, chacune plus petite par rapport au total. Avec beaucoup de consommateurs différents, la courbe paraît lisse.
+
+## Ne pas s'effondrer {#sec-co-hci}
+
+### L'autre moitié
+
+Quand le prix bouge un peu, on veut aussi que **chaque** ancienne réponse ait encore une voisine.
+
+::: {#def-co-hci}
+## Hémicontinuité inférieure, continuité
+
+$F : \Theta \rightrightarrows X$ est **hémicontinue inférieurement** en $\theta_0$ (**hci**) si, pour tout ouvert $U$ qui **rencontre** $F(\theta_0)$, il existe $\delta > 0$ tel que $F(\theta)$ rencontre $U$ pour tout $\theta \in \Theta$ avec $\lVert \theta - \theta_0 \rVert < \delta$.
+
+$F$ est **continue** en $\theta_0$ si elle y est hcs et hci.
+:::
+
+::: {#thm-co-hci}
+## L'hémicontinuité inférieure par les suites
+
+$F$ est hci en $\theta_0$ **si et seulement si**, pour toute suite $\theta_k \to \theta_0$ de $\Theta$ et **tout** $x \in F(\theta_0)$, il existe des $x_k \in F(\theta_k)$ tels que $x_k \to x$.
+:::
+
+::: {.proof}
+*Si $F$ est hci.* Soit $d_k$ la distance de $x$ à $F(\theta_k)$. Pour tout $\varepsilon > 0$, la boule ouverte de centre $x$ et de rayon $\varepsilon$ rencontre $F(\theta_0)$, donc $F(\theta_k)$ à partir d'un certain rang : $d_k < \varepsilon$. Ainsi $d_k \to 0$. On choisit $x_k \in F(\theta_k)$ avec $\lVert x_k - x \rVert \le d_k + \dfrac1k$.
+
+*Si $F$ n'est pas hci.* Il existe un ouvert $U$, un point $x \in F(\theta_0) \cap U$ et une suite $\theta_k \to \theta_0$ tels que $F(\theta_k)$ ne rencontre jamais $U$. Des $x_k \in F(\theta_k)$ qui tendraient vers $x$ seraient dans $U$ à partir d'un certain rang : impossible.
+:::
+
+Les deux propriétés regardent les suites en sens inverse.
+
+- **hcs** : on part des nouvelles réponses $x_k$, et l'on demande que leurs limites soient d'anciennes réponses. Rien n'apparaît de loin.
+- **hci** : on part d'une ancienne réponse $x$, et l'on demande de nouvelles réponses qui tendent vers elle. Rien ne disparaît d'un coup.
+
+::: {#prp-co-fonction}
+## Le cas d'une fonction
+
+Soit $f : \Theta \to \mathbb{R}^n$ et $F(\theta) = \{f(\theta)\}$. $F$ est hcs en $\theta_0$ si et seulement si $f$ est continue en $\theta_0$ ; de même pour hci.
+:::
+
+::: {.proof}
+« $F(\theta) \subset U$ » et « $F(\theta)$ rencontre $U$ » disent tous deux $f(\theta) \in U$. En prenant pour $U$ une boule de centre $f(\theta_0)$, on lit la définition de la continuité ; un ouvert quelconque qui contient $f(\theta_0)$ contient une telle boule.
+:::
+
+::: {#exm-co-trois}
+## Une correspondance de chaque sorte
+
+Sur $\mathbb{R}$, comparer en $0$ :
+$$A(\theta) = \begin{cases} \{0\} & \theta \ne 0 \\ [0, 1] & \theta = 0 \end{cases} \qquad B(\theta) = \begin{cases} [0, 1] & \theta \ne 0 \\ \{0\} & \theta = 0 \end{cases} \qquad C(\theta) = [0,\ 1 + \theta^2].$$
+:::
+
+**Résolution.** $A$ est hcs : tout ouvert qui contient $[0, 1]$ contient $0$. Elle n'est pas hci : le point $1 \in A(0)$ n'a pas de voisin dans $\{0\}$. $B$ est hci : $0$ est toujours là. Elle n'est pas hcs : $1 \in B(\theta)$ est loin de $\{0\}$. $C$ est continue : $x \in [0, 1]$ appartient à toutes les valeurs, et les limites des $x_k \le 1 + \theta_k^2$ sont inférieures à $1$.
+
+**Résultat.** Au point critique, une correspondance hcs peut **grossir** et une correspondance hci peut **maigrir** (@fig-co-trois). Continue, elle ne fait ni l'un ni l'autre.
+
+::: {#fig-co-trois}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.55cm,y=2.1cm]
+    \draw[axe] (-1.1,0) -- (1.3,0) node[below, etiq] {$\theta$}; \draw[draw=grisA, line width=0.4pt] (-1.1,-0.08) -- (-1.1,1.25);
+    \draw[line width=1.6pt, draw=bleuA] (-1.1,0) -- (1.1,0); \draw[line width=1.6pt, draw=bleuA] (0,0) -- (0,1);
+    \node[below, etiq] at (0,-0.02) {$0$}; \node[left, etiq] at (-1.1,1) {$1$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,1.45) {$A$ : hcs, non hci};
+  \end{scope}
+  \begin{scope}[xshift=5cm, x=1.55cm,y=2.1cm]
+    \fill[orangeB] (-1.1,0) rectangle (1.1,1); \draw[axe] (-1.1,0) -- (1.3,0) node[below, etiq] {$\theta$}; \draw[draw=grisA, line width=0.4pt] (-1.1,-0.08) -- (-1.1,1.25);
+    \draw[line width=1.2pt, draw=orangeA] (-1.1,0) -- (1.1,0) (-1.1,1) -- (1.1,1); \draw[line width=2.6pt, draw=white] (0,0.05) -- (0,1.03); \node[pt=orangeA] at (0,0) {};
+    \node[below, etiq] at (0,-0.02) {$0$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,1.45) {$B$ : hci, non hcs};
+  \end{scope}
+  \begin{scope}[xshift=10cm, x=1.55cm,y=2.1cm]
+    \fill[vertB] plot[domain=-0.5:0.5, samples=30] ({2.2*\x},{1+(\x)^2}) -- (1.1,0) -- (-1.1,0) -- cycle;
+    \draw[axe] (-1.1,0) -- (1.3,0) node[below, etiq] {$\theta$}; \draw[draw=grisA, line width=0.4pt] (-1.1,-0.08) -- (-1.1,1.25);
+    \draw[line width=1.2pt, draw=vertA] plot[domain=-0.5:0.5, samples=30] ({2.2*\x},{1+(\x)^2}) (-1.1,0) -- (1.1,0);
+    \node[below, etiq] at (0,-0.02) {$0$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,1.45) {$C$ : continue};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les trois cas. $A$ grossit en $0$, $B$ maigrit en $0$, $C$ varie sans à-coup. L'échelle horizontale est schématique.
+
+:::
+
+::: {#exm-co-inferieure}
+## La réponse qui disparaît
+
+Montrer que la demande de l'@exm-co-substituts n'est pas hci en $30$.
+:::
+
+**Résolution.** $20 \in X_1(30)$. Pour $p_k = 30 + \dfrac1k$, $X_1(p_k) = \{0\}$ : aucune suite de réponses ne tend vers $20$.
+
+**Résultat.** Un centime de plus, et le client à $20$ unités part. C'est le cas général : une demande est hcs, rarement hci. La moitié « hci » est à demander à l'ensemble des choix **possibles**, non à celui des **meilleurs** choix.
+
+::: {.attention titre="Deux mots, deux objets"}
+On réserve ici **semi-continuité** aux fonctions à valeurs réelles (@def-co-semi) et **hémicontinuité** aux correspondances. Les auteurs varient. Chez Berge, « semi-continue supérieurement » veut dire hcs **et** à valeurs compactes [@Wilkins2018].
+:::
+
+::: {.methode titre="Étudier une correspondance"}
+1. Décrire $F(\theta)$ de chaque côté du point critique, puis en ce point.
+2. **hcs** : les valeurs restent-elles dans un compact ? Le graphe est-il fermé ? (@thm-co-ferme)
+3. **hci** : prendre $x \in F(\theta_0)$ et **fabriquer** $x_k \in F(\theta_k)$ qui tend vers $x$. Souvent, on réduit $x$ un peu.
+4. Pour réfuter, une suite suffit (@fig-co-organigramme).
+:::
+
+::: {#fig-co-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 12mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=52mm] (d) {Décrire $F(\theta)$ près de $\theta_0$};
+  \node[decision, text width=33mm, below=of d] (a) {Valeurs voisines dans un même compact ?};
+  \node[decision, text width=33mm, below=of a] (b) {Graphe fermé ?};
+  \node[decision, text width=33mm, below=of b] (c) {Tout $x \in F(\theta_0)$ est-il limite de $x_k \in F(\theta_k)$ ?};
+  \node[boite=vertA, text width=46mm, below=of c] (e) {\textbf{Continue}};
+  \node[boite=orangeA, text width=46mm, right=of a] (na) {Revenir aux ouverts ;\\ attention à l'infini};
+  \node[boite=rougeA, text width=46mm, right=of b] (nb) {Non hcs, si les valeurs\\ sont fermées};
+  \node[boite=orA, text width=46mm, right=of c] (nc) {hcs seulement :\\ des réponses disparaissent};
+  \draw[fleche] (d) -- (a); \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (b) -- node[right, etiq] {oui : hcs} (c); \draw[fleche] (c) -- node[right, etiq] {oui} (e);
+  \draw[fleche] (a) -- node[above, etiq] {non} (na); \draw[fleche] (b) -- node[above, etiq] {non} (nb); \draw[fleche] (c) -- node[above, etiq] {non} (nc);
+\end{tikzpicture}
+```
+
+Organigramme : cette correspondance est-elle continue en $\theta_0$ ?
+
+:::
+
+## L'ensemble budgétaire {#sec-co-budget}
+
+### Des prix strictement positifs
+
+On note $B(p, m) = \{x \in \mathbb{R}^n : x \ge 0,\ p \cdot x \le m\}$. Quand les prix montent, un ancien panier devient trop cher. L'idée du chapitre 5 : on en garde une **fraction**.
+
+::: {#thm-co-budget}
+## Continuité du budget
+
+$B$ est une correspondance continue, à valeurs compactes et convexes, sur l'ensemble des $(p, m)$ dont tous les prix sont strictement positifs et $m \ge 0$.
+:::
+
+::: {.proof}
+Les valeurs sont non vides ($0$ est accessible), compactes (@thm-tp-budget) et convexes. Soit $(p^{(k)}, m_k) \to (p, m)$.
+
+*hcs.* À partir d'un certain rang, $p^{(k)}_i \ge \dfrac{p_i}{2}$ et $m_k \le m + 1$ : tout $x \in B(p^{(k)}, m_k)$ vérifie $0 \le x_i \le \dfrac{2(m + 1)}{p_i}$. Les valeurs voisines sont donc dans un même compact. Le graphe est fermé : $x^{(k)} \ge 0$ et $p^{(k)} \cdot x^{(k)} \le m_k$ passent à la limite. Le @thm-co-ferme conclut.
+
+*hci.* Soit $x \in B(p, m)$. Si $x = 0$, on prend $x^{(k)} = 0$. Sinon $p \cdot x > 0$, et l'on pose
+$$x^{(k)} = \lambda_k x, \qquad \lambda_k = \min\left(1,\ \frac{m_k}{p^{(k)} \cdot x}\right).$$
+Ce panier coûte au plus $m_k$. Et $\dfrac{m_k}{p^{(k)} \cdot x} \to \dfrac{m}{p \cdot x} \ge 1$, donc $\lambda_k \to 1$ et $x^{(k)} \to x$. Le @thm-co-hci conclut.
+:::
+
+- $\lambda_k$ : la part de l'ancien panier que l'on peut encore payer ; elle tend vers $1$ parce que l'ancien panier était payable.
+
+### Quand un prix s'annule
+
+::: {#exm-co-nul}
+## Un bien gratuit
+
+Avec $m = 1\,200$ et $p_2 = 15$, que devient $B$ quand $p_1 \to 0$ ? Et le meilleur panier pour $u = x_1 x_2$ ?
+:::
+
+**Résolution.** On peut acheter jusqu'à $\dfrac{1\,200}{p_1}$ unités de bien 1, qui tend vers l'infini. En $p_1 = 0$, l'ensemble n'est plus borné. Le meilleur panier $\left(\dfrac{600}{p_1}, 40\right)$ s'enfuit.
+
+**Résultat.** À prix nul, il n'y a plus de meilleur panier. Les modèles d'équilibre évitent cette difficulté en bornant d'abord les quantités, par exemple par ce qui existe dans l'économie. C'est ce que fait la proposition suivante.
+
+::: {#prp-co-borne}
+## Un budget borné, un revenu positif
+
+Soit $K \subset \mathbb{R}^n_+$ un compact convexe qui contient $0$. La correspondance $B_K(p, m) = \{x \in K : p \cdot x \le m\}$ est continue en tout $(p, m)$ tel que $p \ge 0$ et $m > 0$, **même si des prix sont nuls**.
+:::
+
+::: {.proof}
+Les valeurs sont dans $K$ et le graphe est fermé : $B_K$ est hcs (@thm-co-ferme). Soit $x \in B_K(p, m)$ et $(p^{(k)}, m_k) \to (p, m)$ ; à partir d'un certain rang, $m_k > 0$. On pose $\lambda_k = \min\left(1, \dfrac{m_k}{p^{(k)} \cdot x}\right)$, ou $\lambda_k = 1$ si $p^{(k)} \cdot x = 0$. Le panier $\lambda_k x$ est accessible, et il est dans $K$, convexe, entre $0$ et $x$. Si $p \cdot x > 0$, $\dfrac{m_k}{p^{(k)} \cdot x} \to \dfrac{m}{p \cdot x} \ge 1$. Si $p \cdot x = 0$, ce rapport dépasse $1$ à partir d'un certain rang, car $m_k \to m > 0$ et $p^{(k)} \cdot x \to 0$. Dans les deux cas $\lambda_k \to 1$ : $B_K$ est hci.
+:::
+
+::: {#exm-co-dotation}
+## Ne posséder que du gratuit
+
+Une personne possède une unité de bien 1 et rien d'autre. Les prix sont $(p_1, 1)$. Elle peut consommer au plus $2$ unités de bien 1, et $u = x_1 + x_2$. Étudier son utilité quand $p_1 \to 0$.
+:::
+
+**Résolution.** Son revenu est $m = p_1$ : la vente de son unité. Pour $0 < p_1 < 1$, sa contrainte $p_1 x_1 + x_2 \le p_1$ impose $x_1 \le 1$ : elle garde son unité, $u = 1$. En $p_1 = 0$, la contrainte est $x_2 \le 0$ : elle prend $2$ unités gratuites, $u = 2$.
+
+**Résultat.** L'utilité **saute** de $1$ à $2$. Le panier $(2, 0)$, accessible en $p_1 = 0$, n'est approché par aucun panier accessible à prix positif (@fig-co-dotation) : le budget n'est pas hci. L'hypothèse qui manque est $m > 0$. La théorie de l'équilibre général rencontre exactement cette difficulté, et la règle en supposant que chacun possède un peu de tout.
+
+::: {#fig-co-dotation}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=2cm,y=2.3cm]
+    \fill[bleuB] (0,0) -- (0,0.5) -- (1,0) -- cycle;
+    \draw[axe] (0,0) -- (2.4,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,1.1) node[left, etiq] {$x_2$};
+    \draw[line width=1.2pt, draw=bleuA] (0,0.5) -- (1,0); \node[left, etiq] at (0,0.5) {$p_1$};
+    \node[eq] at (1,0) {}; \node[below, etiq] at (1,0) {$1$}; \node[below, etiq] at (2,0) {$2$};
+    \node[etiq, text=bleuA, anchor=west] at (1.05,0.22) {meilleur choix, $u = 1$};
+    \node[font=\footnotesize\bfseries, text=encre] at (1.1,1.25) {$p_1 = 0{,}5$};
+  \end{scope}
+  \begin{scope}[xshift=7.4cm, x=2cm,y=2.3cm]
+    \draw[axe] (0,0) -- (2.4,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,1.1) node[left, etiq] {$x_2$};
+    \draw[line width=2.2pt, draw=orangeA] (0,0) -- (2,0); \node[eq] at (2,0) {}; \node[below, etiq] at (1,0) {$1$}; \node[below, etiq] at (2,0) {$2$};
+    \node[etiq, text=orangeA, anchor=south] at (1.6,0.12) {meilleur choix, $u = 2$};
+    \node[font=\footnotesize\bfseries, text=encre] at (1.1,1.25) {$p_1 = 0$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Tant que $p_1 > 0$, le budget s'arrête à $x_1 = 1$. En $p_1 = 0$, il s'étend d'un coup jusqu'à $2$.
+
+:::
+
+## Le théorème du maximum {#sec-co-maximum}
+
+### Chaque moitié fait sa part
+
+On maximise $f(x, \theta)$ sur les choix possibles $x \in F(\theta)$. On s'intéresse à deux objets :
+$$V(\theta) = \max_{x \in F(\theta)} f(x, \theta), \qquad M(\theta) = \{x \in F(\theta) : f(x, \theta) = V(\theta)\}.$$
+
+- $V(\theta)$ : la **valeur**, ce que l'on obtient de mieux ; c'est un nombre ;
+- $M(\theta)$ : les **meilleurs choix** ; c'est un ensemble.
+
+::: {#def-co-semi}
+## Fonction semi-continue
+
+Soit $V : \Theta \to \mathbb{R}$. Elle est **semi-continue supérieurement** en $\theta_0$ si, pour tout $\varepsilon > 0$, $V(\theta) < V(\theta_0) + \varepsilon$ dès que $\theta$ est assez proche de $\theta_0$ : pas de saut vers le haut quand on s'éloigne. Elle est **semi-continue inférieurement** si $V(\theta) > V(\theta_0) - \varepsilon$ dès que $\theta$ est assez proche de $\theta_0$.
+:::
+
+Une fonction qui a les deux propriétés est continue : $\lvert V(\theta) - V(\theta_0) \rvert < \varepsilon$.
+
+::: {#lem-co-moities}
+## Deux moitiés
+
+Soit $f$ continue sur $X \times \Theta$ et $F : \Theta \rightrightarrows X$ à valeurs compactes.
+
+1. Si $F$ est **hcs** en $\theta_0$, $V$ y est semi-continue **supérieurement**.
+2. Si $F$ est **hci** en $\theta_0$, $V$ y est semi-continue **inférieurement**.
+:::
+
+::: {.proof}
+$V$ est bien définie : $f(\cdot, \theta)$ est continue sur le compact $F(\theta)$ (@thm-cn-weierstrass).
+
+*Point 1.* Sinon, il existe $\varepsilon > 0$ et $\theta_k \to \theta_0$ avec $V(\theta_k) \ge V(\theta_0) + \varepsilon$. Soit $x_k \in F(\theta_k)$ un meilleur choix. Une sous-suite converge vers $x \in F(\theta_0)$ (@thm-co-hcs). À la limite, $f(x, \theta_0) \ge V(\theta_0) + \varepsilon$ : un choix possible ferait mieux que le maximum. Contradiction.
+
+*Point 2.* Soit $x_0$ un meilleur choix en $\theta_0$ et $\theta_k \to \theta_0$. Il existe $x_k \in F(\theta_k)$ avec $x_k \to x_0$ (@thm-co-hci). Alors $V(\theta_k) \ge f(x_k, \theta_k) \to f(x_0, \theta_0) = V(\theta_0)$ : pour tout $\varepsilon > 0$, $V(\theta_k) > V(\theta_0) - \varepsilon$ à partir d'un certain rang. C'est vrai de toute suite $\theta_k \to \theta_0$.
+:::
+
+En mots : si rien n'apparaît de loin, on ne peut pas gagner beaucoup d'un coup. Si rien ne disparaît, on ne peut pas perdre beaucoup d'un coup.
+
+### L'énoncé
+
+::: {#thm-co-maximum}
+## Théorème du maximum (Berge)
+
+Soit $f : X \times \Theta \to \mathbb{R}$ une fonction continue et $F : \Theta \rightrightarrows X$ une correspondance **continue** à valeurs compactes. Alors :
+
+1. la valeur $V$ est une fonction **continue** ;
+2. la correspondance $M$ des meilleurs choix est **hcs**, à valeurs non vides et compactes.
+:::
+
+::: {.proof}
+*Point 1.* C'est le @lem-co-moities, appliqué deux fois.
+
+*Point 2.* $M(\theta)$ n'est pas vide (@thm-cn-weierstrass). Soit $\theta_k \to \theta_0$ et $x_k \in M(\theta_k)$. Comme $F$ est hcs à valeurs compactes, une sous-suite converge vers $x \in F(\theta_0)$. Le long d'elle, $f(x_k, \theta_k) = V(\theta_k)$ ; à la limite, $f$ et $V$ étant continues, $f(x, \theta_0) = V(\theta_0)$. Donc $x \in M(\theta_0)$. Avec $\theta_k = \theta_0$ pour tout $k$, cela montre que $M(\theta_0)$ est compact. Le @thm-co-hcs conclut.
+:::
+
+La @fig-co-preuve montre qui sert à quoi. Le théorème ne dit pas que $M$ est hci : en général, c'est faux (@exm-co-inferieure).
+
+::: {#fig-co-preuve}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 13mm, font=\small]
+  \node[boite=bleuA, text width=34mm] (s) {$F$ hcs, compacte\\ \textbf{rien n'apparaît}};
+  \node[boite=violetA, text width=34mm, below=of s] (i) {$F$ hci\\ \textbf{rien ne disparaît}};
+  \node[boite=orA, text width=34mm, right=of s] (vs) {$V$ ne saute pas\\ vers le haut};
+  \node[boite=orA, text width=34mm, right=of i] (vi) {$V$ ne saute pas\\ vers le bas};
+  \node[boite=vertA, text width=30mm, right=of vs] (v) {\textbf{$V$ continue}};
+  \node[boite=vertA, text width=30mm, right=of vi] (m) {\textbf{$M$ hcs}\\ graphe fermé};
+  \draw[fleche] (s) -- (vs); \draw[fleche] (i) -- (vi); \draw[fleche] (vs) -- (v); \draw[fleche] (vi.north east) -- (v.south west); \draw[fleche] (v) -- (m);
+  \draw[fleche] (s.north) -- ++(0,4mm) -| ([xshift=7mm]v.east) |- (m.east);
+\end{tikzpicture}
+```
+
+Le théorème du maximum. Chaque demi-continuité des choix possibles donne une demi-continuité de la valeur.
+
+:::
+
+::: {#exm-co-hypotheses}
+## Une hypothèse à la fois
+
+Pour chaque cas, trouver l'hypothèse absente et ce qui casse. (a) $F = A$ de l'@exm-co-trois, $f = x$. (b) $F = B$, $f = x$. (c) $F(\theta) = [0, +\infty[$ et $f = \min(\theta x, 1)$, pour $\theta \ge 0$. (d) $F(\theta) = \{\theta\}$, $f(x) = 1$ si $x = 0$, et $0$ sinon.
+:::
+
+**Résolution.** (a) $V(0) = 1$ et $V = 0$ ailleurs : $F$ n'est pas hci. (b) $V(0) = 0$ et $V = 1$ ailleurs : $F$ n'est pas hcs. (c) $F$ est constante, donc continue, et $f$ continue ; mais $V(0) = 0$ et $V(\theta) = 1$ pour $\theta > 0$, atteint en $x = \dfrac1\theta$, qui s'enfuit : les valeurs ne sont pas compactes. (d) $V = f$ saute : $f$ n'est pas continue.
+
+**Résultat.** Les quatre hypothèses servent toutes. En (a), la valeur tombe dès que l'on bouge ; en (b), elle monte : les deux moitiés du lemme sont visibles.
+
+### Quand le choix est convexe, ou unique
+
+::: {#thm-co-convexe}
+## Meilleurs choix convexes, choix unique
+
+Aux hypothèses du @thm-co-maximum, on ajoute que $X$ est convexe et $F$ à valeurs convexes.
+
+1. Si $f(\cdot, \theta)$ est **quasi-concave** pour tout $\theta$, $M$ est à valeurs convexes.
+2. Si elle est **strictement quasi-concave**, $M(\theta)$ contient un seul point $x^*(\theta)$, et $x^*$ est une **fonction continue**.
+:::
+
+::: {.proof}
+*Point 1.* $M(\theta) = F(\theta) \cap \{x \in X : f(x, \theta) \ge V(\theta)\}$, intersection de deux ensembles convexes (@thm-cc-niveau).
+
+*Point 2.* Le maximum est atteint en un point au plus (@prp-cc-strict-quasi), donc en un seul. $M = \{x^*\}$ est hcs : $x^*$ est continue (@prp-co-fonction).
+:::
+
+::: {#cor-co-demande}
+## Demande et utilité indirecte
+
+Soit $u$ continue sur $\mathbb{R}^n_+$. Pour des prix et un revenu strictement positifs, l'utilité indirecte $v$ est continue et la demande est une correspondance hcs à valeurs compactes. Si $u$ est quasi-concave, ses valeurs sont convexes. Si $u$ est strictement quasi-concave, la demande est une fonction continue.
+:::
+
+::: {.proof}
+On applique les deux théorèmes à $f(x, (p, m)) = u(x)$ et à $F = B$, continue d'après le @thm-co-budget.
+:::
+
+On retrouve le @thm-cn-maximum. Quand la demande a un seul panier, « hcs » veut dire « continue » ; c'est pourquoi le chapitre 5 n'avait pas besoin des correspondances.
+
+::: {#exm-co-strict}
+## Une demande sans bascule
+
+Pour $u = \sqrt{x_1} + \sqrt{x_2}$, trouver la demande. Est-elle continue ? Application : $p = (30, 15)$, $m = 1\,200$.
+:::
+
+**Résolution.** $u$ est strictement concave, donc strictement quasi-concave : la demande est une fonction continue, avant tout calcul. Les conditions de Lagrange donnent $\sqrt{\dfrac{x_2}{x_1}} = \dfrac{p_1}{p_2}$, puis $x_1 = \dfrac{m\,p_2}{p_1(p_1 + p_2)}$.
+
+**Résultat.** $x_1 = \dfrac{1\,200 \times 15}{30 \times 45} \approx 13{,}3$ et $x_2 \approx 53{,}3$. La stricte quasi-concavité interdit l'indifférence entre deux paniers voisins : pas de bascule.
+
+::: {#exm-co-ces}
+## Du mélange au tout ou rien
+
+Soit $u = x_1^{\rho} + x_2^{\rho}$, avec $\rho > 0$, $p = (30, 30)$ et $m = 1\,200$. Décrire les meilleurs paniers selon $\rho$. La valeur est-elle continue en $\rho = 1$ ?
+:::
+
+**Résolution.** On dépense tout : $x_1 + x_2 = 40$. Si $\rho < 1$, $u$ est strictement concave et symétrique : $(20, 20)$. Si $\rho = 1$, tout le segment convient. Si $\rho > 1$, $t \mapsto t^\rho$ est strictement convexe : les extrémités gagnent, $\{(40, 0), (0, 40)\}$. La valeur est $2 \times 20^\rho$, puis $40^\rho$.
+
+**Résultat.** En $\rho = 1$, les deux formules donnent $40$ : la valeur est continue. L'ensemble des choix passe d'un point à un segment, puis à deux points (@fig-co-ces). Il est hcs : le segment contient les deux. Au-delà de $1$, il n'est plus convexe ; la quasi-concavité est perdue.
+
+::: {#fig-co-ces}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.062cm,y=0.062cm]
+    \draw[axe] (0,0) -- (54,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,54) node[left, etiq] {$x_2$};
+    \draw[line width=0.9pt, draw=grisA] (40,0) -- (0,40);
+    \draw[line width=1.1pt, draw=bleuA] plot[domain=5:50, samples=60] (\x,{(8.944-sqrt(\x))^2});
+    \node[pt=orangeA] at (20,20) {}; \node[font=\footnotesize\bfseries, text=encre] at (26,64) {$\rho = 0{,}5$};
+  \end{scope}
+  \begin{scope}[xshift=4.9cm, x=0.062cm,y=0.062cm]
+    \draw[axe] (0,0) -- (54,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,54) node[left, etiq] {$x_2$};
+    \draw[line width=2.6pt, draw=orangeA] (40,0) -- (0,40);
+    \node[font=\footnotesize\bfseries, text=encre] at (26,64) {$\rho = 1$};
+  \end{scope}
+  \begin{scope}[xshift=9.8cm, x=0.062cm,y=0.062cm]
+    \draw[axe] (0,0) -- (54,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,54) node[left, etiq] {$x_2$};
+    \draw[line width=0.9pt, draw=grisA] (40,0) -- (0,40);
+    \draw[line width=1.1pt, draw=bleuA] (40,0) arc[start angle=0, end angle=90, x radius=40, y radius=40];
+    \node[pt=orangeA] at (40,0) {}; \node[pt=orangeA] at (0,40) {}; \node[font=\footnotesize\bfseries, text=encre] at (26,64) {$\rho = 2$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le même budget, trois goûts. En orange, les meilleurs paniers ; en bleu, une courbe d'indifférence.
+
+:::
+
+::: {#exm-co-indirecte}
+## Que gagne-t-on à savoir la valeur continue ?
+
+Dans l'@exm-co-substituts, un vendeur hésite entre $p_1 = 29{,}9$ et $30{,}1$. Comparer l'effet sur le client et sur les ventes.
+:::
+
+**Résolution.** L'utilité passe de $\dfrac{2\,400}{29{,}9} \approx 80{,}27$ à $80$. Les ventes passent de $\dfrac{1\,200}{29{,}9} \approx 40{,}1$ à $0$.
+
+**Résultat.** Le client perd $0{,}3\,\%$ ; le vendeur perd tout. La valeur est robuste, le choix peut ne pas l'être. Une petite erreur sur le prix trompe peu sur le **bien-être**, et beaucoup sur les **quantités**.
+
+::: {#exm-co-cout}
+## Deux énergies
+
+Une usine a besoin de $10$ unités d'énergie, gaz ou électricité, au choix. L'électricité coûte $4$. Étudier le coût et les achats selon le prix $w$ du gaz.
+:::
+
+**Résolution.** On **minimise** $w g + 4e$ avec $g + e \ge 10$ et $0 \le g, e \le 10$ ; c'est maximiser l'opposé. L'ensemble des choix est compact et ne dépend pas de $w$ : il est continu. Le coût est $C(w) = 10\min(w, 4)$, et l'achat de gaz $\{10\}$ si $w < 4$, $[0, 10]$ si $w = 4$, $\{0\}$ si $w > 4$.
+
+**Résultat.** Le coût est continu, et concave comme au @thm-cc-valeur. Les achats basculent. Une usine qui peut changer d'énergie **plafonne** son coût à $40$.
+
+```{=latex}
+\needspace{12cm}
+```
+
+La @fig-co-choix résume la marche à suivre devant un problème de choix.
+
+::: {#fig-co-choix}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 12mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=52mm] (d) {Maximiser $f(x, \theta)$ sur $F(\theta)$};
+  \node[decision, text width=34mm, below=of d] (a) {$f$ continue, $F$ compacte et continue ?};
+  \node[decision, text width=34mm, below=of a] (b) {$F$ convexe, $f$ quasi-concave ?};
+  \node[decision, text width=34mm, below=of b] (c) {Strictement ?};
+  \node[boite=vertA, text width=50mm, below=of c] (e) {\textbf{Fonction continue}\\ (alors, on peut dériver : ch. 10)};
+  \node[boite=rougeA, text width=48mm, right=of a] (na) {Aucune garantie : la valeur\\ peut sauter, le choix manquer};
+  \node[boite=orangeA, text width=48mm, right=of b] (nb) {Valeur continue, choix hcs,\\ parfois « tout ou rien »};
+  \node[boite=orA, text width=48mm, right=of c] (nc) {Choix hcs et convexes :\\ matériau du chapitre 12};
+  \draw[fleche] (d) -- (a); \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (c) -- node[right, etiq] {oui} (e);
+  \draw[fleche] (a) -- node[above, etiq] {non} (na); \draw[fleche] (b) -- node[above, etiq] {non} (nb); \draw[fleche] (c) -- node[above, etiq] {non} (nc);
+\end{tikzpicture}
+```
+
+Organigramme : que peut-on dire de la solution avant de la calculer ?
+
+:::
+
+### Une suite de choix, un état continu
+
+Au chapitre 10, la machine avait trois états. Un stock, une épargne, un capital prennent toutes les valeurs d'un intervalle. Le théorème du maximum lève l'obstacle.
+
+::: {#thm-co-bellman}
+## Équation de Bellman, état continu
+
+Soit $S \subset \mathbb{R}^n$ un compact non vide, $\Gamma : S \rightrightarrows S$ une correspondance continue à valeurs compactes, $r$ une fonction continue sur $S \times S$ et $\beta \in [0, 1[$. L'opérateur
+$$(TV)(s) = \max_{s' \in \Gamma(s)} \big\{r(s, s') + \beta V(s')\big\}$$
+a, parmi les fonctions continues sur $S$, un point fixe $V^*$ et un seul, limite uniforme des $T^n V_0$ pour toute fonction continue $V_0$. $V^*(s)$ est le plus grand gain total escompté depuis $s$, et l'ensemble des meilleurs états suivants est une correspondance hcs.
+:::
+
+::: {.proof}
+*$TV$ est continue.* Si $V$ est continue, $r(s, s') + \beta V(s')$ l'est en $(s', s)$ : le @thm-co-maximum s'applique. Donc $T$ envoie $C(S)$ dans lui-même.
+
+*Contraction.* Augmenter $V$ augmente $TV$, et $T(V + c) = TV + \beta c$ pour une constante $c$. Le calcul du @thm-em-blackwell, fait avec des fonctions continues, donne $\lVert TV - TW \rVert_\infty \le \beta \lVert V - W \rVert_\infty$. $C(S)$ est complet (@thm-em-fonctions) : le @thm-em-banach donne $V^*$ et la convergence.
+
+*Valeur et choix.* $V^*$ est bornée et le maximum est atteint à chaque étape : la fin de la démonstration du @thm-em-bellman s'applique mot pour mot. Le @thm-co-maximum, avec $V = V^*$, donne la dernière affirmation.
+:::
+
+::: {#exm-co-gateau}
+## Un gâteau que l'on partage finement
+
+On a un gâteau de taille $w \in [0, 1]$. Manger $c$ aujourd'hui donne $\sqrt c$ ; demain compte pour $0{,}9$. Trouver la valeur et la part mangée chaque jour.
+:::
+
+**Résolution.** L'état suivant est $w' = w - c \in \Gamma(w) = [0, w]$, correspondance continue. On **devine** $V(w) = A\sqrt w$ et l'on maximise $\sqrt c + 0{,}9\,A\sqrt{w - c}$. Dériver donne $\sqrt{w - c} = 0{,}9\,A\sqrt c$, soit $c = \dfrac{w}{1 + 0{,}81A^2}$, et le maximum vaut $\sqrt{1 + 0{,}81A^2}\,\sqrt w$. Il faut $A^2 = 1 + 0{,}81A^2$, donc $A^2 = \dfrac{1}{0{,}19}$ et $A \approx 2{,}294$.
+
+**Résultat.** $V(w) \approx 2{,}294\sqrt w$ et $c = 0{,}19\,w$ : on mange $19\,\%$ de ce qui reste. Après trois jours, il reste $0{,}81^3 \approx 53\,\%$ du gâteau. $V$ est continue et vérifie l'équation : c'est **la** valeur. Au chapitre 10, avec des parts entières, on mangeait une part par jour (@exr-em-23).
+
+::: {#exm-co-etapes}
+## Les premières étapes
+
+Partir de $V_0 = 0$ et calculer $T V_0$, $T^2 V_0$, $T^3 V_0$.
+:::
+
+**Résolution.** Le même calcul montre que $T$ envoie $a\sqrt w$ sur $\sqrt{1 + 0{,}81a^2}\,\sqrt w$. Les carrés des coefficients sont $1$ ; $1{,}81$ ; $2{,}4661$.
+
+**Résultat.** Les coefficients sont $1$ ; $1{,}345$ ; $1{,}570$ et montent vers $2{,}294$ (@fig-co-gateau). Une itération sur des **fonctions** se réduit ici à une itération sur un nombre.
+
+::: {#fig-co-gateau}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=5cm,y=1.35cm]
+    \draw[axe] (0,0) -- (1.15,0) node[below, etiq] {$w$}; \draw[axe] (0,0) -- (0,2.6) node[left, etiq] {$V$};
+    \draw[line width=1.1pt, draw=bleuA!40] plot[domain=0:1, samples=60] ({(\x)^2},\x);
+    \draw[line width=1.1pt, draw=bleuA!65] plot[domain=0:1, samples=60] ({(\x)^2},{1.345*\x});
+    \draw[line width=1.1pt, draw=bleuA!90] plot[domain=0:1, samples=60] ({(\x)^2},{1.570*\x});
+    \draw[line width=1.5pt, draw=vertA] plot[domain=0:1, samples=60] ({(\x)^2},{2.294*\x});
+    \node[etiq, text=vertA, anchor=west] at (1.02,2.29) {$V^*$}; \node[etiq, text=bleuA, anchor=west] at (1.02,1.60) {$T^3V_0$}; \node[etiq, text=bleuA, anchor=west] at (1.02,1.30) {$T^2V_0$}; \node[etiq, text=bleuA, anchor=west] at (1.02,0.98) {$TV_0$};
+    \node[below, etiq] at (1,0) {$1$};
+  \end{scope}
+  \begin{scope}[xshift=8.6cm, x=0.52cm,y=3.3cm]
+    \draw[axe] (0,0) -- (9.6,0) node[below, etiq] {jour}; \draw[axe] (0,0) -- (0,1.12) node[above, etiq] {reste};
+    \foreach \n in {0,...,8}{\draw[line width=0.5pt, draw=orangeA, fill=orangeB] ({\n+0.15},0) rectangle ({\n+0.85},{(0.81)^\n});}
+    \node[left, etiq] at (0,1) {$1$}; \node[below, etiq] at (0.5,0) {$0$}; \node[below, etiq] at (3.5,0) {$3$}; \node[below, etiq] at (6.5,0) {$6$};
+    \draw[repere] (0,0.531) node[left, etiq] {$0{,}53$} -- (3.15,0.531);
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le gâteau. À gauche, les itérations montent vers $V^*$. À droite, ce qui reste au début de chaque jour.
+
+:::
+
+::: {.portrait nom="Claude Berge" dates="1926 – 2002" lieux="Paris" initiales="CB" image="images/portraits/berge.jpg" index="Berge, Claude"}
+**Des graphes, des jeux et des mots.** Berge soutient en 1953 une thèse sur des jeux, passe par Princeton en 1956–1957, puis devient directeur de recherche au CNRS. Il est surtout connu pour la théorie des graphes. En 1960, il est l'un des fondateurs de l'Oulipo, groupe qui écrit sous contraintes mathématiques.
+
+**Lien avec le chapitre.** Son livre de topologie de 1959 contient le théorème du maximum. Les économistes en ont fait un outil quotidien.
+
+::: {.plusloin}
+@Berge1959 ; notes historiques de @Wilkins2018 ; notice de l'archive MacTutor [@MacTutorBerge].
+:::
+:::
+
+::: {.portrait nom="Kazimierz Kuratowski" dates="1896 – 1980" lieux="Varsovie, Lwów" initiales="KK" image="images/portraits/kuratowski.jpg" index="Kuratowski, Kazimierz"}
+**Un ingénieur empêché.** Il étudie pour devenir ingénieur à Glasgow en 1913 ; la guerre le retient à Varsovie, où il choisit les mathématiques. Professeur à Lwów en 1927, il y travaille avec Banach. Pendant l'Occupation, il enseigne dans l'université clandestine de Varsovie.
+
+**Lien avec le chapitre.** Son article de 1932 porte sur des fonctions semi-continues dont les valeurs sont des ensembles fermés.
+
+::: {.plusloin}
+@Kuratowski1932 ; notice de l'archive MacTutor [@MacTutorKuratowski].
+:::
+:::
+
+::: {.portrait nom="René Baire" dates="1874 – 1932" lieux="Paris, Montpellier, Dijon" initiales="RB" image="images/portraits/baire.jpg" index="Baire, René"}
+**Prendre les discontinuités au sérieux.** Baire enseigne au lycée quand il soutient sa thèse, le 24 mars 1899, sur les fonctions discontinues. Il devient ensuite professeur à Montpellier puis à Dijon, et entre à l'Académie des sciences en 1922.
+
+**Lien avec le chapitre.** Une fonction peut n'être continue « qu'à moitié ». Cette idée, d'abord pour des nombres, est celle des deux sections centrales.
+
+::: {.plusloin}
+@Baire1899 ; @Baire1927 ; notice de l'archive MacTutor [@MacTutorBaire].
+:::
+:::
+
+## Sur ordinateur {#sec-co-numerique}
+
+### Trouver tous les meilleurs choix
+
+::: {#exm-co-grille}
+## Un ordinateur rend un seul maximum
+
+Au prix $p_1 = 30$ de l'@exm-co-substituts, on essaie $x_1 = 0, 10, 20, 30, 40$ et l'on dépense le reste en bien 2. Que trouve-t-on ? Que répondra une fonction qui cherche « le » maximum ?
+:::
+
+**Résolution.** $x_2 = \dfrac{1\,200 - 30x_1}{15} = 80 - 2x_1$, donc $u = 2x_1 + 80 - 2x_1 = 80$ pour les cinq paniers.
+
+**Résultat.** Cinq ex æquo. `which.max` en R et `argmax` en Python n'en rendent **qu'un**, le premier rencontré ; et des erreurs d'arrondi peuvent en désigner un autre. Il faut demander **tous** les choix dont la valeur est à une petite tolérance du maximum.
+
+```{r}
+#| label: co-calculs-r
+tous <- function(u, p, m, n = 401, tol = 1e-9) {  # tous les optima
+  x1 <- seq(0, m / p[1], length.out = n)
+  val <- u(x1, (m - p[1] * x1) / p[2])
+  bons <- x1[val >= max(val) - tol]
+  c(valeur = max(val), de = min(bons), a = max(bons)) }
+u <- function(x1, x2) 2 * x1 + x2
+tous(u, c(24, 15), 1200)                  # attendu : 100 50 50
+tous(u, c(30, 15), 1200)                  # attendu : 80 0 40
+tous(u, c(40, 15), 1200)                  # attendu : 80 0 0
+ces <- function(rho) function(x1, x2) x1^rho + x2^rho
+tous(ces(0.5), c(30, 30), 1200)           # attendu : 8.944 20 20
+tous(ces(1), c(30, 30), 1200)             # attendu : 40 0 40
+tous(ces(2), c(30, 30), 1200)             # attendu : 1600 0 40
+```
+
+La dernière ligne cache un piège : `de = 0` et `a = 40` ne disent pas que tout $[0, 40]$ convient. Seules les deux extrémités sont optimales. Il faut compter les optima, ou les dessiner.
+
+```{python}
+#| label: co-calculs-python
+import numpy as np
+
+def gateau(beta=0.9, N=1000, eps=1e-6):
+    """Itération sur la valeur, gâteau découpé en N miettes."""
+    w = np.linspace(0, 1, N + 1)
+    reste = np.subtract.outer(w, w)            # ligne w, colonne w'
+    gain = np.where(reste >= 0, np.sqrt(np.maximum(reste, 0)), -np.inf)
+    V, etapes = np.zeros(N + 1), 0
+    while True:
+        Q = gain + beta * V
+        W, etapes = Q.max(axis=1), etapes + 1
+        if np.max(np.abs(W - V)) <= eps * (1 - beta) / beta:
+            part = 1 - w[Q[-1].argmax()]
+            return round(float(W[-1]), 3), round(float(part), 2), etapes
+        V = W
+
+print(round(1 / np.sqrt(0.19), 3))             # attendu : 2.294
+print(*gateau())                               # attendu : 2.292 0.19 33
+```
+
+La grille donne $2{,}292$ au lieu de $2{,}294$ : couper le gâteau en miettes interdit certains partages, donc la valeur calculée est un peu trop basse. La part mangée, $19\,\%$, est la bonne.
+
+::: {.critique titre="La demande saute-t-elle vraiment ?"}
+La bascule de l'@exm-co-substituts vient d'une hypothèse : le client juge les deux biens **parfaitement** remplaçables. Dans les faits, les goûts, les habitudes et l'information diffèrent d'une personne à l'autre ; chacun bascule à son prix, et le total varie peu à peu (@exm-co-somme). Une demande observée lisse ne prouve donc pas que chaque demande est lisse.
+
+À l'inverse, un coût fixe, un abonnement ou un seuil fiscal créent de vrais sauts. Les supposer absents parce que le théorème est plus commode serait choisir le monde d'après l'outil.
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-co-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- Une **correspondance** associe un ensemble non vide à chaque paramètre. Son graphe se dessine comme celui d'une fonction, avec des traits verticaux.
+- **hcs** (n'explose pas) : toute suite de réponses $x_k \in F(\theta_k)$ a une limite, après extraction, dans $F(\theta_0)$. Dans un compact : **graphe fermé**.
+- **hci** (ne s'effondre pas) : toute réponse $x \in F(\theta_0)$ est limite de réponses $x_k \in F(\theta_k)$.
+- Le **budget** est continu si les prix sont strictement positifs. Avec des quantités bornées, il suffit que le revenu soit strictement positif.
+- **Théorème du maximum** : objectif continu, choix possibles continus et compacts. Alors la valeur est continue, et les meilleurs choix sont hcs.
+- Objectif quasi-concave : meilleurs choix convexes. Strictement quasi-concave : un seul meilleur choix, qui varie continûment.
+- La valeur est robuste ; le choix peut basculer.
+:::
+
+La @fig-co-demonstrations montre l'ordre des démonstrations, et le @tbl-co-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:--------------------------|:------------------------------------|:-----------------------|
+| N'explose pas ? | Compact et graphe fermé (@thm-co-ferme) | tracer le graphe |
+| Ne s'effondre pas ? | Fabriquer $x_k \to x$ (@thm-co-hci) | |
+| Budget continu ? | $\lambda_k = \min(1, m_k / p^{(k)} \cdot x)$ (@thm-co-budget) | |
+| La valeur saute-t-elle ? | @thm-co-maximum | `tous()` pour plusieurs prix |
+| Choix unique et continu ? | Stricte quasi-concavité (@thm-co-convexe) | `de` et `a` égaux |
+| Décisions répétées ? | Deviner $V$, contrôler $TV = V$ (@thm-co-bellman) | `gateau()` |
+
+: Méthodes du chapitre {#tbl-co-methodes}
+
+::: {#fig-co-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 13mm, font=\small]
+  \node[boite=orA, text width=35mm] (co) {Suites et compacts\\ (ch. 4)};
+  \node[boite=orA, text width=35mm, right=of co] (we) {Weierstrass\\ (ch. 5)};
+  \node[boite=orA, text width=35mm, right=of we] (bn) {Banach, Blackwell\\ (ch. 10)};
+  \node[boite=bleuA, text width=35mm, below=of co] (hc) {hcs et hci\\ par les suites};
+  \node[boite=bleuA, text width=35mm, below=of we] (mo) {Deux moitiés};
+  \node[boite=orangeA, text width=35mm, below=of bn] (be) {\textbf{Bellman},\\ état continu};
+  \node[boite=violetA, text width=35mm, below=of hc] (bu) {Graphe fermé,\\ budget continu};
+  \node[boite=vertA, text width=35mm, below=of mo] (ma) {\textbf{Théorème}\\ \textbf{du maximum}};
+  \node[boite=violetA, text width=35mm, below=of be] (cv) {Choix convexes\\ ou unique};
+  \node[boite=bleuA, text width=35mm, below=of ma] (de) {Demande et utilité\\ indirecte};
+  \draw[fleche] (co) -- (hc); \draw[fleche] (we) -- (mo); \draw[fleche] (hc) -- (mo); \draw[fleche] (hc) -- (bu); \draw[fleche] (mo) -- (ma); \draw[fleche] (ma) -- (cv); \draw[fleche] (bn) -- (be); \draw[fleche] (ma.north east) -- (be.south west);
+  \draw[fleche] (ma) -- (de); \draw[fleche] (bu.south) |- (de.west); \draw[fleche] (cv.south) |- (de.east);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le budget ne sert qu'à la fin : le théorème du maximum vaut pour tout ensemble de choix.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 5.** Son @thm-cn-maximum est le cas d'un panier unique. **Chapitre 9.** Quand la valeur est de plus dérivable : théorème de l'enveloppe.
+- **Chapitre 12.** Point fixe d'une correspondance hcs à valeurs convexes : théorème de Kakutani.
+- ***Mathématiques 3*.** Ce volume utilisera le théorème du maximum sans le redémontrer.
+- ***Microéconomie 2*.** Meilleures réponses, équilibre de Nash, existence d'un équilibre général.
+:::
+
+**Retour au problème.** *Que reste-t-il de la continuité quand la réponse est un ensemble ?* La moitié : l'ensemble des meilleurs choix n'explose pas, son graphe est fermé. L'autre moitié peut manquer : à $p_1 = 30$, un centime fait disparaître tous les paniers sauf un. Mais l'utilité, $\max(2\,400/p_1, 80)$, reste continue. Ce que l'on obtient varie peu ; ce que l'on fait peut changer d'un coup.
+
+## Questions de compréhension {#sec-co-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une correspondance à graphe fermé est hcs. »
+
+*Réponse.* Faux sans compact : $\left\{\dfrac1\theta\right\}$ prolongée par $\{0\}$ (@exm-co-ferme).
+
+**Question 2.** « Si la valeur $V$ est continue, le meilleur choix varie peu. »
+
+*Réponse.* Faux : les substituts (@exm-co-indirecte).
+
+**Question 3.** « Une fonction qui saute est une correspondance hcs. »
+
+*Réponse.* Faux : pour une fonction, hcs veut dire continue (@prp-co-fonction). Il faut ajouter les limites manquantes (@exm-co-remplir).
+
+**Question 4.** « L'ensemble budgétaire varie toujours continûment avec les prix. »
+
+*Réponse.* Faux si le revenu s'annule en même temps qu'un prix (@exm-co-dotation).
+
+**Question 5.** « Si l'utilité est quasi-concave, la demande est unique. »
+
+*Réponse.* Faux : elle est convexe. L'unicité demande la **stricte** quasi-concavité (@thm-co-convexe).
+
+**Question 6.** « La somme de deux correspondances hcs à valeurs compactes est hcs. »
+
+*Réponse.* Vrai (@prp-co-somme). C'est ce qui permet de passer d'un consommateur à un marché.
+
+## Exercices corrigés {#sec-co-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Définitions et graphes
+
+::: {#exr-co-1}
+## Lire un graphe
+
+Soit $F(\theta) = [\theta^2, \theta]$ pour $\theta \in [0, 1]$. Calculer $F\left(\dfrac12\right)$, $F(1)$ et l'image $F([0, 1])$. Le graphe est-il fermé ? $F$ est-elle continue ?
+:::
+
+**Solution.** $F\left(\dfrac12\right) = \left[\dfrac14, \dfrac12\right]$, $F(1) = \{1\}$ et $F([0, 1]) = [0, 1]$, car $\theta \in F(\theta)$. Le graphe est défini par $\theta^2 \le x \le \theta$, inégalités larges entre fonctions continues : il est fermé, et $F$ est hcs. Si $x \in F(\theta_0)$ et $\theta_k \to \theta_0$, le point de $F(\theta_k)$ le plus proche de $x$, soit $\min(\max(x, \theta_k^2), \theta_k)$, tend vers $x$ : $F$ est hci, donc continue.
+
+::: {#exr-co-2}
+## Deux réponses à un carré
+
+Soit $F(y) = \{x \in \mathbb{R} : x^2 = y\}$ pour $y \ge 0$. Étudier $F$. Ses valeurs sont-elles convexes ?
+:::
+
+**Solution.** $F(y) = \{-\sqrt y, \sqrt y\}$. Près de tout $y_0$, les valeurs restent dans un compact, et l'équation $x^2 = y$ passe à la limite : $F$ est hcs. Chaque racine varie continûment : $F$ est hci, même en $0$, où les deux racines se rejoignent. $F$ est continue, mais $\{-\sqrt y, \sqrt y\}$ n'est pas convexe si $y > 0$.
+
+::: {#exr-co-3}
+## Un autre couple de substituts
+
+$u = 3x_1 + 2x_2$, $p_2 = 20$, $m = 600$. À quel prix la demande de bien 1 bascule-t-elle ? Donner la demande et l'utilité indirecte.
+:::
+
+**Solution.** Égalité des utilités par dinar : $\dfrac{3}{p_1} = \dfrac{2}{20}$, soit $p_1 = 30$. $X_1 = \left\{\dfrac{600}{p_1}\right\}$ avant, $[0, 20]$ en $30$, $\{0\}$ après. $v = \max\left(\dfrac{1\,800}{p_1}, 60\right)$ ; les deux branches valent $60$ en $30$.
+
+::: {#exr-co-4}
+## Des biens inséparables
+
+$u = \min(x_1, x_2)$, $m = 1\,200$ et $p_2 = 15$. Trouver la demande de bien 1. Y a-t-il une bascule ? $u$ est-elle strictement quasi-concave ?
+:::
+
+**Solution.** On achète autant des deux : $x_1 = x_2 = \dfrac{1\,200}{p_1 + 15}$, fonction continue ; en $p_1 = 15$, $40$. Pas de bascule. Pourtant $u$ n'est pas strictement quasi-concave : $u(1, 1) = u(1, 3) = u(1, 2) = 1$. La stricte quasi-concavité **suffit** à l'unicité ; elle n'est pas nécessaire.
+
+::: {#exr-co-5}
+## Le prix de démarrage
+
+Une entreprise a le coût $C(q) = 50 + \dfrac{q^2}{2}$ si $q > 0$, et $C(0) = 0$. Trouver son offre et son profit. L'offre est-elle hcs ? hci ? à valeurs convexes ?
+:::
+
+**Solution.** Si elle produit, $q = p$ et le profit est $\dfrac{p^2}{2} - 50 \ge 0$ si $p \ge 10$. $S(p) = \{0\}$ avant $10$, $\{0\,; 10\}$ en $10$, $\{p\}$ après ; $\pi = \max\left(0, \dfrac{p^2}{2} - 50\right)$. Le graphe est fermé et les valeurs restent bornées près de $10$ : hcs. Le point $10$ disparaît pour $p < 10$ : pas hci. $5 \notin S(10)$ : pas convexe.
+
+### Les deux hémicontinuités
+
+::: {#exr-co-6}
+## Trois diagnostics
+
+Étudier en $0$ : (a) $F(\theta) = [0, \theta]$ pour $\theta \ge 0$ ; (b) $F(\theta) = \left[0, \dfrac1\theta\right]$ si $\theta > 0$, $F(0) = \{0\}$ ; (c) $F(\theta) = [0, 1]$ si $\theta < 0$ et $\{0\}$ si $\theta \ge 0$.
+:::
+
+**Solution.** (a) Continue : $0 \le x_k \le \theta_k \to 0$, et $0$ est toujours là. (b) hci, car $0$ est toujours là ; pas hcs, car $\dfrac1\theta$ sort de tout voisinage borné de $0$. Le graphe n'est pas fermé : $x_k = 1 \in F\left(\dfrac1k\right)$, et $1 \notin F(0)$. (c) hci, pour la même raison ; pas hcs : $x_k = 1 \in F\left(-\dfrac1k\right)$, et $1 \notin F(0)$.
+
+::: {#exr-co-7}
+## Le signe
+
+Soit $F(x) = \{-1\}$ si $x < 0$, $[-1, 1]$ si $x = 0$, $\{1\}$ si $x > 0$. Montrer que $F$ est hcs, non hci, et qu'aucune fonction continue $f$ ne vérifie $f(x) \in F(x)$ pour tout $x$.
+:::
+
+**Solution.** Valeurs dans $[-1, 1]$, graphe fermé (les limites $\pm 1$ sont dans $F(0)$) : hcs. Le point $0 \in F(0)$ n'est pas approché : non hci. Une telle fonction $f$ vaudrait $-1$ à gauche de $0$ et $1$ à droite : elle n'aurait pas de limite en $0$. Une correspondance hcs n'a donc pas toujours de sélection continue.
+
+::: {#exr-co-8}
+## Réunir, croiser
+
+1. Montrer que la réunion $F(\theta) \cup G(\theta)$ de deux correspondances hcs à valeurs compactes est hcs.
+2. Dans $\mathbb{R}^2$, soit $F(\theta) = \{(t, 0) : \lvert t \rvert \le 1\}$ et $G(\theta) = \{(t, \theta t) : \lvert t \rvert \le 1\}$. Montrer que $F$ et $G$ sont continues, mais que leur intersection n'est pas hci en $0$.
+:::
+
+**Solution.** 1. Soit $x_k \in F(\theta_k) \cup G(\theta_k)$. Une infinité de $x_k$ sont dans l'une des deux, disons $F$ ; on en extrait une suite qui converge dans $F(\theta_0)$. 2. $F$ est constante. $G$ est l'image du compact fixe $[-1, 1]$ par $(t, \theta) \mapsto (t, \theta t)$, continue : elle est hcs, et $(t, \theta_k t) \to (t, \theta_0 t)$ donne hci. L'intersection est $\{(0, 0)\}$ si $\theta \ne 0$ et tout le segment si $\theta = 0$ : le point $(1, 0)$ disparaît. Ajouter une contrainte à une autre peut détruire l'hémicontinuité inférieure.
+
+::: {#exr-co-9}
+## Une image trop grande
+
+Soit $F(\theta) = \left[0, \dfrac1\theta\right]$ si $\theta \in {]0, 1]}$ et $F(0) = \{0\}$. Les valeurs sont compactes et $[0, 1]$ est compact. L'image l'est-elle ? Quelle hypothèse du @thm-co-image manque ?
+:::
+
+**Solution.** $F([0, 1]) = [0, +\infty[$, non borné. $F$ n'est pas hcs en $0$ (exercice 6).
+
+::: {#exr-co-10}
+## Remplir les vides
+
+Soit $F$ hcs, à valeurs compactes dans $\mathbb{R}$. On pose $\widehat F(\theta) = [\min F(\theta), \max F(\theta)]$. Montrer que $\widehat F$ est hcs. L'appliquer à l'offre de l'@exm-co-offre.
+:::
+
+**Solution.** Soit $x_k \in \widehat F(\theta_k)$ avec $\theta_k \to \theta$. Notons $a_k$ et $b_k$ le minimum et le maximum de $F(\theta_k)$. Une sous-suite donne $a_k \to a \in F(\theta)$, puis $b_k \to b \in F(\theta)$. $x_k$ est entre $a_k$ et $b_k$, donc borné : on extrait encore, et sa limite est entre $a$ et $b$, donc dans $\widehat F(\theta)$. Pour l'offre, $\widehat S(20) = [0, 10]$, et rien ne change ailleurs.
+
+::: {#exr-co-11}
+## Continue des deux côtés, sauf en un point
+
+Soit $F(\theta) = \{x \in [0, 1] : \theta x = 0\}$ pour $\theta \in \mathbb{R}$. Reconnaître une correspondance du cours. Interpréter $\theta$ comme une surveillance et $x$ comme une fraude.
+:::
+
+**Solution.** Si $\theta \ne 0$, $x = 0$ ; si $\theta = 0$, tout $[0, 1]$. C'est $A$ (@exm-co-trois) : hcs, non hci. Sans surveillance, tout est possible ; la moindre surveillance, si l'on exige zéro sanction, interdit tout. Une contrainte écrite comme une **égalité** exacte crée souvent ce genre de saut.
+
+### L'ensemble budgétaire
+
+::: {#exr-co-12}
+## Réduire un panier
+
+$p = (30, 15)$ et $m = 1\,200$. Le panier $(20, 40)$ est-il accessible ? Les prix deviennent $(31, 16)$. Calculer $\lambda$ et le panier réduit de la démonstration du @thm-co-budget.
+:::
+
+**Solution.** $30 \times 20 + 15 \times 40 = 1\,200$ : tout juste. Aux nouveaux prix, il coûte $620 + 640 = 1\,260$ ; $\lambda = \dfrac{1\,200}{1\,260} \approx 0{,}952$ et le panier réduit est $(19{,}05 ; 38{,}10)$. On a perdu moins de $5\,\%$ de chaque bien.
+
+::: {#exr-co-13}
+## Posséder un peu de tout
+
+Reprendre l'@exm-co-dotation avec une dotation $\left(\dfrac12, \dfrac12\right)$. Calculer l'utilité pour $p_1 \le 1$ et montrer qu'elle est continue en $0$.
+:::
+
+**Solution.** Le revenu est $m = \dfrac{p_1 + 1}{2}$, toujours positif. Pour $p_1 \le 1$, on achète d'abord du bien 1, au plus $2$ unités. Si $p_1 \le \dfrac13$, on peut en payer $2$ et il reste $\dfrac{p_1 + 1}{2} - 2p_1$ : $u = 2{,}5 - 1{,}5\,p_1$. Entre $\dfrac13$ et $1$, $u = \dfrac{m}{p_1} = \dfrac12 + \dfrac{1}{2p_1}$. Les deux valent $2$ en $\dfrac13$, et $u \to 2{,}5 = u(0)$ : plus de saut.
+
+::: {#exr-co-14}
+## Des tickets de rationnement
+
+On ajoute la contrainte $x_1 \le r$. Montrer que l'ensemble des choix est une correspondance continue de $(p, m, r)$, pour des prix et un revenu strictement positifs et $r \ge 0$. Trouver la demande pour $u = x_1x_2$, $p = (30, 15)$, $m = 1\,200$, et l'appliquer à $r = 12$.
+:::
+
+**Solution.** hcs : l'ensemble est dans $B(p, m)$, borné près de tout point, et l'inégalité $x_1 \le r$ passe à la limite. hci : si $x$ est possible, on pose $y^{(k)} = (\min(x_1, r_k), x_2) \to x$, puis on le réduit par $\lambda_k = \min\left(1, \dfrac{m_k}{p^{(k)} \cdot y^{(k)}}\right)$ (et $\lambda_k = 1$ si $y^{(k)} = 0$) ; $\lambda_k y^{(k)}$ est possible et tend vers $x$. Sans ticket, la demande est $(20, 40)$ ; avec, $x_1 = \min(20, r)$. Pour $r = 12$ : $x_2 = \dfrac{1\,200 - 360}{15} = 56$.
+
+::: {#exr-co-15}
+## Des besoins incompressibles
+
+Il faut au moins le panier $s \ge 0$. Soit $F(p, m) = \{x \ge s : p \cdot x \le m\}$, définie quand $p$ est strictement positif et $m \ge p \cdot s$. Montrer que $F$ est continue, même quand $m = p \cdot s$.
+:::
+
+**Solution.** hcs : graphe fermé, valeurs bornées comme au @thm-co-budget. hci : soit $x \in F(p, m)$. Si $x = s$, on prend $x^{(k)} = s$. Sinon $x^{(k)} = s + \lambda_k(x - s)$, avec $\lambda_k = \min\left(1, \dfrac{m_k - p^{(k)} \cdot s}{p^{(k)} \cdot (x - s)}\right)$. Le rapport tend vers $\dfrac{m - p \cdot s}{p \cdot (x - s)} \ge 1$ : $\lambda_k \to 1$. C'est le même argument, avec $s$ à la place de $0$.
+
+### Le théorème du maximum
+
+::: {#exr-co-16}
+## Pousser à droite ou à gauche
+
+On maximise $\theta x$ sur $x \in [-1, 1]$. Trouver $V$ et $M$. Vérifier le théorème.
+:::
+
+**Solution.** $V(\theta) = \lvert \theta \rvert$, continue. $M(\theta) = \{-1\}$, $[-1, 1]$ ou $\{1\}$ selon le signe de $\theta$ : c'est la correspondance de l'exercice 7, hcs et à valeurs convexes, car l'objectif est linéaire, donc quasi-concave.
+
+::: {#exr-co-17}
+## Faut-il s'abonner ?
+
+Le bien 1 coûte $1$ l'unité, après un abonnement $a$. L'utilité est $u = 8\sqrt{x_1} + x_2$, où $x_2$ est la dépense pour le reste, et $m = 100$. À partir de quel abonnement renonce-t-on ? Que dire de la valeur et de la consommation ?
+:::
+
+**Solution.** Abonné, on choisit $\dfrac{4}{\sqrt{x_1}} = 1$, soit $x_1 = 16$ : $u = 32 + 100 - a - 16 = 116 - a$. Sans abonnement, $u = 100$. On s'abonne si $a \le 16$. $V = 100 + \max(16 - a, 0)$ est continue. La consommation passe de $16$ à $0$ ; en $a = 16$ elle vaut $\{0\,; 16\}$, non convexe : l'ensemble des choix possibles ne l'est pas non plus.
+
+::: {#exr-co-18}
+## Une hypothèse de trop
+
+Soit $A$ la correspondance de l'@exm-co-trois et $f(x) = -x$. Calculer $V$ et $M$. Que montre cet exemple sur le @thm-co-maximum ?
+:::
+
+**Solution.** Le minimum de $x$ est $0$ partout : $V = 0$ et $M = \{0\}$, continues. Pourtant $A$ n'est pas hci. Les hypothèses du théorème sont **suffisantes**, non nécessaires : ici, ce qui disparaît n'intéressait personne.
+
+::: {#exr-co-19}
+## Répondre ou se retirer
+
+Reprendre le duopole du chapitre 10 : prix $100 - q_1 - q_2$, coût unitaire $10$. L'entreprise 1 paie en plus $400$ dès qu'elle produit. Trouver sa meilleure réponse $R(q_2)$ et son profit. $(30, 30)$ reste-t-il un équilibre si l'autre a le même coût ?
+:::
+
+**Solution.** Si elle produit, $q_1 = \dfrac{90 - q_2}{2}$ et le profit est $\dfrac{(90 - q_2)^2}{4} - 400$, positif ou nul si $q_2 \le 50$. $R(q_2) = \left\{\dfrac{90 - q_2}{2}\right\}$ avant $50$, $\{0\,; 20\}$ en $50$, $\{0\}$ après. Le profit $\max\left(\dfrac{(90 - q_2)^2}{4} - 400, 0\right)$ est continu. En $(30, 30)$, chacune gagne $900 - 400 = 500 > 0$ : c'est toujours un équilibre.
+
+::: {#exr-co-20}
+## Le plus grand et le plus petit choix
+
+Soit $M$ hcs à valeurs compactes dans $\mathbb{R}$. Montrer que $\theta \mapsto \max M(\theta)$ est semi-continue supérieurement et $\theta \mapsto \min M(\theta)$ semi-continue inférieurement. L'illustrer avec les substituts.
+:::
+
+**Solution.** $\max M(\theta)$ est la valeur du problème « maximiser $x$ sur $M(\theta)$ » : point 1 du @lem-co-moities. Pour le minimum, on maximise $-x$ et l'on change le signe. Substituts : en $30$, le maximum vaut $40$ et le minimum $0$ ; juste avant, tous deux sont proches de $40$ ; juste après, ils valent $0$. Le maximum ne saute vers le haut d'aucun côté, le minimum vers le bas d'aucun côté.
+
+::: {#exr-co-21}
+## La taxe qui rapporte le plus
+
+Un produit taxé au taux $t \in [0, 1]$ rapporte à l'État $R(t, a) = t\,(1 - t)^a$, où $a > 0$ mesure la réaction des ventes. Montrer sans calcul que la recette maximale varie continûment avec $a$. Trouver le meilleur taux ; varie-t-il continûment ?
+:::
+
+**Solution.** $[0, 1]$ est compact et fixe, et $R$ est continue pour $a > 0$ : le @thm-co-maximum donne la continuité de la recette maximale. La dérivée est $(1 - t)^{a - 1}\,(1 - t - at)$, positive puis négative : le maximum est unique, $t^* = \dfrac{1}{1 + a}$. $M$ est hcs à un seul point, donc continue, ce que la formule confirme. Pour $a = 1$ : $50\,\%$ ; pour $a = 3$ : $25\,\%$.
+
+### Décisions répétées
+
+::: {#exr-co-22}
+## Un gourmand impatient
+
+Refaire l'@exm-co-gateau avec un facteur $\beta \in {]0, 1[}$ quelconque. Quelle part mange-t-on chaque jour ? Appliquer à $\beta = 0{,}5$. Que reste-t-il après deux jours ?
+:::
+
+**Solution.** $A^2 = 1 + \beta^2A^2$ donne $A^2 = \dfrac{1}{1 - \beta^2}$ et la part mangée est $\dfrac{1}{A^2} = 1 - \beta^2$. Pour $\beta = 0{,}5$ : $75\,\%$ par jour, $A \approx 1{,}155$ ; après deux jours, il reste $\left(\dfrac14\right)^2 = 6{,}25\,\%$.
+
+::: {#exr-co-23}
+## Un stock qui grandit
+
+Une forêt de taille $w \in [0, 1]$ grandit de $10\,\%$ après la coupe : $w' = 1{,}1\,(w - c)$, sans dépasser $1$. Le gain est $\sqrt c$ et $\beta = 0{,}9$. Chercher $V = A\sqrt w$. Quelle part coupe-t-on ? La forêt survit-elle ?
+:::
+
+**Solution.** L'ensemble des états suivants est $\Gamma(w) = [0, \min(1\,;1{,}1w)]$, continue. Sans le plafond, on maximise $\sqrt c + 0{,}9A\sqrt{1{,}1}\,\sqrt{w - c}$, d'où $A^2 = 1 + 0{,}81 \times 1{,}1\,A^2 = 1 + 0{,}891A^2$, $A \approx 3{,}029$, et l'on coupe $0{,}109\,w$. Alors $w' = 1{,}1 \times 0{,}891\,w \approx 0{,}980\,w \le 1$ : le plafond n'est jamais atteint, et la solution reste valable avec lui. La forêt diminue de $2\,\%$ par an : elle pousse un peu moins vite que l'impatience.
+
+```{=latex}
+\needspace{8cm}
+```
+
+### Problème de synthèse
+
+```{=latex}
+\needspace{9cm}
+```
+
+::: {#exr-co-24}
+## Des entreprises à coût fixe
+
+$n$ entreprises identiques ont le coût de l'@exm-co-offre : $100 + q^2$ si elles produisent, $0$ sinon. La demande totale est $n(25 - p)$ : elle grandit avec le nombre d'entreprises.
+
+1. Rappeler l'offre d'une entreprise. Montrer que l'offre totale $S_n$ est hcs et donner $S_n(20)$.
+2. Montrer qu'avec $n = 1$ aucun prix n'égalise offre et demande.
+3. Montrer qu'avec $n = 2$ il existe un équilibre. Qui produit ? Qui gagne ?
+4. Pour $n$ quelconque, calculer au prix $20$ le plus petit écart entre offre et demande, au total puis **par entreprise**.
+5. On remplace $S$ par $\widehat S$ (exercice 10). Montrer qu'il existe alors un équilibre pour tout $n$. Comment lire la valeur $5$ ?
+:::
+
+**Solution.** *Question 1.* $S(p) = \{0\}$, $\{0\,; 10\}$ ou $\left\{\dfrac p2\right\}$. $S_n$ est une somme de correspondances hcs à valeurs compactes (@prp-co-somme). $S_n(20) = \{0, 10, 20, \dots, 10n\}$ : $10$ fois le nombre d'entreprises actives.
+
+*Question 2.* Si $p < 20$, l'offre est nulle et la demande $25 - p > 5$. Si $p > 20$, l'offre dépasse $10$ et la demande est inférieure à $5$. Si $p = 20$, on demande $5$, et l'offre est $0$ ou $10$. Aucun prix ne convient. L'offre est pourtant hcs : ce qui manque est la **convexité** de $S(20)$.
+
+*Question 3.* Au prix $20$, la demande est $10$ : une entreprise produit $10$, l'autre rien. Les deux gagnent $0$ ; chacune est indifférente. L'équilibre existe, mais il ne dit pas **laquelle** produit.
+
+*Question 4.* La demande est $5n$, l'offre un multiple de $10$. Si $n$ est pair, $\dfrac n2$ entreprises actives suffisent : écart nul. Si $n$ est impair, l'écart est $5$. Par entreprise, il est au plus $\dfrac5n$, qui tend vers $0$.
+
+*Question 5.* $\widehat S(20) = [0, 10]$ contient $5$ : au prix $20$, chaque entreprise « produit $5$ » et le total est $5n$. Aucune ne le fait vraiment, car cela coûterait $125$ pour une recette de $100$. Il faut lire $5$ comme une **moyenne** : la moitié des entreprises produit $10$, l'autre rien.
+
+**Interprétation.** Un défaut de convexité empêche l'équilibre avec peu d'entreprises, et devient négligeable avec beaucoup (@fig-co-nombre). Starr l'a démontré en 1969 pour des consommateurs à préférences non convexes, dans une économie d'échange [@Starr1969]. Le chapitre 12 explique pourquoi la convexité est l'hypothèse clé (@exm-pf-seuil).
+
+::: {#fig-co-nombre}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.38cm,y=0.27cm]
+    \draw[axe] (12,0) -- (27.5,0) node[below, etiq] {$p$}; \draw[axe] (12,0) -- (12,15) node[left, etiq] {$q$};
+    \draw[line width=1.4pt, draw=bleuA] (12,0) -- (20,0); \draw[line width=1.4pt, draw=bleuA] (20,10) -- (26,13);
+    \node[pt=bleuA] at (20,0) {}; \node[pt=bleuA] at (20,10) {};
+    \draw[line width=1.2pt, draw=orangeA] (12,13) -- (25,0); \draw[repere] (12,5) node[left, etiq] {$5$} -- (20,5);
+    \draw[line width=1pt, draw=rougeA] (20,5) circle (0.22cm); \node[below, etiq] at (20,0) {$20$};
+    \node[etiq, text=bleuA, anchor=west] at (23,9.6) {offre}; \node[etiq, text=orangeA, anchor=west] at (15.3,11) {demande};
+    \node[font=\footnotesize\bfseries, text=encre] at (19.5,17) {Une entreprise};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.38cm,y=0.27cm]
+    \draw[axe] (12,0) -- (27.5,0) node[below, etiq] {$p$}; \draw[axe] (12,0) -- (12,15) node[left, etiq] {$q$};
+    \draw[line width=1.4pt, draw=bleuA] (12,0) -- (20,0); \draw[line width=1.4pt, draw=bleuA] (20,10) -- (26,13);
+    \foreach \y in {0,2.5,5,7.5,10}{\node[pt=bleuA] at (20,\y) {};}
+    \draw[line width=1.2pt, draw=orangeA] (12,13) -- (25,0); \draw[repere] (12,5) node[left, etiq] {$5$} -- (20,5); \node[eq] at (20,5) {}; \node[below, etiq] at (20,0) {$20$};
+    \node[etiq, text=vertA, anchor=west] at (20.8,5.6) {équilibre};
+    \node[font=\footnotesize\bfseries, text=encre] at (19.5,17) {Quatre, en moyenne};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Offre et demande par entreprise. À gauche, la demande passe dans le vide. À droite, la moyenne de quatre entreprises remplit peu à peu la contremarche.
+
+:::
+
+```{r}
+#| label: co-synthese-r
+offre_totale <- function(p, n) {            # toutes les offres possibles
+  if (p < 20) 0 else if (p > 20) n * p / 2 else 10 * (0:n) }
+ecart <- function(p, n) min(abs(offre_totale(p, n) - n * (25 - p)))
+prix <- seq(15, 25, by = 0.25)
+min(sapply(prix, ecart, n = 1))             # attendu : 5
+sapply(1:6, function(n) ecart(20, n))       # attendu : 5 0 5 0 5 0
+round(sapply(c(1, 3, 11, 101), function(n) ecart(20, n) / n), 3)
+# attendu : 5 1.667 0.455 0.05
+```
+
+```{python}
+#| label: co-synthese-python
+def meilleurs(p, tol=1e-9):
+    """Toutes les productions optimales au prix p (grille de 0,5)."""
+    q = np.arange(0, 20.5, 0.5)
+    profit = np.where(q > 0, p * q - 100 - q**2, 0.0)
+    return q[profit >= profit.max() - tol]
+
+for p in (19, 20, 21):
+    print(p, *meilleurs(p))
+# attendu : 19 0 20 0 10 21 10.5
+```
+
+La fonction cherche **tous** les optima : au prix $20$, elle en trouve deux, et rien entre les deux.
+
+## Exercices complémentaires {#sec-co-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-co-c1}
+## Une bande
+
+$F(\theta) = [\theta, 2\theta]$ sur $[0, 1]$. Trouver l'image de $[0, 1]$. $F$ est-elle continue ?
+:::
+
+*Réponse.* $[0, 2]$ ; oui.
+
+::: {#exr-co-c2}
+## Le prix de bascule
+
+$u = x_1 + 4x_2$, $p_2 = 40$, $m = 400$. À quel prix $p_1$ la demande bascule-t-elle, et que vaut-elle alors ?
+:::
+
+*Réponse.* $10$ ; $x_1 \in [0, 40]$.
+
+::: {#exr-co-c3}
+## Un intervalle symétrique
+
+Étudier $F(\theta) = \{x : x^2 \le \theta\}$ pour $\theta \ge 0$.
+:::
+
+*Réponse.* $[-\sqrt\theta, \sqrt\theta]$ ; continue, à valeurs compactes et convexes.
+
+::: {#exr-co-c4}
+## Un autre coût fixe
+
+$C(q) = 36 + q^2$ si $q > 0$. Trouver le prix de démarrage et l'offre à ce prix.
+:::
+
+*Réponse.* $12$ ; $\{0\,; 6\}$.
+
+::: {#exr-co-c5}
+## Deux extrémités
+
+Maximiser $x^2$ sur $[-\theta, \theta]$, $\theta \ge 0$.
+:::
+
+*Réponse.* $V = \theta^2$ ; $M = \{-\theta, \theta\}$, non convexe si $\theta > 0$, car $x^2$ n'est pas quasi-concave.
+
+::: {#exr-co-c6}
+## Un choix qui touche les bords
+
+Maximiser $\theta x - x^2$ sur $[0, 1]$, pour $\theta \in \mathbb{R}$. Donner le choix et la valeur.
+:::
+
+*Réponse.* $x^* = 0$, $\dfrac\theta2$ ou $1$ selon que $\theta \le 0$, $0 \le \theta \le 2$ ou $\theta \ge 2$ ; $V = 0$, $\dfrac{\theta^2}{4}$, $\theta - 1$. Les deux sont continues.
+
+::: {#exr-co-c7}
+## Un ensemble qui se vide
+
+$F(m) = \{x \ge 0 : x \ge 3,\ x \le m\}$. Pour quels $m$ est-ce une correspondance au sens du chapitre ? Y est-elle continue ?
+:::
+
+*Réponse.* $m \ge 3$ ; oui : $F(m) = [3, m]$ (exercice 15).
+
+::: {#exr-co-c8}
+## Dessiner une correspondance
+
+Écrire en R et en Python une fonction qui trace le graphe de la demande de l'@exm-co-substituts, trait vertical compris, à partir de `tous()`. Que se passe-t-il si la grille de prix ne contient pas $30$ ?
+:::
+
+*Réponse.* Le trait vertical disparaît : la grille manque le seul prix où la demande est un ensemble. Il faut chercher la bascule, non l'attendre.

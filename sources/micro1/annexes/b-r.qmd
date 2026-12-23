@@ -1,0 +1,225 @@
+# R pour ce livre {#sec-ax-r}
+
+R sert ici à une seule chose : **vérifier** un calcul déjà fait à la main. Chaque section part donc d'un résultat du livre, le rappelle, puis montre comment le retrouver. Qui n'a pas cherché l'équilibre sur le papier ne saura pas juger si la réponse de la machine est la bonne.
+
+L'@sec-ax-python fait la même chose avec Python : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+## Installer et exécuter {#sec-rr-installer}
+
+1. Installer **R**, depuis le site du projet R (CRAN), puis **RStudio**, qui rend R plus commode.
+2. Ouvrir RStudio. En bas à gauche se trouve la **console** : on y tape une ligne, on valide, la réponse s'affiche.
+3. Pour garder son travail, ouvrir un **script** (menu *File*, *New File*, *R Script*), y écrire les lignes, et les exécuter une à une avec Ctrl + Entrée.
+
+Les blocs du livre n'utilisent que **R de base** : aucun paquet n'est à installer. On peut les recopier dans un script et les exécuter tels quels, dans l'ordre du chapitre.
+
+## Lire un bloc {#sec-rr-lire}
+
+**À la main.** Le barème du chapitre 2 suit la règle $D(p) = 120 - 2p$ (@exm-od-bareme). Aux prix $10$, $30$ et $50$, on trouve $100$, $60$ et $20$.
+
+```{r}
+#| label: rr-lire
+D <- function(p) 120 - 2 * p      # une fonction : D(p) = 120 - 2p
+prix <- c(10, 30, 50)             # un vecteur : trois prix
+D(prix)                           # la fonction s'applique à chacun
+# attendu : 100 60 20
+```
+
+| Écriture | Lecture |
+|:---------------------|:-------------------------------------------------------------|
+| `x <- 3` | donner à `x` la valeur $3$ |
+| `c(10, 30, 50)` | mettre trois nombres dans un vecteur |
+| `function(p) 120 - 2 * p` | la fonction qui à $p$ associe $120 - 2p$ ; le signe `*` est **obligatoire** |
+| `q^2`, `sqrt(q)` | carré, racine carrée |
+| `pmax(0, y)` | remplacer par $0$ les valeurs négatives de `y` |
+| `round(x, 2)` | arrondir à deux décimales |
+| `# attendu : …` | un commentaire : R l'ignore, le lecteur compare |
+
+: Les écritures de R utilisées dans ce livre {#tbl-rr-lire}
+
+::: {.attention titre="Le point, pas la virgule"}
+En R, le nombre $3{,}5$ s'écrit `3.5`. La virgule sépare deux objets : `c(3,5)` contient deux nombres, $3$ et $5$.
+:::
+
+## Trouver un zéro : `uniroot` {#sec-rr-zero}
+
+Un équilibre, un seuil, une recette marginale égale au coût marginal : autant d'équations $f(x) = 0$.
+
+**À la main.** $120 - 2p = -30 + 3p$ donne $p^* = 30$ (@exm-od-fil).
+
+```{r}
+#| label: rr-zero
+S <- function(p) -30 + 3 * p
+Z <- function(p) D(p) - S(p)      # demande excédentaire
+c(Z(10), Z(60))                   # signes contraires ? attendu : 100 -150
+uniroot(Z, c(10, 60))$root        # attendu : 30
+```
+
+`uniroot` demande une fonction et un intervalle au bord duquel elle a des **signes contraires**. C'est exactement l'hypothèse du @thm-od-existence : la machine cherche, le théorème garantit qu'il y a quelque chose à trouver. Si la fonction s'annule plusieurs fois, `uniroot` ne donne qu'une des solutions, sans prévenir.
+
+## Chercher un maximum : `optimize` {#sec-rr-max}
+
+**À la main.** Avec $1\,200$ dinars, du pain à $30$ et du lait à $60$, l'utilité $x_1 x_2$ devient $20\,x_1 - \dfrac{x_1^2}{2}$ sur la droite de budget, maximale pour $x_1 = 20$ (@exm-ch-fil).
+
+```{r}
+#| label: rr-max
+u <- function(x1) x1 * (1200 - 30 * x1) / 60
+r <- optimize(u, c(0, 40), maximum = TRUE)
+x1 <- r$maximum
+round(c(x1 = x1, x2 = (1200 - 30 * x1) / 60, u = r$objective), 2)
+# attendu : 20 10 200
+```
+
+Sans `maximum = TRUE`, `optimize` cherche un **minimum**.
+
+::: {.attention titre="Un maximum local"}
+Un vendeur de coût marginal $10$ sert deux marchés au même prix ; la demande totale a un coude au prix $30$ (@exm-mo-utile). À la main, on a comparé deux candidats : $27{,}5$, profit $1\,225$, et $35$, profit $1\,250$. Le second est le bon. Or la réponse de `optimize` dépend de l'intervalle qu'on lui donne.
+:::
+
+```{r}
+#| label: rr-local
+profit <- function(p) (p - 10) * (pmax(0, 120 - 2 * p) + pmax(0, 60 - 2 * p))
+f <- function(haut) optimize(profit, c(0, haut), maximum = TRUE)$maximum
+round(c(jusqua_40 = f(40), jusqua_60 = f(60)), 2)    # attendu : 27.5 35
+p <- seq(0, 60, by = 0.5)                            # le remède : une grille
+p[which.max(profit(p))]                              # attendu : 35
+```
+
+Une grille est lente et grossière, mais elle ne se laisse pas prendre : elle regarde partout. On l'utilise pour repérer la bonne zone, puis `optimize` pour être précis.
+
+## Calculer une aire : `integrate` {#sec-rr-aire}
+
+**À la main.** Au prix $30$, soixante milliers de pains sont échangés. Le surplus des acheteurs est un triangle, $\dfrac12 \times 60 \times 30 = 900$ (@exm-su-fil).
+
+```{r}
+#| label: rr-aire
+PD <- function(q) 60 - q / 2                  # prix de demande
+integrate(PD, 0, 60)$value - 30 * 60          # attendu : 900
+```
+
+La première quantité est l'aire sous la demande, $2\,700$ ; la seconde, la dépense, $1\,800$.
+
+## La boîte à outils {#sec-rr-outils}
+
+Six fonctions suffisent à la plupart des calculs du livre. Elles sont dans le fichier `code/micro1.R`, livré avec les sources.
+
+```{r}
+#| label: rr-outils
+#| file: ../code/micro1.R
+```
+
+**Sur le fil rouge.** Tous les nombres attendus ont été établis à la main : l'équilibre au chapitre 2, la taxe de $10$ aux chapitres 2 et 3, les surplus au chapitre 9, le monopole au chapitre 10.
+
+```{r}
+#| label: rr-fil
+PS <- function(q) 10 + q / 3                  # prix d'offre
+C  <- function(q) 600 + 10 * q + q^2 / 6      # coût des trente boulangeries
+equilibre(D, S, 10, 60)                       # attendu : 30 60
+taxe(D, S, 10, 20, 60)                        # attendu : 36 26 48 480
+round(c(demande = elasticite(D, 30), offre = elasticite(S, 30)), 3)
+# attendu : -1 1.5
+surplus(PD, PS, 60, 30)                       # attendu : 900 600 1500
+perte(PD, PS, 48, 60)                         # attendu : 60
+round(monopole(PD, C, 119), 2)                # attendu : 37.5 41.25 337.5
+```
+
+Pour les utiliser ailleurs, placer `micro1.R` dans le dossier de travail et écrire en tête du script `source("micro1.R", encoding = "UTF-8")`. Le fichier `test_micro1.R` refait ces vérifications d'un coup.
+
+::: {.attention titre="Une fonction ne vérifie pas ses hypothèses"}
+`taxe()` rend un résultat dès qu'elle trouve un zéro ; elle ne sait pas si la quantité est positive. `surplus()` suppose que les unités échangées sont celles des acheteurs qui paient le plus et des vendeurs qui coûtent le moins. `monopole()` ne compare pas le profit à celui de la fermeture. Ces contrôles restent à la charge du lecteur.
+:::
+
+## Tracer {#sec-rr-tracer}
+
+`curve` trace une fonction, `add = TRUE` en ajoute une autre. On met la quantité en abscisse et le prix en ordonnée, comme dans tout le livre : ce sont donc $P_D$ et $P_S$ que l'on trace.
+
+```{r}
+#| label: fig-rr-marche
+#| fig-cap: "Le marché du pain tracé avec R : la demande et l'offre se coupent en (60 ; 30)."
+#| fig-width: 5.2
+#| fig-height: 3.4
+#| out-width: "68%"
+par(mar = c(4, 4, 0.5, 0.5))
+curve(PD, 0, 120, ylim = c(0, 60), col = "#1F4E79", lwd = 2,
+      xlab = "q", ylab = "p")
+curve(PS, 0, 120, add = TRUE, col = "#A61C1C", lwd = 2)
+segments(c(0, 60), c(30, 30), c(60, 60), c(30, 0), lty = 2)
+points(60, 30, pch = 19)
+text(c(108, 108), c(12, 50), c("D", "S"))
+```
+
+La @fig-rr-marche reproduit, en quelques lignes de code, la figure du chapitre 2.
+
+## Quand cela échoue {#sec-rr-erreurs}
+
+Un message d'erreur est une information. R peut l'écrire en français ou en anglais, selon son installation ; les voici en anglais.
+
+| Message | Cause | Remède |
+|:--------------------------------------|:------------------------------|:-------------------------------|
+| `object 'quantite' not found` | nom mal écrit, ou ligne qui le crée non exécutée | exécuter le bloc depuis le début |
+| `unexpected ','` | virgule décimale : `x <- 3,5` | écrire `3.5` |
+| `f() values at end points not of opposite sign` | l'intervalle n'encadre pas de zéro, ou en encadre deux | calculer `f` aux deux bords, élargir |
+| `the condition has length > 1` | `if` appliqué à un vecteur | employer `ifelse` ou `pmax` |
+| `evaluation of function gave a result of wrong length` | fonction constante donnée à `integrate` | écrire `function(q) 10 + 0 * q` |
+
+: Cinq messages d'erreur courants en R {#tbl-rr-erreurs}
+
+Le pire n'est pas l'erreur, c'est le résultat faux et sans message : un maximum local, une quantité négative, un arrondi trop fort. D'où la règle du livre : le calcul à la main d'abord.
+
+## Exercices {#sec-rr-exercices}
+
+Résoudre chaque exercice **à la main**, puis vérifier avec R.
+
+::: {#exr-rr-1}
+## Un équilibre
+$D(p) = 100 - 3p$ et $S(p) = -20 + 2p$. Trouver le prix et la quantité d'équilibre.
+:::
+
+::: {#exr-rr-2}
+## Une taxe
+Sur le marché de l'@exr-rr-1, une taxe de $5$ par unité. Trouver le prix payé, le prix reçu, la quantité et la recette.
+:::
+
+::: {#exr-rr-3}
+## Une élasticité
+Calculer l'élasticité de $D(p) = \dfrac{200}{p^2}$ au prix $5$.
+:::
+
+::: {#exr-rr-4}
+## Des surplus
+Calculer les deux surplus à l'équilibre de l'@exr-rr-1, puis la perte sèche de la taxe de l'@exr-rr-2.
+:::
+
+::: {#exr-rr-5}
+## Un monopole
+$P_D(q) = 60 - \dfrac{q}{2}$ et $C(q) = 800 + 10\,q$. Trouver la quantité, le prix et le profit.
+:::
+
+::: {#exr-rr-6}
+## Un consommateur
+$u = x_1\,x_2^2$, prix $10$ et $20$, revenu $900$. Trouver le meilleur choix.
+:::
+
+**Solutions, à la main.**
+
+1. $100 - 3p = -20 + 2p$ donne $5p = 120$ : $p = 24$, $q = 28$.
+2. L'acheteur supporte la fraction $\frac{d}{b + d} = \frac25$ de la taxe, soit $2$ : il paie $26$, le vendeur reçoit $21$. Quantité $100 - 78 = 22$ ; recette $5 \times 22 = 110$.
+3. $D(p) = 200\,p^{-2}$ : l'élasticité est $-2$ à tout prix (@prp-el-constante).
+4. $SC = \frac{28^2}{2 \times 3} \approx 130{,}67$ ; $SP = \frac{28^2}{2 \times 2} = 196$. Perte sèche : $\frac12 \times 5 \times (28 - 22) = 15$.
+5. $Rm = 60 - q = 10$ : $q = 50$, $p = 35$ ; profit $1\,750 - 800 - 500 = 450$.
+6. Cobb–Douglas d'exposants $1$ et $2$ : un tiers du revenu pour le bien 1, soit $300$, donc $x_1 = 30$ ; deux tiers pour le bien 2, soit $600$, donc $x_2 = 30$.
+
+**Vérification.**
+
+```{r}
+#| label: rr-solutions
+D1 <- function(p) 100 - 3 * p;     S1 <- function(p) -20 + 2 * p
+P1 <- function(q) (100 - q) / 3;   O1 <- function(q) (20 + q) / 2
+equilibre(D1, S1, 10, 33)                                # attendu : 24 28
+taxe(D1, S1, 5, 15, 33)                             # attendu : 26 21 22 110
+round(elasticite(function(p) 200 / p^2, 5), 3)           # attendu : -2
+round(c(surplus(P1, O1, 28, 24), perte = perte(P1, O1, 22, 28)), 2)
+# attendu : 130.67 196 326.67 15
+round(monopole(PD, function(q) 800 + 10 * q, 119), 2)    # attendu : 50 35 450
+u1 <- function(x1) x1 * ((900 - 10 * x1) / 20)^2
+round(optimize(u1, c(0, 90), maximum = TRUE)$maximum, 2) # attendu : 30
+```

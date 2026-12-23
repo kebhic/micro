@@ -1,0 +1,1352 @@
+# Fonctions concaves sans dérivée {#sec-cs}
+
+```{r}
+#| label: cs-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+L'atelier du fil rouge fabrique deux produits. Il peut louer des heures de machine. Combien vaut l'heure suivante ? On calcule : avec $55$ heures, une heure de **plus** rapporte $2$, mais une heure de **moins** fait perdre $4$. La question « quelle est la valeur d'une heure ? » a donc deux réponses. La courbe de la marge a un coin, et la dérivée n'existe pas.
+
+Les coins ne sont pas des accidents. Un impôt par tranches, un tarif avec seuil, une capacité atteinte, un changement de programme en créent. Or les outils de *Mathématiques 2* demandent une dérivée. Ce chapitre s'en passe.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que vaut une heure de machine de plus quand la courbe a un coin ?
+:::
+
+La réponse tient en une idée : au lieu d'**une** pente, on garde **toutes** les droites qui passent par le point et restent au-dessus de la courbe. Leurs pentes font le travail d'une dérivée : elles désignent le maximum, elles se lisent comme des prix, et elles suffisent à retrouver la fonction (@fig-cs-carte).
+
+**Statut des résultats.** Tout est démontré. La définition d'une fonction concave, l'inégalité de Jensen et la quasi-concavité viennent de *Mathématiques 2* (chapitres 2, 3 et 8).
+
+**Outils mathématiques.** Séparation (chapitre 1) ; fonction support (chapitre 3) ; ensembles compacts et gradient (*Mathématiques 2*, chapitres 4 à 6).
+
+::: {#fig-cs-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-cs-coins} Les coins}\\ minimum de fonctions\\ affines};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-cs-regularite} Régularité}\\ continuité, dérivée\\ dans une direction};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-cs-surgradient} Sur-gradient}\\ toutes les pentes\\ possibles};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-cs-maximum} Maximiser},\\ \textbf{\ref*{sec-cs-commande} commander}};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-cs-conjuguee} Conjuguée}\\ la fonction vue\\ par ses pentes};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-cs-donnees} Des données}\\ à la fonction, \textbf{\ref*{sec-cs-numerique} calcul}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1906" lieu="Copenhague"}
+Jensen étudie les fonctions convexes pour elles-mêmes [@Jensen1906]. Son portrait est dans *Mathématiques 2*, chapitre 2.
+:::
+
+::: {.jalon an="1949" lieu="Copenhague"}
+Fenchel associe à toute fonction convexe une fonction conjuguée [@Fenchel1949]. Son portrait est dans *Mathématiques 2*, chapitre 8.
+:::
+
+::: {.jalon an="1951" lieu="États-Unis"}
+Arrow, Harris et Marschak cherchent la meilleure politique de stock [@ArrowHarrisMarschak1951].
+:::
+
+::: {.jalon an="1965" lieu="Montpellier"}
+Moreau développe la dualité des fonctions convexes dans les espaces de Hilbert [@Moreau1965].
+:::
+
+::: {.jalon an="1966" lieu="États-Unis"}
+Rockafellar caractérise les sous-gradients par une condition sur les cycles [@Rockafellar1966].
+:::
+
+::: {.jalon an="1967" lieu="États-Unis"}
+Afriat construit une fonction d'utilité à partir de dépenses observées [@Afriat1967].
+:::
+
+::: {.sources}
+@Valadier2014 ; résumés et notices des articles cités. Les textes originaux n'ont pas été étudiés ici. Les lieux de 1951, 1966 et 1967 sont ceux de la publication.
+:::
+
+:::
+
+## D'où viennent les coins {#sec-cs-coins}
+
+::: {#prp-cs-min}
+## Le minimum de fonctions affines
+
+Soit $f(x) = \min_{i = 1, \dots, m}\,(a_i \cdot x + b_i)$ sur $\mathbb{R}^n$. Alors $f$ est concave. Plus généralement, une borne inférieure finie de fonctions concaves est concave.
+:::
+
+::: {.proof}
+Soit $z = (1 - t)x + ty$ et $f = \inf_i f_i$, avec $f_i$ concaves. Pour chaque $i$, $f_i(z) \ge (1 - t)f_i(x) + tf_i(y) \ge (1 - t)f(x) + tf(y)$. On prend la borne inférieure en $i$. Une fonction affine est concave.
+:::
+
+::: {#exm-cs-atelier}
+## La marge selon les heures de machine
+
+L'atelier gagne $5$ par unité de produit 1 et $4$ par unité de produit 2. Une unité de produit 1 demande $2$ heures de machine et $1$ heure de travail ; une unité de produit 2, $1$ heure de machine et $2$ heures de travail. Il a $110$ heures de travail et $h$ heures de machine. Calculer sa marge maximale $V(h)$.
+:::
+
+**Résolution.** *Des bornes.* Pour tout programme possible $(q_1, q_2)$, avec $2q_1 + q_2 \le h$ et $q_1 + 2q_2 \le 110$ :
+$$\begin{aligned}
+5q_1 + 4q_2 &\le 4(2q_1 + q_2) \le 4h, \\
+5q_1 + 4q_2 &= 2(2q_1 + q_2) + (q_1 + 2q_2) \le 2h + 110, \\
+5q_1 + 4q_2 &\le 5(q_1 + 2q_2) \le 550.
+\end{aligned}$$
+*Elles sont atteintes.* Si $h \le 55$, par $(0, h)$. Si $55 \le h \le 220$, par $\left(\dfrac{2h - 110}{3}, \dfrac{220 - h}{3}\right)$, qui utilise tout. Si $h \ge 220$, par $(110, 0)$.
+
+**Résultat.** $V(h) = \min(4h,\ 110 + 2h,\ 550)$ : une fonction concave, avec deux coins, en $55$ et en $220$ (@fig-cs-atelier). Avec $100$ heures, $V = 310$, comme aux chapitres précédents.
+
+::: {#fig-cs-atelier}
+
+```{=latex}
+\begin{tikzpicture}[x=0.034cm, y=0.0088cm]
+  \begin{scope}\clip (0,0) rectangle (300,640);
+    \draw[dashed, draw=orangeA, line width=0.8pt] (55,220) -- (160,640); \draw[dashed, draw=orangeA, line width=0.8pt] (0,110) -- (55,220); \draw[dashed, draw=orangeA, line width=0.8pt] (220,550) -- (270,650);
+    \draw[dashed, draw=orangeA, line width=0.8pt] (0,550) -- (220,550);
+  \end{scope}
+  \draw[line width=1.5pt, draw=bleuA] (0,0) -- (55,220) -- (220,550) -- (300,550);
+  \draw[axe] (0,0) -- (315,0) node[right, etiq] {heures $h$}; \draw[axe] (0,0) -- (0,670) node[above, etiq] {marge $V(h)$};
+  \foreach \h/\v in {55/220,100/310,220/550} {\draw[repere] (\h,0) node[below, etiq] {$\h$} -- (\h,\v); \node[eq] at (\h,\v) {};}
+  \node[etiq, anchor=east] at (-3,550) {$550$}; \node[etiq, anchor=east] at (-3,110) {$110$};
+  \draw[->, draw=grisA] (112,175) -- (58,214); \node[etiq, text=bleuA, anchor=west] at (112,172) {coin : pente $4$, puis $2$}; \node[etiq, text=bleuA, anchor=west] at (225,505) {coin : pente $2$, puis $0$};
+  \node[etiq, anchor=west] at (104,295) {$310$}; \node[etiq, text=orangeA, anchor=east] at (150,610) {$4h$}; \node[etiq, text=orangeA, anchor=west] at (272,608) {$110 + 2h$};
+\end{tikzpicture}
+```
+
+La marge de l'atelier est la plus basse de trois droites. Chaque droite est une ressource qui limite.
+
+:::
+
+**Interprétation.** Un minimum de droites, c'est une économie où **plusieurs contraintes** peuvent limiter, et où une seule compte à la fois. Le coin est l'endroit où la contrainte qui compte change.
+
+::: {#exm-cs-forfaits}
+## Trois forfaits
+
+Pour $q$ communications, un opérateur propose : $20$ l'unité ; un abonnement de $100$, puis $10$ l'unité ; un abonnement de $250$, puis $5$ l'unité. Quelle est la dépense la plus basse $C(q)$ ? Où sont les coins ?
+:::
+
+**Résolution.** $C(q) = \min(20q,\ 100 + 10q,\ 250 + 5q)$. Les deux premières droites se coupent en $q = 10$, les deux dernières en $q = 30$. En $q = 10$, la troisième vaut $300$, au-dessus de $200$ ; en $q = 30$, la première vaut $600$, au-dessus de $400$.
+
+**Résultat.** $C$ est concave, avec deux coins, en $10$ et en $30$. Une unité de plus coûte $20$, puis $10$, puis $5$. Ici, c'est la **possibilité de choisir** le forfait qui crée la concavité, et non une contrainte.
+
+## Concave, donc presque régulière {#sec-cs-regularite}
+
+Une fonction concave peut avoir des coins. Elle ne peut pas être beaucoup plus irrégulière.
+
+### La continuité est gratuite
+
+::: {#def-cs-lipschitz}
+## Fonction lipschitzienne
+
+Une fonction $f$ est **lipschitzienne** de rapport $L$ sur un ensemble $B$ si $\lvert f(x) - f(y) \rvert \le L\,\lVert x - y \rVert$ pour tous $x, y \in B$.
+:::
+
+- $L$ borne la pente entre deux points quelconques ;
+- une fonction lipschitzienne est continue.
+
+::: {#lem-cs-bornee}
+## Bornée près d'un point intérieur
+
+Soit $f$ concave sur un convexe $C$ et $a$ un point intérieur à $C$. Il existe une boule centrée en $a$ sur laquelle $f$ est bornée.
+:::
+
+::: {.proof}
+Soit $Q \subset C$ un cube centré en $a$, de sommets $v^1, \dots, v^k$. Tout point $x$ de $Q$ est une combinaison convexe des sommets (@thm-dc-minkowski), donc $f(x) \ge \min_j f(v^j) = m$ : $f$ est minorée. De plus, $2a - x$ est aussi dans $Q$, et $a$ est le milieu de $x$ et de $2a - x$ :
+$$f(a) \ge \tfrac12 f(x) + \tfrac12 f(2a - x) \ge \tfrac12 f(x) + \tfrac12 m,$$
+d'où $f(x) \le 2f(a) - m$ : $f$ est majorée. On prend une boule contenue dans $Q$.
+:::
+
+::: {#thm-cs-continuite}
+## Une fonction concave est continue à l'intérieur
+
+Soit $f$ concave sur un convexe $C$. Tout point intérieur à $C$ est le centre d'une boule sur laquelle $f$ est lipschitzienne. En particulier, $f$ est continue à l'intérieur de $C$.
+:::
+
+::: {.proof}
+D'après le @lem-cs-bornee, on peut choisir $r > 0$ et $M$ tels que $\lvert f \rvert \le M$ sur la boule de centre $a$ et de rayon $2r$. Soit $x \ne y$ dans la boule de rayon $r$, et $\delta = \lVert y - x \rVert$. On prolonge le segment au-delà de $y$, d'une longueur $r$ :
+$$z = y + \frac{r}{\delta}(y - x), \qquad y = \frac{r}{\delta + r}\,x + \frac{\delta}{\delta + r}\,z.$$
+Le point $z$ est dans la boule de rayon $2r$. La concavité donne $f(y) \ge f(x) - \dfrac{\delta}{\delta + r}\big(f(x) - f(z)\big)$, donc
+$$f(x) - f(y) \le \frac{\delta}{r}\,2M = \frac{2M}{r}\,\lVert x - y \rVert.$$
+On échange $x$ et $y$ pour obtenir la valeur absolue.
+:::
+
+::: {#exm-cs-bord}
+## Un saut au bord
+
+La fonction définie sur $[0, 1]$ par $f(0) = 0$ et $f(x) = 1$ pour $x > 0$ est-elle concave ? continue ?
+:::
+
+**Résolution.** Entre deux points de $\left]0, 1\right]$, $f$ est constante. Entre $0$ et $x > 0$, avec $0 < t \le 1$, $f(tx) = 1 \ge t = (1 - t)f(0) + tf(x)$.
+
+**Résultat.** Elle est concave, et pas continue en $0$. Le théorème ne parle que de l'**intérieur** : au bord, une fonction concave peut tomber d'un coup.
+
+::: {#exm-cs-explose}
+## La pente peut exploser au bord
+
+Trouver un rapport de Lipschitz de $\sqrt x$ sur $[1, 9]$. En existe-t-il un sur $[0, 1]$ ?
+:::
+
+**Résolution.** $\lvert \sqrt x - \sqrt y \rvert = \dfrac{\lvert x - y \rvert}{\sqrt x + \sqrt y} \le \dfrac12\lvert x - y \rvert$ si $x, y \ge 1$. Sur $[0, 1]$, avec $y = 0$, le quotient vaut $\dfrac{1}{\sqrt x}$ : $10$ en $x = 0{,}01$, $100$ en $x = 0{,}0001$.
+
+**Résultat.** $L = \dfrac12$ sur $[1, 9]$ ; aucun rapport sur $[0, 1]$. La fonction est continue en $0$, mais sa pente n'y est pas bornée.
+
+### Une dérivée dans chaque direction
+
+::: {#def-cs-directionnelle}
+## Dérivée directionnelle
+
+La **dérivée** de $f$ en $x$ **dans la direction** $d \in \mathbb{R}^n$ est, si elle existe,
+$$f'(x\,; d) = \lim_{t \to 0,\ t > 0} \frac{f(x + td) - f(x)}{t}.$$
+:::
+
+- $d$ est un changement : une heure de plus, ou une de moins ;
+- $t > 0$ : on avance seulement **dans** la direction $d$. Reculer, c'est la direction $-d$, et la réponse peut être différente.
+
+::: {#thm-cs-directionnelle}
+## Les dérivées directionnelles existent
+
+Soit $f$ concave sur $C$ et $x$ intérieur à $C$. Alors $f'(x\,; d)$ existe pour toute direction $d$, et :
+
+1. $f(y) \le f(x) + f'(x\,; y - x)$ pour tout $y \in C$ ;
+2. $d \mapsto f'(x\,; d)$ est concave et homogène de degré $1$ ;
+3. $f'(x\,; d) \le -f'(x\,; -d)$.
+:::
+
+::: {.proof}
+*Existence.* Soit $0 < s < t$ avec $x + td \in C$. Comme $x + sd = \left(1 - \dfrac st\right)x + \dfrac st(x + td)$, la concavité donne
+$$\frac{f(x + sd) - f(x)}{s} \ \ge\ \frac{f(x + td) - f(x)}{t}.$$
+Le quotient augmente quand $t$ diminue. Il est borné, car $f$ est lipschitzienne près de $x$. Il a donc une limite, qui est sa borne supérieure.
+
+*Énoncé 1.* On prend $d = y - x$ et $t = 1$ : le quotient vaut $f(y) - f(x)$, au plus égal à la limite.
+
+*Énoncé 2.* À $t$ fixé, le quotient est concave en $d$ ; la limite l'est aussi. Pour $\lambda > 0$, remplacer $d$ par $\lambda d$ revient à changer $t$ en $\lambda t$, ce qui multiplie la limite par $\lambda$.
+
+*Énoncé 3.* $0 = f'(x\,; 0) \ge \dfrac12 f'(x\,; d) + \dfrac12 f'(x\,; -d)$.
+:::
+
+À une variable, l'énoncé 3 se lit : la **pente à droite** est au plus égale à la **pente à gauche**. Gagner une unité rapporte au plus ce que coûte la perte d'une unité.
+
+::: {#exm-cs-directions}
+## Plus une heure, moins une heure
+
+Calculer les dérivées directionnelles de $V$ en $55$, puis celles de $f(x) = \min(x_1, x_2)$ en $(10, 10)$ dans les directions $(1, 0)$, $(-1, 0)$ et $(1, 1)$.
+:::
+
+**Résolution.** *Atelier.* $V'(55\,; 1) = 2$ et $V'(55\,; -1) = -4$ : on a bien $2 \le 4$. *Minimum.* $f(10 + td_1, 10 + td_2) - 10 = t\min(d_1, d_2)$, donc $f'(x\,; d) = \min(d_1, d_2)$ : $0$, $-1$ et $1$.
+
+**Résultat.** Avec des roues et des châssis, un châssis de plus **seul** n'apporte rien ; un châssis de moins fait perdre une voiture ; un de chaque en apporte une. La dérivée dans la direction $(1, 1)$ n'est pas la somme des deux autres : $f$ n'est pas dérivable en ce point.
+
+## Le sur-gradient {#sec-cs-surgradient}
+
+### Toutes les droites au-dessus
+
+*Mathématiques 2* a démontré qu'une fonction concave dérivable est sous ses plans tangents. On garde cette propriété, et l'on oublie la dérivée.
+
+::: {#def-cs-surgradient}
+## Sur-gradient
+
+Soit $f$ concave sur $C$ et $x \in C$. Un vecteur $g \in \mathbb{R}^n$ est un **sur-gradient** de $f$ en $x$ si
+$$f(y) \le f(x) + g \cdot (y - x) \qquad \text{pour tout } y \in C.$$
+On note $\partial f(x)$ l'ensemble des sur-gradients de $f$ en $x$.
+:::
+
+- $g$ : une pente, un nombre par bien ; on le lira comme un **système de prix** ;
+- $f(x) + g \cdot (y - x)$ : un plan qui touche le graphe en $x$ ;
+- l'inégalité : ce plan n'est nulle part au-dessous du graphe.
+
+Pour une fonction **convexe**, on renverse l'inégalité et l'on parle de **sous-gradient**.
+
+::: {#thm-cs-existence}
+## Il y a toujours un sur-gradient à l'intérieur
+
+Soit $f$ concave sur $C$ et $x$ intérieur à $C$. L'ensemble $\partial f(x)$ est non vide, convexe et compact.
+:::
+
+::: {.proof}
+*Non vide.* L'ensemble $A = \{(y, t) : y \in C,\ t < f(y)\}$, sous le graphe, est convexe et ne contient pas $(x, f(x))$. D'après le @thm-ps-minkowski, il existe $(p, s) \ne 0$ tel que
+$$p \cdot y + st \ \le\ p \cdot x + sf(x) \qquad \text{pour tout } (y, t) \in A.$$
+On peut faire tendre $t$ vers $-\infty$ : $s \ge 0$. Si $s = 0$, $p \cdot (y - x) \le 0$ pour tout $y$ proche de $x$, dans toutes les directions : $p = 0$, ce qui est exclu. Donc $s > 0$. On divise par $s$, on fait tendre $t$ vers $f(y)$, et l'on pose $g = -\dfrac ps$ : $f(y) \le f(x) + g \cdot (y - x)$.
+
+*Convexe et fermé.* $\partial f(x)$ est défini par des inégalités affines et larges en $g$.
+
+*Borné.* Soit $L$ un rapport de Lipschitz près de $x$ (@thm-cs-continuite) et $g \in \partial f(x)$ non nul. Pour $r > 0$ petit et $y = x - r\dfrac{g}{\lVert g \rVert}$, on a $f(x) - Lr \le f(y) \le f(x) - r\lVert g \rVert$, donc $\lVert g \rVert \le L$.
+:::
+
+### Des pentes aux dérivées, et retour
+
+::: {#thm-cs-formule}
+## La dérivée directionnelle est un minimum
+
+Soit $f$ concave sur $C$ et $x$ intérieur à $C$. Pour toute direction $d$,
+$$f'(x\,; d) = \min_{g \in \partial f(x)} g \cdot d.$$
+De plus, $g \in \partial f(x)$ si et seulement si $g \cdot d \ge f'(x\,; d)$ pour tout $d$.
+:::
+
+::: {.proof}
+*Seconde affirmation.* Si $g \in \partial f(x)$, alors $f(x + td) - f(x) \le t\,g \cdot d$ ; on divise par $t$ et l'on passe à la limite. Réciproquement, si $g \cdot d \ge f'(x\,; d)$ pour tout $d$, l'énoncé 1 du @thm-cs-directionnelle donne $f(y) \le f(x) + f'(x\,; y - x) \le f(x) + g \cdot (y - x)$.
+
+*Première affirmation.* On vient de voir que $f'(x\,; d) \le g \cdot d$ pour tout $g \in \partial f(x)$. Il reste à trouver une égalité, pour une direction $d^0$ fixée. La fonction $\varphi(d) = f'(x\,; d)$ est concave sur $\mathbb{R}^n$. Elle a un sur-gradient $g$ en $d^0$ (@thm-cs-existence) :
+$$\varphi(d) \le \varphi(d^0) + g \cdot (d - d^0) \qquad \text{pour tout } d.$$
+Avec $d = \lambda d^0$ et $\varphi(\lambda d^0) = \lambda\varphi(d^0)$, on obtient $(\lambda - 1)\varphi(d^0) \le (\lambda - 1)\,g \cdot d^0$, pour $\lambda = 2$ et pour $\lambda = \dfrac12$ : donc $\varphi(d^0) = g \cdot d^0$. L'inégalité devient $\varphi(d) \le g \cdot d$ pour tout $d$, c'est-à-dire $g \in \partial f(x)$.
+:::
+
+::: {#cor-cs-derivable}
+## Dérivable, ou plusieurs pentes
+
+Soit $f$ concave et $x$ intérieur à son domaine. $f$ est différentiable en $x$ si et seulement si $\partial f(x)$ contient un seul vecteur. Ce vecteur est alors $\nabla f(x)$.
+:::
+
+::: {.proof}
+Si $f$ est différentiable, $f'(x\,; d) = \nabla f(x) \cdot d$. Un sur-gradient $g$ vérifie $\big(g - \nabla f(x)\big) \cdot d \ge 0$ pour tout $d$, donc $g = \nabla f(x)$.
+
+Réciproquement, si $\partial f(x) = \{g\}$, alors $f'(x\,; d) = g \cdot d$ pour tout $d$. Supposons $f$ non différentiable : il existe $\varepsilon > 0$, des directions $d_k$ de norme $1$ et des $t_k > 0$ tendant vers $0$ tels que $\left\lvert \dfrac{f(x + t_kd_k) - f(x)}{t_k} - g \cdot d_k \right\rvert \ge \varepsilon$. On extrait une suite $d_k \to d$. Comme $f$ est lipschitzienne, remplacer $d_k$ par $d$ change le quotient d'au plus $L\lVert d_k - d \rVert$, qui tend vers $0$. À la limite, $\lvert f'(x\,; d) - g \cdot d \rvert \ge \varepsilon$ : contradiction.
+:::
+
+### Calculer les sur-gradients
+
+::: {#prp-cs-pentes}
+## Un minimum de fonctions affines
+
+Soit $f(x) = \min_i (a_i \cdot x + b_i)$, avec un nombre fini de fonctions, et $I(x)$ l'ensemble des indices qui donnent le minimum en $x$. Alors
+$$\partial f(x) = \operatorname{conv}\{a_i : i \in I(x)\}.$$
+:::
+
+::: {.proof}
+Pour $t > 0$ petit, seules les fonctions de $I(x)$ peuvent donner le minimum en $x + td$ : $f'(x\,; d) = \min_{i \in I(x)} a_i \cdot d$. Soit $K = \operatorname{conv}\{a_i : i \in I(x)\}$, compact. D'après le @thm-cs-formule, $g \in \partial f(x)$ si et seulement si $g \cdot d \ge \min_{k \in K} k \cdot d$ pour tout $d$. En posant $p = -d$ : $p \cdot g \le \sigma_K(p)$ pour tout $p$. C'est dire que $g \in K$ (@thm-dc-support).
+:::
+
+::: {#exm-cs-pentes}
+## Le prix d'une heure, au coin et ailleurs
+
+Donner $\partial V(h)$ pour tout $h > 0$, puis $\partial f(10, 10)$ pour $f(x) = \min(x_1, x_2)$.
+:::
+
+**Résolution.** *Atelier.* Une seule droite est active sauf aux coins. *Minimum.* Les deux fonctions sont actives : l'ensemble est le segment de $(1, 0)$ à $(0, 1)$.
+
+**Résultat.** $\partial V(h)$ vaut $\{4\}$ avant $55$, $[2, 4]$ en $55$, $\{2\}$ entre $55$ et $220$, $[0, 2]$ en $220$, puis $\{0\}$ (@fig-cs-eventail). Pour les châssis et les roues, $\partial f(10, 10) = \{(\theta, 1 - \theta) : 0 \le \theta \le 1\}$ : la valeur d'une paire est $1$, mais rien ne dit **comment la partager** entre les deux pièces.
+
+::: {#fig-cs-eventail}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.045cm, y=0.0125cm]
+    \begin{scope}\clip (0,0) rectangle (125,400);
+      \fill[orB] (55,220) -- (0,0) -- (0,110) -- cycle; \fill[orB] (55,220) -- (125,360) -- (125,500) -- cycle;
+      \draw[draw=orangeA, line width=0.8pt] (0,55) -- (125,430); \draw[draw=orangeA, line width=0.8pt] (0,82.5) -- (125,395);
+      \draw[draw=orangeA, line width=0.8pt] (0,0) -- (125,500); \draw[draw=orangeA, line width=0.8pt] (0,110) -- (125,360);
+    \end{scope}
+    \draw[line width=1.6pt, draw=bleuA] (0,0) -- (55,220) -- (125,360);
+    \draw[axe] (0,0) -- (133,0) node[right, etiq] {$h$}; \draw[axe] (0,0) -- (0,415) node[above, etiq] {$V(h)$};
+    \draw[repere] (55,0) node[below, etiq] {$55$} -- (55,220); \node[eq] at (55,220) {}; \node[etiq, text=bleuA, anchor=west] at (92,262) {$V$};
+    \node[font=\footnotesize\bfseries, text=encre] at (62,480) {Un éventail de droites};
+  \end{scope}
+  \begin{scope}[xshift=8.2cm, x=0.0215cm, y=1.05cm]
+    \draw[axe] (0,0) -- (275,0) node[right, etiq] {$h$}; \draw[axe] (0,0) -- (0,4.95) node[above, etiq] {pente};
+    \draw[line width=1.6pt, draw=vertA] (0,4) -- (55,4) -- (55,2) -- (220,2) -- (220,0) -- (265,0);
+    \draw[dashed, draw=orangeA, line width=0.9pt] (0,3) node[left, etiq] {$3$} -- (262,3); \node[pt=orangeA] at (55,3) {};
+    \node[left, etiq] at (0,4) {$4$}; \node[left, etiq] at (0,2) {$2$}; \node[below, etiq] at (55,0) {$55$}; \node[below, etiq] at (220,0) {$220$};
+    \node[etiq, text=orangeA, anchor=south west] at (66,3) {prix de location $3$};
+    \node[font=\footnotesize\bfseries, text=encre] at (135,5.7) {Les pentes selon $h$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, les droites de pente $2$ à $4$ passent par le coin et restent au-dessus de $V$. À droite, l'ensemble des pentes : un escalier avec ses montants verticaux.
+
+:::
+
+::: {#exm-cs-triangle}
+## Un triangle de prix
+
+Un assemblage demande une unité de la pièce 1 et une de la pièce 2, et rapporte $2$. Au-delà de $10$ assemblages, il faut une heure supplémentaire, et la valeur devient $f(x) = \min\left(2x_1,\ 2x_2,\ 10 + \dfrac{x_1 + x_2}{2}\right)$. Quels prix des pièces soutiennent $x = (10, 10)$ ?
+:::
+
+**Résolution.** Les trois termes valent $20$ : tous sont actifs. D'après la @prp-cs-pentes, $\partial f(10, 10)$ est l'enveloppe convexe de $(2, 0)$, $(0, 2)$ et $\left(\dfrac12, \dfrac12\right)$.
+
+**Résultat.** Un triangle (@fig-cs-triangle). Les prix $(1, 1)$ et $(0{,}8\,;0{,}7)$ conviennent ; $(0{,}4\,;0{,}4)$ non : à ce prix, on achèterait davantage. Plus il y a de limites qui se rencontrent, plus l'ensemble des prix possibles est gros, et moins un prix observé renseigne.
+
+::: {#fig-cs-triangle}
+
+```{=latex}
+\begin{tikzpicture}[x=2.1cm, y=1.75cm]
+  \fill[vertB] (2,0) -- (0,2) -- (0.5,0.5) -- cycle; \draw[line width=1.2pt, draw=vertA] (2,0) -- (0,2) -- (0.5,0.5) -- cycle;
+  \draw[axe] (0,0) -- (2.5,0) node[right, etiq] {$g_1$}; \draw[axe] (0,0) -- (0,2.35) node[above, etiq] {$g_2$};
+  \foreach \a/\b in {2/0,0/2,0.5/0.5} {\node[eq] at (\a,\b) {};}
+  \node[below, etiq] at (2,0) {$2$}; \node[left, etiq] at (0,2) {$2$}; \node[pt=bleuA] at (1,1) {}; \node[etiq, text=bleuA, anchor=south west] at (1.02,1.02) {$(1, 1)$};
+  \node[pt=bleuA] at (0.8,0.7) {}; \node[pt=rougeA] at (0.4,0.4) {}; \node[etiq, text=rougeA, anchor=west] at (0.4,0.2) {trop bas};
+  \draw[->, draw=grisA] (1.75,1.35) -- (0.87,0.74); \node[etiq, anchor=west] at (1.75,1.38) {$(0{,}8\,;0{,}7)$, à l'intérieur};
+\end{tikzpicture}
+```
+
+Les prix qui soutiennent $(10, 10)$. Chaque sommet est la pente d'une des trois fonctions affines.
+
+:::
+
+::: {#thm-cs-somme}
+## Additionner
+
+Soit $f_1$ et $f_2$ concaves sur $C$ et $x$ intérieur à $C$. Alors $\partial(f_1 + f_2)(x) = \partial f_1(x) + \partial f_2(x)$.
+:::
+
+::: {.proof}
+Les dérivées directionnelles s'additionnent. D'après le @thm-cs-formule, pour tout $d$,
+$$\min_{g \in \partial (f_1 + f_2)(x)} g \cdot d = \min_{g \in \partial f_1(x)} g \cdot d + \min_{g \in \partial f_2(x)} g \cdot d = \min_{g \in \partial f_1(x) + \partial f_2(x)} g \cdot d.$$
+Avec $p = -d$, ces égalités disent que les deux ensembles ont la même fonction support. Tous deux sont convexes et compacts : ils sont égaux (@thm-dc-support).
+:::
+
+La @fig-cs-organigramme-pentes résume les calculs.
+
+::: {#fig-cs-organigramme-pentes}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 13mm, font=\small]
+  \node[decision, text width=29mm] (q0) {$f$ dérivable\\ en $x$ ?};
+  \node[boite=vertA, text width=52mm, right=of q0] (r0) {Une seule pente : $\nabla f(x)$};
+  \node[decision, below=of q0, text width=29mm] (q1) {minimum de\\ fonctions affines ?};
+  \node[boite=vertA, text width=52mm, right=of q1] (r1) {Enveloppe convexe\\ des pentes actives};
+  \node[decision, below=of q1, text width=29mm] (q2) {somme ?};
+  \node[boite=vertA, text width=52mm, right=of q2] (r2) {Additionner les ensembles};
+  \node[boite=orangeA, text width=46mm, below=of q2] (e) {Dérivées directionnelles :\\ $g \cdot d \ge f'(x\,; d)$ pour tout $d$};
+  \draw[fleche] (q0) -- node[above, font=\scriptsize] {oui} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {non} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : trouver tous les sur-gradients en un point intérieur.
+
+:::
+
+::: {.portrait nom="Jean Jacques Moreau" dates="1923 – 2014" lieux="Poitiers, Montpellier" initiales="JM" image="images/portraits/moreau.jpg" index="Moreau, Jean Jacques"}
+**Un mécanicien chez les convexes.** Né à Blaye, Moreau étudie à Poitiers, passe l'agrégation de mathématiques et soutient sa thèse à Paris en 1949, sur l'écoulement des fluides. Il fait carrière à Montpellier. Un ballon posé au sol touche ou ne touche pas : la mécanique des contacts est pleine de coins. Moreau construit pour elle une théorie des fonctions convexes sans dérivée. À partir de 1970, un séminaire d'analyse convexe se réunit chaque semaine autour de lui. Plus tard, il étudie les matériaux en grains, comme le ballast des voies ferrées.
+
+**Lien avec le chapitre.** Le théorème qui retrouve une fonction à partir de ses pentes porte son nom et celui de Fenchel.
+
+::: {.plusloin}
+@Moreau1965 ; notice de Michel Valadier [@Valadier2014] ; @CastaingThibaultValadier2016.
+:::
+:::
+
+## Maximiser sans dériver {#sec-cs-maximum}
+
+### Sans contrainte
+
+::: {#thm-cs-optimum}
+## Zéro parmi les pentes
+
+Soit $f$ concave sur $C$ et $x \in C$. Le point $x$ est un maximum de $f$ sur $C$ si et seulement si $0 \in \partial f(x)$.
+:::
+
+::: {.proof}
+$0 \in \partial f(x)$ signifie $f(y) \le f(x) + 0 \cdot (y - x)$ pour tout $y \in C$.
+:::
+
+La preuve tient en une ligne, parce que tout le travail est dans l'existence et le calcul de $\partial f$. Il n'y a ni dérivée, ni condition du second ordre.
+
+::: {#exm-cs-louer}
+## Combien d'heures louer ?
+
+La machine se loue $3$ dinars l'heure. Combien d'heures l'atelier loue-t-il ? Pour quels prix ce choix reste-t-il le même ?
+:::
+
+**Résolution.** On maximise $V(h) - \pi h$, où $\pi$ est le prix de location. D'après le @thm-cs-somme, $0$ est une pente si et seulement si $\pi \in \partial V(h)$. Pour $\pi = 3$, un seul point convient : $h = 55$.
+
+**Résultat.** L'atelier loue $55$ heures et gagne $220 - 165 = 55$. Il en loue $55$ pour **tout** prix strictement compris entre $2$ et $4$.
+
+**Interprétation.** Au coin, la quantité ne réagit pas au prix. Un observateur qui voit le prix passer de $2{,}5$ à $3{,}5$ sans effet conclurait à tort que l'atelier est insensible aux prix : à $1{,}9$, il louerait $220$ heures.
+
+### Sous contrainte
+
+::: {#thm-cs-contrainte}
+## Une pente que la contrainte bloque
+
+Soit $f$ concave sur $C$, $D \subset C$ un convexe et $x \in D$, **intérieur à $C$**. Le point $x$ est un maximum de $f$ sur $D$ si et seulement s'il existe $g \in \partial f(x)$ tel que
+$$g \cdot (y - x) \le 0 \qquad \text{pour tout } y \in D.$$
+:::
+
+::: {.proof}
+*Suffisant.* Pour $y \in D$, $f(y) \le f(x) + g \cdot (y - x) \le f(x)$.
+
+*Nécessaire.* Soit $A = \{(z, t) : z \in C,\ t < f(z)\}$ et $B = \{(y, t) : y \in D,\ t \ge f(x)\}$. Ces convexes sont disjoints : un point commun donnerait $y \in D$ avec $f(y) > f(x)$. Le @thm-ps-minkowski donne $(p, s) \ne 0$ tel que
+$$p \cdot z + st \ \le\ p \cdot y + st' \qquad \text{pour tous } (z, t) \in A,\ (y, t') \in B.$$
+Comme $t$ peut tendre vers $-\infty$, $s \ge 0$. Si $s = 0$, en prenant $y = x$ on obtient $p \cdot (z - x) \le 0$ pour tout $z$ proche de $x$, donc $p = 0$, ce qui est exclu. On peut donc supposer $s = 1$. Posons $g = -p$.
+
+Avec $y = x$, $t' = f(x)$ et $t \to f(z)$ : $f(z) \le f(x) + g \cdot (z - x)$, donc $g \in \partial f(x)$. Avec $z = x$, $t \to f(x)$ et $t' = f(x)$ : $p \cdot x \le p \cdot y$, c'est-à-dire $g \cdot (y - x) \le 0$ pour tout $y \in D$.
+:::
+
+- $g$ : la direction que la fonction voudrait suivre ;
+- $g \cdot (y - x) \le 0$ sur $D$ : aucun déplacement permis ne va dans ce sens.
+
+Le chapitre 5 donnera un nom à ce qui bloque : les multiplicateurs.
+
+::: {#exm-cs-proportions}
+## Des proportions fixes
+
+Un consommateur a pour utilité $\min(x_1, x_2)$, les prix sont $30$ et $60$, le revenu $900$. Vérifier que $(10, 10)$ est optimal. Que vaut un dinar de plus ?
+:::
+
+**Résolution.** $30 \times 10 + 60 \times 10 = 900$. On cherche $g = (\theta, 1 - \theta)$, avec $0 \le \theta \le 1$, proportionnel aux prix : $\theta = 30\lambda$ et $1 - \theta = 60\lambda$, donc $\lambda = \dfrac{1}{90}$ et $g = \left(\dfrac13, \dfrac23\right)$. Pour tout panier $y$ du budget, $g \cdot (y - x) = \dfrac{1}{90}(30y_1 + 60y_2 - 900) \le 0$.
+
+**Résultat.** Le panier est optimal. Un dinar de plus vaut $\dfrac{1}{90}$ : il faut $90$ dinars pour une paire. Les prix choisissent, dans le segment des pentes, le partage que l'utilité laissait libre.
+
+::: {#exm-cs-epargne}
+## Ni épargner, ni emprunter
+
+Un ménage gagne $100$ aujourd'hui et $y$ demain. L'argent placé ne rapporte rien, mais emprunter coûte $20\,\%$. Il maximise $\ln c_1 + \ln c_2$. Pour quels revenus futurs $y$ ne fait-il ni l'un ni l'autre ? Que fait-il si $y = 90$ ? si $y = 150$ ?
+:::
+
+**Résolution.** Soit $s$ l'épargne, négative s'il emprunte : $c_1 = 100 - s$ et $c_2 = y + \min(s,\ 1{,}2s)$. En $s = 0$, les pentes de l'objectif sont $-\dfrac{1}{100} + \dfrac{\rho}{y}$, avec $1 \le \rho \le 1{,}2$. Zéro en fait partie si $\dfrac{y}{100} \in [1\,;1{,}2]$.
+
+*$y = 90$ :* il épargne, avec $100 - s = 90 + s$, donc $s = 5$. *$y = 150$ :* il emprunte, avec $\dfrac{1}{100 - s} = \dfrac{1{,}2}{150 + 1{,}2s}$, soit $150 + 1{,}2s = 120 - 1{,}2s$ et $s = -12{,}5$.
+
+**Résultat.** Pour $100 \le y \le 120$, $s = 0$ (@fig-cs-epargne). Ces ménages ne réagissent pas à une petite variation des taux. Une politique qui compte sur cette réaction doit savoir combien ils sont.
+
+::: {#fig-cs-epargne}
+
+```{=latex}
+\begin{tikzpicture}[x=0.075cm, y=0.105cm]
+  \draw[axe] (70,0) -- (176,0) node[right, etiq] {revenu futur $y$}; \draw[axe] (74,-21) -- (74,17) node[above, etiq] {épargne $s$};
+  \draw[line width=1.5pt, draw=vertA] (78,11) -- (100,0); \draw[line width=1.8pt, draw=bleuA] (100,0) -- (120,0); \draw[line width=1.5pt, draw=orangeA] (120,0) -- (165,-18.75);
+  \node[eq] at (100,0) {}; \node[eq] at (120,0) {}; \node[above, etiq] at (100,1) {$100$}; \node[above, etiq] at (120,1) {$120$};
+  \draw[repere] (90,0) node[below, etiq] {$90$} -- (90,5) -- (74,5) node[left, etiq] {$5$}; \draw[repere] (150,0) node[above, etiq] {$150$} -- (150,-12.5) -- (74,-12.5) node[left, etiq] {$-12{,}5$};
+  \node[etiq, text=vertA, anchor=west] at (86,9.5) {épargne}; \node[etiq, text=orangeA, anchor=west] at (158,-13) {emprunte}; \node[etiq, text=bleuA, anchor=north] at (110,-1.5) {ni l'un ni l'autre};
+\end{tikzpicture}
+```
+
+Deux taux différents créent un palier : au coin, l'épargne reste nulle.
+
+:::
+
+::: {#exm-cs-pertes}
+## Quand perdre compte double
+
+Une personne évalue un gain $x \ge 0$ par $x$, et une perte par le **double** de son montant : $u(x) = \min(x, 2x)$. Accepte-t-elle de jouer à pile ou face pour gagner $110$ ou perdre $100$ ? Et pour gagner $1{,}10$ ou perdre $1$ ?
+:::
+
+**Résolution.** $\dfrac12 \times 110 - \dfrac12 \times 200 = -45$. Pour une mise cent fois plus petite, $-0{,}45$.
+
+**Résultat.** Elle refuse dans les deux cas, bien que le gain moyen, $5$ ou $0{,}05$, soit positif. Avec une utilité croissante et dérivable, elle accepterait une mise assez petite : de près, une courbe lisse ressemble à une droite. De près, un coin **reste** un coin : $\partial u(0) = [1, 2]$.
+
+**Interprétation.** Kahneman et Tversky proposent une fonction de valeur généralement plus raide pour les pertes que pour les gains [@KahnemanTversky1979]. Leur fonction est généralement convexe du côté des pertes ; la nôtre, concave partout, ne garde que le coin.
+
+La @fig-cs-organigramme-max résume la recherche d'un maximum.
+
+::: {#fig-cs-organigramme-max}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 13mm, font=\small]
+  \node[decision, text width=27mm] (q0) {$f$ concave ?};
+  \node[boite=rougeA, text width=54mm, right=of q0] (r0) {Comparer tous les candidats\\ (chapitre 5)};
+  \node[decision, below=of q0, text width=27mm] (q1) {contrainte\\ saturée ?};
+  \node[boite=vertA, text width=54mm, right=of q1] (r1) {Une pente $g$ qui ne pointe vers\\ aucun déplacement permis};
+  \node[decision, below=of q1, text width=27mm] (q2) {$f$ dérivable\\ en ce point ?};
+  \node[boite=vertA, text width=54mm, right=of q2] (r2) {${\nabla f(x) = 0}$};
+  \node[boite=vertA, text width=44mm, below=of q2] (e) {Zéro entre les pentes :\\ ${0 \in \partial f(x)}$};
+  \node[boite=orangeA, text width=54mm, right=of e] (r3) {Le choix ne bouge pas\\ si les prix bougent un peu};
+  \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (e); \draw[fleche] (e) -- (r3);
+\end{tikzpicture}
+```
+
+Organigramme : vérifier qu'un point est un maximum. La dernière boîte vaut quand zéro est strictement entre les pentes.
+
+:::
+
+## Application : combien commander ? {#sec-cs-commande}
+
+Un marchand commande une quantité $q$ avant de connaître la demande $D$. Il achète $c$ l'unité, vend $\pi$, avec $0 < c < \pi$, et les invendus sont perdus. Il reçoit $\pi\min(q, D) - cq$. On suppose que $D$ prend $N$ valeurs également probables $D_1, \dots, D_N$ ; $P(D \le q)$ est donc la **part** des valeurs qui ne dépassent pas $q$. Le gain moyen est
+$$G(q) = \frac1N\sum_{i=1}^N \pi\min(q, D_i) - cq.$$
+
+::: {#prp-cs-quantile}
+## Commander un quantile
+
+La fonction $G$ est concave. La quantité $q > 0$ la maximise si et seulement si
+$$P(D < q) \ \le\ 1 - \frac{c}{\pi} \ \le\ P(D \le q).$$
+On dit que $q$ est un **quantile** de la demande, au niveau $\tau = 1 - \dfrac c\pi$.
+:::
+
+::: {.proof}
+$\min(q, D_i)$ est un minimum de fonctions affines : $G$ est concave. Sa pente à droite en $q$ est $\pi P(D > q) - c$, sa pente à gauche $\pi P(D \ge q) - c$. À l'intérieur, $\partial G(q)$ est l'intervalle qu'elles limitent. D'après le @thm-cs-optimum, $q$ est optimal si et seulement si $\pi P(D > q) \le c \le \pi P(D \ge q)$. On divise par $\pi$ et l'on retranche de $1$.
+:::
+
+- $\pi P(D > q)$ : ce que rapporte en moyenne l'unité suivante, vendue seulement si la demande dépasse $q$ ;
+- $c$ : ce qu'elle coûte, vendue ou non ;
+- $\tau$ : la fréquence avec laquelle il **faut** pouvoir servir tout le monde.
+
+::: {#exm-cs-commande}
+## Cinq demandes possibles
+
+La demande vaut $20$, $30$, $40$, $50$ ou $60$, avec des chances égales. Le prix de vente est $10$. Que commander si le coût est $6$ ? s'il est $5$ ?
+:::
+
+**Résolution.** *Coût $6$.* $\tau = 0{,}4$. Pour $q = 30$ : $P(D < 30) = 0{,}2$ et $P(D \le 30) = 0{,}4$, donc $30$ convient. Pour $30 < q < 40$, les deux parts valent $0{,}4$ : tout l'intervalle convient. Pour $q = 40$, $0{,}4 \le 0{,}4 \le 0{,}6$ aussi. *Gain :* $G(30) = 10 \times \dfrac{20 + 4 \times 30}{5} - 180 = 280 - 180 = 100$. *Coût $5$.* $\tau = 0{,}5$ : seul $q = 40$ convient, et $G(40) = 10 \times \dfrac{20 + 30 + 3 \times 40}{5} - 200 = 340 - 200 = 140$.
+
+**Résultat.** Avec un coût de $6$, toute commande de $30$ à $40$ rapporte $100$ en moyenne ; avec un coût de $5$, il faut commander exactement $40$, pour un gain moyen de $140$ (@fig-cs-commande). La demande **moyenne**, $40$, n'est pas en général la bonne réponse.
+
+::: {#fig-cs-commande}
+
+```{=latex}
+\begin{tikzpicture}[x=0.145cm, y=0.032cm]
+  \draw[axe] (0,0) -- (69,0) node[right, etiq] {commande $q$}; \draw[axe] (0,0) -- (0,165) node[above, etiq] {gain moyen};
+  \draw[line width=1.4pt, draw=vertA] (0,0) -- (20,100) -- (30,130) -- (40,140) -- (50,130) -- (60,100) -- (65,75);
+  \draw[line width=1.4pt, draw=bleuA] (0,0) -- (20,80) -- (30,100) -- (40,100) -- (50,80) -- (60,40) -- (65,10);
+  \foreach \x/\y in {20/100,30/130,40/140,50/130,60/100} {\node[pt=vertA] at (\x,\y) {};}
+  \foreach \x/\y in {20/80,30/100,40/100,50/80,60/40} {\node[pt=bleuA] at (\x,\y) {};}
+  \foreach \x in {20,50,60} {\node[below, etiq] at (\x,0) {$\x$};}
+  \draw[repere] (30,0) node[below, etiq] {$30$} -- (30,100); \draw[repere] (40,0) node[below, etiq] {$40$} -- (40,140);
+  \draw[repere] (0,100) node[left, etiq] {$100$} -- (30,100); \draw[repere] (0,140) node[left, etiq] {$140$} -- (40,140);
+  \node[etiq, text=vertA, anchor=west] at (51.5,136) {coût $5$ : un sommet}; \node[etiq, text=bleuA, anchor=west] at (66,38) {coût $6$ : un plateau};
+\end{tikzpicture}
+```
+
+Le gain moyen est concave et affine par morceaux. Un coin au sommet donne une réponse unique ; un segment horizontal en donne plusieurs.
+
+:::
+
+::: {.interpretation titre="Vers la régression quantile"}
+Trop commander d'une unité coûte $c = \pi(1 - \tau)$ ; trop peu, $\pi - c = \pi\tau$. Maximiser $G$, c'est donc minimiser la moyenne des $\rho_\tau(D_i - q)$, où
+$$\rho_\tau(e) = \tau e \ \text{ si } e \ge 0, \qquad \rho_\tau(e) = (\tau - 1)e \ \text{ si } e < 0.$$
+Pour $\tau = \dfrac12$, on minimise la somme des écarts **absolus** : la solution est la **médiane**. La somme des **carrés** donnerait la moyenne. Koenker et Bassett ont remplacé le nombre $q$ par une droite de régression, ce qui donne la régression quantile [@KoenkerBassett1978]. Le coin de $\rho_\tau$ n'est pas un défaut : c'est lui qui rend l'estimation peu sensible aux valeurs extrêmes de la demande.
+:::
+
+## La conjuguée : une fonction vue par ses pentes {#sec-cs-conjuguee}
+
+### Le profit comme fonction du prix
+
+::: {#def-cs-conjuguee}
+## Conjuguée
+
+La **conjuguée** d'une fonction $f : C \to \mathbb{R}$ est
+$$f^*(p) = \sup_{x \in C}\,\big(f(x) - p \cdot x\big), \qquad p \in \mathbb{R}^n.$$
+Elle peut valoir $+\infty$.
+:::
+
+- $f(x)$ : ce que rapporte la quantité $x$ ; $p \cdot x$ : ce qu'elle coûte ;
+- $f^*(p)$ : le **profit maximal** quand le prix est $p$ ;
+- géométriquement : la hauteur à l'origine de la plus basse droite de pente $p$ située au-dessus du graphe.
+
+Les livres d'analyse prennent souvent, pour une fonction concave, $\inf_x\,(p \cdot x - f(x)) = -f^*(p)$. Seul le signe change ; le nôtre garde la lecture économique.
+
+::: {#prp-cs-fenchel}
+## Inégalité de Fenchel
+
+La conjuguée est convexe. Pour tout $x \in C$ et tout $p$,
+$$f(x) \le f^*(p) + p \cdot x,$$
+avec égalité si et seulement si $x$ maximise $f(y) - p \cdot y$ sur $C$. Si $f$ est concave, cela équivaut à $p \in \partial f(x)$.
+:::
+
+::: {.proof}
+$f^*$ est une borne supérieure de fonctions affines de $p$ : elle est convexe (@prp-cs-min, au signe près). L'inégalité est la définition de $f^*$, et l'égalité signifie que la borne est atteinte en $x$ : $f(y) - p \cdot y \le f(x) - p \cdot x$ pour tout $y$. C'est la définition d'un sur-gradient.
+:::
+
+::: {#exm-cs-ecart}
+## Combien coûte une erreur ?
+
+Une entreprise tire $f(x) = 20x - \dfrac{x^2}{2}$ d'une quantité $x$ d'énergie, au prix $p = 8$. Elle en achète $10$. Que perd-elle par rapport au meilleur choix ?
+:::
+
+**Résolution.** $f(x) - 8x = 12x - \dfrac{x^2}{2}$ est maximal en $x = 12$ : $f^*(8) = 72$. Avec $x = 10$ : $f(10) = 150$, et le profit est $150 - 80 = 70$.
+
+**Résultat.** Elle perd $2$. C'est l'écart de l'inégalité de Fenchel : $f^*(p) + p \cdot x - f(x) = 72 + 80 - 150 = 2$. Cet écart mesure toujours **le coût d'une erreur**, et il est nul exactement quand $p \in \partial f(x)$.
+
+::: {#exm-cs-conjuguee-atelier}
+## Le profit de l'atelier locataire
+
+Calculer $V^*(p)$ pour l'atelier, avec $h \ge 0$.
+:::
+
+**Résolution.** $V(h) - ph$ est affine par morceaux : il suffit de comparer $h = 0$, $55$ et $220$, si $p \ge 0$. Pour $p > 4$, le meilleur est $0$. Pour $2 \le p \le 4$, c'est $55$, et le profit est $220 - 55p$. Pour $0 \le p \le 2$, c'est $220$, et le profit est $550 - 220p$. Pour $p < 0$, on serait payé pour louer : $+\infty$.
+
+**Résultat.** $V^*(p) = \max(0,\ 220 - 55p,\ 550 - 220p)$ pour $p \ge 0$. Les coins sont en $p = 2$ et $p = 4$ : les **pentes** de $V$. Et les pentes de $V^*$ sont, au signe près, les **coins** de $V$ : $55$ et $220$ (@fig-cs-conjuguee).
+
+::: {#fig-cs-conjuguee}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.0195cm, y=0.0082cm]
+    \draw[line width=1.5pt, draw=bleuA] (0,0) -- (55,220) -- (220,550) -- (270,550);
+    \draw[draw=orangeA, line width=0.9pt] (0,55) -- (175,580);
+    \draw[axe] (0,0) -- (285,0) node[right, etiq] {$h$}; \draw[axe] (0,0) -- (0,640) node[above, etiq] {$V(h)$};
+    \node[eq] at (55,220) {}; \draw[repere] (55,0) node[below, etiq] {$55$} -- (55,220); \draw[repere] (220,0) node[below, etiq] {$220$} -- (220,550);
+    \node[pt=orangeA] at (0,55) {}; \node[etiq, text=orangeA, anchor=east] at (-4,55) {$V^*(3) = 55$}; \node[etiq, text=orangeA, anchor=south] at (172,585) {pente $3$};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.9cm, y=0.0082cm]
+    \draw[line width=1.5pt, draw=vertA] (0,550) -- (2,110) -- (4,0) -- (5,0);
+    \draw[axe] (0,0) -- (5.4,0) node[right, etiq] {$p$}; \draw[axe] (0,0) -- (0,640) node[above, etiq] {$V^*(p)$};
+    \draw[repere] (2,0) node[below, etiq] {$2$} -- (2,110); \node[below, etiq] at (4,0) {$4$}; \draw[repere] (3,0) node[below, etiq] {$3$} -- (3,55) -- (0,55);
+    \node[pt=orangeA] at (3,55) {}; \node[eq] at (2,110) {}; \node[eq] at (4,0) {};
+    \node[left, etiq] at (0,550) {$550$}; \node[left, etiq] at (0,55) {$55$};
+    \node[etiq, text=vertA, anchor=west] at (1.15,340) {pente $-220$}; \node[etiq, text=vertA, anchor=west] at (2.9,115) {pente $-55$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+La marge selon les heures, et le profit selon le prix. Les coins de l'une sont les pentes de l'autre.
+
+:::
+
+::: {#exm-cs-racine}
+## Une production lisse
+
+Calculer la conjuguée de $f(x) = 2\sqrt x$ sur $\mathbb{R}_+$, puis $\inf_{p > 0}\,\big(f^*(p) + px\big)$.
+:::
+
+**Résolution.** Pour $p > 0$, $2\sqrt x - px$ est maximal quand $\sqrt x = \dfrac1p$, et $f^*(p) = \dfrac2p - \dfrac1p = \dfrac1p$. Pour $p \le 0$, $f^*(p) = +\infty$. Pour $x > 0$, $\dfrac1p + px$ est minimal quand $p = \dfrac{1}{\sqrt x}$, et vaut $2\sqrt x$ ; pour $x = 0$, la borne inférieure est $0$, sans être atteinte.
+
+**Résultat.** On retrouve $f$. Ce n'est pas un hasard.
+
+### Retrouver la fonction
+
+::: {#thm-cs-fenchel-moreau}
+## Théorème de Fenchel-Moreau
+
+Soit $f$ concave sur un convexe non vide $C$, telle que l'ensemble $H = \{(x, t) : x \in C,\ t \le f(x)\}$ soit fermé. Alors, pour tout $x \in C$,
+$$f(x) = \inf_{p \in \mathbb{R}^n}\,\big(f^*(p) + p \cdot x\big).$$
+:::
+
+::: {.proof}
+L'inégalité de Fenchel donne $f(x) \le f^*(p) + p \cdot x$ pour tout $p$. Soit $t_0 > f(x)$ quelconque ; montrons que la borne inférieure est au plus $t_0$. Le point $(x, t_0)$ n'est pas dans $H$, qui est convexe et fermé. Le @thm-ps-point donne $(a, s)$ et un nombre $\beta$ tels que
+$$a \cdot y + st \ \le\ \beta \ <\ a \cdot x + st_0 \qquad \text{pour tout } (y, t) \in H.$$
+Avec $(y, t) = (x, f(x))$, on obtient $s\big(t_0 - f(x)\big) > 0$, donc $s > 0$. On divise par $s$ et l'on pose $p = -\dfrac as$. Avec $t = f(y)$ : $f(y) - p \cdot y \le \dfrac\beta s < t_0 - p \cdot x$ pour tout $y \in C$. Donc $f^*(p) + p \cdot x < t_0$.
+:::
+
+- $H$ fermé : $f$ ne saute pas **vers le bas** à l'approche d'un point du bord. C'est le cas si $f$ est continue sur un ensemble $C$ fermé ;
+- $f^*(p) + p \cdot x$ : une fonction affine de $x$, au-dessus de $f$ ;
+- le théorème : une fonction concave est la borne inférieure des fonctions affines qui la dominent. C'est la dualité de Shephard, pour des fonctions.
+
+::: {#exm-cs-retour}
+## Retrouver la marge à partir des profits
+
+On ne connaît de l'atelier que ses profits de locataire $V^*(p)$. Retrouver $V(100)$.
+:::
+
+**Résolution.** On minimise $V^*(p) + 100p$, affine par morceaux, avec des coins en $2$ et $4$. En $p = 0$ : $550$. En $p = 2$ : $110 + 200 = 310$. En $p = 4$ : $400$.
+
+**Résultat.** $V(100) = 310$, atteint au prix $2$ : la pente de $V$ en $100$.
+
+::: {#cor-cs-enveloppe}
+## La plus petite fonction concave au-dessus
+
+Soit $f : C \to \mathbb{R}$ une fonction quelconque sur un convexe $C$, majorée par une fonction affine. Posons $f^{**}(x) = \inf_p\,\big(f^*(p) + p \cdot x\big)$. Alors $f^{**}$ est concave, $f^{**} \ge f$, et toute fonction $k \ge f$ qui vérifie les hypothèses du @thm-cs-fenchel-moreau sur $C$ vérifie $k \ge f^{**}$.
+:::
+
+::: {.proof}
+$f^{**}$ est une borne inférieure de fonctions affines, finie car $f^*(p) < +\infty$ pour un $p$ au moins et $f^{**} \ge f$ : elle est concave. Si $k \ge f$, alors $k^* \ge f^*$, donc $k = k^{**} \ge f^{**}$.
+:::
+
+::: {#exm-cs-fixe}
+## Ce qu'un coût fixe fait aux prix
+
+Un atelier isolé gagne $f(h) = \max(0,\ 4h - 80)$ avec $0 \le h \le 40$ heures : il faut d'abord couvrir $80$ de frais. Calculer $f^*$ et $f^{**}$.
+:::
+
+**Résolution.** $f(h) - ph$ est maximal en $0$ ou en $40$ : $f^*(p) = \max(0,\ 80 - 40p)$ pour $p \ge 0$. Alors $f^*(p) + ph$ diminue avec $p$ jusqu'à $p = 2$, puis augmente : $f^{**}(h) = 2h$. Pour $p < 0$, on compare aussi $0$ et $40$, et le minimum ne change pas.
+
+**Résultat.** Le locataire prend $0$ ou $40$ heures, jamais $20$ (@fig-cs-fixe). Les profits font croire qu'avec $20$ heures il gagnerait $40$ ; il ne gagne rien. Comme au chapitre 3, **les prix ne voient pas les creux**.
+
+::: {#fig-cs-fixe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.042cm]
+  \fill[orB] (0,0) -- (20,0) -- (40,80) -- cycle;
+  \draw[line width=1.1pt, draw=orangeA, dashed] (0,0) -- (40,80); \draw[line width=1.6pt, draw=bleuA] (0,0) -- (20,0) -- (40,80);
+  \draw[axe] (0,0) -- (46,0) node[right, etiq] {$h$}; \draw[axe] (0,0) -- (0,92) node[above, etiq] {gain};
+  \draw[repere] (20,0) node[below, etiq] {$20$} -- (20,40) -- (0,40) node[left, etiq] {$40$}; \draw[repere] (40,0) node[below, etiq] {$40$} -- (40,80) -- (0,80) node[left, etiq] {$80$};
+  \node[eq] at (0,0) {}; \node[eq] at (40,80) {}; \node[pt=orangeA] at (20,40) {};
+  \node[etiq, text=orangeA, anchor=south east] at (18.5,43) {$f^{**}(h) = 2h$}; \node[etiq, text=bleuA, anchor=west] at (33,44) {$f$};
+\end{tikzpicture}
+```
+
+Un coût fixe creuse la fonction. En passant deux fois à la conjuguée, on comble le creux.
+
+:::
+
+### Demande et demande inverse
+
+::: {#thm-cs-inverse}
+## Lire la même relation dans les deux sens
+
+Sous les hypothèses du @thm-cs-fenchel-moreau, pour $x \in C$ et $p$ tel que $f^*(p) < +\infty$ :
+$$p \in \partial f(x) \iff f^*(q) \ge f^*(p) - x \cdot (q - p) \ \text{ pour tout } q.$$
+Autrement dit, $p$ est un sur-gradient de $f$ en $x$ si et seulement si $-x$ est un sous-gradient de $f^*$ en $p$.
+:::
+
+::: {.proof}
+Si $p \in \partial f(x)$, alors $f(x) = f^*(p) + p \cdot x$ (@prp-cs-fenchel). Pour tout $q$, $f^*(q) \ge f(x) - q \cdot x = f^*(p) + p \cdot x - q \cdot x$.
+
+Réciproquement, l'hypothèse s'écrit $f^*(q) + q \cdot x \ge f^*(p) + p \cdot x$ pour tout $q$ : la borne inférieure est atteinte en $p$. D'après le @thm-cs-fenchel-moreau, elle vaut $f(x)$. Donc $f(x) = f^*(p) + p \cdot x$, et $p \in \partial f(x)$.
+:::
+
+- $p \in \partial f(x)$ : la **demande inverse**, le prix que l'on est prêt à payer pour $x$ ;
+- $-x$ pente de $f^*$ : la **demande**, la quantité choisie au prix $p$. Quand $f^*$ est dérivable, $x = -\nabla f^*(p)$.
+
+::: {#exm-cs-inverse}
+## Du profit à la demande
+
+L'atelier : lire la demande d'heures sur $V^*$, aux prix $3$, $1$ et $2$.
+:::
+
+**Résolution.** En $3$, la pente de $V^*$ est $-55$ : la demande est $55$. En $1$, la pente est $-220$ : la demande est $220$. En $2$, $V^*$ a un coin, de pentes $-220$ et $-55$.
+
+**Résultat.** Au prix $2$, toute quantité de $55$ à $220$ convient, avec le même profit $110$. Un coin de $V$ rend la **quantité** insensible au prix ; un coin de $V^*$ laisse la quantité **indéterminée**.
+
+## Des données à la fonction {#sec-cs-donnees}
+
+### Le test des cycles
+
+On observe $N$ fois un prix $p^i$ et une quantité choisie $x^i$. Peuvent-ils venir d'une même fonction concave ?
+
+::: {#thm-cs-cycles}
+## Pentes observées, fonction concave
+
+Soit $x^1, \dots, x^N$ et $p^1, \dots, p^N$ des vecteurs de $\mathbb{R}^n$. Il existe une fonction concave $f : \mathbb{R}^n \to \mathbb{R}$ telle que $p^i \in \partial f(x^i)$ pour tout $i$, si et seulement si, pour toute suite finie d'indices $i_1, i_2, \dots, i_k$ avec $i_{k+1} = i_1$,
+$$\sum_{j=1}^{k} p^{i_j} \cdot \big(x^{i_{j+1}} - x^{i_j}\big) \ \ge\ 0.$$
+:::
+
+::: {.proof}
+*Nécessaire.* $f(x^{i_{j+1}}) - f(x^{i_j}) \le p^{i_j} \cdot (x^{i_{j+1}} - x^{i_j})$. On additionne sur le cycle : à gauche, tout se simplifie et il reste $0$.
+
+*Suffisant.* Appelons **longueur** du passage de $i$ à $j$ le nombre $\ell_{ij} = p^i \cdot (x^j - x^i)$. Soit $u_j$ la plus petite longueur d'un chemin de $1$ à $j$. Supprimer un cycle d'un chemin ne l'allonge pas, par hypothèse : il suffit donc de comparer les chemins sans répétition, en nombre fini, et $u_j$ existe. Prolonger un chemin de $1$ à $i$ par le passage de $i$ à $j$ donne $u_j \le u_i + \ell_{ij}$. Posons
+$$f(x) = \min_{i}\,\big(u_i + p^i \cdot (x - x^i)\big).$$
+$f$ est concave (@prp-cs-min). En $x^j$, le terme $i = j$ vaut $u_j$ et les autres, $u_i + \ell_{ij}$, sont au moins $u_j$ : $f(x^j) = u_j$. Enfin, $f(x) \le u_j + p^j \cdot (x - x^j) = f(x^j) + p^j \cdot (x - x^j)$ : $p^j \in \partial f(x^j)$.
+:::
+
+C'est la version finie du théorème de Rockafellar [-@Rockafellar1966]. Sa preuve est un calcul de **plus court chemin**, que l'on programme en quelques lignes.
+
+**Lecture économique.** Un consommateur dont l'utilité $u(x) + m$ s'additionne à l'argent $m$, et dont le revenu est assez grand, maximise $u(x) - p \cdot x$. Son choix vérifie $p \in \partial u(x)$. Le théorème teste cette hypothèse, sans choisir de formule pour $u$. Pour un cycle de deux observations, la condition est $(p^1 - p^2) \cdot (x^1 - x^2) \le 0$ : la **loi de la demande**.
+
+::: {#exm-cs-donnees}
+## Trois achats cohérents
+
+On observe : aux prix $(1, 4)$, l'achat $(4, 1)$ ; aux prix $(4, 1)$, $(1, 4)$ ; aux prix $(2, 2)$, $(2, 2)$. Appliquer le test, puis construire une fonction.
+:::
+
+**Résolution.** *Longueurs.* $\ell_{12} = (1, 4) \cdot (-3, 3) = 9$, $\ell_{13} = (1, 4) \cdot (-2, 1) = 2$, $\ell_{21} = 9$, $\ell_{23} = 2$, $\ell_{31} = (2, 2) \cdot (2, -1) = 2$, $\ell_{32} = 2$. Toutes sont positives : aucun cycle négatif. *Plus courts chemins.* $u_1 = 0$, $u_3 = 2$, et $u_2 = \min(9,\ 2 + 2) = 4$, en passant par $3$.
+
+**Résultat.** Les données sont compatibles avec
+$$f(x) = \min(x_1 + 4x_2 - 8,\ \ 4x_1 + x_2 - 4,\ \ 2x_1 + 2x_2 - 6).$$
+On vérifie : $f(4, 1) = 0$, $f(1, 4) = 4$ et $f(2, 2) = 2$. Ajouter une constante ne change rien.
+
+::: {#exm-cs-incoherent}
+## Les mêmes achats, deux prix échangés
+
+Même question si l'on échange les prix des deux premières observations.
+:::
+
+**Résolution.** Aux prix $(4, 1)$, on achète $(4, 1)$ ; aux prix $(1, 4)$, $(1, 4)$. $\ell_{12} = (4, 1) \cdot (-3, 3) = -9$ et $\ell_{21} = (1, 4) \cdot (3, -3) = -9$.
+
+**Résultat.** Le cycle $1 \to 2 \to 1$ vaut $-18$ : aucune fonction concave ne convient. Cette personne achète surtout ce qui est cher : ses goûts ont changé entre les deux dates, l'information était mauvaise, ou l'utilité n'est pas de la forme $u(x) + m$.
+
+::: {.critique titre="Ce que le test ne dit pas"}
+**Réussir ne prouve rien de plus que la compatibilité.** Avec peu d'observations, ou des prix qui bougent peu, presque tout passe.
+
+**Échouer ne désigne pas le coupable.** Le test réunit trois hypothèses : maximisation, goûts stables, effet du revenu absent. La dernière est forte. Afriat a traité le cas général, où l'on dépense un budget [@Afriat1967], et Varian en a fait une méthode d'analyse de la demande [@Varian1982]. *Microéconomie avancée* reprendra ce test.
+
+**Une utilité concave est ici un résultat de la construction**, pas une découverte sur le consommateur : avec un nombre fini de choix faits à prix fixes, un creux ne se verrait pas.
+:::
+
+## Sur ordinateur {#sec-cs-numerique}
+
+*À la main d'abord.* Près de $55$ heures, $V(56) - V(55) = 222 - 220 = 2$ et $V(55) - V(54) = 220 - 216 = 4$. Un quotient calculé **de part et d'autre** à la fois, $\dfrac{V(56) - V(54)}{2} = 3$, donne un nombre qui n'est ni l'un ni l'autre, et n'avertit de rien. Près d'un coin, on calcule donc les deux pentes séparément.
+
+```{r}
+#| label: cs-pentes-r
+V <- function(h) pmin(4 * h, 110 + 2 * h, 550)       # marge de l'atelier
+pentes <- function(f, x, t = 1e-4)                   # à droite, à gauche
+  c((f(x + t) - f(x)) / t, (f(x) - f(x - t)) / t)
+round(rbind(pentes(V, 55), pentes(V, 100), pentes(V, 220)), 4)
+# attendu : 2 4 2 2 0 2
+h <- 0:300                             # conjuguée sur une grille
+Vstar <- function(p) max(V(h) - p * h)
+sapply(c(1, 2, 3, 4, 5), Vstar)        # attendu : 330 110 55 0 0
+p <- seq(0, 6, 0.01)                   # et retour
+min(sapply(p, Vstar) + 100 * p)        # attendu : 310
+D <- c(20, 30, 40, 50, 60)             # commande
+G <- function(q, cout) mean(10 * pmin(q, D)) - cout * q
+sapply(D, G, cout = 6)                 # attendu : 80 100 100 80 40
+sapply(D, G, cout = 5)                 # attendu : 100 130 140 130 100
+quantile(D, 1 - 5 / 10, type = 1)      # attendu : 40
+```
+
+Pour le test des cycles, on calcule tous les plus courts chemins. L'algorithme essaie, pour chaque observation $k$, de passer par elle. Un cycle négatif apparaît quand le chemin de $i$ à $i$ devient plus court que $0$.
+
+```{python}
+#| label: cs-cycles-python
+import numpy as np
+
+def potentiel(X, P):
+    """Valeurs u du théorème des cycles, ou None si un cycle est négatif."""
+    X, P = np.array(X, float), np.array(P, float)
+    L = P @ X.T - (P * X).sum(axis=1)[:, None]    # L[i, j] = p^i.(x^j - x^i)
+    for k in range(len(X)):
+        L = np.minimum(L, L[:, [k]] + L[[k], :])
+    return None if (np.diag(L) < -1e-9).any() else L[0]
+
+X = [(4, 1), (1, 4), (2, 2)]
+print(potentiel(X, [(1, 4), (4, 1), (2, 2)]))
+# attendu : 0 4 2
+print(potentiel(X, [(4, 1), (1, 4), (2, 2)]) is None)
+```
+
+La seconde ligne affiche `True` : les prix échangés sont rejetés.
+
+## Synthèse {#sec-cs-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Régularité** : une fonction concave est continue à l'intérieur de son domaine, et elle a une dérivée dans chaque direction.
+- **Sur-gradient** : une pente $g$ telle que $f(y) \le f(x) + g \cdot (y - x)$ pour tout $y$. Il en existe toujours à l'intérieur ; un seul si $f$ est dérivable.
+- **Coin** : une unité de plus rapporte moins que ce que coûte une unité de moins. La valeur marginale est un **intervalle**.
+- **Maximum** : $0$ est une pente. Sous contrainte, une pente ne pointe vers aucun déplacement permis.
+- **Coin et prix** : au coin, le choix ne bouge pas quand le prix bouge un peu.
+- **Conjuguée** : le profit en fonction du prix. Elle redonne la fonction si celle-ci est concave ; sinon, elle comble les creux.
+- **Données** : des prix et des quantités viennent d'une même fonction concave si et seulement si aucun cycle n'est négatif.
+:::
+
+La @fig-cs-demonstrations montre l'ordre des démonstrations, et le @tbl-cs-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | R / Python |
+|:----------------------------|:------------------------------------|:---------------|
+| Est-ce concave ? | Minimum de droites (@prp-cs-min) | |
+| Quelles pentes ? | Pentes actives (@prp-cs-pentes) | `pentes()` |
+| Est-ce un maximum ? | $0 \in \partial f(x)$ (@thm-cs-optimum) | |
+| Avec contrainte ? | Une pente bloquée (@thm-cs-contrainte) | |
+| Combien commander ? | Quantile (@prp-cs-quantile) | `quantile()` |
+| Quel profit au prix $p$ ? | Comparer les coins (@def-cs-conjuguee) | `Vstar()` |
+| Données cohérentes ? | Test des cycles (@thm-cs-cycles) | `potentiel()` |
+
+: Méthodes du chapitre {#tbl-cs-methodes}
+
+::: {#fig-cs-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (mi) {Séparation de Minkowski\\ (chapitre 1)};
+  \node[boite=orA, text width=37mm, right=of mi] (su) {Fonction support\\ (chapitre 3)};
+  \node[boite=orA, text width=37mm, right=of su] (pt) {Séparer un point\\ (chapitre 1)};
+  \node[boite=vertA, text width=37mm, below=of mi] (ex) {\textbf{Existence}\\ d'un sur-gradient};
+  \node[boite=vertA, text width=37mm, below=of su] (fo) {Pentes d'un minimum,\\ d'une somme};
+  \node[boite=violetA, text width=37mm, below=of pt] (fm) {\textbf{Fenchel-Moreau}};
+  \node[boite=orangeA, text width=37mm, below=of ex] (op) {Maximum\\ sous contrainte};
+  \node[boite=orangeA, text width=37mm, below=of fo] (qu) {Commander\\ un quantile};
+  \node[boite=violetA, text width=37mm, below=of fm] (in) {Demande et\\ demande inverse};
+  \draw[fleche] (mi) -- (ex); \draw[fleche] (su) -- (fo); \draw[fleche] (pt) -- (fm); \draw[fleche] (ex) -- (fo); \draw[fleche] (fo) -- (qu); \draw[fleche] (fm) -- (in);
+  \draw[fleche] (mi.west) -- ++(-4mm,0) |- (op.west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les trois outils du haut viennent des chapitres 1 et 3.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 5.** Conditions KKT : décrire ce qui bloque la pente par des multiplicateurs.
+- **Chapitre 7.** Dualité : les prix d'une ressource sont les sur-gradients de la valeur.
+- **Chapitre 8.** La fonction $V(h)$ d'un programme linéaire est toujours affine par morceaux.
+- ***Microéconomie avancée*.** Test général d'Afriat ; aversion au risque.
+- ***Microéconométrie*.** Régression quantile ; accumulation des ménages au seuil d'un tarif.
+:::
+
+**Retour au problème.** *Que vaut une heure de machine de plus quand la courbe a un coin ?* $2$ si on l'ajoute, $4$ si on la retire. Entre les deux, tout prix de $2$ à $4$ est **compatible** avec le choix de $55$ heures. La théorie ne donne pas un prix, elle donne un intervalle ; c'est moins précis, et c'est exact.
+
+## Questions de compréhension {#sec-cs-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une fonction concave sur $[0, 1]$ est continue sur $[0, 1]$. »
+
+*Réponse.* Faux. Elle l'est sur $\left]0, 1\right[$, mais elle peut sauter au bord (@exm-cs-bord).
+
+**Question 2.** « En un coin, la pente est la moyenne des pentes à gauche et à droite. »
+
+*Réponse.* Faux. Toutes les pentes entre les deux conviennent, et la moyenne n'a rien de particulier.
+
+**Question 3.** « Si la demande ne réagit pas à une petite hausse de prix, elle ne réagira pas à une grande. »
+
+*Réponse.* Faux. L'atelier garde $55$ heures jusqu'au prix $4$, puis n'en loue plus aucune.
+
+**Question 4.** « Il faut toujours commander la demande moyenne. »
+
+*Réponse.* Faux. On commande un quantile, dont le niveau dépend du coût et du prix.
+
+**Question 5.** « Connaître le profit pour tous les prix permet de retrouver la fonction. »
+
+*Réponse.* Vrai si elle est concave et ne saute pas au bord. Sinon, on ne retrouve que son enveloppe concave.
+
+**Question 6.** « Trois achats qui réussissent le test des cycles prouvent que la personne maximise une utilité. »
+
+*Réponse.* Faux. Ils sont **compatibles** avec cette hypothèse ; ils le sont aussi avec d'autres.
+
+## Exercices corrigés {#sec-cs-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Reconnaître et dériver
+
+::: {#exr-cs-1}
+## Trouver les coins
+
+Soit $f(x) = \min(3x,\ 12 + x,\ 20)$ sur $\mathbb{R}_+$. Trouver les coins et les sur-gradients en chacun.
+:::
+
+**Solution.** $3x = 12 + x$ en $x = 6$ ; $12 + x = 20$ en $x = 8$. Avant $6$, la première droite est la plus basse ; entre $6$ et $8$, la deuxième ; après, la troisième. Donc $\partial f(6) = [1, 3]$ et $\partial f(8) = [0, 1]$.
+
+::: {#exr-cs-2}
+## Le revenu après impôt
+
+L'impôt est nul jusqu'à $100$, puis de $20\,\%$ sur la tranche de $100$ à $300$, puis de $40\,\%$ au-delà. Écrire le revenu net $R(y)$ comme un minimum de fonctions affines. Que gagne-t-on avec $10$ de plus quand $y = 300$ ? Que perd-on avec $10$ de moins ?
+:::
+
+**Solution.** $R(y) = \min(y,\ 20 + 0{,}8y,\ 80 + 0{,}6y)$. Les droites se coupent en $100$ et en $300$, où $R = 260$. $\partial R(300) = [0{,}6\,;0{,}8]$ : on gagne $6$, ou l'on perd $8$.
+
+**Interprétation.** Passer à la tranche supérieure ne fait jamais **perdre** d'argent : seule la partie au-dessus du seuil est taxée davantage.
+
+::: {#exr-cs-3}
+## Deux coins qui s'additionnent
+
+Soit $f(x) = -\lvert x - 3 \rvert - 2\lvert x - 5 \rvert$. Calculer $\partial f(3)$ et $\partial f(5)$. Où est le maximum ?
+:::
+
+**Solution.** $-\lvert x - a \rvert$ a pour pentes $[-1, 1]$ en $a$, $1$ avant et $-1$ après. En $3$ : $[-1, 1] + 2 = [1, 3]$. En $5$ : $-1 + [-2, 2] = [-3, 1]$, qui contient $0$. Le maximum est $f(5) = -2$.
+
+::: {#exr-cs-4}
+## Concave et minorée partout
+
+Montrer qu'une fonction concave sur $\mathbb{R}^n$ tout entier et minorée est constante.
+:::
+
+**Solution.** Soit $x$ un point et $g \in \partial f(x)$. Pour $t > 0$, $f(x - tg) \le f(x) - t\lVert g \rVert^2$. Si $g \ne 0$, le second membre tend vers $-\infty$, ce qui contredit la minoration. Donc $g = 0$ : tout point est un maximum, et $f$ est constante.
+
+**Interprétation.** Des gains qui augmentent toujours de moins en moins vite, et qui ne deviennent jamais très négatifs, supposent un domaine **limité** : des quantités positives, par exemple.
+
+::: {#exr-cs-5}
+## Quatre directions
+
+Soit $f(x) = \min(x_1, 2x_2)$. Calculer la dérivée en $(10, 5)$ dans les directions $(1, 0)$, $(-1, 0)$, $(0, 1)$ et $(2, 1)$.
+:::
+
+**Solution.** Les deux termes valent $10$ : $f'(x\,; d) = \min(d_1, 2d_2)$, soit $0$, $-1$, $0$ et $2$. Augmenter un seul bien n'apporte rien ; les augmenter ensemble, dans la bonne proportion, apporte $2$.
+
+### Sur-gradients
+
+::: {#exr-cs-6}
+## La norme
+
+Soit $f(x) = -\lVert x \rVert$ sur $\mathbb{R}^2$. Trouver $\partial f(3, 4)$ et $\partial f(0, 0)$.
+:::
+
+**Solution.** En $(3, 4)$, $f$ est dérivable : $\partial f = \{(-0{,}6\,; -0{,}8)\}$. En $0$, il faut $-\lVert y \rVert \le g \cdot y$ pour tout $y$. Avec $y = -g$ : $-\lVert g \rVert \le -\lVert g \rVert^2$, donc $\lVert g \rVert \le 1$. Réciproquement, si $\lVert g \rVert \le 1$, Cauchy-Schwarz donne $g \cdot y \ge -\lVert y \rVert$. L'ensemble est le disque de rayon $1$.
+
+::: {#exr-cs-7}
+## Quels prix pour ce panier ?
+
+Une personne a pour utilité $f(x) = \min(2x_1 + x_2,\ x_1 + 2x_2)$. Calculer $\partial f(1, 1)$. Pour quels prix relatifs $\dfrac{p_1}{p_2}$ choisit-elle le même nombre d'unités des deux biens ?
+:::
+
+**Solution.** Les deux termes valent $3$ : $\partial f(1, 1)$ est le segment de $(2, 1)$ à $(1, 2)$. Le même calcul vaut en tout point $(a, a)$ avec $a > 0$. D'après le @thm-cs-contrainte, un tel panier est optimal si un vecteur du segment est proportionnel aux prix : $\dfrac12 \le \dfrac{p_1}{p_2} \le 2$.
+
+::: {#exr-cs-8}
+## Au bord, rien n'est garanti
+
+La fonction $\sqrt x$ a-t-elle un sur-gradient en $0$ ? Pourquoi cela ne contredit-il pas le @thm-cs-existence ?
+:::
+
+**Solution.** Il faudrait $\sqrt y \le gy$ pour tout $y > 0$, soit $g \ge \dfrac{1}{\sqrt y}$, qui n'est pas borné : aucun $g$ ne convient. Le point $0$ n'est pas intérieur au domaine $\mathbb{R}_+$.
+
+**Interprétation.** La première unité vaut « plus que tout prix » : on en achète toujours un peu, aussi cher soit-elle.
+
+::: {#exr-cs-9}
+## Prix et quantités en sens contraire
+
+Soit $g \in \partial f(x)$ et $g' \in \partial f(x')$. Montrer que $(g - g') \cdot (x - x') \le 0$.
+:::
+
+**Solution.** $f(x') \le f(x) + g \cdot (x' - x)$ et $f(x) \le f(x') + g' \cdot (x - x')$. On additionne : $0 \le (g' - g) \cdot (x - x')$. C'est le test des cycles pour deux observations.
+
+::: {#exr-cs-10}
+## Une énergie de plus en plus chère
+
+Les heures de machine ne coûtent rien, mais l'énergie pour $h$ heures coûte $\dfrac{h^2}{50}$. Combien d'heures l'atelier fait-il tourner la machine, et que gagne-t-il ?
+:::
+
+**Solution.** On maximise $V(h) - \dfrac{h^2}{50}$, de pentes $\partial V(h) - \dfrac{h}{25}$. En $55$ : $[2, 4] - 2{,}2 = [-0{,}2\,;1{,}8]$, qui contient $0$. L'atelier s'arrête à $55$ heures et gagne $220 - 60{,}5 = 159{,}5$.
+
+::: {#exr-cs-11}
+## Croissante, donc à prix positifs
+
+Soit $f$ concave sur $C$, croissante en chaque variable, et $x$ intérieur à $C$. Montrer que tout $g \in \partial f(x)$ a des composantes positives ou nulles.
+:::
+
+**Solution.** Soit $e^i$ le vecteur qui augmente le bien $i$ d'une unité, et $t > 0$ petit. Alors $0 \le f(x + te^i) - f(x) \le t\,g_i$, donc $g_i \ge 0$.
+
+### Maximiser
+
+::: {#exr-cs-12}
+## Au prix du palier
+
+La machine se loue $2$ dinars l'heure. Quelles quantités l'atelier peut-il louer ? Pourquoi un vendeur préférerait-il $1{,}99$ ?
+:::
+
+**Solution.** $2 \in \partial V(h)$ si et seulement si $55 \le h \le 220$. Le profit est toujours $110$. À $1{,}99$, l'atelier loue $220$ heures à coup sûr, et le vendeur reçoit $437{,}8$ ; à $2$, il peut ne recevoir que $110$.
+
+::: {#exr-cs-13}
+## Un produit très rentable
+
+La demande vaut $10$, $20$, $30$ ou $40$ avec des chances égales. On achète $3$ et l'on vend $12$. Que commander, et pour quel gain moyen ?
+:::
+
+**Solution.** $\tau = 1 - \dfrac{3}{12} = 0{,}75$. $P(D \le 30) = 0{,}75$ : toute quantité de $30$ à $40$ convient. $G(30) = 12 \times \dfrac{10 + 20 + 30 + 30}{4} - 90 = 270 - 90 = 180$, et $G(40) = 12 \times 25 - 120 = 180$.
+
+::: {#exr-cs-14}
+## Solder les invendus
+
+Dans l'@exm-cs-commande, avec un coût de $6$, les invendus se revendent $2$. Que commander ?
+:::
+
+**Solution.** Une unité invendue ne coûte plus que $4$ ; une vente manquée coûte $4$. Écrire $10\min(q, D) + 2\big(q - \min(q, D)\big) - 6q = 8\min(q, D) - 4q$ ramène au même problème, avec un prix $8$ et un coût $4$ : $\tau = 0{,}5$ et $q = 40$. Le gain moyen est $8 \times 34 - 160 = 112$, contre $100$.
+
+**Interprétation.** Pouvoir solder pousse à commander davantage. Le gain de $12$ se partage entre moins de ruptures et moins de pertes.
+
+::: {#exr-cs-15}
+## Où mettre le dispensaire ?
+
+Cinq villages sont le long d'une route, aux kilomètres $0$, $2$, $3$, $10$ et $25$. Où placer un dispensaire pour minimiser la somme des distances ? Comparer avec la position moyenne.
+:::
+
+**Solution.** $-\sum \lvert x - a_i \rvert$ est concave. Sa pente est le nombre de villages à droite moins le nombre à gauche. En $3$ : $[-1, 1]$, qui contient $0$. La médiane, $3$, donne $3 + 1 + 0 + 7 + 22 = 33$ km ; la moyenne, $8$, donne $8 + 6 + 5 + 2 + 17 = 38$ km.
+
+**Interprétation.** Si le dernier village était au kilomètre $100$, la médiane ne bougerait pas. C'est une qualité, ou un défaut : le village éloigné ne pèse pas davantage.
+
+::: {#exr-cs-16}
+## Proportions et budget
+
+L'utilité est $\min(x_1, 2x_2)$, les prix $30$ et $60$, le revenu $1\,200$. Montrer que $(20, 10)$ est optimal. Que vaut un dinar de plus ?
+:::
+
+**Solution.** Les deux termes valent $20$ : $\partial f(20, 10)$ est le segment de $(1, 0)$ à $(0, 2)$. On cherche $\theta(1, 0) + (1 - \theta)(0, 2) = \lambda(30, 60)$ : $\theta = 30\lambda$ et $1 - \theta = 30\lambda$, donc $\theta = \dfrac12$ et $\lambda = \dfrac{1}{60}$. Le panier coûte $1\,200$ : le @thm-cs-contrainte s'applique. Un dinar de plus vaut $\dfrac{1}{60}$.
+
+### Conjuguée
+
+::: {#exr-cs-17}
+## Une demande linéaire
+
+Soit $f(x) = 20x - \dfrac{x^2}{2}$ sur $\mathbb{R}$. Calculer $f^*$, la demande au prix $8$, et retrouver $f(12)$.
+:::
+
+**Solution.** $20x - \dfrac{x^2}{2} - px$ est maximal en $x = 20 - p$ : $f^*(p) = \dfrac{(20 - p)^2}{2}$. Au prix $8$ : $x = -f^{*\prime}(8) = 12$, et $f^*(8) = 72$. Alors $f(12) = 72 + 8 \times 12 = 168$ ; on vérifie : $240 - 72 = 168$.
+
+::: {#exr-cs-18}
+## Des coins aux pentes
+
+Calculer la conjuguée de $f(x) = \min(3x,\ 12 + x)$ sur $\mathbb{R}_+$.
+:::
+
+**Solution.** Le seul coin est en $6$, où $f = 18$. Pour $p > 3$ : $f^*(p) = 0$. Pour $1 \le p \le 3$ : $f^*(p) = 18 - 6p$. Pour $p < 1$ : $+\infty$, car $x$ peut grandir sans limite.
+
+::: {#exr-cs-19}
+## Partager entre deux ateliers
+
+Deux ateliers identiques se partagent $h$ heures : $W(h) = \max\{V(h_1) + V(h_2) : h_1 + h_2 = h,\ h_1, h_2 \ge 0\}$. Montrer que $W^* = 2V^*$. En déduire le profit de l'ensemble au prix $3$, et $W(200)$.
+:::
+
+**Solution.** $W^*(p) = \sup_{h_1, h_2}\,\big(V(h_1) - ph_1 + V(h_2) - ph_2\big) = 2V^*(p)$ : les deux choix sont séparés. Au prix $3$ : $110$. $W$ est concave et continue : $W(200) = \min_p\,\big(2V^*(p) + 200p\big) = 2\min_p\,\big(V^*(p) + 100p\big) = 2V(100) = 620$.
+
+**Interprétation.** Un prix commun suffit pour décentraliser. On additionne les profits, et non les marges à quantité donnée.
+
+::: {#exr-cs-20}
+## Combler les creux
+
+On connaît quatre points d'une fonction : $f(0) = 0$, $f(10) = 5$, $f(20) = 30$, $f(30) = 33$. Tracer à la main la plus petite fonction concave au-dessus. Que vaut-elle en $10$ ? Calculer le profit maximal au prix $1$, en se limitant à ces quatre quantités.
+:::
+
+**Solution.** De $0$ à $20$, la corde a pour pente $1{,}5$ et passe au-dessus de $f(10)$ : elle vaut $15$ en $10$. De $20$ à $30$, la pente est $0{,}3$. Les pentes décroissent : la fonction est concave. Au prix $1$ : $\max(0,\ -5,\ 10,\ 3) = 10$, en $20$. La quantité $10$ n'est jamais choisie, quel que soit le prix.
+
+### Des données
+
+::: {#exr-cs-21}
+## Acheter plus quand c'est plus cher
+
+On observe $10$ unités achetées au prix $5$, puis $8$ unités au prix $3$. Peut-on l'expliquer par une même fonction concave $u$, avec une utilité $u(x) + m$ ?
+:::
+
+**Solution.** $\ell_{12} = 5 \times (8 - 10) = -10$ et $\ell_{21} = 3 \times (10 - 8) = 6$. Le cycle vaut $-4 < 0$ : non. La demande a pu se déplacer entre les deux dates.
+
+**Interprétation.** C'est le problème de toute estimation de demande : prix et quantités observés mêlent un mouvement **le long** de la courbe et un déplacement **de** la courbe.
+
+::: {#exr-cs-22}
+## Construire une utilité
+
+Un consommateur achète $2$, $5$ puis $10$ unités aux prix $6$, $4$ et $1$. Construire une fonction concave compatible, nulle en $2$. Que vaut-elle en $4$ ? en $7$ ?
+:::
+
+**Solution.** Plus courts chemins depuis la première observation : $u_1 = 0$ ; $u_2 = 6 \times 3 = 18$ ; $u_3 = \min(6 \times 8,\ 18 + 4 \times 5) = 38$. Donc $f(x) = \min\big(6(x - 2),\ 18 + 4(x - 5),\ 38 + (x - 10)\big)$. $f(4) = \min(12, 14, 32) = 12$ et $f(7) = \min(30, 26, 35) = 26$.
+
+::: {#exr-cs-23}
+## Un seul bien : deux par deux suffit
+
+Avec un seul bien et des quantités toutes différentes, montrer que le test des cycles équivaut à : quand la quantité est plus grande, le prix n'est pas plus élevé.
+:::
+
+**Solution.** *Nécessaire.* C'est le test pour les cycles de deux observations. *Suffisant.* On range $x^1 < \dots < x^N$, donc $p^1 \ge \dots \ge p^N$. Soit $f$ continue, de pente $p^1$ avant $x^2$, $p^k$ entre $x^k$ et $x^{k+1}$, et $p^N$ après $x^N$. Ses pentes décroissent : elle est concave. En $x^k$, avec $k \ge 2$, $\partial f(x^k) = [p^k, p^{k-1}]$ contient $p^k$ ; en $x^1$, la pente est $p^1$. Le théorème donne alors tous les cycles.
+
+**Interprétation.** Avec plusieurs biens, comparer les observations deux par deux ne suffit plus : il faut regarder les cycles longs.
+
+### Problème de synthèse
+
+::: {#exr-cs-24}
+## L'électricité à deux tarifs
+
+Les $100$ premiers kilowattheures coûtent $2$ dinars, les suivants $5$. Un ménage de type $a$ retire de $q$ kilowattheures la valeur $aq - \dfrac{q^2}{40}$, en dinars.
+
+1. Écrire la dépense $T(q)$ comme un maximum de fonctions affines. Trouver ses sous-gradients.
+2. Quelle consommation choisit le ménage de type $a$, pour $a \ge 2$ ?
+3. Calculer la consommation, la facture et le gain net pour $a = 6$, $8$ et $12$.
+4. Le second tarif passe à $6$. Qui réagit ?
+5. On observe un ménage qui consomme exactement $100$. Que sait-on de lui ?
+6. Un autre fournisseur propose l'inverse : $5$ pour les $100$ premiers, $2$ ensuite. Que consomme le type $a$ ? Y a-t-il encore une accumulation en $100$ ?
+:::
+
+**Solution.** *Question 1.* $T(q) = \max(2q,\ 5q - 300)$, convexe. Sa pente est $2$ avant $100$, $5$ après, et $\partial T(100) = [2, 5]$.
+
+*Question 2.* Le gain net est concave. Son maximum vérifie $a - \dfrac{q}{20} \in \partial T(q)$. Avant $100$ : $q = 20(a - 2)$, possible si $a < 7$. Après $100$ : $q = 20(a - 5)$, possible si $a > 10$. En $100$ : $a - 5 \in [2, 5]$, soit $7 \le a \le 10$. Tous ces ménages différents consomment **la même** quantité (@fig-cs-synthese).
+
+*Question 3.*
+
+| Type | Consommation | Facture | Valeur | Gain net |
+|:----:|:----:|:----:|:----:|:----:|
+| $6$ | $80$ | $160$ | $320$ | $160$ |
+| $8$ | $100$ | $200$ | $550$ | $350$ |
+| $12$ | $140$ | $400$ | $1\,190$ | $790$ |
+
+*Question 4.* Désormais, $q = 100$ pour $7 \le a \le 11$, et $q = 20(a - 6)$ au-delà. Les types au-dessous de $10$ ne changent rien. Le type $10{,}5$ passe de $110$ à $100$ ; le type $12$, de $140$ à $120$, pour une facture de $320$.
+
+*Question 5.* Seulement que $7 \le a \le 10$. Le coin cache la différence entre ces ménages.
+
+*Question 6.* $T(q) = \min(5q,\ 300 + 2q)$ est **concave** : le gain net ne l'est plus, et il faut comparer deux candidats. Sur la première droite, $q = 20(a - 5)$ donne $10(a - 5)^2$ ; sur la seconde, $q = 20(a - 2)$ donne $10(a - 2)^2 - 300$. Ils sont égaux si $(a - 2)^2 - (a - 5)^2 = 30$, soit $3(2a - 7) = 30$ et $a = 8{,}5$. Le type $8{,}5$ hésite entre $70$ et $130$. Personne ne consomme entre $70$ et $130$ : au lieu d'une accumulation, un **trou**.
+
+**Interprétation.** Un prix qui monte au seuil rassemble les consommateurs ; un prix qui baisse les sépare. L'accumulation observée au seuil d'un tarif renseigne donc sur la façon dont les ménages réagissent aux prix. Elle suppose qu'ils connaissent leur tarif et leur consommation, ce qui n'est pas évident pour l'électricité.
+
+::: {#fig-cs-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.5cm, y=0.0245cm]
+  \begin{scope}
+    \draw[axe] (0,0) -- (10.6,0) node[below, etiq] {type $a$}; \draw[axe] (0,0) -- (0,215) node[above, etiq] {consommation $q$};
+    \draw[line width=1.5pt, draw=bleuA] (0,0) -- (5,100) -- (8,100) -- (10,140);
+    \draw[repere] (0,100) node[left, etiq] {$100$} -- (5,100); \draw[repere] (5,0) node[below, etiq] {$7$} -- (5,100); \draw[repere] (8,0) node[below, etiq] {$10$} -- (8,100); \node[below, etiq] at (0,0) {$2$};
+    \node[etiq, text=bleuA, anchor=south east] at (7.3,104) {accumulation}; \node[font=\footnotesize\bfseries, text=encre] at (5,247) {Tarif croissant : $2$, puis $5$};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm]
+    \draw[axe] (0,0) -- (10.6,0) node[below, etiq] {type $a$}; \draw[axe] (0,0) -- (0,215) node[above, etiq] {consommation $q$};
+    \draw[line width=1.5pt, draw=orangeA] (0,0) -- (3,0) -- (6.5,70); \draw[line width=1.5pt, draw=orangeA] (6.5,130) -- (10,200);
+    \draw[repere] (6.5,0) node[below, etiq] {$8{,}5$} -- (6.5,130); \draw[repere] (0,70) node[left, etiq] {$70$} -- (6.5,70); \draw[repere] (0,130) node[left, etiq] {$130$} -- (6.5,130);
+    \node[pt=orangeA] at (6.5,70) {}; \node[pt=orangeA] at (6.5,130) {}; \node[below, etiq] at (0,0) {$2$}; \node[below, etiq] at (3,0) {$5$};
+    \node[etiq, text=orangeA, anchor=west] at (6.8,100) {un trou}; \node[font=\footnotesize\bfseries, text=encre] at (5,247) {Tarif décroissant : $5$, puis $2$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le même seuil, deux effets opposés. Un coin convexe de la dépense rassemble ; un coin concave sépare.
+
+:::
+
+```{r}
+#| label: cs-synthese-r
+choix <- function(a, p1, p2) {                   # meilleure consommation
+  q <- seq(0, 300, 0.5)
+  depense <- p1 * pmin(q, 100) + p2 * pmax(q - 100, 0)
+  gain <- a * q - q^2 / 40 - depense
+  i <- which.max(gain)
+  c(q = q[i], facture = depense[i], gain = gain[i]) }
+sapply(c(6, 8, 12), choix, p1 = 2, p2 = 5)
+# attendu : 80 100 140 160 200 400 160 350 790
+sapply(c(8, 10.5, 12), choix, p1 = 2, p2 = 6)["q", ]
+# attendu : 100 100 120
+sapply(c(8, 8.4, 8.6, 9), choix, p1 = 5, p2 = 2)["q", ]
+# attendu : 60 68 132 140
+```
+
+```{python}
+#| label: cs-synthese-python
+# Une population : types répartis également entre 4 et 14
+a = np.linspace(4, 14, 100001)
+croissant = np.where(a < 7, 20*(a - 2), np.where(a > 10, 20*(a - 5), 100))
+inverse = np.where(a < 8.5, 20*np.maximum(a - 5, 0), 20*(a - 2))
+print(round(np.mean(croissant == 100), 2))
+# attendu : 0.3
+print(np.mean((inverse > 70.01) & (inverse < 129.99)))
+# attendu : 0
+```
+
+Dans cette population fictive, $30\,\%$ des ménages consomment exactement $100$ avec le tarif croissant. Avec le tarif décroissant, aucun n'est entre $70$ et $130$.
+
+## Exercices complémentaires {#sec-cs-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-cs-c1}
+## Trois biens parfaitement complémentaires
+
+Trouver $\partial f(1, 1, 1)$ pour $f(x) = \min(x_1, x_2, x_3)$.
+:::
+
+*Réponse.* L'ensemble des $g \ge 0$ tels que $g_1 + g_2 + g_3 = 1$.
+
+::: {#exr-cs-c2}
+## Une fonction affine
+
+Calculer la conjuguée de $f(x) = a \cdot x + b$ sur $\mathbb{R}^n$.
+:::
+
+*Réponse.* $b$ si $p = a$, $+\infty$ sinon.
+
+::: {#exr-cs-c3}
+## Le logarithme
+
+Calculer la conjuguée de $\ln x$ sur $\left]0, +\infty\right[$.
+:::
+
+*Réponse.* $-1 - \ln p$ pour $p > 0$, $+\infty$ sinon.
+
+::: {#exr-cs-c4}
+## Une demande étalée
+
+La demande est uniforme entre $0$ et $100$, le prix de vente $10$, le coût $4$. Que commander ?
+:::
+
+*Réponse.* $\tau = 0{,}6$, donc $q = 60$.
+
+::: {#exr-cs-c5}
+## Transformer
+
+Soit $f$ concave et $\varphi$ concave croissante sur $\mathbb{R}$. Montrer que $\varphi \circ f$ est concave. Que peut-on dire de $\varphi'(f(x))\,g$ si $g \in \partial f(x)$ et si $\varphi$ est dérivable ?
+:::
+
+*Réponse.* $\varphi(f(z)) \ge \varphi\big((1 - t)f(x) + tf(y)\big) \ge (1 - t)\varphi(f(x)) + t\varphi(f(y))$. C'est un sur-gradient de $\varphi \circ f$ en $x$.
+
+::: {#exr-cs-c6}
+## Jusqu'où faut-il payer ?
+
+Avec l'évaluation de l'@exm-cs-pertes, quel gain minimal faut-il offrir pour qu'une personne accepte, à pile ou face, le risque de perdre $100$ ?
+:::
+
+*Réponse.* $200$.
+
+::: {#exr-cs-c7}
+## Des prix constants
+
+On observe des quantités différentes, toujours aux mêmes prix. Le test des cycles peut-il échouer ?
+:::
+
+*Réponse.* Non : sur tout cycle, la somme vaut $p \cdot 0 = 0$. De telles données n'apprennent rien.
+
+::: {#exr-cs-c8}
+## Programmer l'enveloppe concave
+
+Écrire en R et en Python une fonction qui reçoit des points $(x_i, f_i)$ et calcule la plus petite fonction concave au-dessus, évaluée en un point. La tester avec l'@exr-cs-20.
+:::
+
+*Réponse.* Maximiser $\sum t_if_i$ sous $\sum t_ix_i = x$, $\sum t_i = 1$ et $t \ge 0$ ; ou prendre la plus haute des cordes. En $10$ : $15$.

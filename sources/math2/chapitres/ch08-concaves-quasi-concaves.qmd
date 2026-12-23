@@ -1,0 +1,1414 @@
+# Fonctions concaves et quasi-concaves {#sec-cc}
+
+```{r}
+#| label: cc-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Une entreprise vend au prix $16$ la production $K^{1/4}L^{1/4}$ ; chaque facteur coûte $1$. Son profit est
+$$\pi(K, L) = 16\,K^{1/4}L^{1/4} - K - L.$$
+Le chapitre 6 a trouvé un point critique, $K = L = 16$, où le profit vaut $32$, et montré que c'est un maximum **local** : aucun choix *voisin* ne fait mieux. Mais l'entreprise ne se contente pas de comparer des choix voisins. Et s'il y avait mieux, très loin de là ?
+
+On ne peut pas essayer tous les couples $(K, L)$. Il faudrait une propriété du graphe entier qui interdise un second sommet plus haut.
+
+::: {.enonce titre="Le problème du chapitre"}
+On connaît un point où toutes les dérivées partielles sont nulles. Quand peut-on affirmer que c'est le meilleur choix de tous, et le seul ?
+:::
+
+La réponse est une question de forme. Si le graphe est partout sous ses plans tangents, un plan tangent **horizontal** passe au-dessus de tout : le point critique est un sommet global. Ces fonctions sont dites **concaves**. Pour une utilité, qui ne sert qu'à classer des paniers, c'est trop demander ; il suffit que les ensembles de paniers « au moins aussi bons » soient convexes. C'est la **quasi-concavité** (@fig-cc-carte).
+
+**Statut des résultats.** Tous les énoncés du chapitre sont démontrés. Le cas d'une variable a été traité au chapitre 2 ; on s'y ramène au lieu de le refaire. Un seul outil est cité sans démonstration : le critère des mineurs pour les formes semi-définies à plus de deux variables, énoncé dans les *Compléments d'algèbre*. Aucun théorème n'en dépend.
+
+**Outils mathématiques.** Fonctions convexes d'une variable (chapitre 2) ; gradient, hessienne, formule de Taylor (chapitre 6) ; fonctions homogènes et enveloppe (chapitre 7) ; ensembles convexes et formes quadratiques (*Compléments d'algèbre*).
+
+::: {#fig-cc-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-cc-concave} Concave}\\ à plusieurs variables :\\ cordes, hypographe};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-cc-reconnaitre} Reconnaître}\\ plan tangent,\\ hessienne};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-cc-global} Du local}\\ \textbf{au global}\\ existence, unicité};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-cc-quasi} Quasi-concave}\\ classer\\ au lieu de mesurer};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-cc-valeur} Profit et dépense}\\ fonctions des prix};
+  \node[boite=orA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-cc-numerique}} et \textbf{\ref*{sec-cc-synthese}}\\ calcul,\\ synthèse};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1896" lieu="Leipzig"}
+Minkowski publie la première partie de sa *Géométrie des nombres*, qui le conduit à étudier les corps convexes [@MacTutorMinkowski].
+:::
+
+::: {.jalon an="1906" lieu="Copenhague"}
+L'article de Jensen sur les fonctions convexes paraît dans *Acta Mathematica* [@Jensen1906].
+:::
+
+::: {.jalon an="1928" lieu="Allemagne"}
+Von Neumann démontre le théorème du minimax. Les historiens rangent ses travaux parmi les origines de la quasi-concavité [@GuerraggioMolho2004].
+:::
+
+::: {.jalon an="1949" lieu="Italie"}
+De Finetti étudie les fonctions dont les ensembles de niveau sont emboîtés et convexes [@deFinetti1949].
+:::
+
+::: {.jalon an="1950–1951" lieu="Princeton"}
+Fenchel donne les leçons d'où sortent ses notes sur les cônes, les ensembles et les fonctions convexes [@Fenchel1953 ; @Kiselman2019].
+:::
+
+::: {.jalon an="1961" lieu="États-Unis"}
+Arrow et Enthoven étendent les conditions d'un maximum sous contrainte aux fonctions quasi-concaves [@ArrowEnthoven1961].
+:::
+
+::: {.sources}
+@GuerraggioMolho2004 ; @Kiselman2019 ; @MacTutorMinkowski ; @MacTutorDeFinetti. La lecture repose sur les résumés et les notices de ces travaux ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Concave, à plusieurs variables {#sec-cc-concave}
+
+### Mélanger deux choix
+
+Dans tout le chapitre, $C$ est une partie **convexe** de $\mathbb{R}^n$ : le segment qui joint deux de ses points y reste. C'est ce qui permet de parler d'un mélange de deux choix.
+
+::: {#def-cc-concave}
+## Fonction concave
+
+Soit $f : C \to \mathbb{R}$. Elle est **concave** si, pour tous $x, y \in C$ et tout $\lambda \in [0, 1]$,
+$$f\big(\lambda x + (1 - \lambda)\,y\big) \ge \lambda f(x) + (1 - \lambda)\,f(y).$$
+Elle est **strictement concave** si l'inégalité est stricte dès que $x \ne y$ et $0 < \lambda < 1$. Elle est (strictement) **convexe** si $-f$ est (strictement) concave.
+:::
+
+- la formule est celle du chapitre 2 (@def-fv-convexe) ; seuls $x$ et $y$ ont changé : ce sont des paniers ;
+- $\lambda x + (1 - \lambda)\,y$ : le mélange, qui contient une part $\lambda$ de $x$ ;
+- à droite : la moyenne des deux valeurs, avec les mêmes poids.
+
+En mots : **la valeur du mélange dépasse le mélange des valeurs**. Une fonction affine est à la fois concave et convexe.
+
+::: {#exm-cc-def}
+## Mélanger deux ateliers
+
+Deux ateliers emploient $(1, 1)$ et $(9, 9)$ unités de capital et de travail. Comparer leur production moyenne à celle de deux ateliers identiques $(5, 5)$, pour $f = K^{1/4}L^{1/4}$, puis pour $g = KL$.
+:::
+
+**Résolution.** *Pour $f$* : $f(1, 1) = 1$ et $f(9, 9) = \sqrt 9 = 3$, de moyenne $2$ ; $f(5, 5) = \sqrt 5 \approx 2{,}24$. *Pour $g$* : $1$ et $81$, de moyenne $41$ ; $g(5, 5) = 25$.
+
+**Résultat.** Avec $f$, égaliser les ateliers augmente la production. Avec $g$, mieux vaut concentrer les facteurs : $g$ n'est pas concave. Un seul contre-exemple suffit à l'exclure ; l'exemple de $f$, lui, ne prouve rien encore.
+
+### Se ramener à une variable
+
+::: {#thm-cc-droites}
+## Une fonction concave l'est le long de chaque droite
+
+Soit $f : C \to \mathbb{R}$. Pour $x, y \in C$, on pose $g_{x,y}(t) = f\big(x + t(y - x)\big)$ sur $[0, 1]$. La fonction $f$ est concave **si et seulement si** toutes les fonctions $g_{x,y}$ sont concaves. De même avec « strictement concave », pour $x \ne y$.
+:::
+
+::: {.proof}
+*Sens direct.* Soit $s, t \in [0, 1]$ et $z_s = x + s(y - x)$. Le point $z_{\lambda s + (1 - \lambda)t}$ est $\lambda z_s + (1 - \lambda) z_t$. La concavité de $f$ donne $g_{x,y}(\lambda s + (1 - \lambda)t) \ge \lambda g_{x,y}(s) + (1 - \lambda)\,g_{x,y}(t)$, avec une inégalité stricte dans le cas strict, puisque $z_s \ne z_t$ si $s \ne t$.
+
+*Réciproque.* On applique la concavité de $g_{y,x}$ entre $s = 1$ et $t = 0$ : $g_{y,x}(\lambda) \ge \lambda g_{y,x}(1) + (1 - \lambda)\,g_{y,x}(0)$. C'est exactement l'inégalité de la définition, car $g_{y,x}(\lambda) = f(y + \lambda(x - y))$.
+:::
+
+Tout ce que l'on sait au chapitre 2 devient utilisable, à condition d'essayer **toutes** les directions, et pas seulement celles des axes.
+
+::: {#exm-cc-piege}
+## Concave en chaque variable, et pourtant non concave
+
+La fonction $f = K^{3/4}L^{3/4}$ est-elle concave en $K$ ? en $L$ ? concave ?
+:::
+
+**Résolution.** À $L$ fixé, $\dfrac{\partial^2 f}{\partial K^2} = -\dfrac{3}{16}\,K^{-5/4}L^{3/4} < 0$ : concave en $K$, et de même en $L$. Mais le long de la diagonale $K = L = t$, $f = t^{3/2}$, qui est strictement convexe.
+
+**Résultat.** Concave en $K$, concave en $L$, **non concave**. Chaque productivité marginale décroît quand un seul facteur augmente ; quand les deux augmentent ensemble, les rendements sont croissants.
+
+### L'image géométrique et les règles
+
+::: {#def-cc-hypographe}
+## Hypographe
+
+L'**hypographe** de $f : C \to \mathbb{R}$ est l'ensemble des points situés sur le graphe ou au-dessous : $\{(x, r) : x \in C,\ r \le f(x)\}$, partie de $\mathbb{R}^{n+1}$.
+:::
+
+::: {#prp-cc-hypographe}
+## Concavité et hypographe
+
+$f$ est concave si et seulement si son hypographe est convexe.
+:::
+
+::: {.proof}
+*Sens direct.* Si $r \le f(x)$ et $s \le f(y)$, alors $\lambda r + (1 - \lambda)s \le \lambda f(x) + (1 - \lambda)f(y) \le f(\lambda x + (1 - \lambda)y)$. *Réciproque.* Les points $(x, f(x))$ et $(y, f(y))$ sont dans l'hypographe ; leur mélange aussi, ce qui est l'inégalité de concavité.
+:::
+
+::: {#fig-cc-hypographe}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.62cm,y=1.15cm]
+    \fill[bleuB] plot[domain=0:9, samples=80] (\x,{sqrt(\x)}) -- (9,0) -- (0,0) -- cycle;
+    \draw[axe] (0,0) -- (9.8,0) node[below, etiq] {$t$}; \draw[axe] (0,0) -- (0,3.5);
+    \draw[courbeD, domain=0:9, samples=80] plot (\x,{sqrt(\x)});
+    \draw[line width=1pt, draw=orangeA] (1,1) -- (9,3);
+    \draw[repere] (5,0) node[below, etiq] {$5$} -- (5,2.236); \draw[repere] (1,0) node[below, etiq] {$1$} -- (1,1); \draw[repere] (9,0) node[below, etiq] {$9$} -- (9,3);
+    \node[eq] at (1,1) {}; \node[eq] at (9,3) {}; \node[pt=orangeA] at (5,2) {}; \node[pt=bleuA] at (5,2.236) {};
+    \draw[->, draw=grisA] (3.1,2.75) -- (4.88,2.29); \node[etiq, text=bleuA, anchor=south] at (2.9,2.75) {$2{,}24$ : mélange};
+    \draw[->, draw=grisA] (6.4,1.0) -- (5.12,1.93); \node[etiq, text=orangeA, anchor=west] at (5.35,0.75) {$2$ : moyenne};
+    \node[font=\footnotesize\bfseries, text=encre] at (4.8,3.85) {$f(t, t) = \sqrt t$};
+  \end{scope}
+  \begin{scope}[xshift=7.9cm, x=0.62cm,y=0.0415cm]
+    \fill[rougeB] plot[domain=0:9, samples=60] (\x,{\x*\x}) -- (9,0) -- (0,0) -- cycle;
+    \draw[axe] (0,0) -- (9.8,0) node[below, etiq] {$t$}; \draw[axe] (0,0) -- (0,97);
+    \draw[courbeS, domain=0:9, samples=60] plot (\x,{\x*\x});
+    \draw[line width=1pt, draw=orangeA] (1,1) -- (9,81);
+    \draw[repere] (5,0) node[below, etiq] {$5$} -- (5,41); \node[below, etiq] at (1,0) {$1$}; \draw[repere] (9,0) node[below, etiq] {$9$} -- (9,81);
+    \node[eq] at (1,1) {}; \node[eq] at (9,81) {}; \node[pt=orangeA] at (5,41) {}; \node[pt=rougeA] at (5,25) {};
+    \node[etiq, text=orangeA, anchor=east] at (4.8,45) {$41$ : moyenne}; \node[etiq, text=rougeA, anchor=west] at (5.25,21) {$25$ : mélange};
+    \node[font=\footnotesize\bfseries, text=encre] at (4.8,106.7) {$g(t, t) = t^2$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les deux ateliers, le long de la diagonale. À gauche, l'hypographe est convexe : la corde est sous la courbe. À droite, non.
+
+:::
+
+La @fig-cc-hypographe reprend l'@exm-cc-def. On construit les fonctions concaves par assemblage.
+
+::: {#prp-cc-regles}
+## Règles d'assemblage
+
+Soit $f$ et $g$ concaves sur $C$.
+
+1. $f + g$ et $\mu f$, pour $\mu \ge 0$, sont concaves.
+2. $\min(f, g)$ est concave.
+3. Si $\varphi$ est concave **et croissante** sur un intervalle contenant les valeurs de $f$, $\varphi \circ f$ est concave.
+4. Si $A$ est une matrice et $b$ un vecteur, $x \mapsto f(Ax + b)$ est concave là où elle est définie.
+:::
+
+::: {.proof}
+Soit $z = \lambda x + (1 - \lambda)y$. *Point 1.* On additionne ou l'on multiplie les inégalités. *Point 2.* $f(z) \ge \lambda f(x) + (1 - \lambda) f(y) \ge \lambda \min(f, g)(x) + (1 - \lambda)\min(f, g)(y)$, et de même pour $g(z)$. *Point 3.* $\varphi$ croissante donne $\varphi(f(z)) \ge \varphi\big(\lambda f(x) + (1 - \lambda)f(y)\big)$, puis $\varphi$ concave donne $\ge \lambda \varphi(f(x)) + (1 - \lambda)\,\varphi(f(y))$. *Point 4.* $Az + b = \lambda(Ax + b) + (1 - \lambda)(Ay + b)$.
+:::
+
+::: {#exm-cc-regles}
+## Sans aucun calcul de dérivée
+
+Montrer que $\min(K, 2L)$, $\ln(x_1 + 3x_2)$ et $\sqrt{x_1} + \sqrt{x_2} - x_1 - x_2$ sont concaves, pour des variables strictement positives.
+:::
+
+**Résolution.** $K$ et $2L$ sont affines, donc concaves : point 2. $x_1 + 3x_2$ est affine et $\ln$ est concave : point 4. $\sqrt{x_1}$ est concave comme fonction de $(x_1, x_2)$ : c'est $\sqrt{\cdot}$ composée avec $(x_1, x_2) \mapsto x_1$ ; on additionne : points 1 et 4.
+
+**Résultat.** Trois fonctions concaves. La première n'est pas dérivable le long de $K = 2L$ : la concavité n'exige aucune dérivée.
+
+::: {.attention titre="Deux règles qui n'existent pas"}
+Le **produit** de deux fonctions concaves n'est pas toujours concave : $K$ et $L$ le sont, $KL$ non. Et la **croissance** de $\varphi$ est indispensable au point 3 : $\varphi(z) = -z^2$ est concave, mais décroissante pour $z > 0$ ; or $-(\ln x)^2$, de dérivée seconde $\dfrac{2(\ln x - 1)}{x^2}$, n'est pas concave au-delà de $x = e$, bien que $\ln$ le soit.
+:::
+
+## Reconnaître une fonction concave {#sec-cc-reconnaitre}
+
+### Le plan tangent
+
+::: {#thm-cc-tangent}
+## Une fonction concave est sous ses plans tangents
+
+Soit $C$ un ouvert convexe et $f : C \to \mathbb{R}$ de classe $C^1$. La fonction $f$ est concave **si et seulement si**
+$$f(y) \le f(x) + \nabla f(x) \cdot (y - x) \qquad \text{pour tous } x, y \in C.$$
+Elle est strictement concave si et seulement si l'inégalité est stricte pour $x \ne y$.
+:::
+
+::: {.proof}
+*Sens direct.* La fonction $g(t) = f(x + t(y - x))$ est concave (@thm-cc-droites) et dérivable, de dérivée $g'(0) = \nabla f(x) \cdot (y - x)$ (@lem-df-courbe). Elle est au-dessous de sa tangente en $0$ (@thm-fv-convexe) : $g(1) \le g(0) + g'(0)$.
+
+*Cas strict.* Soit $m = \dfrac{x + y}{2}$. Alors $\dfrac{f(x) + f(y)}{2} < f(m) \le f(x) + \dfrac12\,\nabla f(x) \cdot (y - x)$. On isole $f(y)$.
+
+*Réciproque.* Soit $z = \lambda x + (1 - \lambda)y$. On écrit l'hypothèse au point $z$, vers $x$ et vers $y$, puis on additionne avec les poids $\lambda$ et $1 - \lambda$ :
+$$\lambda f(x) + (1 - \lambda)f(y) \le f(z) + \nabla f(z) \cdot \big(\lambda x + (1 - \lambda)y - z\big) = f(z).$$
+Si l'hypothèse est stricte, la conclusion l'est aussi.
+:::
+
+- $f(x) + \nabla f(x) \cdot (y - x)$ : la valeur en $y$ du plan tangent en $x$, donc la **prévision** au premier ordre ;
+- l'inégalité : une prévision linéaire est toujours **optimiste** pour une fonction concave.
+
+::: {#exm-cc-tangent}
+## Une prévision trop optimiste
+
+Pour le profit $\pi = 16\,K^{1/4}L^{1/4} - K - L$, écrire le plan tangent en $(1, 1)$. Que prévoit-il en $(16, 16)$ ? en $(4, 4)$ ?
+:::
+
+**Résolution.** $\pi(1, 1) = 14$ et $\dfrac{\partial \pi}{\partial K} = 4K^{-3/4}L^{1/4} - 1 = 3$ en $(1, 1)$, de même pour $L$. Le plan est $14 + 3(K - 1) + 3(L - 1)$ : il prévoit $32$ en $(4, 4)$ et $104$ en $(16, 16)$. Les valeurs exactes sont $16 \times 2 - 8 = 24$ et $32$.
+
+**Résultat.** Les prévisions dépassent les valeurs exactes de $8$ et de $72$. Elles annonçaient un profit sans limite ; la concavité dit qu'il y a toujours moins que prévu (@fig-cc-tangent).
+
+::: {#fig-cc-tangent}
+
+```{=latex}
+\begin{tikzpicture}[x=0.3cm,y=0.088cm]
+  \begin{scope} \clip (0,0) rectangle (32,52);
+    \draw[line width=1.4pt, draw=vertA, domain=0:32, samples=120] plot (\x,{16*sqrt(\x)-2*\x});
+    \draw[line width=1pt, draw=orangeA] (0,8) -- (8,56); \draw[line width=1pt, draw=bleuA] (4,32) -- (32,32);
+  \end{scope}
+  \draw[axe] (0,0) -- (34,0) node[below, etiq] {$K = L$}; \draw[axe] (0,0) -- (0,55) node[left, etiq] {$\pi$};
+  \draw[repere] (4,0) node[below, etiq] {$4$} -- (4,32); \draw[repere] (16,0) node[below, etiq] {$16$} -- (16,32); \draw[repere] (0,32) node[left, etiq] {$32$} -- (4,32); \node[below, etiq] at (1,0) {$1$};
+  \node[eq] at (1,14) {}; \node[eq] at (16,32) {}; \node[pt=orangeA] at (4,32) {}; \node[pt=vertA] at (4,24) {};
+  \node[etiq, anchor=west] at (4.4,22.5) {$24$ : valeur exacte};
+  \node[etiq, text=orangeA, anchor=west] at (7.7,48) {tangente en $1$ : trop optimiste}; \node[etiq, text=bleuA, anchor=west] at (17,36) {tangente horizontale : au-dessus de tout};
+\end{tikzpicture}
+```
+
+Le profit le long de la diagonale $K = L$, et deux tangentes. Celle qui est horizontale désigne le sommet de toute la courbe.
+
+:::
+
+::: {#cor-cc-monotone}
+## Le gradient d'une fonction concave
+
+Si $f$ est concave et de classe $C^1$ sur l'ouvert convexe $C$, alors $\big(\nabla f(y) - \nabla f(x)\big) \cdot (y - x) \le 0$ pour tous $x, y \in C$.
+:::
+
+::: {.proof}
+On additionne $f(y) \le f(x) + \nabla f(x) \cdot (y - x)$ et $f(x) \le f(y) + \nabla f(y) \cdot (x - y)$.
+:::
+
+C'est la version à plusieurs variables de « la dérivée décroît ». En économie : si le gradient est un vecteur de prix que l'on est prêt à payer, prix et quantités varient en sens contraire, **en moyenne** sur les biens.
+
+### La hessienne
+
+::: {#thm-cc-hessienne}
+## Concavité et hessienne
+
+Soit $f$ de classe $C^2$ sur un ouvert convexe $C$.
+
+1. $f$ est concave **si et seulement si** sa hessienne $H_f(x)$ est semi-définie négative en tout $x \in C$.
+2. Si $H_f(x)$ est définie négative en tout $x \in C$, $f$ est **strictement** concave.
+:::
+
+::: {.proof}
+*Condition suffisante.* La formule de Taylor (@thm-df-taylor) donne, avec $h = y - x$ et un $\theta \in \left]0, 1\right[$,
+$$f(y) = f(x) + \nabla f(x) \cdot h + \frac12\,h^\top H_f(x + \theta h)\,h.$$
+Le dernier terme est négatif ou nul dans le cas 1, strictement négatif dans le cas 2 si $h \ne 0$. On conclut par le @thm-cc-tangent.
+
+*Condition nécessaire.* Soit $x \in C$ et $h \in \mathbb{R}^n$. Pour $t$ petit, $g(t) = f(x + th)$ est définie et concave, donc $g''(0) \le 0$ (@thm-fv-convexe). Or $g''(0) = h^\top H_f(x)\,h$.
+:::
+
+Pour deux variables, posons $A = \dfrac{\partial^2 f}{\partial x^2}$, $B = \dfrac{\partial^2 f}{\partial x\,\partial y}$, $C_0 = \dfrac{\partial^2 f}{\partial y^2}$. Les *Compléments d'algèbre* ont démontré que la hessienne est
+
+- **semi-définie négative** si et seulement si $A \le 0$, $C_0 \le 0$ et $AC_0 - B^2 \ge 0$ ;
+- **définie négative** si et seulement si $A < 0$ et $AC_0 - B^2 > 0$.
+
+Pour $n$ variables, on regarde les valeurs propres, toutes négatives ou nulles, ou les mineurs principaux dominants, de signes alternés $-, +, -, \dots$ dans le cas défini.
+
+::: {.attention titre="Partout, et non en un point"}
+La condition du second ordre du chapitre 6 regarde la hessienne **au point critique** : elle donne un maximum local. La concavité demande le signe de la hessienne **en tout point** de $C$. C'est le prix du mot « global ».
+:::
+
+::: {#exm-cc-hessienne}
+## Deux hessiennes constantes
+
+Étudier la concavité de $-x^2 + xy - y^2$ et de $xy$.
+:::
+
+**Résolution.** *Première.* $A = C_0 = -2$ et $B = 1$ : $AC_0 - B^2 = 3 > 0$ et $A < 0$. *Seconde.* $A = C_0 = 0$ et $B = 1$ : $AC_0 - B^2 = -1 < 0$.
+
+**Résultat.** La première est strictement concave ; la seconde n'est ni concave ni convexe. Le terme croisé peut donc ruiner la concavité : pour $-x^2 + cxy - y^2$, il faut $\lvert c \rvert \le 2$.
+
+::: {#exm-cc-x4}
+## Strictement concave, avec une hessienne nulle
+
+Montrer que $f(x, y) = -x^4 - y^4$ est strictement concave. Que vaut sa hessienne à l'origine ?
+:::
+
+**Résolution.** $x \mapsto x^4$ est strictement convexe : sa dérivée $4x^3$ est strictement croissante. Si deux points diffèrent, ils diffèrent par l'une au moins de leurs coordonnées ; l'une des deux inégalités est stricte et l'autre large, donc leur somme est stricte.
+
+**Résultat.** $f$ est strictement concave, et pourtant $H_f(0, 0) = 0$. La réciproque du point 2 est fausse : « définie négative partout » est suffisant, non nécessaire.
+
+::: {#prp-cc-cd}
+## Production $K^a L^b$
+
+Soit $a, b > 0$. La fonction $f(K, L) = K^a L^b$, pour $K, L > 0$, est concave **si et seulement si** $a + b \le 1$, et strictement concave si et seulement si $a + b < 1$.
+:::
+
+::: {.proof}
+$A = a(a - 1)\,\dfrac{f}{K^2}$, $B = ab\,\dfrac{f}{KL}$, $C_0 = b(b - 1)\,\dfrac{f}{L^2}$. Donc
+$$AC_0 - B^2 = \frac{ab\,f^2}{K^2 L^2}\,\big((a - 1)(b - 1) - ab\big) = \frac{ab\,f^2}{K^2 L^2}\,(1 - a - b).$$
+Si $a + b > 1$, ce nombre est strictement négatif : $f$ n'est pas concave. Si $a + b \le 1$, alors $a < 1$ et $b < 1$ : $A < 0$, $C_0 < 0$ et $AC_0 - B^2 \ge 0$, donc $f$ est concave ; strictement si $a + b < 1$. Si $a + b = 1$, $f$ est homogène de degré $1$ : elle est linéaire le long de chaque rayon, donc non strictement concave.
+:::
+
+Le degré d'homogénéité $a + b$ mesure les rendements d'échelle (chapitre 7). **Concave** signifie ici : rendements non croissants.
+
+::: {#exm-cc-cd}
+## Trois technologies
+
+Classer $K^{0{,}3}L^{0{,}5}$, $\sqrt{KL}$ et $K^{0{,}6}L^{0{,}6}$. La première entreprise a-t-elle un profit concave quand les prix sont donnés ?
+:::
+
+**Résolution.** $a + b$ vaut $0{,}8$, $1$ et $1{,}2$. Le profit est $p\,f(K, L) - rK - wL$ : somme de $p f$, concave si $f$ l'est et $p \ge 0$, et d'une fonction affine.
+
+**Résultat.** Strictement concave, concave, non concave. Le profit de la première est strictement concave, quels que soient les prix positifs. L'organigramme de la @fig-cc-organigramme rassemble les méthodes.
+
+::: {#fig-cc-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=62mm] (z) {Vérifier que l'ensemble de définition est convexe};
+  \node[decision, below=of z, text width=38mm] (a) {Assemblage de fonctions concaves connues ?};
+  \node[boite=vertA, right=of a, text width=54mm] (a1) {Somme, minimum, composée croissante : \textbf{concave}};
+  \node[decision, below=of a, text width=38mm] (b) {Deux points et leur milieu contredisent ?};
+  \node[boite=rougeA, right=of b, text width=54mm] (b1) {\textbf{Non concave} : un seul contre-exemple suffit};
+  \node[decision, below=of b, text width=38mm] (c) {Hessienne $\le 0$\\ en tout point ?};
+  \node[boite=rougeA, right=of c, text width=54mm] (c1) {\textbf{Non concave}};
+  \node[boite=vertA, below=of c, text width=62mm] (d) {\textbf{Concave} ; strictement si la hessienne est définie négative partout};
+  \draw[fleche] (z) -- (a);
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[right, etiq] {oui} (d);
+\end{tikzpicture}
+```
+
+Organigramme : cette fonction est-elle concave ? « Hessienne $\le 0$ » signifie semi-définie négative.
+
+:::
+
+::: {.portrait nom="Hermann Minkowski" dates="1864 – 1909" lieux="Alexotas, Königsberg, Bonn, Zurich, Göttingen" initiales="HM" image="images/portraits/minkowski.jpg" index="Minkowski, Hermann"}
+**La géométrie au service des nombres.** À dix-huit ans, Minkowski partage avec Henry Smith un prix de l'Académie des sciences de Paris. Il enseigne à Bonn, à Königsberg, à Zurich, où Einstein suit plusieurs de ses cours, puis à Göttingen à partir de 1902.
+
+**Lien avec le chapitre.** Pour résoudre des problèmes sur les nombres entiers, il étudie les corps convexes pour eux-mêmes. Un ensemble convexe est « tenu » par les plans qui le touchent : le @thm-cc-tangent dit la même chose de l'hypographe d'une fonction concave.
+
+::: {.plusloin}
+Notice de l'archive MacTutor [@MacTutorMinkowski].
+:::
+:::
+
+## Du local au global {#sec-cc-global}
+
+::: {#thm-cc-global}
+## Maximum d'une fonction concave
+
+Soit $f$ concave sur $C$.
+
+1. Tout maximum local de $f$ est un maximum **global**.
+2. Si $C$ est ouvert et $f$ de classe $C^1$, un point $a$ est un maximum global **si et seulement si** $\nabla f(a) = 0$.
+:::
+
+::: {.proof}
+*Point 1.* Soit $a$ un maximum local et supposons $f(y) > f(a)$ pour un $y \in C$. Pour $0 < t \le 1$, $f\big(a + t(y - a)\big) \ge (1 - t)f(a) + t f(y) > f(a)$. Quand $t$ est petit, ce point est aussi proche de $a$ que l'on veut : $a$ n'est pas un maximum local. Contradiction.
+
+*Point 2.* La condition est nécessaire (@thm-df-fermat). Si $\nabla f(a) = 0$, le @thm-cc-tangent donne $f(y) \le f(a) + 0 \cdot (y - a) = f(a)$ pour tout $y \in C$.
+:::
+
+::: {#prp-cc-unique}
+## L'ensemble des maximums
+
+Soit $f$ concave sur $C$. L'ensemble des points où $f$ atteint son maximum est convexe, éventuellement vide. Si $f$ est strictement concave, il contient au plus un point.
+:::
+
+::: {.proof}
+Soit $m$ le maximum, atteint en $x$ et en $y$. Alors $f(\lambda x + (1 - \lambda)y) \ge \lambda m + (1 - \lambda)m = m$ : le maximum est atteint sur tout le segment. Si $f$ est strictement concave et $x \ne y$, l'inégalité est stricte pour $0 < \lambda < 1$ : impossible, $m$ étant le maximum.
+:::
+
+::: {#exm-cc-entreprise}
+## Retour à l'entreprise
+
+Conclure pour $\pi = 16\,K^{1/4}L^{1/4} - K - L$.
+:::
+
+**Résolution.** $K^{1/4}L^{1/4}$ est strictement concave, car $\dfrac14 + \dfrac14 < 1$ (@prp-cc-cd). On ajoute une fonction affine : $\pi$ est strictement concave sur l'ouvert convexe $K, L > 0$. Son gradient s'annule en $(16, 16)$.
+
+**Résultat.** $32$ est le profit maximal, atteint en ce **seul** point (@fig-cc-contours). L'@exr-df-21 est terminé : le maximum local était global. Il n'a fallu examiner aucun autre point.
+
+::: {#fig-cc-contours}
+
+```{=latex}
+\begin{tikzpicture}[x=0.125cm,y=0.095cm]
+  \draw[axe] (0,0) -- (66,0) node[below, etiq] {$K$}; \draw[axe] (0,0) -- (0,66) node[left, etiq] {$L$};
+  \foreach \c/\d/\k in {14/3/bleuA!60,24/2/bleuA!80,30/1/bleuA}{
+    \draw[line width=1.1pt, draw=\k, domain=0:180, samples=61, smooth, variable=\a]
+      plot ({(4-\d*cos(\a))^2*exp(ln(max(1,(16*(4-\d*cos(\a))-\c)/(2*(4-\d*cos(\a))^2))+sqrt(max(0,((16*(4-\d*cos(\a))-\c)/(2*(4-\d*cos(\a))^2))^2-1))))},
+            {(4-\d*cos(\a))^2*exp(-ln(max(1,(16*(4-\d*cos(\a))-\c)/(2*(4-\d*cos(\a))^2))+sqrt(max(0,((16*(4-\d*cos(\a))-\c)/(2*(4-\d*cos(\a))^2))^2-1))))});
+    \draw[line width=1.1pt, draw=\k, domain=0:180, samples=61, smooth, variable=\a]
+      plot ({(4-\d*cos(\a))^2*exp(-ln(max(1,(16*(4-\d*cos(\a))-\c)/(2*(4-\d*cos(\a))^2))+sqrt(max(0,((16*(4-\d*cos(\a))-\c)/(2*(4-\d*cos(\a))^2))^2-1))))},
+            {(4-\d*cos(\a))^2*exp(ln(max(1,(16*(4-\d*cos(\a))-\c)/(2*(4-\d*cos(\a))^2))+sqrt(max(0,((16*(4-\d*cos(\a))-\c)/(2*(4-\d*cos(\a))^2))^2-1))))});}
+  \node[eq] at (16,16) {}; \draw[repere] (16,0) node[below, etiq] {$16$} -- (16,16) -- (0,16) node[left, etiq] {$16$};
+  \node[etiq, fill=white, inner sep=1pt] at (25,25) {$30$}; \node[etiq, fill=white, inner sep=1pt] at (36,36) {$24$}; \node[etiq, fill=white, inner sep=1pt] at (49,49) {$14$};
+  \draw[->, draw=grisA] (57,10) -- (17.5,15.6); \node[etiq, text=orangeA, anchor=west] at (57,9) {profit $32$, nulle part dépassé};
+\end{tikzpicture}
+```
+
+Courbes d'égal profit de l'entreprise. Elles sont emboîtées autour d'un seul sommet, et chacune entoure un ensemble convexe.
+
+:::
+
+::: {#exm-cc-trois}
+## Trois variables
+
+Trouver le maximum de $f = -x^2 - y^2 - z^2 + xy + yz + 2x$ sur $\mathbb{R}^3$.
+:::
+
+**Résolution.** La hessienne est constante :
+$$H = \begin{pmatrix} -2 & 1 & 0 \\ 1 & -2 & 1 \\ 0 & 1 & -2 \end{pmatrix}, \qquad \Delta_1 = -2, \quad \Delta_2 = 3, \quad \Delta_3 = -2 \times 3 - 1 \times (-2) = -4.$$
+Les signes alternent en commençant par $-$ : $H$ est définie négative, et $f$ strictement concave. Le gradient s'annule si $-2x + y + 2 = 0$, $x - 2y + z = 0$ et $y - 2z = 0$ : $y = 2z$, $x = 3z$, puis $z = \dfrac12$.
+
+**Résultat.** Maximum global unique en $\left(\dfrac32, 1, \dfrac12\right)$, de valeur $\dfrac32$.
+
+::: {#exm-cc-mco}
+## Pourquoi les moindres carrés n'ont qu'une solution
+
+On cherche la droite $\hat y = \alpha + \beta x$ qui passe au plus près de $(1, 2)$, $(2, 3)$ et $(3, 7)$, c'est-à-dire qui minimise $S(\alpha, \beta) = \sum (y_i - \alpha - \beta x_i)^2$. Montrer que $S$ est strictement convexe et trouver son minimum.
+:::
+
+**Résolution.** $H_S = 2 \begin{pmatrix} 3 & \sum x_i \\ \sum x_i & \sum x_i^2 \end{pmatrix} = \begin{pmatrix} 6 & 12 \\ 12 & 28 \end{pmatrix}$, de déterminant $168 - 144 = 24 > 0$ : définie positive. Le gradient s'annule si $3\alpha + 6\beta = 12$ et $6\alpha + 14\beta = 29$ : $\beta = \dfrac52$ et $\alpha = -1$.
+
+**Résultat.** $\hat y = -1 + 2{,}5\,x$, avec $S = 0{,}25 + 1 + 0{,}25 = 1{,}5$. La convexité garantit que les équations du gradient donnent **le** minimum. Le déterminant s'annulerait si tous les $x_i$ étaient égaux : c'est le problème de la multicolinéarité.
+
+::: {#exm-cc-plat}
+## Une infinité de maximums, ou aucun
+
+Étudier $f = 2\sqrt{KL} - K - L$ pour $K, L > 0$ ; puis $h = \ln x + \ln y$ pour $x, y > 0$.
+:::
+
+**Résolution.** $f = -\left(\sqrt K - \sqrt L\right)^2 \le 0$, avec égalité si $K = L$. Quant à $h$, elle est strictement concave, mais son gradient $\left(\dfrac1x, \dfrac1y\right)$ ne s'annule jamais.
+
+**Résultat.** $f$, concave sans l'être strictement, atteint son maximum $0$ sur toute la demi-droite $K = L$, qui est bien convexe : des rendements constants et un profit nul laissent la taille indéterminée. $h$ n'a pas de maximum. **La concavité n'assure pas l'existence** ; pour cela, il faut le théorème de Weierstrass (chapitre 5) ou un point critique.
+
+## Fonctions quasi-concaves {#sec-cc-quasi}
+
+L'utilité $x_1 x_2$ n'est pas concave ; sa racine carrée l'est. Pourtant, toutes deux classent les paniers de la même façon et conduisent au même choix. La concavité dépend donc de l'**échelle** de mesure. Il faut une propriété qui n'en dépende pas.
+
+### Les ensembles « au moins aussi bons »
+
+::: {#def-cc-quasi}
+## Fonction quasi-concave
+
+Une fonction $f : C \to \mathbb{R}$ est **quasi-concave** si, pour tous $x, y \in C$ et tout $\lambda \in [0, 1]$,
+$$f\big(\lambda x + (1 - \lambda)\,y\big) \ge \min\{f(x),\ f(y)\}.$$
+Elle est **strictement quasi-concave** si l'inégalité est stricte dès que $x \ne y$ et $0 < \lambda < 1$. Elle est **quasi-convexe** si $-f$ est quasi-concave.
+:::
+
+En mots : un mélange n'est jamais moins bon que **le moins bon** des deux. *Microéconomie 1* (chapitre 4) avait donné cette définition pour deux biens et montré qu'elle équivaut à la convexité de la préférence.
+
+::: {#def-cc-niveau}
+## Ensemble de niveau supérieur
+
+L'**ensemble de niveau supérieur** de $f$ au niveau $c$ est $N_c = \{x \in C : f(x) \ge c\}$.
+:::
+
+::: {#thm-cc-niveau}
+## Quasi-concavité et ensembles de niveau
+
+$f$ est quasi-concave **si et seulement si** tous ses ensembles de niveau supérieur sont convexes.
+:::
+
+::: {.proof}
+*Sens direct.* Si $f(x) \ge c$ et $f(y) \ge c$, la valeur en tout mélange est au moins $\min\{f(x), f(y)\} \ge c$. *Réciproque.* Soit $x, y \in C$ et $c = \min\{f(x), f(y)\}$. Les deux points sont dans $N_c$, qui est convexe : leur mélange aussi, donc sa valeur est au moins $c$.
+:::
+
+::: {#cor-cc-concave-quasi}
+## Concave entraîne quasi-concave
+
+Toute fonction concave est quasi-concave ; toute fonction strictement concave est strictement quasi-concave.
+:::
+
+::: {.proof}
+Une moyenne de deux nombres est au moins égale au plus petit : $\lambda f(x) + (1 - \lambda) f(y) \ge \min\{f(x), f(y)\}$.
+:::
+
+::: {#exm-cc-niveau}
+## Deux utilités, deux formes
+
+Étudier la quasi-concavité de $u = x_1 x_2$ et de $v = x_1^2 + x_2^2$, pour $x_1, x_2 > 0$.
+:::
+
+**Résolution.** $N_c$ pour $u$, avec $c > 0$, est l'ensemble $x_2 \ge \dfrac{c}{x_1}$ : ce qui est au-dessus du graphe d'une fonction convexe est convexe. Si $c \le 0$, $N_c$ est l'ensemble de tous les paniers. Pour $v$, les paniers $(1, 7)$ et $(7, 1)$ valent $50$ ; leur milieu $(4, 4)$ vaut $32$.
+
+**Résultat.** $u$ est quasi-concave, $v$ ne l'est pas (@fig-cc-niveau). Pourtant $u$ n'est pas concave : $u(1, 1) = 1$ et $u(3, 3) = 9$ ont pour moyenne $5$, et $u(2, 2) = 4$.
+
+::: {#fig-cc-niveau}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.62cm,y=0.62cm]
+    \begin{scope} \clip (0,0) rectangle (8.2,8.2);
+      \fill[vertB] plot[domain=0.8:8.2, samples=70] (\x,{7/\x}) -- (8.2,8.2) -- (0.8,8.75) -- cycle;
+      \draw[line width=1.3pt, draw=vertA, domain=0.8:8.2, samples=70] plot (\x,{7/\x});
+      \draw[line width=1pt, draw=orangeA] (1,7) -- (7,1);
+    \end{scope}
+    \draw[axe] (0,0) -- (8.8,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,8.8) node[left, etiq] {$x_2$};
+    \node[eq] at (1,7) {}; \node[eq] at (7,1) {}; \node[pt=orangeA] at (4,4) {};
+    \node[etiq, text=vertA] at (5.6,6.2) {$x_1 x_2 \ge 7$}; \node[etiq, text=orangeA, anchor=west] at (4.2,4.2) {milieu : $16$};
+    \node[font=\footnotesize\bfseries, text=encre] at (4.2,9.4) {Quasi-concave};
+  \end{scope}
+  \begin{scope}[xshift=7.9cm, x=0.62cm,y=0.62cm]
+    \begin{scope} \clip (0,0) rectangle (8.2,8.2);
+      \fill[rougeB] (7.0711,0) arc (0:90:7.0711) -- (0,8.2) -- (8.2,8.2) -- (8.2,0) -- cycle;
+      \draw[line width=1.3pt, draw=rougeA] (7.0711,0) arc (0:90:7.0711);
+      \draw[line width=1pt, draw=orangeA] (1,7) -- (7,1);
+    \end{scope}
+    \draw[axe] (0,0) -- (8.8,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,8.8) node[left, etiq] {$x_2$};
+    \node[eq] at (1,7) {}; \node[eq] at (7,1) {}; \node[pt=orangeA] at (4,4) {};
+    \node[etiq, text=rougeA] at (6.3,7.1) {$x_1^2 + x_2^2 \ge 50$}; \node[etiq, text=orangeA, anchor=east] at (3.7,3.7) {milieu : $32$};
+    \node[font=\footnotesize\bfseries, text=encre] at (4.2,9.4) {Non quasi-concave};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Un ensemble de niveau supérieur de chaque utilité. À gauche, le milieu reste dans l'ensemble ; à droite, il en sort.
+
+:::
+
+### Changer d'échelle
+
+::: {#thm-cc-transformation}
+## La quasi-concavité ne dépend pas de l'échelle
+
+Soit $f$ quasi-concave et $\varphi$ une fonction croissante sur un intervalle contenant les valeurs de $f$. Alors $\varphi \circ f$ est quasi-concave. Si $\varphi$ est strictement croissante, $f$ est quasi-concave **si et seulement si** $\varphi \circ f$ l'est.
+:::
+
+::: {.proof}
+$\varphi\big(f(\lambda x + (1 - \lambda)y)\big) \ge \varphi\big(\min\{f(x), f(y)\}\big) = \min\{\varphi(f(x)), \varphi(f(y))\}$, car $\varphi$ est croissante. Réciproquement, si $\varphi \circ f$ est quasi-concave et $z$ un mélange de $x$ et de $y$, alors $\varphi(f(z)) \ge \varphi\big(\min\{f(x), f(y)\}\big)$. Comme $\varphi$ est strictement croissante, $f(z) \ge \min\{f(x), f(y)\}$.
+:::
+
+::: {#exm-cc-transformation}
+## Quatre habits pour une même préférence
+
+Pour $x_1, x_2 > 0$, dire si $\sqrt{x_1 x_2}$, $\ln x_1 + \ln x_2$, $x_1 x_2$ et $(x_1 x_2)^2$ sont concaves, puis quasi-concaves.
+:::
+
+**Résolution.** La première est concave ($\frac12 + \frac12 = 1$), la deuxième strictement concave (somme). Les deux dernières sont de la forme $K^a L^b$ avec $a + b = 2$ et $4$ : non concaves. Mais toutes sont des transformées strictement croissantes de la première.
+
+**Résultat.** Deux concaves, quatre quasi-concaves. En économie, dire qu'une **utilité ordinale** est concave n'a pas de sens propre ; dire qu'elle est quasi-concave en a un. Pour une production, un coût ou un profit, qui se mesurent, la concavité a un sens. La concavité a aussi un sens pour l'utilité espérée face au risque (chapitre 2).
+
+### Le critère du gradient
+
+::: {#thm-cc-gradient}
+## Quasi-concavité et gradient
+
+Soit $f$ de classe $C^1$ sur un ouvert convexe $C$. Elle est quasi-concave **si et seulement si**, pour tous $x, y \in C$,
+$$f(y) \ge f(x) \quad \text{entraîne} \quad \nabla f(x) \cdot (y - x) \ge 0.$$
+:::
+
+::: {.proof}
+*Sens direct.* Si $f(y) \ge f(x)$, alors $f(x + t(y - x)) \ge f(x)$ pour tout $t \in [0, 1]$. La dérivée en $t = 0$, qui est $\nabla f(x) \cdot (y - x)$, est donc positive ou nulle.
+
+*Réciproque.* Soit $x, y \in C$, $m = \min\{f(x), f(y)\}$ et $g(t) = f(x + t(y - x))$ sur $[0, 1]$. Supposons $g(t_0) < m$ pour un $t_0$. Soit $\left]\alpha, \beta\right[$ le plus grand intervalle contenant $t_0$ sur lequel $g < m$ ; par continuité, $g(\alpha) = m$.
+
+Pour $t$ dans cet intervalle, posons $z = x + t(y - x)$. Comme $f(x) \ge m > f(z)$ et $f(y) > f(z)$, l'hypothèse donne $\nabla f(z) \cdot (x - z) \ge 0$ et $\nabla f(z) \cdot (y - z) \ge 0$. Or $x - z = -t(y - x)$ et $y - z = (1 - t)(y - x)$ sont de sens contraires : $\nabla f(z) \cdot (y - x) = 0$, c'est-à-dire $g'(t) = 0$. Donc $g$ est constante sur $\left]\alpha, \beta\right[$, égale à $g(t_0) < m$, et par continuité $g(\alpha) = g(t_0) < m$. Contradiction.
+:::
+
+::: {.interpretation titre="Ce que l'on préfère coûte au moins aussi cher"}
+Prenons le gradient comme liste de prix. Le théorème dit : tout panier au moins aussi bon que $x$ coûte au moins autant que $x$. C'est pourquoi un panier où le gradient est proportionnel aux prix est un bon candidat pour le choix du consommateur. Le chapitre 9 en fait une démonstration (@thm-op-suffisante).
+:::
+
+::: {#exm-cc-gradient}
+## Le panier du fil rouge
+
+Le consommateur du fil rouge choisit $(20, 10)$ avec $u = x_1 x_2$, aux prix $30$ et $60$ et avec $1\,200$ dinars. Montrer que tout panier d'utilité au moins $200$ coûte au moins $1\,200$. Essayer $(25, 8)$ et $(10, 20)$.
+:::
+
+**Résolution.** $\nabla u(20, 10) = (10, 20)$, proportionnel aux prix : $(30, 60) = 3 \times (10, 20)$. Si $u(y) \ge 200$, le théorème donne $10(y_1 - 20) + 20(y_2 - 10) \ge 0$ ; on multiplie par $3$ : $30y_1 + 60y_2 \ge 1\,200$. *Essais* : $u(25, 8) = 200$ et le coût est $1\,230$ ; $u(10, 20) = 200$, de coût $1\,500$.
+
+**Résultat.** Aucun panier aussi bon n'est moins cher (@fig-cc-gradient). La droite de budget **sépare** ce qui est préféré de ce qui est abordable.
+
+::: {#fig-cc-gradient}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm,y=0.17cm]
+  \begin{scope} \clip (0,0) rectangle (46,26);
+    \fill[vertB] plot[domain=7.5:46, samples=80] (\x,{200/\x}) -- (46,27) -- (7.5,27) -- cycle;
+    \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle;
+    \draw[line width=1.3pt, draw=vertA, domain=7.5:46, samples=80] plot (\x,{200/\x});
+    \draw[line width=1.1pt, draw=bleuA] (0,20) -- (40,0);
+  \end{scope}
+  \draw[axe] (0,0) -- (49,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,28) node[left, etiq] {$x_2$};
+  \draw[->, line width=1.2pt, draw=orangeA] (20,10) -- (23.2,16.4) node[right, etiq, text=orangeA] {$\nabla u$};
+  \node[eq] at (20,10) {}; \node[pt=vertA] at (25,8) {}; \node[pt=vertA] at (10,20) {};
+  \node[above right, etiq] at (25,8) {$(25, 8)$}; \node[above right, etiq] at (10,20) {$(10, 20)$};
+  \draw[repere] (20,0) node[below, etiq] {$20$} -- (20,10) -- (0,10) node[left, etiq] {$10$}; \node[left, etiq] at (0,20) {$20$}; \node[below, etiq] at (40,0) {$40$};
+  \node[etiq, text=bleuA] at (9,5) {abordable}; \node[etiq, text=vertA] at (36,20) {au moins aussi bon};
+\end{tikzpicture}
+```
+
+Le panier choisi. Les deux ensembles convexes ne se touchent qu'en un point ; le gradient est perpendiculaire à la droite qui les sépare.
+
+:::
+
+### Le critère à deux biens
+
+::: {#thm-cc-tms}
+## Un taux marginal de substitution décroissant
+
+Soit $f$ de classe $C^2$ sur un ouvert convexe $C$ de $\mathbb{R}^2$, dont le gradient ne s'annule pas. On note $f_1, f_2, f_{11}, f_{12}, f_{22}$ ses dérivées partielles et
+$$\Delta = 2 f_1 f_2 f_{12} - f_2^2 f_{11} - f_1^2 f_{22}.$$
+
+1. Si $\Delta > 0$ en tout point, $f$ est strictement quasi-concave.
+2. Si $f$ est quasi-concave, $\Delta \ge 0$ en tout point.
+:::
+
+::: {.proof}
+Soit $x \in C$, $h \ne 0$ et $g(t) = f(x + th)$. Si $g'(t) = f_1 h_1 + f_2 h_2 = 0$ en un $t$, alors $h$ est proportionnel à $(f_2, -f_1)$, non nul : $h = k(f_2, -f_1)$, avec $k \ne 0$, les dérivées étant prises au point $x + th$. Donc
+$$g''(t) = k^2 \left(f_2^2 f_{11} - 2f_1 f_2 f_{12} + f_1^2 f_{22}\right) = -k^2 \Delta. \qquad (\ast)$$
+
+*Point 1.* Soit $x \ne y$, $h = y - x$, et supposons $g(t_0) \le \min\{g(0), g(1)\}$ avec $0 < t_0 < 1$. Alors $g$, continue sur $[0, 1]$, atteint son minimum en un point **intérieur** $t_1$. On a $g'(t_1) = 0$, et $(\ast)$ donne $g''(t_1) < 0$ : $t_1$ serait un maximum local strict. Contradiction.
+
+*Point 2.* Supposons $\Delta < 0$ en $x$. On prend $h = (f_2, -f_1)$, calculé en $x$. Alors $g'(0) = 0$ et $g''(0) = -\Delta > 0$ : $g$ a un minimum local strict en $0$. Pour $t$ petit, $g(0) < \min\{g(-t), g(t)\}$ alors que $x$ est le milieu de $x - th$ et $x + th$ : $f$ n'est pas quasi-concave.
+:::
+
+D'où vient $\Delta$ ? Quand $f_2 > 0$, la courbe de niveau est le graphe d'une fonction $x_2 = \varphi(x_1)$ de dérivée $-\dfrac{f_1}{f_2}$, et le @cor-im-seconde donne $\varphi'' = \dfrac{\Delta}{f_2^3}$. Avec $f_1 > 0$ aussi, $\Delta > 0$ signifie que $\varphi'$ augmente : **le taux marginal de substitution diminue** quand on avance le long de la courbe. C'est le critère annoncé à l'@exm-im-seconde.
+
+::: {#exm-cc-tms}
+## Deux calculs
+
+Calculer $\Delta$ pour $x_1 x_2$ et pour $2\sqrt{x_1} + x_2$.
+:::
+
+**Résolution.** *Première.* $f_1 = x_2$, $f_2 = x_1$, $f_{12} = 1$, $f_{11} = f_{22} = 0$ : $\Delta = 2x_1 x_2$. *Seconde.* $f_1 = \dfrac{1}{\sqrt{x_1}}$, $f_2 = 1$, $f_{11} = -\dfrac12 x_1^{-3/2}$, les autres nulles : $\Delta = \dfrac12\,x_1^{-3/2}$.
+
+**Résultat.** $\Delta > 0$ dans les deux cas : strictement quasi-concaves. La seconde est concave sans l'être strictement, puisqu'elle est linéaire en $x_2$.
+
+### Quand quasi-concave redonne concave
+
+::: {#thm-cc-degre1}
+## Quasi-concave et homogène de degré 1
+
+Soit $C$ un cône convexe et $f : C \to \mathbb{R}$ quasi-concave, homogène de degré $1$ et **strictement positive**. Alors $f$ est concave.
+:::
+
+::: {.proof}
+*Étape 1 : $f(x + y) \ge f(x) + f(y)$.* Soit $\alpha = f(x) > 0$ et $\beta = f(y) > 0$. Par homogénéité, $f\!\left(\dfrac x\alpha\right) = f\!\left(\dfrac y\beta\right) = 1$. Or
+$$\frac{x + y}{\alpha + \beta} = \frac{\alpha}{\alpha + \beta} \cdot \frac x\alpha + \frac{\beta}{\alpha + \beta} \cdot \frac y\beta$$
+est un mélange de ces deux points : par quasi-concavité, $f$ y vaut au moins $1$. On multiplie par $\alpha + \beta$.
+
+*Étape 2.* Pour $0 < \lambda < 1$, $f(\lambda x + (1 - \lambda)y) \ge f(\lambda x) + f((1 - \lambda)y) = \lambda f(x) + (1 - \lambda)f(y)$. Les cas $\lambda = 0$ et $\lambda = 1$ sont évidents.
+:::
+
+::: {#cor-cc-degrek}
+## Rendements non croissants
+
+Soit $f$ quasi-concave, strictement positive et homogène de degré $k$, avec $0 < k \le 1$. Alors $f$ est concave.
+:::
+
+::: {.proof}
+$F = f^{1/k}$ est quasi-concave (@thm-cc-transformation), strictement positive et homogène de degré $1$ (@prp-im-regles) : elle est concave. Et $f = F^k$, où $z \mapsto z^k$ est concave et croissante sur $z > 0$ (@prp-cc-regles).
+:::
+
+::: {#exm-cc-ces}
+## Une production à élasticité constante
+
+Montrer que $f = \left(\sqrt K + \sqrt L\right)^2$ est concave pour $K, L > 0$, sans calculer sa hessienne.
+:::
+
+**Résolution.** $\sqrt K + \sqrt L$ est concave, donc quasi-concave. Le carré est croissant sur les nombres positifs : $f$ est quasi-concave. Elle est strictement positive et homogène de degré $1$.
+
+**Résultat.** $f$ est concave (@thm-cc-degre1). On a élevé au carré, opération qui détruit en général la concavité ; l'homogénéité l'a rétablie. Pour une technologie, des **isoquantes convexes** et des **rendements non croissants** suffisent à rendre la production concave.
+
+### Ce que l'on perd
+
+::: {#prp-cc-strict-quasi}
+## Maximum d'une fonction strictement quasi-concave
+
+Soit $f$ strictement quasi-concave sur $C$. Tout maximum local de $f$ est un maximum global, et $f$ atteint son maximum en un point au plus.
+:::
+
+::: {.proof}
+Soit $a$ un maximum local et $y \ne a$ avec $f(y) \ge f(a)$. Pour $0 < t < 1$, $f(a + t(y - a)) > \min\{f(a), f(y)\} = f(a)$, y compris pour $t$ aussi petit que l'on veut : $a$ n'est pas un maximum local. Donc $f(y) < f(a)$ pour tout $y \ne a$, ce qui donne les deux affirmations.
+:::
+
+Un consommateur dont l'utilité est strictement quasi-concave a donc **au plus un** meilleur panier dans son ensemble de budget, qui est convexe.
+
+::: {#exm-cc-pieges}
+## Deux pièges
+
+La condition $\nabla f = 0$ suffit-elle pour un maximum si $f$ est quasi-concave ? La somme de deux fonctions quasi-concaves est-elle quasi-concave ?
+:::
+
+**Résolution.** *Première question.* $x^3$ est strictement croissante, donc strictement quasi-concave sur $\mathbb{R}$ : entre $x$ et $y$, elle dépasse la plus petite des deux valeurs. Sa dérivée s'annule en $0$, qui n'est pas un maximum. *Seconde question.* $x^3$ et $-3x$ sont monotones, donc quasi-concaves. Leur somme $x^3 - 3x$ est positive ou nulle sur $\left[-\sqrt 3, 0\right] \cup \left[\sqrt 3, +\infty\right[$, qui n'est pas un intervalle.
+
+**Résultat.** Non, et non (@fig-cc-pieges). Additionner les utilités de plusieurs personnes, ou de plusieurs périodes, demande des fonctions **concaves**. La @fig-cc-organigramme-quasi résume la démarche.
+
+::: {#fig-cc-pieges}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.25cm,y=0.42cm]
+    \draw[axe] (-2.2,0) -- (2.4,0) node[below, etiq] {$x$}; \draw[axe] (0,-4.6) -- (0,5);
+    \draw[line width=1.3pt, draw=vertA, domain=-1.65:1.65, samples=60] plot (\x,{\x*\x*\x});
+    \node[pt=rougeA] at (0,0) {}; \draw[->, draw=grisA] (-0.75,2.6) -- (-0.06,0.3); \node[etiq, text=rougeA, anchor=south] at (-1.05,2.6) {pente nulle};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,6.1) {$x^3$ : aucun maximum};
+  \end{scope}
+  \begin{scope}[xshift=7.4cm, x=1.25cm,y=0.42cm]
+    \draw[axe] (-2.4,0) -- (2.5,0) node[below, etiq] {$x$}; \draw[axe] (0,-4.6) -- (0,5);
+    \draw[line width=1.3pt, draw=vertA, domain=-2.15:2.2, samples=80] plot (\x,{\x*\x*\x-3*\x});
+    \draw[line width=3pt, draw=orangeA] (-1.732,0) -- (0,0); \draw[line width=3pt, draw=orangeA] (1.732,0) -- (2.25,0);
+    \node[below, etiq] at (-1.35,-0.15) {$-\sqrt 3$}; \node[above, etiq] at (1.5,0.1) {$\sqrt 3$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,6.1) {$x^3 - 3x \ge 0$ : deux morceaux};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les deux pièges. À gauche, une pente nulle sans maximum ; à droite, en orange, un ensemble de niveau qui n'est pas convexe.
+
+:::
+
+::: {#fig-cc-organigramme-quasi}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[decision, text width=38mm] (a) {$f$ concave ?};
+  \node[boite=vertA, right=of a, text width=58mm] (a1) {\textbf{Quasi-concave aussi} ; $\nabla f = 0$ donne un maximum global};
+  \node[decision, below=of a, text width=38mm] (b) {Transformée croissante d'une fonction concave ?};
+  \node[boite=violetA, right=of b, text width=58mm] (b1) {\textbf{Quasi-concave} : essayer $\ln f$ ou une racine};
+  \node[decision, below=of b, text width=38mm] (c) {Deux biens :\\ $\Delta > 0$ partout ?};
+  \node[boite=violetA, right=of c, text width=58mm] (c1) {\textbf{Strictement quasi-concave} : TMS décroissant};
+  \node[boite=orangeA, below=of c, text width=62mm] (d) {Chercher deux points de même valeur dont le milieu est moins bon : s'il y en a, $f$ n'est \textbf{pas quasi-concave}};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {on ne voit pas} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : concave, quasi-concave, ou ni l'une ni l'autre.
+
+:::
+
+::: {.portrait nom="Bruno de Finetti" dates="1906 – 1985" lieux="Innsbruck, Milan, Trieste, Rome" initiales="BF" image="images/portraits/definetti.jpg" index="Finetti, Bruno de"}
+**Un probabiliste chez les économistes.** Né à Innsbruck de parents italiens, de Finetti obtient son diplôme à Milan en 1927, travaille à l'Institut central de statistique de Rome, puis comme actuaire dans une compagnie d'assurances. Il enseigne ensuite à Trieste et à Rome. Il est surtout connu pour sa conception subjective des probabilités.
+
+**Lien avec le chapitre.** Son article de 1949 porte sur les « stratifications convexes » : des ensembles convexes emboîtés, comme les ensembles de niveau du @thm-cc-niveau. La question est de savoir quand ils viennent d'une fonction **concave**.
+
+::: {.plusloin}
+@deFinetti1949 ; @GuerraggioMolho2004 ; notice de l'archive MacTutor [@MacTutorDeFinetti].
+:::
+:::
+
+::: {.portrait nom="Werner Fenchel" dates="1905 – 1988" lieux="Berlin, Göttingen, Copenhague" initiales="WF" image="images/portraits/fenchel.jpg" index="Fenchel, Werner"}
+**La convexité en exil.** Docteur de l'université de Berlin en 1928, Fenchel est assistant à Göttingen quand il est renvoyé, en 1933. Il s'installe au Danemark, puis se réfugie en Suède en 1943. Il passe l'année 1950–1951 à Princeton, où il donne un cours sur la convexité.
+
+**Lien avec le chapitre.** Les notes de ce cours ont circulé pendant des années. Elles traitent ensemble les ensembles convexes, les fonctions concaves et la question de de Finetti : une fonction quasi-concave n'est pas toujours la transformée d'une fonction concave.
+
+::: {.plusloin}
+@Fenchel1953 ; @Kiselman2019 ; @GuerraggioMolho2004.
+:::
+:::
+
+## Les fonctions que l'économie fabrique {#sec-cc-valeur}
+
+Le profit **maximal** dépend des prix ; la dépense **minimale** aussi. Ces fonctions ont une forme que l'on connaît d'avance, sans rien supposer sur la technologie ni sur les goûts.
+
+::: {#def-cc-valeur}
+## Profit maximal, dépense minimale
+
+Soit $Y$ et $A$ deux parties non vides de $\mathbb{R}^n$, et $p \in \mathbb{R}^n$ un vecteur de prix.
+
+- Le **profit maximal** est $V(p) = \displaystyle\max_{y \in Y}\ p \cdot y$ : $Y$ est l'ensemble des projets réalisables, où les produits sont comptés positivement et les facteurs négativement.
+- La **dépense minimale** est $E(p) = \displaystyle\min_{x \in A}\ p \cdot x$ : $A$ est l'ensemble des paniers acceptables, par exemple ceux qui donnent au moins une utilité fixée.
+:::
+
+::: {#thm-cc-valeur}
+## Profit convexe, dépense concave
+
+Soit $P$ un ensemble convexe de prix pour lesquels ces extremums sont atteints. Sur $P$, le profit maximal $V$ est une fonction **convexe** et la dépense minimale $E$ une fonction **concave**.
+:::
+
+::: {.proof}
+Soit $p, p' \in P$, $\bar p = \lambda p + (1 - \lambda)p'$, et $\bar x \in A$ un panier qui réalise $E(\bar p)$. Aux prix $p$, ce panier coûte au moins $E(p)$ ; aux prix $p'$, au moins $E(p')$. Donc
+$$E(\bar p) = \bar p \cdot \bar x = \lambda\,p \cdot \bar x + (1 - \lambda)\,p' \cdot \bar x \ge \lambda E(p) + (1 - \lambda)E(p').$$
+Pour $V$, on renverse toutes les inégalités.
+:::
+
+Aucune convexité n'est demandée à $Y$ ni à $A$, et rien n'est dérivé. La raison est économique : celui qui peut **s'ajuster** profite des variations de prix.
+
+::: {#exm-cc-profit}
+## Aimer les prix instables
+
+L'entreprise de l'ouverture vend maintenant au prix $p$ quelconque, les facteurs coûtant toujours $1$. Calculer $V(p)$. Comparer un prix de $16$ et un prix qui vaut $12$ ou $20$ une fois sur deux.
+:::
+
+**Résolution.** $\dfrac p4\,K^{-3/4}L^{1/4} = 1$ et la condition symétrique donnent $K = L$ et $\sqrt K = \dfrac p4$ : $K = \dfrac{p^2}{16}$. Alors $V(p) = p\sqrt K - 2K = \dfrac{p^2}{4} - \dfrac{p^2}{8} = \dfrac{p^2}{8}$. $V(12) = 18$, $V(16) = 32$, $V(20) = 50$.
+
+**Résultat.** Le profit moyen est $34$, contre $32$ au prix moyen. $V$ est bien convexe. L'entreprise produit plus quand le prix est haut et moins quand il est bas (@fig-cc-profit). On retrouve aussi l'enveloppe : $V'(16) = \dfrac{16}{4} = 4$, qui est la production.
+
+::: {#fig-cc-profit}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.235cm,y=0.086cm]
+    \draw[axe] (0,0) -- (26,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,72);
+    \draw[line width=1.3pt, draw=vertA, domain=0:23, samples=60] plot (\x,{\x*\x/8});
+    \draw[line width=0.9pt, draw=bleuA, dashed] (8,0) -- (23,60);
+    \draw[line width=1pt, draw=orangeA] (12,18) -- (20,50);
+    \node[eq] at (16,32) {}; \node[pt=orangeA] at (12,18) {}; \node[pt=orangeA] at (20,50) {}; \node[pt=orangeA] at (16,34) {};
+    \draw[repere] (16,32) -- (16,0) node[below, etiq] {$16$}; \draw[repere] (12,18) -- (12,0) node[below, etiq] {$12$}; \draw[repere] (20,50) -- (20,0) node[below, etiq] {$20$};
+    \draw[->, draw=grisA] (9.5,46) -- (15.7,34.8); \node[etiq, text=orangeA, anchor=south] at (8,46) {moyenne $34$};
+    \node[etiq, text=bleuA, fill=white, inner sep=1pt, anchor=west] at (20.8,14) {sans s'ajuster}; \draw[->, draw=grisA] (22,18.5) -- (18.9,42.5);
+    \node[font=\footnotesize\bfseries, text=encre] at (12.5,79) {Profit maximal : convexe};
+  \end{scope}
+  \begin{scope}[xshift=8.1cm, x=0.128cm,y=0.00395cm]
+    \draw[axe] (0,0) -- (48,0) node[below, etiq] {$p_1$}; \draw[axe] (0,0) -- (0,1570);
+    \draw[line width=1.3pt, draw=vertA, domain=0:44, samples=90] plot (\x,{219.089*sqrt(\x)});
+    \draw[line width=0.9pt, draw=bleuA, dashed] (0,600) -- (44,1480);
+    \draw[line width=1pt, draw=orangeA] (20,979.8) -- (40,1385.6);
+    \node[eq] at (30,1200) {}; \node[pt=orangeA] at (20,979.8) {}; \node[pt=orangeA] at (40,1385.6) {};
+    \draw[repere] (30,0) node[below, etiq] {$30$} -- (30,1200) -- (0,1200) node[left, etiq] {$1\,200$}; \draw[repere] (20,0) node[below, etiq] {$20$} -- (20,979.8); \draw[repere] (40,0) node[below, etiq] {$40$} -- (40,1385.6);
+    \node[left, etiq] at (0,600) {$600$};
+    \node[etiq, text=bleuA, anchor=west] at (1,1075) {sans s'ajuster}; \draw[->, draw=grisA] (8,1010) -- (9,800);
+    \node[font=\footnotesize\bfseries, text=encre] at (23,1720) {Dépense minimale : concave};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux fonctions des prix. En tireté, ce que l'on obtient sans changer ses quantités : une droite, moins bonne que la courbe sauf au point de départ.
+
+:::
+
+::: {#exm-cc-depense}
+## Ce que coûte la même satisfaction
+
+Dans le fil rouge, calculer la dépense minimale pour atteindre l'utilité $200$ quand $p_2 = 60$ et que $p_1$ varie. Comparer $p_1 = 30$ et un prix qui vaut $20$ ou $40$ une fois sur deux.
+:::
+
+**Résolution.** On minimise $p_1 x_1 + 60\,\dfrac{200}{x_1}$, convexe en $x_1$ : $x_1 = \sqrt{\dfrac{12\,000}{p_1}}$ et $E(p_1) = 2\sqrt{12\,000\,p_1}$. $E(30) = 1\,200$, $E(20) \approx 979{,}8$ et $E(40) \approx 1\,385{,}6$.
+
+**Résultat.** La dépense moyenne est environ $1\,182{,}7$, inférieure à $1\,200$. Garder toujours le panier $(20, 10)$ coûterait $20p_1 + 600$, soit $1\,200$ en moyenne : l'économie vient de la substitution.
+
+::: {#cor-cc-loi}
+## Loi de l'offre et loi de la demande compensée
+
+Soit $y$ et $y'$ des projets qui maximisent le profit aux prix $p$ et $p'$, et $x$, $x'$ des paniers qui minimisent la dépense aux mêmes prix. Alors
+$$(p' - p) \cdot (y' - y) \ge 0 \qquad \text{et} \qquad (p' - p) \cdot (x' - x) \le 0.$$
+En particulier, si un seul prix augmente, l'offre du bien ne diminue pas, et sa demande à utilité constante n'augmente pas.
+:::
+
+::: {.proof}
+Aux prix $p$, $y$ fait au moins aussi bien que $y'$ : $p \cdot (y - y') \ge 0$. Aux prix $p'$, $p' \cdot (y' - y) \ge 0$. On additionne. Pour la dépense, les inégalités sont renversées.
+:::
+
+Dans l'exemple précédent, $x_1$ passe de $\sqrt{600} \approx 24{,}5$ à $\sqrt{300} \approx 17{,}3$ quand $p_1$ passe de $20$ à $40$. Ces inégalités ne supposent ni dérivée ni concavité : elles peuvent être **testées sur des données** (@exr-cc-21).
+
+## Sur ordinateur {#sec-cc-numerique}
+
+Deux contrôles sont possibles. Le premier calcule les valeurs propres de la hessienne en plusieurs points. Le second tire au hasard des couples de points et vérifie l'inégalité de définition sur leurs mélanges.
+
+::: {#exm-cc-test}
+## Un échec prouve, une réussite ne prouve pas
+
+Pour $u = x_1 x_2$, faire à la main un essai de concavité et un essai de quasi-concavité avec $x = (1, 1)$, $y = (3, 3)$ et $\lambda = \dfrac12$. Que peut-on conclure de chacun ?
+:::
+
+**Résolution.** $u(2, 2) = 4$. *Concavité* : $\dfrac{1 + 9}{2} = 5 > 4$, l'inégalité est violée. *Quasi-concavité* : $\min\{1, 9\} = 1 \le 4$, elle est vérifiée.
+
+**Résultat.** Le premier essai **prouve** que $u$ n'est pas concave. Le second ne prouve rien : il faudrait essayer tous les couples. C'est l'@exm-cc-niveau qui démontre la quasi-concavité.
+
+::: {.methode titre="Contrôler une fonction avant de l'optimiser"}
+1. Tirer des couples $(x, y)$ et des poids $\lambda$ dans l'ensemble de définition.
+2. Compter les violations de $f(z) \ge \lambda f(x) + (1 - \lambda)f(y)$, puis de $f(z) \ge \min\{f(x), f(y)\}$, avec une petite tolérance pour les arrondis.
+3. S'il y a une violation nette, garder le contre-exemple : la propriété est fausse.
+4. S'il n'y en a pas, chercher une démonstration.
+5. Lancer l'optimisation depuis plusieurs points de départ : une fonction strictement concave doit toujours ramener au même point.
+:::
+
+```{r}
+#| label: cc-calculs-r
+essai <- function(f, n = 1e5) {      # cherche des violations
+  set.seed(1)
+  x <- matrix(runif(2 * n, 0.1, 10), 2); y <- matrix(runif(2 * n, 0.1, 10), 2)
+  w <- rep(runif(n), each = 2); z <- w * x + (1 - w) * y
+  a <- f(x); b <- f(y); m <- f(z); w <- w[c(TRUE, FALSE)]
+  c(concave = mean(m < w * a + (1 - w) * b - 1e-9),
+    quasi = mean(m < pmin(a, b) - 1e-9)) > 0 }     # TRUE : propriété fausse
+essai(function(x) x[1, ] * x[2, ])           # attendu : TRUE FALSE
+essai(function(x) (x[1, ] * x[2, ])^0.25)    # attendu : FALSE FALSE
+essai(function(x) x[1, ]^2 + x[2, ]^2)       # attendu : TRUE TRUE
+H <- matrix(c(-2, 1, 0, 1, -2, 1, 0, 1, -2), 3)
+eigen(H)$values                              # attendu : -0.5858 -2 -3.4142
+solve(H, c(-2, 0, 0))                        # attendu : 1.5 1 0.5
+coef(lm(c(2, 3, 7) ~ c(1, 2, 3)))            # attendu : -1 2.5
+```
+
+```{python}
+#| label: cc-calculs-python
+import numpy as np
+from scipy.optimize import minimize
+
+def oppose(z, p=16.0):               # opposé du profit, en ln K et ln L
+    K, L = np.exp(z)
+    return -(p * (K * L)**0.25 - K - L)
+
+for depart in ((1, 1), (100, 2), (0.5, 60)):
+    r = minimize(oppose, np.log(depart), method="Nelder-Mead",
+                 options={"xatol": 1e-9, "fatol": 1e-12})
+    print(np.round(np.exp(r.x), 3), round(-r.fun, 4))
+# attendu : 16 16 32 16 16 32 16 16 32
+V = lambda p: p**2 / 8
+E = lambda p1: 2 * np.sqrt(200 * 60 * p1)
+print((V(12) + V(20)) / 2, V(16))             # attendu : 34 32
+print((E(20) + E(40)) / 2, E(30))             # attendu : 1182.72 1200
+```
+
+::: {.critique titre="Ce que suppose la concavité"}
+Un profit concave exclut les **rendements croissants** et les **coûts fixes** : un coût payé dès la première unité creuse un trou dans le graphe au voisinage de zéro. Une utilité quasi-concave exclut le goût des **extrêmes** : deux demi-journées en deux lieux différents valent souvent moins qu'une journée entière dans l'un ou l'autre.
+
+Quand la concavité manque, la condition $\nabla f = 0$ reste nécessaire, mais il faut comparer tous les candidats, et le marché peut ne pas avoir d'équilibre. La concavité est donc une **hypothèse sur le monde**, à discuter, et non une commodité de calcul. Les démonstrations de ce chapitre disent exactement ce qu'elle achète.
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-cc-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Concave** : la valeur d'un mélange dépasse le mélange des valeurs. Cela se vérifie le long de toutes les droites.
+- Équivalences : graphe sous ses plans tangents ; hessienne semi-définie négative **en tout point**.
+- Pour une fonction concave, maximum local $=$ maximum global, et $\nabla f = 0$ suffit. Strictement concave : un maximum au plus. L'existence reste à prouver.
+- $K^a L^b$ est concave si et seulement si $a + b \le 1$.
+- **Quasi-concave** : les ensembles $f \ge c$ sont convexes. Cette propriété résiste aux transformations croissantes. À deux biens, le TMS décroît.
+- Quasi-concave, strictement positive et homogène de degré au plus $1$ : concave.
+- $\nabla f = 0$ ne suffit plus pour une fonction quasi-concave, et une somme de fonctions quasi-concaves peut ne pas l'être.
+- Le **profit maximal** est convexe en les prix, la **dépense minimale** est concave : c'est l'effet de l'ajustement.
+:::
+
+La @fig-cc-demonstrations montre l'ordre des démonstrations, et le @tbl-cc-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:-----------------------|
+| Concave ? | Assemblage (@prp-cc-regles), hessienne (@thm-cc-hessienne) | `essai()`, `eigen()` |
+| Non concave ? | Deux points et leur milieu | `essai()` |
+| Maximum global ? | Concave et $\nabla f = 0$ (@thm-cc-global) | plusieurs départs |
+| Unique ? | Strictement concave (@prp-cc-unique) | plusieurs départs |
+| Quasi-concave ? | Transformer (@thm-cc-transformation), $\Delta > 0$ (@thm-cc-tms) | `essai()` |
+| De quasi-concave à concave ? | Homogénéité (@cor-cc-degrek) | `essai()` |
+| Effet d'un prix instable ? | @thm-cc-valeur | moyenne de `V` ou de `E` |
+| Données cohérentes ? | @cor-cc-loi | produits scalaires |
+
+: Méthodes du chapitre {#tbl-cc-methodes}
+
+::: {#fig-cc-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=orA, text width=34mm] (un) {Une variable\\ (ch. 2)};
+  \node[boite=orA, text width=34mm, right=of un] (ta) {Formule de Taylor\\ (ch. 6)};
+  \node[boite=orA, text width=34mm, right=of ta] (ho) {Fonctions homogènes\\ (ch. 7)};
+  \node[boite=bleuA, text width=34mm, below=of un] (dr) {Concave le long\\ des droites};
+  \node[boite=bleuA, text width=34mm, below=of dr] (pt) {\textbf{Plan tangent}};
+  \node[boite=vertA, text width=34mm, below=of pt] (gl) {\textbf{Maximum global}};
+  \node[boite=bleuA, text width=34mm, right=of pt] (he) {\textbf{Hessienne}};
+  \node[boite=bleuA, text width=34mm, below=of he] (cd) {$K^a L^b$ :\\ $a + b \le 1$};
+  \node[boite=violetA, text width=34mm, right=of he] (qu) {\textbf{Quasi-concave} :\\ niveaux, gradient, TMS};
+  \node[boite=violetA, text width=34mm, below=of qu] (d1) {Degré $\le 1$ :\\ redevient concave};
+  \draw[fleche] (un) -- (dr); \draw[fleche] (dr) -- (pt); \draw[fleche] (pt) -- (gl); \draw[fleche] (pt) -- (he); \draw[fleche] (ta) -- (he); \draw[fleche] (he) -- (cd);
+  \draw[fleche] (qu) -- (d1); \draw[fleche] (ho.east) -- ++(4mm,0) |- (d1.east);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le profit convexe et la dépense concave se démontrent directement, sans aucun de ces résultats.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 9.** Maximum sous contrainte ; quasi-concavité à $n$ biens ; enveloppe avec contrainte.
+- **Chapitre 10.** Système des conditions du premier ordre.
+- ***Compléments d'algèbre*.** Ensembles convexes, formes quadratiques.
+- ***Microéconomie 1*.** Chapitre 4 : préférences convexes ; chapitre 7 : rendements d'échelle.
+- ***Mathématiques 3*.** Séparation de deux convexes ; fonctions concaves non dérivables.
+- ***Microéconomie 2*.** Dualité : retrouver la demande à partir de la dépense, l'offre à partir du profit.
+:::
+
+**Retour au problème.** *Quand un point où toutes les dérivées sont nulles est-il le meilleur de tous, et le seul ?* Dès que la fonction est strictement concave. Pour l'entreprise, $\dfrac14 + \dfrac14 < 1$ suffit : le profit $32$ en $(16, 16)$ n'est dépassé nulle part. Avec des exposants dont la somme dépasse $1$, la même condition désignerait un col, comme le montre le problème de synthèse.
+
+## Questions de compréhension {#sec-cc-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une fonction concave par rapport à chacune de ses variables est concave. »
+
+*Réponse.* Faux : $K^{3/4}L^{3/4}$ (@exm-cc-piege). Il faut examiner toutes les directions.
+
+**Question 2.** « Une fonction strictement concave a toujours un maximum. »
+
+*Réponse.* Faux : $\ln x + \ln y$ n'en a pas. Elle en a un au plus (@prp-cc-unique).
+
+**Question 3.** « Si la hessienne est définie négative au point critique, celui-ci est un maximum global. »
+
+*Réponse.* Faux en général : le maximum est local. Il faut un signe valable en tout point (@thm-cc-hessienne).
+
+**Question 4.** « Le carré d'une utilité quasi-concave positive est quasi-concave. »
+
+*Réponse.* Vrai : $z \mapsto z^2$ est croissante sur les nombres positifs (@thm-cc-transformation).
+
+**Question 5.** « La somme de deux utilités quasi-concaves est quasi-concave. »
+
+*Réponse.* Faux (@exm-cc-pieges). La somme de deux utilités concaves, elle, est concave.
+
+**Question 6.** « Une entreprise concurrentielle qui peut s'ajuster souffre de l'instabilité du prix de vente. »
+
+*Réponse.* Faux, si elle ne regarde que son profit moyen : le profit maximal est convexe (@thm-cc-valeur). Une aversion au risque pourrait renverser la conclusion.
+
+## Exercices corrigés {#sec-cc-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Reconnaître une fonction concave
+
+::: {#exr-cc-1}
+## Quatre fonctions
+
+Concave, convexe, ou ni l'une ni l'autre ? $-x^2 - xy - y^2$ ; $x^2 - y^2$ ; $\sqrt x + \ln y$ (pour $x, y > 0$) ; $\max(x, y)$.
+:::
+
+**Solution.** La première a pour hessienne $\begin{pmatrix} -2 & -1 \\ -1 & -2 \end{pmatrix}$, de déterminant $3$ : strictement concave. La deuxième est convexe en $x$ et concave en $y$, sans être affine : ni l'une ni l'autre. La troisième a une hessienne diagonale à termes strictement négatifs : strictement concave. La dernière est l'opposée de $\min(-x, -y)$, concave (@prp-cc-regles) : convexe ; elle n'est pas concave, car $\max(1, 0) = \max(0, 1) = 1$ et la valeur au milieu est $\dfrac12$.
+
+::: {#exr-cc-2}
+## Assembler
+
+Montrer sans dérivée partielle que $\sqrt{2x + 3y + 1}$, $\ln\left(1 + \sqrt{xy}\right)$ et $\min\left(x, \sqrt{xy}\right)$ sont concaves pour $x, y > 0$.
+:::
+
+**Solution.** La première est la racine, concave, d'une fonction affine. Pour la deuxième, $\sqrt{xy}$ est concave (@prp-cc-cd) et $z \mapsto \ln(1 + z)$ est concave et croissante. La troisième est le minimum de deux fonctions concaves.
+
+::: {#exr-cc-3}
+## Un terme croisé
+
+Pour quelles valeurs de $c$ la fonction $f = -x^2 + cxy - 4y^2$ est-elle concave ? strictement concave ? Interpréter.
+:::
+
+**Solution.** $A = -2$, $C_0 = -8$, $B = c$ : $AC_0 - B^2 = 16 - c^2$. Elle est concave si $\lvert c \rvert \le 4$, strictement si $\lvert c \rvert < 4$. Pour $c = 4$, $f = -(x - 2y)^2$ est nulle sur toute une droite. Si $x$ et $y$ sont deux activités, une complémentarité trop forte ($c > 4$) fait disparaître le maximum.
+
+::: {#exr-cc-4}
+## Trois variables, une direction plate
+
+Montrer que $f = -(x - y)^2 - (y - z)^2$ est concave. L'est-elle strictement ? Donner l'ensemble de ses maximums.
+:::
+
+**Solution.** Chaque terme est la composée de $-u^2$, concave, et d'une fonction linéaire ; la somme est concave. Le long de $(t, t, t)$, $f$ est constante : elle n'est pas strictement concave. Son maximum, $0$, est atteint exactement quand $x = y = z$ : une droite, qui est bien un ensemble convexe (@prp-cc-unique).
+
+::: {#exr-cc-5}
+## Une inégalité tirée d'un plan tangent
+
+Soit $0 < a < 1$. En écrivant que $f = K^a L^{1 - a}$ est sous son plan tangent en $(1, 1)$, montrer que $K^a L^{1 - a} \le aK + (1 - a)L$. Que donne $a = \dfrac12$ ?
+:::
+
+**Solution.** $f$ est concave car la somme des exposants est $1$. $f(1, 1) = 1$ et $\nabla f(1, 1) = (a, 1 - a)$. Donc $f(K, L) \le 1 + a(K - 1) + (1 - a)(L - 1) = aK + (1 - a)L$. Pour $a = \dfrac12$ : $\sqrt{KL} \le \dfrac{K + L}{2}$, la moyenne géométrique ne dépasse pas la moyenne arithmétique.
+
+::: {#exr-cc-6}
+## Distance à une ville
+
+Montrer que $d(x) = \lVert x - v \rVert$, distance de $x$ à une ville $v$, est convexe. En déduire que la distance totale à plusieurs villes est convexe. Quel intérêt pour placer un entrepôt ?
+:::
+
+**Solution.** $\lambda x + (1 - \lambda)y - v = \lambda(x - v) + (1 - \lambda)(y - v)$. L'inégalité triangulaire donne $d(\lambda x + (1 - \lambda)y) \le \lambda d(x) + (1 - \lambda)d(y)$. Une somme de fonctions convexes est convexe. Un emplacement qu'aucun petit déplacement n'améliore est donc le meilleur de tous.
+
+::: {#exr-cc-7}
+## Concavité et rendements
+
+Soit $f$ une production concave, définie pour des facteurs positifs ou nuls, avec $f(0) = 0$. Montrer que $f(tx) \le t f(x)$ pour $t \ge 1$. Interpréter.
+:::
+
+**Solution.** $x = \dfrac1t\,(tx) + \left(1 - \dfrac1t\right) 0$. La concavité donne $f(x) \ge \dfrac1t f(tx) + \left(1 - \dfrac1t\right) f(0) = \dfrac1t f(tx)$. On multiplie par $t$. Une production concave qui ne donne rien sans facteurs a des rendements d'échelle **non croissants**, même si elle n'est pas homogène.
+
+### Maximum global
+
+::: {#exr-cc-8}
+## Deux marchés, un coût commun
+
+Un monopole vend $q_1$ au prix $100 - q_1$ et $q_2$ au prix $60 - q_2$ ; son coût est $\dfrac{(q_1 + q_2)^2}{2}$. Trouver le profit maximal et montrer qu'il est global.
+:::
+
+**Solution.** $\pi = 100q_1 - q_1^2 + 60q_2 - q_2^2 - \dfrac{(q_1 + q_2)^2}{2}$. Hessienne : $\begin{pmatrix} -3 & -1 \\ -1 & -3 \end{pmatrix}$, de déterminant $8$ : strictement concave. Conditions : $3q_1 + q_2 = 100$ et $q_1 + 3q_2 = 60$, d'où $q_1 = 30$ et $q_2 = 10$. Le profit est $30 \times 70 + 10 \times 50 - 800 = 1\,800$ ; il est global et unique. Les prix sont $70$ et $50$.
+
+::: {#exr-cc-9}
+## Trois biens séparés
+
+Trouver le maximum de $\ln x + 2\ln y + \ln z - x - y - z$ pour $x, y, z > 0$.
+:::
+
+**Solution.** Somme de fonctions strictement concaves d'une variable chacune, elle est strictement concave. Le gradient s'annule si $\dfrac1x = 1$, $\dfrac2y = 1$ et $\dfrac1z = 1$ : $(1, 2, 1)$ est le maximum global unique, de valeur $2\ln 2 - 4 \approx -2{,}61$.
+
+::: {#exr-cc-10}
+## Un portefeuille
+
+Un épargnant place $x_1$ et $x_2$ dans deux titres risqués. Il maximise $\mu \cdot x - \dfrac12\,x^\top \Sigma x$, avec $\mu = (5, 4)$ et $\Sigma = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$. Trouver son choix. Pourquoi est-il unique ?
+:::
+
+**Solution.** La hessienne est $-\Sigma$ ; $\Sigma$ est définie positive (termes diagonaux $2$, déterminant $3$), donc l'objectif est strictement concave. $\nabla = \mu - \Sigma x = 0$ : $2x_1 + x_2 = 5$ et $x_1 + 2x_2 = 4$, soit $x = (2, 1)$. La valeur est $14 - \dfrac12(8 + 4 + 2) = 7$. L'unicité vient de ce qu'aucune combinaison des deux titres n'est sans risque.
+
+::: {#exr-cc-11}
+## Une vraisemblance concave
+
+Sur $20$ ménages, $14$ ont épargné. La log-vraisemblance de la probabilité d'épargner est $\ell(\theta) = 14\ln\theta + 6\ln(1 - \theta)$, pour $0 < \theta < 1$. Trouver son maximum et justifier qu'il est global.
+:::
+
+**Solution.** $\ell$ est une somme de fonctions strictement concaves : $\ln\theta$, et $\ln$ composé avec $1 - \theta$. $\ell'(\theta) = \dfrac{14}{\theta} - \dfrac{6}{1 - \theta} = 0$ donne $\theta = 0{,}7$ : la proportion observée. C'est l'unique maximum global, avec $\ell \approx -12{,}22$.
+
+::: {#exr-cc-12}
+## Un maximum jamais atteint
+
+Soit $f(x, y) = -e^{-x} - e^{-y}$ sur $\mathbb{R}^2$. Est-elle strictement concave ? A-t-elle un maximum ? Le théorème de Weierstrass est-il contredit ?
+:::
+
+**Solution.** Hessienne diagonale, de termes $-e^{-x}$ et $-e^{-y}$ : strictement concave. $\nabla f = (e^{-x}, e^{-y})$ ne s'annule pas : pas de maximum. La borne supérieure est $0$, approchée quand $x$ et $y$ tendent vers $+\infty$. Weierstrass demande un ensemble compact ; $\mathbb{R}^2$ n'est pas borné.
+
+### Quasi-concavité
+
+::: {#exr-cc-13}
+## Classer quatre utilités
+
+Pour $x_1, x_2 > 0$, dire si chacune est concave, quasi-concave : $x_1^2 x_2$ ; $\min(x_1, 2x_2)$ ; $(x_1 + x_2)^3$ ; $x_1 + x_2^2$.
+:::
+
+**Solution.** $x_1^2 x_2$ : exposants de somme $3$, non concave ; c'est le cube de $x_1^{2/3}x_2^{1/3}$, concave : quasi-concave. $\min(x_1, 2x_2)$ : concave, donc quasi-concave. $(x_1 + x_2)^3$ : transformée croissante d'une fonction affine, quasi-concave ; le long de la diagonale elle vaut $8t^3$, non concave. $x_1 + x_2^2$ : $(9, 1)$ et $(1, 3)$ valent $10$, leur milieu $(5, 2)$ vaut $9$ : ni l'une ni l'autre.
+
+::: {#exr-cc-14}
+## Une seule variable
+
+Montrer qu'une fonction croissante, puis décroissante, est quasi-concave sur un intervalle. Montrer que $-(x^2 - 1)^2$ ne l'est pas.
+:::
+
+**Solution.** Supposons $f$ croissante jusqu'à $m$, puis décroissante. Soit $z$ entre $x < y$. Si $z \le m$, $f(z) \ge f(x)$ ; si $z \ge m$, $f(z) \ge f(y)$. Dans les deux cas, $f(z) \ge \min\{f(x), f(y)\}$. Pour la seconde fonction, $f(-1) = f(1) = 0$ et $f(0) = -1$ : elle a deux sommets, et le milieu est moins bon.
+
+::: {#exr-cc-15}
+## Le signe de $\Delta$
+
+Calculer $\Delta$ pour $x_1 x_2 + x_1$ et pour $x_1^2 + x_2^2$, avec $x_1, x_2 > 0$. Conclure.
+:::
+
+**Solution.** *Première.* $f_1 = x_2 + 1$, $f_2 = x_1$, $f_{12} = 1$ : $\Delta = 2x_1(x_2 + 1) > 0$, strictement quasi-concave. *Seconde.* $f_1 = 2x_1$, $f_2 = 2x_2$, $f_{11} = f_{22} = 2$ : $\Delta = -8(x_1^2 + x_2^2) < 0$, non quasi-concave (@thm-cc-tms, point 2).
+
+::: {#exr-cc-16}
+## Un rendement par unité de coût
+
+Soit $f \ge 0$ concave et $g > 0$ convexe sur $C$. Montrer que $\dfrac fg$ est quasi-concave. Trouver le maximum de $\dfrac{10\sqrt q}{q + 4}$ pour $q > 0$.
+:::
+
+**Solution.** Si $c \le 0$, l'ensemble $\dfrac fg \ge c$ est $C$ entier. Si $c > 0$, c'est l'ensemble $f - cg \ge 0$, où $f - cg$ est concave : il est convexe. On conclut par le @thm-cc-niveau. Ici, la dérivée est du signe de $\dfrac{q + 4}{2\sqrt q} - \sqrt q$, donc de $4 - q$ : le rapport croît jusqu'à $q = 4$, puis décroît. Son maximum est $\dfrac{20}{8} = 2{,}5$.
+
+::: {#exr-cc-17}
+## Rendre concave
+
+Pour $x_1, x_2 > 0$, trouver une transformation croissante qui rende concave $u = x_1^2 x_2$, puis une autre qui la rende **strictement** concave.
+:::
+
+**Solution.** $u^{1/3} = x_1^{2/3}x_2^{1/3}$ est concave, de degré $1$, donc non strictement. $\ln u = 2\ln x_1 + \ln x_2$ est strictement concave ; $u^{1/4}$ aussi, puisque $\dfrac24 + \dfrac14 < 1$. Les trois représentent la même préférence.
+
+::: {#exr-cc-18}
+## La famille à élasticité constante
+
+Soit $f = \left(K^\rho + L^\rho\right)^{1/\rho}$ pour $K, L > 0$. Montrer que $f$ est concave si $0 < \rho < 1$, puis si $\rho < 0$.
+:::
+
+**Solution.** $f$ est strictement positive et homogène de degré $1$ : il suffit de montrer qu'elle est quasi-concave (@thm-cc-degre1). *Si $0 < \rho < 1$*, $K^\rho + L^\rho$ est concave et $s \mapsto s^{1/\rho}$ est croissante. *Si $\rho < 0$*, $K^\rho$ est convexe, donc $-(K^\rho + L^\rho)$ est concave ; $f = \big(-s\big)^{1/\rho}$ avec $s = -(K^\rho + L^\rho) < 0$, fonction croissante de $s$, car $1/\rho < 0$. Dans les deux cas $f$ est quasi-concave, donc concave.
+
+::: {#exr-cc-19}
+## Un choix, ou plusieurs
+
+Un consommateur dispose de $120$ dinars ; les deux biens coûtent $10$. Combien a-t-il de meilleurs paniers si $u = x_1 x_2$ ? si $u = x_1 + x_2$ ? Relier à la quasi-concavité.
+:::
+
+**Solution.** *Première.* Sur la droite de budget, $u = x_1(12 - x_1)$, maximale en $x_1 = 6$ : un seul panier, $(6, 6)$. La fonction est strictement quasi-concave là où elle est strictement positive (@exm-cc-tms). *Seconde.* Tous les paniers de la droite de budget valent $12$ : une infinité. $x_1 + x_2$ est quasi-concave, non strictement. L'ensemble des choix est dans les deux cas convexe.
+
+### Profit et dépense
+
+::: {#exr-cc-20}
+## Trois techniques
+
+Une entreprise peut produire $2$ unités au coût $5$, $4$ au coût $20$, $5$ au coût $40$, ou ne rien faire. Calculer son profit maximal $V(p)$. Est-il convexe ? dérivable ?
+:::
+
+**Solution.** $V(p) = \max\{0,\ 2p - 5,\ 4p - 20,\ 5p - 40\}$. On compare : $2p - 5 \ge 0$ dès $p = 2{,}5$ ; $4p - 20 \ge 2p - 5$ dès $p = 7{,}5$ ; $5p - 40 \ge 4p - 20$ dès $p = 20$. $V$ est un maximum de fonctions affines : elle est convexe, bien que l'ensemble des techniques ne le soit pas. Elle n'est pas dérivable en $2{,}5$, $7{,}5$ et $20$, où l'entreprise change de technique (@fig-cc-techniques). La pente est la production : $0$, $2$, $4$, puis $5$.
+
+::: {#fig-cc-techniques}
+
+```{=latex}
+\begin{tikzpicture}[x=0.4cm,y=0.05cm]
+  \begin{scope} \clip (0,-1) rectangle (24.5,84);
+    \draw[line width=0.6pt, draw=grisA, dashed] (2.5,0) -- (24.5,44); \draw[line width=0.6pt, draw=grisA, dashed] (5,0) -- (24.5,78); \draw[line width=0.6pt, draw=grisA, dashed] (8,0) -- (24.5,82.5);
+    \draw[line width=1.5pt, draw=vertA] (0,0) -- (2.5,0) -- (7.5,10) -- (20,60) -- (24.5,82.5);
+  \end{scope}
+  \draw[axe] (0,0) -- (26,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,90) node[left, etiq] {$V$};
+  \draw[repere] (7.5,0) node[below, etiq] {$7{,}5$} -- (7.5,10) -- (0,10) node[left, etiq] {$10$}; \draw[repere] (20,0) node[below, etiq] {$20$} -- (20,60) -- (0,60) node[left, etiq] {$60$}; \node[below, etiq] at (2.5,0) {$2{,}5$};
+  \node[pt=orangeA] at (2.5,0) {}; \node[pt=orangeA] at (7.5,10) {}; \node[pt=orangeA] at (20,60) {};
+  \node[etiq, text=vertA, anchor=east] at (15,50) {pente $4$ : produire $4$}; \node[etiq, text=vertA, anchor=east] at (21.6,74) {pente $5$ : produire $5$};
+  \draw[->, draw=grisA] (3.2,24) -- (5.4,6.8); \node[etiq, text=vertA, anchor=south] at (3.9,24) {produire $2$};
+\end{tikzpicture}
+```
+
+Le profit maximal avec trois techniques : le plus haut des segments. La courbe est convexe, avec un angle à chaque changement de technique.
+
+:::
+
+::: {#exr-cc-21}
+## Des données compatibles ?
+
+Une entreprise a été observée deux fois. Les prix du produit et du facteur étaient $(10, 2)$ et elle a choisi $y = (5, -8)$ ; puis $(12, 3)$ et $y' = (6, -15)$. Peut-elle maximiser son profit avec la même technologie ?
+:::
+
+**Solution.** $(p' - p) \cdot (y' - y) = 2 \times 1 + 1 \times (-7) = -5 < 0$ : la loi de l'offre est violée (@cor-cc-loi). Directement, aux seconds prix, $y'$ rapporte $72 - 45 = 27$, alors que $y$ aurait rapporté $60 - 24 = 36$. Ou bien l'entreprise ne maximise pas son profit, ou bien sa technologie a changé.
+
+::: {#exr-cc-22}
+## Sans substitution, avec substitution parfaite
+
+Calculer $E(p_1, p_2)$ pour atteindre $\min(x_1, 2x_2) = 20$, puis $x_1 + 2x_2 = 40$, avec des quantités positives ou nulles. Vérifier la concavité et comparer en $(30, 60)$.
+:::
+
+**Solution.** *Première.* Il faut $x_1 \ge 20$ et $x_2 \ge 10$ : $E = 20p_1 + 10p_2$, linéaire. *Seconde.* On achète le bien le moins cher par unité de satisfaction : $E = \min(40p_1, 20p_2)$, minimum de deux fonctions linéaires, donc concave. En $(30, 60)$, les deux valent $1\,200$. Plus la substitution est facile, plus la dépense est « courbée » : si $p_1$ passe à $40$, la première monte à $1\,400$, la seconde reste à $1\,200$.
+
+::: {#exr-cc-23}
+## De la dépense à la demande
+
+Pour l'utilité $x_1 x_2$, la dépense minimale au niveau $200$ est $E = 2\sqrt{200\,p_1 p_2}$. Calculer $\dfrac{\partial E}{\partial p_1}$ en $(30, 60)$, puis sa dérivée par rapport à $p_1$. Interpréter les deux.
+:::
+
+**Solution.** $\dfrac{\partial E}{\partial p_1} = \sqrt{\dfrac{200\,p_2}{p_1}} = \sqrt{400} = 20$ : c'est la quantité achetée. Le théorème de l'enveloppe le prévoit : au premier ordre, on ignore l'ajustement, et un dinar de hausse coûte un dinar par unité achetée. Sa dérivée est $-\dfrac12 \times \dfrac{20}{30} = -\dfrac13$ : la demande à utilité constante diminue avec le prix. Ce signe négatif est la concavité de $E$.
+
+### Problème de synthèse
+
+::: {#exr-cc-24}
+## Une entreprise et ses rendements
+
+Une entreprise vend au prix $p$ la production $(KL)^a$, avec $a > 0$ ; chaque facteur coûte $1$. Son profit est $\pi = p\,(KL)^a - K - L$, pour $K, L > 0$.
+
+1. Pour quelles valeurs de $a$ le profit est-il strictement concave, quel que soit $p > 0$ ? Montrer que, si $a \ne \dfrac12$, le seul point critique est $K = L = (pa)^{\frac{1}{1 - 2a}}$, où $\pi = K\left(\dfrac1a - 2\right)$.
+2. Traiter $a = \dfrac14$ : retrouver $V(p) = \dfrac{p^2}{8}$, vérifier que $V$ est convexe et que $V'(p)$ est la production.
+3. Traiter $a = \dfrac12$. Que se passe-t-il pour $p = 2$ ? pour $p = 2{,}5$ ? pour $p < 2$ ?
+4. Traiter $a = \dfrac34$ avec $p = 1$ : calculer le point critique, le profit et la nature de ce point. L'entreprise a-t-elle un meilleur choix ?
+:::
+
+**Solution.** *Question 1.* $(KL)^a$ est strictement concave si et seulement si $2a < 1$ (@prp-cc-cd). Multiplier par $p > 0$ et ajouter $-K - L$, affine, n'y change rien : c'est $a < \dfrac12$.
+
+Les conditions du premier ordre sont $pa\,K^{a - 1}L^a = 1$ et $pa\,K^a L^{a - 1} = 1$. Leur rapport donne $K = L$ ; puis $pa\,K^{2a - 1} = 1$, d'où $K = (pa)^{\frac{1}{1 - 2a}}$. En ce point $p K^{2a} = \dfrac Ka$, donc $\pi = \dfrac Ka - 2K$.
+
+*Question 2.* $a = \dfrac14$ : $K = \left(\dfrac p4\right)^2$ et $\pi = 2K = \dfrac{p^2}{8}$. Le profit étant strictement concave, c'est le maximum global unique (@thm-cc-global). $V''(p) = \dfrac14 > 0$ : $V$ est convexe. $V'(p) = \dfrac p4$, et la production est $(K^2)^{1/4} = \sqrt K = \dfrac p4$.
+
+*Question 3.* $a = \dfrac12$ : rendements constants, $\pi = p\sqrt{KL} - K - L$, concave mais non strictement.
+
+- Si $p = 2$, $\pi = -\left(\sqrt K - \sqrt L\right)^2$ : maximum $0$, atteint pour tous les $K = L$.
+- Si $p = 2{,}5$, sur la diagonale $\pi = 2{,}5K - 2K = 0{,}5K$, sans limite : pas de maximum.
+- Si $p < 2$, comme $\sqrt{KL} \le \dfrac{K + L}{2}$, $\pi \le \left(\dfrac p2 - 1\right)(K + L) < 0$ : mieux vaut ne rien produire.
+
+*Question 4.* $a = \dfrac34$ et $p = 1$ : $K = \left(\dfrac34\right)^{-2} = \dfrac{16}{9}$ et $\pi = \dfrac{16}{9}\left(\dfrac43 - 2\right) = -\dfrac{32}{27} \approx -1{,}19$. Au point critique, $K^{2a - 2} = K^{-1/2} = \dfrac34$, donc
+$$A = C_0 = a(a - 1)K^{-1/2} = -\frac{9}{64}, \qquad B = a^2 K^{-1/2} = \frac{27}{64}, \qquad AC_0 - B^2 = \frac{81 - 729}{4\,096} \approx -0{,}158 < 0 :$$
+c'est un **col**. Sur la diagonale, $\pi = K^{3/2} - 2K$ vaut $0$ en $K = 4$, $32$ en $K = 16$ et augmente sans limite.
+
+**Interprétation.** Les mêmes équations, $\nabla \pi = 0$, désignent le meilleur choix, une infinité de choix équivalents ou un point où l'entreprise perd de l'argent, selon la somme des exposants (@fig-cc-synthese). Avec des rendements croissants, une entreprise qui ne pèse pas sur les prix voudrait grandir indéfiniment : la concurrence parfaite n'est plus une description possible du marché. C'est ce que la concavité, hypothèse discrète, écarte dès le départ.
+
+::: {#fig-cc-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.27cm,y=0.115cm]
+  \begin{scope} \clip (0,-8) rectangle (40,42);
+    \draw[line width=1.4pt, draw=vertA, domain=0:40, samples=120] plot (\x,{16*sqrt(\x)-2*\x});
+    \draw[line width=1.4pt, draw=bleuA] (0,0) -- (40,20);
+    \draw[line width=1.4pt, draw=rougeA, domain=0:20, samples=120] plot (\x,{\x*sqrt(\x)-2*\x});
+  \end{scope}
+  \draw[axe] (0,0) -- (42,0) node[below, etiq] {$K = L$}; \draw[axe] (0,-8) -- (0,44) node[left, etiq] {$\pi$};
+  \draw[repere] (16,0) node[below, etiq] {$16$} -- (16,32) -- (0,32) node[left, etiq] {$32$};
+  \node[eq] at (16,32) {}; \node[pt=rougeA] at (1.7778,-1.185) {};
+  \draw[->, draw=grisA] (5.5,-5.6) -- (2.2,-1.9); \node[etiq, text=rougeA, anchor=west] at (5.6,-5.8) {col : profit $-1{,}19$};
+  \node[etiq, text=vertA, anchor=west] at (28.5,34) {$a = \frac14$, $p = 16$ : un maximum};
+  \node[etiq, text=bleuA, anchor=west] at (30.5,11.5) {$a = \frac12$, $p = 2{,}5$ : aucun};
+  \node[etiq, text=rougeA, anchor=west] at (19,41) {$a = \frac34$, $p = 1$ : aucun};
+\end{tikzpicture}
+```
+
+Le profit le long de la diagonale, selon les rendements : décroissants (en vert), constants (en bleu), croissants (en rouge).
+
+:::
+
+```{r}
+#| label: cc-synthese-r
+profit <- function(K, L, p, a) p * (K * L)^a - K - L
+critique <- function(p, a) { K <- (p * a)^(1 / (1 - 2 * a))
+  c(K, profit(K, K, p, a)) }
+critique(16, 1/4)                      # attendu : 16 32
+critique(1, 3/4)                       # attendu : 1.7778 -1.1852
+profit(16, 16, 1, 3/4)                 # attendu : 32
+hess <- function(p, a) { K <- critique(p, a)[1]; h <- p * a * K^(2 * a - 2)
+  matrix(h * c(a - 1, a, a, a - 1), 2) }
+eigen(hess(16, 1/4))$values            # attendu : -0.03125 -0.0625
+eigen(hess(1, 3/4))$values             # attendu : 0.28125 -0.5625
+```
+
+```{python}
+#| label: cc-synthese-python
+V = lambda p, a: (1 / a - 2) * (p * a)**(1 / (1 - 2 * a))
+K = lambda p, a: (p * a)**(1 / (1 - 2 * a))
+for a in (1 / 4, 1 / 3):
+    pente = (V(16.001, a) - V(15.999, a)) / 0.002
+    courbure = V(14, a) + V(18, a) - 2 * V(16, a)
+    print(V(16, a), pente, K(16, a)**(2 * a), courbure)
+# attendu : 32 4 4 1 151.70 28.444 28.444 14.222
+```
+
+Le programme ajoute le cas $a = \dfrac13$ : la pente du profit maximal est encore égale à la production, et la dernière colonne, positive, confirme la convexité.
+
+## Exercices complémentaires {#sec-cc-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-cc-c1}
+## Concave, mais strictement ?
+
+La fonction $\ln(x + y)$, pour $x, y > 0$, est-elle concave ? strictement concave ?
+:::
+
+*Réponse.* Concave ; non strictement : elle est constante sur les droites $x + y = c$.
+
+::: {#exr-cc-c2}
+## Un paramètre
+
+Pour quelles valeurs de $c$ la fonction $x^2 + cxy + y^2$ est-elle convexe ?
+:::
+
+*Réponse.* $\lvert c \rvert \le 2$.
+
+::: {#exr-cc-c3}
+## Un maximum à deux variables
+
+Trouver le maximum de $-x^2 - y^2 + xy + 3x$ sur $\mathbb{R}^2$.
+:::
+
+*Réponse.* En $(2, 1)$, unique, de valeur $3$.
+
+::: {#exr-cc-c4}
+## Un produit
+
+Montrer que le produit de deux fonctions concaves strictement positives est quasi-concave.
+:::
+
+*Réponse.* Son logarithme est une somme de fonctions concaves (@prp-cc-regles) ; on applique le @thm-cc-transformation.
+
+::: {#exr-cc-c5}
+## Une utilité quasi-linéaire
+
+Calculer $\Delta$ pour $x_1 + \ln x_2$, avec $x_2 > 0$. Conclure.
+:::
+
+*Réponse.* $\Delta = \dfrac{1}{x_2^2} > 0$ : strictement quasi-concave.
+
+::: {#exr-cc-c6}
+## Deux techniques
+
+Une entreprise produit $3$ unités au coût $6$ ou $5$ au coût $16$. À quels prix commence-t-elle à produire ? change-t-elle de technique ?
+:::
+
+*Réponse.* À $2$ ; à $5$.
+
+::: {#exr-cc-c7}
+## Moyenne et concavité
+
+Soit $f$ concave sur $C$, et $x_1, \dots, x_m \in C$. Montrer que $f$, prise en la moyenne des $x_i$, est au moins égale à la moyenne des $f(x_i)$.
+:::
+
+*Réponse.* Récurrence sur $m$, comme pour l'inégalité de Jensen (@prp-fv-jensen).
+
+::: {#exr-cc-c8}
+## Programmer un test de la loi de l'offre
+
+Écrire en R et en Python une fonction qui reçoit une liste d'observations (prix, quantités nettes) et renvoie les couples d'observations qui violent $(p' - p) \cdot (y' - y) \ge 0$. La tester sur l'@exr-cc-21.
+:::
+
+*Réponse.* Elle doit renvoyer le couple $(1, 2)$, avec la valeur $-5$.

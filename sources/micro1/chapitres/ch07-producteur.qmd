@@ -1,0 +1,2033 @@
+# Le producteur {#sec-pr}
+
+```{r}
+#| label: pr-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+::: {.epigraphe}
+« Passé un certain point, de nouvelles avances augmentent encore le produit, mais de moins en moins. »
+
+D'après Turgot, *Observations sur le mémoire de M. de Saint-Péravy* (1767) ; reformulation libre
+:::
+
+## Le problème : ce que produire coûte {#ouverture-pr .unnumbered}
+
+La partie II a déduit la demande du comportement d'un consommateur. La partie III fait le même travail de l'autre côté du marché. Le chapitre 2 avait **posé** une offre croissante, $S(p) = -30 + 3p$ (@def-od-offre) ; il s'agit maintenant de la **déduire** du comportement de ceux qui produisent.
+
+Un producteur décide combien produire en comparant ce que la vente lui rapporte à ce que la production lui coûte. Avant d'étudier cette décision, il faut savoir ce que produire coûte, et plus précisément :
+
+> **Que coûte la production d'une unité supplémentaire ?**
+
+La réponse demande deux étapes, que l'on tient séparées, comme on a séparé pour le consommateur ce qu'il peut et ce qu'il préfère.
+
+- **Ce que la technique permet.** Quelle quantité de produit obtient-on de telles quantités de travail et de machines ? C'est la **technologie**, décrite par une fonction de production.
+- **Ce que cela coûte.** Connaissant les prix du travail et des machines, quelle dépense faut-il pour produire une quantité donnée ? Ce sont les **coûts**.
+
+La décision de produire, et l'offre qui en résulte, sont l'objet du chapitre 8.
+
+::: {.enonce titre="Fil rouge du chapitre"}
+Une **boulangerie**. Avec $L$ milliers d'heures de travail par jour, elle produit
+$$f(L) = \sqrt{1 + 2L} - 1$$
+milliers de pains. L'heure de travail coûte $w = 10$ ; le four et le local coûtent $F = 20$ par jour, quelle que soit la production. On montrera que son coût est $C(q) = 20 + 10\,q + 5\,q^2$, et que le pain lui revient le moins cher, $30$ en moyenne, quand elle en produit $q = 2$. Pour les questions à deux facteurs, on prendra un salaire $w = 4$ et un prix du capital $r = 9$. Tous ces nombres sont **fictifs**.
+:::
+
+**Les moyens du chapitre.** Les fonctions d'une variable et leur dérivée, et la substitution d'une contrainte, comme au chapitre 5. Ni dérivées partielles ni méthode de Lagrange.
+
+**Statut des résultats.** Les énoncés du chapitre sont démontrés, sauf trois points admis et signalés :
+
+- la dérivée d'une fonction réciproque (utilisée dans le @thm-pr-cmpm) ;
+- en un minimum atteint à l'intérieur d'un intervalle, la dérivée est nulle (utilisé dans le @thm-pr-tangence) ;
+- la formule du taux marginal de substitution technique par les productivités marginales, dans le cas général (@prp-pr-tmst), démontrée ici pour les familles usuelles seulement.
+
+Tous relèvent de Mathématiques 2 ; ils sont rassemblés à l'@sec-ax-admis.
+
+La @fig-pr-carte donne le plan.
+
+::: {#fig-pr-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 5mm, font=\small]
+  \node[boite=bleuA, text width=24mm] (un) {\faIndustry\\[2pt]
+        \textbf{\ref*{sec-pr-un} Un facteur}\\ productivités\\ moyenne, marginale};
+  \node[boite=vertA, text width=24mm, right=of un] (deux) {\faProjectDiagram\\[2pt]
+        \textbf{\ref*{sec-pr-deux} Deux facteurs}\\ isoquantes,\\ rendements d'échelle};
+  \node[boite=violetA, text width=24mm, right=of deux] (cout) {\faExchangeAlt\\[2pt]
+        \textbf{\ref*{sec-pr-cout} Du produit}\\ \textbf{au coût}\\ coût marginal};
+  \node[boite=orangeA, text width=24mm, right=of cout] (courbes) {\faChartLine\\[2pt]
+        \textbf{\ref*{sec-pr-courbes} Courbes}\\ \textbf{de coût}\\ échelle efficace};
+  \node[boite=rougeA, text width=24mm, below=of courbes] (long) {\faBalanceScale\\[2pt]
+        \textbf{\ref*{sec-pr-long} Long terme}\\ choisir\\ les facteurs};
+  \node[boite=tealA, text width=24mm, below=of cout] (ct) {\faHourglassHalf\\[2pt]
+        \textbf{\ref*{sec-pr-ct} Court et}\\ \textbf{long terme}\\ enveloppe};
+  \node[boite=grisA, text width=24mm, below=of deux] (at) {\faCogs\\[2pt]
+        \textbf{\ref*{sec-pr-ateliers}}\\ \textbf{Application}\\ deux ateliers};
+  \node[boite=orA, text width=24mm, below=of un] (reg) {\faThumbtack\\[2pt]
+        \textbf{\ref*{sec-pr-regards} Regards}\\ synthèse,\\ exercices};
+  \draw[fleche] (un) -- (deux);
+  \draw[fleche] (deux) -- (cout);
+  \draw[fleche] (cout) -- (courbes);
+  \draw[fleche] (courbes) -- (long);
+  \draw[fleche] (long) -- (ct);
+  \draw[fleche] (ct) -- (at);
+  \draw[fleche] (at) -- (reg);
+\end{tikzpicture}
+```
+
+Carte du chapitre. Les sections [-@sec-pr-un] et [-@sec-pr-deux] décrivent la technique ; les sections [-@sec-pr-cout] à [-@sec-pr-ct] en tirent les coûts ; la @sec-pr-ateliers s'en sert.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1767" lieu="Limoges"}
+Turgot, intendant de Limoges, commente un mémoire sur l'impôt. Il y décrit comment le produit d'une terre réagit à des avances croissantes : d'abord plus que proportionnellement, puis de moins en moins [@Turgot1767].
+:::
+
+::: {.jalon an="1926" lieu="Londres"}
+Sraffa publie dans l'*Economic Journal* une critique de l'usage des « lois des rendements » dans la théorie de la concurrence [@Sraffa1926].
+:::
+
+::: {.jalon an="1928" lieu="États-Unis"}
+Cobb et Douglas ajustent une fonction de production à des données de l'industrie américaine ; elle portera leur nom [@CobbDouglas1928].
+:::
+
+::: {.jalon an="1931" lieu="Vienne"}
+Viner publie « Cost Curves and Supply Curves », d'où viennent les courbes de coût des manuels, et la figure qui relie le court et le long terme [@Viner1931].
+:::
+
+::: {.jalon an="1937" lieu="Londres"}
+Coase demande pourquoi il existe des entreprises, c'est-à-dire pourquoi certaines activités sont organisées hors du marché [@Coase1937].
+:::
+
+::: {.sources}
+@Turgot1767 ; @Sraffa1926 ; @CobbDouglas1928 ; @Viner1931 ; @Coase1937. Sur le contexte de l'article de Viner : @Gehrke2019. Ces textes sont cités d'après des sources secondaires ; ils sont étudiés dans les volumes A1 et A3.
+:::
+
+:::
+
+## Produire avec un facteur variable {#sec-pr-un}
+
+À court terme, certains facteurs ne peuvent pas être modifiés : le four, le local. On les dit **fixes**. Les autres, comme les heures de travail, sont **variables**. On étudie d'abord la production en fonction d'un seul facteur variable, le travail.
+
+### La fonction de production
+
+::: {#def-pr-production}
+## Fonction de production
+
+La **fonction de production** $f$ associe à chaque quantité de travail $L \ge 0$ la **plus grande** quantité de produit que l'on peut en obtenir, les autres facteurs étant fixés : $q = f(L)$. On suppose $f(0) = 0$ et $f$ croissante.
+:::
+
+**Lecture, élément par élément.**
+
+- $L$ : la quantité du facteur variable, mesurée en heures ;
+- $q = f(L)$ : la quantité de produit, mesurée en unités physiques ;
+- « la plus grande » : on suppose que rien n'est gaspillé. C'est l'hypothèse d'**efficacité technique** ; le chapitre n'explique pas comment l'entreprise y parvient (@sec-pr-regards) ;
+- « les autres facteurs étant fixés » : la fonction dépend du four et du local disponibles. Avec un autre four, ce serait une autre fonction.
+
+::: {#def-pr-productivites}
+## Productivité moyenne, productivité marginale
+
+Pour $L > 0$ :
+
+- la **productivité moyenne** du travail est $PM(L) = \dfrac{f(L)}{L}$ : le produit par heure, en moyenne ;
+- la **productivité marginale** du travail est $Pm(L) = f'(L)$ : le supplément de produit par heure supplémentaire, pour un petit supplément de travail.
+:::
+
+**Lecture géométrique.** Sur le graphe de $f$, la productivité moyenne en $L$ est la pente de la droite qui joint l'origine au point $\big(L, f(L)\big)$ ; la productivité marginale est la pente de la tangente en ce point.
+
+::: {#def-pr-decroissants}
+## Rendements factoriels décroissants
+
+Le travail a des **rendements décroissants** sur un intervalle si sa productivité marginale y est décroissante : chaque heure supplémentaire ajoute moins de produit que la précédente.
+:::
+
+Ce n'est pas une loi de la nature, mais une propriété que l'on observe souvent quand un facteur reste fixe : dans un fournil donné, les boulangers finissent par se gêner.
+
+### La moyenne suit la marginale
+
+::: {#prp-pr-moyenne}
+## La moyenne suit la marginale
+
+Pour $L > 0$,
+$$PM'(L) = \frac{Pm(L) - PM(L)}{L}.$$
+La productivité moyenne **augmente** quand la marginale lui est supérieure, **diminue** quand elle lui est inférieure. Si la productivité moyenne atteint un maximum en un point $L^* > 0$, alors $Pm(L^*) = PM(L^*)$.
+:::
+
+::: {.proof}
+On dérive le quotient $PM(L) = \dfrac{f(L)}{L}$ :
+$$PM'(L) = \frac{f'(L)\,L - f(L)}{L^2} = \frac{1}{L}\left(f'(L) - \frac{f(L)}{L}\right) = \frac{Pm(L) - PM(L)}{L}.$$
+Comme $L > 0$, $PM'(L)$ a le signe de $Pm(L) - PM(L)$. En un maximum intérieur, $PM'(L^*) = 0$.
+:::
+
+**Lecture.** C'est une propriété des moyennes, qui n'a rien de particulier à la production. Un étudiant dont la moyenne est $11$ et qui obtient $14$ voit sa moyenne monter ; avec $8$, elle baisse. La note marginale tire la moyenne vers elle. La même relation vaudra pour les coûts (@thm-pr-cm).
+
+::: {#exm-pr-fil}
+## La boulangerie du fil rouge
+
+Pour $f(L) = \sqrt{1 + 2L} - 1$, calculer les productivités moyenne et marginale, et les comparer.
+:::
+
+**Résolution.** $f(0) = 0$. La dérivée de $\sqrt{u}$ est $\dfrac{u'}{2\sqrt{u}}$, avec ici $u = 1 + 2L$ et $u' = 2$ :
+$$Pm(L) = \frac{1}{\sqrt{1 + 2L}}.$$
+Elle est décroissante : les rendements du travail sont décroissants dès la première heure.
+
+| Travail $L$ | $1{,}5$ | $4$ | $7{,}5$ | $12$ |
+|:--|:-:|:-:|:-:|:-:|
+| Produit $f(L)$ | $1$ | $2$ | $3$ | $4$ |
+| Productivité moyenne | $0{,}67$ | $0{,}5$ | $0{,}4$ | $0{,}33$ |
+| Productivité marginale | $0{,}5$ | $0{,}33$ | $0{,}25$ | $0{,}2$ |
+
+: La fonction de production du fil rouge {#tbl-pr-production}
+
+**Résultat.** La productivité marginale est partout inférieure à la moyenne, qui décroît donc sans cesse (@prp-pr-moyenne). Pour produire le deuxième millier de pains, il faut $2{,}5$ milliers d'heures de plus ; pour le troisième, $3{,}5$ ; pour le quatrième, $4{,}5$.
+
+::: {#exm-pr-s}
+## Une productivité marginale d'abord croissante
+
+Un atelier a la fonction de production $f(L) = 9L^2 - L^3$, pour $0 \le L \le 6$. Étudier ses productivités.
+:::
+
+**Résolution.** $Pm(L) = 18L - 3L^2 = 3L\,(6 - L)$, positive sur $]0, 6[$ : $f$ est croissante. Sa dérivée, $18 - 6L$, est positive avant $L = 3$ et négative après : la productivité marginale **croît** jusqu'à $L = 3$, où elle vaut $27$, puis **décroît**.
+
+$PM(L) = 9L - L^2$, de dérivée $9 - 2L$ : maximale en $L = 4{,}5$, où elle vaut $20{,}25$. En ce point, $Pm(4{,}5) = 81 - 60{,}75 = 20{,}25$.
+
+**Résultat.**
+
+| Travail $L$ | $1$ | $2$ | $3$ | $4$ | $4{,}5$ | $5$ | $6$ |
+|:-------------------------|:-----:|:-----:|:-----:|:-----:|:------:|:-----:|:-----:|
+| Produit $f(L)$ | $8$ | $28$ | $54$ | $80$ | $91{,}1$ | $100$ | $108$ |
+| Productivité moyenne | $8$ | $14$ | $18$ | $20$ | $20{,}25$ | $20$ | $18$ |
+| Productivité marginale | $15$ | $24$ | $27$ | $24$ | $20{,}25$ | $15$ | $0$ |
+
+: Une production « en S » {#tbl-pr-s}
+
+Les premiers travailleurs se partagent les tâches et gagnent en efficacité ; passé un seuil, ils s'encombrent. La productivité marginale coupe la moyenne au maximum de celle-ci (@fig-pr-produit et @fig-pr-productivites).
+
+::: {#fig-pr-produit}
+
+```{=latex}
+\begin{tikzpicture}[x=1.4cm, y=0.042cm, font=\small]
+  \draw[axe] (0,0) -- (6.9,0) node[right] {$L$};
+  \draw[axe] (0,0) -- (0,124) node[above] {$q$};
+  \foreach \x in {3,4.5,6} \draw (\x,0) -- (\x,-2) node[below] {\x};
+  \foreach \y in {54,108} \draw (0,\y) -- (-0.06,\y) node[left] {\y};
+  \draw[courbeD] plot[domain=0:6, samples=70, variable=\t] ({\t},{9*\t*\t-\t*\t*\t});
+  \draw[courbeS] (0,0) -- (5.6,113.4);
+  \draw[line width=1pt, vertA, dashed] (1.6,16.2) -- (4.6,97.2);
+  \draw[repere] (3,0) -- (3,54) -- (0,54);
+  \draw[repere] (4.5,0) -- (4.5,91.1);
+  \node[pt=vertA] at (3,54) {};
+  \node[pt=rougeA] at (4.5,91.1) {};
+  \node[etiq, right] at (3.1,50) {inflexion};
+  \node[etiq, left] at (4.4,96) {$A$};
+\end{tikzpicture}
+```
+
+Le produit total de l'@exm-pr-s. La courbe est convexe jusqu'à $L = 3$, où la pente de la tangente (en vert pointillé) est la plus forte, puis concave. La droite rouge, issue de l'origine, est **tangente** à la courbe au point $A$, d'abscisse $4{,}5$ : c'est là que la pente du rayon, la productivité moyenne, est la plus grande, et qu'elle est égale à la pente de la tangente, la productivité marginale.
+
+:::
+
+::: {#fig-pr-productivites}
+
+```{=latex}
+\begin{tikzpicture}[x=1.4cm, y=0.15cm, font=\small]
+  \draw[axe] (0,0) -- (6.9,0) node[right] {$L$};
+  \draw[axe] (0,0) -- (0,32) node[above] {produit par heure};
+  \foreach \x in {3,4.5,6} \draw (\x,0) -- (\x,-0.6) node[below] {\x};
+  \foreach \y in {20.25,27} \draw (0,\y) -- (-0.06,\y);
+  \node[left] at (0,20.25) {20,25}; \node[left] at (0,27) {27};
+  \draw[courbeD] plot[domain=0:6, samples=60, variable=\t] ({\t},{9*\t-\t*\t});
+  \draw[courbeS] plot[domain=0:6, samples=60, variable=\t] ({\t},{18*\t-3*\t*\t});
+  \draw[repere] (3,0) -- (3,27) -- (0,27);
+  \draw[repere] (4.5,0) -- (4.5,20.25) -- (0,20.25);
+  \node[pt=orA] at (4.5,20.25) {};
+  \node[etiq, right] at (5.3,19) {$PM$};
+  \node[etiq, right] at (5.4,9) {$Pm$};
+\end{tikzpicture}
+```
+
+Productivité moyenne (en bleu) et productivité marginale (en rouge) de l'@exm-pr-s. Tant que la marginale est au-dessus de la moyenne, celle-ci monte ; elle atteint son maximum, $20{,}25$, là où les deux courbes se coupent, en $L = 4{,}5$ ; ensuite elle descend.
+
+:::
+
+::: {#exm-pr-tableau}
+## Lire un tableau de production
+
+Un atelier emploie des ouvriers à la journée. Avec $0$, $1$, $2$, $3$, $4$ et $5$ ouvriers, il produit respectivement $0$, $10$, $24$, $36$, $44$ et $48$ unités. Calculer, pour chaque effectif, la production par ouvrier et le supplément apporté par le dernier ouvrier.
+:::
+
+**Résolution.** Avec des quantités entières, la productivité marginale est la **différence** entre deux lignes successives : c'est le taux de variation dont la dérivée est la limite (chapitre 3).
+
+| Ouvriers | $1$ | $2$ | $3$ | $4$ | $5$ |
+|:--|:-:|:-:|:-:|:-:|:-:|
+| Production par ouvrier | $10$ | $12$ | $12$ | $11$ | $9{,}6$ |
+| Apport du dernier ouvrier | $10$ | $14$ | $12$ | $8$ | $4$ |
+
+: Productivités lues dans un tableau {#tbl-pr-tableau}
+
+**Résultat.** Le deuxième ouvrier apporte $14$, plus que la moyenne de $10$ : la moyenne monte à $12$. Le troisième apporte $12$, exactement la moyenne : elle ne bouge pas. Le quatrième apporte $8$, moins que la moyenne : elle descend. C'est la @prp-pr-moyenne, lue sur des nombres.
+
+```{r}
+#| label: pr-productivites-r
+f <- function(L) sqrt(1 + 2 * L) - 1          # fil rouge
+g <- function(L) 9 * L^2 - L^3                # production en S
+derivee <- function(h, x, e = 1e-6) (h(x + e) - h(x - e)) / (2 * e)
+L <- c(1.5, 4, 7.5, 12)
+round(rbind(produit = f(L), PM = f(L) / L, Pm = derivee(f, L)), 3)
+# attendu : 1 2 3 4 ; 0.667 0.5 0.4 0.333 ; 0.5 0.333 0.25 0.2
+# maximum de la productivité moyenne de la production en S
+opt <- optimize(function(L) g(L) / L, c(0.1, 6), maximum = TRUE)
+round(c(L = opt$maximum, PM = opt$objective,
+        Pm = derivee(g, opt$maximum)), 3)
+# attendu : 4.5 20.25 20.25
+diff(c(0, 10, 24, 36, 44, 48))                # attendu : 10 14 12 8 4
+```
+
+```{python}
+#| label: pr-productivites-python
+import numpy as np
+from scipy.optimize import minimize_scalar
+
+f = lambda L: np.sqrt(1 + 2 * L) - 1         # fil rouge
+g = lambda L: 9 * L**2 - L**3                # production en S
+derivee = lambda h, x, e=1e-6: (h(x + e) - h(x - e)) / (2 * e)
+L = np.array([1.5, 4, 7.5, 12])
+print(np.round(f(L), 3), np.round(f(L) / L, 3),
+      np.round(derivee(f, L), 3))
+# attendu : [1. 2. 3. 4.] [0.667 0.5 0.4 0.333] [0.5 0.333 0.25 0.2]
+# maximum de la productivité moyenne de la production en S
+opt = minimize_scalar(lambda L: -g(L) / L, bounds=(0.1, 6),
+                      method="bounded")
+print(round(float(opt.x), 3), round(float(-opt.fun), 3),
+      round(float(derivee(g, opt.x)), 3))
+# attendu : 4.5 20.25 20.25
+print(np.diff([0, 10, 24, 36, 44, 48]))       # attendu : [10 14 12  8  4]
+```
+
+## Produire avec deux facteurs {#sec-pr-deux}
+
+À long terme, tous les facteurs peuvent être ajustés. On en considère deux : le **capital** $K$ (machines, locaux) et le **travail** $L$. La fonction de production s'écrit $q = f(K, L)$.
+
+### Isoquantes
+
+Les outils sont ceux du chapitre 4, avec un autre vocabulaire.
+
+::: {#def-pr-isoquante}
+## Isoquante
+
+L'**isoquante** de niveau $q$ est l'ensemble des combinaisons de facteurs $(K, L)$ qui permettent de produire exactement $q$ : $f(K, L) = q$.
+:::
+
+On trace les isoquantes dans le plan des facteurs, le travail en abscisse et le capital en ordonnée. Une isoquante est au producteur ce qu'une courbe d'indifférence est au consommateur : une courbe de niveau.
+
+::: {.attention titre="Un niveau de production se mesure"}
+L'analogie a une limite. L'utilité est ordinale : le nombre attaché à une courbe d'indifférence n'a pas de sens en lui-même (@thm-co-ordinal). La production se **mesure** : l'isoquante $q = 200$ correspond à deux fois plus de pains que l'isoquante $q = 100$. On peut donc poser, pour la production, des questions qui n'avaient pas de sens pour l'utilité : que se passe-t-il quand on double tous les facteurs ? C'est la question des rendements d'échelle.
+:::
+
+::: {#def-pr-tmst}
+## Taux marginal de substitution technique
+
+Soit une combinaison $(K, L)$ dont l'isoquante est, près de $L$, le graphe d'une fonction dérivable $g$ : $K = g(L)$. Le **taux marginal de substitution technique** en $(K, L)$ est
+$$\mathrm{TMST}(K, L) = -g'(L).$$
+:::
+
+**Lecture, élément par élément.**
+
+- $g$ : la fonction qui donne le capital nécessaire, à production constante, quand on emploie $L$ de travail ;
+- $-g'(L)$ : la pente de l'isoquante, changée de signe ;
+- en clair : la quantité de **capital** que l'on peut retirer, sans réduire la production, quand on ajoute une unité de **travail**. C'est le taux auquel la technique permet de remplacer l'un par l'autre.
+
+::: {#lem-pr-familles}
+## TMST des trois familles usuelles
+
+Le taux marginal de substitution technique des trois familles est le suivant.
+
+1. Pour $f = K^{a} L^{b}$, avec $a > 0$, $b > 0$, $K > 0$, $L > 0$ : $\mathrm{TMST} = \dfrac{b\,K}{a\,L}$.
+2. Pour $f = a\,K + b\,L$, avec $a > 0$, $b > 0$ : $\mathrm{TMST} = \dfrac{b}{a}$.
+3. Pour $f = \min\{a\,K,\ b\,L\}$ : les isoquantes sont des angles, de sommet situé sur la droite $a\,K = b\,L$ ; le TMST n'est pas défini au sommet.
+:::
+
+::: {.proof}
+*1.* L'isoquante de niveau $q$ est $K = g(L) = q^{1/a}\,L^{-b/a}$. Donc
+$$g'(L) = -\frac{b}{a}\,q^{1/a}\,L^{-b/a - 1} = -\frac{b}{a} \cdot \frac{K}{L}.$$
+*2.* L'isoquante est $K = \dfrac{q - b\,L}{a}$, de pente $-\dfrac{b}{a}$.
+
+*3.* Produire $q$ demande $a\,K \ge q$ et $b\,L \ge q$ ; l'isoquante est formée de la demi-droite verticale et de la demi-droite horizontale issues du point $\left(L, K\right) = \left(\dfrac{q}{b}, \dfrac{q}{a}\right)$.
+:::
+
+Les trois familles correspondent à celles du chapitre 4 (@prp-co-familles) : facteurs partiellement substituables, parfaitement substituables, strictement complémentaires (@fig-pr-isoquantes).
+
+::: {#fig-pr-isoquantes}
+
+```{=latex}
+\begin{tikzpicture}[x=0.26cm, y=0.26cm, font=\footnotesize]
+  \begin{scope}
+    \draw[axe] (0,0) -- (15,0) node[right] {$L$};
+    \draw[axe] (0,0) -- (0,14) node[above] {$K$};
+    \draw[courbeD] plot[domain=0.31:13.5, samples=60, variable=\t] ({\t},{4/\t});
+    \draw[courbeD] plot[domain=1.23:13.5, samples=60, variable=\t] ({\t},{16/\t});
+    \draw[courbeD] plot[domain=2.77:13.5, samples=60, variable=\t] ({\t},{36/\t});
+    \node at (7.5,-3) {(a) $K^{1/2} L^{1/2}$};
+  \end{scope}
+  \begin{scope}[xshift=5.1cm]
+    \draw[axe] (0,0) -- (15,0) node[right] {$L$};
+    \draw[axe] (0,0) -- (0,14) node[above] {$K$};
+    \draw[courbeD] (0,4) -- (4,0);
+    \draw[courbeD] (0,8) -- (8,0);
+    \draw[courbeD] (0,12) -- (12,0);
+    \node at (7.5,-3) {(b) $K + L$};
+  \end{scope}
+  \begin{scope}[xshift=10.2cm]
+    \draw[axe] (0,0) -- (15,0) node[right] {$L$};
+    \draw[axe] (0,0) -- (0,14) node[above] {$K$};
+    \draw[courbeD] (4,13) -- (4,2) -- (13.5,2);
+    \draw[courbeD] (8,13) -- (8,4) -- (13.5,4);
+    \draw[courbeD] (12,13) -- (12,6) -- (13.5,6);
+    \draw[repere] (0,0) -- (13.5,6.75);
+    \node at (7.5,-3) {(c) $\min\{K,\ L/2\}$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Isoquantes de trois technologies, pour les niveaux $2$, $4$ et $6$. (a) Cobb–Douglas : on peut remplacer du capital par du travail, de plus en plus difficilement. (b) Facteurs parfaitement substituables : une unité de travail remplace toujours une unité de capital. (c) Facteurs complémentaires : une machine demande deux travailleurs ; hors de cette proportion, le facteur en excès ne sert à rien.
+
+:::
+
+::: {#prp-pr-tmst}
+## Le TMST est le rapport des productivités marginales
+
+Notons $Pm_L$ la productivité marginale du travail, dérivée de $f$ par rapport à $L$ à capital fixé, et $Pm_K$ celle du capital, dérivée par rapport à $K$ à travail fixé. Là où $Pm_K \ne 0$ et où le TMST est défini,
+$$\mathrm{TMST} = \frac{Pm_L}{Pm_K}.$$
+:::
+
+::: {.proof}
+*Pour $f = K^{a} L^{b}$.* $Pm_L = b\,K^{a} L^{b-1}$ et $Pm_K = a\,K^{a-1} L^{b}$ ; le rapport vaut $\dfrac{b\,K}{a\,L}$. *Pour $f = a\,K + b\,L$.* $Pm_L = b$, $Pm_K = a$. Dans les deux cas, on retrouve le @lem-pr-familles.
+
+*Cas général.* **Admis** (Mathématiques 2). L'idée est celle de la @prp-ch-um : une unité de travail en plus ajoute $Pm_L$ de produit ; pour revenir à la production initiale, on retire une quantité de capital qui en enlève autant.
+:::
+
+### Rendements d'échelle
+
+::: {#def-pr-rendements}
+## Rendements d'échelle
+
+On multiplie **tous** les facteurs par un même nombre $t > 1$. Les rendements d'échelle sont :
+
+- **constants** si $f(tK, tL) = t\,f(K, L)$ : la production est multipliée par $t$ ;
+- **croissants** si $f(tK, tL) > t\,f(K, L)$ : elle est multipliée par plus que $t$ ;
+- **décroissants** si $f(tK, tL) < t\,f(K, L)$ : par moins que $t$.
+:::
+
+**Lecture.** Doubler l'échelle, c'est construire une seconde boulangerie identique à la première et y employer autant de monde. Si l'on obtient exactement deux fois plus de pains, les rendements d'échelle sont constants.
+
+::: {#prp-pr-cd}
+## Rendements d'échelle de Cobb–Douglas
+
+Pour $f(K, L) = K^{a} L^{b}$ et tout $t > 0$ :
+$$f(tK, tL) = t^{\,a + b}\,f(K, L).$$
+Les rendements d'échelle sont constants si $a + b = 1$, croissants si $a + b > 1$, décroissants si $a + b < 1$.
+:::
+
+::: {.proof}
+$f(tK, tL) = (tK)^{a} (tL)^{b} = t^{a}\,t^{b}\,K^{a} L^{b} = t^{\,a+b}\,f(K, L)$. Pour $t > 1$, $t^{\,a+b}$ est supérieur, égal ou inférieur à $t$ selon que $a + b$ est supérieur, égal ou inférieur à $1$.
+:::
+
+Une fonction qui vérifie $f(tK, tL) = t^{k} f(K, L)$ pour tout $t > 0$ est dite **homogène de degré $k$**. Les deux autres familles sont homogènes de degré $1$ : $a\,(tK) + b\,(tL) = t\,(aK + bL)$, et $\min\{a\,tK, b\,tL\} = t \min\{aK, bL\}$.
+
+::: {#prp-pr-distinct}
+## Rendements d'échelle et rendements factoriels : deux notions
+
+Les rendements d'échelle (tous les facteurs varient ensemble) et les rendements d'un facteur (un seul varie, l'autre est fixé) sont indépendants. Ainsi :
+
+- $K^{1/2} L^{1/2}$ a des rendements d'échelle **constants** et des rendements du travail **décroissants** ;
+- $K\,L$ a des rendements d'échelle **croissants** et des rendements du travail **constants** ;
+- $K\,L^{1/2}$ a des rendements d'échelle **croissants** et des rendements du travail **décroissants**.
+:::
+
+::: {.proof}
+Rendements d'échelle : @prp-pr-cd, avec $a + b = 1$, puis $2$, puis $1{,}5$. Rendements du travail : à $K$ fixé, $Pm_L$ vaut $\dfrac{K^{1/2}}{2\,L^{1/2}}$, décroissante en $L$ ; puis $K$, constante ; puis $\dfrac{K}{2\,L^{1/2}}$, décroissante.
+:::
+
+Il n'y a là aucune contradiction. Quand le travail augmente seul, il dispose de moins de capital par heure : sa productivité marginale peut baisser, même si doubler tout ferait plus que doubler le produit (@fig-pr-echelle et @fig-pr-organigramme-rendements).
+
+::: {#fig-pr-echelle}
+
+```{=latex}
+\begin{tikzpicture}[x=1.6cm, y=0.36cm, font=\small]
+  \draw[axe] (0,0) -- (4.5,0) node[right] {échelle $t$};
+  \draw[axe] (0,0) -- (0,17.5) node[above] {production};
+  \foreach \x in {1,2,3,4} \draw (\x,0) -- (\x,-0.25) node[below] {\x};
+  \foreach \y in {1,2,4,8,16} \draw (0,\y) -- (-0.05,\y) node[left] {\y};
+  \draw[courbeS] plot[domain=0:4, samples=50, variable=\t] ({\t},{\t*\t});
+  \draw[courbeD] (0,0) -- (4,4);
+  \draw[line width=1.2pt, vertA] plot[domain=0:4, samples=60, variable=\t] ({\t},{sqrt(\t)});
+  \draw[repere] (2,0) -- (2,4) -- (0,4);
+  \draw[repere] (1,0) -- (1,1) -- (0,1);
+  \node[etiq, left] at (3.35,13.6) {$K\,L$};
+  \node[etiq, right] at (4.05,4.2) {$K^{1/2} L^{1/2}$};
+  \node[etiq, right] at (4.05,2) {$K^{1/4} L^{1/4}$};
+\end{tikzpicture}
+```
+
+La production quand on multiplie par $t$ une combinaison qui produit $1$. Rendements constants (en bleu) : la production est proportionnelle à l'échelle. Croissants (en rouge) : doubler l'échelle quadruple la production. Décroissants (en vert) : la quadrupler ne fait que doubler la production.
+
+:::
+
+::: {#fig-pr-organigramme-rendements}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 9mm, font=\small]
+  \node[decision, text width=34mm] (a) {Combien de facteurs\\ varient ?};
+  \node[boite=bleuA, below left=8mm and -6mm of a, text width=52mm] (b) {\textbf{Un seul} : rendements \emph{factoriels}.\\ Étudier le sens de variation de $Pm$};
+  \node[boite=orangeA, below right=8mm and -6mm of a, text width=52mm] (c) {\textbf{Tous} : rendements \emph{d'échelle}.\\ Comparer $f(tK, tL)$ à $t\,f(K, L)$};
+  \node[boite=grisA, below=of b, text width=52mm] (d) {$Pm$ décroissante :\\ rendements décroissants du facteur};
+  \node[boite=grisA, below=of c, text width=52mm] (e) {Pour $K^{a} L^{b}$ : comparer $a + b$ à $1$};
+  \draw[fleche] (a) -| (b);
+  \draw[fleche] (a) -| (c);
+  \draw[fleche] (b) -- (d);
+  \draw[fleche] (c) -- (e);
+\end{tikzpicture}
+```
+
+Organigramme : de quels rendements parle-t-on ?
+
+:::
+
+::: {#exm-pr-echelle}
+## Trois technologies à comparer
+
+Pour $K^{1/4} L^{1/4}$, $K^{1/2} L^{1/2}$ et $K\,L$, calculer la production avec $(K, L) = (4, 9)$, puis avec $(16, 36)$.
+:::
+
+**Résolution.** On multiplie les deux facteurs par $t = 4$.
+
+| Technologie | Avec $(4, 9)$ | Avec $(16, 36)$ | Production multipliée par |
+|:--|:-:|:-:|:-:|
+| $K^{1/4} L^{1/4}$ | $36^{1/4} \approx 2{,}45$ | $576^{1/4} \approx 4{,}90$ | $2 = 4^{1/2}$ |
+| $K^{1/2} L^{1/2}$ | $6$ | $24$ | $4$ |
+| $K\,L$ | $36$ | $576$ | $16 = 4^{2}$ |
+
+: L'échelle quadruple {#tbl-pr-echelle}
+
+**Résultat.** Rendements décroissants, constants, croissants : la production est multipliée par $t^{\,a+b}$, soit $4^{1/2}$, $4$ et $4^{2}$.
+
+::: {#exm-pr-tmst}
+## Remplacer du capital par du travail
+
+Une entreprise produit $q = 6$ avec la technologie $K^{1/2} L^{1/2}$. Donner son isoquante, et calculer le TMST aux combinaisons $(K, L) = (9, 4)$, $(6, 6)$ et $(4, 9)$.
+:::
+
+**Résolution.** $K^{1/2} L^{1/2} = 6$ équivaut à $K\,L = 36$, soit $K = \dfrac{36}{L}$. Le TMST vaut $\dfrac{K}{L}$ (@lem-pr-familles).
+
+**Résultat.** $\dfrac94 = 2{,}25$ ; $1$ ; $\dfrac49 \approx 0{,}44$. Quand l'entreprise emploie peu de travail et beaucoup de capital, une heure de plus permet de retirer plus de deux machines ; quand elle emploie déjà beaucoup de travail, moins d'une demie. Le TMST décroît le long de l'isoquante, comme le TMS le long d'une courbe d'indifférence (@prp-ch-tms-decroit).
+
+## Du produit au coût, avec un facteur variable {#sec-pr-cout}
+
+On revient au court terme : un seul facteur variable, le travail, payé $w$ l'heure, et un coût fixe $F$.
+
+### Le coût d'une quantité
+
+::: {#def-pr-cout}
+## Besoin en travail, fonction de coût
+
+Si la fonction de production $f$ est strictement croissante, le **besoin en travail** $L(q)$ est la quantité de travail nécessaire pour produire $q$ : c'est la solution de $f(L) = q$, autrement dit la fonction réciproque de $f$. La **fonction de coût** est
+$$C(q) = F + w\,L(q).$$
+:::
+
+**Lecture, élément par élément.**
+
+- $L(q)$ : on lit la fonction de production « à l'envers ». Elle disait : avec tant de travail, on produit tant. Le besoin en travail dit : pour produire tant, il faut tant de travail ;
+- $w\,L(q)$ : le **coût variable**, la dépense en travail ;
+- $F$ : le **coût fixe**, dû même si l'on ne produit rien ;
+- $C(q)$ : le coût **minimal** de la production $q$, puisque $f$ donne la plus grande production possible.
+
+::: {#def-pr-cm}
+## Coût marginal
+
+Le **coût marginal** est la dérivée du coût : $Cm(q) = C'(q)$. C'est le supplément de coût par unité supplémentaire, pour un petit supplément de production.
+:::
+
+Le coût fixe ne dépend pas de $q$ : sa dérivée est nulle, et il n'entre pas dans le coût marginal.
+
+::: {#exm-pr-cout-fil}
+## Le coût du fil rouge
+
+Déterminer le besoin en travail, le coût et le coût marginal de la boulangerie.
+:::
+
+**Résolution.** $q = \sqrt{1 + 2L} - 1$ donne $(q + 1)^2 = 1 + 2L$, soit
+$$L(q) = \frac{(q + 1)^2 - 1}{2} = q + \frac{q^2}{2}.$$
+Avec $w = 10$ et $F = 20$ :
+$$C(q) = 20 + 10\left(q + \frac{q^2}{2}\right) = 20 + 10\,q + 5\,q^2, \qquad Cm(q) = 10 + 10\,q.$$
+
+**Résultat.** $C(q) = 20 + 10\,q + 5\,q^2$. Le coût marginal croît avec la production : le deuxième millier de pains coûte plus que le premier, parce qu'il demande plus d'heures (@exm-pr-fil).
+
+On passe donc du produit au coût en échangeant les axes, puis en multipliant par le salaire (@fig-pr-reciproque).
+
+::: {#fig-pr-reciproque}
+
+```{=latex}
+\begin{tikzpicture}[font=\footnotesize]
+  \begin{scope}[x=0.4cm, y=0.9cm]
+    \draw[axe] (0,0) -- (14,0) node[right] {$L$};
+    \draw[axe] (0,0) -- (0,4.9) node[above] {$q$};
+    \draw[courbeD] plot[domain=0:13, samples=60, variable=\t] ({\t},{sqrt(1+2*\t)-1});
+    \draw[repere] (4,0) -- (4,2) -- (0,2);
+    \draw[repere] (12,0) -- (12,4) -- (0,4);
+    \node[pt=orA] at (4,2) {};
+    \node[pt=orA] at (12,4) {};
+    \node[below] at (4,0) {4}; \node[below] at (12,0) {12};
+    \node[left] at (0,2) {2}; \node[left] at (0,4) {4};
+    \node at (7,-1.1) {(a) production $q = f(L)$};
+  \end{scope}
+  \begin{scope}[xshift=8.2cm, x=1.1cm, y=0.32cm]
+    \draw[axe] (0,0) -- (4.9,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,14) node[above] {$L$};
+    \draw[courbeS] plot[domain=0:4.2, samples=60, variable=\t] ({\t},{\t+0.5*\t*\t});
+    \draw[repere] (2,0) -- (2,4) -- (0,4);
+    \draw[repere] (4,0) -- (4,12) -- (0,12);
+    \node[pt=orA] at (2,4) {};
+    \node[pt=orA] at (4,12) {};
+    \node[below] at (2,0) {2}; \node[below] at (4,0) {4};
+    \node[left] at (0,4) {4}; \node[left] at (0,12) {12};
+    \node at (2.45,-3.1) {(b) besoin en travail $L(q)$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Du produit au coût, pour le fil rouge. (a) La fonction de production : avec $4$ milliers d'heures, $2$ milliers de pains. (b) La même relation lue à l'envers : pour $2$ milliers de pains, $4$ milliers d'heures. Les axes sont échangés ; une courbe de plus en plus plate devient une courbe de plus en plus raide. En multipliant par le salaire et en ajoutant le coût fixe, on obtient le coût.
+
+:::
+
+### Coût marginal et productivité marginale
+
+::: {#thm-pr-cmpm}
+## Le coût marginal est le salaire divisé par la productivité marginale
+
+Si $f$ est dérivable et $Pm > 0$, alors pour toute production $q > 0$,
+$$Cm(q) = \frac{w}{Pm\big(L(q)\big)}.$$
+:::
+
+::: {.proof}
+$C(q) = F + w\,L(q)$, donc $Cm(q) = w\,L'(q)$. Or $L$ est la fonction réciproque de $f$. On **admet** la formule de dérivation d'une fonction réciproque (Mathématiques 2) :
+$$L'(q) = \frac{1}{f'\big(L(q)\big)} = \frac{1}{Pm\big(L(q)\big)}.$$
+D'où le résultat.
+:::
+
+**Lecture.** Si une heure de plus ajoute $Pm$ unités de produit, une unité de produit de plus demande $\dfrac{1}{Pm}$ heure, qui coûte $\dfrac{w}{Pm}$. Le coût marginal est élevé quand la productivité marginale est faible.
+
+::: {#prp-pr-cvm}
+## Le coût variable moyen est le salaire divisé par la productivité moyenne
+
+Pour $q > 0$, le coût variable moyen $CVM(q) = \dfrac{w\,L(q)}{q}$ vérifie
+$$CVM(q) = \frac{w}{PM\big(L(q)\big)}.$$
+:::
+
+::: {.proof}
+Avec $L = L(q)$, on a $q = f(L)$, donc $\dfrac{w\,L}{q} = \dfrac{w\,L}{f(L)} = \dfrac{w}{f(L)/L} = \dfrac{w}{PM(L)}$.
+:::
+
+::: {#cor-pr-miroir}
+## Les coûts sont le miroir des productivités
+
+Pour une technologie à un seul facteur variable :
+
+1. Le coût marginal est croissant là où la productivité marginale est décroissante, et décroissant là où elle est croissante.
+2. Le coût variable moyen est minimal là où la productivité moyenne est maximale.
+:::
+
+::: {.proof}
+Le besoin en travail $L(q)$ est une fonction croissante de $q$. Quand $q$ augmente, $L(q)$ augmente ; si $Pm$ décroît, $\dfrac{w}{Pm}$ croît (@thm-pr-cmpm). Même raisonnement pour le second point avec la @prp-pr-cvm.
+:::
+
+**Vérification sur le fil rouge.** Pour $q = 2$, il faut $L = 4$ ; la productivité marginale y vaut $\dfrac13$ (@tbl-pr-production), et $\dfrac{10}{1/3} = 30 = 10 + 10 \times 2$. La productivité moyenne y vaut $0{,}5$, et $\dfrac{10}{0{,}5} = 20 = CVM(2)$.
+
+::: {#exm-pr-cout-s}
+## Le coût de la production en S
+
+L'atelier de l'@exm-pr-s paie le travail $w = 54$. Calculer son coût marginal et son coût variable moyen pour les quantités de travail du @tbl-pr-s.
+:::
+
+**Résolution.** Le besoin en travail n'a pas d'expression simple, puisqu'il faudrait résoudre $9L^2 - L^3 = q$. On s'en passe : pour chaque $L$, on connaît $q = f(L)$, et les deux résultats précédents donnent $Cm = \dfrac{54}{Pm}$ et $CVM = \dfrac{54}{PM}$.
+
+| Travail $L$ | $1$ | $2$ | $3$ | $4$ | $4{,}5$ | $5$ |
+|:-----------------------|:------:|:------:|:-----:|:------:|:------:|:-----:|
+| Production $q$ | $8$ | $28$ | $54$ | $80$ | $91{,}1$ | $100$ |
+| Coût marginal | $3{,}6$ | $2{,}25$ | $2$ | $2{,}25$ | $2{,}67$ | $3{,}6$ |
+| Coût variable moyen | $6{,}75$ | $3{,}86$ | $3$ | $2{,}7$ | $2{,}67$ | $2{,}7$ |
+
+: Les coûts de la production en S {#tbl-pr-cout-s}
+
+**Résultat.** Le coût marginal décroît jusqu'à $q = 54$, là où la productivité marginale est maximale, puis croît. Le coût variable moyen est minimal en $q = 91{,}1$, là où la productivité moyenne est maximale ; il y est égal au coût marginal. Une productivité marginale en cloche donne un coût marginal **en U**.
+
+```{r}
+#| label: pr-cout-r
+Lq <- function(q) q + q^2 / 2                 # besoin en travail
+C  <- function(q) 20 + 10 * q + 5 * q^2       # coût du fil rouge
+q  <- c(1, 2, 3, 4)
+# contrôle : f(L(q)) = q ; puis Cm = w / Pm et CVM = w / PM
+rbind(controle = f(Lq(q)), Cm = 10 / derivee(f, Lq(q)),
+      CVM = 10 / (f(Lq(q)) / Lq(q)))
+# attendu : 1 2 3 4 ; 20 30 40 50 ; 15 20 25 30
+# production en S, salaire 54
+L <- c(1, 2, 3, 4, 4.5, 5)
+round(rbind(q = g(L), Cm = 54 / derivee(g, L), CVM = 54 / (g(L) / L)), 2)
+# attendu : 8 28 54 80 91.12 100 ; 3.6 2.25 2 2.25 2.67 3.6 ;
+#           6.75 3.86 3 2.7 2.67 2.7
+```
+
+```{python}
+#| label: pr-cout-python
+Lq = lambda q: q + q**2 / 2                   # besoin en travail
+C = lambda q: 20 + 10 * q + 5 * q**2          # coût du fil rouge
+q = np.array([1.0, 2, 3, 4])
+# contrôle : f(L(q)) = q ; puis Cm = w / Pm et CVM = w / PM
+print(f(Lq(q)), np.round(10 / derivee(f, Lq(q)), 3),
+      10 / (f(Lq(q)) / Lq(q)))
+# attendu : [1. 2. 3. 4.] [20. 30. 40. 50.] [15. 20. 25. 30.]
+# production en S, salaire 54
+L = np.array([1, 2, 3, 4, 4.5, 5])
+print(np.round(g(L), 2), np.round(54 / derivee(g, L), 2),
+      np.round(54 / (g(L) / L), 2))
+# attendu : [8. 28. 54. 80. 91.12 100.] [3.6 2.25 2. 2.25 2.67 3.6]
+#           [6.75 3.86 3. 2.7 2.67 2.7]
+```
+
+### Ce qu'est un coût pour l'économiste
+
+::: {#def-pr-opportunite}
+## Coût d'opportunité d'une ressource, coût irrécupérable
+
+Le **coût d'opportunité** d'une ressource employée dans une activité est ce qu'elle rapporterait dans son meilleur autre emploi (@def-m-cout). Le **coût économique** d'une production est la somme des coûts d'opportunité de toutes les ressources qu'elle emploie, y compris celles qui appartiennent au producteur. Un coût est **irrécupérable** s'il a déjà été engagé et ne peut plus être évité, quoi que l'on décide.
+:::
+
+**Lecture.** Les fonctions de coût de ce chapitre sont des coûts **économiques**. Ils diffèrent des coûts comptables sur deux points.
+
+- Ils **incluent** ce que le producteur ne paie à personne : son propre travail, le local qui lui appartient, l'argent qu'il a placé dans l'affaire. Chacune de ces ressources pourrait rapporter ailleurs.
+- Ils **excluent** ce qui ne peut plus être évité. Une dépense irrécupérable a un coût d'opportunité nul : aucune décision ne la fera revenir.
+
+::: {#exm-pr-opportunite}
+## Deux profits pour un menuisier
+
+Un menuisier encaisse $1\,600$ par mois. Il paie $900$ de bois, d'énergie et de salaire d'un apprenti. Il travaille dans un atelier qui lui appartient, qu'il pourrait louer $250$ ; il gagnerait $400$ comme salarié. L'an dernier, il a payé $300$ une machine qu'il ne peut ni revendre ni louer. Calculer son profit comptable mensuel et son profit économique.
+:::
+
+**Résolution.** Profit comptable : $1\,600 - 900 = 700$. Coût économique : $900 + 250 + 400 = 1\,550$. La machine n'y figure pas : elle est payée, et ne peut servir à rien d'autre.
+
+**Résultat.** Profit économique : $1\,600 - 1\,550 = 50$. Le menuisier gagne $700$ ; il gagnerait $650$ en louant son atelier et en travaillant ailleurs. Son activité lui rapporte $50$ de plus que sa meilleure autre possibilité. Un profit économique nul ne signifierait pas qu'il ne gagne rien, mais qu'il gagne exactement ce qu'il gagnerait ailleurs : cette remarque servira au chapitre 8.
+
+## Les courbes de coût {#sec-pr-courbes}
+
+### Vocabulaire
+
+::: {#def-pr-couts}
+## Les sept coûts
+
+Soit $C(q) = F + CV(q)$, où $F$ est le coût fixe et $CV(q)$ le coût variable, avec $CV(0) = 0$. Pour $q > 0$ :
+
+- **coût fixe** $F$ : il ne dépend pas de $q$ ;
+- **coût variable** $CV(q) = C(q) - F$ ;
+- **coût total** $C(q) = F + CV(q)$ ;
+- **coût fixe moyen** $CFM(q) = \dfrac{F}{q}$ ;
+- **coût variable moyen** $CVM(q) = \dfrac{CV(q)}{q}$ ;
+- **coût moyen** $CM(q) = \dfrac{C(q)}{q} = CFM(q) + CVM(q)$ ;
+- **coût marginal** $Cm(q) = C'(q) = CV'(q)$ (@def-pr-cm).
+:::
+
+Les trois premiers sont des **totaux**, en dinars. Les quatre autres sont des coûts **par unité**, en dinars par unité produite : seuls ces quatre-là se comparent à un prix.
+
+::: {#def-pr-echelle}
+## Échelle efficace
+
+Si le coût moyen atteint un minimum en une production $q^{e} > 0$, cette production est l'**échelle efficace** : celle où l'unité revient le moins cher.
+:::
+
+### Le coût marginal et le coût moyen
+
+::: {#thm-pr-cm}
+## Le coût marginal coupe le coût moyen en son minimum
+
+Pour $q > 0$,
+$$CM'(q) = \frac{Cm(q) - CM(q)}{q}.$$
+Le coût moyen **diminue** quand le coût marginal lui est inférieur, **augmente** quand il lui est supérieur. À l'échelle efficace, $Cm(q^{e}) = CM(q^{e})$.
+:::
+
+::: {.proof}
+On dérive le quotient $CM(q) = \dfrac{C(q)}{q}$ :
+$$CM'(q) = \frac{C'(q)\,q - C(q)}{q^2} = \frac{1}{q}\left(C'(q) - \frac{C(q)}{q}\right) = \frac{Cm(q) - CM(q)}{q}.$$
+Comme $q > 0$, $CM'(q)$ a le signe de $Cm(q) - CM(q)$. Au minimum, $CM'(q^{e}) = 0$.
+:::
+
+C'est le même calcul que pour la @prp-pr-moyenne : le marginal tire la moyenne vers lui.
+
+::: {#cor-pr-cvm}
+## Même résultat pour le coût variable moyen
+
+Pour $q > 0$, $CVM'(q) = \dfrac{Cm(q) - CVM(q)}{q}$. Si le coût variable moyen atteint un minimum en $q > 0$, le coût marginal lui est égal en ce point.
+:::
+
+::: {.proof}
+On applique le calcul précédent à $CV$ au lieu de $C$, en remarquant que $CV'(q) = Cm(q)$.
+:::
+
+::: {.methode titre="Lire des courbes de coût"}
+1. **Par unité ou au total ?** Ne comparer à un prix que $CM$, $CVM$, $CFM$ et $Cm$.
+2. **Où est le coût marginal par rapport au coût moyen ?** En dessous : le coût moyen descend. Au-dessus : il monte. Égal : échelle efficace (@fig-pr-organigramme-couts).
+3. **Écart entre $CM$ et $CVM$ :** c'est le coût fixe moyen $\dfrac{F}{q}$, qui se réduit quand $q$ augmente.
+:::
+
+::: {#fig-pr-organigramme-couts}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 8mm, font=\small]
+  \node[decision, text width=36mm] (a) {Comparer $Cm(q)$\\ et $CM(q)$};
+  \node[boite=vertA, below left=9mm and -2mm of a, text width=40mm] (b) {$Cm < CM$ :\\ le coût moyen \textbf{descend}};
+  \node[boite=orA, below=25mm of a, text width=40mm] (c) {$Cm = CM$ :\\ \textbf{échelle efficace}};
+  \node[boite=rougeA, below right=9mm and -2mm of a, text width=40mm] (d) {$Cm > CM$ :\\ le coût moyen \textbf{monte}};
+  \draw[fleche] (a) -| (b);
+  \draw[fleche] (a) -- (c);
+  \draw[fleche] (a) -| (d);
+\end{tikzpicture}
+```
+
+Organigramme : la position du coût marginal par rapport au coût moyen donne le sens de variation du coût moyen.
+
+:::
+
+### Sur le fil rouge
+
+::: {#exm-pr-couts-fil}
+## Les courbes de coût de la boulangerie
+
+Pour $C(q) = 20 + 10\,q + 5\,q^2$, donner les coûts par unité, l'échelle efficace, et dresser un tableau.
+:::
+
+**Résolution.**
+$$Cm(q) = 10 + 10\,q, \qquad CVM(q) = 10 + 5\,q, \qquad CM(q) = \frac{20}{q} + 10 + 5\,q.$$
+Le coût moyen a pour dérivée $-\dfrac{20}{q^2} + 5$, négative avant $q = 2$ et positive après : il est minimal en $q = 2$, où il vaut $10 + 10 + 10 = 30$. Et $Cm(2) = 30$.
+
+**Résultat.**
+
+| Production $q$ | $0{,}5$ | $1$ | $2$ | $3$ | $4$ |
+|:--|:-:|:-:|:-:|:-:|:-:|
+| Coût total $C$ | $26{,}25$ | $35$ | $60$ | $95$ | $140$ |
+| Coût moyen $CM$ | $52{,}5$ | $35$ | $30$ | $31{,}7$ | $35$ |
+| Coût variable moyen $CVM$ | $12{,}5$ | $15$ | $20$ | $25$ | $30$ |
+| Coût marginal $Cm$ | $15$ | $20$ | $30$ | $40$ | $50$ |
+
+: Les coûts du fil rouge {#tbl-pr-couts}
+
+L'échelle efficace est $q^{e} = 2$ : le pain y revient à $30$. Avant, le coût fixe se répartit sur peu d'unités ; après, le coût marginal croissant l'emporte (@fig-pr-couts). Le coût variable moyen, lui, n'a pas de minimum pour $q > 0$ : il croît dès le départ, et le coût marginal lui est toujours supérieur.
+
+::: {#fig-pr-couts}
+
+```{=latex}
+\begin{tikzpicture}[x=2.2cm, y=0.09cm, font=\small]
+  \draw[axe] (0,0) -- (4.9,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,65) node[above] {dinars par unité};
+  \foreach \x in {1,2,3,4} \draw (\x,0) -- (\x,-1) node[below] {\x};
+  \foreach \y in {10,20,30,40,50} \draw (0,\y) -- (-0.04,\y) node[left] {\y};
+  \draw[courbeD] plot[domain=0.42:4.5, samples=80, variable=\t] ({\t},{20/\t+10+5*\t});
+  \draw[courbeS] (0,10) -- (4.5,55);
+  \draw[line width=1.2pt, vertA, dashed] (0,10) -- (4.5,32.5);
+  \draw[repere] (2,0) -- (2,30) -- (0,30);
+  \node[pt=orA] at (2,30) {};
+  \node[etiq, right] at (4.52,56) {$Cm$};
+  \node[etiq, right] at (4.52,37.5) {$CM$};
+  \node[etiq, right] at (4.52,31) {$CVM$};
+\end{tikzpicture}
+```
+
+Les courbes de coût du fil rouge. Le coût marginal (en rouge) coupe le coût moyen (en bleu) en son minimum, $30$, atteint pour $q = 2$. Le coût variable moyen (en vert pointillé) part du même point que le coût marginal et reste en dessous. L'écart vertical entre $CM$ et $CVM$ est le coût fixe moyen, qui se réduit vers la droite.
+
+:::
+
+Le coût moyen se lit aussi sur la courbe du coût total : la @fig-pr-total montre comment.
+
+::: {#fig-pr-total}
+
+```{=latex}
+\begin{tikzpicture}[x=2.2cm, y=0.034cm, font=\small]
+  \draw[axe] (0,0) -- (4.9,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,168) node[above] {$C(q)$};
+  \foreach \x in {1,2,4} \draw (\x,0) -- (\x,-2.6) node[below] {\x};
+  \foreach \y in {20,35,60,140} \draw (0,\y) -- (-0.04,\y) node[left] {\y};
+  \draw[courbeD] plot[domain=0:4.25, samples=60, variable=\t] ({\t},{20+10*\t+5*\t*\t});
+  \draw[courbeS] (0,0) -- (4.6,138);
+  \draw[line width=1pt, vertA, dashed] (0,0) -- (4.4,154);
+  \draw[repere] (2,0) -- (2,60) -- (0,60);
+  \draw[repere] (1,0) -- (1,35) -- (0,35);
+  \draw[repere] (4,0) -- (4,140) -- (0,140);
+  \node[pt=orA] at (2,60) {};
+  \node[pt=vertA] at (1,35) {};
+  \node[pt=vertA] at (4,140) {};
+\end{tikzpicture}
+```
+
+Le coût total du fil rouge. Le coût moyen en $q$ est la pente du rayon qui joint l'origine au point de la courbe. Le rayon vert pointillé, de pente $35$, coupe la courbe en $q = 1$ et en $q = 4$ : même coût moyen. Le rayon rouge, de pente $30$, est le moins pentu qui touche la courbe : il lui est **tangent** en $q = 2$, où le coût moyen est minimal et égal au coût marginal.
+
+:::
+
+::: {#prp-pr-quadratique}
+## Échelle efficace d'un coût quadratique
+
+Pour $C(q) = F + a\,q + b\,q^2$, avec $F > 0$, $a \ge 0$ et $b > 0$ :
+$$q^{e} = \sqrt{\frac{F}{b}}, \qquad CM(q^{e}) = a + 2\sqrt{F\,b}.$$
+:::
+
+::: {.proof}
+$CM(q) = \dfrac{F}{q} + a + b\,q$, de dérivée $-\dfrac{F}{q^2} + b$, négative si $q^2 < \dfrac{F}{b}$ et positive ensuite. Le minimum est en $q^{e} = \sqrt{F/b}$, où $\dfrac{F}{q^{e}} = \sqrt{F\,b}$ et $b\,q^{e} = \sqrt{F\,b}$.
+:::
+
+**Lecture.** À l'échelle efficace, le coût fixe moyen $\dfrac{F}{q}$ et la partie croissante $b\,q$ sont **égaux**. Un coût fixe plus élevé repousse l'échelle efficace vers de plus grandes productions.
+
+::: {#exm-pr-chocs}
+## Le four renchérit, puis le salaire
+
+Dans le fil rouge, que deviennent l'échelle efficace et le coût moyen minimal : (a) si le coût fixe passe de $20$ à $45$ ; (b) si, le coût fixe restant à $20$, le salaire passe de $10$ à $12$ ?
+:::
+
+**Résolution.** (a) $C(q) = 45 + 10\,q + 5\,q^2$ : $q^{e} = \sqrt{9} = 3$, $CM(q^{e}) = 10 + 2\sqrt{225} = 40$. Le coût marginal, $10 + 10\,q$, ne change pas.
+
+(b) $C(q) = 20 + 12\left(q + \dfrac{q^2}{2}\right) = 20 + 12\,q + 6\,q^2$ : $q^{e} = \sqrt{\dfrac{20}{6}} \approx 1{,}83$, $CM(q^{e}) = 12 + 2\sqrt{120} \approx 33{,}9$. Le coût marginal devient $12 + 12\,q$.
+
+**Résultat.**
+
+| Situation | Coût marginal | Échelle efficace | Coût moyen minimal |
+|:--|:-:|:-:|:-:|
+| Départ | $10 + 10\,q$ | $2$ | $30$ |
+| Coût fixe $45$ | $10 + 10\,q$ | $3$ | $40$ |
+| Salaire $12$ | $12 + 12\,q$ | $1{,}83$ | $33{,}9$ |
+
+: Deux hausses de coût et leurs effets {#tbl-pr-chocs}
+
+Une hausse du coût fixe ne touche pas le coût marginal ; elle élève le coût moyen et **agrandit** l'échelle efficace. Une hausse du salaire élève le coût marginal et **réduit** l'échelle efficace. Le chapitre 8 en tirera des conséquences opposées pour l'offre.
+
+### Deux autres formes
+
+::: {#exm-pr-cubique}
+## Trois minimums
+
+Une entreprise a le coût $C(q) = q^3 - 6\,q^2 + 15\,q + 32$. Trouver le minimum du coût marginal, du coût variable moyen et du coût moyen.
+:::
+
+**Résolution.** $Cm(q) = 3q^2 - 12\,q + 15$, de dérivée $6q - 12$ : minimal en $q = 2$, où il vaut $3$.
+
+$CVM(q) = q^2 - 6\,q + 15$, de dérivée $2q - 6$ : minimal en $q = 3$, où il vaut $6$. Et $Cm(3) = 27 - 36 + 15 = 6$.
+
+$CM(q) = q^2 - 6\,q + 15 + \dfrac{32}{q}$, de dérivée $2q - 6 - \dfrac{32}{q^2}$, qui s'annule en $q = 4$ ($8 - 6 - 2 = 0$) ; elle est négative avant, positive après. $CM(4) = 16 - 24 + 15 + 8 = 15$, et $Cm(4) = 48 - 48 + 15 = 15$.
+
+**Résultat.** Le coût marginal est minimal en $q = 2$ ; il coupe le coût variable moyen en son minimum, $q = 3$, puis le coût moyen en son minimum, $q = 4$ (@fig-pr-cubique). C'est la figure des manuels : elle correspond à une productivité marginale d'abord croissante, puis décroissante.
+
+::: {#fig-pr-cubique}
+
+```{=latex}
+\begin{tikzpicture}[x=1.6cm, y=0.095cm, font=\small]
+  \draw[axe] (0,0) -- (6.7,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,58) node[above] {dinars par unité};
+  \foreach \x in {2,3,4} \draw (\x,0) -- (\x,-1) node[below] {\x};
+  \foreach \y in {3,6,15} \draw (0,\y) -- (-0.05,\y) node[left] {\y};
+  \draw[courbeD] plot[domain=0.78:6.1, samples=80, variable=\t] ({\t},{\t*\t-6*\t+15+32/\t});
+  \draw[courbeS] plot[domain=0:6.1, samples=80, variable=\t] ({\t},{3*\t*\t-12*\t+15});
+  \draw[line width=1.2pt, vertA, dashed] plot[domain=0:6.1, samples=80, variable=\t] ({\t},{\t*\t-6*\t+15});
+  \draw[repere] (2,0) -- (2,3) -- (0,3);
+  \draw[repere] (3,0) -- (3,6) -- (0,6);
+  \draw[repere] (4,0) -- (4,15) -- (0,15);
+  \node[pt=rougeA] at (2,3) {};
+  \node[pt=vertA] at (3,6) {};
+  \node[pt=orA] at (4,15) {};
+  \node[etiq, right] at (6.12,53) {$Cm$};
+  \node[etiq, right] at (6.12,22) {$CM$};
+  \node[etiq, right] at (6.12,15) {$CVM$};
+\end{tikzpicture}
+```
+
+Les courbes de coût de l'@exm-pr-cubique. Le coût marginal (rouge) est en U ; il passe par le minimum du coût variable moyen (vert pointillé), en $q = 3$, puis par celui du coût moyen (bleu), en $q = 4$.
+
+:::
+
+::: {#prp-pr-sansmin}
+## Un coût moyen sans minimum
+
+Pour $C(q) = F + c\,q$, avec $F > 0$ et $c > 0$, le coût marginal est constant, $Cm(q) = c$, et le coût moyen $CM(q) = \dfrac{F}{q} + c$ est strictement décroissant : il n'y a pas d'échelle efficace.
+:::
+
+::: {.proof}
+$CM(q) - Cm(q) = \dfrac{F}{q} > 0$ pour tout $q > 0$ : le coût marginal est partout inférieur au coût moyen, qui décroît donc partout (@thm-pr-cm).
+:::
+
+Le U n'est pas une loi. Plus cette entreprise produit, moins l'unité lui coûte en moyenne (@fig-pr-sansmin). Le cas n'a rien d'exceptionnel : un réseau de distribution d'eau, un logiciel, un médicament dont la mise au point a coûté cher et dont chaque boîte coûte peu. Il met le modèle concurrentiel en difficulté, comme on le verra au chapitre 8, et conduit au monopole (chapitre 10).
+
+::: {#fig-pr-sansmin}
+
+```{=latex}
+\begin{tikzpicture}[x=1.1cm, y=0.075cm, font=\small]
+  \draw[axe] (0,0) -- (9.4,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,58) node[above] {dinars par unité};
+  \foreach \x in {1,2,4,8} \draw (\x,0) -- (\x,-1.2) node[below] {\x};
+  \foreach \y in {10,20,30} \draw (0,\y) -- (-0.07,\y) node[left] {\y};
+  \draw[courbeD] plot[domain=0.45:9, samples=80, variable=\t] ({\t},{20/\t+10});
+  \draw[courbeS] (0,10) -- (9,10);
+  \draw[repere] (1,0) -- (1,30) -- (0,30);
+  \draw[repere] (2,0) -- (2,20) -- (0,20);
+  \node[etiq, above] at (8.4,12.6) {$CM$};
+  \node[etiq, below] at (8.4,9.4) {$Cm$};
+\end{tikzpicture}
+```
+
+Un coût moyen sans minimum : $C(q) = 20 + 10\,q$. Le coût marginal est constant, $10$ ; le coût moyen, $20/q + 10$, s'en approche sans jamais l'atteindre.
+
+:::
+
+```{r}
+#| label: pr-courbes-r
+couts <- function(q, F = 20, a = 10, b = 5)
+  rbind(C = F + a * q + b * q^2, CM = F / q + a + b * q,
+        CVM = a + b * q, Cm = a + 2 * b * q)
+round(couts(c(0.5, 1, 2, 3, 4)), 2)
+# attendu : 26.25 35 60 95 140 ; 52.5 35 30 31.67 35 ;
+#           12.5 15 20 25 30 ; 15 20 30 40 50
+efficace <- function(F, a, b) c(q = sqrt(F / b), CM = a + 2 * sqrt(F * b))
+round(rbind(efficace(20, 10, 5), efficace(45, 10, 5),
+            efficace(20, 12, 6)), 2)
+# attendu : 2 30 ; 3 40 ; 1.83 33.91
+# coût cubique : minimum de Cm, de CVM, de CM
+Cm3 <- function(q) 3 * q^2 - 12 * q + 15
+CVM3 <- function(q) q^2 - 6 * q + 15
+CM3 <- function(q) CVM3(q) + 32 / q
+round(sapply(list(Cm3, CVM3, CM3), function(h)
+  unlist(optimize(h, c(0.5, 8)))), 3)
+# attendu : 2 3 ; 3 6 ; 4 15
+```
+
+```{python}
+#| label: pr-courbes-python
+def couts(q, F=20, a=10, b=5):
+    q = np.array(q, dtype=float)
+    return np.round([F + a * q + b * q**2, F / q + a + b * q,
+                     a + b * q, a + 2 * b * q], 2)
+
+print(couts([0.5, 1, 2, 3, 4]))
+# attendu : 26.25 35 60 95 140 ; 52.5 35 30 31.67 35 ;
+#           12.5 15 20 25 30 ; 15 20 30 40 50
+efficace = lambda F, a, b: (round((F / b) ** 0.5, 2),
+                            round(a + 2 * (F * b) ** 0.5, 2))
+print(efficace(20, 10, 5), efficace(45, 10, 5), efficace(20, 12, 6))
+# attendu : (2.0, 30.0) (3.0, 40.0) (1.83, 33.91)
+# coût cubique : minimum de Cm, de CVM, de CM
+Cm3 = lambda q: 3 * q**2 - 12 * q + 15
+CVM3 = lambda q: q**2 - 6 * q + 15
+CM3 = lambda q: CVM3(q) + 32 / q
+for h in (Cm3, CVM3, CM3):
+    m = minimize_scalar(h, bounds=(0.5, 8), method="bounded")
+    print(round(float(m.x), 3), round(float(m.fun), 3))
+# attendu : 2.0 3.0 ; 3.0 6.0 ; 4.0 15.0
+```
+
+## Le coût avec deux facteurs : le long terme {#sec-pr-long}
+
+À long terme, l'entreprise choisit le capital **et** le travail. Pour produire une quantité donnée, plusieurs combinaisons sont possibles : toutes celles de l'isoquante. Elle retient la moins chère.
+
+### Le problème
+
+::: {#def-pr-clt}
+## Coût de long terme
+
+Le travail coûte $w$ par unité et le capital $r$. Le **coût de long terme** de la production $q$ est la plus petite dépense qui permette de la produire :
+$$C(q) = \text{minimum de } w\,L + r\,K \quad \text{parmi les combinaisons telles que } f(K, L) \ge q.$$
+Les quantités $L^*(q)$ et $K^*(q)$ qui réalisent ce minimum sont les **demandes de facteurs** pour la production $q$. Une **droite d'isocoût** réunit les combinaisons de même dépense $D$ : $w\,L + r\,K = D$.
+:::
+
+**Lecture, élément par élément.**
+
+- $w\,L + r\,K$ : la dépense en facteurs. $r$ est le prix d'usage d'une unité de capital pendant la période : un loyer, ou ce que rapporterait ailleurs l'argent immobilisé ;
+- $f(K, L) \ge q$ : il faut pouvoir produire $q$. Si $f$ est croissante en chaque facteur, la combinaison la moins chère est **sur** l'isoquante ;
+- une droite d'isocoût a pour pente $-\dfrac{w}{r}$, dans le plan où $L$ est en abscisse : c'est le rapport des prix des facteurs.
+
+Le problème est le **symétrique** de celui du consommateur. Celui-ci cherchait la courbe d'indifférence la plus haute sur une droite de budget donnée. Le producteur cherche la droite d'isocoût la plus basse sur une isoquante donnée.
+
+::: {.methode titre="Calculer un coût de long terme par substitution"}
+1. Écrire l'isoquante : $K = g(L)$.
+2. Reporter dans la dépense : $D(L) = w\,L + r\,g(L)$.
+3. Étudier $D$ : dérivée, tableau de variation, **bornes**.
+4. En déduire $L^*$, $K^* = g(L^*)$ et $C(q) = D(L^*)$.
+:::
+
+### La condition de tangence
+
+::: {#thm-pr-tangence}
+## Condition nécessaire d'un choix intérieur des facteurs
+
+Soit $(K^*, L^*)$ une combinaison qui produit $q$ au moindre coût, avec $K^* > 0$ et $L^* > 0$. Si l'isoquante est, près de $L^*$, le graphe d'une fonction dérivable $g$, alors
+$$\mathrm{TMST}(K^*, L^*) = \frac{w}{r}.$$
+:::
+
+::: {.proof}
+Sur l'isoquante, la dépense est $D(L) = w\,L + r\,g(L)$. Elle est minimale en $L^*$, qui n'est pas une borne puisque $L^* > 0$ et $K^* > 0$. On **admet** qu'en un minimum intérieur la dérivée est nulle :
+$$D'(L^*) = w + r\,g'(L^*) = 0, \qquad \text{soit} \qquad -g'(L^*) = \frac{w}{r}.$$
+:::
+
+**Lecture.** Le TMST est le taux auquel la **technique** permet de remplacer du capital par du travail ; $\dfrac{w}{r}$ est le taux auquel le **marché** le permet, puisqu'une unité de travail coûte autant que $\dfrac{w}{r}$ unités de capital. Si les deux diffèrent, l'entreprise réduit sa dépense en substituant un facteur à l'autre. C'est l'exact analogue du @thm-ch-tangence, avec la même limite : la condition est nécessaire, non suffisante, et elle ne vaut pas en un coin.
+
+Avec la @prp-pr-tmst, elle s'écrit aussi $\dfrac{Pm_L}{w} = \dfrac{Pm_K}{r}$ : le dernier dinar dépensé rapporte autant de produit, qu'on le consacre au travail ou au capital.
+
+### Le coût d'une fonction de Cobb–Douglas
+
+::: {#thm-pr-clt}
+## Coût de long terme d'une fonction de Cobb–Douglas
+
+Pour $f(K, L) = K^{a} L^{b}$, avec $a > 0$ et $b > 0$ :
+
+1. la dépense se partage en proportions fixes : $w\,L^* = \dfrac{b}{a+b}\,C(q)$ et $r\,K^* = \dfrac{a}{a+b}\,C(q)$ ;
+2. le coût de long terme est
+$$C(q) = (a + b)\left(\frac{r}{a}\right)^{\frac{a}{a+b}} \left(\frac{w}{b}\right)^{\frac{b}{a+b}} q^{\frac{1}{a+b}}.$$
+:::
+
+::: {.proof}
+*Existence et unicité du minimum.* L'isoquante est $K = q^{1/a}\,L^{-b/a}$, pour $L > 0$. La dépense est
+$$D(L) = w\,L + r\,q^{1/a}\,L^{-b/a}, \qquad D'(L) = w - \frac{b}{a}\,r\,q^{1/a}\,L^{-b/a - 1}.$$
+Le terme retranché décroît de $+\infty$ vers $0$ quand $L$ croît : $D'$ est d'abord négative, s'annule une seule fois, puis reste positive. Donc $D$ a un minimum unique, en un point $L^* > 0$.
+
+*Partage de la dépense.* En ce point, $D'(L^*) = 0$ s'écrit $w\,L^* = \dfrac{b}{a}\,r\,q^{1/a}\,(L^*)^{-b/a} = \dfrac{b}{a}\,r\,K^*$. Les dépenses en travail et en capital sont dans le rapport $b$ à $a$ : avec $C = w\,L^* + r\,K^*$, on obtient le point 1.
+
+*Le coût.* D'après le point 1, $L^* = \dfrac{b\,C}{(a+b)\,w}$ et $K^* = \dfrac{a\,C}{(a+b)\,r}$. On reporte dans $K^{a} L^{b} = q$ :
+$$\left(\frac{a\,C}{(a+b)\,r}\right)^{a} \left(\frac{b\,C}{(a+b)\,w}\right)^{b} = q, \qquad \text{soit} \qquad C^{\,a+b} = q\,(a+b)^{a+b} \left(\frac{r}{a}\right)^{a} \left(\frac{w}{b}\right)^{b}.$$
+On élève à la puissance $\dfrac{1}{a+b}$.
+:::
+
+**Lecture.** Le point 1 est le pendant des parts de budget constantes du consommateur (@cor-ch-parts) : quels que soient les prix et la production, l'entreprise consacre au travail la fraction $\dfrac{b}{a+b}$ de sa dépense. Dans le point 2, seul l'exposant de $q$ dépend de l'échelle : c'est $\dfrac{1}{a+b}$.
+
+::: {#cor-pr-symetrique}
+## Cas symétrique
+
+Pour $f(K, L) = K^{\gamma} L^{\gamma}$, avec $\gamma > 0$ :
+$$C(q) = 2\sqrt{w\,r}\;q^{\frac{1}{2\gamma}}, \qquad w\,L^* = r\,K^* = \frac{C(q)}{2}.$$
+:::
+
+::: {.proof}
+Avec $a = b = \gamma$ : $a + b = 2\gamma$, et $(2\gamma)\left(\dfrac{r}{\gamma}\right)^{1/2}\left(\dfrac{w}{\gamma}\right)^{1/2} = 2\sqrt{w\,r}$.
+:::
+
+::: {#exm-pr-clt}
+## Trois techniques, aux prix $w = 4$ et $r = 9$
+
+Calculer le coût de long terme et le coût moyen pour $K^{1/4} L^{1/4}$, $K^{1/2} L^{1/2}$ et $K\,L$.
+:::
+
+**Résolution.** Ici $2\sqrt{w\,r} = 12$. L'exposant $\dfrac{1}{2\gamma}$ vaut $2$, puis $1$, puis $\dfrac12$.
+
+**Résultat.**
+
+| Technique | Rendements d'échelle | Coût de long terme | Coût moyen |
+|:--|:--|:-:|:--|
+| $K^{1/4} L^{1/4}$ | décroissants | $12\,q^2$ | $12\,q$, croissant |
+| $K^{1/2} L^{1/2}$ | constants | $12\,q$ | $12$, constant |
+| $K\,L$ | croissants | $12\sqrt{q}$ | $\dfrac{12}{\sqrt q}$, décroissant |
+
+: Trois techniques, trois coûts de long terme {#tbl-pr-clt}
+
+Pour la deuxième, produire $q$ coûte $6\,q$ en travail et $6\,q$ en capital : $L^* = 1{,}5\,q$ et $K^* = \dfrac{2}{3}\,q$. On vérifie la tangence : $\mathrm{TMST} = \dfrac{K^*}{L^*} = \dfrac{4}{9} = \dfrac{w}{r}$ (@fig-pr-tangence).
+
+::: {#fig-pr-tangence}
+
+```{=latex}
+\begin{tikzpicture}[x=0.36cm, y=0.36cm, font=\small]
+  \draw[axe] (0,0) -- (30,0) node[right] {$L$ (travail)};
+  \draw[axe] (0,0) -- (0,15) node[above] {$K$ (capital)};
+  \foreach \x in {9,12,18,27} \draw (\x,0) -- (\x,-0.25) node[below] {\x};
+  \foreach \y in {4,8,12} \draw (0,\y) -- (-0.25,\y) node[left] {\y};
+  \draw[courbeD] plot[domain=2.6:29, samples=80, variable=\t] ({\t},{36/\t});
+  \draw[line width=1pt, vertA, dashed] (0,5.33) -- (12,0);
+  \draw[courbeS] (0,8) -- (18,0);
+  \draw[line width=1pt, vertA, dashed] (0,12) -- (27,0);
+  \draw[repere] (9,0) -- (9,4) -- (0,4);
+  \node[pt=orA] at (9,4) {};
+  \node[etiq, above right] at (9.2,4.2) {$A$};
+  \node[etiq, right] at (23.5,3.4) {$q = 6$};
+\end{tikzpicture}
+```
+
+Le choix des facteurs pour produire $q = 6$ avec $K^{1/2} L^{1/2}$, aux prix $w = 4$ et $r = 9$. En bleu, l'isoquante $K\,L = 36$. Les droites sont les isocoûts de dépense $48$, $72$ et $108$, de pente $-\frac{4}{9}$ ; elles coupent l'axe horizontal en $12$, $18$ et $27$. Avec $48$, on ne peut pas produire $6$ ; avec $108$, on le peut, mais c'est trop cher. L'isocoût le plus bas qui touche l'isoquante est celui de dépense $72$, tangent en $A = (9, 4)$.
+
+:::
+
+::: {#exm-pr-asymetrique}
+## Des exposants inégaux
+
+Une entreprise a la technologie $K^{1/3} L^{2/3}$ ; le travail coûte $w = 2$ et le capital $r = 1$. Calculer son coût de long terme et ses demandes de facteurs.
+:::
+
+**Résolution.** $a = \dfrac13$, $b = \dfrac23$, $a + b = 1$. $\dfrac{r}{a} = 3$ et $\dfrac{w}{b} = 3$, donc
+$$C(q) = 1 \times 3^{1/3} \times 3^{2/3} \times q = 3\,q.$$
+Partage : $w\,L^* = \dfrac23 \times 3q = 2q$, soit $L^* = q$ ; $r\,K^* = \dfrac13 \times 3q = q$, soit $K^* = q$.
+
+**Résultat.** $C(q) = 3\,q$, avec $L^* = K^* = q$. Contrôles : $q^{1/3}\,q^{2/3} = q$ ; $\mathrm{TMST} = \dfrac{b\,K}{a\,L} = 2 = \dfrac{w}{r}$. Les deux tiers de la dépense vont au travail, quel que soit son prix.
+
+::: {#exm-pr-substitution}
+## Le travail renchérit
+
+Une entreprise produit $q = 6$ avec $K^{1/2} L^{1/2}$ ; le capital coûte $r = 9$. Le salaire passe de $4$ à $9$. Que deviennent ses demandes de facteurs et son coût ?
+:::
+
+**Résolution.** D'après le @cor-pr-symetrique, chaque facteur reçoit la moitié de la dépense.
+
+*Salaire $4$.* $C = 12 \times 6 = 72$ ; $L^* = \dfrac{36}{4} = 9$, $K^* = \dfrac{36}{9} = 4$.
+
+*Salaire $9$.* $C = 2\sqrt{81} \times 6 = 108$ ; $L^* = \dfrac{54}{9} = 6$, $K^* = \dfrac{54}{9} = 6$.
+
+**Résultat.** L'entreprise passe de $(K, L) = (4, 9)$ à $(6, 6)$ : elle **remplace** trois unités de travail par deux unités de capital, en glissant le long de l'isoquante $K\,L = 36$. Son coût passe de $72$ à $108$. Sans substitution, en gardant $9$ de travail et $4$ de capital, elle paierait $81 + 36 = 117$.
+
+### Rendements d'échelle et coût moyen
+
+::: {#prp-pr-homogene}
+## Rendements d'échelle et coût moyen vont en sens inverses
+
+Si $f$ est homogène de degré $k > 0$, alors
+$$C(q) = C(1)\,q^{1/k}, \qquad \frac{C(q)}{q} = C(1)\,q^{\frac{1}{k} - 1}.$$
+Le coût moyen de long terme est **décroissant** si les rendements d'échelle sont croissants ($k > 1$), **constant** s'ils sont constants ($k = 1$), **croissant** s'ils sont décroissants ($k < 1$).
+:::
+
+::: {.proof}
+Soit $t > 0$. Si $(K, L)$ produit $1$ au coût $C(1)$, alors $(tK, tL)$ produit $t^{k}$ et coûte $t\,C(1)$ : donc $C(t^{k}) \le t\,C(1)$.
+
+Inversement, si $(K', L')$ produit $t^{k}$ au coût $C(t^{k})$, alors $\left(\dfrac{K'}{t}, \dfrac{L'}{t}\right)$ produit $\dfrac{t^{k}}{t^{k}} = 1$ et coûte $\dfrac{C(t^{k})}{t}$ : donc $C(1) \le \dfrac{C(t^{k})}{t}$.
+
+Ainsi $C(t^{k}) = t\,C(1)$. En posant $q = t^{k}$, soit $t = q^{1/k}$, on obtient $C(q) = C(1)\,q^{1/k}$.
+:::
+
+**Lecture.** Avec des rendements constants, doubler la production double le coût : chaque unité coûte autant. Avec des rendements croissants, les grandes productions coûtent moins cher par unité. La démonstration ne suppose rien d'autre que l'homogénéité : elle vaut pour les trois familles (@fig-pr-cmlt).
+
+::: {#fig-pr-cmlt}
+
+```{=latex}
+\begin{tikzpicture}[x=1.5cm, y=0.12cm, font=\small]
+  \draw[axe] (0,0) -- (4.6,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,44) node[above] {coût moyen de long terme};
+  \foreach \x in {1,2,3,4} \draw (\x,0) -- (\x,-0.8) node[below] {\x};
+  \foreach \y in {12,24,36} \draw (0,\y) -- (-0.05,\y) node[left] {\y};
+  \draw[courbeS] (0,0) -- (3.3,39.6);
+  \draw[courbeD] (0,12) -- (4.2,12);
+  \draw[line width=1.2pt, vertA] plot[domain=0.085:4.2, samples=80, variable=\t] ({\t},{12/sqrt(\t)});
+  \draw[repere] (1,0) -- (1,12);
+  \node[pt=orA] at (1,12) {};
+  \node[etiq, right] at (3.3,40) {$K^{1/4} L^{1/4}$};
+  \node[etiq, above] at (3.7,12.6) {$K^{1/2} L^{1/2}$};
+  \node[etiq, below] at (3.8,5.6) {$K\,L$};
+\end{tikzpicture}
+```
+
+Coût moyen de long terme des trois techniques de l'@exm-pr-clt, aux prix $4$ et $9$. Rendements d'échelle décroissants (rouge) : $12\,q$, croissant. Constants (bleu) : $12$. Croissants (vert) : $12/\sqrt{q}$, décroissant. Les trois courbes passent par le point $(1\ ;\ 12)$.
+
+:::
+
+### Les deux autres familles
+
+::: {#prp-pr-autres}
+## Coût des deux autres familles
+
+Le travail coûte $w$ et le capital $r$.
+
+1. Pour $f = \min\{a\,K, b\,L\}$ : $K^* = \dfrac{q}{a}$, $L^* = \dfrac{q}{b}$, et $C(q) = \left(\dfrac{r}{a} + \dfrac{w}{b}\right) q$.
+2. Pour $f = a\,K + b\,L$ : $C(q) = \min\left\{\dfrac{r}{a},\ \dfrac{w}{b}\right\} q$. L'entreprise n'emploie que le facteur dont le coût par unité produite est le plus faible.
+:::
+
+::: {.proof}
+*1.* Produire $q$ exige $a\,K \ge q$ et $b\,L \ge q$ ; la combinaison la moins chère prend les deux quantités minimales.
+
+*2.* Sur l'isoquante, $K = \dfrac{q - b\,L}{a}$ pour $0 \le L \le \dfrac{q}{b}$, et
+$$D(L) = w\,L + r\,\frac{q - b\,L}{a} = \frac{r\,q}{a} + \left(w - \frac{r\,b}{a}\right) L.$$
+C'est une fonction affine : son minimum est à une **borne**. Si $\dfrac{w}{b} < \dfrac{r}{a}$, la pente est négative : $L = \dfrac{q}{b}$, $K = 0$, coût $\dfrac{w\,q}{b}$. Sinon : $L = 0$, $K = \dfrac{q}{a}$, coût $\dfrac{r\,q}{a}$.
+:::
+
+Dans le second cas, la tangence n'a pas de sens : le TMST est constant, égal à $\dfrac{b}{a}$, et ne rejoint le rapport des prix que par accident. Le choix est en coin, comme pour les substituts parfaits du consommateur (@prp-ch-substituts).
+
+::: {#exm-pr-autres}
+## Des machines et des opérateurs, des robots ou des ouvriers
+
+Aux prix $w = 4$ et $r = 9$, calculer le coût de long terme : (a) pour $f = \min\{K,\ L/2\}$, où chaque machine demande deux opérateurs ; (b) pour $f = 2K + L$, où une machine fait le travail de deux ouvriers. Que se passe-t-il en (b) si le salaire monte à $5$ ?
+:::
+
+**Résolution.** (a) $a = 1$, $b = \dfrac12$ : $K^* = q$, $L^* = 2q$, $C(q) = (9 + 8)\,q = 17\,q$.
+
+(b) $a = 2$, $b = 1$ : produire une unité coûte $\dfrac{9}{2} = 4{,}5$ avec du capital seul, $4$ avec du travail seul. L'entreprise n'emploie que du travail : $C(q) = 4\,q$.
+
+Avec $w = 5$ : le travail coûte $5$ par unité produite, le capital $4{,}5$. Elle n'emploie plus que du capital : $C(q) = 4{,}5\,q$.
+
+**Résultat.** $17\,q$ ; $4\,q$, puis $4{,}5\,q$. En (a), une hausse du salaire n'entraîne aucune substitution : les proportions sont imposées par la technique. En (b), une hausse de $4$ à $5$ fait basculer toute la production du travail vers le capital.
+
+Trois technologies, trois méthodes : la @fig-pr-organigramme-methode dit laquelle employer.
+
+::: {#fig-pr-organigramme-methode}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[decision, text width=32mm] (q) at (0,0) {Quelle est la\\ technologie ?};
+  \node[boite=vertA, text width=41mm] (cd) at (-4.7,-2.5) {$K^{a} L^{b}$ : dépense partagée\\ en $\frac{a}{a+b}$ et $\frac{b}{a+b}$ ;\\ $C(q)$ en $q^{1/(a+b)}$};
+  \node[boite=violetA, text width=41mm] (co) at (0,-2.9) {$\min\{a\,K, b\,L\}$ :\\ $K = \frac{q}{a}$, $L = \frac{q}{b}$};
+  \node[boite=orangeA, text width=41mm] (su) at (4.7,-2.5) {$a\,K + b\,L$ : comparer\\ $\frac{r}{a}$ et $\frac{w}{b}$ ; un seul facteur};
+  \node[boite=grisA, text width=86mm] (au) at (0,-5.1) {Autre forme : substitution de l'isoquante dans la dépense,\\ étude de $D(L)$, bornes comprises};
+  \draw[fleche] (q) -| (cd);
+  \draw[fleche] (q) -- (co);
+  \draw[fleche] (q) -| (su);
+  \draw[fleche] (co) -- (au);
+\end{tikzpicture}
+```
+
+Organigramme : quelle méthode pour quelle technologie ?
+
+:::
+
+```{r}
+#| label: pr-long-r
+# coût de long terme de K^a L^b : formule, puis recherche numérique
+clt <- function(q, a, b, w, r)
+  (a + b) * (r / a)^(a / (a + b)) * (w / b)^(b / (a + b)) * q^(1 / (a + b))
+clt_num <- function(q, a, b, w, r) {
+  D <- function(L) w * L + r * q^(1 / a) * L^(-b / a)
+  o <- optimize(D, c(1e-3, 1e3))
+  round(c(L = o$minimum, K = q^(1 / a) * o$minimum^(-b / a),
+          cout = o$objective), 3)
+}
+round(c(clt(3, 1/4, 1/4, 4, 9), clt(3, 1/2, 1/2, 4, 9),
+        clt(3, 1, 1, 4, 9), clt(5, 1/3, 2/3, 2, 1)), 3)
+# attendu : 108 36 20.785 15
+rbind(clt_num(6, 1/2, 1/2, 4, 9), clt_num(6, 1/2, 1/2, 9, 9),
+      clt_num(5, 1/3, 2/3, 2, 1))
+# attendu : 9 4 72 ; 6 6 108 ; 5 5 15
+```
+
+```{python}
+#| label: pr-long-python
+def clt(q, a, b, w, r):
+    """Coût de long terme de K^a L^b : formule du théorème."""
+    s = a + b
+    return s * (r / a) ** (a / s) * (w / b) ** (b / s) * q ** (1 / s)
+
+def clt_num(q, a, b, w, r):
+    """Le même coût par recherche numérique sur l'isoquante."""
+    D = lambda L: w * L + r * q ** (1 / a) * L ** (-b / a)
+    o = minimize_scalar(D, bounds=(1e-3, 1e3), method="bounded",
+                        options={"xatol": 1e-9})
+    L = float(o.x)
+    return round(L, 3), round(q ** (1 / a) * L ** (-b / a), 3), \
+        round(float(o.fun), 3)
+
+print([round(v, 3) for v in (clt(3, 1/4, 1/4, 4, 9),
+      clt(3, 1/2, 1/2, 4, 9), clt(3, 1, 1, 4, 9), clt(5, 1/3, 2/3, 2, 1))])
+# attendu : [108.0, 36.0, 20.785, 15.0]
+print(clt_num(6, 1/2, 1/2, 4, 9), clt_num(6, 1/2, 1/2, 9, 9),
+      clt_num(5, 1/3, 2/3, 2, 1))
+# attendu : (9.0, 4.0, 72.0) (6.0, 6.0, 108.0) (5.0, 5.0, 15.0)
+```
+
+## Court terme et long terme {#sec-pr-ct}
+
+À court terme, le capital est fixé à un niveau $\bar K$ ; seul le travail s'ajuste. À long terme, les deux s'ajustent. Comment les deux coûts se comparent-ils ?
+
+::: {#prp-pr-ct}
+## Le coût de court terme n'est jamais inférieur au coût de long terme
+
+Soit $C_{\bar K}(q)$ le coût de court terme quand le capital est fixé à $\bar K$, et $C(q)$ le coût de long terme. Pour toute production $q$ :
+$$C_{\bar K}(q) \ge C(q),$$
+avec égalité si et seulement si $\bar K$ est une quantité de capital qui minimise le coût de $q$ à long terme.
+:::
+
+::: {.proof}
+À court terme, l'entreprise produit $q$ avec le capital $\bar K$ et un certain travail $L$ : la combinaison $(\bar K, L)$ produit $q$ et coûte $C_{\bar K}(q)$. Or $C(q)$ est la plus petite dépense parmi **toutes** les combinaisons qui produisent $q$, celle-là comprise. D'où l'inégalité. Il y a égalité exactement quand $(\bar K, L)$ est l'une des combinaisons les moins chères.
+:::
+
+À court terme, l'entreprise subit un capital choisi pour une autre production. Elle ne retrouve le coût de long terme que pour la production à laquelle ce capital est adapté.
+
+::: {#exm-pr-ct}
+## Court terme et long terme pour $K^{1/2} L^{1/2}$
+
+Aux prix $w = 4$ et $r = 9$, avec un capital fixé à $\bar K = 4$, calculer le coût de court terme et le comparer au coût de long terme.
+:::
+
+**Résolution.** $\sqrt{4\,L} = q$ donne $L = \dfrac{q^2}{4}$. Le coût de court terme est
+$$C_{4}(q) = 9 \times 4 + 4 \times \frac{q^2}{4} = 36 + q^2.$$
+C'est un coût fixe de $36$ et un coût variable $q^2$. À long terme, $C(q) = 12\,q$. La différence est
+$$36 + q^2 - 12\,q = (q - 6)^2 \ \ge\ 0.$$
+
+**Résultat.** Le coût de court terme est toujours au moins égal au coût de long terme, et lui est égal pour $q = 6$ seulement : c'est la production pour laquelle $K = 4$ est le capital optimal (@exm-pr-clt). Pour $q = 3$ : $45$ contre $36$, trop de capital. Pour $q = 9$ : $117$ contre $108$, pas assez.
+
+::: {#lem-pr-enveloppe}
+## Rendements constants : chaque coût moyen de court terme touche le long terme en son minimum
+
+Pour $K^{1/2} L^{1/2}$ avec un capital fixé $\bar K$, le coût moyen de court terme est
+$$CM_{\bar K}(q) = \frac{r\,\bar K}{q} + \frac{w\,q}{\bar K}.$$
+Il est minimal en $q = \bar K\sqrt{\dfrac{r}{w}}$, où il vaut $2\sqrt{w\,r}$ : le coût moyen de long terme.
+:::
+
+::: {.proof}
+$L = \dfrac{q^2}{\bar K}$, donc $C_{\bar K}(q) = r\,\bar K + \dfrac{w\,q^2}{\bar K}$ : c'est un coût quadratique, avec $F = r\,\bar K$, $a = 0$ et $b = \dfrac{w}{\bar K}$. La @prp-pr-quadratique donne $q^{e} = \sqrt{\dfrac{r\,\bar K^2}{w}} = \bar K\sqrt{\dfrac{r}{w}}$ et $CM(q^{e}) = 2\sqrt{r\,\bar K \cdot \dfrac{w}{\bar K}} = 2\sqrt{w\,r}$.
+:::
+
+Aux prix $4$ et $9$ : chaque capital $\bar K$ a son échelle efficace, $1{,}5\,\bar K$, et le coût moyen minimal est toujours $12$. La droite horizontale du coût moyen de long terme passe par le creux de chaque U de court terme (@fig-pr-enveloppe, panneau a).
+
+::: {#exm-pr-enveloppe}
+## Quand le coût moyen de long terme n'est pas constant
+
+Reprendre la question pour $K^{1/4} L^{1/4}$, aux prix $4$ et $9$, avec $\bar K = 6$ : où le coût moyen de court terme touche-t-il celui de long terme ? Est-ce en son minimum ?
+:::
+
+**Résolution.** $(6\,L)^{1/4} = q$ donne $L = \dfrac{q^4}{6}$, donc
+$$C_{6}(q) = 54 + \frac{4\,q^4}{6}, \qquad CM_{6}(q) = \frac{54}{q} + \frac{2\,q^3}{3}.$$
+À long terme, $C(q) = 12\,q^2$ et le coût moyen est $12\,q$ (@exm-pr-clt). Le capital optimal vérifie $r\,K^* = \dfrac{C(q)}{2}$, soit $K^* = \dfrac{2\,q^2}{3}$ : il vaut $6$ pour $q = 3$. En ce point, $CM_{6}(3) = 18 + 18 = 36 = 12 \times 3$.
+
+Le minimum de $CM_{6}$ : la dérivée $-\dfrac{54}{q^2} + 2\,q^2$ s'annule quand $q^4 = 27$, soit $q \approx 2{,}28$, où $CM_{6} \approx 23{,}7 + 7{,}9 = 31{,}6$. Le coût moyen de long terme y vaut $12 \times 2{,}28 = 27{,}4$.
+
+**Résultat.** Les deux courbes se touchent en $q = 3$, **à droite** du minimum du coût moyen de court terme, qui est en $q = 2{,}28$. Au point de contact, les deux courbes montent. Quand le coût moyen de long terme est croissant ou décroissant, il ne passe **pas** par les creux des courbes de court terme (@fig-pr-enveloppe, panneau b).
+
+::: {#fig-pr-enveloppe}
+
+```{=latex}
+\begin{tikzpicture}[font=\footnotesize]
+  \begin{scope}[x=0.43cm, y=0.14cm]
+    \draw[axe] (0,0) -- (14.4,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,32) node[above] {coût moyen};
+    \foreach \x in {3,6,9} \draw (\x,0) -- (\x,-0.7) node[below] {\x};
+    \draw (0,12) -- (-0.2,12) node[left] {12};
+    \draw[courbeD] plot[domain=0.72:8.2, samples=70, variable=\t] ({\t},{18/\t+2*\t});
+    \draw[courbeD] plot[domain=1.5:13.5, samples=70, variable=\t] ({\t},{36/\t+\t});
+    \draw[courbeD] plot[domain=2.5:13.5, samples=70, variable=\t] ({\t},{54/\t+0.667*\t});
+    \draw[courbeS] (0,12) -- (13.5,12);
+    \node[pt=orA] at (3,12) {};
+    \node[pt=orA] at (6,12) {};
+    \node[pt=orA] at (9,12) {};
+    \node at (7,-6.5) {(a) rendements d'échelle constants};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.98cm, y=0.058cm]
+    \draw[axe] (0,0) -- (6.1,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,77) node[above] {coût moyen};
+    \foreach \x in {3,4.5} \draw (\x,0) -- (\x,-1.7) node[below] {\x};
+    \draw (0,36) -- (-0.08,36) node[left] {36};
+    \draw (0,54) -- (-0.08,54) node[left] {54};
+    \draw[courbeD] plot[domain=0.78:4.35, samples=70, variable=\t] ({\t},{54/\t+0.667*\t*\t*\t});
+    \draw[courbeD] plot[domain=1.75:5.65, samples=70, variable=\t] ({\t},{121.5/\t+0.2963*\t*\t*\t});
+    \draw[courbeS] (0,0) -- (5.8,69.6);
+    \draw[repere] (3,0) -- (3,36) -- (0,36);
+    \draw[repere] (4.5,0) -- (4.5,54) -- (0,54);
+    \node[pt=orA] at (3,36) {};
+    \node[pt=orA] at (4.5,54) {};
+    \node[pt=vertA] at (2.28,31.6) {};
+    \node[pt=vertA] at (3.42,47.4) {};
+    \node at (3,-15.7) {(b) rendements d'échelle décroissants};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Coûts moyens de court terme (en bleu) et de long terme (en rouge), aux prix $4$ et $9$. (a) $K^{1/2} L^{1/2}$, pour $\bar K = 2$, $4$ et $6$ : chaque courbe de court terme touche la droite de long terme en son minimum. (b) $K^{1/4} L^{1/4}$, pour $\bar K = 6$ et $13{,}5$ : les points de contact (en or) sont à droite des minimums (en vert). Dans les deux cas, la courbe de long terme passe sous toutes les courbes de court terme : on dit qu'elle en est l'**enveloppe**.
+
+:::
+
+```{r}
+#| label: pr-ct-r
+qq <- c(3, 6, 9)
+rbind(court = 36 + qq^2, long = 12 * qq)
+# attendu : 45 72 117 ; 36 72 108
+# rendements constants : échelle efficace 1.5 K, coût moyen minimal 12
+sapply(c(2, 4, 6), function(K)
+  unlist(optimize(function(q) 9 * K / q + 4 * q / K, c(0.1, 30))))
+# attendu : 3 12 ; 6 12 ; 9 12
+# rendements décroissants, K = 6 : minimum, puis point de contact
+CM6 <- function(q) 54 / q + 2 * q^3 / 3
+round(c(unlist(optimize(CM6, c(0.5, 6))), contact = CM6(3)), 2)
+# attendu : 2.28 31.59 36
+```
+
+```{python}
+#| label: pr-ct-python
+qq = np.array([3, 6, 9])
+print(36 + qq**2, 12 * qq)        # attendu : [45 72 117] [36 72 108]
+# rendements constants : échelle efficace 1.5 K, coût moyen minimal 12
+for K in (2, 4, 6):
+    m = minimize_scalar(lambda q: 9 * K / q + 4 * q / K,
+                        bounds=(0.1, 30), method="bounded")
+    print(round(float(m.x), 2), round(float(m.fun), 2))
+# attendu : 3.0 12.0 ; 6.0 12.0 ; 9.0 12.0
+# rendements décroissants, K = 6 : minimum, puis point de contact
+CM6 = lambda q: 54 / q + 2 * q**3 / 3
+m = minimize_scalar(CM6, bounds=(0.5, 6), method="bounded")
+print(round(float(m.x), 2), round(float(m.fun), 2), CM6(3))
+# attendu : 2.28 31.59 36.0
+```
+
+## Une application : répartir une production entre deux ateliers {#sec-pr-ateliers}
+
+Une entreprise possède deux ateliers, de coûts $C_1(q_1)$ et $C_2(q_2)$. Elle doit produire $q$ au total. Combien dans chaque atelier ?
+
+::: {#prp-pr-ateliers}
+## Égalisation des coûts marginaux
+
+On suppose les coûts marginaux $Cm_1$ et $Cm_2$ croissants. Si la répartition $(q_1^*, q_2^*)$ qui minimise le coût total vérifie $q_1^* > 0$ et $q_2^* > 0$, alors
+$$Cm_1(q_1^*) = Cm_2(q_2^*).$$
+Inversement, une répartition qui vérifie cette égalité, avec $q_1 + q_2 = q$, minimise le coût total.
+:::
+
+::: {.proof}
+Par substitution, $q_2 = q - q_1$, et le coût total est
+$$T(q_1) = C_1(q_1) + C_2(q - q_1), \qquad T'(q_1) = Cm_1(q_1) - Cm_2(q - q_1),$$
+pour $0 \le q_1 \le q$. Quand $q_1$ augmente, $Cm_1(q_1)$ augmente et $Cm_2(q - q_1)$ diminue : $T'$ est croissante. Elle s'annule donc au plus une fois, en passant du négatif au positif : si elle s'annule, c'est en un minimum. Un minimum intérieur vérifie $T'(q_1^*) = 0$.
+:::
+
+**Lecture.** Si le dernier pain coûte $20$ dans le premier atelier et $30$ dans le second, on gagne $10$ à en déplacer un du second vers le premier. On continue jusqu'à ce que les deux coûts marginaux se rejoignent. C'est le même raisonnement que pour le consommateur, qui égalise ce que rapporte le dernier dinar dans chaque emploi (@cor-ch-gossen), et que pour le choix des facteurs (@thm-pr-tangence) : **à l'optimum, on ne gagne plus rien à déplacer une unité**.
+
+Si $T'$ ne s'annule pas sur le segment, le minimum est à une borne : un seul atelier produit.
+
+::: {#exm-pr-ateliers}
+## Deux ateliers inégaux
+
+Les coûts sont $C_1(q_1) = 3\,q_1^2$ et $C_2(q_2) = q_2^2 + 8\,q_2$. Répartir une production de $10$, puis une production de $1$.
+:::
+
+**Résolution.** $Cm_1(q_1) = 6\,q_1$ et $Cm_2(q_2) = 2\,q_2 + 8$, tous deux croissants.
+
+*Production $10$.* $6\,q_1 = 2\,(10 - q_1) + 8$ donne $8\,q_1 = 28$, soit $q_1 = 3{,}5$ et $q_2 = 6{,}5$. Les deux quantités sont positives. Coût marginal commun : $21$. Coût total : $3 \times 12{,}25 + 42{,}25 + 52 = 131$.
+
+*Production $1$.* $6\,q_1 = 2\,(1 - q_1) + 8$ donnerait $q_1 = 1{,}25 > 1$ : impossible. Sur $[0, 1]$, $T'(q_1) = 8\,q_1 - 10 < 0$ : $T$ décroît, le minimum est en $q_1 = 1$. Tout est produit dans le premier atelier, pour un coût de $3$.
+
+**Résultat.**
+
+| Production totale | Atelier 1 | Atelier 2 | $Cm_1$ | $Cm_2$ | Coût total |
+|:--|:-:|:-:|:-:|:-:|:-:|
+| $10$ | $3{,}5$ | $6{,}5$ | $21$ | $21$ | $131$ |
+| $1$ | $1$ | $0$ | $6$ | $8$ | $3$ |
+
+: Répartition d'une production entre deux ateliers {#tbl-pr-ateliers}
+
+Pour une petite production, le second atelier reste fermé : son premier pain coûterait $8$, plus que le dernier du premier atelier. Il n'ouvre que lorsque le coût marginal du premier atteint $8$, c'est-à-dire pour $q > \dfrac43$ (@fig-pr-ateliers).
+
+::: {#fig-pr-ateliers}
+
+```{=latex}
+\begin{tikzpicture}[x=1.05cm, y=0.14cm, font=\small]
+  \draw[axe] (0,0) -- (10.8,0) node[right] {$q_1$};
+  \draw[axe] (0,0) -- (0,38) node[above] {coût marginal};
+  \draw[axe] (10,0) -- (10,38);
+  \foreach \x in {0,3.5,10} \draw (\x,0) -- (\x,-0.7) node[below] {\x};
+  \foreach \y in {8,21,28} \draw (0,\y) -- (-0.07,\y) node[left] {\y};
+  \draw[courbeD] (0,0) -- (6,36);
+  \draw[courbeS] (10,8) -- (0,28);
+  \draw[repere] (3.5,0) -- (3.5,21) -- (0,21);
+  \node[pt=orA] at (3.5,21) {};
+  \node[etiq, right] at (6.1,35.4) {$Cm_1(q_1)$};
+  \node[etiq, above] at (7.6,14) {$Cm_2(10 - q_1)$};
+  \draw[<->, grisA] (3.5,-5.2) -- node[below] {\footnotesize atelier 2 : $6{,}5$} (10,-5.2);
+  \draw[<->, grisA] (0,-5.2) -- node[below] {\footnotesize atelier 1 : $3{,}5$} (3.5,-5.2);
+\end{tikzpicture}
+```
+
+Répartition d'une production de $10$. En abscisse, la part du premier atelier ; le reste va au second. En bleu, le coût marginal du premier atelier, croissant avec $q_1$ ; en rouge, celui du second, qui diminue quand $q_1$ augmente. Le coût total est minimal là où les deux courbes se croisent : $q_1 = 3{,}5$, coût marginal commun $21$.
+
+:::
+
+```{r}
+#| label: pr-ateliers-r
+repartir <- function(q, C1, C2) {
+  o <- optimize(function(q1) C1(q1) + C2(q - q1), c(0, q))
+  q1 <- c(0, q, o$minimum)
+  cout <- sapply(q1, function(x) C1(x) + C2(q - x))
+  i <- which.min(cout)
+  round(c(q1 = q1[i], q2 = q - q1[i], cout = cout[i]), 3)
+}
+C1 <- function(x) 3 * x^2
+C2 <- function(x) x^2 + 8 * x
+rbind(repartir(10, C1, C2), repartir(1, C1, C2))
+# attendu : 3.5 6.5 131 ; 1 0 3
+# les deux ateliers de l'exercice complémentaire : q1^2 et 2 q2^2
+repartir(6, function(x) x^2, function(x) 2 * x^2)   # attendu : 4 2 24
+```
+
+```{python}
+#| label: pr-ateliers-python
+def repartir(q, C1, C2):
+    T = lambda q1: C1(q1) + C2(q - q1)
+    o = minimize_scalar(T, bounds=(0, q), method="bounded",
+                        options={"xatol": 1e-9})
+    q1 = min([0.0, float(q), float(o.x)], key=T)
+    return round(q1, 3), round(q - q1, 3), round(T(q1), 3)
+
+C1 = lambda x: 3 * x**2
+C2 = lambda x: x**2 + 8 * x
+print(repartir(10, C1, C2), repartir(1, C1, C2))
+# attendu : (3.5, 6.5, 131.0) (1.0, 0.0, 3.0)
+# les deux ateliers de l'exercice complémentaire : q1^2 et 2 q2^2
+print(repartir(6, lambda x: x**2, lambda x: 2 * x**2))
+# attendu : (4.0, 2.0, 24.0)
+```
+
+## Regards et données {#sec-pr-regards}
+
+::: {.critique titre="Regard historique : des champs aux courbes de coût"}
+L'idée de rendements décroissants vient de l'agriculture, où la terre est le facteur fixe par excellence. Turgot en donne en 1767 une formulation remarquablement nette : des avances croissantes sur une même terre augmentent d'abord le produit plus que proportionnellement, puis, passé un certain point, de moins en moins [@Turgot1767]. Les économistes classiques en feront, au début du XIX^e^ siècle, le fondement de leur théorie de la rente.
+
+La fonction de production à deux facteurs devient un objet de mesure avec Cobb et Douglas, qui ajustent en 1928 la forme $K^{a} L^{b}$ à des données de l'industrie américaine [@CobbDouglas1928]. Les courbes de coût des manuels, enfin, doivent beaucoup à un article de Viner, présenté à Vienne en 1930 et publié l'année suivante [@Viner1931 ; @Gehrke2019].
+
+Ces textes sont cités d'après la littérature secondaire ; ils sont étudiés dans les volumes A1 et A3.
+:::
+
+::: {.portrait nom="Anne Robert Jacques Turgot" dates="1727 – 1781" lieux="Paris, Limoges" initiales="AT" image="images/portraits/turgot.jpg" index="Turgot, Anne Robert Jacques"}
+**Un administrateur qui raisonne à la marge.** Né à Paris le 10 mai 1727, Turgot est intendant de Limoges dans les années 1760, puis ministre de Louis XVI de 1774 à 1776. Il meurt le 18 mars 1781. C'est en commentant, à Limoges, un mémoire sur l'impôt qu'il décrit la manière dont le produit d'une terre répond à des dépenses croissantes.
+
+**Lien avec le chapitre.** La @def-pr-decroissants et la production en S de l'@exm-pr-s : une productivité marginale d'abord croissante, puis décroissante.
+
+::: {.plusloin}
+@Turgot1767 ; notice de la *Concise Encyclopedia of Economics* [@EconlibTurgot] ; le volume A1 de la collection.
+:::
+:::
+
+::: {.portrait nom="Jacob Viner" dates="1892 – 1970" lieux="Montréal, Chicago, Princeton" initiales="JV" image="images/portraits/viner.jpg" index="Viner, Jacob"}
+**Une erreur restée célèbre.** Né à Montréal le 3 mai 1892, Viner enseigne à Chicago puis à Princeton, où il meurt le 12 septembre 1970. Pour son article de 1931, il demande à son dessinateur, le mathématicien Y. K. Wong, de tracer la courbe de coût moyen de long terme de façon qu'elle passe par le **minimum** de chaque courbe de court terme tout en restant sous elles. Wong objecte que c'est impossible dès que la courbe de long terme n'est pas horizontale. Viner maintient sa consigne, et la figure publiée est fausse.
+
+**Lien avec le chapitre.** C'est exactement l'@exm-pr-enveloppe : quand le coût moyen de long terme monte ou descend, il touche les courbes de court terme ailleurs qu'en leur minimum.
+
+::: {.plusloin}
+@Viner1931 ; sur le contexte de l'article, @Gehrke2019 ; le volume A3 de la collection.
+:::
+:::
+
+::: {.critique titre="Regard critique : une entreprise sans intérieur, des courbes sans garantie"}
+L'entreprise de ce chapitre est une fonction de production et une fonction de coût. Elle n'a pas d'intérieur : on ne sait pas qui y décide, ni comment les salariés sont recrutés et dirigés, ni pourquoi telle activité est faite en interne plutôt qu'achetée. Trois hypothèses soutiennent cette réduction : l'**efficacité technique** est acquise ; la technologie est **connue** ; les facteurs s'achètent à des prix **donnés**. Coase a fait remarquer dès 1937 que cette représentation n'explique pas l'existence même des entreprises [@Coase1937].
+
+Une seconde critique porte sur les courbes elles-mêmes. Sraffa soutient en 1926 que les « lois des rendements » sur lesquelles repose la courbe d'offre d'une branche concurrentielle s'accordent mal avec l'hypothèse de concurrence : des coûts croissants pour une branche supposent des effets sur le prix des facteurs qui débordent cette branche, et des coûts décroissants pour une entreprise la conduisent à grandir jusqu'au monopole [@Sraffa1926]. Ce chapitre en a donné deux indices : la courbe en U n'est qu'un cas parmi d'autres (@prp-pr-sansmin), et des rendements d'échelle constants donnent un coût moyen de long terme plat, sans échelle efficace (@prp-pr-homogene). La question est reprise au chapitre 8, et Guerrien y voit l'un des points faibles du modèle [@Guerrien2004].
+:::
+
+::: {.donnees titre="Des données : on n'observe pas une fonction de coût"}
+Les comptes d'une entreprise donnent des dépenses et des quantités produites. Ils ne donnent pas la fonction $C(q)$ : celle-ci dit ce que **coûterait** chaque production possible, alors qu'on n'observe que le coût de la production **choisie**.
+
+Deux difficultés en découlent. Les coûts comptables ne sont pas des coûts d'opportunité (@def-pr-opportunite) : le travail du propriétaire et le capital qu'il a apporté n'y figurent pas comme des charges. Et les entreprises qui produisent beaucoup ne sont pas tirées au hasard : ce sont souvent celles dont les coûts sont bas. Comparer les coûts moyens de petites et de grandes entreprises ne donne donc pas la forme d'**une** courbe de coût.
+
+C'est le même obstacle que pour la demande (chapitre 2). Les méthodes qui le lèvent sont présentées dans les volumes E2 et E6 ; aucune estimation n'est citée ici.
+:::
+
+::: {.vivante}
+**Ouvrir la boîte noire.** Le prix de la Banque de Suède en sciences économiques a été attribué en 2009 à Elinor Ostrom et à Oliver Williamson. Ce dernier est récompensé « pour son analyse de la gouvernance économique, en particulier des frontières de l'entreprise ». Selon l'Académie, il a montré que les marchés et les organisations hiérarchiques, comme les entreprises, sont deux manières de régler les conflits d'intérêts, dont chacune a ses avantages.
+
+**Lien avec le chapitre.** L'entreprise étudiée ici est une « boîte noire » : des facteurs y entrent, un produit en sort. Les travaux récompensés portent sur ce que ce chapitre laisse de côté : pourquoi une activité se fait à l'intérieur d'une entreprise plutôt que par contrat avec une autre.
+
+::: {.plusloin couleur="vivA"}
+Communiqué de l'Académie royale des sciences de Suède, 12 octobre 2009 [@Nobel2009] ; @Coase1937 ; les volumes D4 et D5 de la collection.
+:::
+:::
+
+## Synthèse {#sec-pr-retenir}
+
+::: {.retenir}
+- La **fonction de production** donne le produit maximal. La productivité **moyenne** monte quand la **marginale** lui est supérieure, descend dans le cas contraire.
+- Les rendements d'**un facteur** (l'autre étant fixé) et les rendements d'**échelle** (tous les facteurs varient) sont deux notions indépendantes.
+- Le **coût marginal** est le salaire divisé par la productivité marginale : les coûts sont le miroir des productivités.
+- Le coût marginal coupe le coût moyen **en son minimum**, l'échelle efficace. Le coût moyen n'a pas toujours de minimum.
+- À long terme, l'entreprise choisit les facteurs : pour un choix intérieur, $\mathrm{TMST} = \dfrac{w}{r}$. Pour $K^{a} L^{b}$, la dépense se partage en proportions fixes et le coût est proportionnel à $q^{1/(a+b)}$.
+- Rendements d'échelle croissants : coût moyen de long terme décroissant ; constants : constant ; décroissants : croissant.
+- Le coût de court terme n'est jamais inférieur au coût de long terme.
+- Le coût **économique** inclut ce que le producteur pourrait gagner ailleurs, et exclut ce qui est irrécupérable.
+:::
+
+| Coût | Notation | Fil rouge | Unité |
+|:--------------------|:---------:|:----------------------|:------------------|
+| Fixe | $F$ | $20$ | dinars |
+| Variable | $CV$ | $10\,q + 5\,q^2$ | dinars |
+| Total | $C$ | $20 + 10\,q + 5\,q^2$ | dinars |
+| Fixe moyen | $CFM$ | $20/q$ | dinars par unité |
+| Variable moyen | $CVM$ | $10 + 5\,q$ | dinars par unité |
+| Moyen | $CM$ | $20/q + 10 + 5\,q$ | dinars par unité |
+| Marginal | $Cm$ | $10 + 10\,q$ | dinars par unité |
+
+: Les sept coûts, sur le fil rouge {#tbl-pr-sept}
+
+| Question | Outil | Code |
+|:----------------------------|:---------------------------------------|:------------------|
+| Que rapporte une heure de plus ? | Productivité marginale (@def-pr-productivites) | `derivee()` |
+| Quels rendements d'échelle ? | $f(tK, tL)$ et $t\,f(K, L)$ (@prp-pr-cd) | |
+| Que coûte une unité de plus ? | $Cm = w / Pm$ (@thm-pr-cmpm) | `derivee()` |
+| Où l'unité revient-elle le moins cher ? | $Cm = CM$ (@thm-pr-cm) | `efficace()` |
+| Quels facteurs à long terme ? | Tangence ou substitution (@thm-pr-tangence) | `clt_num()` |
+| Quel coût de long terme ? | Formules par famille (@thm-pr-clt, @prp-pr-autres) | `clt()` |
+| Combien dans chaque atelier ? | Coûts marginaux égaux (@prp-pr-ateliers) | `repartir()` |
+
+: Méthodes du chapitre {#tbl-pr-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** Le coût d'opportunité.
+- **Chapitre 2.** L'offre $S(p) = -30 + 3p$ y était posée ; ce chapitre en prépare la déduction.
+- **Chapitres 4 et 5.** Courbes de niveau, taux marginal de substitution, tangence, coins : les mêmes outils, pour un autre agent.
+- **Chapitre 8.** La décision de produire : prix égal coût marginal ; les seuils se lisent sur $CVM$ et $CM$ ; l'échelle efficace fixe le prix de long terme.
+- **Chapitre 10.** Quand le coût moyen décroît sans cesse : le monopole. La répartition entre établissements.
+- **Mathématiques 2.** Dérivée d'une réciproque ; fonctions homogènes ; optimisation sous contrainte.
+- **Microéconomie 2.** La fonction de coût dans le cas général ; la dualité entre production et coût.
+- **Volumes A1, A3, D4 et D5.** Turgot, Sraffa, Viner ; la théorie de l'entreprise et des contrats.
+:::
+
+**Retour au problème.** *Que coûte la production d'une unité supplémentaire ?* Le salaire divisé par ce que rapporte l'heure supplémentaire, quand le travail est le seul facteur variable : le coût marginal est le reflet de la productivité marginale. Il monte quand celle-ci baisse. Le coût par unité, lui, dépend aussi du coût fixe : il est minimal là où il rejoint le coût marginal. À long terme, tout dépend des rendements d'échelle. Le chapitre a ainsi construit, à partir de la technique et des prix des facteurs, les courbes dont le chapitre 8 a besoin pour répondre à la question suivante : combien produire, à un prix donné ?
+
+## Questions de compréhension {#sec-pr-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si la productivité marginale diminue, la productivité moyenne diminue aussi. »
+
+*Réponse.* Faux. La moyenne monte tant que la marginale lui reste supérieure, même si la marginale baisse (@prp-pr-moyenne). Dans l'@exm-pr-s, entre $L = 3$ et $L = 4{,}5$, la marginale décroît et la moyenne croît.
+
+**Question 2.** « Des rendements du travail décroissants impliquent des rendements d'échelle décroissants. »
+
+*Réponse.* Faux. $K^{1/2} L^{1/2}$ a des rendements du travail décroissants et des rendements d'échelle constants (@prp-pr-distinct).
+
+**Question 3.** « Une hausse du coût fixe augmente le coût marginal. »
+
+*Réponse.* Faux. Le coût fixe ne dépend pas de la production : sa dérivée est nulle. Il élève le coût moyen et déplace l'échelle efficace (@exm-pr-chocs).
+
+**Question 4.** « Le coût moyen est minimal là où le coût marginal est minimal. »
+
+*Réponse.* Faux. Il est minimal là où le coût marginal lui est **égal** (@thm-pr-cm). Dans l'@exm-pr-cubique, le coût marginal est minimal en $q = 2$ et le coût moyen en $q = 4$.
+
+**Question 5.** « À long terme, produire une quantité donnée coûte au plus ce qu'elle coûte à court terme. »
+
+*Réponse.* Vrai. À long terme, l'entreprise peut toujours choisir le capital qu'elle avait à court terme, ou un meilleur (@prp-pr-ct).
+
+**Question 6.** « Le local appartient au boulanger : il ne lui coûte rien. »
+
+*Réponse.* Faux. Il lui coûte le loyer qu'il en tirerait en le louant : c'est un coût d'opportunité (@def-pr-opportunite).
+
+## Exercices corrigés {#sec-pr-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Productivités
+
+::: {#exr-pr-1}
+## Productivités d'une fonction racine
+
+Pour $f(L) = 12\sqrt{L}$, calculer les productivités moyenne et marginale, puis leurs valeurs en $L = 4$ et $L = 9$.
+:::
+
+**Solution.** $PM(L) = \dfrac{12\sqrt{L}}{L} = \dfrac{12}{\sqrt{L}}$ ; $Pm(L) = \dfrac{12}{2\sqrt{L}} = \dfrac{6}{\sqrt{L}}$.
+
+En $L = 4$ : produit $24$, $PM = 6$, $Pm = 3$. En $L = 9$ : produit $36$, $PM = 4$, $Pm = 2$.
+
+**Commentaire.** La productivité marginale est toujours la moitié de la moyenne : elle lui est inférieure, et la moyenne décroît (@prp-pr-moyenne).
+
+::: {#exr-pr-2}
+## Une production en S
+
+Pour $f(L) = 6L^2 - L^3$, avec $0 \le L \le 4$, trouver le maximum de la productivité marginale et celui de la productivité moyenne. Vérifier la @prp-pr-moyenne.
+:::
+
+**Solution.** $Pm(L) = 12L - 3L^2$, de dérivée $12 - 6L$ : maximale en $L = 2$, où elle vaut $12$.
+
+$PM(L) = 6L - L^2$, de dérivée $6 - 2L$ : maximale en $L = 3$, où elle vaut $9$.
+
+**Vérification.** $Pm(3) = 36 - 27 = 9 = PM(3)$ : la marginale coupe la moyenne au maximum de celle-ci.
+
+::: {#exr-pr-3}
+## Lire un tableau
+
+Avec $1$ à $6$ ouvriers, un atelier produit $5$, $12$, $21$, $28$, $33$ et $36$ unités. Calculer l'apport de chaque ouvrier et la production par ouvrier. Pour quel effectif la production par ouvrier est-elle la plus élevée ?
+:::
+
+**Solution.** Apports successifs : $5$, $7$, $9$, $7$, $5$, $3$. Production par ouvrier : $5$ ; $6$ ; $7$ ; $7$ ; $6{,}6$ ; $6$.
+
+La production par ouvrier est la plus élevée, $7$, avec $3$ ou $4$ ouvriers.
+
+**Commentaire.** Le quatrième ouvrier apporte $7$, exactement la moyenne : elle ne bouge pas. Le cinquième apporte $5$, moins que la moyenne : elle baisse.
+
+::: {#exr-pr-4}
+## Prévoir le sens de variation de la moyenne
+
+Avec $10$ ouvriers, un atelier produit $20$ unités par ouvrier en moyenne ; un onzième ouvrier apporterait $14$ unités. La production par ouvrier augmente-t-elle ? Calculer sa nouvelle valeur.
+:::
+
+**Solution.** L'apport du onzième, $14$, est inférieur à la moyenne, $20$ : la moyenne baisse.
+
+Production : $200$, puis $214$. Moyenne : $\dfrac{214}{11} \approx 19{,}45$.
+
+**Commentaire.** La production totale augmente et la production par tête diminue : il n'y a là aucune contradiction.
+
+### Isoquantes et rendements d'échelle
+
+::: {#exr-pr-5}
+## Cinq technologies
+
+Donner les rendements d'échelle de : (a) $K^{1/3} L^{1/3}$ ; (b) $K^{1/2} L$ ; (c) $2K + 3L$ ; (d) $\min\{K, L\}$ ; (e) $K + L^2$.
+:::
+
+**Solution.** (a) $a + b = \dfrac23 < 1$ : décroissants. (b) $a + b = 1{,}5 > 1$ : croissants. (c) $2tK + 3tL = t\,(2K + 3L)$ : constants. (d) $\min\{tK, tL\} = t\min\{K, L\}$ : constants.
+
+(e) $f(tK, tL) = tK + t^2 L^2$, alors que $t\,f(K, L) = tK + t\,L^2$. Pour $t > 1$ et $L > 0$, $t^2 L^2 > t\,L^2$ : croissants.
+
+**Commentaire.** La fonction (e) n'est pas homogène ; on revient alors à la @def-pr-rendements.
+
+::: {#exr-pr-6}
+## Le TMST le long d'une isoquante
+
+Pour $f = K^{1/3} L^{2/3}$, vérifier que $(K, L) = (1, 8)$, $(4, 4)$ et $(16, 2)$ sont sur la même isoquante, et calculer le TMST en chacun.
+:::
+
+**Solution.** $1 \times 8^{2/3} = 4$ ; $4^{1/3} \times 4^{2/3} = 4$ ; $16^{1/3} \times 2^{2/3} = (16 \times 4)^{1/3} = 4$. Les trois combinaisons produisent $4$.
+
+$\mathrm{TMST} = \dfrac{b\,K}{a\,L} = \dfrac{2K}{L}$ (@lem-pr-familles) : $0{,}25$ ; $2$ ; $16$.
+
+**Commentaire.** Avec beaucoup de capital et peu de travail, une heure de plus permet de retirer $16$ unités de capital ; avec peu de capital, un quart seulement.
+
+::: {#exr-pr-7}
+## Facteurs complémentaires
+
+Pour $f = \min\{2K, L\}$ : (a) quels facteurs faut-il pour produire $10$ ? (b) Que produit-on avec $(K, L) = (8, 10)$ ? avec $(5, 14)$ ?
+:::
+
+**Solution.** (a) $2K \ge 10$ et $L \ge 10$ : au minimum $K = 5$ et $L = 10$.
+
+(b) $\min\{16, 10\} = 10$ : trois unités de capital sont inutilisées. $\min\{10, 14\} = 10$ : quatre unités de travail sont inutilisées.
+
+**Commentaire.** Hors de la proportion $L = 2K$, le facteur en excès a une productivité marginale nulle.
+
+::: {#exr-pr-8}
+## Deux sortes de rendements
+
+Pour $f = K\,L^{1/2}$ : (a) avec $K = 4$, étudier la productivité marginale du travail ; (b) comparer la production en $(4, 9)$ et en $(8, 18)$.
+:::
+
+**Solution.** (a) $f = 4\sqrt{L}$, $Pm_L = \dfrac{2}{\sqrt{L}}$ : décroissante. Les rendements du travail sont décroissants.
+
+(b) $4 \times 3 = 12$ ; $8 \times \sqrt{18} \approx 33{,}9$. La production est multipliée par $2^{1{,}5} \approx 2{,}83$, plus que $2$ : rendements d'échelle croissants.
+
+**Commentaire.** C'est la @prp-pr-distinct : les deux notions sont indépendantes.
+
+### Du produit au coût
+
+::: {#exr-pr-9}
+## Du besoin en travail au coût
+
+Pour $f(L) = 12\sqrt{L}$, avec $w = 36$ et $F = 100$ : calculer le besoin en travail, le coût et le coût marginal. Vérifier le @thm-pr-cmpm.
+:::
+
+**Solution.** $q = 12\sqrt{L}$ donne $L(q) = \dfrac{q^2}{144}$. $C(q) = 100 + 36 \times \dfrac{q^2}{144} = 100 + \dfrac{q^2}{4}$. $Cm(q) = \dfrac{q}{2}$.
+
+**Vérification.** $Pm = \dfrac{6}{\sqrt{L}}$ avec $\sqrt{L} = \dfrac{q}{12}$ : $Pm = \dfrac{72}{q}$, et $\dfrac{w}{Pm} = \dfrac{36\,q}{72} = \dfrac{q}{2}$.
+
+::: {#exr-pr-10}
+## Une productivité constante
+
+Pour $f(L) = 2L$, avec $w = 10$ et $F = 30$ : calculer le coût, le coût marginal et le coût moyen. Y a-t-il une échelle efficace ?
+:::
+
+**Solution.** $L(q) = \dfrac{q}{2}$ ; $C(q) = 30 + 5\,q$ ; $Cm = 5$ ; $CM = \dfrac{30}{q} + 5$.
+
+Le coût moyen décroît sans cesse : pas d'échelle efficace (@prp-pr-sansmin).
+
+**Commentaire.** Une productivité marginale constante, $2$, donne un coût marginal constant, $\dfrac{10}{2} = 5$.
+
+::: {#exr-pr-11}
+## Deux coûts déduits de deux productivités
+
+Une entreprise paie le travail $20$. Au niveau de production actuel, la productivité marginale du travail est $4$ et sa productivité moyenne $5$. Calculer le coût marginal et le coût variable moyen. Le coût variable moyen augmente-t-il ?
+:::
+
+**Solution.** $Cm = \dfrac{20}{4} = 5$ (@thm-pr-cmpm) ; $CVM = \dfrac{20}{5} = 4$ (@prp-pr-cvm).
+
+Le coût marginal est supérieur au coût variable moyen : celui-ci augmente (@cor-pr-cvm).
+
+**Commentaire.** C'est le miroir de la productivité : la marginale est inférieure à la moyenne, qui baisse.
+
+::: {#exr-pr-12}
+## Coût comptable et coût d'opportunité
+
+Un boulanger encaisse $900$ par mois. Il paie $600$ de farine, d'énergie et de salaire d'un employé. Il travaille dans un local qui lui appartient, qu'il pourrait louer $150$, et il pourrait gagner $200$ comme salarié ailleurs. Calculer son profit comptable et son profit économique.
+:::
+
+**Solution.** Profit comptable : $900 - 600 = 300$. Coût économique : $600 + 150 + 200 = 950$. Profit économique : $900 - 950 = -50$.
+
+**Commentaire.** Le boulanger gagne $300$, mais il gagnerait $350$ en louant son local et en travaillant ailleurs. Un profit économique négatif ne signifie pas qu'il perd de l'argent : il signifie qu'il en gagnerait davantage autrement.
+
+### Courbes de coût
+
+::: {#exr-pr-13}
+## Échelle efficace
+
+Pour $C(q) = 50 + 2\,q^2$, calculer les coûts par unité, l'échelle efficace et le coût moyen minimal.
+:::
+
+**Solution.** $CM = \dfrac{50}{q} + 2\,q$ ; $CVM = 2\,q$ ; $Cm = 4\,q$.
+
+On applique la @prp-pr-quadratique avec $F = 50$, $a = 0$, $b = 2$ : $q^{e} = \sqrt{25} = 5$, $CM(5) = 2\sqrt{100} = 20$.
+
+**Vérification.** $Cm(5) = 20 = CM(5)$.
+
+::: {#exr-pr-14}
+## Un coût moyen sans minimum
+
+Pour $C(q) = 100 + 20\,q$, calculer le coût moyen pour $q = 5$, $20$ et $100$. Que constate-t-on ?
+:::
+
+**Solution.** $CM = \dfrac{100}{q} + 20$ : $40$ ; $25$ ; $21$.
+
+Le coût moyen décroît toujours et s'approche de $20$, le coût marginal, sans l'atteindre.
+
+**Commentaire.** Une grande entreprise produit toujours moins cher qu'une petite : c'est la situation qui conduit au monopole (chapitre 10).
+
+::: {#exr-pr-15}
+## Le coût fixe quadruple
+
+Pour $C(q) = 18 + 6\,q + 2\,q^2$, calculer l'échelle efficace et le coût moyen minimal. Que deviennent-ils si le coût fixe passe à $72$ ?
+:::
+
+**Solution.** $q^{e} = \sqrt{\dfrac{18}{2}} = 3$ ; $CM = 6 + 2\sqrt{36} = 18$.
+
+Avec $F = 72$ : $q^{e} = \sqrt{36} = 6$ ; $CM = 6 + 2\sqrt{144} = 30$.
+
+**Commentaire.** Le coût fixe est multiplié par $4$, l'échelle efficace par $2$. Le coût marginal, $6 + 4\,q$, n'a pas changé.
+
+::: {#exr-pr-16}
+## Trois minimums
+
+Pour $C(q) = q^3 - 9\,q^2 + 30\,q + 108$, trouver les minimums du coût marginal, du coût variable moyen et du coût moyen.
+:::
+
+**Solution.** $Cm = 3q^2 - 18\,q + 30$ : minimal en $q = 3$, où il vaut $3$.
+
+$CVM = q^2 - 9\,q + 30$ : minimal en $q = 4{,}5$, où il vaut $9{,}75$.
+
+$CM = q^2 - 9\,q + 30 + \dfrac{108}{q}$, de dérivée $2q - 9 - \dfrac{108}{q^2}$, nulle en $q = 6$ ($12 - 9 - 3 = 0$), négative avant, positive après. $CM(6) = 36 - 54 + 30 + 18 = 30$.
+
+**Vérification.** $Cm(4{,}5) = 60{,}75 - 81 + 30 = 9{,}75$ et $Cm(6) = 108 - 108 + 30 = 30$.
+
+::: {#exr-pr-17}
+## Du coût marginal au coût
+
+Une entreprise a un coût fixe de $12$ et un coût marginal $Cm(q) = 4 + 6\,q$. Retrouver son coût, puis son échelle efficace.
+:::
+
+**Solution.** On cherche $C$ telle que $C'(q) = 4 + 6\,q$ et $C(0) = 12$ : $C(q) = 12 + 4\,q + 3\,q^2$.
+
+$q^{e} = \sqrt{\dfrac{12}{3}} = 2$ ; $CM(2) = 4 + 2\sqrt{36} = 16$.
+
+**Vérification.** $Cm(2) = 16$.
+
+### Coût de long terme
+
+::: {#exr-pr-18}
+## Choisir les facteurs
+
+Pour $K^{1/2} L^{1/2}$, avec $w = 1$ et $r = 4$, calculer le coût de long terme de $q = 10$ et les demandes de facteurs.
+:::
+
+**Solution.** $C(q) = 2\sqrt{1 \times 4}\,q = 4\,q$ : $C(10) = 40$. Chaque facteur reçoit la moitié : $L^* = \dfrac{20}{1} = 20$, $K^* = \dfrac{20}{4} = 5$.
+
+**Vérification.** $\sqrt{5 \times 20} = 10$ ; $\mathrm{TMST} = \dfrac{5}{20} = \dfrac14 = \dfrac{w}{r}$.
+
+::: {#exr-pr-19}
+## Rendements d'échelle croissants
+
+Pour $f = K\,L$, aux prix $w = 4$ et $r = 9$, calculer le coût de long terme de $q = 4$ et de $q = 16$. Commenter.
+:::
+
+**Solution.** $C(q) = 12\sqrt{q}$ : $24$, puis $48$. Pour $q = 4$ : $L^* = \dfrac{12}{4} = 3$, $K^* = \dfrac{12}{9} = \dfrac43$, et $K^* L^* = 4$.
+
+**Commentaire.** La production est multipliée par $4$, le coût par $2$ seulement. Le coût moyen passe de $6$ à $3$ : il décroît (@prp-pr-homogene).
+
+::: {#exr-pr-20}
+## Machines et opérateurs
+
+Pour $f = \min\{K,\ L/3\}$, avec $w = 5$ et $r = 20$, calculer le coût de long terme. Que devient-il si le salaire double ? L'entreprise change-t-elle de technique ?
+:::
+
+**Solution.** $a = 1$, $b = \dfrac13$ : $K^* = q$, $L^* = 3q$. $C(q) = (20 + 15)\,q = 35\,q$.
+
+Avec $w = 10$ : $C(q) = (20 + 30)\,q = 50\,q$. Les quantités de facteurs ne changent pas.
+
+**Commentaire.** Aucune substitution n'est possible (@prp-pr-autres) : la hausse du salaire se retrouve tout entière dans le coût.
+
+::: {#exr-pr-21}
+## Facteurs parfaitement substituables
+
+Pour $f = K + 2L$, déterminer le coût de long terme selon les prix $w$ et $r$.
+:::
+
+**Solution.** $a = 1$, $b = 2$. Produire une unité coûte $r$ avec du capital seul, $\dfrac{w}{2}$ avec du travail seul. D'après la @prp-pr-autres : $C(q) = \min\left\{r,\ \dfrac{w}{2}\right\} q$.
+
+On n'emploie que du travail si $\dfrac{w}{2} < r$, que du capital si $\dfrac{w}{2} > r$.
+
+**Commentaire.** C'est une solution en coin, comme pour les substituts parfaits du chapitre 5.
+
+::: {#exr-pr-22}
+## Court terme et long terme
+
+Pour $K^{1/2} L^{1/2}$, avec $w = 1$, $r = 4$ et un capital fixé à $\bar K = 5$ : calculer le coût de court terme, le comparer au coût de long terme, et dire pour quelle production ils coïncident.
+:::
+
+**Solution.** $\sqrt{5L} = q$ donne $L = \dfrac{q^2}{5}$ : $C_{5}(q) = 20 + \dfrac{q^2}{5}$. À long terme, $C(q) = 4\,q$.
+$$C_{5}(q) - C(q) = \frac{q^2 - 20\,q + 100}{5} = \frac{(q - 10)^2}{5} \ge 0.$$
+Les deux coûts coïncident pour $q = 10$.
+
+**Vérification.** C'est la production pour laquelle $K^* = 5$ (@exr-pr-18).
+
+## Exercices complémentaires {#sec-pr-complements}
+
+Les réponses sont données sans le détail des calculs.
+
+::: {#exr-pr-c1}
+## Cobb–Douglas à exposants inégaux
+
+Pour $f = K^{1/4} L^{3/4}$, avec $w = 3$ et $r = 1$, calculer le coût de long terme et les demandes de facteurs.
+:::
+
+*Réponse.* $\dfrac{r}{a} = 4$ et $\dfrac{w}{b} = 4$ : $C(q) = 4^{1/4} \times 4^{3/4} \times q = 4\,q$ (@thm-pr-clt). Les trois quarts de la dépense vont au travail : $L^* = q$, $K^* = q$.
+
+::: {#exr-pr-c2}
+## Robots ou ouvriers
+
+Pour $f = 3K + L$, avec $w = 2$ et $r = 5$, quel facteur l'entreprise emploie-t-elle ? Quel est son coût ?
+:::
+
+*Réponse.* Par unité produite : $\dfrac{5}{3} \approx 1{,}67$ avec du capital, $2$ avec du travail. Elle n'emploie que du capital : $C(q) = \dfrac{5}{3}\,q$.
+
+::: {#exr-pr-c3}
+## Un coût fixe déjà payé
+
+Une entreprise a payé $100$ pour une licence valable un an, non remboursable et non revendable. Ce coût doit-il entrer dans sa décision de produire ou non pendant l'année ? Et dans sa décision de renouveler la licence ?
+:::
+
+*Réponse.* Non pour la première : la dépense est faite quoi qu'il arrive, son coût d'opportunité est nul (@def-pr-opportunite). Oui pour la seconde. Un coût déjà engagé et irrécupérable n'est plus un coût pour les décisions à venir.
+
+::: {#exr-pr-c4}
+## Deux ateliers
+
+Une entreprise possède deux ateliers, de coûts $q_1^2$ et $2\,q_2^2$. Comment répartir une production totale $q$ pour la produire au moindre coût ? Quel est le coût obtenu ?
+:::
+
+*Réponse.* Coûts marginaux égaux (@prp-pr-ateliers) : $2\,q_1 = 4\,q_2$, avec $q_1 + q_2 = q$. Donc $q_1 = \dfrac{2q}{3}$, $q_2 = \dfrac{q}{3}$, et le coût est $\dfrac{4q^2}{9} + \dfrac{2q^2}{9} = \dfrac{2}{3}\,q^2$.
+
+::: {#exr-pr-c5}
+## Une boulangerie ou deux ?
+
+Un propriétaire possède deux boulangeries identiques à celle du fil rouge. Une boulangerie qui ne produit rien peut être fermée, et son coût fixe évité. Comment produire $4$ au moindre coût ? Et $1$ ?
+:::
+
+*Réponse.* Pour $4$ : deux boulangeries à $2$ chacune coûtent $2 \times 60 = 120$ ; une seule coûte $140$. Pour $1$ : une seule coûte $35$ ; deux à $0{,}5$ coûtent $2 \times 26{,}25 = 52{,}5$. Le coût fixe rend l'ouverture de la seconde boulangerie rentable seulement pour une production assez grande.
+
+::: {#exr-pr-c6}
+## Échelle efficace et salaire
+
+Pour $f(L) = \sqrt{L}$, avec un salaire $w$ et un coût fixe $F$, donner le coût, l'échelle efficace et le coût moyen minimal. Application : $F = 16$, $w = 4$.
+:::
+
+*Réponse.* $C(q) = F + w\,q^2$ ; $q^{e} = \sqrt{\dfrac{F}{w}}$ ; $CM(q^{e}) = 2\sqrt{F\,w}$. Application : $q^{e} = 2$, coût moyen minimal $16$.
+
+::: {#exr-pr-c7}
+## Tous les prix des facteurs doublent
+
+Pour $K^{\gamma} L^{\gamma}$, que deviennent le coût de long terme et les demandes de facteurs si $w$ et $r$ doublent ?
+:::
+
+*Réponse.* $2\sqrt{(2w)(2r)} = 2 \times 2\sqrt{w\,r}$ : le coût double. Les demandes de facteurs ne changent pas : $L^* = \dfrac{C}{2w}$ est inchangé quand $C$ et $w$ doublent ensemble. Seul compte le prix relatif $\dfrac{w}{r}$ pour le choix des facteurs.
+
+::: {#exr-pr-c8}
+## Court terme et long terme avec des rendements croissants
+
+Pour $f = K\,L$, aux prix $w = 4$ et $r = 9$, avec $\bar K = 2$ : calculer le coût de court terme, et montrer qu'il est au moins égal au coût de long terme.
+:::
+
+*Réponse.* $L = \dfrac{q}{2}$ : $C_{2}(q) = 18 + 2\,q$. À long terme, $C(q) = 12\sqrt{q}$. Différence : $18 + 2\,q - 12\sqrt{q} = 2\left(\sqrt{q} - 3\right)^2 \ge 0$, nulle pour $q = 9$, production pour laquelle $K^* = 2$.

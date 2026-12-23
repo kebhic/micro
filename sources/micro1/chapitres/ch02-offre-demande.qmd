@@ -1,0 +1,2134 @@
+# Offre et demande {#sec-od}
+
+```{r}
+#| label: od-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+::: {.epigraphe}
+« Autant se demander si c'est la lame du dessus ou celle du dessous d'une paire de ciseaux qui coupe la feuille de papier. »
+
+A. Marshall, sur la querelle de l'utilité et du coût de production (*Principles of Economics*, livre V, chap. III, § 7 ; traduction libre)
+:::
+
+Le chapitre 1 s'est achevé sur une question : des boulangers et des ménages décident séparément ; à quelles conditions leurs plans sont-ils compatibles ? Ce chapitre construit le modèle le plus simple qui y réponde. Il suppose, provisoirement et sans le justifier, le marché du modèle : un bien homogène, un prix unique, que chaque participant prend comme une donnée.
+
+Trois questions seront tenues séparées tout au long du chapitre.
+
+1. **Existence.** Y a-t-il un prix auquel les quantités que les uns veulent acheter et celles que les autres veulent vendre coïncident ?
+2. **Unicité.** Ce prix est-il le seul ?
+3. **Stabilité.** S'il existe, est-il atteint ?
+
+Les deux premières reçoivent une réponse nette : deux théorèmes, démontrés avec les seules fonctions continues et monotones du lycée. La troisième est plus difficile, et le chapitre montrera pourquoi. La @fig-od-carte donne le plan.
+
+::: {.enonce titre="Fil rouge du chapitre"}
+Un marché du pain, décrit par deux fonctions dont les nombres sont **fictifs**, choisis pour que tout se calcule de tête :
+$$D(p) = 120 - 2p, \qquad S(p) = -30 + 3p.$$
+
+- $p$ : prix d'un pain, en dinars ;
+- $D(p)$ : quantité demandée au prix $p$, en milliers de pains par jour ;
+- $S(p)$ : quantité offerte au prix $p$, en milliers de pains par jour.
+:::
+
+**Statut des résultats.** Les théorèmes d'existence, d'unicité et de statique comparative sont démontrés pour des fonctions continues et monotones quelconques. Les formules explicites sont démontrées dans le **modèle linéaire**. Tout ce qui est admis est signalé, avec le volume où cela est établi.
+
+**Outils mathématiques.** Fonctions affines, fonctions monotones, équation du second degré, suites géométriques, et le théorème des valeurs intermédiaires : *une fonction continue sur un intervalle $[u, v]$ qui est positive en $u$ et négative en $v$ s'annule au moins une fois entre $u$ et $v$*. Ce théorème est admis ici ; il est démontré dans Mathématiques 2.
+
+::: {#fig-od-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=25mm] (dem) {\faShoppingBasket\\[2pt]
+        \textbf{\ref*{sec-od-demande} Demande}\\ $D(p)$, agrégation,\\ demande inverse};
+  \node[boite=rougeA, text width=25mm, right=of dem] (off) {\faIndustry\\[2pt]
+        \textbf{\ref*{sec-od-offre} Offre}\\ $S(p)$, seuil,\\ agrégation};
+  \node[boite=vertA, text width=25mm, right=of off] (eq) {\faBalanceScale\\[2pt]
+        \textbf{\ref*{sec-od-equilibre} Équilibre}\\ existence, unicité,\\ dichotomie};
+  \node[boite=violetA, text width=25mm, right=of eq] (sc) {\faExchangeAlt\\[2pt]
+        \textbf{\ref*{sec-od-statique} Statique}\\ \textbf{comparative}\\ deux équilibres};
+  \node[boite=orangeA, text width=25mm, below=of sc] (adm) {\faGavel\\[2pt]
+        \textbf{\ref*{sec-od-admin}}\\ \textbf{Interventions}\\ plafond, taxe};
+  \node[boite=tealA, text width=25mm, below=of eq] (stab) {\faSyncAlt\\[2pt]
+        \textbf{\ref*{sec-od-stabilite} Stabilité}\\ offre retardée,\\ tâtonnement};
+  \node[boite=grisA, text width=25mm, below=of off] (don) {\faDatabase\\[2pt]
+        \textbf{\ref*{sec-od-code} Données}\\ nuages de points\\ d'équilibre};
+  \node[boite=orA, text width=25mm, below=of dem] (syn) {\faThumbtack\\[2pt]
+        \textbf{\ref*{sec-od-retenir} Synthèse}\\ méthodes,\\ exercices};
+  \draw[fleche] (dem) -- (off);
+  \draw[fleche] (off) -- (eq);
+  \draw[fleche] (eq) -- (sc);
+  \draw[fleche] (sc) -- (adm);
+  \draw[fleche] (eq) -- (stab);
+  \draw[fleche] (stab) -- (don);
+  \draw[fleche] (don) -- (syn);
+  \draw[fleche, dashed] (sc.south west) to[bend left=8] (don.north east);
+\end{tikzpicture}
+```
+
+Carte du chapitre. La flèche tiretée rappelle que le nuage de points observé (@sec-od-code) est fait d'équilibres déplacés (@sec-od-statique).
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1838" lieu="Paris"}
+Cournot écrit la quantité vendue comme une fonction du prix : la « loi du débit », $D = F(p)$, qu'il suppose décroissante [@Cournot1838, chap. IV].
+:::
+
+::: {.jalon an="1874–1877" lieu="Lausanne"}
+Walras publie en deux livraisons les *Éléments d'économie politique pure*. Il y décrit une procédure d'ajustement des prix avant tout échange, le **tâtonnement** (@sec-od-stabilite).
+:::
+
+::: {.jalon an="1890" lieu="Londres"}
+Marshall met l'offre et la demande sur le même plan et répond par l'image des deux lames de ciseaux à la querelle de la valeur (Marshall, [-@Marshall1890], livre V, chap. III, § 7, lu dans la huitième édition).
+:::
+
+::: {.jalon an="1927" lieu="Quarterly Journal of Economics"}
+Working demande ce que montrent les « courbes de demande » statistiques : c'est le problème d'identification [@Working1927].
+:::
+
+::: {.jalon an="1938" lieu="Quarterly Journal of Economics"}
+Ezekiel fait la synthèse du « théorème de la toile d'araignée », qui distingue des fluctuations continues, divergentes et convergentes [@Ezekiel1938].
+:::
+
+::: {.sources}
+@Cournot1838 ; @Marshall1890 ; @Working1927 ; @Ezekiel1938. Pour Cournot, la lecture donnée ici repose sur des sources secondaires ; son texte est étudié dans le volume A2, celui de Marshall dans le volume A3.
+:::
+
+:::
+
+## La fonction de demande {#sec-od-demande}
+
+### Définition
+
+::: {#def-od-demande}
+## Fonction de demande
+
+La **fonction de demande** d'un bien associe à chaque prix $p \ge 0$ la quantité $D(p) \ge 0$ que les acheteurs **souhaitent** acheter à ce prix, toutes choses égales par ailleurs.
+:::
+
+Trois mots de cette définition portent une hypothèse.
+
+**« Souhaitent ».** $D(p)$ est une intention, non un achat réalisé. Si le pain manque, la quantité achetée est inférieure à la quantité demandée.
+
+**« À ce prix ».** L'acheteur ne choisit pas le prix. On lui annonce un prix et il répond par une quantité.
+
+**« Toutes choses égales par ailleurs ».** La quantité demandée dépend aussi des revenus, des prix des autres biens, des goûts, du nombre d'acheteurs. La fonction de demande les suppose **fixés**.
+
+::: {#exm-od-bareme}
+## Lire un barème de demande
+
+Une enquête fictive donne les quantités de pain demandées (en milliers par jour) à cinq prix.
+
+| Prix $p$ | 10 | 20 | 30 | 40 | 50 |
+|:--|:-:|:-:|:-:|:-:|:-:|
+| Quantité demandée | 100 | 80 | 60 | 40 | 20 |
+
+Ces cinq points sont-ils compatibles avec une demande affine $D(p) = a - bp$ ? Si oui, déterminer $a$ et $b$.
+:::
+
+**Résolution.** Une fonction affine a un taux de variation constant. On le calcule entre deux prix consécutifs :
+$$\frac{80 - 100}{20 - 10} = -2, \qquad \frac{60 - 80}{30 - 20} = -2, \qquad \frac{40 - 60}{40 - 30} = -2, \qquad \frac{20 - 40}{50 - 40} = -2.$$
+Le taux est constant : $b = 2$. On obtient $a$ avec un point : $100 = a - 2 \times 10$, donc $a = 120$.
+
+**Résultat.** $D(p) = 120 - 2p$ : c'est la demande du fil rouge (@fig-od-bareme).
+
+```{r}
+#| label: od-bareme-r
+p <- c(10, 20, 30, 40, 50); q <- c(100, 80, 60, 40, 20)
+diff(q) / diff(p)                  # taux de variation : -2 partout
+coef(lm(q ~ p))                    # attendu : ordonnée 120, pente -2
+```
+
+```{python}
+#| label: od-bareme-python
+import numpy as np
+p = np.array([10, 20, 30, 40, 50]); q = np.array([100, 80, 60, 40, 20])
+print(np.diff(q) / np.diff(p))     # taux de variation : -2 partout
+print(np.polyfit(p, q, 1))         # attendu : pente -2, ordonnée 120
+```
+
+::: {#fig-od-bareme}
+
+```{=latex}
+\begin{tikzpicture}[x=0.075cm,y=0.085cm]
+  \draw[axe] (0,0) -- (135,0) node[right, etiq] {quantité $q$};
+  \draw[axe] (0,0) -- (0,68) node[above, etiq] {prix $p$};
+  \draw[courbeD] (0,60) -- (120,0);
+  \foreach \q/\p in {100/10,80/20,60/30,40/40,20/50}{
+    \draw[repere] (0,\p) node[left, etiq] {\p} -- (\q,\p) -- (\q,0) node[below, etiq] {\q};
+    \node[pt=coulD] at (\q,\p) {};}
+  \node[left, etiq] at (0,60) {$\frac{a}{b} = 60$};
+  \node[below, etiq] at (120,0) {$120 = a$};
+  \node[text=coulD, right] at (70,28) {\small $q = 120 - 2p$ \ ou \ $p = 60 - \frac{q}{2}$};
+\end{tikzpicture}
+```
+
+Les cinq points du barème et la droite de demande du fil rouge. Le prix est en ordonnée, la quantité en abscisse.
+
+:::
+
+### Le modèle linéaire et la demande inverse
+
+On pose
+$$D(p) = a - bp \quad\text{pour } 0 \le p \le \frac{a}{b}, \qquad D(p) = 0 \quad\text{pour } p > \frac{a}{b}.$$
+
+- $a > 0$ : quantité demandée à prix nul ;
+- $b > 0$ : baisse de la quantité demandée quand le prix augmente d'une unité ;
+- $\dfrac{a}{b}$ : **prix d'étranglement**, à partir duquel plus rien n'est demandé.
+
+Dans le fil rouge : $a = 120$, $b = 2$, $\dfrac{a}{b} = 60$.
+
+::: {#def-od-inverse}
+## Demande inverse
+
+Si la fonction de demande est strictement décroissante sur un intervalle de prix, à chaque quantité $q$ de son image correspond un seul prix $P(q)$ tel que $D\big(P(q)\big) = q$. La fonction $q \mapsto P(q)$ est la **demande inverse** : $P(q)$ est le prix auquel la quantité demandée est exactement $q$.
+:::
+
+::: {#prp-od-inverse}
+## Demande inverse du modèle linéaire
+
+La fonction $D : p \mapsto a - bp$ est strictement décroissante de $\left[0, \dfrac{a}{b}\right]$ sur $[0, a]$, et sa demande inverse est
+$$P(q) = \frac{a - q}{b} = \frac{a}{b} - \frac{1}{b}\,q, \qquad 0 \le q \le a.$$
+:::
+
+::: {.proof}
+Si $p < p'$, alors $D(p) - D(p') = b\,(p' - p) > 0$ car $b > 0$ : $D$ est strictement décroissante. Elle vaut $a$ en $0$ et $0$ en $\dfrac{a}{b}$. Pour $q$ donné dans $[0, a]$, l'équation $a - bp = q$ a pour seule solution $p = \dfrac{a - q}{b}$, qui est bien entre $0$ et $\dfrac{a}{b}$.
+:::
+
+::: {.attention titre="Le prix est sur l'axe vertical"}
+En mathématiques, on porte la variable en abscisse et la valeur de la fonction en ordonnée. Les économistes font l'inverse depuis Marshall : **le prix en ordonnée, la quantité en abscisse**. Sur leurs graphiques, la courbe de demande est donc le graphe de la demande inverse. Pour le fil rouge : $q = 120 - 2p$ équivaut à $p = 60 - \dfrac{q}{2}$. La pente **lue sur le graphique** est $-\dfrac{1}{b} = -\dfrac12$, non $-b = -2$.
+:::
+
+::: {#exm-od-inverse}
+## Passer de la demande à la demande inverse
+
+Pour le fil rouge : (a) quelle quantité est demandée au prix de 45 dinars ? (b) à quel prix la quantité demandée est-elle de 90 milliers de pains ?
+:::
+
+**Résolution.** (a) On utilise $D$ : $D(45) = 120 - 2 \times 45 = 30$. (b) On utilise $P$ : $P(90) = \dfrac{120 - 90}{2} = 15$. Vérification : $D(15) = 120 - 30 = 90$.
+
+**Résultat.** À 45 dinars, on demande 30 milliers de pains ; il faut un prix de 15 dinars pour que l'on en demande 90 milliers.
+
+### De l'acheteur au marché
+
+::: {#def-od-agregee}
+## Demande agrégée
+
+Si le marché compte $n$ acheteurs, de demandes individuelles $d_1, \dots, d_n$, la **demande agrégée**, ou demande du marché, est la fonction
+$$D(p) = d_1(p) + d_2(p) + \cdots + d_n(p).$$
+:::
+
+On additionne des **quantités à prix donné**. Sur le graphique des économistes, où la quantité est en abscisse, c'est une **somme horizontale**.
+
+::: {#prp-od-agregation}
+## La somme conserve la décroissance
+
+Si chaque demande individuelle $d_i$ est décroissante, la demande agrégée $D$ est décroissante. Si de plus l'une des $d_i$ est strictement décroissante sur un intervalle, $D$ l'est aussi sur cet intervalle.
+:::
+
+::: {.proof}
+Soit $p < p'$. Pour chaque $i$, $d_i(p) \ge d_i(p')$. En additionnant ces $n$ inégalités : $D(p) \ge D(p')$. Si l'une des inégalités est stricte, la somme l'est.
+:::
+
+::: {#exm-od-somme}
+## Deux acheteurs
+
+Le premier acheteur demande $d_1(p) = 10 - p$ tant que $p \le 10$, et rien au-delà. Le second demande $d_2(p) = 6 - 2p$ tant que $p \le 3$, et rien au-delà. Écrire la demande du marché.
+:::
+
+**Résolution.** Les prix d'étranglement sont $10$ et $3$ : ils découpent l'axe des prix en trois zones.
+
+- Pour $0 \le p \le 3$, les deux acheteurs sont présents : $D(p) = (10 - p) + (6 - 2p) = 16 - 3p$.
+- Pour $3 < p \le 10$, seul le premier achète : $D(p) = 10 - p$.
+- Pour $p > 10$, plus personne : $D(p) = 0$.
+
+**Résultat.**
+$$D(p) = \begin{cases} 16 - 3p & \text{si } 0 \le p \le 3, \\ 10 - p & \text{si } 3 < p \le 10, \\ 0 & \text{si } p > 10. \end{cases}$$
+La demande du marché est **affine par morceaux**, avec un coude au prix $3$, où $D(3) = 7$ (@fig-od-agregation). Elle est continue : les deux formules donnent $7$ en $p = 3$.
+
+```{r}
+#| label: od-somme-r
+d1 <- function(p) pmax(0, 10 - p)
+d2 <- function(p) pmax(0, 6 - 2 * p)
+Dm <- function(p) d1(p) + d2(p)
+Dm(c(0, 2, 3, 5, 10, 12))          # attendu : 16 10 7 5 0 0
+```
+
+```{python}
+#| label: od-somme-python
+d1 = lambda p: np.maximum(0, 10 - p)
+d2 = lambda p: np.maximum(0, 6 - 2 * p)
+Dm = lambda p: d1(p) + d2(p)
+print(Dm(np.array([0, 2, 3, 5, 10, 12])))   # attendu : 16 10 7 5 0 0
+```
+
+::: {#fig-od-agregation}
+
+```{=latex}
+\begin{tikzpicture}[x=0.24cm,y=0.36cm]
+  \foreach \k/\titre in {0/{acheteur 1}, 1/{acheteur 2}, 2/{marché}}{
+    \begin{scope}[xshift=\k*4.6cm]
+      \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (7,11.3) {\titre};
+      \draw[axe] (0,0) -- (\ifnum\k=2 18\else 13\fi,0) node[below, etiq] {\footnotesize $q$};
+      \draw[axe] (0,0) -- (0,11.3) node[left, etiq] {\footnotesize $p$};
+      \draw[repere] (0,3) node[left, etiq] {\footnotesize 3} -- (\ifnum\k=2 17\else 12\fi,3);
+      \draw[repere] (0,2) node[left, etiq] {\footnotesize 2} -- (\ifnum\k=2 17\else 12\fi,2);
+    \end{scope}}
+  \draw[courbeD] (0,10) node[left, etiq] {\footnotesize 10} -- (10,0) node[below, etiq] {\footnotesize 10};
+  \node[pt=coulD] at (8,2) {}; \node[above right, etiq] at (8,2) {\footnotesize 8};
+  \begin{scope}[xshift=4.6cm]
+    \draw[courbeD] (0,3) -- (6,0) node[below, etiq] {\footnotesize 6};
+    \node[pt=coulD] at (2,2) {}; \node[above right, etiq] at (2,2) {\footnotesize 2};
+  \end{scope}
+  \begin{scope}[xshift=9.2cm]
+    \draw[courbeD] (0,10) node[left, etiq] {\footnotesize 10} -- (7,3) -- (16,0) node[below, etiq] {\footnotesize 16};
+    \node[pt=orFilet] at (7,3) {}; \node[above right, etiq] at (7.3,3.6) {\footnotesize coude : $q = 7$};
+    \node[pt=coulD] at (10,2) {}; \node[below, etiq] at (10,0) {\footnotesize $8 + 2 = 10$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Somme horizontale des demandes de l'@exm-od-somme. Au prix $2$, le premier acheteur demande $8$, le second $2$, le marché $10$. Au-dessus du prix $3$, le second acheteur est absent et la demande du marché se confond avec celle du premier.
+
+:::
+
+::: {#exm-od-menages}
+## Soixante mille ménages identiques
+
+Une ville compte $60\,000$ ménages. Chacun demande, par jour, $d(p) = 2 - \dfrac{p}{30}$ pains tant que $p \le 60$. Écrire la demande du marché en milliers de pains.
+:::
+
+**Résolution.** Les ménages sont identiques : $D(p) = 60\,000 \times d(p)$ pains, soit
+$$D(p) = 60\,000 \times 2 - 60\,000 \times \frac{p}{30} = 120\,000 - 2\,000\,p \ \text{pains} = 120 - 2p \ \text{milliers de pains}.$$
+
+**Résultat.** On retrouve le fil rouge. Le prix d'étranglement, $60$, est le même pour un ménage et pour le marché ; les quantités sont multipliées par le nombre de ménages.
+
+::: {.interpretation titre="Ce que cache une demande agrégée"}
+La fonction $D(p) = 120 - 2p$ résume $60\,000$ décisions. Le résumé est exact ici parce que les ménages sont supposés identiques. Dès qu'ils diffèrent par leurs revenus ou leurs goûts, la demande du marché dépend de la **répartition** de ces différences : c'est l'un des fils de la collection (chapitre 6, *Microéconomie avancée*).
+:::
+
+### La loi de la demande
+
+Dans tout ce chapitre, on suppose la demande **décroissante** : plus le prix est élevé, moins on souhaite acheter. Cette propriété s'appelle la **loi de la demande**.
+
+::: {.attention titre="Une hypothèse, non un théorème"}
+La loi de la demande est ici une **hypothèse**. Le chapitre 6 montrera qu'elle n'est pas une conséquence nécessaire de la théorie du consommateur, et le volume E1 dira ce qu'il faut pour la vérifier sur des données.
+:::
+
+::: {#exm-od-hyperbole}
+## Une demande non linéaire
+
+Soit $D(p) = \dfrac{400}{p}$ pour $p > 0$. Vérifier qu'elle est strictement décroissante, écrire la demande inverse, et calculer la dépense totale des acheteurs $p \times D(p)$.
+:::
+
+**Résolution.** Si $0 < p < p'$, alors $\dfrac{400}{p} > \dfrac{400}{p'}$ : la fonction est strictement décroissante. L'équation $\dfrac{400}{p} = q$ donne $p = \dfrac{400}{q}$ : la demande inverse est $P(q) = \dfrac{400}{q}$. La dépense vaut $p \times \dfrac{400}{p} = 400$.
+
+**Résultat.** La dépense est de $400$ quel que soit le prix. Cette demande n'a ni prix d'étranglement ni quantité maximale : elle ne coupe aucun des deux axes. Le chapitre 3 reliera cette propriété à l'élasticité.
+
+### Le long de la courbe, ou la courbe entière
+
+Quand le **prix du bien** change, on se déplace **le long de la courbe**. Quand l'un des éléments tenus fixes change, c'est **la courbe entière qui se déplace** (@fig-od-deplacement).
+
+::: {#fig-od-deplacement}
+
+```{=latex}
+\begin{tikzpicture}[x=0.042cm,y=0.06cm]
+  \begin{scope}
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (75,70) {(a) le prix change};
+    \draw[axe] (0,0) -- (160,0) node[below left, etiq] {\footnotesize $q$};
+    \draw[axe] (0,0) -- (0,70) node[left, etiq] {\footnotesize $p$};
+    \draw[courbeD] (0,60) -- (120,0) node[above right, text=coulD] {\footnotesize $D$};
+    \draw[repere] (0,40) node[left, etiq] {\footnotesize 40} -- (40,40) -- (40,0) node[below, etiq] {\footnotesize 40};
+    \draw[repere] (0,20) node[left, etiq] {\footnotesize 20} -- (80,20) -- (80,0) node[below, etiq] {\footnotesize 80};
+    \node[pt=coulD] (A) at (40,40) {}; \node[pt=coulD] (B) at (80,20) {};
+    \draw[->, line width=1pt, draw=orFilet] (46,41) to[bend left=18] (79,25);
+  \end{scope}
+  \begin{scope}[xshift=7.6cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (75,70) {(b) le revenu augmente};
+    \draw[axe] (0,0) -- (160,0) node[below left, etiq] {\footnotesize $q$};
+    \draw[axe] (0,0) -- (0,70) node[left, etiq] {\footnotesize $p$};
+    \draw[courbeD, dashed] (0,60) -- (120,0) node[above, text=coulD] {\footnotesize $D$};
+    \draw[courbeD] (10,70) -- (150,0) node[above right, text=coulD] {\footnotesize $D'$};
+    \draw[repere] (0,30) node[left, etiq] {\footnotesize 30} -- (90,30);
+    \draw[repere] (60,30) -- (60,0) node[below, etiq] {\footnotesize 60};
+    \draw[repere] (90,30) -- (90,0) node[below, etiq] {\footnotesize 90};
+    \node[pt=coulD] at (60,30) {}; \node[pt=coulD] at (90,30) {};
+    \draw[->, line width=1pt, draw=orFilet] (64,33) -- (86,33);
+  \end{scope}
+\end{tikzpicture}
+```
+
+Panneau (a) : le prix passe de $40$ à $20$, la quantité demandée passe de $40$ à $80$, le long de la même droite $D(p) = 120 - 2p$. Panneau (b) : le revenu augmente ; au même prix $30$, la quantité demandée passe de $60$ à $90$ ; la droite devient $D'(p) = 150 - 2p$.
+
+:::
+
+::: {.portrait nom="Antoine Augustin Cournot" dates="1801 – 1877" lieux="Gray, Paris" initiales="AC" image="images/portraits/cournot.jpg" index="Cournot, Antoine Augustin"}
+**Le mathématicien de la loi du débit.** Né à Gray, en Haute-Saône, Cournot est mathématicien de formation. Il enseigne à Lyon, puis devient recteur de l'académie de Grenoble et, plus tard, de celle de Dijon. Il publie en 1838, alors qu'il est recteur à Grenoble, les *Recherches sur les principes mathématiques de la théorie des richesses*.
+
+**Lien avec le chapitre.** Écrire la quantité vendue comme une **fonction** du prix, et raisonner sur cette fonction sans en connaître la formule, est le geste que ce chapitre répète à chaque page. Le chapitre 10 retrouvera Cournot pour le monopole.
+
+::: {.plusloin}
+Notice « Antoine Augustin Cournot » de l'archive MacTutor [@MacTutorCournot] ; le volume A2 de la collection.
+:::
+:::
+
+::: {.application titre="Application : de la demande aux données d'enquête"}
+Un barème comme celui de l'@exm-od-bareme ne s'observe pas : personne ne voit, le même jour, la quantité demandée à cinq prix différents. On observe un seul couple (prix, quantité) par période. Reconstituer une courbe de demande à partir de telles observations est un problème de **microéconométrie**, posé à la @sec-od-code et traité dans le volume E1.
+:::
+
+## La fonction d'offre {#sec-od-offre}
+
+::: {#def-od-offre}
+## Fonction d'offre, offre inverse
+
+La **fonction d'offre** d'un bien associe à chaque prix $p \ge 0$ la quantité $S(p) \ge 0$ que les vendeurs **souhaitent** vendre à ce prix, toutes choses égales par ailleurs. Si $S$ est strictement croissante sur un intervalle de prix, son **offre inverse** associe à chaque quantité $q$ de son image le prix auquel la quantité offerte est exactement $q$.
+:::
+
+Les trois remarques faites pour la demande valent ici. La clause « toutes choses égales par ailleurs » fixe cette fois les prix de ce qui sert à produire, les techniques, le nombre de vendeurs.
+
+On suppose l'offre **croissante** : plus le prix est élevé, plus on souhaite vendre. C'est une hypothèse à ce stade ; le chapitre 8 la déduira des coûts de production, sous certaines conditions.
+
+Dans le modèle linéaire, on pose
+$$S(p) = -c + dp \quad\text{pour } p \ge \frac{c}{d}, \qquad S(p) = 0 \quad\text{pour } p < \frac{c}{d}.$$
+
+- $d > 0$ : hausse de la quantité offerte quand le prix augmente d'une unité ;
+- $c \ge 0$ : paramètre de position ; une hausse de $c$ fait reculer l'offre ;
+- $\dfrac{c}{d}$ : **seuil d'offre**, prix en dessous duquel rien n'est offert.
+
+Dans le fil rouge : $c = 30$, $d = 3$, seuil $\dfrac{c}{d} = 10$. L'offre inverse est $p = \dfrac{c + q}{d} = 10 + \dfrac{q}{3}$.
+
+::: {#prp-od-offre-agregee}
+## Offre de $n$ vendeurs identiques
+
+Si $n$ vendeurs ont la même offre individuelle $s(p) = -c_0 + d_0\,p$ au-dessus du seuil $\dfrac{c_0}{d_0}$, l'offre du marché est
+$$S(p) = n\,s(p) = -n c_0 + n d_0\,p,$$
+avec le **même seuil** $\dfrac{n c_0}{n d_0} = \dfrac{c_0}{d_0}$.
+:::
+
+::: {.proof}
+À chaque prix, on additionne $n$ quantités égales à $s(p)$. Le seuil est le prix où $s$ s'annule ; il ne dépend pas de $n$.
+:::
+
+::: {#exm-od-boulangeries}
+## Trente boulangeries
+
+Trente boulangeries identiques offrent chacune $s(p) = \dfrac{p - 10}{10}$ milliers de pains par jour quand $p \ge 10$, et rien sinon. Écrire l'offre du marché.
+:::
+
+**Résolution.** $s(p) = -1 + 0{,}1\,p$, donc $c_0 = 1$ et $d_0 = 0{,}1$. Par la @prp-od-offre-agregee : $S(p) = 30 \times (-1 + 0{,}1\,p) = -30 + 3p$.
+
+**Résultat.** C'est l'offre du fil rouge, de seuil $10$. Le chapitre 8 expliquera d'où vient l'offre de chaque boulangerie.
+
+::: {#exm-od-deux-types}
+## Deux types de vendeurs
+
+Vingt boulangeries artisanales offrent chacune $\dfrac{p - 10}{10}$ au-dessus du prix $10$. Dix boulangeries industrielles offrent chacune $\dfrac{p - 20}{5}$ au-dessus du prix $20$. Écrire l'offre du marché et calculer $S(15)$, $S(20)$, $S(30)$.
+:::
+
+**Résolution.** Les seuils $10$ et $20$ découpent l'axe des prix.
+
+- Pour $p < 10$ : $S(p) = 0$.
+- Pour $10 \le p \le 20$ : seules les artisanales offrent, $S(p) = 20 \times \dfrac{p - 10}{10} = 2p - 20$.
+- Pour $p > 20$ : $S(p) = (2p - 20) + 10 \times \dfrac{p - 20}{5} = (2p - 20) + (2p - 40) = 4p - 60$.
+
+**Résultat.** $S(15) = 10$, $S(20) = 20$, $S(30) = 60$. L'offre est affine par morceaux, avec un coude au prix $20$ ; elle est continue, car les deux formules donnent $20$ en $p = 20$.
+
+```{r}
+#| label: od-types-r
+Sm <- function(p) 20 * pmax(0, (p - 10) / 10) + 10 * pmax(0, (p - 20) / 5)
+Sm(c(5, 15, 20, 30))               # attendu : 0 10 20 60
+```
+
+```{python}
+#| label: od-types-python
+Sm = lambda p: 20 * np.maximum(0, (p - 10) / 10) + 10 * np.maximum(0, (p - 20) / 5)
+print(Sm(np.array([5, 15, 20, 30])))   # attendu : 0 10 20 60
+```
+
+::: {.interpretation titre="Ce que la notion d'offre suppose déjà"}
+La fonction d'offre répond à la question : « à tel prix, combien voulez-vous vendre ? ». Elle n'a de sens que pour un vendeur à qui l'on **annonce** un prix. Un vendeur qui choisit lui-même son prix n'a pas de fonction d'offre : on le verra au chapitre 10 avec le monopole. La notion d'offre contient déjà l'hypothèse que les vendeurs ne fixent pas le prix.
+:::
+
+::: {.portrait nom="Alfred Marshall" dates="1842 – 1924" lieux="Londres, Cambridge" initiales="AM" image="images/portraits/marshall.jpg" index="Marshall, Alfred" credit="Photo Elliott & Fry, Londres, 1891. Domaine public (Wikimedia Commons)."}
+**L'économiste des deux lames.** Né à Bermondsey, dans la banlieue de Londres, Marshall étudie à St John's College, à Cambridge. Il occupe la chaire d'économie politique de l'université de Cambridge de 1885 à 1908 et y fonde ce que l'on appellera l'école de Cambridge. Ses *Principles of Economics* paraissent en 1890.
+
+**Lien avec le chapitre.** Le graphique où une courbe de demande et une courbe d'offre se croisent, avec le prix en ordonnée, est celui que ce chapitre utilise à chaque page. L'idée d'étudier un marché à la fois, les autres étant tenus pour inchangés, est aussi la sienne : c'est l'**équilibre partiel**.
+
+::: {.plusloin}
+Whitaker [-@Whitaker2008], notice « Marshall, Alfred (1842–1924) » ; le volume A3 de la collection.
+:::
+:::
+
+## L'équilibre : existence et unicité {#sec-od-equilibre}
+
+### Définitions
+
+::: {#def-od-equilibre}
+## Équilibre du marché
+
+Un **prix d'équilibre** est un prix $p^*$ tel que
+$$D(p^*) = S(p^*).$$
+La valeur commune $q^* = D(p^*) = S(p^*)$ est la **quantité d'équilibre**.
+:::
+
+À ce prix, tout ce que les acheteurs souhaitent acheter trouve un vendeur, et tout ce que les vendeurs souhaitent vendre trouve un acheteur. Les plans, décidés séparément, sont compatibles.
+
+::: {#def-od-exces}
+## Demande excédentaire
+
+La **demande excédentaire** au prix $p$ est
+$$Z(p) = D(p) - S(p).$$
+Si $Z(p) > 0$, il y a **pénurie** : on souhaite acheter plus qu'il n'est offert. Si $Z(p) < 0$, il y a **excédent**. Un prix d'équilibre est un prix où $Z$ s'annule.
+:::
+
+Chercher un équilibre, c'est donc chercher un **zéro de la fonction $Z$**. Tout ce qui suit repose sur cette traduction.
+
+::: {.attention titre="Ce que la définition ne dit pas"}
+Elle ne dit pas que le marché **se trouve** à ce prix (@sec-od-stabilite). Elle ne dit pas que cette situation est **bonne** (chapitre 9). Ce modèle est dit d'**équilibre partiel** : il étudie un seul marché, les autres étant supposés inchangés.
+:::
+
+### Deux théorèmes
+
+::: {#thm-od-existence}
+## Existence d'un équilibre
+
+Soient $D$ et $S$ deux fonctions **continues** sur un intervalle de prix $[p_1, p_2]$. Si
+$$Z(p_1) > 0 \qquad\text{et}\qquad Z(p_2) < 0,$$
+c'est-à-dire s'il y a pénurie au prix $p_1$ et excédent au prix $p_2$, alors il existe au moins un prix d'équilibre $p^*$ strictement compris entre $p_1$ et $p_2$.
+:::
+
+::: {.proof}
+La fonction $Z = D - S$ est continue sur $[p_1, p_2]$, comme différence de deux fonctions continues. Elle est positive en $p_1$ et négative en $p_2$. Par le théorème des valeurs intermédiaires, elle s'annule en un point $p^*$ de $[p_1, p_2]$. Comme $Z(p_1) \ne 0$ et $Z(p_2) \ne 0$, ce point n'est ni $p_1$ ni $p_2$.
+:::
+
+::: {#lem-od-zero}
+## Une fonction strictement décroissante s'annule au plus une fois
+
+Si une fonction $Z$ est strictement décroissante sur un intervalle $I$, il existe au plus un point de $I$ où elle s'annule. S'il existe, noté $p^*$, alors $Z(p) > 0$ pour tout $p < p^*$ et $Z(p) < 0$ pour tout $p > p^*$.
+:::
+
+::: {.proof}
+Supposons $Z(p^*) = 0$. Si $p < p^*$, la stricte décroissance donne $Z(p) > Z(p^*) = 0$. Si $p > p^*$, elle donne $Z(p) < Z(p^*) = 0$. Aucun autre point que $p^*$ n'annule donc $Z$.
+:::
+
+::: {#thm-od-unicite}
+## Unicité de l'équilibre
+
+Si, sur un intervalle de prix $I$, la demande $D$ est décroissante et l'offre $S$ croissante, **l'une des deux au moins strictement**, alors il existe au plus un prix d'équilibre dans $I$.
+:::
+
+::: {.proof}
+Soit $p < p'$ dans $I$. On a $D(p) \ge D(p')$ et $S(p) \le S(p')$, l'une des deux inégalités étant stricte. Donc
+$$Z(p) - Z(p') = \big(D(p) - D(p')\big) + \big(S(p') - S(p)\big) > 0 :$$
+$Z$ est strictement décroissante sur $I$. On conclut par le @lem-od-zero.
+:::
+
+::: {#prp-od-signe}
+## Signe de la demande excédentaire
+
+Sous les hypothèses du @thm-od-unicite, si $p^*$ est le prix d'équilibre, alors il y a pénurie à tout prix inférieur à $p^*$ et excédent à tout prix supérieur :
+$$p < p^* \implies Z(p) > 0, \qquad p > p^* \implies Z(p) < 0.$$
+:::
+
+::: {.proof}
+C'est la seconde partie du @lem-od-zero, appliquée à la fonction $Z$, dont on vient de montrer qu'elle est strictement décroissante.
+:::
+
+::: {.interpretation titre="Trois hypothèses, trois rôles"}
+- La **continuité** donne l'existence : sans elle, $Z$ peut sauter par-dessus zéro (@exr-od-saut).
+- La **monotonie** donne l'unicité : sans elle, il peut y avoir plusieurs équilibres (@exm-od-deux).
+- Le **changement de signe** de $Z$ dit qu'un prix assez bas crée une pénurie et un prix assez haut un excédent : sans lui, il peut n'y avoir aucun échange (@exm-od-sans).
+:::
+
+### Le modèle linéaire
+
+::: {#cor-od-lineaire}
+## Équilibre du modèle linéaire
+
+Dans le modèle linéaire, avec $a, b, d > 0$ et $c \ge 0$ :
+
+1. si $\dfrac{a}{b} > \dfrac{c}{d}$, il existe un unique équilibre, et la quantité échangée y est strictement positive :
+$$p^* = \frac{a + c}{b + d}, \qquad q^* = \frac{ad - bc}{b + d} \; ;$$
+de plus, pour $\dfrac{c}{d} \le p \le \dfrac{a}{b}$, $\ Z(p) = (b + d)\,(p^* - p)$ ;
+2. si $\dfrac{a}{b} \le \dfrac{c}{d}$, aucune quantité strictement positive ne peut être à la fois demandée et offerte au même prix.
+:::
+
+::: {.proof}
+*Point 1, existence.* On applique le @thm-od-existence sur l'intervalle $\left[\dfrac{c}{d}, \dfrac{a}{b}\right]$, où $D(p) = a - bp$ et $S(p) = -c + dp$ sont continues. Au seuil d'offre, l'offre est nulle :
+$$Z\!\left(\frac{c}{d}\right) = a - b\,\frac{c}{d} = \frac{ad - bc}{d} > 0.$$
+Au prix d'étranglement, la demande est nulle :
+$$Z\!\left(\frac{a}{b}\right) = -\left(-c + d\,\frac{a}{b}\right) = -\frac{ad - bc}{b} < 0.$$
+Les deux signes viennent de $ad - bc > 0$, qui équivaut à $\dfrac{a}{b} > \dfrac{c}{d}$. Il existe donc un équilibre entre les deux.
+
+*Unicité.* $D$ est strictement décroissante et $S$ strictement croissante sur cet intervalle : le @thm-od-unicite s'applique. En dehors, il n'y a pas d'équilibre : à un prix inférieur à $\dfrac{c}{d}$, l'offre est nulle et la demande strictement positive ; à un prix supérieur à $\dfrac{a}{b}$, c'est l'inverse.
+
+*Formules.* On résout $Z(p) = 0$ :
+$$\begin{aligned}
+a - bp &= -c + dp \\
+a + c &= (b + d)\,p \\
+p^* &= \frac{a + c}{b + d}.
+\end{aligned}$$
+Puis
+$$q^* = a - b\,p^* = \frac{a\,(b + d) - b\,(a + c)}{b + d} = \frac{ad - bc}{b + d} > 0.$$
+Enfin $Z(p) = (a + c) - (b + d)\,p = (b + d)\,p^* - (b + d)\,p = (b + d)(p^* - p)$.
+
+*Point 2.* Si $\dfrac{a}{b} \le \dfrac{c}{d}$, alors pour tout prix $p$ : ou bien $p \ge \dfrac{a}{b}$ et la demande est nulle, ou bien $p < \dfrac{a}{b} \le \dfrac{c}{d}$ et l'offre est nulle.
+:::
+
+::: {.methode titre="Chercher l'équilibre d'un marché linéaire"}
+1. Calculer le prix d'étranglement $\dfrac{a}{b}$ et le seuil d'offre $\dfrac{c}{d}$.
+2. Comparer. Si $\dfrac{a}{b} \le \dfrac{c}{d}$, il n'y a pas d'échange : s'arrêter.
+3. Sinon, résoudre $a - bp = -c + dp$, puis calculer $q^*$ avec l'une des deux fonctions.
+4. Vérifier avec l'autre fonction : on doit retrouver la même quantité.
+
+La @fig-od-organigramme étend la méthode aux fonctions non linéaires.
+:::
+
+::: {#fig-od-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 9mm, font=\small]
+  \node[boite=bleuA, text width=44mm] (z) {Écrire $Z(p) = D(p) - S(p)$};
+  \node[decision, below=of z, text width=40mm] (signe) {Un prix $p_1$ où $Z > 0$\\ et un prix $p_2$ où $Z < 0$ ?};
+  \node[boite=rougeA, text width=34mm, right=of signe] (non) {Pas d'équilibre garanti :\\ étudier le signe de $Z$};
+  \node[decision, below=of signe, text width=40mm] (cont) {$D$ et $S$ continues\\ sur $[p_1, p_2]$ ?};
+  \node[boite=rougeA, text width=34mm, right=of cont] (saut) {Chercher les sauts :\\ $Z$ peut éviter zéro};
+  \node[boite=vertA, below=of cont, text width=44mm] (ex) {Un équilibre existe\\ (théorème d'existence)};
+  \node[decision, below=of ex, text width=40mm] (mono) {$D$ décroissante,\\ $S$ croissante ?};
+  \node[boite=orangeA, text width=34mm, right=of mono] (pls) {Plusieurs équilibres possibles : les chercher tous};
+  \node[boite=vertA, below=of mono, text width=44mm] (un) {Équilibre unique : formule,\\ ou dichotomie sur $[p_1, p_2]$};
+  \draw[fleche] (z) -- (signe);
+  \draw[fleche] (signe) -- node[right, etiq] {oui} (cont);
+  \draw[fleche] (signe) -- node[above, etiq] {non} (non);
+  \draw[fleche] (cont) -- node[right, etiq] {oui} (ex);
+  \draw[fleche] (cont) -- node[above, etiq] {non} (saut);
+  \draw[fleche] (ex) -- (mono);
+  \draw[fleche] (mono) -- node[right, etiq] {oui} (un);
+  \draw[fleche] (mono) -- node[above, etiq] {non} (pls);
+\end{tikzpicture}
+```
+
+Organigramme : chercher l'équilibre d'un marché.
+
+:::
+
+::: {#exm-od-fil}
+## L'équilibre du fil rouge
+
+Déterminer l'équilibre du marché du pain : $D(p) = 120 - 2p$, $S(p) = -30 + 3p$. Calculer ensuite la demande excédentaire au prix de $20$ dinars.
+:::
+
+**Résolution.** Le prix d'étranglement est $\dfrac{a}{b} = 60$, le seuil d'offre $\dfrac{c}{d} = 10$ : comme $60 > 10$, il y a un unique équilibre.
+$$\begin{aligned}
+120 - 2p &= -30 + 3p \\
+150 &= 5p \\
+p^* &= 30.
+\end{aligned}$$
+Puis $q^* = D(30) = 120 - 60 = 60$. Vérification : $S(30) = -30 + 90 = 60$. Les formules donnent la même chose : $p^* = \dfrac{120 + 30}{2 + 3} = 30$ et $q^* = \dfrac{120 \times 3 - 2 \times 30}{5} = 60$.
+
+Au prix $20$ : $D(20) = 80$ et $S(20) = 30$, donc $Z(20) = 50$. Par la formule : $Z(20) = (b + d)(p^* - 20) = 5 \times 10 = 50$.
+
+**Résultat.** Le prix d'équilibre est de $30$ dinars, pour $60$ milliers de pains par jour. Au prix de $20$ dinars, il manque $50$ milliers de pains (@fig-od-equilibre).
+
+Le code qui suit **vérifie** ce calcul fait à la main. Les fonctions définies ici resservent dans tout le chapitre.
+
+```{r}
+#| label: od-eq-r
+equilibre <- function(a, b, c, d) c(p = (a + c) / (b + d), q = (a * d - b * c) / (b + d))
+D <- function(p, a = 120, b = 2) pmax(0, a - b * p)
+S <- function(p, c = 30, d = 3) pmax(0, -c + d * p)
+Z <- function(p) D(p) - S(p)
+
+equilibre(120, 2, 30, 3)           # attendu : 30 60
+c(D(30), S(30), Z(20))             # attendu : 60 60 50
+```
+
+```{python}
+#| label: od-eq-python
+def equilibre(a, b, c, d):
+    return (a + c) / (b + d), (a * d - b * c) / (b + d)
+
+D = lambda p, a=120, b=2: max(0, a - b * p)
+S = lambda p, c=30, d=3: max(0, -c + d * p)
+Z = lambda p: D(p) - S(p)
+
+print(equilibre(120, 2, 30, 3))    # attendu : (30.0, 60.0)
+print(D(30), S(30), Z(20))         # attendu : 60 60 50
+```
+
+::: {#fig-od-equilibre}
+
+```{=latex}
+\begin{tikzpicture}[x=0.075cm,y=0.095cm]
+  \fill[orangeB] (30,0) rectangle (80,20);
+  \draw[axe] (0,0) -- (135,0) node[right, etiq] {quantité $q$};
+  \draw[axe] (0,0) -- (0,68) node[above, etiq] {prix $p$};
+  \draw[courbeD] (0,60) -- (120,0) node[above right, text=coulD] {\small $D$};
+  \draw[courbeS] (0,10) -- (120,50) node[right, text=coulS] {\small $S$};
+  \draw[repere] (0,30) node[left, etiq] {$p^* = 30$} -- (60,30) -- (60,0) node[below, etiq] {$q^* = 60$};
+  \draw[repere, draw=orangeA] (0,20) node[left, etiq] {$20$} -- (80,20);
+  \draw[repere, draw=orangeA] (30,20) -- (30,0) node[below, etiq] {$30$};
+  \draw[repere, draw=orangeA] (80,20) -- (80,0) node[below, etiq] {$80$};
+  \draw[<->, draw=orangeA, line width=0.7pt] (30,9) --
+    node[fill=orangeB, inner sep=1.5pt, text=orangeA] {\small pénurie : $50$} (80,9);
+  \node[left, etiq] at (0,60) {$60$};
+  \node[left, etiq] at (0,10) {$10$};
+  \node[eq] at (60,30) {};
+  \node[above=3pt, text=encre] at (60,30) {\small $E$};
+\end{tikzpicture}
+```
+
+Le fil rouge. L'équilibre $E$ est au prix $30$ et à la quantité $60$. Au prix de $20$, la quantité offerte est $30$ et la quantité demandée $80$.
+
+:::
+
+La @fig-od-z montre le même marché vu par sa demande excédentaire : l'intersection de deux courbes y devient le zéro d'une seule.
+
+::: {#fig-od-z}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm,y=0.022cm]
+  \fill[vertB] (10,0) -- (10,100) -- (30,0) -- cycle;
+  \fill[rougeB] (30,0) -- (60,-150) -- (60,0) -- cycle;
+  \draw[axe] (0,0) -- (68,0) node[right, etiq] {prix $p$};
+  \draw[axe] (0,-165) -- (0,135) node[above, etiq] {$Z(p)$};
+  \draw[line width=1.2pt, draw=encre] (0,120) -- (10,100) -- (60,-150) -- (66,-168);
+  \draw[repere] (10,100) -- (10,0) node[below, etiq] {$10$};
+  \draw[repere] (60,-150) -- (60,0) node[above, etiq] {$60$};
+  \draw[repere] (0,100) node[left, etiq] {$100$} -- (10,100);
+  \draw[repere] (0,-150) node[left, etiq] {$-150$} -- (60,-150);
+  \node[left, etiq] at (0,120) {$120$};
+  \node[eq] at (30,0) {};
+  \node[above right, text=encre] at (30,2) {\small $p^* = 30$};
+  \node[text=vertA] at (17,28) {\small pénurie};
+  \node[text=rougeA] at (51,-45) {\small excédent};
+  \node[text=encre, right] at (36,70) {\small $Z(p) = 5\,(30 - p)$ entre $10$ et $60$};
+\end{tikzpicture}
+```
+
+La demande excédentaire du fil rouge. Elle est continue, strictement décroissante, positive au seuil d'offre ($Z(10) = 100$) et négative au prix d'étranglement ($Z(60) = -150$) : elle s'annule une fois et une seule.
+
+:::
+
+### Quand une hypothèse manque
+
+::: {#exm-od-sans}
+## Un marché sans échange
+
+Soit $D(p) = 40 - 4p$ et $S(p) = -36 + 3p$. Y a-t-il un équilibre où l'on échange ?
+:::
+
+**Résolution.** Le prix d'étranglement est $\dfrac{a}{b} = 10$, le seuil d'offre $\dfrac{c}{d} = 12$ : plus personne ne veut acheter au-dessus de $10$, et personne ne veut vendre au-dessous de $12$. On est dans le point 2 du @cor-od-lineaire. La formule donnerait $q^* = \dfrac{40 \times 3 - 4 \times 36}{7} = -\dfrac{24}{7}$ : une quantité négative, qui n'a pas de sens.
+
+**Résultat.** Rien n'est échangé. Ce cas décrit tous les biens qu'il serait possible de produire et que personne ne produit, parce qu'ils coûteraient plus que ce que quiconque accepte de payer.
+
+::: {#exm-od-deux}
+## Deux équilibres
+
+Rien n'oblige une offre à être partout croissante. Soit
+$$S(p) = 10p - p^2 \quad (0 \le p \le 10), \qquad D(p) = 18 - p.$$
+Déterminer les équilibres et le signe de la demande excédentaire.
+:::
+
+**Résolution.** L'offre augmente jusqu'à $p = 5$, puis diminue : au-delà d'un certain prix, les vendeurs préfèrent vendre moins. On rencontre ce profil pour l'offre de travail, quand un salaire plus élevé conduit à travailler moins d'heures (chapitre 6).
+$$\begin{aligned}
+Z(p) &= (18 - p) - (10p - p^2) \\
+     &= p^2 - 11p + 18 \\
+     &= (p - 2)(p - 9).
+\end{aligned}$$
+On vérifie la factorisation : $2 + 9 = 11$ et $2 \times 9 = 18$.
+
+**Résultat.** Il y a **deux** équilibres : $p = 2$ avec $q = 16$, et $p = 9$ avec $q = 9$ (@fig-od-deux). $Z$ est positive pour $p < 2$, négative entre $2$ et $9$, positive pour $p > 9$ : elle n'est pas décroissante, et le @thm-od-unicite ne s'applique pas.
+
+```{r}
+#| label: od-deux-r
+sort(Re(polyroot(c(18, -11, 1))))  # racines de p^2 - 11p + 18 : 2 et 9
+```
+
+```{python}
+#| label: od-deux-python
+print(np.sort(np.roots([1, -11, 18])))   # racines de p^2 - 11p + 18 : 2 et 9
+```
+
+::: {#fig-od-deux}
+
+```{=latex}
+\begin{tikzpicture}[x=0.26cm,y=0.52cm]
+  \draw[axe] (0,0) -- (28,0) node[right, etiq] {quantité $q$};
+  \draw[axe] (0,0) -- (0,11) node[above, etiq] {prix $p$};
+  \draw[courbeS,domain=0:10,smooth,variable=\t] plot ({10*\t-\t*\t},{\t});
+  \node[right, text=coulS] at (25,5) {\small $S$};
+  \draw[courbeD] (18,0) -- (8,10) node[above, text=coulD] {\small $D$};
+  \draw[repere] (0,2) node[left, etiq] {$2$} -- (16,2) -- (16,0) node[below, etiq] {$16$};
+  \draw[repere] (0,9) node[left, etiq] {$9$} -- (9,9) -- (9,0) node[below, etiq] {$9$};
+  \draw[repere] (0,5) node[left, etiq] {$5$} -- (25,5);
+  \node[eq] at (16,2) {};
+  \node[eq] at (9,9) {};
+  \node[below right=1pt, text=encre] at (16.6,2) {\small $E_1$};
+  \node[right=3pt, text=encre] at (9,9.4) {\small $E_2$};
+\end{tikzpicture}
+```
+
+Une offre qui se retourne au prix $5$ : deux équilibres, $E_1$ au prix $2$ et $E_2$ au prix $9$.
+
+:::
+
+::: {#exm-od-hyp-eq}
+## Un équilibre non linéaire
+
+Soit $D(p) = \dfrac{400}{p}$ et $S(p) = 4p$, pour $p > 0$. Montrer qu'il existe un équilibre unique et le calculer.
+:::
+
+**Résolution.** *Existence.* $D$ et $S$ sont continues sur $[5, 20]$. $Z(5) = 80 - 20 = 60 > 0$ et $Z(20) = 20 - 80 = -60 < 0$ : par le @thm-od-existence, il y a un équilibre entre $5$ et $20$. *Unicité.* $D$ est strictement décroissante et $S$ strictement croissante sur $]0, +\infty[$ : par le @thm-od-unicite, cet équilibre est le seul. *Calcul.*
+$$\frac{400}{p} = 4p \iff p^2 = 100 \iff p = 10 \quad (\text{car } p > 0).$$
+
+**Résultat.** $p^* = 10$ et $q^* = S(10) = 40$ ; on vérifie $D(10) = 40$.
+
+### Quand il n'y a pas de formule : la dichotomie
+
+Les deux théorèmes garantissent un équilibre unique même quand l'équation $Z(p) = 0$ ne se résout pas à la main. On l'approche alors par **dichotomie**.
+
+::: {.methode titre="La dichotomie"}
+On part d'un intervalle $[u, v]$ avec $Z(u) > 0$ et $Z(v) < 0$.
+
+1. Calculer le milieu $m = \dfrac{u + v}{2}$ et le signe de $Z(m)$.
+2. Si $Z(m) > 0$, l'équilibre est dans $[m, v]$ : remplacer $u$ par $m$. Sinon, remplacer $v$ par $m$.
+3. Recommencer. À chaque étape, la longueur de l'intervalle est divisée par deux.
+
+Après $n$ étapes, l'équilibre est connu à $\dfrac{v - u}{2^n}$ près.
+:::
+
+::: {#exm-od-dichotomie}
+## Un équilibre par dichotomie
+
+Soit $D(p) = \dfrac{100}{p}$ et $S(p) = p + \dfrac{p^2}{10}$, pour $p > 0$. Encadrer le prix d'équilibre à $0{,}1$ près.
+:::
+
+**Résolution.** $D$ est strictement décroissante, $S$ strictement croissante, toutes deux continues : il y a au plus un équilibre. L'équation $\dfrac{100}{p} = p + \dfrac{p^2}{10}$ équivaut à $p^3 + 10p^2 - 1000 = 0$, du troisième degré : pas de formule simple. On calcule $Z(p) = \dfrac{100}{p} - p - \dfrac{p^2}{10}$.
+
+| Étape | $u$ | $v$ | Milieu $m$ | $Z(m)$ | Signe | Nouvel intervalle |
+|:------:|:------:|:------:|:---------:|:---------:|:------:|:------------------:|
+| Départ | 7 | 8 | | | | $[7 \,;\, 8]$ |
+| 1 | 7 | 8 | 7,5 | $0{,}208$ | $+$ | $[7{,}5 \,;\, 8]$ |
+| 2 | 7,5 | 8 | 7,75 | $-0{,}853$ | $-$ | $[7{,}5 \,;\, 7{,}75]$ |
+| 3 | 7,5 | 7,75 | 7,625 | $-0{,}324$ | $-$ | $[7{,}5 \,;\, 7{,}625]$ |
+| 4 | 7,5 | 7,625 | 7,5625 | $-0{,}059$ | $-$ | $[7{,}5 \,;\, 7{,}5625]$ |
+
+: Quatre étapes de dichotomie {#tbl-od-dichotomie}
+
+**Résultat.** $7{,}5 < p^* < 7{,}5625$ : l'intervalle a une longueur de $0{,}0625$, inférieure à $0{,}1$. La quantité d'équilibre est voisine de $D(7{,}55) \approx 13{,}2$.
+
+R et Python disposent de fonctions qui font ce travail : `uniroot` en R de base, `brentq` dans SciPy. On leur donne la fonction $Z$ et un intervalle où elle change de signe.
+
+```{r}
+#| label: od-dicho-r
+Zd <- function(p) 100 / p - p - p^2 / 10
+round(Zd(c(7, 8, 7.5, 7.75, 7.625, 7.5625)), 3)   # le tableau
+round(uniroot(Zd, c(7, 8), tol = 1e-10)$root, 4)  # attendu : entre 7.5 et 7.5625
+```
+
+```{python}
+#| label: od-dicho-python
+from scipy.optimize import brentq
+Zd = lambda p: 100 / p - p - p**2 / 10
+print(np.round([Zd(x) for x in (7, 8, 7.5, 7.75, 7.625, 7.5625)], 3))   # le tableau
+print(round(brentq(Zd, 7, 8), 4))                 # attendu : entre 7.5 et 7.5625
+```
+
+### Hors de l'équilibre : la règle du côté court
+
+Que se passe-t-il à un prix qui n'est pas d'équilibre ? Les intentions des uns et des autres ne peuvent pas être toutes réalisées.
+
+::: {#def-od-court}
+## Règle du côté court
+
+À un prix $p$ quelconque, la quantité effectivement échangée est la plus petite des deux quantités :
+$$q(p) = \min\{D(p),\ S(p)\}.$$
+:::
+
+Elle découle de l'échange volontaire (chapitre 1) : personne n'est forcé d'acheter ni de vendre plus qu'il ne le souhaite. Elle suppose aussi, sans le dire, que les acheteurs et les vendeurs du côté court trouvent tous un partenaire.
+
+::: {#prp-od-max}
+## L'équilibre maximise la quantité échangée
+
+Sous les hypothèses du @thm-od-unicite, la quantité échangée $\min\{D(p), S(p)\}$ est maximale au prix d'équilibre $p^*$, où elle vaut $q^*$.
+:::
+
+::: {.proof}
+Si $p < p^*$ : par la @prp-od-signe, $Z(p) > 0$, donc le minimum est $S(p)$, et $S(p) \le S(p^*) = q^*$ car $S$ est croissante. Si $p > p^*$ : $Z(p) < 0$, le minimum est $D(p)$, et $D(p) \le D(p^*) = q^*$ car $D$ est décroissante.
+:::
+
+::: {#exm-od-court}
+## La quantité échangée à cinq prix
+
+Pour le fil rouge, calculer la quantité échangée aux prix $10$, $20$, $30$, $40$, $50$.
+:::
+
+**Résolution.**
+
+| Prix $p$ | 10 | 20 | 30 | 40 | 50 |
+|:--|:-:|:-:|:-:|:-:|:-:|
+| $D(p) = 120 - 2p$ | 100 | 80 | 60 | 40 | 20 |
+| $S(p) = -30 + 3p$ | 0 | 30 | 60 | 90 | 120 |
+| $Z(p)$ | 100 | 50 | 0 | $-50$ | $-100$ |
+| Quantité échangée | 0 | 30 | **60** | 40 | 20 |
+
+**Résultat.** La quantité échangée est maximale, $60$, au prix d'équilibre, comme l'annonce la @prp-od-max.
+
+```{r}
+#| label: od-court-r
+p <- c(10, 20, 30, 40, 50)
+rbind(D = D(p), S = S(p), Z = Z(p), echange = pmin(D(p), S(p)))
+```
+
+```{python}
+#| label: od-court-python
+for p in (10, 20, 30, 40, 50):
+    print(p, D(p), S(p), Z(p), min(D(p), S(p)))
+```
+
+## Statique comparative {#sec-od-statique}
+
+::: {#def-od-statique}
+## Statique comparative
+
+La **statique comparative** compare deux équilibres : celui qui prévaut avant le changement d'une donnée, et celui qui prévaut après.
+:::
+
+Elle ne dit rien du chemin qui mène de l'un à l'autre, ni du temps qu'il faut. C'est une comparaison de deux photographies.
+
+On dit que **la demande augmente** quand, à chaque prix, la quantité demandée est plus grande qu'avant : la nouvelle fonction $D_2$ vérifie $D_2(p) > D_1(p)$ pour tout $p$. De même, **l'offre augmente** quand $S_2(p) > S_1(p)$ pour tout $p$.
+
+::: {#thm-od-statique}
+## Sens de variation de l'équilibre
+
+On suppose, avant et après le changement, la demande décroissante, l'offre croissante, l'une des deux strictement, et l'existence d'un équilibre : $(p_1^*, q_1^*)$ avant, $(p_2^*, q_2^*)$ après.
+
+1. Si la **demande augmente**, l'offre étant inchangée : $p_2^* > p_1^*$ et $q_2^* \ge q_1^*$.
+2. Si l'**offre augmente**, la demande étant inchangée : $p_2^* < p_1^*$ et $q_2^* \ge q_1^*$.
+
+Les inégalités sur les quantités sont strictes si la courbe qui ne bouge pas est strictement monotone.
+:::
+
+::: {.proof}
+*Point 1.* Notons $Z_2 = D_2 - S$ la nouvelle demande excédentaire. À l'ancien prix d'équilibre :
+$$Z_2(p_1^*) = D_2(p_1^*) - S(p_1^*) > D_1(p_1^*) - S(p_1^*) = 0.$$
+À l'ancien prix, il y a maintenant pénurie. Or, par la @prp-od-signe appliquée au nouveau marché, $Z_2$ n'est positive qu'aux prix inférieurs à $p_2^*$. Donc $p_1^* < p_2^*$. Pour les quantités, on lit l'équilibre sur l'offre, qui n'a pas bougé : $q_2^* = S(p_2^*) \ge S(p_1^*) = q_1^*$, car $S$ est croissante.
+
+*Point 2.* Notons $Z_2 = D - S_2$. Alors $Z_2(p_1^*) = D(p_1^*) - S_2(p_1^*) < D(p_1^*) - S_1(p_1^*) = 0$ : à l'ancien prix, il y a excédent, ce qui n'arrive qu'aux prix supérieurs à $p_2^*$. Donc $p_2^* < p_1^*$. On lit l'équilibre sur la demande : $q_2^* = D(p_2^*) \ge D(p_1^*) = q_1^*$, car $D$ est décroissante.
+:::
+
+La démonstration n'utilise aucune formule : elle vaut pour toutes les fonctions monotones. Les baisses se traitent en échangeant les rôles de « avant » et « après ».
+
+| Déplacement | Prix d'équilibre | Quantité d'équilibre |
+|:--|:-:|:-:|
+| Hausse de la demande | hausse | hausse |
+| Baisse de la demande | baisse | baisse |
+| Hausse de l'offre | baisse | hausse |
+| Baisse de l'offre | hausse | baisse |
+
+: Statique comparative du modèle d'offre et de demande {#tbl-od-statique}
+
+::: {#cor-od-statique}
+## Statique comparative du modèle linéaire
+
+Dans le modèle linéaire, tant que $\dfrac{a}{b} > \dfrac{c}{d}$, une variation $\Delta a$ de $a$ et une variation $\Delta c$ de $c$ entraînent
+$$\Delta p^* = \frac{\Delta a + \Delta c}{b + d}, \qquad \Delta q^* = \frac{d\,\Delta a - b\,\Delta c}{b + d}.$$
+:::
+
+::: {.proof}
+Les formules $p^* = \dfrac{a + c}{b + d}$ et $q^* = \dfrac{ad - bc}{b + d}$ sont affines en $a$ et en $c$ : il suffit de soustraire leurs valeurs avant et après.
+:::
+
+Une hausse de la demande est une hausse de $a$ ($\Delta a > 0$). Une hausse de l'offre est une **baisse** de $c$ ($\Delta c < 0$) : à chaque prix, on offre davantage. Dans le fil rouge, $b + d = 5$ : une unité de demande en plus élève le prix de $\dfrac15 = 0{,}2$ et la quantité de $\dfrac35 = 0{,}6$.
+
+::: {#exm-od-statique}
+## Un déplacement à la fois
+
+Dans le fil rouge, calculer le nouvel équilibre : (a) si la demande augmente, $a$ passant de $120$ à $150$ ; (b) si l'offre augmente, $c$ passant de $30$ à $10$.
+:::
+
+**Résolution.** (a) $\Delta a = 30$ : $\Delta p^* = \dfrac{30}{5} = 6$ et $\Delta q^* = \dfrac{3 \times 30}{5} = 18$. (b) $\Delta c = -20$ : $\Delta p^* = \dfrac{-20}{5} = -4$ et $\Delta q^* = \dfrac{-2 \times (-20)}{5} = 8$.
+
+Vérification directe : (a) $p^* = \dfrac{150 + 30}{5} = 36$, $q^* = \dfrac{450 - 60}{5} = 78$ ; (b) $p^* = \dfrac{120 + 10}{5} = 26$, $q^* = \dfrac{360 - 20}{5} = 68$.
+
+**Résultat.** (a) Prix et quantité augmentent : de $30$ à $36$, de $60$ à $78$. (b) Le prix baisse à $26$ et la quantité monte à $68$ (@fig-od-statique).
+
+::: {.interpretation}
+Dans le cas (a), la demande a augmenté de $30$ à chaque prix, mais la quantité échangée n'augmente que de $18$ : la hausse du prix, de $6$, a découragé $2 \times 6 = 12$ unités de la demande supplémentaire.
+:::
+
+::: {#fig-od-statique}
+
+```{=latex}
+\begin{tikzpicture}[x=0.04cm,y=0.055cm]
+  \begin{scope}
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (75,78) {(a) hausse de la demande};
+    \draw[axe] (0,0) -- (165,0) node[below left, etiq] {\footnotesize $q$};
+    \draw[axe] (0,0) -- (0,80) node[left, etiq] {\footnotesize $p$};
+    \draw[courbeD, dashed] (0,60) -- (120,0) node[above, text=coulD] {\footnotesize $D_1$};
+    \draw[courbeD] (0,75) -- (150,0) node[above right, text=coulD] {\footnotesize $D_2$};
+    \draw[courbeS] (0,10) -- (150,60) node[right, text=coulS] {\footnotesize $S$};
+    \draw[repere] (0,30) node[left, etiq] {\footnotesize 30} -- (60,30) -- (60,0) node[below, etiq] {\footnotesize 60};
+    \draw[repere] (0,36) node[above left, etiq] {\footnotesize 36} -- (78,36) -- (78,0) node[below, etiq] {\footnotesize 78};
+    \node[eq, fill=white] at (60,30) {}; \node[eq] at (78,36) {};
+  \end{scope}
+  \begin{scope}[xshift=7.9cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (75,78) {(b) hausse de l'offre};
+    \draw[axe] (0,0) -- (165,0) node[below left, etiq] {\footnotesize $q$};
+    \draw[axe] (0,0) -- (0,80) node[left, etiq] {\footnotesize $p$};
+    \draw[courbeD] (0,60) -- (120,0) node[above right, text=coulD] {\footnotesize $D$};
+    \draw[courbeS, dashed] (0,10) -- (150,60) node[right, text=coulS] {\footnotesize $S_1$};
+    \draw[courbeS] (0,3.33) -- (150,53.33) node[right, text=coulS] {\footnotesize $S_2$};
+    \draw[repere] (0,30) node[above left, etiq] {\footnotesize 30} -- (60,30) -- (60,0) node[below, etiq] {\footnotesize 60};
+    \draw[repere] (0,26) node[below left, etiq] {\footnotesize 26} -- (68,26) -- (68,0) node[below right, etiq] {\footnotesize 68};
+    \node[eq, fill=white] at (60,30) {}; \node[eq] at (68,26) {};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les deux cas de l'@exm-od-statique. Le point blanc est l'ancien équilibre, le point or le nouveau. (a) $a$ passe de $120$ à $150$. (b) $c$ passe de $30$ à $10$.
+
+:::
+
+### Deux déplacements à la fois
+
+::: {#prp-od-double}
+## Demande et offre augmentent ensemble
+
+Sous les hypothèses du @thm-od-statique, si la demande et l'offre augmentent toutes deux, la quantité d'équilibre augmente ; le sens de variation du prix n'est pas déterminé. Dans le modèle linéaire, le prix monte si $\Delta a > -\Delta c$, baisse si $\Delta a < -\Delta c$, et ne change pas si $\Delta a = -\Delta c$.
+:::
+
+::: {.proof}
+On décompose en deux étapes : la demande augmente d'abord, l'offre ensuite. Par le @thm-od-statique, la quantité augmente à chaque étape ; le prix monte à la première et baisse à la seconde. Dans le modèle linéaire, $\Delta p^* = \dfrac{\Delta a + \Delta c}{b + d}$ est du signe de $\Delta a + \Delta c$, où $\Delta c < 0$.
+:::
+
+::: {#exm-od-double}
+## Demande et offre augmentent ensemble
+
+Dans le fil rouge, calculer l'équilibre : (a) pour $a = 150$ et $c = 10$ ; (b) pour $a = 130$ et $c = 5$.
+:::
+
+**Résolution.** (a) $\Delta a = 30$, $\Delta c = -20$ : $\Delta p^* = \dfrac{30 - 20}{5} = 2$ et $\Delta q^* = \dfrac{90 + 40}{5} = 26$. (b) $\Delta a = 10$, $\Delta c = -25$ : $\Delta p^* = \dfrac{10 - 25}{5} = -3$ et $\Delta q^* = \dfrac{30 + 50}{5} = 16$.
+
+**Résultat.** (a) Équilibre $(32, 86)$ : le prix monte. (b) Équilibre $(27, 76)$ : le prix baisse. Dans les deux cas la quantité augmente.
+
+```{r}
+#| label: od-statique-r
+rbind("a = 150"         = equilibre(150, 2, 30, 3),   # attendu : 36 78
+      "c = 10"          = equilibre(120, 2, 10, 3),   # attendu : 26 68
+      "a = 150, c = 10" = equilibre(150, 2, 10, 3),   # attendu : 32 86
+      "a = 130, c = 5"  = equilibre(130, 2,  5, 3))   # attendu : 27 76
+```
+
+```{python}
+#| label: od-statique-python
+cas = {"a = 150": (150, 2, 30, 3), "c = 10": (120, 2, 10, 3),
+       "a = 150, c = 10": (150, 2, 10, 3), "a = 130, c = 5": (130, 2, 5, 3)}
+for nom, par in cas.items():
+    print(f"{nom:16s}", equilibre(*par))   # 36 78 ; 26 68 ; 32 86 ; 27 76
+```
+
+::: {.application titre="Application : lire une hausse de prix"}
+On observe qu'un prix a monté. Le @tbl-od-statique donne deux explications : une hausse de la demande, ou une baisse de l'offre. La quantité les départage : elle a augmenté dans le premier cas, diminué dans le second. Si les deux courbes ont bougé, même la quantité ne suffit plus (@prp-od-double). C'est la première forme du problème traité à la @sec-od-code.
+:::
+
+Avec l'offre qui se retourne de la @fig-od-deux, les conclusions du @thm-od-statique peuvent s'inverser à l'équilibre du haut : son hypothèse de monotonie n'y est pas vérifiée (@exr-od-inverse).
+
+## Prix administrés, taxes et subventions {#sec-od-admin}
+
+### Plafond et plancher
+
+::: {#def-od-plafond}
+## Prix plafond, prix plancher
+
+Un **prix plafond** $\bar p$ interdit de vendre à un prix supérieur à $\bar p$. Un **prix plancher** $\underline p$ interdit de vendre à un prix inférieur à $\underline p$.
+:::
+
+::: {#prp-od-plafond}
+## Effets d'un prix administré
+
+Dans le modèle linéaire, avec $\dfrac{a}{b} > \dfrac{c}{d}$, et en appliquant la règle du côté court :
+
+1. un plafond $\bar p \ge p^*$ et un plancher $\underline p \le p^*$ ne changent rien ;
+2. sous un plafond $\bar p$ tel que $\dfrac{c}{d} < \bar p < p^*$, la quantité échangée est $S(\bar p) < q^*$, et une demande $Z(\bar p) = (b + d)(p^* - \bar p)$ n'est pas servie ;
+3. sous un plancher $\underline p$ tel que $p^* < \underline p < \dfrac{a}{b}$, la quantité échangée est $D(\underline p) < q^*$, et une offre $-Z(\underline p) = (b + d)(\underline p - p^*)$ ne trouve pas preneur.
+:::
+
+::: {.proof}
+*Point 1.* Le prix d'équilibre respecte la borne ; l'équilibre reste réalisable.
+
+*Point 2.* Les prix supérieurs à $\bar p$ sont interdits, donc $p^*$ aussi. Au prix $\bar p < p^*$, le @cor-od-lineaire donne $Z(\bar p) = (b + d)(p^* - \bar p) > 0$ : l'offre est le côté court, et la quantité échangée est $S(\bar p) = -c + d\,\bar p < -c + d\,p^* = q^*$.
+
+*Point 3.* Symétriquement, au prix $\underline p > p^*$, $Z(\underline p) < 0$ : la demande est le côté court, et $D(\underline p) = a - b\,\underline p < a - b\,p^* = q^*$.
+:::
+
+La première question à poser est de savoir si la borne gêne le marché ; la @fig-od-admin-organigramme donne la suite.
+
+::: {#fig-od-admin-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[boite=bleuA, text width=44mm] (eq) at (0,0) {Calculer l'équilibre $(p^*, q^*)$};
+  \node[decision, text width=24mm, aspect=1.7] (pf) at (-5.1,-2.1) {Plafond $\bar p$ :\\ $\bar p < p^*$ ?};
+  \node[decision, text width=24mm, aspect=1.7] (pl) at (5.1,-2.1) {Plancher $\underline p$ :\\ $\underline p > p^*$ ?};
+  \node[boite=grisA, text width=27mm] (rien) at (0,-2.1) {La borne ne mord pas : équilibre inchangé};
+  \node[boite=orangeA, text width=42mm] (pen) at (-5.1,-4.7) {\textbf{Pénurie}\\ Échange : $S(\bar p)$\\ Non servi : $D(\bar p) - S(\bar p)$};
+  \node[boite=orangeA, text width=42mm] (exc) at (5.1,-4.7) {\textbf{Excédent}\\ Échange : $D(\underline p)$\\ Invendu : $S(\underline p) - D(\underline p)$};
+  \draw[fleche] (eq.west) -| node[above, etiq, pos=0.25] {plafond} (pf.north);
+  \draw[fleche] (eq.east) -| node[above, etiq, pos=0.25] {plancher} (pl.north);
+  \draw[fleche] (pf) -- node[above, etiq] {non} (rien);
+  \draw[fleche] (pl) -- node[above, etiq] {non} (rien);
+  \draw[fleche] (pf) -- node[right, etiq] {oui} (pen);
+  \draw[fleche] (pl) -- node[right, etiq] {oui} (exc);
+\end{tikzpicture}
+```
+
+Organigramme : étudier un prix administré.
+
+:::
+
+::: {#exm-od-admin}
+## Un plafond, puis un plancher
+
+Dans le fil rouge, étudier : (a) un plafond à $20$ dinars ; (b) un plancher à $40$ dinars ; (c) un plafond à $35$ dinars.
+:::
+
+**Résolution.** Le prix d'équilibre est $30$.
+
+(a) $20 < 30$ : le plafond mord. $S(20) = -30 + 60 = 30$ et $D(20) = 120 - 40 = 80$.
+
+(b) $40 > 30$ : le plancher mord. $D(40) = 120 - 80 = 40$ et $S(40) = -30 + 120 = 90$.
+
+(c) $35 \ge 30$ : le plafond ne mord pas.
+
+**Résultat.** (a) On échange $30$ milliers de pains au lieu de $60$, et $50$ milliers de pains demandés ne sont pas servis (zone colorée de la @fig-od-equilibre) ; on retrouve $(b + d)(p^* - \bar p) = 5 \times 10 = 50$. (b) On échange $40$ milliers de pains, et $50$ milliers restent invendus. (c) L'équilibre $(30, 60)$ demeure.
+
+```{r}
+#| label: od-admin-r
+c(S20 = S(20), D20 = D(20), D40 = D(40), S40 = S(40))   # attendu : 30 80 40 90
+```
+
+```{python}
+#| label: od-admin-python
+print(S(20), D(20), D(40), S(40))   # attendu : 30 80 40 90
+```
+
+::: {.interpretation titre="Ce que le résultat établit, et ce qu'il n'établit pas"}
+**Ce qu'il établit.** Dans ce modèle, un plafond inférieur au prix d'équilibre réduit la quantité échangée et crée un **rationnement** : certains acheteurs, prêts à payer le prix plafond, ne sont pas servis.
+
+**Ce qu'il n'établit pas.** Le modèle ne dit pas **qui** est servi : les premiers arrivés, les habitués, ceux qui acceptent de payer davantage en dehors des règles. Il ne dit pas non plus si la mesure est bonne ou mauvaise : ceux qui obtiennent du pain à $20$ au lieu de $30$ y gagnent, ceux qui n'en obtiennent plus y perdent, et les comparer demande un critère, introduit au chapitre 9. Enfin, il tient l'offre pour donnée : une autorité qui plafonne un prix peut aussi subventionner la production, ce qui déplace la courbe d'offre.
+:::
+
+Aucun exemple réel n'est chiffré ici ; l'étude de politiques de prix effectives relève du volume d'applications G1.
+
+### Taxe par unité et subvention
+
+::: {#def-od-taxe}
+## Taxe unitaire, subvention unitaire
+
+Une **taxe unitaire** de montant $t > 0$ est une somme prélevée par l'État sur chaque unité échangée. Elle sépare deux prix :
+$$p_a = p_v + t,$$
+
+- $p_a$ : prix **payé par l'acheteur** ;
+- $p_v$ : prix **gardé par le vendeur** ;
+- $t$ : taxe par unité, appelée aussi **coin fiscal**.
+
+Une **subvention unitaire** de montant $s > 0$ est une taxe négative : $p_a = p_v - s$.
+:::
+
+Les acheteurs décident d'après le prix qu'ils paient, les vendeurs d'après le prix qu'ils gardent. L'équilibre avec taxe est donc défini par
+$$D(p_a) = S(p_v), \qquad p_a = p_v + t.$$
+
+::: {#prp-od-taxe}
+## Équilibre avec une taxe unitaire
+
+Dans le modèle linéaire, avec $\dfrac{a}{b} > \dfrac{c}{d}$ et $0 \le t < \dfrac{ad - bc}{bd}$, l'équilibre avec taxe est
+$$p_a = p^* + \frac{d}{b + d}\,t, \qquad p_v = p^* - \frac{b}{b + d}\,t, \qquad q_t = q^* - \frac{bd}{b + d}\,t,$$
+où $(p^*, q^*)$ est l'équilibre sans taxe. La recette de l'État est $R = t \times q_t$.
+:::
+
+::: {.proof}
+On remplace $p_v$ par $p_a - t$ dans la condition d'équilibre :
+$$\begin{aligned}
+a - b\,p_a &= -c + d\,(p_a - t) \\
+a + c + d\,t &= (b + d)\,p_a \\
+p_a &= \frac{a + c}{b + d} + \frac{d}{b + d}\,t = p^* + \frac{d}{b + d}\,t.
+\end{aligned}$$
+Puis $p_v = p_a - t = p^* + \dfrac{d}{b + d}\,t - t = p^* - \dfrac{b}{b + d}\,t$, et
+$$q_t = a - b\,p_a = (a - b\,p^*) - \frac{bd}{b + d}\,t = q^* - \frac{bd}{b + d}\,t.$$
+La quantité $q_t$ reste strictement positive tant que $t < \dfrac{(b + d)\,q^*}{bd} = \dfrac{ad - bc}{bd}$.
+:::
+
+::: {#cor-od-incidence}
+## Qui paie la taxe ne dépend pas de qui la verse
+
+Pour une taxe unitaire sur un marché à offre et demande linéaires :
+
+1. La taxe se partage : l'acheteur en supporte la fraction $\dfrac{d}{b + d}$, le vendeur la fraction $\dfrac{b}{b + d}$, et ces deux fractions ont pour somme $1$.
+2. Ce partage est le même, que la loi mette la taxe à la charge des vendeurs ou à la charge des acheteurs.
+:::
+
+::: {.proof}
+*Point 1.* La hausse du prix payé est $p_a - p^* = \dfrac{d}{b + d}\,t$ ; la baisse du prix gardé est $p^* - p_v = \dfrac{b}{b + d}\,t$ ; leur somme est $t$.
+
+*Point 2.* Que le vendeur reverse $t$ sur le prix encaissé, ou que l'acheteur paie $t$ en plus du prix affiché, les conditions sont les mêmes : $D(p_a) = S(p_v)$ et $p_a - p_v = t$. Le système d'équations est identique, donc sa solution aussi.
+:::
+
+::: {#exm-od-taxe}
+## Une taxe de 10 dinars par pain
+
+Dans le fil rouge, l'État prélève $10$ dinars sur chaque pain vendu. Calculer le prix payé, le prix gardé, la quantité et la recette. Comparer avec une subvention de $10$ dinars.
+:::
+
+**Résolution.** Ici $\dfrac{d}{b + d} = \dfrac35$, $\dfrac{b}{b + d} = \dfrac25$ et $\dfrac{bd}{b + d} = \dfrac65$. La borne est $\dfrac{ad - bc}{bd} = \dfrac{300}{6} = 50$, et $10 < 50$.
+$$p_a = 30 + \frac35 \times 10 = 36, \qquad p_v = 30 - \frac25 \times 10 = 26, \qquad q_t = 60 - \frac65 \times 10 = 48.$$
+Vérification : $D(36) = 120 - 72 = 48$ et $S(26) = -30 + 78 = 48$. Recette : $R = 10 \times 48 = 480$.
+
+Pour la subvention, on remplace $t$ par $-10$ : $p_a = 30 - 6 = 24$, $p_v = 30 + 4 = 34$, $q = 60 + 12 = 72$, coût pour l'État $10 \times 72 = 720$.
+
+**Résultat.** Avec la taxe, l'acheteur paie $6$ de plus, le vendeur garde $4$ de moins, $12$ milliers de pains ne sont plus échangés, et l'État perçoit $480$ milliers de dinars par jour (@fig-od-taxe). Avec la subvention, l'acheteur paie $6$ de moins, le vendeur perçoit $4$ de plus, et l'État dépense $720$ milliers de dinars par jour.
+
+```{r}
+#| label: od-taxe-r
+taxe <- function(t, a = 120, b = 2, c = 30, d = 3) {
+  pa <- (a + c + d * t) / (b + d)
+  c(pa = pa, pv = pa - t, q = a - b * pa, recette = t * (a - b * pa))
+}
+rbind(taxe = taxe(10), subvention = taxe(-10))   # 36 26 48 480 ; 24 34 72 -720
+```
+
+```{python}
+#| label: od-taxe-python
+def taxe(t, a=120, b=2, c=30, d=3):
+    pa = (a + c + d * t) / (b + d)
+    return pa, pa - t, a - b * pa, t * (a - b * pa)
+
+print(taxe(10))    # attendu : (36.0, 26.0, 48.0, 480.0)
+print(taxe(-10))   # attendu : (24.0, 34.0, 72.0, -720.0)
+```
+
+::: {#fig-od-taxe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.078cm,y=0.115cm]
+  \fill[orB] (0,26) rectangle (48,36);
+  \draw[axe] (0,0) -- (132,0) node[right, etiq] {quantité $q$};
+  \draw[axe] (0,0) -- (0,66) node[above, etiq] {prix $p$};
+  \draw[courbeD] (0,60) -- (120,0) node[above right, text=coulD] {\small $D$};
+  \draw[courbeS] (0,10) -- (120,50) node[right, text=coulS] {\small $S$};
+  \draw[repere] (60,30) -- (60,0) node[below, etiq] {$60$};
+  \draw[repere] (0,36) node[left, etiq] {$p_a = 36$} -- (48,36);
+  \draw[repere] (0,26) node[left, etiq] {$p_v = 26$} -- (48,26);
+  \draw[repere] (48,36) -- (48,0) node[below, etiq] {$48$};
+  \draw[<->, line width=1pt, draw=orA] (48,26) -- (48,36);
+  \node[text=orA, anchor=west] (tt) at (74,43) {\small taxe $t = 10$};
+  \draw[->, draw=orA, line width=0.5pt] (tt.west) -- (49.5,32.5);
+  \node[text=orA] at (24,31) {\small recette : $480$};
+  \node[eq, fill=white] at (60,30) {};
+  \node[right=3pt, etiq] at (60,29) {\small $E$ : $p^* = 30$};
+  \node[pt=coulD] at (48,36) {}; \node[pt=coulS] at (48,26) {};
+\end{tikzpicture}
+```
+
+Le coin fiscal du fil rouge. La taxe de $10$ s'insère entre la demande et l'offre à la quantité $48$ : l'acheteur paie $36$, le vendeur garde $26$. Le rectangle est la recette de l'État, $10 \times 48 = 480$.
+
+:::
+
+::: {.interpretation titre="Le côté le moins réactif supporte la plus grande part"}
+L'acheteur supporte $\dfrac{d}{b + d}$ de la taxe : sa part est d'autant plus grande que $b$ est petit, c'est-à-dire que la demande réagit peu au prix. À la limite, si la quantité demandée ne dépendait pas du prix, l'acheteur supporterait toute la taxe. Le chapitre 3 reformulera ce résultat avec les élasticités ; le chapitre 9 évaluera la perte liée aux échanges qui n'ont plus lieu.
+:::
+
+::: {.application titre="Application : la recette d'une taxe n'est pas proportionnelle à son taux"}
+La recette $R(t) = t \times q_t = t\left(q^* - \dfrac{bd}{b + d}\,t\right)$ est un trinôme du second degré en $t$. Dans le fil rouge, $R(t) = 60\,t - 1{,}2\,t^2$ : elle est nulle pour $t = 0$ et pour $t = 50$, et maximale au milieu, pour $t = 25$, où elle vaut $60 \times 25 - 1{,}2 \times 625 = 750$. Doubler la taxe de $10$ à $20$ fait passer la recette de $480$ à $720$, non à $960$. Les volumes consacrés à l'économie publique retrouveront cette courbe en cloche.
+:::
+
+## L'équilibre est-il atteint ? {#sec-od-stabilite}
+
+### Le récit habituel et sa difficulté
+
+On lit partout : « s'il y a pénurie, le prix monte ; s'il y a excédent, il baisse ; le marché va donc vers l'équilibre ». La @prp-od-signe donne à ce récit sa cohérence : au-dessous de $p^*$ il y a pénurie, au-dessus il y a excédent, de sorte qu'un prix qui monte en cas de pénurie et baisse en cas d'excédent va **dans la direction** de $p^*$.
+
+Mais le récit emploie une tournure impersonnelle : « le prix monte ». **Qui le fait monter ?** Le modèle suppose que chaque acheteur et chaque vendeur prend le prix comme une donnée. Aucun d'eux ne le modifie. Deux réponses existent.
+
+- **Une institution ajuste le prix avant tout échange.** Un agent central annonce un prix, recueille les intentions, constate la pénurie ou l'excédent, corrige le prix, et recommence, sans qu'aucun échange n'ait lieu avant que l'équilibre soit trouvé. Cette procédure, le **tâtonnement**, vient de Walras.
+- **Des échanges ont lieu hors de l'équilibre.** C'est plus réaliste, mais alors certains achètent ou vendent à des prix qui ne sont pas $p^*$, leurs situations changent, et les courbes elles-mêmes peuvent se déplacer en cours de route. Le modèle de ce chapitre ne décrit pas ce processus.
+
+Aller « dans la direction » de l'équilibre ne garantit d'ailleurs pas de l'atteindre : on peut le dépasser. Les deux modèles qui suivent le montrent par le calcul. Ils reposent sur le même lemme.
+
+::: {#lem-od-suite}
+## Suite des écarts
+
+Soit $r$ un nombre réel et $(e_t)$ une suite telle que $e_t = r\,e_{t-1}$ pour tout $t \ge 1$. Alors $e_t = r^t\,e_0$. Si $e_0 \ne 0$ :
+
+- si $|r| < 1$, $e_t$ tend vers $0$ ;
+- si $|r| = 1$, $|e_t|$ reste égal à $|e_0|$ ;
+- si $|r| > 1$, $|e_t|$ augmente sans limite.
+
+De plus, si $r < 0$, $e_t$ change de signe à chaque période.
+:::
+
+::: {.proof}
+C'est une suite géométrique de raison $r$ : $e_1 = r e_0$, $e_2 = r e_1 = r^2 e_0$, et ainsi de suite. Sa valeur absolue est $|r|^t\,|e_0|$, et la suite $|r|^t$ tend vers $0$, reste égale à $1$ ou tend vers l'infini selon que $|r|$ est inférieur, égal ou supérieur à $1$.
+:::
+
+### L'offre décidée à l'avance
+
+Supposons que les producteurs doivent décider leur production **une période à l'avance**, d'après le dernier prix observé. La quantité mise en vente à la période $t$ est $S(p_{t-1})$. Une fois produite, elle est vendue au prix qui trouve preneur pour toute cette quantité :
+$$D(p_t) = S(p_{t-1}).$$
+
+::: {#thm-od-toile}
+## Offre retardée : convergence, cycle, divergence
+
+Dans le modèle linéaire, tant que les prix restent dans la zone où les deux formules s'appliquent, la suite des prix vérifie
+$$p_t - p^* = \left(-\frac{d}{b}\right)^{t} (p_0 - p^*).$$
+Si $p_0 \ne p^*$ : les prix **convergent** vers $p^*$ si $d < b$ ; ils **oscillent sans fin** entre deux valeurs si $d = b$ ; ils **s'écartent** de plus en plus de $p^*$ si $d > b$. Dans les trois cas, le prix passe alternativement au-dessus et au-dessous de $p^*$.
+:::
+
+::: {.proof}
+La condition $D(p_t) = S(p_{t-1})$ s'écrit
+$$\begin{aligned}
+a - b\,p_t &= -c + d\,p_{t-1} \\
+p_t &= \frac{a + c}{b} - \frac{d}{b}\,p_{t-1}.
+\end{aligned}$$
+Le prix d'équilibre vérifie la même relation avec lui-même : $p^* = \dfrac{a + c}{b} - \dfrac{d}{b}\,p^*$, puisque $(b + d)\,p^* = a + c$. Par soustraction, l'écart $e_t = p_t - p^*$ vérifie
+$$e_t = -\frac{d}{b}\,e_{t-1}.$$
+On applique le @lem-od-suite avec $r = -\dfrac{d}{b} < 0$, dont la valeur absolue est $\dfrac{d}{b}$.
+:::
+
+::: {#exm-od-toile}
+## Le fil rouge avec une offre retardée
+
+Dans le fil rouge, les boulangers décident leur production d'après le prix de la veille. Partant de $p_0 = 28$, calculer les cinq prix suivants.
+:::
+
+**Résolution.** Ici $\dfrac{d}{b} = \dfrac32 > 1$ : les prix s'écartent de l'équilibre. La relation est $p_t = \dfrac{150}{2} - \dfrac32\,p_{t-1} = 75 - 1{,}5\,p_{t-1}$.
+
+| Période $t$ | 0 | 1 | 2 | 3 | 4 | 5 |
+|:------------------|:-:|:-:|:-:|:-:|:-:|:-:|
+| Quantité $S(p_{t-1})$ | | 54 | 69 | 46,5 | 80,25 | 29,625 |
+| Prix $p_t$ | 28 | 33 | 25,5 | 36,75 | 19,875 | 45,1875 |
+| Écart $p_t - 30$ | $-2$ | $3$ | $-4{,}5$ | $6{,}75$ | $-10{,}125$ | $15{,}1875$ |
+
+: Suite des prix du fil rouge avec une offre retardée {#tbl-od-toile}
+
+**Résultat.** Le prix passe alternativement au-dessus et au-dessous de $30$, et l'écart est multiplié par $1{,}5$ à chaque période (@fig-od-toile, panneau a). L'équilibre existe, il est unique, et pourtant ce mécanisme n'y conduit pas.
+
+::: {#exm-od-toile-conv}
+## Une offre moins réactive
+
+Même question avec $S(p) = -30 + p$, à partir de $p_0 = 44$.
+:::
+
+**Résolution.** L'équilibre est $p^* = \dfrac{150}{3} = 50$, $q^* = 20$. Ici $\dfrac{d}{b} = \dfrac12 < 1$ : convergence. La relation est $p_t = 75 - 0{,}5\,p_{t-1}$, d'où $p_1 = 53$ ; $p_2 = 48{,}5$ ; $p_3 = 50{,}75$ ; $p_4 = 49{,}625$.
+
+**Résultat.** Les écarts à $50$ sont $-6$ ; $3$ ; $-1{,}5$ ; $0{,}75$ ; $-0{,}375$ : ils changent de signe et sont divisés par deux à chaque période (@fig-od-toile, panneau b).
+
+```{r}
+#| label: od-toile-r
+toile <- function(p0, a, b, c, d, n = 5) {
+  p <- numeric(n + 1); p[1] <- p0
+  for (t in 1:n) p[t + 1] <- (a + c) / b - d / b * p[t]
+  p
+}
+toile(28, 120, 2, 30, 3)           # 28 33 25.5 36.75 19.875 45.1875
+toile(44, 120, 2, 30, 1, n = 4)    # 44 53 48.5 50.75 49.625
+```
+
+```{python}
+#| label: od-toile-python
+def toile(p0, a, b, c, d, n=5):
+    p = [p0]
+    for t in range(n):
+        p.append((a + c) / b - d / b * p[-1])
+    return p
+
+print(toile(28, 120, 2, 30, 3))        # 28 33 25.5 36.75 19.875 45.1875
+print(toile(44, 120, 2, 30, 1, n=4))   # 44 53 48.5 50.75 49.625
+```
+
+::: {#fig-od-toile}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[yshift=-1.82cm, x=0.075cm,y=0.13cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (62,44.5) {(a) $d > b$ : divergence};
+    \draw[axe] (28,14) -- (98,14) node[below left, etiq] {\footnotesize $q$};
+    \draw[axe] (28,14) -- (28,44.5) node[left, etiq] {\footnotesize $p$};
+    \begin{scope}
+      \clip (28,14) rectangle (95,43.5);
+      \draw[courbeD] (30,45) -- (92,14);
+      \draw[courbeS] (30,20) -- (92,40.67);
+      \draw[line width=0.9pt, draw=orA, ->]
+        (54,28) -- (54,33) -- (69,33) -- (69,25.5) -- (46.5,25.5) -- (46.5,36.75)
+        -- (80.25,36.75) -- (80.25,19.875);
+    \end{scope}
+    \node[pt=orA] at (54,28) {};
+    \node[below left, etiq] at (54,28) {\footnotesize départ};
+    \node[eq] at (60,30) {};
+    \foreach \v in {40,60,80}{\node[below, etiq] at (\v,14) {\footnotesize \v};}
+    \foreach \v in {20,30,40}{\node[left, etiq] at (28,\v) {\footnotesize \v};}
+  \end{scope}
+  \begin{scope}[xshift=5.3cm, yshift=-10.92cm, x=0.3cm,y=0.26cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (18,57.2) {(b) $d < b$ : convergence};
+    \draw[axe] (9,42) -- (28,42) node[below left, etiq] {\footnotesize $q$};
+    \draw[axe] (9,42) -- (9,57.2) node[left, etiq] {\footnotesize $p$};
+    \begin{scope}
+      \clip (9,42) rectangle (27,57);
+      \draw[courbeD] (8,56) -- (27,46.5);
+      \draw[courbeS] (12,42) -- (27,57);
+      \draw[line width=0.9pt, draw=orA, ->]
+        (14,44) -- (14,53) -- (23,53) -- (23,48.5) -- (18.5,48.5) -- (18.5,50.75)
+        -- (20.75,50.75) -- (20.75,49.625);
+    \end{scope}
+    \node[pt=orA] at (14,44) {};
+    \node[right, etiq] at (14,43.4) {\footnotesize départ};
+    \node[eq] at (20,50) {};
+    \foreach \v in {15,20,25}{\node[below, etiq] at (\v,42) {\footnotesize \v};}
+    \foreach \v in {45,50,55}{\node[left, etiq] at (9,\v) {\footnotesize \v};}
+  \end{scope}
+\end{tikzpicture}
+```
+
+La toile d'araignée. Chaque segment vertical rejoint la demande (le prix qui écoule la quantité produite), chaque segment horizontal rejoint l'offre (la quantité décidée pour la période suivante). (a) Fil rouge, à partir de $p_0 = 28$ : la toile s'élargit. (b) Offre $S(p) = -30 + p$, à partir de $p_0 = 44$ : la toile se resserre autour de l'équilibre $(20, 50)$.
+
+:::
+
+Ce modèle est connu sous le nom de **modèle de la toile d'araignée** ; l'appellation anglaise, *cobweb theorem*, est le titre de l'article de synthèse d'Ezekiel [-@Ezekiel1938]. Il repose sur une hypothèse de comportement très fruste : les producteurs croient que le prix de demain sera celui d'hier, et ne tirent aucune leçon de leurs erreurs répétées. On ne le présente pas comme une description des marchés, mais comme la preuve, sur un cas calculable, que l'existence n'entraîne pas la stabilité.
+
+### Le tâtonnement
+
+Second modèle : un agent central corrige le prix annoncé en proportion de la demande excédentaire, avant tout échange.
+$$p_{t+1} = p_t + \lambda\,Z(p_t),$$
+
+- $p_t$ : prix annoncé à l'étape $t$ ;
+- $Z(p_t)$ : demande excédentaire constatée à ce prix ;
+- $\lambda > 0$ : **vitesse d'ajustement**, hausse du prix par unité de pénurie.
+
+::: {#prp-od-tatonnement}
+## Convergence du tâtonnement
+
+Dans le modèle linéaire, tant que les prix restent entre $\dfrac{c}{d}$ et $\dfrac{a}{b}$, l'écart $e_t = p_t - p^*$ vérifie
+$$e_{t+1} = \big(1 - \lambda\,(b + d)\big)\,e_t.$$
+Le prix annoncé converge vers $p^*$ si et seulement si $0 < \lambda\,(b + d) < 2$. La convergence se fait sans oscillation si $\lambda\,(b + d) < 1$, avec oscillations si $1 < \lambda\,(b + d) < 2$ ; si $\lambda\,(b + d) = 1$, l'équilibre est atteint en une étape.
+:::
+
+::: {.proof}
+Par le @cor-od-lineaire, $Z(p_t) = (b + d)(p^* - p_t) = -(b + d)\,e_t$. Donc
+$$e_{t+1} = p_{t+1} - p^* = e_t + \lambda\,Z(p_t) = e_t - \lambda\,(b + d)\,e_t = \big(1 - \lambda\,(b + d)\big)\,e_t.$$
+On applique le @lem-od-suite avec $r = 1 - \lambda\,(b + d)$ : $|r| < 1$ équivaut à $-1 < 1 - \lambda(b + d) < 1$, soit $0 < \lambda\,(b + d) < 2$. La raison $r$ est positive si $\lambda(b + d) < 1$, nulle si $\lambda(b + d) = 1$, négative au-delà.
+:::
+
+::: {#exm-od-tatonnement}
+## Trois vitesses d'ajustement
+
+Dans le fil rouge, le prix annoncé part de $p_0 = 20$. Calculer les trois prix suivants pour $\lambda = 0{,}1$, $\lambda = 0{,}2$ et $\lambda = 0{,}3$. Que se passe-t-il pour $\lambda = 0{,}5$ ?
+:::
+
+**Résolution.** $b + d = 5$ et $e_0 = 20 - 30 = -10$.
+
+| $\lambda$ | $r = 1 - 5\lambda$ | $p_0$ | $p_1$ | $p_2$ | $p_3$ | Régime |
+|:-----:|:---------:|:----:|:----:|:-----:|:------:|:------------------------------|
+| 0,1 | 0,5 | 20 | 25 | 27,5 | 28,75 | convergence sans oscillation |
+| 0,2 | 0 | 20 | 30 | 30 | 30 | équilibre atteint en une étape |
+| 0,3 | $-0{,}5$ | 20 | 35 | 27,5 | 31,25 | convergence avec oscillations |
+
+: Tâtonnement dans le fil rouge {#tbl-od-tatonnement}
+
+Détail de la première ligne : $Z(20) = 50$, donc $p_1 = 20 + 0{,}1 \times 50 = 25$ ; $Z(25) = 25$, donc $p_2 = 27{,}5$ ; $Z(27{,}5) = 12{,}5$, donc $p_3 = 28{,}75$.
+
+Pour $\lambda = 0{,}5$ : $r = -1{,}5$, $\lambda(b + d) = 2{,}5 > 2$. Le premier pas donne $p_1 = 20 + 0{,}5 \times 50 = 45$ : l'écart passe de $-10$ à $+15$. Le prix a dépassé l'équilibre et s'en est éloigné.
+
+**Résultat.** La même règle, « monter le prix en cas de pénurie », converge ou diverge selon la vitesse à laquelle on l'applique.
+
+```{r}
+#| label: od-taton-r
+taton <- function(lambda, p0 = 20, n = 3) {
+  p <- numeric(n + 1); p[1] <- p0
+  for (t in 1:n) p[t + 1] <- p[t] + lambda * 5 * (30 - p[t])
+  p
+}
+rbind("0.1" = taton(0.1), "0.2" = taton(0.2), "0.3" = taton(0.3))
+taton(0.5, n = 1)                  # attendu : 20 45
+```
+
+```{python}
+#| label: od-taton-python
+def taton(lam, p0=20, n=3):
+    p = [p0]
+    for t in range(n):
+        p.append(p[-1] + lam * 5 * (30 - p[-1]))
+    return p
+
+for lam in (0.1, 0.2, 0.3):
+    print(lam, np.round(taton(lam), 4))
+print(np.round(taton(0.5, n=1), 4))   # attendu : 20 45
+```
+
+Existence, unicité, stabilité : la @fig-od-stabilite-organigramme sépare ces trois questions, que l'on confond souvent.
+
+::: {#fig-od-stabilite-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 7mm, font=\small]
+  \node[boite=vertA, text width=38mm] (ex) {\textbf{Existence}\\ $Z$ continue, change de signe\\ (théorème d'existence)};
+  \node[boite=vertA, text width=38mm, right=of ex] (un) {\textbf{Unicité}\\ $D$ décroissante, $S$ croissante\\ (théorème d'unicité)};
+  \node[boite=tealA, text width=38mm, right=of un] (st) {\textbf{Stabilité}\\ dépend de la règle\\ d'ajustement des prix};
+  \node[boite=grisA, text width=38mm, below=of ex] (o1) {Outil : valeurs\\ intermédiaires};
+  \node[boite=grisA, text width=38mm, below=of un] (o2) {Outil : monotonie};
+  \node[boite=grisA, text width=38mm, below=of st] (o3) {Outil : suite des écarts,\\ raison $r$, $|r| < 1$ ?};
+  \draw[fleche] (ex) -- (un);
+  \draw[fleche] (un) -- (st);
+  \draw[fleche] (ex) -- (o1);
+  \draw[fleche] (un) -- (o2);
+  \draw[fleche] (st) -- (o3);
+\end{tikzpicture}
+```
+
+Trois questions, trois hypothèses, trois outils. Les deux premières ne dépendent que des courbes ; la troisième dépend de ce que l'on suppose hors de l'équilibre.
+
+:::
+
+::: {.retenir titre="Trois propriétés distinctes"}
+**L'existence** d'un équilibre, son **unicité** et sa **stabilité** sont trois questions différentes. Les deux premières se règlent en étudiant la fonction $Z$. La troisième demande de décrire comment les prix changent hors de l'équilibre, donc de dire qui les change et selon quelle règle ; la réponse dépend de la règle retenue, et même de sa vitesse.
+:::
+
+Cette distinction est l'un des fils de la collection. Elle revient au chapitre 11 pour plusieurs marchés, dans *Théorie de l'équilibre général* pour tous les marchés à la fois, et dans le volume A5, qui raconte comment la théorie a démontré l'existence de l'équilibre sans parvenir à établir sa stabilité.
+
+::: {.portrait nom="Léon Walras" dates="1834 – 1910" lieux="Évreux, Lausanne, Clarens" initiales="LW" image="images/portraits/walras.jpg" index="Walras, Léon"}
+**L'économiste du tâtonnement.** Né à Évreux, Walras n'achève pas ses études à l'École des mines de Paris et s'essaie à plusieurs métiers, dont le journalisme et la banque. Il est nommé en 1870 à la chaire d'économie politique de l'Académie de Lausanne, qu'il occupe jusqu'en 1892. Les *Éléments d'économie politique pure* paraissent en deux livraisons, en 1874 et 1877. Il meurt à Clarens, près de Montreux.
+
+**Lien avec le chapitre.** Walras pose la question de ce chapitre pour **tous les marchés à la fois**, et imagine le tâtonnement pour y répondre. Ce chapitre n'en donne que la version à un marché ; la version générale, et ses difficultés, sont étudiées au chapitre 11, dans *Théorie de l'équilibre général* et dans le volume A2.
+
+::: {.plusloin}
+Notice « Walras, Léon » du *Dictionnaire historique de la Suisse* [@DHSWalras] ; le volume A2 de la collection.
+:::
+:::
+
+::: {.critique titre="Regard critique : ce que suppose « toutes choses égales par ailleurs »"}
+La clause qui définit les courbes d'offre et de demande n'est pas une précaution de style. Elle exige que, lorsque le prix du bien étudié varie, les revenus des acheteurs et les prix des autres biens restent fixes. C'est acceptable pour un bien qui pèse peu dans les budgets. Ce ne l'est plus pour le travail : quand le salaire change, le revenu de la plupart des acheteurs de tous les biens change avec lui, et les courbes de demande des autres marchés se déplacent. Raisonner « marché par marché » sur le travail, le logement ou le crédit, c'est sortir du domaine où le modèle de ce chapitre est légitime. Le chapitre 11 pose le problème pour deux marchés liés ; il est traité en général dans *Microéconomie avancée* et dans *Théorie de l'équilibre général*.
+
+S'y ajoute la question de cette section : le modèle détermine un prix d'équilibre sans dire qui le fixe.
+:::
+
+::: {.vivante}
+**Qui fixe le prix ? La réponse des enchères.** Il existe des marchés où la question de cette section a une réponse écrite : ceux qui fonctionnent par enchères, où une règle publique dit comment les offres deviennent un prix. Le prix de la Banque de Suède en sciences économiques a été attribué le 12 octobre 2020 à Paul Milgrom et Robert Wilson « pour des améliorations de la théorie des enchères et l'invention de nouveaux formats d'enchères ». Selon le communiqué, l'un de ces formats a servi pour la première fois en 1994, aux États-Unis, à vendre des fréquences radio à des opérateurs de télécommunications.
+
+**Lien avec le chapitre.** Le modèle d'offre et de demande suppose le prix donné à chacun ; la théorie des enchères étudie des règles qui le **fabriquent**, avec des participants qui se comportent de façon stratégique. Elle est abordée dans les volumes D1 et D2.
+
+::: {.plusloin couleur="vivA"}
+Communiqué de l'Académie royale des sciences de Suède, 12 octobre 2020 [@Nobel2020].
+:::
+:::
+
+## Ce que montrent les données {#sec-od-code}
+
+::: {.donnees titre="Des données : on n'observe ni la demande ni l'offre"}
+Que voit-on d'un marché ? Des prix pratiqués et des quantités échangées, période après période : une suite de points $(q_t, p_t)$. Chacun de ces points, si le modèle est juste, est un **point d'équilibre**, à l'intersection de la demande et de l'offre **du moment**.
+
+Ce problème a été posé par E. J. Working dans un article de 1927 dont le titre demande ce que montrent les « courbes de demande » statistiques [@Working1927]. D'après le sommaire de l'article, la courbe ajustée se rapproche d'une courbe de demande ou d'une courbe d'offre selon la variabilité relative de l'une et de l'autre. On l'appelle aujourd'hui le **problème d'identification**. Les méthodes qui permettent de le résoudre sont l'objet du volume de microéconométrie (E1).
+:::
+
+### Trois nuages calculés à la main
+
+::: {#exm-od-nuages}
+## Cinq périodes, trois scénarios
+
+On observe le marché du fil rouge pendant cinq périodes. Calculer les cinq équilibres, puis la pente de la droite qui relie $q$ à $p$ : (a) si seule l'offre se déplace, $c$ prenant les valeurs $0, 15, 30, 45, 60$ ; (b) si seule la demande se déplace, $a$ prenant les valeurs $90, 105, 120, 135, 150$ ; (c) si les deux se déplacent, $(a, c)$ prenant les valeurs $(105, 15)$, $(105, 45)$, $(135, 15)$, $(135, 45)$ et $(120, 30)$.
+:::
+
+**Résolution.** On applique $p^* = \dfrac{a + c}{5}$ et $q^* = \dfrac{3a - 2c}{5}$.
+
+| Scénario | Équilibres $(p^*, q^*)$ | Relation entre les points |
+|:------------|:-----------------------------------|:---------------|
+| (a) l'offre seule | $(24, 72)$, $(27, 66)$, $(30, 60)$, $(33, 54)$, $(36, 48)$ | $q = 120 - 2p$ |
+| (b) la demande seule | $(24, 42)$, $(27, 51)$, $(30, 60)$, $(33, 69)$, $(36, 78)$ | $q = -30 + 3p$ |
+| (c) les deux | $(24, 57)$, $(30, 45)$, $(30, 75)$, $(36, 63)$, $(30, 60)$ | points non alignés |
+
+: Trois nuages de cinq points d'équilibre (nombres fictifs) {#tbl-od-nuages}
+
+Dans le scénario (c), les points ne sont pas alignés ; on calcule la pente de la droite des moindres carrés de $q$ en $p$, c'est-à-dire le rapport
+$$\text{pente} = \frac{\sum (p_i - \bar p)(q_i - \bar q)}{\sum (p_i - \bar p)^2}.$$
+Les moyennes sont $\bar p = 30$ et $\bar q = 60$.
+
+| Point | $p_i - \bar p$ | $q_i - \bar q$ | Produit | $(p_i - \bar p)^2$ |
+|:-:|:-:|:-:|:-:|:-:|
+| $(24, 57)$ | $-6$ | $-3$ | $18$ | $36$ |
+| $(30, 45)$ | $0$ | $-15$ | $0$ | $0$ |
+| $(30, 75)$ | $0$ | $15$ | $0$ | $0$ |
+| $(36, 63)$ | $6$ | $3$ | $18$ | $36$ |
+| $(30, 60)$ | $0$ | $0$ | $0$ | $0$ |
+| Somme | | | $36$ | $72$ |
+
+La pente est $\dfrac{36}{72} = 0{,}5$.
+
+**Résultat.** Le nuage (a) dessine la demande (pente $-2$) ; le nuage (b) dessine l'offre (pente $3$) ; le nuage (c) donne une pente de $0{,}5$, qui n'est ni celle de la demande ni celle de l'offre (@fig-od-nuages).
+
+```{r}
+#| label: od-nuages-r
+p <- c(24, 30, 30, 36, 30); q <- c(57, 45, 75, 63, 60)
+coef(lm(q ~ p))                    # attendu : ordonnée 45, pente 0.5
+```
+
+```{python}
+#| label: od-nuages-python
+p = np.array([24, 30, 30, 36, 30]); q = np.array([57, 45, 75, 63, 60])
+print(np.polyfit(p, q, 1))         # attendu : pente 0.5, ordonnée 45
+```
+
+::: {#fig-od-nuages}
+
+```{=latex}
+\begin{tikzpicture}[x=0.054cm,y=0.1cm]
+  \foreach \k/\titre in {0/{(a) l'offre seule},
+      1/{(b) la demande seule}, 2/{(c) les deux}}{
+    \begin{scope}[xshift=\k*5.0cm]
+      \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (60,47) {\titre};
+      \draw[axe] (28,14) -- (95,14) node[below left, etiq] {\footnotesize $q$};
+      \draw[axe] (28,14) -- (28,46.5) node[left, etiq] {\footnotesize $p$};
+      \foreach \v in {40,60,80}{\node[below, etiq] at (\v,14) {\footnotesize \v};
+        \draw[grisA] (\v,14) -- (\v,13.3);}
+      \foreach \v in {20,30,40}{\node[left, etiq] at (28,\v) {\footnotesize \v};
+        \draw[grisA] (28,\v) -- (27,\v);}
+    \end{scope}}
+  \begin{scope}
+    \clip (28,14) rectangle (92,46);
+    \foreach \c in {0,15,45,60}{\draw[coulS!35, line width=0.5pt] (30,{(\c+30)/3}) -- (92,{(\c+92)/3});}
+    \draw[courbeS] (30,20) -- (92,40.67);
+    \draw[courbeD] (30,45) -- (92,14);
+    \foreach \q/\p in {72/24,66/27,60/30,54/33,48/36}{\node[eq] at (\q,\p) {};}
+  \end{scope}
+  \begin{scope}[xshift=5.0cm]
+    \clip (28,14) rectangle (92,46);
+    \foreach \a in {90,105,135,150}{\draw[coulD!35, line width=0.5pt] (30,{(\a-30)/2}) -- (92,{(\a-92)/2});}
+    \draw[courbeD] (30,45) -- (92,14);
+    \draw[courbeS] (30,20) -- (92,40.67);
+    \foreach \q/\p in {42/24,51/27,60/30,69/33,78/36}{\node[eq] at (\q,\p) {};}
+  \end{scope}
+  \begin{scope}[xshift=10.0cm]
+    \clip (28,14) rectangle (92,46);
+    \draw[courbeD, dashed] (30,45) -- (92,14);
+    \draw[courbeS, dashed] (30,20) -- (92,40.67);
+    \draw[line width=1.1pt, draw=encre] (45,0) -- (75,60);
+    \foreach \q/\p in {57/24,45/30,75/30,63/36,60/30}{\node[eq] at (\q,\p) {};}
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les trois nuages du @tbl-od-nuages. En bleu la demande, en rouge l'offre du fil rouge ; en traits fins, les courbes déplacées. Dans le panneau (c), le trait sombre est la droite ajustée au nuage, de pente $0{,}5$ en $q$ contre $p$ : elle ne suit ni la demande ni l'offre.
+
+:::
+
+### Simulation sur mille périodes
+
+Le résultat du scénario (c) ne tient pas au choix des cinq points. On le vérifie par une **simulation** : on fabrique des données à partir du modèle, en tirant au hasard des déplacements des courbes. Ces données sont **simulées** : elles ne disent rien d'aucun marché réel, et les nombres obtenus ne sont pas des résultats empiriques.
+
+À chaque période, la demande est $D_t(p) = a_t - 2p$ et l'offre $S_t(p) = -c_t + 3p$, où $a_t$ et $c_t$ fluctuent au hasard autour de $120$ et de $30$. Dans les deux premiers cas, le résultat se prévoit à la main : pente $-2$ si seule l'offre bouge, pente $3$ si seule la demande bouge. Dans le troisième, on montre dans le volume E1 que, pour des fluctuations indépendantes et de même ampleur, la pente vaut en moyenne $\dfrac{d - b}{2} = 0{,}5$. Sur un échantillon fini, la valeur obtenue s'écarte de $0{,}5$ d'un tirage à l'autre : avec mille périodes et ces ampleurs, l'écart type de la pente est de l'ordre de $0{,}08$ (valeur obtenue en répétant la simulation, non démontrée ici).
+
+```{r}
+#| label: od-simul-r
+set.seed(2026)
+n <- 1000
+simuler <- function(sd_a, sd_c) {
+  a <- 120 + rnorm(n, 0, sd_a); c <- 30 + rnorm(n, 0, sd_c)
+  data.frame(p = (a + c) / 5, q = (3 * a - 2 * c) / 5)
+}
+pente <- function(d) unname(coef(lm(q ~ p, data = d))[2])
+round(c(offre_seule   = pente(simuler(0, 15)),     # attendu : -2
+        demande_seule = pente(simuler(15, 0)),     # attendu : 3
+        les_deux      = pente(simuler(15, 15))), 2) # autour de 0.5
+```
+
+```{python}
+#| label: od-simul-python
+rng = np.random.default_rng(2026)
+n = 1000
+
+def simuler(sd_a, sd_c):
+    a = 120 + rng.normal(0, sd_a, n)
+    c = 30 + rng.normal(0, sd_c, n)
+    return (a + c) / 5, (3 * a - 2 * c) / 5       # prix, quantité
+
+for nom, (sa, sc) in {"offre seule": (0, 15), "demande seule": (15, 0),
+                      "les deux": (15, 15)}.items():
+    p, q = simuler(sa, sc)
+    print(f"{nom:14s} pente = {np.polyfit(p, q, 1)[0]:.2f}")   # -2 ; 3 ; autour de 0.5
+```
+
+::: {.interpretation titre="Lecture de la simulation"}
+Dans les deux premiers cas, le code retrouve les pentes $-2$ et $3$ calculées à la main. Dans le troisième, il rend une pente positive, de l'ordre de $0{,}5$, dont la valeur exacte dépend du tirage et diffère entre R et Python. Un observateur qui ajusterait une droite à ce nuage et l'appellerait « courbe de demande » conclurait que la quantité demandée **augmente** avec le prix. Il aurait tort : la demande simulée a partout une pente de $-2$. Sans information supplémentaire sur ce qui a fait bouger les courbes, les données de prix et de quantités ne permettent pas de retrouver la demande.
+:::
+
+::: {.portrait nom="Elmer J. Working" dates="1900 – 1968" lieux="États-Unis" initiales="EW" image="images/portraits/working.jpg" index="Working, Elmer J."}
+**L'économiste de l'identification.** Économiste américain, spécialiste des prix agricoles, Elmer Joseph Working publie en 1927, dans le *Quarterly Journal of Economics*, l'article dont cette section reprend la question. Son frère aîné, Holbrook Working, est lui aussi statisticien et économiste.
+
+**Lien avec le chapitre.** La @fig-od-nuages illustre l'idée de son article : selon que l'offre ou la demande bouge le plus, le nuage de points dessine l'une ou l'autre courbe, ou aucune des deux.
+
+::: {.plusloin}
+@Working1927 ; le volume E1 de la collection.
+:::
+:::
+
+## Synthèse {#sec-od-retenir}
+
+::: {.retenir titre="L'essentiel"}
+- La **demande** $D(p)$ et l'**offre** $S(p)$ sont des **intentions**, formées à un prix que chacun prend comme donné, toutes choses égales par ailleurs. La demande et l'offre du marché sont des sommes de quantités à prix donné.
+- Un **équilibre** est un zéro de la demande excédentaire $Z = D - S$. Il **existe** si $Z$ est continue et change de signe ; il est **unique** si $D$ est décroissante et $S$ croissante, l'une strictement.
+- Dans le modèle linéaire, $p^* = \frac{a + c}{b + d}$ et $q^* = \frac{ad - bc}{b + d}$, à condition que $\frac{a}{b} > \frac{c}{d}$.
+- Une hausse de la demande élève le prix et la quantité ; une hausse de l'offre abaisse le prix et élève la quantité. Ces résultats ne demandent que la monotonie.
+- Un **plafond** inférieur au prix d'équilibre crée un rationnement. Une **taxe** $t$ se partage en $\frac{d}{b + d}\,t$ pour l'acheteur et $\frac{b}{b + d}\,t$ pour le vendeur, quel que soit celui qui la verse.
+- **Existence**, **unicité** et **stabilité** sont trois propriétés distinctes : l'équilibre peut exister et être unique sans que l'ajustement y conduise.
+- Les données de marché sont des points d'équilibre : elles ne montrent, à elles seules, ni la demande ni l'offre.
+:::
+
+| Question | Méthode à la main | Vérification R / Python |
+|:------------------|:----------------------|:-----------------|
+| Demande ou offre du marché ? | Sommer les quantités, zone de prix par zone de prix | `pmax()`, `np.maximum()` |
+| Y a-t-il un équilibre ? | Signe de $Z$ en deux prix, continuité (@thm-od-existence) | `Z(p1)`, `Z(p2)` |
+| Est-il unique ? | Monotonie de $D$ et de $S$ (@thm-od-unicite) | tracer ou tabuler `Z` |
+| Équilibre linéaire ? | $p^* = \frac{a + c}{b + d}$, $q^* = \frac{ad - bc}{b + d}$ (@cor-od-lineaire) | `equilibre(a, b, c, d)` |
+| Équilibre sans formule ? | Dichotomie | `uniroot()`, `brentq()` |
+| Quantité échangée hors équilibre ? | Côté court : $\min\{D(p), S(p)\}$ | `pmin(D(p), S(p))` |
+| Effet d'un déplacement ? | $\Delta p^* = \frac{\Delta a + \Delta c}{b + d}$ (@cor-od-statique) | `equilibre()` |
+| Plafond ou plancher ? | Comparer la borne à $p^*$, puis côté court (@prp-od-plafond) | `S(20)`, `D(20)` |
+| Taxe unitaire ? | $p_a = p^* + \frac{d}{b + d}t$, $p_v = p^* - \frac{b}{b + d}t$ (@prp-od-taxe) | `taxe(t)` |
+| Offre retardée ? | Comparer $d$ et $b$ (@thm-od-toile) | `toile()` |
+| Tâtonnement ? | $0 < \lambda (b + d) < 2$ (@prp-od-tatonnement) | `taton()` |
+
+: Méthodes du chapitre {#tbl-od-methodes}
+
+::: {.passerelles}
+- **Chapitre 3.** Le partage d'une taxe (@cor-od-incidence) dépend des pentes $b$ et $d$ : les élasticités diront comment, sans supposer la linéarité.
+- **Chapitres 6 et 8.** La loi de la demande et la croissance de l'offre, posées ici comme hypothèses, y sont déduites ou mises en défaut.
+- **Chapitre 9.** Le critère qui permet de juger un prix plafond ou une taxe : les surplus.
+- **Chapitre 11, *Microéconomie avancée* et *Théorie de l'équilibre général*.** Plusieurs marchés liés ; existence, unicité et stabilité de l'équilibre général.
+- **Mathématiques 2.** Le théorème des valeurs intermédiaires, admis ici ; le théorème des fonctions implicites, qui donne la statique comparative par les dérivées.
+- **Volumes A2, A3 et A5.** Les textes de Cournot, de Walras et de Marshall ; l'histoire de la stabilité.
+- **Volume E1.** Le problème d'identification et les méthodes qui le résolvent.
+:::
+
+**Retour au problème.** *Existe-t-il un prix qui rende les plans compatibles ?* Oui, dès que la demande excédentaire est continue et change de signe. *Est-il unique ?* Oui, si la demande décroît et l'offre croît. *Est-il atteint ?* Le modèle ne le dit pas : il faut lui ajouter une règle d'ajustement, et selon la règle, et même selon sa vitesse, la réponse est oui ou non.
+
+## Questions de compréhension {#sec-od-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « La quantité demandée est la quantité achetée. »
+
+*Réponse.* Faux. C'est la quantité que les acheteurs souhaitent acheter ; sous un prix plafond, la quantité achetée lui est inférieure.
+
+**Question 2.** « Si les revenus augmentent, on se déplace le long de la courbe de demande. »
+
+*Réponse.* Faux. Le revenu fait partie de ce qui est tenu fixe : s'il change, c'est la courbe qui se déplace.
+
+**Question 3.** « Si la demande est décroissante et l'offre croissante, il existe un équilibre. »
+
+*Réponse.* Faux. Ces hypothèses donnent l'unicité, non l'existence : il faut encore que $Z$ soit continue et change de signe (@exm-od-sans, @exr-od-saut).
+
+**Question 4.** « Si le prix et la quantité échangée ont augmenté tous les deux, c'est que la demande a augmenté. »
+
+*Réponse.* C'est le cas le plus simple compatible avec l'observation, mais ce n'est pas une certitude : une hausse de la demande accompagnée d'une hausse plus faible de l'offre donne le même constat.
+
+**Question 5.** « Une taxe mise à la charge des vendeurs est payée par les vendeurs. »
+
+*Réponse.* Faux. Elle se partage entre acheteurs et vendeurs selon les pentes des deux courbes, quel que soit celui qui la verse (@cor-od-incidence).
+
+**Question 6.** « Puisqu'un équilibre existe, le marché y parvient. »
+
+*Réponse.* Faux. L'existence ne dit rien de l'ajustement ; avec une offre retardée et $d > b$, les prix s'éloignent de l'équilibre.
+
+## Exercices corrigés {#sec-od-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Demande, offre, agrégation
+
+::: {#exr-od-a1}
+## Un barème à reconnaître
+
+À quatre prix, on relève les quantités demandées : $(p, q) = (5, 90)$, $(10, 80)$, $(15, 70)$, $(20, 60)$. Montrer que ces points sont compatibles avec une demande affine, l'écrire, puis donner la demande inverse et le prix d'étranglement.
+:::
+
+**Solution.** Le taux de variation est $\dfrac{80 - 90}{10 - 5} = -2$ entre chaque paire de points consécutifs : $b = 2$. Avec le premier point, $90 = a - 10$, donc $a = 100$ : $D(p) = 100 - 2p$. Demande inverse : $P(q) = \dfrac{100 - q}{2} = 50 - \dfrac{q}{2}$. Prix d'étranglement : $\dfrac{a}{b} = 50$.
+
+**Vérification.** $D(20) = 100 - 40 = 60$ et $P(60) = 50 - 30 = 20$.
+
+::: {#exr-od-a2}
+## Trois acheteurs
+
+Trois acheteurs ont pour demandes $d_1(p) = 12 - p$ (pour $p \le 12$), $d_2(p) = 8 - 2p$ (pour $p \le 4$) et $d_3(p) = 6 - p$ (pour $p \le 6$), nulles au-delà. Écrire la demande du marché et vérifier sa continuité aux coudes.
+:::
+
+**Solution.** Les prix d'étranglement $4$, $6$ et $12$ définissent quatre zones.
+
+- $0 \le p \le 4$ : $D(p) = (12 - p) + (8 - 2p) + (6 - p) = 26 - 4p$.
+- $4 < p \le 6$ : $D(p) = (12 - p) + (6 - p) = 18 - 2p$.
+- $6 < p \le 12$ : $D(p) = 12 - p$.
+- $p > 12$ : $D(p) = 0$.
+
+Aux coudes : en $p = 4$, $26 - 16 = 10$ et $18 - 8 = 10$ ; en $p = 6$, $18 - 12 = 6$ et $12 - 6 = 6$. La demande est continue.
+
+**Interprétation.** À mesure que le prix monte, les acheteurs sortent du marché un à un, et la demande devient moins sensible au prix : sa pente passe de $-4$ à $-2$ puis à $-1$.
+
+::: {#exr-od-a3}
+## Quarante fermes
+
+Quarante fermes identiques offrent chacune $s(p) = \dfrac{p - 5}{4}$ tonnes de blé quand $p \ge 5$, rien sinon. Écrire l'offre du marché, son seuil et l'offre inverse.
+:::
+
+**Solution.** $S(p) = 40 \times \dfrac{p - 5}{4} = 10p - 50$ pour $p \ge 5$. Le seuil est $5$, le même que celui d'une ferme (@prp-od-offre-agregee). Offre inverse : $q = 10p - 50$ donne $p = 5 + \dfrac{q}{10}$.
+
+### Équilibre : existence et unicité
+
+::: {#exr-od-1}
+## Un équilibre linéaire
+
+Soit $D(p) = 100 - 4p$ et $S(p) = -20 + 2p$.
+
+1. Vérifier la condition d'existence, puis calculer l'équilibre.
+2. Calculer la demande excédentaire aux prix $15$ et $22$, et la quantité échangée à chacun de ces prix.
+:::
+
+**Solution.**
+
+1. $\dfrac{a}{b} = 25 > 10 = \dfrac{c}{d}$. $p^* = \dfrac{100 + 20}{4 + 2} = 20$ ; $q^* = 100 - 80 = 20$ ; on vérifie $S(20) = -20 + 40 = 20$.
+2. $Z(15) = 40 - 10 = 30$ : pénurie, on échange $S(15) = 10$. $Z(22) = 12 - 24 = -12$ : excédent, on échange $D(22) = 12$.
+
+**Autre méthode.** Le @cor-od-lineaire donne directement $Z(p) = 6\,(20 - p)$ : $Z(15) = 30$ et $Z(22) = -12$.
+
+::: {#exr-od-2}
+## Équilibre avec une demande à coude
+
+Reprendre les deux acheteurs de l'@exm-od-somme, face à une offre $S(p) = 2p$. Déterminer l'équilibre.
+:::
+
+**Solution.** La demande change de formule en $p = 3$ ; il faut essayer chaque morceau et vérifier que la solution tombe dans le bon intervalle. *Premier morceau* : $16 - 3p = 2p$ donne $p = 3{,}2$, qui n'est pas dans $[0, 3]$ : à rejeter. *Second morceau* : $10 - p = 2p$ donne $p = \dfrac{10}{3} \approx 3{,}33$, qui est bien dans $]3, 10]$. L'équilibre est $p^* = \dfrac{10}{3}$, $q^* = \dfrac{20}{3}$ ; seul le premier acheteur achète.
+
+**Autre méthode.** $Z(3) = 7 - 6 = 1 > 0$ : l'équilibre est au-dessus du coude, donc sur le second morceau.
+
+::: {#exr-od-3}
+## Un marché sans échange
+
+Soit $D(p) = 50 - 5p$ et $S(p) = -24 + 2p$. Que donne la formule de $q^*$ ? Qu'en conclure ?
+:::
+
+**Solution.** $q^* = \dfrac{50 \times 2 - 5 \times 24}{7} = -\dfrac{20}{7} < 0$ : la formule n'a pas de sens ici, car elle suppose $\dfrac{a}{b} > \dfrac{c}{d}$, alors que $\dfrac{a}{b} = 10 < 12 = \dfrac{c}{d}$. Aucun échange n'a lieu.
+
+**Interprétation.** Une formule ne s'applique que sous les hypothèses du résultat qui la donne.
+
+::: {#exr-od-8}
+## Deux équilibres
+
+Soit $S(p) = 8p - p^2$ pour $0 \le p \le 8$ et $D(p) = 14 - p$. Déterminer les équilibres et le signe de la demande excédentaire. Que prédit le récit « le prix monte en cas de pénurie » au voisinage de chacun ?
+:::
+
+**Solution.** $Z(p) = 14 - p - 8p + p^2 = p^2 - 9p + 14 = (p - 2)(p - 7)$. Équilibres : $p = 2$, $q = 12$ ; $p = 7$, $q = 7$. $Z$ est positive si $p < 2$, négative si $2 < p < 7$, positive si $p > 7$. Près de $p = 2$ : pénurie en dessous, excédent au-dessus ; le récit ramène le prix vers $2$. Près de $p = 7$ : excédent en dessous, donc le prix baisserait encore ; pénurie au-dessus, donc il monterait encore. Le récit éloigne le prix de $7$.
+
+**Interprétation.** Les deux équilibres n'ont pas le même statut : l'un attire les prix voisins, l'autre les repousse.
+
+::: {#exr-od-saut}
+## Une offre qui saute
+
+Les vendeurs n'entrent sur le marché qu'à partir du prix $20$, et produisent alors d'emblée une quantité importante : $S(p) = 0$ pour $p < 20$ et $S(p) = 30 + p$ pour $p \ge 20$. La demande est $D(p) = 60 - p$.
+
+1. Écrire $Z(p)$ et étudier son signe.
+2. Y a-t-il un équilibre ? Quelle hypothèse du @thm-od-existence manque ?
+3. Quelle quantité est échangée à chaque prix ? À quel prix est-elle maximale ?
+:::
+
+**Solution.**
+
+1. Pour $p < 20$ : $Z(p) = 60 - p > 40 > 0$. Pour $p \ge 20$ : $Z(p) = 60 - p - 30 - p = 30 - 2p \le -10 < 0$.
+2. $Z$ passe de valeurs supérieures à $40$ à la valeur $-10$ sans s'annuler : il n'y a **aucun** équilibre. L'offre n'est pas continue en $p = 20$ : elle saute de $0$ à $50$.
+3. Pour $p < 20$, rien n'est offert : échange nul. Pour $p \ge 20$, la demande est le côté court : échange $60 - p$, maximal en $p = 20$ où il vaut $40$, avec un excédent de $50 - 40 = 10$.
+
+**Interprétation.** La demande est décroissante et l'offre croissante : l'unicité est acquise, mais il n'y a rien à rendre unique. Le chapitre 8 montrera qu'un coût fixe produit ce genre de saut.
+
+::: {#exr-od-racine}
+## Un changement de variable
+
+Soit $D(p) = 120 - 2p$ et $S(p) = 12\sqrt{p}$. Montrer qu'il y a un équilibre unique et le calculer à $0{,}01$ près.
+:::
+
+**Solution.** $D$ est strictement décroissante, $S$ strictement croissante, toutes deux continues. $Z(25) = 70 - 60 = 10 > 0$ et $Z(36) = 48 - 72 = -24 < 0$ : un équilibre unique, entre $25$ et $36$. On pose $x = \sqrt{p}$, avec $x > 0$ :
+$$120 - 2x^2 = 12x \iff x^2 + 6x - 60 = 0.$$
+Discriminant : $36 + 240 = 276$. Racine positive : $x = \dfrac{-6 + \sqrt{276}}{2} = -3 + \sqrt{69} \approx 5{,}3066$. Donc $p^* = x^2 \approx 28{,}16$ et $q^* = 12x \approx 63{,}68$.
+
+**Vérification.** $D(28{,}16) = 120 - 56{,}32 = 63{,}68$.
+
+::: {#exr-od-dicho}
+## Trois étapes de dichotomie
+
+Soit $D(p) = 90 - p^2$ (pour $0 \le p \le 9$) et $S(p) = 10p$. Encadrer le prix d'équilibre par trois étapes de dichotomie à partir de $[5, 6]$, puis comparer avec la valeur exacte.
+:::
+
+**Solution.** $Z(p) = 90 - p^2 - 10p$. $Z(5) = 15 > 0$ et $Z(6) = -6 < 0$.
+
+- $m = 5{,}5$ : $Z = 90 - 30{,}25 - 55 = 4{,}75 > 0$ : intervalle $[5{,}5 \,;\, 6]$.
+- $m = 5{,}75$ : $Z = 90 - 33{,}0625 - 57{,}5 = -0{,}5625 < 0$ : intervalle $[5{,}5 \,;\, 5{,}75]$.
+- $m = 5{,}625$ : $Z = 90 - 31{,}640625 - 56{,}25 = 2{,}109375 > 0$ : intervalle $[5{,}625 \,;\, 5{,}75]$.
+
+Valeur exacte : $p^2 + 10p - 90 = 0$ donne $p^* = -5 + \sqrt{115} \approx 5{,}724$, qui est bien dans $[5{,}625 \,;\, 5{,}75]$.
+
+```{r}
+#| label: od-exr-r
+c(racine = -3 + sqrt(69), p = (-3 + sqrt(69))^2)            # 5.3066 28.16
+uniroot(function(p) 90 - p^2 - 10 * p, c(5, 6), tol = 1e-10)$root   # 5.7238
+```
+
+```{python}
+#| label: od-exr-python
+x = -3 + 69 ** 0.5
+print(round(x, 4), round(x ** 2, 2))                        # 5.3066 28.16
+print(round(brentq(lambda p: 90 - p**2 - 10 * p, 5, 6), 4)) # 5.7238
+```
+
+### Statique comparative
+
+::: {#exr-od-4}
+## Une hausse de la demande
+
+Dans le fil rouge, $a$ passe de $120$ à $135$. Calculer le nouvel équilibre de deux façons.
+:::
+
+**Solution.** *Par les variations.* $\Delta a = 15$ : $\Delta p^* = \dfrac{15}{5} = 3$ et $\Delta q^* = \dfrac{3 \times 15}{5} = 9$, d'où $(33, 69)$. *Directement.* $p^* = \dfrac{165}{5} = 33$ et $q^* = \dfrac{405 - 60}{5} = 69$.
+
+**Interprétation.** La demande a augmenté de $15$ à chaque prix, mais la quantité échangée n'augmente que de $9$ : la hausse du prix a découragé $2 \times 3 = 6$ unités.
+
+::: {#exr-od-5}
+## Demande en hausse, offre en recul
+
+Dans le fil rouge, la demande augmente ($a = 135$) et l'offre **recule**. Calculer l'équilibre pour $c = 45$, puis pour $c = 60$. Quel effet est certain, lequel ne l'est pas ?
+:::
+
+**Solution.** Pour $c = 45$ : $p^* = \dfrac{180}{5} = 36$, $q^* = \dfrac{405 - 90}{5} = 63$. Pour $c = 60$ : $p^* = \dfrac{195}{5} = 39$, $q^* = \dfrac{405 - 120}{5} = 57$. Dans les deux cas le prix monte : les deux déplacements le poussent dans le même sens. La quantité monte à $63$ dans un cas et tombe à $57$ dans l'autre : son sens de variation dépend des ampleurs.
+
+**Autre méthode.** $\Delta q^* = \dfrac{3\,\Delta a - 2\,\Delta c}{5}$ est positif si $3 \times 15 > 2\,\Delta c$, soit $\Delta c < 22{,}5$ : c'est le cas pour $\Delta c = 15$, non pour $\Delta c = 30$.
+
+::: {#exr-od-general}
+## Statique comparative sans formule
+
+Dans l'@exm-od-hyp-eq, la demande passe de $\dfrac{400}{p}$ à $\dfrac{900}{p}$, l'offre restant $S(p) = 4p$. Dire, sans calcul, dans quel sens varient le prix et la quantité, puis calculer le nouvel équilibre.
+:::
+
+**Solution.** $\dfrac{900}{p} > \dfrac{400}{p}$ pour tout $p > 0$ : la demande augmente. Par le @thm-od-statique, le prix monte et la quantité aussi, strictement puisque l'offre est strictement croissante. Calcul : $\dfrac{900}{p} = 4p$ donne $p^2 = 225$, $p^* = 15$, $q^* = 60$. L'équilibre passe de $(10, 40)$ à $(15, 60)$.
+
+::: {#exr-od-inverse}
+## Quand le théorème ne s'applique pas
+
+Dans l'@exm-od-deux, la demande passe de $18 - p$ à $20 - p$, l'offre restant $S(p) = 10p - p^2$. Calculer les deux nouveaux équilibres et comparer avec les anciens.
+:::
+
+**Solution.** $Z(p) = 20 - p - 10p + p^2 = p^2 - 11p + 20$. Discriminant : $121 - 80 = 41$. Racines : $p = \dfrac{11 \pm \sqrt{41}}{2}$, soit $p \approx 2{,}30$ et $p \approx 8{,}70$. Quantités : $20 - 2{,}30 = 17{,}70$ et $20 - 8{,}70 = 11{,}30$.
+
+- Équilibre du bas : le prix passe de $2$ à $2{,}30$, la quantité de $16$ à $17{,}70$. C'est conforme au @thm-od-statique.
+- Équilibre du haut : le prix passe de $9$ à $8{,}70$. Une hausse de la demande **fait baisser** le prix.
+
+**Interprétation.** À l'équilibre du haut, l'offre est décroissante : l'hypothèse du théorème n'est pas vérifiée, et sa conclusion tombe. Un résultat de statique comparative vaut ce que valent ses hypothèses.
+
+### Prix administrés et taxes
+
+::: {#exr-od-6}
+## Plafond et plancher
+
+Dans le fil rouge, étudier : (a) un plafond à $24$ ; (b) un plancher à $33$ ; (c) un plancher à $25$.
+:::
+
+**Solution.** (a) $24 < 30$ : $S(24) = 42$, $D(24) = 72$ ; on échange $42$ et la demande non servie est $30$, soit $5 \times (30 - 24)$. (b) $33 > 30$ : $D(33) = 54$, $S(33) = 69$ ; on échange $54$ et $15$ restent invendus. (c) $25 \le 30$ : le plancher ne mord pas, l'équilibre $(30, 60)$ demeure.
+
+::: {#exr-od-7}
+## Une taxe sur un autre marché
+
+Soit $D(p) = 100 - 4p$ et $S(p) = -20 + 2p$ (@exr-od-1). L'État prélève une taxe de $3$ par unité.
+
+1. Calculer les parts de la taxe supportées par l'acheteur et par le vendeur.
+2. Calculer $p_a$, $p_v$, la quantité et la recette.
+3. Pourquoi le vendeur supporte-t-il ici la plus grande part ?
+:::
+
+**Solution.**
+
+1. Part de l'acheteur : $\dfrac{d}{b + d} = \dfrac{2}{6} = \dfrac13$. Part du vendeur : $\dfrac{b}{b + d} = \dfrac{4}{6} = \dfrac23$.
+2. $p_a = 20 + \dfrac13 \times 3 = 21$ ; $p_v = 20 - \dfrac23 \times 3 = 18$ ; $q_t = 20 - \dfrac{8}{6} \times 3 = 16$. Vérification : $D(21) = 100 - 84 = 16$ et $S(18) = -20 + 36 = 16$. Recette : $3 \times 16 = 48$.
+3. Parce que $b > d$ : la demande réagit davantage au prix que l'offre. Le côté le moins réactif, ici l'offre, supporte la plus grande part.
+
+::: {#exr-od-cible}
+## Une taxe pour atteindre une quantité
+
+Dans le fil rouge, quelle taxe unitaire ramène la quantité échangée à $45$ milliers de pains ? Donner les deux prix et la recette.
+:::
+
+**Solution.** $q_t = 60 - 1{,}2\,t = 45$ donne $t = 12{,}5$. Alors $p_a = 30 + 0{,}6 \times 12{,}5 = 37{,}5$ et $p_v = 30 - 0{,}4 \times 12{,}5 = 25$. Recette : $12{,}5 \times 45 = 562{,}5$.
+
+**Autre méthode.** On lit les deux prix sur les courbes inverses à la quantité $45$ : demande inverse $60 - \dfrac{45}{2} = 37{,}5$ ; offre inverse $10 + \dfrac{45}{3} = 25$. La taxe est leur écart, $12{,}5$.
+
+### Stabilité
+
+::: {#exr-od-9}
+## Offre retardée convergente
+
+Avec $D(p) = 100 - 4p$ et $S(p) = -20 + 2p$, les producteurs décident leur production d'après le prix précédent. Écrire la relation entre $p_t$ et $p_{t-1}$, dire si les prix convergent, et calculer $p_1$ à $p_4$ à partir de $p_0 = 24$.
+:::
+
+**Solution.** $100 - 4p_t = -20 + 2p_{t-1}$ donne $p_t = 30 - 0{,}5\,p_{t-1}$. Ici $\dfrac{d}{b} = \dfrac12 < 1$ : convergence vers $p^* = 20$ (@thm-od-toile). $p_1 = 18$ ; $p_2 = 21$ ; $p_3 = 19{,}5$ ; $p_4 = 20{,}25$. Les écarts à $20$ sont $4, -2, 1, -0{,}5, 0{,}25$ : ils changent de signe et sont divisés par deux à chaque période.
+
+::: {#exr-od-cycle}
+## Le cas limite
+
+Soit $D(p) = 90 - 3p$ et $S(p) = -30 + 3p$, avec une offre retardée. Calculer l'équilibre, puis les prix $p_1$ à $p_4$ à partir de $p_0 = 17$.
+:::
+
+**Solution.** $p^* = \dfrac{120}{6} = 20$, $q^* = 30$. La relation est $90 - 3p_t = -30 + 3p_{t-1}$, soit $p_t = 40 - p_{t-1}$. Donc $p_1 = 23$, $p_2 = 17$, $p_3 = 23$, $p_4 = 17$. Ici $d = b$ : la raison est $-1$, l'écart garde la valeur absolue $3$ et le prix oscille sans fin entre $17$ et $23$.
+
+::: {#exr-od-taton}
+## Vitesse du tâtonnement
+
+Avec $D(p) = 100 - 4p$ et $S(p) = -20 + 2p$ : (1) pour quelles valeurs de $\lambda$ le tâtonnement converge-t-il ? (2) Calculer $p_1$, $p_2$, $p_3$ pour $\lambda = 0{,}1$ et $p_0 = 15$. (3) Quelle valeur de $\lambda$ donne l'équilibre en une étape ?
+:::
+
+**Solution.** (1) $b + d = 6$ : il faut $0 < 6\lambda < 2$, soit $0 < \lambda < \dfrac13$. (2) $r = 1 - 0{,}6 = 0{,}4$ et $e_0 = 15 - 20 = -5$ : $e_1 = -2$, $e_2 = -0{,}8$, $e_3 = -0{,}32$, donc $p_1 = 18$, $p_2 = 19{,}2$, $p_3 = 19{,}68$. (3) $6\lambda = 1$, soit $\lambda = \dfrac16$.
+
+**Vérification.** $Z(15) = 40 - 10 = 30$, donc $p_1 = 15 + 0{,}1 \times 30 = 18$.
+
+### Données
+
+::: {#exr-od-10}
+## Lire un nuage
+
+On observe quatre périodes d'un marché (données fabriquées) : $(p, q) = (26, 68)$, $(28, 64)$, $(32, 56)$, $(34, 52)$.
+
+1. Vérifier que ces points sont alignés et donner l'équation de la droite.
+2. Si l'on sait que la demande n'a pas changé pendant ces quatre périodes, que représente cette droite ? Que peut-on dire de l'offre ?
+3. Si l'on ne sait rien, que peut-on conclure ?
+:::
+
+**Solution.**
+
+1. Quand $p$ augmente de $2$, $q$ baisse de $4$ : pente $-2$. La droite est $q = 120 - 2p$ ; on vérifie $120 - 52 = 68$.
+2. C'est la courbe de demande : seule l'offre s'est déplacée, et chaque point est l'intersection de la demande fixe avec une offre différente. De l'offre, on ne connaît qu'un point par période : sa pente reste inconnue.
+3. Rien de sûr. Une droite décroissante peut aussi résulter de déplacements simultanés des deux courbes. C'est le problème d'identification : il faut une information extérieure aux quatre points.
+
+### Problèmes de synthèse
+
+::: {#exr-od-synthese}
+## Étude complète d'un marché
+
+Soit $D(p) = 200 - 5p$ et $S(p) = -40 + 3p$.
+
+1. Calculer le prix d'étranglement, le seuil d'offre et l'équilibre.
+2. Étudier un plafond à $25$.
+3. Étudier une taxe unitaire de $8$.
+4. Avec une offre retardée, les prix convergent-ils ?
+5. Pour quelles vitesses $\lambda$ le tâtonnement converge-t-il ?
+:::
+
+**Solution.**
+
+1. $\dfrac{a}{b} = 40$ ; $\dfrac{c}{d} = \dfrac{40}{3} \approx 13{,}3$ ; $p^* = \dfrac{240}{8} = 30$ ; $q^* = 200 - 150 = 50$, et $S(30) = 50$.
+2. $25 < 30$ : $S(25) = 35$, $D(25) = 75$. On échange $35$ ; demande non servie : $40 = 8 \times (30 - 25)$.
+3. Parts : acheteur $\dfrac38$, vendeur $\dfrac58$. $p_a = 30 + 3 = 33$ ; $p_v = 30 - 5 = 25$ ; $q_t = 50 - \dfrac{15}{8} \times 8 = 35$. Vérification : $D(33) = 35$, $S(25) = 35$. Recette : $280$.
+4. $\dfrac{d}{b} = \dfrac35 < 1$ : oui.
+5. $0 < 8\lambda < 2$, soit $0 < \lambda < 0{,}25$.
+
+**Interprétation.** Le plafond à $25$ et la taxe de $8$ conduisent à la même quantité échangée, $35$, et au même prix gardé par le vendeur, $25$. Ils diffèrent par ce que paie l'acheteur servi ($25$ contre $33$), par le rationnement (présent sous le plafond, absent sous la taxe) et par la recette publique. Le chapitre 9 donnera le moyen de les comparer.
+
+::: {#exr-od-synthese2}
+## Un marché, deux populations
+
+Une ville compte $1\,000$ ménages. Six cents ont la demande $d_A(p) = 0{,}1 - 0{,}002\,p$ (pour $p \le 50$) ; quatre cents ont la demande $d_B(p) = 0{,}15 - 0{,}005\,p$ (pour $p \le 30$). L'offre est $S(p) = -30 + 3p$.
+
+1. Écrire la demande du marché.
+2. Déterminer l'équilibre.
+3. Les ménages B achètent-ils à l'équilibre ?
+:::
+
+**Solution.**
+
+1. Groupe A : $600\,d_A(p) = 60 - 1{,}2\,p$ pour $p \le 50$. Groupe B : $400\,d_B(p) = 60 - 2p$ pour $p \le 30$. Donc $D(p) = 120 - 3{,}2\,p$ pour $p \le 30$, et $D(p) = 60 - 1{,}2\,p$ pour $30 < p \le 50$. Continuité en $30$ : $120 - 96 = 24$ et $60 - 36 = 24$.
+2. $Z(30) = 24 - 60 = -36 < 0$ : l'équilibre est en dessous de $30$, sur le premier morceau. $120 - 3{,}2\,p = -30 + 3p$ donne $p^* = \dfrac{150}{6{,}2} \approx 24{,}19$ et $q^* = -30 + 3 \times 24{,}19 \approx 42{,}58$.
+3. Oui : $24{,}19 < 30$. Le groupe B achète $60 - 2 \times 24{,}19 \approx 11{,}61$ et le groupe A $60 - 1{,}2 \times 24{,}19 \approx 30{,}97$ ; la somme est bien $42{,}58$.
+
+```{r}
+#| label: od-synth-r
+equilibre(200, 5, 40, 3)                                   # attendu : 30 50
+taxe(8, a = 200, b = 5, c = 40, d = 3)                     # attendu : 33 25 35 280
+round(equilibre(120, 3.2, 30, 3), 2)                       # attendu : 24.19 42.58
+```
+
+```{python}
+#| label: od-synth-python
+print(equilibre(200, 5, 40, 3))                            # attendu : (30.0, 50.0)
+print(taxe(8, a=200, b=5, c=40, d=3))                      # attendu : (33.0, 25.0, 35.0, 280.0)
+print(np.round(equilibre(120, 3.2, 30, 3), 2))             # attendu : 24.19 42.58
+```
+
+## Exercices complémentaires {#sec-od-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-od-c1}
+## De la demande inverse à la demande
+
+La demande inverse d'un bien est $P(q) = 80 - 4q$ pour $0 \le q \le 20$. Écrire la fonction de demande, ses paramètres $a$ et $b$ et son prix d'étranglement.
+:::
+
+*Réponse.* $q = 20 - \dfrac{p}{4}$ : $a = 20$, $b = \dfrac14$, prix d'étranglement $80$.
+
+::: {#exr-od-c2}
+## La taxe versée par les acheteurs
+
+Dans le fil rouge, la taxe de $10$ est mise à la charge des acheteurs : ils paient $p_v + 10$ quand le vendeur encaisse $p_v$. Retrouver l'équilibre de l'@exm-od-taxe.
+:::
+
+*Réponse.* $120 - 2\,(p_v + 10) = -30 + 3\,p_v$ donne $p_v = 26$, puis $p_a = 36$ et $q = 48$ : c'est le @cor-od-incidence.
+
+::: {#exr-od-c3}
+## La taxe qui rapporte le plus
+
+Avec $D(p) = 100 - 4p$ et $S(p) = -20 + 2p$, écrire la recette $R(t)$ et trouver la taxe qui la rend maximale.
+:::
+
+*Réponse.* $R(t) = t\left(20 - \dfrac43\,t\right)$, nulle en $0$ et en $15$, maximale en $t = 7{,}5$ où elle vaut $75$.
+
+::: {#exr-od-c4}
+## Une subvention
+
+Avec $D(p) = 100 - 4p$ et $S(p) = -20 + 2p$, l'État verse $3$ par unité vendue. Calculer les deux prix, la quantité et le coût.
+:::
+
+*Réponse.* On applique la @prp-od-taxe avec $t = -3$ : $p_a = 19$, $p_v = 22$, $q = 24$, coût $72$.
+
+::: {#exr-od-c5}
+## Un quota
+
+Dans le fil rouge, la quantité vendue est limitée à $45$. À quel prix les acheteurs sont-ils prêts à acheter exactement cette quantité ? À quel prix les vendeurs seraient-ils prêts à l'offrir ? Comparer avec l'@exr-od-cible.
+:::
+
+*Réponse.* $37{,}5$ et $25$ : les mêmes prix que sous la taxe de $12{,}5$. L'écart de $12{,}5$ par unité revient ici à ceux qui détiennent le droit de vendre, non à l'État.
+
+::: {#exr-od-c6}
+## Discussion selon un paramètre
+
+Soit $D(p) = a - 2p$ et $S(p) = -30 + 3p$, où $a > 0$ est un paramètre. Pour quelles valeurs de $a$ y a-t-il échange ? Exprimer $p^*$ et $q^*$ en fonction de $a$.
+:::
+
+*Réponse.* Il faut $\dfrac{a}{2} > 10$, soit $a > 20$. Alors $p^* = \dfrac{a + 30}{5}$ et $q^* = \dfrac{3a - 60}{5}$.
+
+::: {#exr-od-c7}
+## Une taxe proportionnelle au prix
+
+Dans le fil rouge, l'État prélève $20\,\%$ du prix payé par l'acheteur : le vendeur garde $0{,}8\,p$. Calculer l'équilibre.
+:::
+
+*Réponse.* $120 - 2p = -30 + 3 \times 0{,}8\,p$ donne $p_a = \dfrac{150}{4{,}4} \approx 34{,}09$, $p_v \approx 27{,}27$, $q \approx 51{,}82$.
+
+::: {#exr-od-c8}
+## Programmer la dichotomie
+
+Écrire en R et en Python une fonction qui prend une fonction $Z$, deux prix $u$ et $v$ tels que $Z(u) > 0 > Z(v)$ et un nombre d'étapes $n$, et qui rend l'intervalle obtenu. La tester sur l'@exm-od-dichotomie avec $n = 4$, puis $n = 20$.
+:::
+
+*Réponse.* Une boucle de $n$ tours ; à chaque tour, calculer le milieu et remplacer la borne de même signe. Avec $n = 4$, on doit retrouver $[7{,}5 \,;\, 7{,}5625]$.

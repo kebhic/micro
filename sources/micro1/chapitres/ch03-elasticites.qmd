@@ -1,0 +1,2100 @@
+# Élasticités {#sec-el}
+
+```{r}
+#| label: el-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+::: {.epigraphe}
+« L'élasticité de la demande sur un marché est grande ou petite selon que la quantité demandée augmente beaucoup ou peu pour une baisse de prix donnée, et diminue beaucoup ou peu pour une hausse de prix donnée. »
+
+A. Marshall, *Principles of Economics*, livre III, chap. IV, § 1 ; traduction libre
+:::
+
+## Le problème : une pente ne suffit pas {#ouverture-el .unnumbered}
+
+Un boulanger se demande s'il encaisserait davantage en vendant son pain plus cher. La réponse dépend de la réaction des acheteurs : s'ils achètent presque autant, il y gagne ; s'ils se détournent en nombre, il y perd. Il faut donc mesurer la **sensibilité** de la quantité demandée au prix.
+
+Le chapitre 2 semble fournir cette mesure. Dans le fil rouge, $D(p) = 120 - 2p$ : quand le prix monte d'un dinar, la quantité demandée baisse de $2$ milliers de pains. La pente, $-2$, mesure bien une sensibilité. Mais elle dépend des unités choisies.
+
+::: {#exm-el-unites}
+## Une demande, quatre pentes
+
+La demande du fil rouge est $D(p) = 120 - 2p$, avec $p$ en dinars et la quantité en milliers de pains. Écrire sa pente quand on compte les pains à l'unité, puis quand on compte les prix en centimes.
+:::
+
+**Résolution.** *Pains à l'unité.* Mille fois plus d'unités : $D(p) = 120\,000 - 2\,000\,p$, pente $-2\,000$. *Prix en centimes.* Un dinar vaut $100$ centimes ; si $\tilde p$ est le prix en centimes, $p = \dfrac{\tilde p}{100}$, donc la quantité en milliers est $120 - 0{,}02\,\tilde p$, pente $-0{,}02$. *Les deux à la fois.* $120\,000 - 20\,\tilde p$, pente $-20$.
+
+**Résultat.** La même demande a pour pente $-2$, $-2\,000$, $-0{,}02$ ou $-20$ selon les unités. Rien n'a changé dans le comportement des acheteurs. On ne peut pas comparer avec ce nombre la demande de pain et la demande d'essence, mesurée en litres.
+
+Il faut une mesure **sans unité**. L'idée est de comparer non les variations, mais les variations **relatives** : de quel pourcentage la quantité change-t-elle quand le prix change de un pour cent ? C'est l'**élasticité**. Le chapitre la définit, puis l'emploie pour répondre à deux questions.
+
+1. Une hausse de prix augmente-t-elle ou diminue-t-elle la recette ?
+2. Quand une taxe frappe un bien, qui la paie réellement ?
+
+La @fig-el-carte donne le plan.
+
+::: {.enonce titre="Fil rouge du chapitre"}
+Le marché du pain du chapitre 2, aux nombres **fictifs** :
+$$D(p) = 120 - 2p, \qquad S(p) = -30 + 3p, \qquad p^* = 30, \qquad q^* = 60 .$$
+Le chapitre 2 a calculé l'effet d'une taxe de $10$ dinars : les acheteurs paient $36$, les vendeurs gardent $26$, la quantité tombe à $48$. Les acheteurs supportent donc $6$ dinars sur $10$. Ce chapitre explique **pourquoi** $6$ et non $5$.
+:::
+
+**Statut des résultats.** Tous les énoncés sont démontrés, sauf deux points admis et signalés : la dérivée d'une puissance d'exposant non entier, et la dérivabilité du prix d'équilibre par rapport à la taxe dans le cas général (@thm-el-incidence-generale). Aucune élasticité réelle n'est citée : la @sec-el-donnees dit pourquoi.
+
+::: {.enonce titre="Rappel : la dérivée"}
+Ce chapitre est le premier du volume à utiliser la dérivée. Pour une fonction $f$ et un point $x$, le **taux de variation** entre $x$ et $x + h$ est $\dfrac{f(x + h) - f(x)}{h}$. Quand $h$ tend vers $0$, ce taux tend, pour les fonctions rencontrées ici, vers un nombre $f'(x)$, la **dérivée** de $f$ en $x$. Quatre règles suffisent.
+
+- Fonction affine : $(ax + b)' = a$.
+- Puissance : $(x^n)' = n\,x^{n - 1}$.
+- Produit : $(u\,v)' = u'\,v + u\,v'$.
+- Composée : la dérivée de $x \mapsto f(g(x))$ est $f'(g(x)) \times g'(x)$.
+
+Deux usages : si $f' > 0$ sur un intervalle, $f$ y est croissante, et si $f' < 0$, décroissante ; pour $h$ petit, $f(x + h) \approx f(x) + f'(x)\,h$. Les démonstrations sont dans Mathématiques 2.
+:::
+
+::: {#fig-el-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=25mm] (arc) {\faSearch\\[2pt]
+        \textbf{\ref*{sec-el-arc} Sans unités}\\ variation relative,\\ élasticité d'arc};
+  \node[boite=violetA, text width=25mm, right=of arc] (pt) {\faChartLine\\[2pt]
+        \textbf{\ref*{sec-el-prix} En un point}\\ droite, élasticité\\ constante};
+  \node[boite=vertA, text width=25mm, right=of pt] (rec) {\faBalanceScale\\[2pt]
+        \textbf{\ref*{sec-el-recette} Recette}\\ hausse de prix :\\ gain ou perte ?};
+  \node[boite=orangeA, text width=25mm, right=of rec] (aut) {\faShoppingBasket\\[2pt]
+        \textbf{\ref*{sec-el-autres} Revenu,}\\ \textbf{autres prix}\\ agrégation d'Engel};
+  \node[boite=rougeA, text width=25mm, below=of aut] (off) {\faIndustry\\[2pt]
+        \textbf{\ref*{sec-el-offre} Offre}\\ élasticité\\ de l'offre};
+  \node[boite=tealA, text width=25mm, below=of rec] (tax) {\faGavel\\[2pt]
+        \textbf{\ref*{sec-el-taxe} Taxe}\\ incidence,\\ recette fiscale};
+  \node[boite=grisA, text width=25mm, below=of pt] (don) {\faDatabase\\[2pt]
+        \textbf{\ref*{sec-el-donnees} Données}\\ mesurer\\ une élasticité};
+  \node[boite=orA, text width=25mm, below=of arc] (syn) {\faThumbtack\\[2pt]
+        \textbf{\ref*{sec-el-retenir} Synthèse}\\ méthodes,\\ exercices};
+  \draw[fleche] (arc) -- (pt);
+  \draw[fleche] (pt) -- (rec);
+  \draw[fleche] (rec) -- (aut);
+  \draw[fleche] (aut) -- (off);
+  \draw[fleche] (off) -- (tax);
+  \draw[fleche] (tax) -- (don);
+  \draw[fleche] (don) -- (syn);
+  \draw[fleche, dashed] (pt.south east) to[bend left=8] (tax.north west);
+\end{tikzpicture}
+```
+
+Carte du chapitre. La flèche tiretée rappelle que le partage d'une taxe (@sec-el-taxe) se lit sur les élasticités de la demande et de l'offre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1838" lieu="Paris"}
+Cournot étudie le produit $p\,F(p)$, la valeur totale vendue, et écrit la condition de son maximum : $F(p) + p\,F'(p) = 0$ [@Cournot1838, chap. IV]. C'est, sans le mot, le prix où l'élasticité vaut $-1$.
+:::
+
+::: {.jalon an="1857" lieu="Dresde"}
+Engel publie son étude des budgets des ménages : plus un ménage est pauvre, plus grande est la part de ses dépenses consacrée à la nourriture [@Engel1857].
+:::
+
+::: {.jalon an="1872" lieu="Édimbourg"}
+Jenkin applique les courbes d'offre et de demande au partage d'une taxe entre acheteurs et vendeurs [@Jenkin1872].
+:::
+
+::: {.jalon an="1890" lieu="Londres"}
+Marshall donne son nom à l'élasticité de la demande et lui consacre un chapitre (Marshall, [-@Marshall1890], livre III, chap. IV, lu dans la huitième édition).
+:::
+
+::: {.jalon an="1933–1934" lieu="Review of Economic Studies"}
+Lerner, puis Allen, discutent la mesure de l'élasticité entre deux points : c'est l'élasticité d'arc [@Lerner1933 ; @Allen1934].
+:::
+
+::: {.sources}
+@Cournot1838 ; @Engel1857 ; @Jenkin1872 ; @Marshall1890 ; @Lerner1933 ; @Allen1934. Pour Cournot, Engel et Jenkin, la lecture donnée ici repose sur des sources secondaires ; les articles de Lerner et d'Allen sont cités d'après leurs notices, sans avoir été lus.
+:::
+
+:::
+
+## Mesurer une sensibilité sans unités {#sec-el-arc}
+
+### Variations relatives
+
+::: {#def-el-relative}
+## Variation relative
+
+Quand une grandeur passe de $x_1 \ne 0$ à $x_2$, sa **variation** est $\Delta x = x_2 - x_1$ et sa **variation relative** est $\dfrac{\Delta x}{x_1}$. Multipliée par $100$, c'est la variation en pourcentage.
+:::
+
+Une variation relative n'a pas d'unité : un prix qui passe de $20$ à $30$ dinars augmente de $\dfrac{10}{20} = 0{,}5$, soit $50\,\%$, et il augmente aussi de $50\,\%$ en centimes. Le rapport de deux variations relatives semble donc faire l'affaire. Il a un défaut.
+
+::: {#exm-el-sens}
+## L'aller ne vaut pas le retour
+
+Dans le fil rouge, le prix passe de $20$ à $30$ dinars. Calculer le rapport de la variation relative de la quantité à celle du prix. Refaire le calcul pour le trajet inverse.
+:::
+
+**Résolution.** $D(20) = 80$ et $D(30) = 60$.
+
+*De $20$ à $30$.* Prix : $\dfrac{30 - 20}{20} = +50\,\%$. Quantité : $\dfrac{60 - 80}{80} = -25\,\%$. Rapport : $\dfrac{-0{,}25}{0{,}50} = -0{,}5$.
+
+*De $30$ à $20$.* Prix : $\dfrac{20 - 30}{30} \approx -33{,}3\,\%$. Quantité : $\dfrac{80 - 60}{60} \approx +33{,}3\,\%$. Rapport : $-1$.
+
+**Résultat.** Les deux mêmes points donnent $-0{,}5$ dans un sens et $-1$ dans l'autre : la base du pourcentage a changé.
+
+### L'élasticité d'arc
+
+On lève l'ambiguïté en rapportant chaque variation à la **moyenne** des deux valeurs.
+
+::: {#def-el-arc}
+## Élasticité d'arc
+
+L'**élasticité d'arc** de la demande entre les points $(p_1, q_1)$ et $(p_2, q_2)$, avec $p_1 \ne p_2$, est
+$$e = \frac{\dfrac{q_2 - q_1}{(q_1 + q_2)/2}}{\dfrac{p_2 - p_1}{(p_1 + p_2)/2}} = \frac{q_2 - q_1}{p_2 - p_1} \times \frac{p_1 + p_2}{q_1 + q_2}.$$
+:::
+
+Lecture, élément par élément.
+
+- $q_2 - q_1$ et $p_2 - p_1$ : les variations de la quantité et du prix.
+- $\dfrac{q_1 + q_2}{2}$ et $\dfrac{p_1 + p_2}{2}$ : la quantité moyenne et le prix moyen, qui servent de base aux deux pourcentages. C'est la **formule du point milieu**.
+- La seconde écriture s'obtient en simplifiant les deux facteurs $\dfrac{1}{2}$ : un taux de variation, multiplié par un rapport de sommes.
+
+::: {#prp-el-arc}
+## Deux propriétés de l'élasticité d'arc
+
+L'élasticité d'arc a les deux propriétés suivantes.
+
+1. **Symétrie.** L'élasticité d'arc est la même que l'on aille du premier point au second ou du second au premier.
+2. **Indépendance des unités.** Elle ne change pas si l'on multiplie tous les prix par un nombre $\alpha > 0$ et toutes les quantités par un nombre $\beta > 0$.
+:::
+
+::: {.proof}
+*Point 1.* Échanger les deux points remplace $q_2 - q_1$ par $q_1 - q_2$ et $p_2 - p_1$ par $p_1 - p_2$ : le taux de variation $\dfrac{q_2 - q_1}{p_2 - p_1}$ ne change pas, puisque numérateur et dénominateur changent tous deux de signe. Les sommes $p_1 + p_2$ et $q_1 + q_2$ ne changent pas non plus.
+
+*Point 2.* Avec les nouvelles unités,
+$$\frac{\beta q_2 - \beta q_1}{\alpha p_2 - \alpha p_1} \times \frac{\alpha p_1 + \alpha p_2}{\beta q_1 + \beta q_2} = \frac{\beta}{\alpha} \times \frac{q_2 - q_1}{p_2 - p_1} \times \frac{\alpha}{\beta} \times \frac{p_1 + p_2}{q_1 + q_2} = e .$$
+:::
+
+::: {#exm-el-arc}
+## L'arc entre 20 et 30
+
+Calculer l'élasticité d'arc de la demande du fil rouge entre les prix $20$ et $30$, puis entre $30$ et $40$.
+:::
+
+**Résolution.** Entre $(p, q) = (20, 80)$ et $(30, 60)$ :
+$$e = \frac{60 - 80}{30 - 20} \times \frac{20 + 30}{80 + 60} = -2 \times \frac{50}{140} = -\frac{5}{7} \approx -0{,}71 .$$
+Entre $(30, 60)$ et $(40, 40)$ :
+$$e = \frac{40 - 60}{40 - 30} \times \frac{30 + 40}{60 + 40} = -2 \times \frac{70}{100} = -1{,}4 .$$
+
+**Résultat.** L'élasticité d'arc vaut $-\dfrac{5}{7}$ entre $20$ et $30$, valeur comprise entre les deux rapports de l'@exm-el-sens, et $-1{,}4$ entre $30$ et $40$ (@fig-el-arc). Le long d'une même droite, elle n'est pas constante.
+
+```{r}
+#| label: el-arc-r
+arc <- function(p1, q1, p2, q2) (q2 - q1) / (p2 - p1) * (p1 + p2) / (q1 + q2)
+D <- function(p) 120 - 2 * p
+c(arc(20, D(20), 30, D(30)), arc(30, D(30), 20, D(20)),
+  arc(30, D(30), 40, D(40)))
+# attendu : -0.7143 -0.7143 -1.4
+# centimes et pains à l'unité : -0.7143
+arc(2000, 1000 * D(20), 3000, 1000 * D(30))
+```
+
+```{python}
+#| label: el-arc-python
+def arc(p1, q1, p2, q2):
+    return (q2 - q1) / (p2 - p1) * (p1 + p2) / (q1 + q2)
+
+D = lambda p: 120 - 2 * p
+# attendu : -0.7143 -0.7143 -1.4
+print(round(arc(20, D(20), 30, D(30)), 4),
+      round(arc(30, D(30), 20, D(20)), 4),
+      round(arc(30, D(30), 40, D(40)), 4))
+# autres unités : -0.7143
+print(round(arc(2000, 1000 * D(20), 3000, 1000 * D(30)), 4))
+```
+
+::: {#fig-el-arc}
+
+```{=latex}
+\begin{tikzpicture}[x=0.055cm, y=0.085cm, font=\small]
+  \draw[axe] (0,0) -- (135,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {$p$};
+  \foreach \x in {40,60,80,120} \draw (\x,0) -- (\x,-1.2) node[below] {\x};
+  \foreach \y in {20,30,60} \draw (0,\y) -- (-1.8,\y) node[left] {\y};
+  \draw[courbeD] (0,60) -- (120,0);
+  \draw[repere] (0,20) -- (80,20) -- (80,0);
+  \draw[repere] (0,30) -- (60,30) -- (60,0);
+  \draw[very thick, orA] (80,20) -- (80,30) node[midway, right] {$\Delta p = +10$};
+  \draw[very thick, orA] (80,30) -- (60,30);
+  \node[etiq, orA, above] at (76,30) {$\Delta q = -20$};
+  \node[pt=bleuA] at (80,20) {};
+  \node[pt=bleuA] at (60,30) {};
+  \node[pt=orA] at (70,25) {};
+  \node[etiq, bleuA, right] at (12,56) {$D(p) = 120 - 2p$};
+\end{tikzpicture}
+```
+
+L'arc entre les prix $20$ et $30$. Les variations $-20$ et $+10$ sont rapportées aux coordonnées du milieu de l'arc (point orange), $70$ et $25$ : $e = \dfrac{-20/70}{10/25} = -\dfrac{5}{7}$. Comme au chapitre 2, la quantité est en abscisse et le prix en ordonnée.
+
+:::
+
+::: {.methode titre="Calculer une élasticité d'arc"}
+1. Relever les deux points $(p_1, q_1)$ et $(p_2, q_2)$.
+2. Calculer le taux de variation $\dfrac{q_2 - q_1}{p_2 - p_1}$.
+3. Le multiplier par $\dfrac{p_1 + p_2}{q_1 + q_2}$.
+4. Contrôler le signe : négatif pour une demande décroissante.
+:::
+
+## L'élasticité-prix en un point {#sec-el-prix}
+
+### Définition
+
+L'élasticité d'arc dépend encore de deux points. On veut une mesure attachée à **un** prix.
+
+::: {#def-el-point}
+## Élasticité-prix de la demande
+
+Soit $D$ une fonction de demande dérivable. L'**élasticité-prix** de la demande au prix $p$, pour $D(p) > 0$, est
+$$\varepsilon(p) = D'(p) \times \frac{p}{D(p)}.$$
+:::
+
+Lecture, élément par élément.
+
+- $D'(p)$ : la pente de la demande au prix $p$, en unités de quantité par unité de prix. Elle dépend des unités.
+- $\dfrac{p}{D(p)}$ : un prix divisé par une quantité. Il dépend des unités en sens inverse.
+- Leur produit n'a plus d'unité.
+
+**Lecture.** Quand le prix augmente de $1\,\%$, la quantité demandée varie d'environ $\varepsilon\,\%$. Le mot « environ » compte : l'élasticité décrit une **petite** variation autour d'un point.
+
+**Signe.** Si la demande est décroissante, $D'(p) \le 0$ et l'élasticité est **négative ou nulle**.
+
+::: {#lem-el-limite}
+## De l'arc au point
+
+Soit $D$ une demande dérivable et $p_1$ un prix tel que $D(p_1) > 0$. Quand $p_2$ tend vers $p_1$, l'élasticité d'arc entre $(p_1, D(p_1))$ et $(p_2, D(p_2))$ tend vers $\varepsilon(p_1)$.
+:::
+
+::: {.proof}
+On écrit l'élasticité d'arc sous sa seconde forme, avec $q_1 = D(p_1)$ et $q_2 = D(p_2)$ :
+$$e = \frac{D(p_2) - D(p_1)}{p_2 - p_1} \times \frac{p_1 + p_2}{D(p_1) + D(p_2)}.$$
+Quand $p_2$ tend vers $p_1$ : le premier facteur est un taux de variation, il tend vers $D'(p_1)$ ; dans le second, $p_1 + p_2$ tend vers $2 p_1$ et, $D$ étant continue, $D(p_1) + D(p_2)$ tend vers $2\,D(p_1)$. Le produit tend vers $D'(p_1) \times \dfrac{2 p_1}{2 D(p_1)} = \varepsilon(p_1)$.
+:::
+
+::: {#def-el-vocab}
+## Demande élastique, inélastique
+
+Au prix $p$, la demande est dite :
+
+- **élastique** si $|\varepsilon(p)| > 1$ : la quantité réagit plus que proportionnellement au prix ;
+- **inélastique** si $|\varepsilon(p)| < 1$ : elle réagit moins que proportionnellement ;
+- **d'élasticité unitaire** si $|\varepsilon(p)| = 1$.
+:::
+
+::: {.attention titre="Deux conventions de signe"}
+Ce livre garde le signe : l'élasticité-prix de la demande du pain à l'équilibre vaut $-1$. Beaucoup de manuels donnent la valeur absolue et écrivent $1$, sans toujours le dire. Devant une élasticité-prix de la demande positive, il faut se demander laquelle des deux conventions est employée. La valeur absolue ne sert ici qu'au vocabulaire de la @def-el-vocab.
+:::
+
+::: {#prp-el-unites}
+## L'élasticité ne dépend pas des unités
+
+Si l'on change l'unité de prix et l'unité de quantité, l'élasticité-prix en un point donné ne change pas.
+:::
+
+::: {.proof}
+Mesurons le prix dans une unité $\alpha$ fois plus petite et la quantité dans une unité $\beta$ fois plus petite, avec $\alpha, \beta > 0$ : le nouveau prix est $\tilde p = \alpha p$, la nouvelle quantité $\tilde q = \beta q$. La demande s'écrit dans les nouvelles unités
+$$\tilde D(\tilde p) = \beta\, D\!\left(\frac{\tilde p}{\alpha}\right).$$
+Par la règle de la composée, sa dérivée est $\tilde D'(\tilde p) = \dfrac{\beta}{\alpha}\, D'\!\left(\dfrac{\tilde p}{\alpha}\right) = \dfrac{\beta}{\alpha}\,D'(p)$. Donc
+$$\tilde\varepsilon = \tilde D'(\tilde p) \times \frac{\tilde p}{\tilde D(\tilde p)} = \frac{\beta}{\alpha}\,D'(p) \times \frac{\alpha\,p}{\beta\,D(p)} = D'(p) \times \frac{p}{D(p)} = \varepsilon.$$
+:::
+
+**Sur le fil rouge.** $D'(p) = -2$, donc à l'équilibre $\varepsilon(30) = -2 \times \dfrac{30}{60} = -1$. Avec les pains comptés à l'unité et les prix en centimes, $D' = -20$, $p = 3\,000$, $q = 60\,000$ : $-20 \times \dfrac{3\,000}{60\,000} = -1$. Les quatre pentes de l'@exm-el-unites donnent la même élasticité.
+
+### Le long d'une demande linéaire
+
+::: {#prp-el-lineaire}
+## Élasticité d'une demande linéaire
+
+Pour $D(p) = a - bp$, avec $a, b > 0$ et $0 \le p < \dfrac{a}{b}$,
+$$\varepsilon(p) = -\frac{bp}{a - bp}.$$
+Elle vaut $0$ en $p = 0$, elle vaut $-1$ au prix $p = \dfrac{a}{2b}$, milieu de l'intervalle, et sa valeur absolue augmente sans limite quand $p$ s'approche de $\dfrac{a}{b}$. La demande est inélastique au-dessous de $\dfrac{a}{2b}$ et élastique au-dessus.
+:::
+
+::: {.proof}
+$D'(p) = -b$, d'où $\varepsilon(p) = -b \times \dfrac{p}{a - bp}$. Ensuite
+$$|\varepsilon(p)| < 1 \iff bp < a - bp \iff 2bp < a \iff p < \frac{a}{2b},$$
+avec égalité pour $p = \dfrac{a}{2b}$. Quand $p$ s'approche de $\dfrac{a}{b}$, le numérateur $bp$ s'approche de $a > 0$ et le dénominateur $a - bp$ de $0$ par valeurs positives : le quotient dépasse tout nombre donné.
+:::
+
+::: {#exm-el-fil}
+## L'élasticité en cinq prix
+
+Calculer l'élasticité de la demande du fil rouge aux prix $10$, $20$, $30$, $40$ et $50$.
+:::
+
+**Résolution.** Avec $a = 120$ et $b = 2$ : $\varepsilon(p) = -\dfrac{2p}{120 - 2p}$. Par exemple $\varepsilon(10) = -\dfrac{20}{100} = -0{,}2$ et $\varepsilon(40) = -\dfrac{80}{40} = -2$.
+
+| Prix $p$ | 10 | 20 | 30 | 40 | 50 |
+|:--------------------|:-----:|:-----:|:-----:|:-----:|:-----:|
+| Quantité $D(p)$ | 100 | 80 | 60 | 40 | 20 |
+| Élasticité $\varepsilon(p)$ | $-0{,}2$ | $-0{,}5$ | $-1$ | $-2$ | $-5$ |
+
+: Élasticité le long de la demande du fil rouge {#tbl-el-lineaire}
+
+**Résultat.** L'élasticité passe de $-0{,}2$ à $-5$ ; elle vaut $-1$ au prix $30 = \dfrac{a}{2b}$. La demande est inélastique au-dessous de $30$, élastique au-dessus (@fig-el-droite).
+
+Une droite a une **pente constante** et une **élasticité qui ne l'est pas**. La raison est simple : en haut de la droite, le prix est élevé et la quantité faible, de sorte qu'une même baisse de $2$ milliers de pains représente une forte variation relative. Il ne faut donc jamais dire d'une demande qu'elle « est élastique » sans préciser à quel prix.
+
+::: {#fig-el-droite}
+
+```{=latex}
+\begin{tikzpicture}[x=0.055cm, y=0.085cm, font=\small]
+  \draw[axe] (0,0) -- (135,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {$p$};
+  \foreach \x in {20,40,60,80,100,120} \draw (\x,0) -- (\x,-1.2) node[below] {\x};
+  \foreach \y in {10,20,30,40,50,60} \draw (0,\y) -- (-1.8,\y) node[left] {\y};
+  \draw[courbeS] (0,60) -- (60,30);
+  \draw[courbeD] (60,30) -- (120,0);
+  \draw[repere] (0,30) -- (60,30) -- (60,0);
+  \foreach \q/\p/\e in {20/50/-5, 40/40/-2, 80/20/{-0{,}5}, 100/10/{-0{,}2}}
+    { \node[pt=grisA] at (\q,\p) {}; \node[etiq, right] at (\q+2,\p+2) {$\e$}; }
+  \node[pt=orA] at (60,30) {};
+  \node[etiq, right] at (62,32) {$\varepsilon = -1$};
+  \node[etiq, rougeA, right] at (38,54) {élastique : $|\varepsilon| > 1$};
+  \node[etiq, bleuA, right] at (92,27) {inélastique : $|\varepsilon| < 1$};
+\end{tikzpicture}
+```
+
+Le long de la demande du fil rouge, l'élasticité passe de $0$ (en bas à droite) à des valeurs absolues arbitrairement grandes (en haut à gauche). Elle vaut $-1$ au milieu de la droite.
+
+:::
+
+::: {#cor-el-geometrie}
+## Lecture géométrique
+
+Soit $M$ un point de la droite de demande, $A$ le point où cette droite coupe l'axe des prix et $B$ celui où elle coupe l'axe des quantités. Alors
+$$|\varepsilon| = \frac{MB}{MA}.$$
+:::
+
+::: {.proof}
+Les trois points sont alignés ; le rapport des distances $MB / MA$ est donc égal au rapport des différences d'ordonnées. L'ordonnée de $M$ est $p$, celle de $B$ est $0$, celle de $A$ est $\dfrac{a}{b}$. Ainsi
+$$\frac{MB}{MA} = \frac{p - 0}{\dfrac{a}{b} - p} = \frac{bp}{a - bp} = |\varepsilon(p)|$$
+d'après la @prp-el-lineaire.
+:::
+
+::: {#exm-el-geom}
+## Lire l'élasticité sur le dessin
+
+Sur la droite du fil rouge, retrouver l'élasticité au prix $20$ par la lecture géométrique.
+:::
+
+**Résolution.** $M = (80, 20)$, $A = (0, 60)$, $B = (120, 0)$. Les différences d'ordonnées sont $20 - 0 = 20$ entre $M$ et $B$, et $60 - 20 = 40$ entre $A$ et $M$. Donc $|\varepsilon| = \dfrac{20}{40} = 0{,}5$.
+
+**Résultat.** $\varepsilon(20) = -0{,}5$, comme dans le @tbl-el-lineaire (@fig-el-geom). Au milieu de la droite, $MA = MB$ et l'élasticité vaut $-1$. Cette construction remonte à une note du chapitre de Marshall ; Lerner lui a consacré un article [@Lerner1933].
+
+::: {#fig-el-geom}
+
+```{=latex}
+\begin{tikzpicture}[x=0.055cm, y=0.085cm, font=\small]
+  \draw[axe] (0,0) -- (135,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {$p$};
+  \draw[very thick, rougeA] (0,60) -- (80,20);
+  \draw[very thick, bleuA] (80,20) -- (120,0);
+  \draw[repere] (0,20) -- (80,20);
+  \node[pt=orA] at (80,20) {};
+  \node[pt=grisA] at (0,60) {};
+  \node[pt=grisA] at (120,0) {};
+  \node[etiq, above right] at (80,20) {$M\,(80, 20)$};
+  \node[etiq, right] at (2,62) {$A\,(0, 60)$};
+  \node[etiq, above right] at (120,0) {$B\,(120, 0)$};
+  \node[etiq, rougeA] at (48,48) {$MA$};
+  \node[etiq, bleuA] at (108,13) {$MB$};
+  \draw[<->, grisA] (-9,20) -- (-9,60) node[midway, left] {$40$};
+  \draw[<->, grisA] (-9,0) -- (-9,20) node[midway, left] {$20$};
+\end{tikzpicture}
+```
+
+Lecture géométrique au prix $20$ : $|\varepsilon| = \dfrac{MB}{MA} = \dfrac{20}{40} = 0{,}5$.
+
+:::
+
+### Une demande à élasticité constante
+
+Il existe des demandes dont l'élasticité est la même partout ; ce ne sont pas des droites.
+
+::: {#prp-el-constante}
+## Demande à élasticité constante
+
+Soit $D(p) = A\,p^{-k}$ pour $p > 0$, avec $A > 0$ et $k > 0$. Alors $\varepsilon(p) = -k$ pour tout prix $p$.
+:::
+
+::: {.proof}
+La règle de dérivation des puissances, admise ici pour un exposant réel quelconque (Mathématiques 2), donne $D'(p) = -k\,A\,p^{-k - 1}$. Donc
+$$\varepsilon(p) = -k\,A\,p^{-k - 1} \times \frac{p}{A\,p^{-k}} = -k \times \frac{p^{-k}}{p^{-k}} = -k .$$
+:::
+
+La réciproque est vraie : une demande dont l'élasticité est constante est de cette forme. Elle demande le logarithme et est démontrée dans Mathématiques 2.
+
+::: {#exm-el-constante}
+## Élasticité constante, arc et point
+
+Soit $D(p) = \dfrac{200}{p^2}$. Calculer la quantité et l'élasticité aux prix $2$, $5$ et $10$. Comparer avec l'élasticité d'arc entre $5$ et $10$.
+:::
+
+**Résolution.** $D(2) = 50$, $D(5) = 8$, $D(10) = 2$. Ici $k = 2$ : l'élasticité vaut $-2$ aux trois prix. Vérification en $p = 5$ : $D'(p) = -\dfrac{400}{p^3}$, donc $D'(5) = -3{,}2$ et $\varepsilon(5) = -3{,}2 \times \dfrac{5}{8} = -2$.
+
+Élasticité d'arc entre $(5, 8)$ et $(10, 2)$ :
+$$e = \frac{2 - 8}{10 - 5} \times \frac{5 + 10}{8 + 2} = -1{,}2 \times 1{,}5 = -1{,}8 .$$
+
+**Résultat.** L'élasticité ponctuelle vaut $-2$ partout ; l'élasticité d'arc entre $5$ et $10$ vaut $-1{,}8$. Les deux ne coïncident que pour des points proches (@lem-el-limite) : entre $5$ et $5{,}1$, l'arc vaut $-1{,}9998$.
+
+```{r}
+#| label: el-point-r
+eps_num <- function(f, p, h = 1e-6) (f(p + h) - f(p - h)) / (2 * h) * p / f(p)
+p <- c(10, 20, 30, 40, 50)
+# attendu : -0.2 -0.5 -1 -2 -5
+rbind(prix = p, quantite = D(p), elasticite = -2 * p / D(p))
+f <- function(p) 200 / p^2
+# attendu : -2 -2 -2
+sapply(c(2, 5, 10), eps_num, f = f)
+# attendu : -1.8 -1.9998
+c(arc(5, f(5), 10, f(10)), arc(5, f(5), 5.1, f(5.1)))
+```
+
+```{python}
+#| label: el-point-python
+import numpy as np
+
+def eps_num(f, p, h=1e-6):
+    return (f(p + h) - f(p - h)) / (2 * h) * p / f(p)
+
+p = np.array([10., 20., 30., 40., 50.])
+# attendu : -0.2 -0.5 -1 -2 -5
+print(D(p), -2 * p / D(p))
+f = lambda p: 200 / p**2
+# attendu : -2 -2 -2
+print([round(eps_num(f, x), 6) for x in (2, 5, 10)])
+print(round(arc(5, f(5), 10, f(10)), 4), round(arc(5, f(5), 5.1, f(5.1)), 4))
+# attendu : -1.8 -1.9998
+```
+
+La @fig-el-constantes compare trois demandes de ce type.
+
+::: {#fig-el-constantes}
+
+```{=latex}
+\begin{tikzpicture}[x=0.055cm, y=0.085cm, font=\small]
+  \draw[axe] (0,0) -- (150,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {$p$};
+  \foreach \x in {40,80,120} \draw (\x,0) -- (\x,-1.2) node[below] {\x};
+  \foreach \y in {20,40,60} \draw (0,\y) -- (-1.8,\y) node[left] {\y};
+  \draw[courbeD] plot[domain=6.67:60, samples=70, variable=\p] ({800/\p},{\p});
+  \draw[courbeS] plot[domain=11.6:60, samples=70, variable=\p] ({16000/(\p*\p)},{\p});
+  \draw[very thick, vertA] plot[domain=2.3:60, samples=70, variable=\p] ({178.885/sqrt(\p)},{\p});
+  \draw[repere] (0,20) -- (40,20) -- (40,0);
+  \node[pt=orA] at (40,20) {};
+  \node[etiq, rougeA, right] at (121,13.5) {$k = 2$};
+  \node[etiq, bleuA, right] at (121,7.5) {$k = 1$};
+  \node[etiq, vertA!70!black, right] at (121,2) {$k = \frac{1}{2}$};
+\end{tikzpicture}
+```
+
+Trois demandes à élasticité constante passant par le point $(40, 20)$ : $\varepsilon = -2$, $-1$ et $-\dfrac{1}{2}$. Au-dessous du point commun, la plus élastique ($k = 2$, en rouge) est la plus à droite ; au-dessus, la plus à gauche.
+
+:::
+
+### Deux cas limites et une mise en garde
+
+Une demande **parfaitement inélastique** ne réagit pas au prix : $D(p) = \bar q$, $\varepsilon = 0$ ; sa courbe est verticale. Une demande **parfaitement élastique** est le cas opposé : à un certain prix les acheteurs prennent n'importe quelle quantité, et au-dessus plus rien ; sa courbe est horizontale. Ce sont des cas d'école, utiles pour raisonner.
+
+::: {#exm-el-grande}
+## Une élasticité ne vaut que pour une petite variation
+
+Avec $D(p) = \dfrac{200}{p^2}$, l'élasticité vaut $-2$. Le prix passe de $2$ à $3$, soit $+50\,\%$. Que prédit l'élasticité ? Que devient réellement la quantité ?
+:::
+
+**Résolution.** *Prédiction.* « $-2$ fois $50\,\%$ » donne $-100\,\%$ : la quantité tomberait à zéro. *Calcul exact.* $D(2) = 50$ et $D(3) = \dfrac{200}{9} \approx 22{,}2$ : la quantité baisse de $\dfrac{50 - 22{,}2}{50} \approx 55{,}6\,\%$. *Petite variation.* De $2$ à $2{,}02$ ($+1\,\%$) : $D(2{,}02) \approx 49{,}01$, soit $-1{,}97\,\%$, proche de $-2\,\%$.
+
+**Résultat.** Pour $+1\,\%$, l'élasticité prédit bien ; pour $+50\,\%$, elle prédit $-100\,\%$ au lieu de $-55{,}6\,\%$.
+
+::: {.methode titre="Quelle élasticité calculer ?"}
+1. On ne connaît que **deux points** : élasticité d'arc (@def-el-arc).
+2. On connaît la **fonction** : élasticité ponctuelle, $D'(p) \times \dfrac{p}{D(p)}$.
+3. La demande est **affine** : $\varepsilon(p) = -\dfrac{bp}{a - bp}$, ou la lecture géométrique.
+4. La demande est une **puissance** $A\,p^{-k}$ : $\varepsilon = -k$, sans calcul.
+
+La @fig-el-organigramme résume ce choix.
+:::
+
+::: {#fig-el-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 10mm, font=\small]
+  \node[decision, text width=36mm] (f) {La fonction $D$\\ est-elle connue ?};
+  \node[boite=orangeA, right=of f, text width=42mm] (arc) {Deux points :\\ élasticité d'arc};
+  \node[decision, below=of f, text width=36mm] (aff) {$D(p) = a - bp$ ?};
+  \node[boite=bleuA, right=of aff, text width=42mm] (lin) {$\varepsilon(p) = -\dfrac{bp}{a - bp}$};
+  \node[decision, below=of aff, text width=36mm] (pui) {$D(p) = A\,p^{-k}$ ?};
+  \node[boite=vertA, right=of pui, text width=42mm] (cst) {$\varepsilon = -k$ partout};
+  \node[boite=violetA, below=of pui, text width=46mm] (gen) {Dériver : $\varepsilon(p) = D'(p)\,\dfrac{p}{D(p)}$};
+  \draw[fleche] (f) -- node[above, etiq] {non} (arc);
+  \draw[fleche] (f) -- node[right, etiq] {oui} (aff);
+  \draw[fleche] (aff) -- node[above, etiq] {oui} (lin);
+  \draw[fleche] (aff) -- node[right, etiq] {non} (pui);
+  \draw[fleche] (pui) -- node[above, etiq] {oui} (cst);
+  \draw[fleche] (pui) -- node[right, etiq] {non} (gen);
+\end{tikzpicture}
+```
+
+Organigramme : quelle élasticité calculer ?
+
+:::
+
+::: {.critique titre="Regard critique : une notion locale, sur une courbe supposée connue"}
+L'élasticité est définie en un point d'une courbe de demande donnée. Deux usages courants sortent de cette définition.
+
+Le premier consiste à l'appliquer à une **forte** variation de prix : l'@exm-el-grande montre l'erreur que l'on commet.
+
+Le second consiste à la traiter comme une **constante du bien**, valable en tout temps. Le @tbl-el-lineaire montre que, le long d'une même droite, elle passe de $-0{,}2$ à $-5$. Et une élasticité suppose que tout le reste est fixe ; sur plusieurs années, les revenus, les goûts et les autres prix ont changé, et la courbe n'est plus la même.
+
+L'élasticité reste un outil commode pour raisonner localement. Elle ne dispense pas de connaître la courbe.
+:::
+
+## Élasticité et recette {#sec-el-recette}
+
+### La recette et sa variation
+
+::: {#def-el-recette}
+## Recette
+
+La **recette** des vendeurs au prix $p$ est $R(p) = p \times D(p)$. C'est aussi la **dépense** des acheteurs.
+:::
+
+::: {#def-el-marginale}
+## Recette marginale par rapport au prix
+
+Si $D$ est dérivable, la **recette marginale par rapport au prix** est la dérivée $R'(p)$ : la variation de la recette, par unité de prix, pour une petite hausse du prix.
+:::
+
+Quand le prix augmente, deux effets s'opposent : chaque unité rapporte plus, mais on en vend moins. L'élasticité dit lequel l'emporte.
+
+::: {#thm-el-recette}
+## Recette et élasticité
+
+Pour tout prix $p$ tel que $D(p) > 0$,
+$$R'(p) = D(p)\,\big(1 + \varepsilon(p)\big).$$
+En conséquence, au voisinage du prix $p$ :
+
+1. si la demande est **inélastique**, la recette **augmente** quand le prix augmente ;
+2. si la demande est **élastique**, la recette **diminue** quand le prix augmente ;
+3. la recette ne peut être maximale, à un prix où $D(p) > 0$, que si l'élasticité y vaut $-1$.
+:::
+
+::: {.proof}
+La dérivée d'un produit donne
+$$R'(p) = 1 \times D(p) + p \times D'(p).$$
+On met $D(p)$ en facteur, ce qui est permis puisque $D(p) > 0$ :
+$$R'(p) = D(p)\left(1 + D'(p)\,\frac{p}{D(p)}\right) = D(p)\,\big(1 + \varepsilon(p)\big).$$
+Comme $D(p) > 0$, $R'(p)$ a le signe de $1 + \varepsilon(p)$ : positif si $\varepsilon(p) > -1$, c'est-à-dire si $|\varepsilon(p)| < 1$ ; négatif si $\varepsilon(p) < -1$, c'est-à-dire si $|\varepsilon(p)| > 1$. En un maximum situé à l'intérieur de l'intervalle des prix, la dérivée s'annule, donc $1 + \varepsilon(p) = 0$.
+:::
+
+Lecture de la formule $R'(p) = D(p) + p\,D'(p)$, terme à terme.
+
+- $D(p)$ : le **gain** sur les unités que l'on continue de vendre ; chacune rapporte un dinar de plus.
+- $p\,D'(p)$ : la **perte** sur les unités que l'on ne vend plus ; $D'(p)$ unités en moins, qui rapportaient $p$ chacune. Ce terme est négatif.
+
+::: {.interpretation}
+Demande inélastique : les acheteurs réagissent peu, le gain l'emporte sur la perte. Demande élastique : ils réagissent beaucoup, la perte l'emporte. À l'élasticité $-1$, les deux se compensent exactement : $1\,\%$ de prix en plus, $1\,\%$ de quantité en moins.
+:::
+
+::: {#cor-el-recette-max}
+## Recette maximale d'une demande linéaire
+
+Pour $D(p) = a - bp$, la recette est maximale au prix $p = \dfrac{a}{2b}$, milieu de l'intervalle des prix, où la quantité vaut $\dfrac{a}{2}$ et l'élasticité $-1$. La recette maximale est $\dfrac{a^2}{4b}$.
+:::
+
+::: {.proof}
+$R(p) = p\,(a - bp) = ap - bp^2$. On complète le carré :
+$$R(p) = -b\left(p^2 - \frac{a}{b}\,p\right) = -b\left(p - \frac{a}{2b}\right)^2 + \frac{a^2}{4b}.$$
+Le premier terme est négatif ou nul, et nul seulement pour $p = \dfrac{a}{2b}$ : c'est le maximum, de valeur $\dfrac{a^2}{4b}$. En ce prix, $D = a - \dfrac{a}{2} = \dfrac{a}{2}$ et, par la @prp-el-lineaire, $\varepsilon = -1$.
+:::
+
+::: {#exm-el-recette-fil}
+## La recette le long du fil rouge
+
+Calculer la recette aux prix $10$, $20$, $30$, $40$, $50$, puis $R'(20)$ de deux façons.
+:::
+
+**Résolution.** $R(p) = p\,(120 - 2p) = 120p - 2p^2$.
+
+| Prix $p$ | 10 | 20 | 30 | 40 | 50 |
+|:--------------------|:-----:|:-----:|:-----:|:-----:|:-----:|
+| Quantité $D(p)$ | 100 | 80 | 60 | 40 | 20 |
+| Recette $R(p)$ | 1 000 | 1 600 | 1 800 | 1 600 | 1 000 |
+| Élasticité | $-0{,}2$ | $-0{,}5$ | $-1$ | $-2$ | $-5$ |
+
+: Recette le long de la demande du fil rouge {#tbl-el-recette}
+
+*Directement* : $R'(p) = 120 - 4p$, donc $R'(20) = 40$. *Par le théorème* : $R'(20) = D(20)\,(1 + \varepsilon(20)) = 80 \times (1 - 0{,}5) = 40$.
+
+**Résultat.** La recette monte jusqu'à $1\,800$ au prix $30$, puis redescend. Le @cor-el-recette-max donne la même chose : $\dfrac{a}{2b} = \dfrac{120}{4} = 30$ et $\dfrac{a^2}{4b} = \dfrac{14\,400}{8} = 1\,800$ (@fig-el-recette).
+
+::: {#fig-el-recette}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \begin{scope}[x=0.055cm, y=0.06cm]
+    \draw[axe] (0,0) -- (135,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,68) node[above] {$p$};
+    \foreach \y in {30,60} \draw (0,\y) -- (-1.8,\y) node[left] {\y};
+    \draw[courbeS] (0,60) -- (60,30);
+    \draw[courbeD] (60,30) -- (120,0);
+    \draw[repere] (0,30) -- (60,30) -- (60,0);
+    \node[pt=orA] at (60,30) {};
+    \node[etiq, rougeA, right] at (30,50) {élastique};
+    \node[etiq, bleuA, right] at (92,19) {inélastique};
+    \node[etiq, right] at (62,33) {$\varepsilon = -1$};
+  \end{scope}
+  \begin{scope}[yshift=-5.3cm, x=0.055cm, y=0.002cm]
+    \draw[axe] (0,0) -- (135,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,2050) node[above] {recette};
+    \foreach \x in {20,40,60,80,100,120} \draw (\x,0) -- (\x,-36) node[below] {\x};
+    \foreach \y in {1000,1800} \draw (0,\y) -- (-1.8,\y) node[left] {\y};
+    \draw[very thick, vertA] plot[domain=0:120, samples=60, variable=\q] ({\q},{\q*(60-\q/2)});
+    \draw[repere] (60,0) -- (60,1800) -- (0,1800);
+    \draw[repere] (20,0) -- (20,1000) -- (0,1000);
+    \draw[repere] (100,0) -- (100,1000) -- (20,1000);
+    \node[pt=orA] at (60,1800) {};
+    \node[etiq, right] at (62,1900) {maximum : $1\,800$};
+  \end{scope}
+  \draw[repere] (3.3,0) -- (3.3,-5.3);
+\end{tikzpicture}
+```
+
+En haut, la demande du fil rouge. En bas, la recette en fonction de la quantité vendue, $q\,\left(60 - \dfrac{q}{2}\right)$. Elle est maximale au milieu de la droite, là où l'élasticité vaut $-1$ ; les prix $10$ et $50$ (quantités $100$ et $20$) donnent la même recette, $1\,000$.
+
+:::
+
+### Sans dérivée : entre deux points
+
+Le théorème a une version exacte pour une variation de prix quelconque, à condition d'employer l'élasticité d'arc.
+
+::: {#prp-el-recette-arc}
+## Recette et élasticité d'arc
+
+Entre deux points $(p_1, q_1)$ et $(p_2, q_2)$ d'une demande, de recettes $R_1 = p_1 q_1$ et $R_2 = p_2 q_2$ et d'élasticité d'arc $e$,
+$$R_2 - R_1 = \frac{1}{2}\,(p_2 - p_1)\,(q_1 + q_2)\,(1 + e).$$
+En particulier, les deux recettes sont égales si et seulement si $e = -1$.
+:::
+
+::: {.proof}
+On part de l'identité, que l'on vérifie en développant le membre de droite :
+$$p_2 q_2 - p_1 q_1 = \frac{1}{2}\Big[(p_2 - p_1)(q_1 + q_2) + (q_2 - q_1)(p_1 + p_2)\Big].$$
+En effet $(p_2 - p_1)(q_1 + q_2) = p_2 q_1 + p_2 q_2 - p_1 q_1 - p_1 q_2$ et $(q_2 - q_1)(p_1 + p_2) = p_1 q_2 + p_2 q_2 - p_1 q_1 - p_2 q_1$ ; leur somme est $2\,p_2 q_2 - 2\,p_1 q_1$. On met $(p_2 - p_1)(q_1 + q_2)$ en facteur :
+$$R_2 - R_1 = \frac{1}{2}\,(p_2 - p_1)(q_1 + q_2)\left[1 + \frac{q_2 - q_1}{p_2 - p_1} \times \frac{p_1 + p_2}{q_1 + q_2}\right],$$
+et le second terme du crochet est $e$ (@def-el-arc). Comme $p_2 \ne p_1$ et $q_1 + q_2 > 0$, la différence est nulle si et seulement si $1 + e = 0$.
+:::
+
+::: {#exm-el-recette-arc}
+## Vérifier sur deux arcs
+
+Vérifier la @prp-el-recette-arc sur les arcs de l'@exm-el-arc.
+:::
+
+**Résolution.** *De $20$ à $30$.* $e = -\dfrac{5}{7}$, $q_1 + q_2 = 140$ :
+$$\frac{1}{2} \times 10 \times 140 \times \left(1 - \frac{5}{7}\right) = 700 \times \frac{2}{7} = 200 = 1\,800 - 1\,600 .$$
+*De $30$ à $40$.* $e = -1{,}4$, $q_1 + q_2 = 100$ :
+$$\frac{1}{2} \times 10 \times 100 \times (1 - 1{,}4) = 500 \times (-0{,}4) = -200 = 1\,600 - 1\,800 .$$
+
+**Résultat.** Arc inélastique ($|e| < 1$) : la hausse de prix augmente la recette de $200$. Arc élastique : elle la réduit de $200$.
+
+```{r}
+#| label: el-recette-r
+R <- function(p) p * D(p)
+rbind(prix = p, recette = R(p), derivee = D(p) * (1 + (-2 * p / D(p))))
+# attendu : recettes 1000 1600 1800 1600 1000 ; dérivées 80 40 0 -40 -80
+delta_R <- function(p1, p2)
+  0.5 * (p2 - p1) * (D(p1) + D(p2)) * (1 + arc(p1, D(p1), p2, D(p2)))
+# attendu : 200 200 -200 -200
+c(delta_R(20, 30), R(30) - R(20), delta_R(30, 40), R(40) - R(30))
+# attendu : 30 1800
+c(prix = 120 / (2 * 2), recette_max = 120^2 / (4 * 2))
+```
+
+```{python}
+#| label: el-recette-python
+R = lambda p: p * D(p)
+print(R(p), D(p) * (1 + (-2 * p / D(p))))
+# attendu : recettes 1000 1600 1800 1600 1000 ; dérivées 80 40 0 -40 -80
+def delta_R(p1, p2):
+    return 0.5 * (p2 - p1) * (D(p1) + D(p2)) * (1 + arc(p1, D(p1), p2, D(p2)))
+print(delta_R(20, 30), R(30) - R(20), delta_R(30, 40), R(40) - R(30))
+# attendu : 200 200 -200 -200 (aux arrondis près)
+print(120 / (2 * 2), 120**2 / (4 * 2))              # attendu : 30.0 1800.0
+```
+
+### Trois applications
+
+::: {#exm-el-recolte}
+## La bonne récolte qui appauvrit
+
+La demande d'un produit agricole est celle du fil rouge. La récolte, vendue en totalité, fixe la quantité : le prix s'ajuste. Comparer les recettes pour des récoltes de $80$ et de $100$, puis de $40$ et de $60$.
+:::
+
+**Résolution.** Le prix qui écoule une récolte $q$ est $P(q) = 60 - \dfrac{q}{2}$.
+
+| Récolte $q$ | 40 | 60 | 80 | 100 |
+|:--------------------|:-----:|:-----:|:-----:|:-----:|
+| Prix $P(q)$ | 40 | 30 | 20 | 10 |
+| Recette | 1 600 | 1 800 | 1 600 | 1 000 |
+| Élasticité | $-2$ | $-1$ | $-0{,}5$ | $-0{,}2$ |
+
+**Résultat.** De $80$ à $100$, la récolte augmente d'un quart et la recette **baisse** de $1\,600$ à $1\,000$ : la demande y est inélastique, le prix doit beaucoup baisser pour écouler le supplément. De $40$ à $60$, où la demande est élastique, la recette augmente.
+
+::: {.application titre="Application : ce que l'exemple suppose"}
+« Une bonne récolte appauvrit les producteurs » est une implication du modèle **sous l'hypothèse d'une demande inélastique** ; ce n'est pas un constat. Savoir si la demande d'un produit agricole donné est inélastique est une question empirique, à laquelle ce chapitre ne répond pas (@sec-el-donnees). L'exemple suppose aussi que toute la récolte est vendue, sans stockage ni exportation.
+:::
+
+::: {#exm-el-depense}
+## Une dépense qui ne dépend pas du prix
+
+Calculer la recette pour $D(p) = \dfrac{A}{p}$, puis pour $D(p) = \dfrac{200}{p^2}$.
+:::
+
+**Résolution.** *Premier cas* ($k = 1$) : $R(p) = p \times \dfrac{A}{p} = A$. La recette est la même à tous les prix ; c'est cohérent avec le @thm-el-recette, puisque $1 + \varepsilon = 1 - 1 = 0$ partout. *Second cas* ($k = 2$) : $R(p) = \dfrac{200}{p}$, décroissante ; la demande est élastique à tous les prix, toute hausse de prix réduit la recette.
+
+**Résultat.** Élasticité $-1$ partout : dépense constante. Élasticité $-2$ partout : la recette baisse quand le prix monte. Cournot proposait déjà de classer les marchandises selon que leur prix est au-dessous ou au-dessus de celui qui rend $p\,F(p)$ maximal [@Cournot1838, chap. IV].
+
+::: {.methode titre="Une hausse de prix augmente-t-elle la recette ?"}
+1. Calculer l'élasticité au prix considéré (ou l'élasticité d'arc entre l'ancien prix et le nouveau).
+2. La comparer à $-1$ : entre $-1$ et $0$, la recette augmente ; au-dessous de $-1$, elle diminue.
+3. Pour une demande linéaire, comparer simplement le prix à $\dfrac{a}{2b}$.
+:::
+
+::: {.attention titre="Ce que le théorème ne dit pas"}
+- **La recette n'est pas le profit.** Il manque les coûts. Vendre moins coûte moins à produire : un vendeur peut avoir intérêt à dépasser le prix qui maximise sa recette. La question est traitée au chapitre 10.
+- **La demande du marché n'est pas celle d'un boulanger.** Le théorème porte sur la recette de **l'ensemble** des vendeurs. Un boulanger parmi beaucoup d'autres, qui monterait seul son prix sur le marché du modèle, perdrait tous ses clients (chapitre 1). Le boulanger de l'introduction ne peut se poser sa question que s'il a quelque pouvoir sur son prix.
+:::
+
+## Les autres élasticités de la demande {#sec-el-autres}
+
+La quantité demandée dépend aussi du revenu des acheteurs et des prix des autres biens, que le chapitre 2 tenait fixes. On mesure de la même façon la sensibilité à chacun d'eux, **les autres étant maintenus constants**. Le revenu est noté $m$, comme dans la suite du volume.
+
+### Définitions
+
+::: {#def-el-revenu}
+## Élasticité-revenu
+
+Les prix étant fixés, notons $q = g(m)$ la quantité demandée en fonction du revenu $m$. L'**élasticité-revenu** est
+$$\varepsilon_m = g'(m) \times \frac{m}{g(m)}.$$
+Le bien est dit **normal** si $\varepsilon_m > 0$, **inférieur** si $\varepsilon_m < 0$. Parmi les biens normaux, on parle de bien de **nécessité** si $\varepsilon_m < 1$ et de bien de **luxe** si $\varepsilon_m > 1$.
+:::
+
+::: {#def-el-croisee}
+## Élasticité croisée
+
+Le revenu et les autres prix étant fixés, notons $q = h(p')$ la quantité demandée du bien en fonction du prix $p'$ d'un **autre** bien. L'**élasticité croisée** est
+$$\varepsilon_{\times} = h'(p') \times \frac{p'}{h(p')}.$$
+Les deux biens sont dits **substituables** si $\varepsilon_{\times} > 0$, **complémentaires** si $\varepsilon_{\times} < 0$, **indépendants** si $\varepsilon_{\times} = 0$.
+:::
+
+Les trois élasticités ont la même forme : une dérivée, multipliée par le rapport de la variable à la quantité. Seule change la variable que l'on fait bouger.
+
+::: {#prp-el-affine}
+## Trois élasticités d'une demande affine
+
+Soit $q = \alpha - \beta\,p + \gamma\,m + \delta\,p'$, en un point où $q > 0$. Alors
+$$\varepsilon = -\beta\,\frac{p}{q}, \qquad \varepsilon_m = \gamma\,\frac{m}{q}, \qquad \varepsilon_{\times} = \delta\,\frac{p'}{q}.$$
+:::
+
+::: {.proof}
+Quand seul $p$ varie, $q$ est une fonction affine de $p$, de dérivée $-\beta$ ; quand seul $m$ varie, de dérivée $\gamma$ ; quand seul $p'$ varie, de dérivée $\delta$. On multiplie chaque dérivée par le rapport de la variable à $q$.
+:::
+
+::: {#exm-el-trois}
+## Trois élasticités
+
+La demande d'un bien dépend de son prix $p$, du revenu $m$ et du prix $p'$ d'un autre bien (nombres fictifs) :
+$$q = 50 - 2p + 0{,}01\,m + 0{,}5\,p'.$$
+Calculer les trois élasticités au point $p = 10$, $m = 2\,000$, $p' = 20$.
+:::
+
+**Résolution.** $q = 50 - 20 + 20 + 10 = 60$. Par la @prp-el-affine :
+
+- élasticité-prix : $-2 \times \dfrac{10}{60} = -\dfrac{1}{3}$ ; la demande est inélastique ;
+- élasticité-revenu : $0{,}01 \times \dfrac{2\,000}{60} = \dfrac{1}{3}$ ; bien normal, de nécessité ;
+- élasticité croisée : $0{,}5 \times \dfrac{20}{60} = \dfrac{1}{6}$ ; les deux biens sont substituables.
+
+**Résultat.** $\varepsilon = -\dfrac{1}{3}$, $\varepsilon_m = \dfrac{1}{3}$, $\varepsilon_{\times} = \dfrac{1}{6}$.
+
+| Élasticité | Variable qui bouge | Signe | Vocabulaire |
+|:--------------|:-----------------|:-----------|:-------------------------------|
+| Prix $\varepsilon$ | Prix du bien | $\le 0$ | élastique si $\lvert\varepsilon\rvert > 1$, inélastique si $\lvert\varepsilon\rvert < 1$ |
+| Revenu $\varepsilon_m$ | Revenu | quelconque | inférieur ($< 0$), nécessité ($0$ à $1$), luxe ($> 1$) |
+| Croisée $\varepsilon_{\times}$ | Prix d'un autre bien | quelconque | complément ($< 0$), substitut ($> 0$) |
+| Offre $\eta$ | Prix du bien | $\ge 0$ | @sec-el-offre |
+
+: Les élasticités du chapitre {#tbl-el-synthese}
+
+::: {.attention titre="Des définitions, non des propriétés des biens"}
+Dire qu'un bien est « de nécessité » ou « de luxe », c'est rapporter la valeur d'une élasticité, en un point, pour une population ; ce n'est pas énoncer une propriété du bien. Le même bien peut être normal à un niveau de revenu et inférieur à un autre (@exr-el-luxe). Le chapitre 6 reliera ces notions au choix du consommateur.
+:::
+
+### Part de budget et loi d'Engel
+
+::: {#prp-el-part}
+## Élasticité-revenu et part de budget
+
+Un bien de prix $p$ est demandé en quantité $g(m) > 0$. Sa **part de budget** est $s(m) = \dfrac{p\,g(m)}{m}$. Alors
+$$s'(m) = \frac{s(m)}{m}\,\big(\varepsilon_m - 1\big).$$
+La part de budget **diminue** quand le revenu augmente si et seulement si $\varepsilon_m < 1$.
+:::
+
+::: {.proof}
+$s(m) = p\,g(m) \times \dfrac{1}{m}$. La dérivée du produit, avec $\left(\dfrac{1}{m}\right)' = -\dfrac{1}{m^2}$, donne
+$$s'(m) = \frac{p\,g'(m)}{m} - \frac{p\,g(m)}{m^2} = \frac{p\,g(m)}{m^2}\left(g'(m)\,\frac{m}{g(m)} - 1\right) = \frac{s(m)}{m}\,(\varepsilon_m - 1).$$
+Comme $\dfrac{s(m)}{m} > 0$, le signe de $s'(m)$ est celui de $\varepsilon_m - 1$.
+:::
+
+::: {.donnees titre="Des données : la loi d'Engel"}
+En 1857, le statisticien Ernst Engel conclut de budgets de ménages que plus un ménage est pauvre, plus grande est la part de ses dépenses qu'il consacre à la nourriture [@Engel1857 ; énoncé rapporté d'après @ChaiMoneta2008]. Dans le langage de ce chapitre, et par la @prp-el-part, c'est dire que l'élasticité-revenu de la dépense alimentaire est **inférieure à $1$** : la nourriture est un bien de nécessité. La loi ne dit pas que les ménages plus riches mangent moins ; elle dit que leur dépense alimentaire augmente moins vite que leur revenu.
+
+C'est un énoncé **empirique**, établi sur des données ; ce livre n'en reproduit aucun chiffre. Son étude sur données publiques est proposée dans le volume G1.
+:::
+
+::: {.portrait nom="Ernst Engel" dates="1821 – 1896" lieux="Dresde, Berlin, Radebeul" initiales="EE" image="images/portraits/engel.jpg" index="Engel, Ernst"}
+**Le statisticien des budgets.** Né à Dresde le 26 mars 1821, Engel dirige les services statistiques de la Saxe, puis, à partir de 1860, ceux de la Prusse à Berlin. Il est en 1885 l'un des fondateurs de l'Institut international de statistique. Il meurt à Radebeul, près de Dresde, le 8 décembre 1896.
+
+**Lien avec le chapitre.** La relation entre la dépense consacrée à un bien et le revenu porte aujourd'hui son nom : la **courbe d'Engel**. L'élasticité-revenu en mesure la pente en termes relatifs.
+
+::: {.plusloin}
+@Engel1857 ; notice « Engel, Ernst » du *New Palgrave* [@PalgraveEngel] ; le chapitre 6 de ce volume.
+:::
+:::
+
+### Le théorème d'agrégation
+
+Les élasticités-revenu des différents biens ne sont pas libres : le budget les lie.
+
+::: {#thm-el-engel}
+## Agrégation d'Engel (deux biens)
+
+Un consommateur dépense tout son revenu $m$ en deux biens, de prix fixés $p_1$ et $p_2$. Ses demandes $x_1(m) > 0$ et $x_2(m) > 0$ sont dérivables. On note $s_1 = \dfrac{p_1 x_1}{m}$ et $s_2 = \dfrac{p_2 x_2}{m}$ les parts de budget, et $\varepsilon_{m,1}$, $\varepsilon_{m,2}$ les élasticités-revenu. Alors
+$$s_1\,\varepsilon_{m,1} + s_2\,\varepsilon_{m,2} = 1 .$$
+:::
+
+::: {.proof}
+Tout le revenu est dépensé : pour tout $m$,
+$$p_1\,x_1(m) + p_2\,x_2(m) = m .$$
+Les deux membres sont des fonctions de $m$ égales partout ; leurs dérivées sont égales :
+$$p_1\,x_1'(m) + p_2\,x_2'(m) = 1 .$$
+On fait apparaître les élasticités en multipliant et divisant chaque terme par $\dfrac{x_i}{m}$ :
+$$p_1\,x_1'(m) = \frac{p_1 x_1}{m} \times x_1'(m)\,\frac{m}{x_1} = s_1\,\varepsilon_{m,1}, \qquad p_2\,x_2'(m) = s_2\,\varepsilon_{m,2}.$$
+D'où $s_1\,\varepsilon_{m,1} + s_2\,\varepsilon_{m,2} = 1$.
+:::
+
+Comme $s_1 + s_2 = 1$, le théorème dit que la **moyenne** des élasticités-revenu, pondérée par les parts de budget, vaut $1$. L'hypothèse « tout le revenu est dépensé » est celle de la droite de budget du chapitre 1. Le résultat s'étend à un nombre quelconque de biens, avec la même démonstration (@exr-el-trois-biens).
+
+::: {#cor-el-engel}
+## Ce que le budget interdit
+
+Sous les hypothèses du @thm-el-engel :
+
+1. les deux biens ne peuvent pas être tous deux inférieurs ;
+2. ils ne peuvent pas être tous deux de luxe, ni tous deux de nécessité ;
+3. si l'un est de luxe, l'autre est de nécessité ou inférieur.
+:::
+
+::: {.proof}
+Une moyenne pondérée, à poids strictement positifs, est comprise entre la plus petite et la plus grande des valeurs moyennées ; elle ne leur est égale que si elles sont égales. *Point 1.* Si les deux élasticités étaient négatives, leur moyenne le serait : elle ne vaudrait pas $1$. *Point 2.* Si les deux étaient supérieures à $1$, la moyenne le serait ; si les deux étaient inférieures à $1$, la moyenne aussi. *Point 3.* Si $\varepsilon_{m,1} > 1$, il faut $\varepsilon_{m,2} < 1$ pour que la moyenne vaille $1$.
+:::
+
+::: {#exm-el-engel}
+## Vérifier l'agrégation
+
+Aux prix du chapitre 1, $p_1 = 30$ (pain) et $p_2 = 60$ (lait), un ménage demande $x_1(m) = 8 + \dfrac{m}{100}$ pains et dépense le reste en lait. Calculer les deux élasticités-revenu pour $m = 600$ et vérifier le théorème.
+:::
+
+**Résolution.** *Pain.* $x_1(600) = 8 + 6 = 14$ ; dépense $30 \times 14 = 420$ ; part $s_1 = \dfrac{420}{600} = 0{,}7$. $x_1'(m) = \dfrac{1}{100}$, donc $\varepsilon_{m,1} = \dfrac{1}{100} \times \dfrac{600}{14} = \dfrac{3}{7} \approx 0{,}43$ : bien de nécessité.
+
+*Lait.* Le reste du revenu : $x_2(m) = \dfrac{m - 30\,x_1(m)}{60} = \dfrac{m - 240 - 0{,}3\,m}{60} = \dfrac{0{,}7\,m - 240}{60}$. Donc $x_2(600) = \dfrac{180}{60} = 3$, $s_2 = \dfrac{180}{600} = 0{,}3$, et $x_2'(m) = \dfrac{0{,}7}{60}$ : $\varepsilon_{m,2} = \dfrac{0{,}7}{60} \times \dfrac{600}{3} = \dfrac{7}{3} \approx 2{,}33$ : bien de luxe.
+
+*Vérification.* $0{,}7 \times \dfrac{3}{7} + 0{,}3 \times \dfrac{7}{3} = 0{,}3 + 0{,}7 = 1$.
+
+**Résultat.** Le pain est ici de nécessité ($0{,}43$), le lait de luxe ($2{,}33$), et la moyenne pondérée vaut $1$.
+
+::: {#exm-el-inferieur}
+## Un bien inférieur
+
+Même question avec $x_1(m) = 30 - \dfrac{m}{50}$, pour $m = 600$.
+:::
+
+**Résolution.** $x_1(600) = 18$ ; dépense $540$ ; $s_1 = 0{,}9$ ; $\varepsilon_{m,1} = -\dfrac{1}{50} \times \dfrac{600}{18} = -\dfrac{2}{3}$ : bien inférieur. Pour le lait : $x_2(m) = \dfrac{m - 900 + 0{,}6\,m}{60} = \dfrac{1{,}6\,m - 900}{60}$, donc $x_2(600) = 1$, $s_2 = 0{,}1$, $\varepsilon_{m,2} = \dfrac{1{,}6}{60} \times \dfrac{600}{1} = 16$.
+
+*Vérification.* $0{,}9 \times \left(-\dfrac{2}{3}\right) + 0{,}1 \times 16 = -0{,}6 + 1{,}6 = 1$.
+
+**Résultat.** Le pain étant inférieur, le lait est nécessairement de luxe, et fortement : son élasticité-revenu est $16$ (@fig-el-classement).
+
+```{r}
+#| label: el-engel-r
+engel <- function(x1, m, p1 = 30, p2 = 60, h = 1e-6) {
+  x2 <- function(m) (m - p1 * x1(m)) / p2          # le reste du revenu
+  e1 <- (x1(m + h) - x1(m - h)) / (2 * h) * m / x1(m)
+  e2 <- (x2(m + h) - x2(m - h)) / (2 * h) * m / x2(m)
+  s1 <- p1 * x1(m) / m
+  c(s1 = s1, e1 = e1, s2 = 1 - s1, e2 = e2, somme = s1 * e1 + (1 - s1) * e2)
+}
+# attendu : 0.7 0.4286 0.3 2.3333 1
+round(engel(function(m) 8 + m / 100, 600), 4)
+# attendu : 0.9 -0.6667 0.1 16 1
+round(engel(function(m) 30 - m / 50, 600), 4)
+# exemple des trois élasticités : -1/3 1/3 1/6
+c(-2 * 10, 0.01 * 2000, 0.5 * 20) / 60
+```
+
+```{python}
+#| label: el-engel-python
+def engel(x1, m, p1=30, p2=60, h=1e-6):
+    x2 = lambda m: (m - p1 * x1(m)) / p2           # le reste du revenu
+    e1 = (x1(m + h) - x1(m - h)) / (2 * h) * m / x1(m)
+    e2 = (x2(m + h) - x2(m - h)) / (2 * h) * m / x2(m)
+    s1 = p1 * x1(m) / m
+    somme = s1 * e1 + (1 - s1) * e2
+    return [round(float(v), 4) for v in (s1, e1, 1 - s1, e2, somme)]
+
+# attendu : 0.7 0.4286 0.3 2.3333 1
+print(engel(lambda m: 8 + m / 100, 600))
+# attendu : 0.9 -0.6667 0.1 16 1
+print(engel(lambda m: 30 - m / 50, 600))
+# -1/3 1/3 1/6
+print(np.round(np.array([-2 * 10, 0.01 * 2000, 0.5 * 20]) / 60, 4))
+```
+
+::: {#fig-el-classement}
+
+```{=latex}
+\begin{tikzpicture}[x=1.35cm, y=1cm, font=\small]
+  \fill[rougeA!14] (-2,-0.45) rectangle (0,0.45);
+  \fill[bleuA!14] (0,-0.45) rectangle (1,0.45);
+  \fill[vertA!18] (1,-0.45) rectangle (4.6,0.45);
+  \draw[axe] (-2,0) -- (4.9,0) node[right] {$\varepsilon_m$};
+  \foreach \x in {-1,0,1,2,3,4} \draw (\x,0.1) -- (\x,-0.1) node[below=5pt] {\x};
+  \node[etiq, rougeA] at (-1,1.3) {bien inférieur};
+  \node[etiq, bleuA] at (0.5,1.3) {nécessité};
+  \node[etiq, vertA!60!black] at (2.8,1.3) {luxe};
+  \node[pt=orA] at (0.43,0) {};
+  \node[pt=orA] at (2.33,0) {};
+  \node[pt=grisA] at (-0.67,0) {};
+  \node[etiq, above=3pt] at (0.43,0) {pain};
+  \node[etiq, above=3pt] at (2.33,0) {lait};
+  \node[etiq, above=3pt] at (-0.67,0) {pain};
+  \draw[repere] (1,-0.45) -- (1,-1.25);
+  \node[etiq] at (1,-1.5) {moyenne pondérée $= 1$};
+\end{tikzpicture}
+```
+
+Classement d'un bien selon son élasticité-revenu. En orange, le pain ($0{,}43$) et le lait ($2{,}33$) de l'@exm-el-engel ; en gris, le pain inférieur ($-0{,}67$) de l'@exm-el-inferieur, dont le lait associé ($16$) est hors du cadre. Dans les deux cas, la moyenne pondérée par les parts de budget vaut $1$.
+
+:::
+
+## L'élasticité de l'offre {#sec-el-offre}
+
+::: {#def-el-offre}
+## Élasticité de l'offre
+
+Soit $S$ une fonction d'offre dérivable. L'**élasticité de l'offre** au prix $p$, pour $S(p) > 0$, est
+$$\eta(p) = S'(p) \times \frac{p}{S(p)}.$$
+:::
+
+Elle est positive quand l'offre est croissante. L'offre est dite **élastique** si $\eta > 1$, **inélastique** si $\eta < 1$.
+
+::: {#prp-el-offre}
+## Élasticité d'une offre linéaire
+
+Pour $S(p) = -c + dp$ avec $d > 0$, et $p > \dfrac{c}{d}$,
+$$\eta(p) = \frac{dp}{dp - c}.$$
+Elle est supérieure à $1$ si $c > 0$, égale à $1$ si $c = 0$, inférieure à $1$ si $c < 0$.
+:::
+
+::: {.proof}
+$S'(p) = d$, d'où $\eta(p) = d \times \dfrac{p}{dp - c}$. Le dénominateur $dp - c$ est strictement positif ; il est inférieur au numérateur $dp$ si $c > 0$, égal si $c = 0$, supérieur si $c < 0$.
+:::
+
+::: {.interpretation}
+Le signe de $c$ se lit sur le dessin. Si $c > 0$, la droite d'offre coupe l'axe des **prix** au seuil $\dfrac{c}{d}$ : l'offre est élastique à tous les prix. Si $c = 0$, elle passe par l'origine : l'élasticité vaut $1$ partout, quelle que soit la pente. Si $c < 0$, elle coupe l'axe des **quantités** : l'offre est inélastique partout (@fig-el-offres).
+:::
+
+::: {#exm-el-offre-fil}
+## L'offre du fil rouge
+
+Calculer l'élasticité de l'offre $S(p) = -30 + 3p$ aux prix $20$, $30$, $40$ et $50$.
+:::
+
+**Résolution.** $\eta(p) = \dfrac{3p}{3p - 30}$.
+
+| Prix $p$ | 20 | 30 | 40 | 50 |
+|:--------------------|:-----:|:-----:|:-----:|:-----:|
+| Quantité $S(p)$ | 30 | 60 | 90 | 120 |
+| Élasticité $\eta(p)$ | $2$ | $1{,}5$ | $1{,}33$ | $1{,}25$ |
+
+**Résultat.** L'offre est élastique à tous les prix ($c = 30 > 0$) ; à l'équilibre, $\eta(30) = 1{,}5$. L'élasticité se rapproche de $1$ quand le prix augmente.
+
+::: {#exm-el-trois-offres}
+## Trois offres, même prix
+
+Au prix $30$, comparer les élasticités de $S_1(p) = -30 + 3p$, $S_2(p) = 2p$ et $S_3(p) = 30 + p$.
+:::
+
+**Résolution.** Les trois offres valent $60$ au prix $30$. $\eta_1 = 3 \times \dfrac{30}{60} = 1{,}5$ ; $\eta_2 = 2 \times \dfrac{30}{60} = 1$ ; $\eta_3 = 1 \times \dfrac{30}{60} = 0{,}5$.
+
+**Résultat.** Au même point $(60, 30)$, les élasticités sont $1{,}5$, $1$ et $0{,}5$ : elles sont proportionnelles aux pentes $3$, $2$ et $1$, puisque le rapport $\dfrac{p}{q}$ est le même.
+
+```{r}
+#| label: el-offre-r
+S <- function(p) -30 + 3 * p
+eta <- function(p) 3 * p / S(p)
+pp <- c(20, 30, 40, 50)
+rbind(prix = pp, offre = S(pp), eta = eta(pp))
+# attendu : 2 1.5 1.3333 1.25
+# trois offres au prix 30 : 1.5 1 0.5
+c(3, 2, 1) * 30 / 60
+```
+
+```{python}
+#| label: el-offre-python
+S = lambda p: -30 + 3 * p
+eta = lambda p: 3 * p / S(p)
+pp = np.array([20., 30., 40., 50.])
+# attendu : 2 1.5 1.3333 1.25
+print(S(pp), np.round(eta(pp), 4))
+# trois offres au prix 30 : 1.5 1 0.5
+print(np.array([3, 2, 1]) * 30 / 60)
+```
+
+::: {#fig-el-offres}
+
+```{=latex}
+\begin{tikzpicture}[x=0.055cm, y=0.085cm, font=\small]
+  \draw[axe] (0,0) -- (150,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {$p$};
+  \foreach \x in {30,60,90,120} \draw (\x,0) -- (\x,-1.2) node[below] {\x};
+  \foreach \y in {10,30,60} \draw (0,\y) -- (-1.8,\y) node[left] {\y};
+  \draw[courbeS] (0,10) -- (120,50);
+  \draw[very thick, vertA] (0,0) -- (120,60);
+  \draw[very thick, violetA] (30,0) -- (90,60);
+  \draw[repere] (0,30) -- (60,30) -- (60,0);
+  \node[pt=orA] at (60,30) {};
+  \node[etiq, rougeA, right] at (121,50) {$S_1$ : $\eta > 1$};
+  \node[etiq, vertA!60!black, right] at (121,60) {$S_2$ : $\eta = 1$};
+  \node[etiq, violetA, left] at (86,62) {$S_3$ : $\eta < 1$};
+\end{tikzpicture}
+```
+
+Trois offres linéaires passant par le point $(60, 30)$. Celle qui coupe l'axe des prix est élastique, celle qui passe par l'origine a une élasticité égale à $1$, celle qui coupe l'axe des quantités est inélastique.
+
+:::
+
+L'offre est d'autant plus élastique que les producteurs ont le temps de s'adapter : en un jour, un boulanger ne peut guère cuire plus que ne le permet son four ; en un an, il peut en installer un second. Cette idée est seulement énoncée ici ; le chapitre 8 la justifie par les coûts.
+
+## Qui paie une taxe ? {#sec-el-taxe}
+
+### Deux prix au lieu d'un
+
+Une **taxe unitaire** de montant $t > 0$ est prélevée sur chaque unité vendue. Elle sépare deux prix : le prix $p_a$ payé par l'acheteur et le prix $p_v$ gardé par le vendeur, avec
+$$p_a = p_v + t .$$
+L'acheteur décide d'après $p_a$, le vendeur d'après $p_v$. Il y a **équilibre avec taxe** quand $D(p_a) = S(p_v)$.
+
+::: {#def-el-incidence}
+## Incidence d'une taxe
+
+Soit $p^*$ le prix d'équilibre sans taxe. La **part de la taxe supportée par les acheteurs** et la **part supportée par les vendeurs** sont
+$$\theta_a = \frac{p_a - p^*}{t}, \qquad \theta_v = \frac{p^* - p_v}{t}.$$
+L'**incidence** de la taxe est la donnée de ces deux parts.
+:::
+
+Lecture : $p_a - p^*$ est ce que l'acheteur paie de plus qu'avant, $p^* - p_v$ ce que le vendeur garde de moins. Leur somme est $p_a - p_v = t$, donc $\theta_a + \theta_v = 1$.
+
+::: {#lem-el-neutralite}
+## Peu importe qui verse la taxe
+
+On suppose $D$ strictement décroissante et $S$ strictement croissante, et qu'un équilibre avec taxe existe.
+
+1. Les prix $p_a$ et $p_v$ et la quantité échangée sont les mêmes, que la loi mette la taxe à la charge des vendeurs ou des acheteurs.
+2. $p_v \le p^* \le p_a$ : les deux parts sont comprises entre $0$ et $1$, et la quantité échangée ne dépasse pas la quantité d'équilibre sans taxe.
+:::
+
+::: {.proof}
+*Point 1.* *Taxe versée par les vendeurs.* Le prix affiché est $p_a$ ; le vendeur garde $p_a - t$. L'équilibre s'écrit $D(p_a) = S(p_a - t)$. *Taxe versée par les acheteurs.* Le prix affiché est $p_v$, que le vendeur garde ; l'acheteur débourse $p_v + t$. L'équilibre s'écrit $D(p_v + t) = S(p_v)$. En posant $p_a = p_v + t$, la seconde équation est exactement la première.
+
+*Point 2.* Supposons $p_a < p^*$. Alors $p_v = p_a - t < p^*$ aussi. Comme $D$ décroît strictement, $D(p_a) > D(p^*)$ ; comme $S$ croît strictement, $S(p_v) < S(p^*)$. Or $D(p^*) = S(p^*)$ : on aurait $D(p_a) > S(p_v)$, ce qui contredit l'équilibre avec taxe. Donc $p_a \ge p^*$. On montre de même que $p_v \le p^*$. Enfin la quantité échangée est $D(p_a) \le D(p^*)$.
+:::
+
+Le partage **légal** d'une taxe ne dit donc rien de son partage **économique**. Celui-ci dépend des courbes.
+
+### Le partage dans le modèle linéaire
+
+::: {#thm-el-incidence}
+## Incidence d'une taxe unitaire, modèle linéaire
+
+Dans le modèle linéaire du chapitre 2, $D(p) = a - bp$ et $S(p) = -c + dp$, d'équilibre $(p^*, q^*)$, et pour une taxe $t$ assez petite pour que la quantité échangée reste positive :
+$$p_a = p^* + \frac{d}{b + d}\,t, \qquad p_v = p^* - \frac{b}{b + d}\,t, \qquad q = q^* - \frac{bd}{b + d}\,t .$$
+En notant $\varepsilon < 0$ et $\eta > 0$ les élasticités de la demande et de l'offre à l'équilibre sans taxe,
+$$\theta_a = \frac{d}{b + d} = \frac{\eta}{\eta - \varepsilon}, \qquad \theta_v = \frac{b}{b + d} = \frac{-\varepsilon}{\eta - \varepsilon}.$$
+:::
+
+::: {.proof}
+L'équation $D(p_a) = S(p_a - t)$ s'écrit
+$$\begin{aligned}
+a - b\,p_a &= -c + d\,(p_a - t) \\
+a + c + d\,t &= (b + d)\,p_a \\
+p_a &= \frac{a + c}{b + d} + \frac{d}{b + d}\,t = p^* + \frac{d}{b + d}\,t .
+\end{aligned}$$
+Puis $p_v = p_a - t = p^* - \dfrac{b}{b + d}\,t$, et $q = a - b\,p_a = (a - b\,p^*) - \dfrac{bd}{b + d}\,t = q^* - \dfrac{bd}{b + d}\,t$. Par la @def-el-incidence, $\theta_a = \dfrac{d}{b + d}$ et $\theta_v = \dfrac{b}{b + d}$.
+
+Pour les élasticités : $\varepsilon = -b\,\dfrac{p^*}{q^*}$ et $\eta = d\,\dfrac{p^*}{q^*}$, donc $\eta - \varepsilon = (b + d)\,\dfrac{p^*}{q^*}$. Le facteur commun $\dfrac{p^*}{q^*}$ se simplifie :
+$$\frac{\eta}{\eta - \varepsilon} = \frac{d}{b + d}, \qquad \frac{-\varepsilon}{\eta - \varepsilon} = \frac{b}{b + d}.$$
+:::
+
+> **Le côté le moins élastique supporte la plus grande part de la taxe.**
+
+::: {.interpretation}
+Celui qui réagit peu au prix ne peut pas se soustraire à la taxe ; celui qui réagit beaucoup s'y soustrait en réduisant ses achats ou ses ventes. Si $\eta > -\varepsilon$, l'offre est plus élastique que la demande, et $\theta_a > \dfrac{1}{2}$ : les acheteurs supportent plus de la moitié.
+:::
+
+::: {#exm-el-fil-taxe}
+## Pourquoi six dinars sur dix
+
+Sur le fil rouge, calculer l'incidence d'une taxe de $10$ dinars par les pentes, puis par les élasticités. Combien chaque côté verse-t-il au total ?
+:::
+
+**Résolution.** *Par les pentes.* $b = 2$, $d = 3$ : $\theta_a = \dfrac{3}{5} = 0{,}6$ et $\theta_v = \dfrac{2}{5} = 0{,}4$. Donc $p_a = 30 + 0{,}6 \times 10 = 36$, $p_v = 30 - 0{,}4 \times 10 = 26$, $q = 60 - \dfrac{6}{5} \times 10 = 48$.
+
+*Par les élasticités.* À l'équilibre, $\varepsilon = -1$ et $\eta = 1{,}5$ : $\theta_a = \dfrac{1{,}5}{1{,}5 + 1} = 0{,}6$.
+
+*Montants.* La recette fiscale est $10 \times 48 = 480$. Les acheteurs en supportent $6 \times 48 = 288$, les vendeurs $4 \times 48 = 192$.
+
+**Résultat.** Les acheteurs supportent $60\,\%$ de la taxe parce que, à l'équilibre, l'offre de pain ($\eta = 1{,}5$) est plus élastique que la demande ($\varepsilon = -1$). On retrouve les nombres du chapitre 2 (@fig-el-taxe).
+
+::: {#fig-el-taxe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.075cm, y=0.1cm, font=\small]
+  \fill[bleuA!22] (0,30) rectangle (48,36);
+  \fill[rougeA!22] (0,26) rectangle (48,30);
+  \draw[axe] (0,0) -- (132,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,66) node[above] {$p$};
+  \foreach \x in {48,60,120} \draw (\x,0) -- (\x,-1) node[below] {\x};
+  \foreach \y in {10,26,30,36,60} \draw (0,\y) -- (-1.4,\y) node[left] {\y};
+  \draw[courbeD] (0,60) -- (120,0) node[above right, etiq, bleuA] {$D$};
+  \draw[courbeS] (0,10) -- (120,50) node[right, etiq, rougeA] {$S$};
+  \draw[repere] (48,0) -- (48,36);
+  \draw[repere] (60,0) -- (60,30) -- (48,30);
+  \draw[very thick, orA] (48,26) -- (48,36);
+  \node[pt=orA] at (60,30) {};
+  \node[pt=bleuA] at (48,36) {};
+  \node[pt=rougeA] at (48,26) {};
+  \node[etiq, bleuA] at (24,33) {acheteurs : $6 \times 48$};
+  \node[etiq, rougeA] at (24,28) {vendeurs : $4 \times 48$};
+  \node[etiq, bleuA, right] at (51,41) {$p_a = 36$};
+  \node[etiq, rougeA, right] at (28,16) {$p_v = 26$};
+\end{tikzpicture}
+```
+
+Le coin fiscal du fil rouge, pour $t = 10$. Le segment orange est la taxe. Le rectangle du haut, $6 \times 48 = 288$, est la part des acheteurs ; celui du bas, $4 \times 48 = 192$, la part des vendeurs. L'offre, moins pentue sur ce dessin, est la plus élastique.
+
+:::
+
+```{r}
+#| label: el-taxe-r
+taxe <- function(t, a = 120, b = 2, c = 30, d = 3) {
+  ps <- (a + c) / (b + d); qs <- (a * d - b * c) / (b + d)
+  eps <- -b * ps / qs; eta <- d * ps / qs
+  c(pa = ps + d / (b + d) * t, pv = ps - b / (b + d) * t,
+    q = qs - b * d / (b + d) * t,
+    part_a = d / (b + d), par_elasticites = eta / (eta - eps))
+}
+# attendu : 36 26 48 0.6 0.6
+taxe(10)
+# attendu : 480 288 192
+c(recette = 10 * 48, acheteurs = 6 * 48, vendeurs = 4 * 48)
+```
+
+```{python}
+#| label: el-taxe-python
+def taxe(t, a=120, b=2, c=30, d=3):
+    ps, qs = (a + c) / (b + d), (a * d - b * c) / (b + d)
+    eps, eta = -b * ps / qs, d * ps / qs
+    return (ps + d / (b + d) * t, ps - b / (b + d) * t,
+            qs - b * d / (b + d) * t, d / (b + d), eta / (eta - eps))
+
+# attendu : 36 26 48 0.6 0.6
+print(taxe(10))
+print(10 * 48, 6 * 48, 4 * 48)                     # attendu : 480 288 192
+```
+
+### Hors du modèle linéaire
+
+Les formules en $b$ et $d$ sont propres aux droites. La formule en élasticités, elle, vaut pour des courbes quelconques, à condition que la taxe soit **petite**.
+
+::: {#thm-el-incidence-generale}
+## Incidence d'une petite taxe, cas général
+
+Soient $D$ et $S$ dérivables, avec $D'(p^*) < 0$ et $S'(p^*) > 0$ à l'équilibre sans taxe $p^*$. On note $p_a(t)$ le prix payé par les acheteurs à l'équilibre avec une taxe $t$, et l'on **admet** que cette fonction est dérivable en $t = 0$. Alors
+$$p_a'(0) = \frac{S'(p^*)}{S'(p^*) - D'(p^*)} = \frac{\eta}{\eta - \varepsilon},$$
+où $\varepsilon$ et $\eta$ sont les élasticités à l'équilibre sans taxe. Pour une petite taxe,
+$$p_a(t) \approx p^* + \frac{\eta}{\eta - \varepsilon}\,t, \qquad \theta_a \approx \frac{\eta}{\eta - \varepsilon}, \qquad \theta_v \approx \frac{-\varepsilon}{\eta - \varepsilon}.$$
+:::
+
+::: {.proof}
+Pour tout $t$, l'équilibre avec taxe s'écrit $D\big(p_a(t)\big) = S\big(p_a(t) - t\big)$. Les deux membres sont des fonctions de $t$ égales partout ; leurs dérivées sont égales. Par la règle de la composée,
+$$D'\big(p_a(t)\big) \times p_a'(t) = S'\big(p_a(t) - t\big) \times \big(p_a'(t) - 1\big).$$
+En $t = 0$, $p_a(0) = p^*$ :
+$$\begin{aligned}
+D'(p^*)\,p_a'(0) &= S'(p^*)\,p_a'(0) - S'(p^*) \\
+S'(p^*) &= \big(S'(p^*) - D'(p^*)\big)\,p_a'(0) \\
+p_a'(0) &= \frac{S'(p^*)}{S'(p^*) - D'(p^*)} .
+\end{aligned}$$
+Le dénominateur est strictement positif. On multiplie numérateur et dénominateur par $\dfrac{p^*}{q^*}$ : $S'(p^*)\,\dfrac{p^*}{q^*} = \eta$ et $D'(p^*)\,\dfrac{p^*}{q^*} = \varepsilon$, d'où $p_a'(0) = \dfrac{\eta}{\eta - \varepsilon}$. L'approximation $p_a(t) \approx p_a(0) + p_a'(0)\,t$ est celle du rappel sur la dérivée.
+:::
+
+**Statut.** La dérivabilité de $p_a(t)$ est admise ; elle résulte du théorème des fonctions implicites (Mathématiques 2). Le résultat est une **approximation au premier ordre** : exact dans le modèle linéaire, approché ailleurs, d'autant mieux que la taxe est petite.
+
+::: {#exm-el-nonlineaire}
+## Mesurer l'erreur de l'approximation
+
+Soient $D(p) = \dfrac{1\,800}{p}$ et $S(p) = 2p$. Vérifier que l'équilibre sans taxe est $(p^*, q^*) = (30, 60)$. Calculer les élasticités et la part des acheteurs prédite. La comparer à la part exacte pour $t = 1$, $10$ et $30$.
+:::
+
+**Résolution.** *Équilibre.* $\dfrac{1\,800}{p} = 2p$ donne $p^2 = 900$, $p^* = 30$, $q^* = 60$. *Élasticités.* La demande est de la forme $A\,p^{-1}$ : $\varepsilon = -1$ (@prp-el-constante). L'offre passe par l'origine : $\eta = 1$ (@prp-el-offre). *Prédiction.* $\theta_a \approx \dfrac{1}{1 + 1} = 0{,}5$.
+
+*Calcul exact.* L'équilibre avec taxe s'écrit $\dfrac{1\,800}{p_a} = 2\,(p_a - t)$, soit $p_a^2 - t\,p_a - 900 = 0$. La racine positive est
+$$p_a = \frac{t + \sqrt{t^2 + 3\,600}}{2}.$$
+
+| Taxe $t$ | 1 | 10 | 30 |
+|:-----------------------------|:-------:|:-------:|:-------:|
+| $p_a$ exact | $30{,}504$ | $35{,}414$ | $48{,}541$ |
+| $p_a$ approché, $30 + 0{,}5\,t$ | $30{,}5$ | $35$ | $45$ |
+| Part exacte $\theta_a$ | $0{,}504$ | $0{,}541$ | $0{,}618$ |
+
+**Résultat.** Pour $t = 1$, l'erreur sur la part est de $0{,}004$ ; pour $t = 30$, taxe égale au prix initial, la part exacte est $0{,}618$ et non $0{,}5$. L'approximation est bonne pour une petite taxe, et se dégrade ensuite.
+
+```{r}
+#| label: el-nonlin-r
+pa_exact <- function(t) (t + sqrt(t^2 + 3600)) / 2
+t <- c(1, 10, 30)
+round(rbind(exact = pa_exact(t), approche = 30 + 0.5 * t,
+            part = (pa_exact(t) - 30) / t), 4)
+# attendu : 30.5042 35.4138 48.5410 ; 30.5 35 45 ; 0.5042 0.5414 0.6180
+# contrôle par résolution numérique de D(pa) = S(pa - t) pour t = 10
+# attendu : 35.4138
+uniroot(function(x) 1800 / x - 2 * (x - 10), c(11, 100), tol = 1e-10)$root
+```
+
+```{python}
+#| label: el-nonlin-python
+from scipy.optimize import brentq
+
+pa_exact = lambda t: (t + np.sqrt(t**2 + 3600)) / 2
+t = np.array([1., 10., 30.])
+print(np.round(pa_exact(t), 4), 30 + 0.5 * t,
+      np.round((pa_exact(t) - 30) / t, 4))
+# attendu : 30.5042 35.4138 48.5410 ; 30.5 35 45 ; 0.5042 0.5414 0.6180
+# contrôle par résolution numérique de D(pa) = S(pa - t) pour t = 10
+# attendu : 35.4138
+print(round(brentq(lambda x: 1800 / x - 2 * (x - 10), 11, 100), 4))
+```
+
+### Les cas limites
+
+::: {#prp-el-limites}
+## Quatre cas limites
+
+L'incidence d'une taxe unitaire $t$ prend une forme extrême dans quatre cas.
+
+1. **Demande parfaitement inélastique**, $D(p) = \bar q$ : $p_v = p^*$, $p_a = p^* + t$. Les acheteurs supportent toute la taxe ; la quantité ne change pas.
+2. **Offre parfaitement inélastique**, $S(p) = \bar q$ : $p_a = p^*$, $p_v = p^* - t$. Les vendeurs supportent toute la taxe ; la quantité ne change pas.
+3. **Demande parfaitement élastique** au prix $\bar p$ : $p_a = \bar p$, $p_v = \bar p - t$. Les vendeurs supportent toute la taxe ; la quantité baisse.
+4. **Offre parfaitement élastique** au prix $\bar p$ : $p_v = \bar p$, $p_a = \bar p + t$. Les acheteurs supportent toute la taxe ; la quantité baisse.
+:::
+
+::: {.proof}
+*Cas 1.* L'équilibre avec taxe exige $S(p_v) = \bar q$. Sans taxe, $S(p^*) = \bar q$ ; $S$ étant strictement croissante, $p_v = p^*$. *Cas 2.* Il exige $D(p_a) = \bar q = D(p^*)$ ; $D$ étant strictement décroissante, $p_a = p^*$. *Cas 3.* Les acheteurs n'achètent qu'au prix $\bar p$ : $p_a = \bar p = p^*$, donc $p_v = \bar p - t$ et la quantité est $S(\bar p - t) < S(\bar p)$. *Cas 4.* Les vendeurs ne vendent qu'au prix $\bar p$ : $p_v = \bar p = p^*$, donc $p_a = \bar p + t$ et la quantité est $D(\bar p + t) < D(\bar p)$.
+:::
+
+Ces quatre cas sont les limites de la formule $\theta_a = \dfrac{\eta}{\eta - \varepsilon}$ : $\varepsilon = 0$ donne $\theta_a = 1$ ; $\eta = 0$ donne $\theta_a = 0$ ; $|\varepsilon|$ très grand donne $\theta_a$ proche de $0$ ; $\eta$ très grand donne $\theta_a$ proche de $1$ (@fig-el-limites).
+
+::: {#fig-el-limites}
+
+```{=latex}
+\begin{tikzpicture}[x=0.36cm, y=0.36cm, font=\footnotesize]
+  % (1) demande verticale
+  \begin{scope}
+    \draw[axe] (0,0) -- (10.6,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,10.6) node[above] {$p$};
+    \draw[courbeD] (5,0.5) -- (5,10) node[right, bleuA] {$D$};
+    \draw[courbeS] (1,1) -- (9,9) node[right, rougeA] {$S$};
+    \draw[very thick, orA] (5,5) -- (5,7);
+    \node[pt=rougeA] at (5,5) {}; \node[pt=bleuA] at (5,7) {};
+    \node[left] at (4.8,7) {$p_a$}; \node[right] at (5.3,4.6) {$p_v = p^*$};
+    \node at (5,-1.4) {(1) acheteurs : $100\,\%$};
+  \end{scope}
+  % (2) offre verticale
+  \begin{scope}[xshift=6cm]
+    \draw[axe] (0,0) -- (10.6,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,10.6) node[above] {$p$};
+    \draw[courbeS] (5,0.5) -- (5,10) node[right, rougeA] {$S$};
+    \draw[courbeD] (1,9) -- (9,1) node[right, bleuA] {$D$};
+    \draw[very thick, orA] (5,3) -- (5,5);
+    \node[pt=bleuA] at (5,5) {}; \node[pt=rougeA] at (5,3) {};
+    \node[right] at (5.3,5.5) {$p_a = p^*$}; \node[left] at (4.8,3) {$p_v$};
+    \node at (5,-1.4) {(2) vendeurs : $100\,\%$};
+  \end{scope}
+  % (3) demande horizontale
+  \begin{scope}[yshift=-5.6cm]
+    \draw[axe] (0,0) -- (10.6,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,10.6) node[above] {$p$};
+    \draw[courbeD] (0.5,5) -- (10,5) node[above, bleuA] {$D$};
+    \draw[courbeS] (1,1) -- (9,9) node[right, rougeA] {$S$};
+    \draw[very thick, orA] (3,3) -- (3,5);
+    \draw[repere] (5,5) -- (5,0);
+    \node[pt=bleuA] at (3,5) {}; \node[pt=rougeA] at (3,3) {};
+    \node[above] at (2.6,5.1) {$p_a = \bar p$}; \node[right] at (3.3,2.7) {$p_v$};
+    \node at (5,-1.4) {(3) vendeurs : $100\,\%$};
+  \end{scope}
+  % (4) offre horizontale
+  \begin{scope}[xshift=6cm, yshift=-5.6cm]
+    \draw[axe] (0,0) -- (10.6,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,10.6) node[above] {$p$};
+    \draw[courbeS] (0.5,5) -- (10,5) node[above, rougeA] {$S$};
+    \draw[courbeD] (1,9) -- (9,1) node[right, bleuA] {$D$};
+    \draw[very thick, orA] (3,5) -- (3,7);
+    \draw[repere] (5,5) -- (5,0);
+    \node[pt=bleuA] at (3,7) {}; \node[pt=rougeA] at (3,5) {};
+    \node[left] at (2.8,7.2) {$p_a$}; \node[below] at (2.6,4.9) {$p_v = \bar p$};
+    \node at (5,-1.4) {(4) acheteurs : $100\,\%$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les quatre cas limites de la @prp-el-limites. Le segment orange est la taxe ; le point bleu est le prix payé, le point rouge le prix gardé. Dans les cas (1) et (2), la quantité ne change pas ; dans les cas (3) et (4), elle baisse.
+
+:::
+
+::: {#exm-el-rigide}
+## Une offre rigide
+
+La quantité offerte est fixe, $S(p) = 60$, et la demande est celle du fil rouge. Quelle est l'incidence d'une taxe de $10$ ?
+:::
+
+**Résolution.** Sans taxe : $120 - 2p = 60$, $p^* = 30$. Avec taxe : $D(p_a) = 60$ donne encore $p_a = 30$ ; donc $p_v = 30 - 10 = 20$. C'est le cas 2 de la @prp-el-limites.
+
+**Résultat.** Le prix payé ne bouge pas ; les vendeurs gardent $20$ au lieu de $30$ et supportent toute la taxe : $\theta_v = 1$. La quantité reste $60$ ; la recette fiscale est $600$.
+
+::: {#exm-el-subvention}
+## Une subvention
+
+L'État verse $10$ dinars par pain vendu. Que deviennent les prix et la quantité sur le fil rouge ? Qui profite de la subvention, et que coûte-t-elle ?
+:::
+
+**Résolution.** Une subvention est une taxe négative : $t = -10$ dans le @thm-el-incidence. $p_a = 30 + 0{,}6 \times (-10) = 24$ ; $p_v = 30 - 0{,}4 \times (-10) = 34$ ; $q = 60 - 1{,}2 \times (-10) = 72$. Le coût pour l'État est $10 \times 72 = 720$.
+
+**Résultat.** Les acheteurs paient $6$ dinars de moins, les vendeurs reçoivent $4$ dinars de plus : la subvention se partage comme la taxe, $60\,\%$ pour les acheteurs. Le côté le moins élastique, qui supporte le plus une taxe, profite aussi le plus d'une subvention.
+
+### La recette fiscale
+
+::: {#prp-el-recette-fiscale}
+## Recette d'une taxe unitaire, modèle linéaire
+
+Dans le modèle linéaire, on pose $\kappa = \dfrac{bd}{b + d}$. Pour $0 \le t \le \dfrac{q^*}{\kappa}$, la recette fiscale est
+$$T(t) = t\,(q^* - \kappa\,t).$$
+Elle est maximale pour $t^\circ = \dfrac{q^*}{2\kappa}$, où la quantité échangée vaut $\dfrac{q^*}{2}$, et vaut alors $\dfrac{(q^*)^2}{4\kappa}$. Elle s'annule pour $t = \dfrac{q^*}{\kappa}$, taxe qui fait disparaître l'échange.
+:::
+
+::: {.proof}
+Par le @thm-el-incidence, la quantité échangée est $q = q^* - \kappa\,t$, positive ou nulle pour $t \le \dfrac{q^*}{\kappa}$. La recette est $T(t) = t \times q = q^*\,t - \kappa\,t^2$. On complète le carré :
+$$T(t) = -\kappa\left(t - \frac{q^*}{2\kappa}\right)^2 + \frac{(q^*)^2}{4\kappa}.$$
+Le premier terme est négatif ou nul, et nul seulement pour $t = \dfrac{q^*}{2\kappa}$. En ce point, $q = q^* - \dfrac{q^*}{2} = \dfrac{q^*}{2}$.
+:::
+
+::: {#exm-el-fiscale}
+## La taxe qui rapporte le plus
+
+Sur le fil rouge, écrire la recette fiscale, la taxe qui la rend maximale et la taxe qui supprime l'échange. Comparer les taxes de $10$ et de $40$.
+:::
+
+**Résolution.** $\kappa = \dfrac{2 \times 3}{5} = 1{,}2$ : $T(t) = t\,(60 - 1{,}2\,t) = 60\,t - 1{,}2\,t^2$. Maximum en $t^\circ = \dfrac{60}{2{,}4} = 25$ : $q = 30$ et $T = 25 \times 30 = 750$. L'échange disparaît pour $t = \dfrac{60}{1{,}2} = 50$. Enfin $T(10) = 10 \times 48 = 480$ et $T(40) = 40 \times 12 = 480$.
+
+**Résultat.** La recette fiscale est maximale, $750$, pour une taxe de $25$. Deux taxes symétriques autour de $25$, comme $10$ et $40$, rapportent la même somme : la seconde y parvient avec quatre fois moins de pain échangé (@fig-el-fiscale).
+
+```{r}
+#| label: el-fiscale-r
+Tf <- function(t, qs = 60, kappa = 1.2) t * (qs - kappa * t)
+Tf(c(10, 25, 40, 50))                              # attendu : 480 750 480 0
+# attendu : 25 750 50
+c(t_opt = 60 / (2 * 1.2), T_max = 60^2 / (4 * 1.2), t_fin = 60 / 1.2)
+# subvention de 10 : 24 34 72
+taxe(-10)[1:3]
+```
+
+```{python}
+#| label: el-fiscale-python
+Tf = lambda t, qs=60, kappa=1.2: t * (qs - kappa * t)
+print(Tf(np.array([10., 25., 40., 50.])))          # attendu : 480 750 480 0
+print(60 / (2 * 1.2), 60**2 / (4 * 1.2), 60 / 1.2)  # attendu : 25 750 50
+# subvention de 10 : 24 34 72
+print(taxe(-10)[:3])
+```
+
+::: {#fig-el-fiscale}
+
+```{=latex}
+\begin{tikzpicture}[x=0.19cm, y=0.006cm, font=\small]
+  \draw[axe] (0,0) -- (56,0) node[right] {$t$};
+  \draw[axe] (0,0) -- (0,880) node[above] {recette fiscale $T(t)$};
+  \foreach \x in {10,25,40,50} \draw (\x,0) -- (\x,-14) node[below] {\x};
+  \foreach \y in {480,750} \draw (0,\y) -- (-0.5,\y) node[left] {\y};
+  \draw[very thick, vertA] plot[domain=0:50, samples=60, variable=\t] ({\t},{\t*(60-1.2*\t)});
+  \draw[repere] (25,0) -- (25,750) -- (0,750);
+  \draw[repere] (10,0) -- (10,480) -- (0,480);
+  \draw[repere] (40,0) -- (40,480) -- (10,480);
+  \node[pt=orA] at (25,750) {};
+  \node[pt=bleuA] at (10,480) {};
+  \node[pt=bleuA] at (40,480) {};
+  \node[etiq, above] at (25,770) {maximum : $t = 25$, $T = 750$};
+  \node[etiq, right] at (41,500) {$q = 12$};
+  \node[etiq, left] at (9.5,520) {$q = 48$};
+\end{tikzpicture}
+```
+
+Recette fiscale sur le fil rouge, $T(t) = 60\,t - 1{,}2\,t^2$. Elle est maximale pour $t = 25$ et nulle pour $t = 50$ ; les taxes de $10$ et de $40$ rapportent toutes deux $480$.
+
+:::
+
+::: {.methode titre="Trouver qui supporte une taxe"}
+1. Calculer l'équilibre sans taxe $(p^*, q^*)$.
+2. Calculer les élasticités $\varepsilon$ et $\eta$ en ce point.
+3. Part des acheteurs : $\dfrac{\eta}{\eta - \varepsilon}$ ; part des vendeurs : $\dfrac{-\varepsilon}{\eta - \varepsilon}$.
+4. Modèle linéaire : le résultat est exact, et $p_a = p^* + \theta_a\,t$. Sinon : c'est une approximation, à contrôler en résolvant $D(p_a) = S(p_a - t)$.
+
+La @fig-el-organigramme-taxe résume la méthode.
+:::
+
+::: {#fig-el-organigramme-taxe}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (eq) {Équilibre sans taxe $(p^*, q^*)$,\\ élasticités $\varepsilon$ et $\eta$};
+  \node[decision, below=of eq, text width=34mm] (lim) {$\varepsilon = 0$ ou $\eta = 0$ ?};
+  \node[boite=orangeA, right=of lim, text width=44mm] (cas) {Le côté rigide\\ supporte toute la taxe};
+  \node[boite=vertA, below=of lim, text width=50mm] (part) {$\theta_a = \dfrac{\eta}{\eta - \varepsilon}$, \quad $\theta_v = \dfrac{-\varepsilon}{\eta - \varepsilon}$};
+  \node[decision, below=of part, text width=34mm] (lin) {$D$ et $S$ affines ?};
+  \node[boite=vertA, right=of lin, text width=44mm] (exact) {Résultat exact :\\ $p_a = p^* + \theta_a\,t$};
+  \node[boite=rougeA, below=of lin, text width=50mm] (approx) {Approximation : résoudre\\ $D(p_a) = S(p_a - t)$ pour contrôler};
+  \draw[fleche] (eq) -- (lim);
+  \draw[fleche] (lim) -- node[above, etiq] {oui} (cas);
+  \draw[fleche] (lim) -- node[right, etiq] {non} (part);
+  \draw[fleche] (part) -- (lin);
+  \draw[fleche] (lin) -- node[above, etiq] {oui} (exact);
+  \draw[fleche] (lin) -- node[right, etiq] {non} (approx);
+\end{tikzpicture}
+```
+
+Organigramme : qui supporte la taxe ?
+
+:::
+
+::: {.portrait nom="Fleeming Jenkin" dates="1833 – 1885" lieux="Kent, Édimbourg" initiales="FJ" image="images/portraits/jenkin.jpg" index="Jenkin, Fleeming"}
+**Un ingénieur parmi les économistes.** Né dans le Kent en 1833, Jenkin est ingénieur électricien ; il devient en 1868 professeur d'ingénierie à l'université d'Édimbourg, où il meurt en 1885. En 1870, il représente l'offre et la demande par des courbes, parmi les premiers en langue anglaise ; son étude de 1872 applique ces courbes à l'incidence des taxes.
+
+**Lien avec le chapitre.** La @fig-el-taxe est de la famille des figures de Jenkin : deux courbes, un écart vertical égal à la taxe, et la lecture du partage sur le dessin.
+
+::: {.plusloin}
+@Jenkin1872 ; notice biographique en ligne [@HETJenkin] ; le volume A2 de la collection.
+:::
+:::
+
+::: {.critique titre="Regard critique : ce que le résultat suppose"}
+- **Incidence légale et incidence économique.** Le @lem-el-neutralite est le résultat le plus contre-intuitif du chapitre : désigner par la loi celui qui « paie » ne change rien au partage. Il suppose que les prix s'ajustent librement.
+- **Concurrence.** Acheteurs et vendeurs prennent le prix comme une donnée. Avec un vendeur unique, le partage obéit à d'autres règles (chapitre 10).
+- **Équilibre partiel.** Le modèle ne dit rien de ce que l'État fait de la recette, ni des effets de la taxe sur les autres marchés.
+- **Ce que la baisse de quantité coûte.** Il montre que la quantité échangée baisse ; mesurer la perte correspondante demande la notion de surplus, introduite au chapitre 9.
+:::
+
+::: {.vivante}
+**Une taxe répercutée sur les prix.** En janvier 2012, la France a institué une taxe sur les boissons contenant du sucre ajouté ou des édulcorants. Une étude menée sur plus de $500\,000$ relevés de prix conclut que la taxe a été répercutée progressivement sur les prix des boissons taxées ; selon le résumé de sa version de travail, six mois après son entrée en vigueur, elle l'était entièrement pour les sodas, presque entièrement pour les boissons aux fruits, incomplètement pour les eaux aromatisées, avec des différences selon les marques et les enseignes.
+
+**Lien avec le chapitre.** Une répercussion complète, $\theta_a = 1$, est le cas limite d'une offre parfaitement élastique ou d'une demande parfaitement inélastique (@prp-el-limites). Mais le modèle de ce chapitre suppose la concurrence ; quand les vendeurs ont un pouvoir sur leurs prix, d'autres mécanismes entrent en jeu. Une répercussion observée ne suffit donc pas à mesurer des élasticités.
+
+::: {.plusloin couleur="vivA"}
+@BerardiEtAl2016.
+:::
+:::
+
+## Ce que montrent les données {#sec-el-donnees}
+
+::: {.donnees titre="Des données : estimer une élasticité suppose d'avoir isolé la demande"}
+Pour mesurer une élasticité-prix de la demande, il faut connaître la pente de la **demande**. Or le chapitre 2 a montré que les données de marché sont des points d'équilibre, et que leur nuage ne dessine la demande que si elle n'a pas bougé : c'est le problème posé par Working [@Working1927].
+
+C'est pourquoi aucune élasticité réelle n'est citée dans ce chapitre. Les valeurs que l'on rencontre dans la littérature valent ce que vaut la méthode qui les a produites ; les volumes de microéconométrie (E1, E2) présentent ces méthodes, et le volume G1 des estimations sur données publiques, avec leurs sources.
+:::
+
+::: {#exm-el-donnees}
+## Deux années, deux points, une erreur
+
+Une année, le marché du pain est à l'équilibre du fil rouge, $(p, q) = (30, 60)$. L'année suivante, les revenus ont augmenté : la demande est devenue $150 - 2p$, l'offre n'a pas changé. Calculer le nouvel équilibre, puis l'élasticité d'arc entre les deux points observés. Que mesure-t-elle ?
+:::
+
+**Résolution.** Nouvel équilibre : $150 - 2p = -30 + 3p$ donne $p = 36$, $q = 78$. Élasticité d'arc entre $(30, 60)$ et $(36, 78)$ :
+$$e = \frac{78 - 60}{36 - 30} \times \frac{30 + 36}{60 + 78} = 3 \times \frac{66}{138} \approx 1{,}43 .$$
+
+**Résultat.** L'« élasticité » calculée vaut $+1{,}43$ : elle est **positive**. Les deux points sont sur la même courbe d'**offre**, puisque seule la demande a bougé : on a mesuré l'élasticité d'arc de l'offre, non celle de la demande, qui vaut $-1$ au premier point. Deux observations de marché ne donnent une élasticité de la demande que si l'on sait que la demande n'a pas changé.
+
+```{r}
+#| label: el-donnees-r
+p2 <- (150 + 30) / 5; q2 <- 150 - 2 * p2
+c(p2 = p2, q2 = q2, arc = arc(30, 60, p2, q2),
+  arc_offre = arc(30, S(30), 36, S(36)))
+# attendu : 36 78 1.4348 1.4348
+```
+
+```{python}
+#| label: el-donnees-python
+p2 = (150 + 30) / 5; q2 = 150 - 2 * p2
+print(p2, q2, round(arc(30, 60, p2, q2), 4),
+      round(arc(30, S(30), 36, S(36)), 4))
+# attendu : 36.0 78.0 1.4348 1.4348
+```
+
+## Synthèse {#sec-el-retenir}
+
+::: {.retenir}
+- L'**élasticité** est un rapport de variations relatives : elle ne dépend pas des unités. Entre deux points, on emploie l'élasticité d'**arc** ; en un point, $\varepsilon(p) = D'(p) \times \dfrac{p}{D(p)}$.
+- Le long d'une **droite** de demande, l'élasticité varie de $0$ à l'infini en valeur absolue ; elle vaut $-1$ au milieu. Une demande $A\,p^{-k}$ a une élasticité constante, $-k$.
+- $R'(p) = D(p)\,(1 + \varepsilon(p))$ : une hausse de prix augmente la **recette** si la demande est inélastique, la réduit si elle est élastique.
+- La moyenne des **élasticités-revenu**, pondérée par les parts de budget, vaut $1$.
+- Une **taxe** se partage selon les élasticités : part des acheteurs $\dfrac{\eta}{\eta - \varepsilon}$. Le côté le moins élastique en supporte le plus, quel que soit celui qui la verse.
+- Une élasticité décrit une **petite** variation, en un point, toutes choses égales par ailleurs.
+:::
+
+| Question | Outil | Code |
+|:---------------------------|:--------------------------------------|:-------------------|
+| Deux points seulement ? | Élasticité d'arc (@def-el-arc) | `arc()` |
+| Élasticité en un prix ? | $D'(p)\,p / D(p)$ (@def-el-point) | `eps_num()` |
+| Demande affine ? | $-bp / (a - bp)$ (@prp-el-lineaire) | calcul direct |
+| La recette augmente-t-elle ? | Signe de $1 + \varepsilon$ (@thm-el-recette) | `R()`, `delta_R()` |
+| Les élasticités-revenu ? | $s_1 \varepsilon_{m,1} + s_2 \varepsilon_{m,2} = 1$ (@thm-el-engel) | `engel()` |
+| Élasticité de l'offre ? | $dp / (dp - c)$ (@prp-el-offre) | `eta()` |
+| Qui supporte la taxe ? | $\eta / (\eta - \varepsilon)$ (@thm-el-incidence) | `taxe()` |
+| Quelle taxe rapporte le plus ? | $t^\circ = q^* / (2\kappa)$ (@prp-el-recette-fiscale) | `Tf()` |
+
+: Méthodes du chapitre {#tbl-el-methodes}
+
+::: {.passerelles}
+- **Chapitre 2.** Le partage $d / (b + d)$ d'une taxe y était calculé ; il est ici expliqué par les élasticités.
+- **Chapitres 5 et 6.** L'élasticité-revenu et l'élasticité croisée y sont déduites du choix du consommateur ; biens normaux, inférieurs, substituts et compléments y reçoivent un fondement.
+- **Chapitre 8.** L'élasticité de l'offre à court et à long terme, justifiée par les coûts.
+- **Chapitre 9.** Le coût d'une taxe au-delà de la recette qu'elle procure : la perte de surplus.
+- **Chapitre 10.** Recette marginale et élasticité pour un vendeur unique ; incidence d'une taxe en monopole.
+- **Mathématiques 2.** Dérivées, logarithme (l'élasticité comme pente en échelles logarithmiques), théorème des fonctions implicites.
+- **Volumes A2 et A3.** Cournot, Jenkin, Marshall : les textes.
+- **Volumes E1, E2 et G1.** Estimer une élasticité.
+:::
+
+**Retour au problème.** *Le boulanger encaisse-t-il plus en vendant plus cher ?* Oui si la demande qui s'adresse à lui est inélastique au prix où il se trouve, non si elle est élastique ; et la recette n'est pas le profit. *Qui paie la taxe ?* Celui qui réagit le moins au prix, quoi que dise la loi.
+
+## Questions de compréhension {#sec-el-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une demande linéaire a une élasticité constante. »
+
+*Réponse.* Faux. Sa pente est constante ; son élasticité varie de $0$ à l'infini en valeur absolue le long de la droite (@prp-el-lineaire).
+
+**Question 2.** « Si l'on compte les prix en centimes, l'élasticité est divisée par cent. »
+
+*Réponse.* Faux. La pente est divisée par cent, l'élasticité ne change pas (@prp-el-unites).
+
+**Question 3.** « Augmenter le prix augmente toujours la recette. »
+
+*Réponse.* Faux. Seulement si la demande est inélastique au prix considéré (@thm-el-recette).
+
+**Question 4.** « Tous les biens que consomme un ménage peuvent être des biens de luxe. »
+
+*Réponse.* Faux. La moyenne pondérée des élasticités-revenu vaut $1$ : elles ne peuvent pas toutes dépasser $1$ (@cor-el-engel).
+
+**Question 5.** « Une taxe mise par la loi à la charge des vendeurs est payée par les vendeurs. »
+
+*Réponse.* Faux. Le partage ne dépend pas de celui qui verse la taxe (@lem-el-neutralite), mais des élasticités.
+
+**Question 6.** « L'élasticité vaut $-0{,}5$ ; un doublement du prix divisera donc la quantité par deux. »
+
+*Réponse.* Faux en général. L'élasticité décrit une petite variation ; pour une forte variation, il faut connaître la courbe (@exm-el-grande).
+
+## Exercices corrigés {#sec-el-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Arc et point
+
+::: {#exr-el-1}
+## Arc, point, milieu
+
+Soit $D(p) = 100 - 4p$. Calculer l'élasticité d'arc entre les prix $5$ et $10$, puis l'élasticité ponctuelle aux prix $5$, $7{,}5$ et $10$. Que remarque-t-on ?
+:::
+
+**Solution.** $D(5) = 80$, $D(10) = 60$. Arc :
+$$e = \frac{60 - 80}{10 - 5} \times \frac{5 + 10}{80 + 60} = -4 \times \frac{15}{140} = -\frac{3}{7} \approx -0{,}43 .$$
+Points : $\varepsilon(5) = -\dfrac{20}{80} = -0{,}25$ ; $\varepsilon(7{,}5) = -\dfrac{30}{70} = -\dfrac{3}{7}$ ; $\varepsilon(10) = -\dfrac{40}{60} \approx -0{,}67$.
+
+**Commentaire.** L'élasticité d'arc est égale à l'élasticité ponctuelle **au prix milieu**. C'est général pour une demande affine : $e = -b \times \dfrac{p_1 + p_2}{q_1 + q_2} = -b \times \dfrac{\bar p}{\bar q}$, où $\bar p$ est le prix moyen et $\bar q$ la quantité moyenne, et $\bar q = D(\bar p)$ parce que $D$ est affine.
+
+::: {#exr-el-2}
+## Changer d'unités
+
+La demande d'un produit est $q = 500 - 25p$, avec $q$ en kilogrammes et $p$ en dinars. Calculer l'élasticité au prix $8$. Récrire la demande avec des quantités en tonnes et des prix en milliers de dinars, et recalculer.
+:::
+
+**Solution.** $q = 500 - 200 = 300$ ; $\varepsilon = -25 \times \dfrac{8}{300} = -\dfrac{2}{3}$.
+
+Nouvelles unités : $\tilde q = \dfrac{q}{1\,000}$, $\tilde p = \dfrac{p}{1\,000}$, donc $\tilde q = \dfrac{500 - 25\,000\,\tilde p}{1\,000} = 0{,}5 - 25\,\tilde p$. La pente est restée $-25$ par coïncidence : les deux unités ont changé du même facteur. Au point $\tilde p = 0{,}008$, $\tilde q = 0{,}3$ : $\tilde\varepsilon = -25 \times \dfrac{0{,}008}{0{,}3} = -\dfrac{2}{3}$.
+
+**Vérification.** C'est la @prp-el-unites avec $\alpha = \beta = \dfrac{1}{1\,000}$.
+
+::: {#exr-el-3}
+## Trois mesures pour deux points
+
+Le prix d'un bien passe de $50$ à $60$ ; la quantité demandée passe de $200$ à $170$. Calculer le rapport des variations relatives dans le sens de la hausse, dans le sens de la baisse, puis l'élasticité d'arc.
+:::
+
+**Solution.** *Hausse.* $\dfrac{-30/200}{10/50} = \dfrac{-0{,}15}{0{,}20} = -0{,}75$. *Baisse.* $\dfrac{30/170}{-10/60} \approx \dfrac{0{,}1765}{-0{,}1667} \approx -1{,}06$. *Arc.*
+$$e = \frac{170 - 200}{60 - 50} \times \frac{50 + 60}{200 + 170} = -3 \times \frac{110}{370} \approx -0{,}89 .$$
+
+**Commentaire.** Les deux premiers nombres encadrent le troisième. Selon le sens choisi, on dirait la demande inélastique ($-0{,}75$) ou élastique ($-1{,}06$) ; l'élasticité d'arc tranche : $-0{,}89$, inélastique.
+
+### Demande linéaire, élasticité constante
+
+::: {#exr-el-4}
+## Trouver le prix d'une élasticité donnée
+
+Soit $D(p) = 90 - 3p$. À quels prix l'élasticité vaut-elle $-0{,}5$, $-1$, $-2$ ? Donner la formule générale pour $D(p) = a - bp$.
+:::
+
+**Solution.** On cherche $p$ tel que $\dfrac{bp}{a - bp} = k$, avec $k = |\varepsilon|$ :
+$$bp = k\,(a - bp) \iff bp\,(1 + k) = k\,a \iff p = \frac{a}{b} \times \frac{k}{1 + k}.$$
+Ici $\dfrac{a}{b} = 30$. Pour $k = 0{,}5$ : $p = 30 \times \dfrac{0{,}5}{1{,}5} = 10$. Pour $k = 1$ : $p = 15$. Pour $k = 2$ : $p = 30 \times \dfrac{2}{3} = 20$.
+
+**Vérification.** $\varepsilon(10) = -\dfrac{30}{60} = -0{,}5$ ; $\varepsilon(15) = -\dfrac{45}{45} = -1$ ; $\varepsilon(20) = -\dfrac{60}{30} = -2$.
+
+::: {#exr-el-5}
+## Deux droites qui se coupent
+
+Les demandes $D_1(p) = 120 - 2p$ et $D_2(p) = 90 - p$ se coupent. En quel point ? Comparer leurs élasticités en ce point.
+:::
+
+**Solution.** $120 - 2p = 90 - p$ donne $p = 30$, $q = 60$. $\varepsilon_1 = -2 \times \dfrac{30}{60} = -1$ ; $\varepsilon_2 = -1 \times \dfrac{30}{60} = -0{,}5$.
+
+**Commentaire.** En un point commun, le rapport $\dfrac{p}{q}$ est le même : les élasticités sont proportionnelles aux pentes $D'$. C'est le seul cas où « plus pentue » et « plus élastique » se correspondent. Sur le dessin, où le prix est en ordonnée, la demande la plus élastique est la droite la **moins** raide.
+
+::: {#exr-el-6}
+## Droites parallèles, droites de même sommet
+
+1. Comparer, au prix $30$, les élasticités de $D_1(p) = 120 - 2p$ et de $D_3(p) = 160 - 2p$.
+2. Montrer que $D_1(p) = 120 - 2p$ et $D_4(p) = 180 - 3p$ ont la même élasticité à tous les prix.
+:::
+
+**Solution.** *Question 1.* $D_1(30) = 60$, $D_3(30) = 100$. $\varepsilon_1 = -\dfrac{60}{60} = -1$ ; $\varepsilon_3 = -\dfrac{60}{100} = -0{,}6$. Même pente, élasticités différentes.
+
+*Question 2.* On divise numérateur et dénominateur par $b$ : $\varepsilon(p) = -\dfrac{bp}{a - bp} = -\dfrac{p}{\dfrac{a}{b} - p}$. L'élasticité ne dépend que du prix et du prix d'étranglement $\dfrac{a}{b}$. Pour $D_1$ et $D_4$, il vaut $60$ dans les deux cas : $\varepsilon(p) = -\dfrac{p}{60 - p}$.
+
+**Commentaire.** Deux droites de demande qui partent du même point de l'axe des prix ont la même élasticité à chaque prix, quelles que soient leurs pentes (@fig-el-sommet). C'est le @cor-el-geometrie : le rapport $MB / MA$ ne dépend que des ordonnées.
+
+::: {#fig-el-sommet}
+
+```{=latex}
+\begin{tikzpicture}[x=0.042cm, y=0.085cm, font=\small]
+  \draw[axe] (0,0) -- (195,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {$p$};
+  \foreach \x in {60,90,120,180} \draw (\x,0) -- (\x,-1.2) node[below] {\x};
+  \foreach \y in {30,60} \draw (0,\y) -- (-2.4,\y) node[left] {\y};
+  \draw[courbeD] (0,60) -- (120,0);
+  \draw[very thick, vertA] (0,60) -- (180,0);
+  \draw[repere] (0,30) -- (90,30);
+  \draw[repere] (60,30) -- (60,0);
+  \draw[repere] (90,30) -- (90,0);
+  \node[pt=orA] at (60,30) {};
+  \node[pt=orA] at (90,30) {};
+  \node[etiq, bleuA, right] at (16,56) {$D_1$};
+  \node[etiq, vertA!60!black, right] at (150,13) {$D_4$};
+  \node[etiq, above right] at (90,30) {$\varepsilon = -1$ sur les deux droites};
+\end{tikzpicture}
+```
+
+Les demandes $D_1$ et $D_4$ de l'@exr-el-6 ont le même prix d'étranglement, $60$. Au prix $30$, milieu de chacune, l'élasticité vaut $-1$ sur les deux.
+
+:::
+
+::: {#exr-el-7}
+## Une demande à élasticité constante
+
+Soit $D(p) = \dfrac{480}{\sqrt{p}}$. Calculer la quantité, l'élasticité et la recette aux prix $4$, $9$ et $16$. La recette augmente-t-elle avec le prix ?
+:::
+
+**Solution.** $D(p) = 480\,p^{-1/2}$ : $k = \dfrac{1}{2}$, donc $\varepsilon = -0{,}5$ à tous les prix (@prp-el-constante).
+
+| Prix | 4 | 9 | 16 |
+|:------------|:-----:|:-----:|:-----:|
+| Quantité | 240 | 160 | 120 |
+| Recette | 960 | 1 440 | 1 920 |
+
+La recette est $R(p) = 480\,\sqrt{p}$, croissante : la demande est inélastique partout, toute hausse de prix augmente la recette (@thm-el-recette).
+
+**Vérification.** $R'(p) = D(p)\,(1 + \varepsilon) = \dfrac{480}{\sqrt{p}} \times 0{,}5 = \dfrac{240}{\sqrt{p}} > 0$.
+
+### Recette
+
+::: {#exr-el-8}
+## Recette maximale
+
+Soit $D(p) = 200 - 5p$. Trouver le prix qui rend la recette maximale, la recette correspondante et l'élasticité en ce prix.
+:::
+
+**Solution.** Par le @cor-el-recette-max : $p = \dfrac{a}{2b} = \dfrac{200}{10} = 20$, $q = 100$, $R = \dfrac{a^2}{4b} = \dfrac{40\,000}{20} = 2\,000$. Élasticité : $-5 \times \dfrac{20}{100} = -1$.
+
+**Vérification.** $R(19) = 19 \times 105 = 1\,995$ et $R(21) = 21 \times 95 = 1\,995$ : les deux sont inférieures à $2\,000$.
+
+::: {#exr-el-9}
+## Deux hausses de prix
+
+Avec la même demande, $D(p) = 200 - 5p$, le prix passe de $10$ à $12$, puis de $30$ à $32$. Prévoir le sens de variation de la recette par l'élasticité, puis vérifier.
+:::
+
+**Solution.** $\varepsilon(10) = -\dfrac{50}{150} = -\dfrac{1}{3}$ : inélastique, la recette doit augmenter. $R(10) = 1\,500$, $R(12) = 12 \times 140 = 1\,680$ : elle augmente de $180$.
+
+$\varepsilon(30) = -\dfrac{150}{50} = -3$ : élastique, la recette doit baisser. $R(30) = 1\,500$, $R(32) = 32 \times 40 = 1\,280$ : elle baisse de $220$.
+
+**Commentaire.** Les prix $10$ et $30$ sont symétriques par rapport à $20$ et donnent la même recette, $1\,500$ ; la même hausse de $2$ dinars a des effets opposés.
+
+::: {#exr-el-10}
+## Deux observations
+
+On observe deux points d'une même demande : $(p, q) = (8, 500)$ et $(10, 420)$. Calculer l'élasticité d'arc et la variation de la recette, directement puis par la @prp-el-recette-arc.
+:::
+
+**Solution.** $e = \dfrac{420 - 500}{10 - 8} \times \dfrac{8 + 10}{500 + 420} = -40 \times \dfrac{18}{920} \approx -0{,}783$.
+
+*Directement.* $R_1 = 4\,000$, $R_2 = 4\,200$ : $+200$. *Par la proposition.* $\dfrac{1}{2} \times 2 \times 920 \times (1 - 0{,}783) = 920 \times 0{,}217 \approx 200$.
+
+**Commentaire.** L'arc est inélastique : la hausse de prix augmente la recette.
+
+::: {#exr-el-11}
+## Une récolte, deux recettes égales
+
+La demande d'un produit agricole est $D(p) = 50 - \dfrac{p}{2}$. Comparer les recettes pour des récoltes de $20$ et de $30$, puis de $30$ et de $40$. Calculer l'élasticité d'arc entre les deux premières.
+:::
+
+**Solution.** Demande inverse : $P(q) = 100 - 2q$. Récolte $20$ : prix $60$, recette $1\,200$. Récolte $30$ : prix $40$, recette $1\,200$. Récolte $40$ : prix $20$, recette $800$.
+
+Arc entre $(60, 20)$ et $(40, 30)$ : $e = \dfrac{30 - 20}{40 - 60} \times \dfrac{60 + 40}{20 + 30} = -0{,}5 \times 2 = -1$.
+
+**Commentaire.** Recettes égales et élasticité d'arc égale à $-1$ : c'est la seconde partie de la @prp-el-recette-arc. Au-delà de $30$, la demande est inélastique et une récolte plus abondante réduit la recette.
+
+### Revenu, autres prix, agrégation
+
+::: {#exr-el-12}
+## Trois élasticités
+
+La demande d'un bien est $q = 80 - 4p + 0{,}02\,m - p'$. Calculer les trois élasticités au point $p = 5$, $m = 1\,500$, $p' = 10$, et qualifier le bien.
+:::
+
+**Solution.** $q = 80 - 20 + 30 - 10 = 80$. Par la @prp-el-affine : $\varepsilon = -4 \times \dfrac{5}{80} = -0{,}25$ ; $\varepsilon_m = 0{,}02 \times \dfrac{1\,500}{80} = 0{,}375$ ; $\varepsilon_{\times} = -1 \times \dfrac{10}{80} = -0{,}125$.
+
+**Conclusion.** Demande inélastique ; bien normal, de nécessité ; complémentaire de l'autre bien.
+
+::: {#exr-el-luxe}
+## Un classement qui change avec le revenu
+
+La demande d'un bien, en fonction du revenu, est $g(m) = \dfrac{m}{10} - \dfrac{m^2}{20\,000}$ pour $0 < m < 2\,000$. Calculer l'élasticité-revenu pour $m = 500$, $1\,000$ et $1\,500$.
+:::
+
+**Solution.** $g'(m) = \dfrac{1}{10} - \dfrac{m}{10\,000}$.
+
+| Revenu $m$ | 500 | 1 000 | 1 500 |
+|:-------------------|:-------:|:-------:|:-------:|
+| $g(m)$ | $37{,}5$ | $50$ | $37{,}5$ |
+| $g'(m)$ | $0{,}05$ | $0$ | $-0{,}05$ |
+| $\varepsilon_m$ | $0{,}67$ | $0$ | $-2$ |
+
+Par exemple, pour $m = 500$ : $0{,}05 \times \dfrac{500}{37{,}5} \approx 0{,}67$.
+
+**Commentaire.** Le même bien est normal (de nécessité) pour un revenu de $500$ et inférieur pour un revenu de $1\,500$. « Normal » et « inférieur » qualifient un bien **à un niveau de revenu**, non le bien lui-même.
+
+::: {#exr-el-13}
+## Déduire une élasticité de l'autre
+
+Un ménage dépense tout son revenu, $m = 1\,000$, en deux biens de prix $p_1 = 20$ et $p_2 = 50$. Sa demande du bien 1 est $x_1(m) = 10 + \dfrac{m}{50}$. Calculer $\varepsilon_{m,1}$, puis en déduire $\varepsilon_{m,2}$ **sans** calculer la demande du bien 2. Vérifier ensuite.
+:::
+
+**Solution.** $x_1 = 30$, dépense $600$, $s_1 = 0{,}6$, $s_2 = 0{,}4$. $\varepsilon_{m,1} = \dfrac{1}{50} \times \dfrac{1\,000}{30} = \dfrac{2}{3}$. Par le @thm-el-engel :
+$$0{,}6 \times \frac{2}{3} + 0{,}4 \times \varepsilon_{m,2} = 1 \iff \varepsilon_{m,2} = \frac{1 - 0{,}4}{0{,}4} = 1{,}5 .$$
+
+**Vérification.** $x_2(m) = \dfrac{m - 20\,x_1(m)}{50} = \dfrac{0{,}6\,m - 200}{50}$ ; $x_2(1\,000) = 8$ ; $x_2' = 0{,}012$ ; $\varepsilon_{m,2} = 0{,}012 \times \dfrac{1\,000}{8} = 1{,}5$.
+
+::: {#exr-el-trois-biens}
+## L'agrégation avec trois biens
+
+1. Démontrer que, pour un consommateur qui dépense tout son revenu en $n$ biens, $s_1\,\varepsilon_{m,1} + \cdots + s_n\,\varepsilon_{m,n} = 1$.
+2. Avec trois biens de parts $0{,}5$, $0{,}3$ et $0{,}2$, et $\varepsilon_{m,1} = 0{,}4$, $\varepsilon_{m,2} = 1{,}2$, calculer $\varepsilon_{m,3}$.
+:::
+
+**Solution.** *Question 1.* On dérive $p_1 x_1(m) + \cdots + p_n x_n(m) = m$ par rapport à $m$ : $p_1 x_1' + \cdots + p_n x_n' = 1$. Chaque terme s'écrit $p_i x_i' = \dfrac{p_i x_i}{m} \times x_i'\,\dfrac{m}{x_i} = s_i\,\varepsilon_{m,i}$, exactement comme dans la démonstration du @thm-el-engel.
+
+*Question 2.* $0{,}5 \times 0{,}4 + 0{,}3 \times 1{,}2 + 0{,}2 \times \varepsilon_{m,3} = 1$, soit $0{,}2 + 0{,}36 + 0{,}2\,\varepsilon_{m,3} = 1$ : $\varepsilon_{m,3} = \dfrac{0{,}44}{0{,}2} = 2{,}2$.
+
+**Commentaire.** Le troisième bien est de luxe : il le faut, puisque la moyenne des deux premiers, pondérée, est inférieure à $1$.
+
+### Offre
+
+::: {#exr-el-14}
+## Deux offres linéaires
+
+Calculer l'élasticité de $S_1(p) = -40 + 4p$ aux prix $20$ et $30$, puis celle de $S_2(p) = 10 + 2p$ au prix $20$. Retrouver sans calcul si chacune est supérieure ou inférieure à $1$.
+:::
+
+**Solution.** $S_1(20) = 40$ : $\eta = 4 \times \dfrac{20}{40} = 2$. $S_1(30) = 80$ : $\eta = 4 \times \dfrac{30}{80} = 1{,}5$. $S_2(20) = 50$ : $\eta = 2 \times \dfrac{20}{50} = 0{,}8$.
+
+**Sans calcul.** Pour $S_1$, $c = 40 > 0$ : élasticité supérieure à $1$ partout. Pour $S_2$, $c = -10 < 0$ : inférieure à $1$ partout (@prp-el-offre).
+
+### Incidence et recette fiscale
+
+::: {#exr-el-15}
+## Une taxe sur un autre marché
+
+Soient $D(p) = 200 - 4p$ et $S(p) = -40 + 2p$. Calculer l'équilibre, les élasticités, puis l'effet d'une taxe de $6$ : prix, quantité, parts, montants.
+:::
+
+**Solution.** *Équilibre.* $200 - 4p = -40 + 2p$ donne $p^* = 40$, $q^* = 40$. *Élasticités.* $\varepsilon = -4 \times \dfrac{40}{40} = -4$ ; $\eta = 2 \times \dfrac{40}{40} = 2$. *Parts.* $\theta_a = \dfrac{2}{2 + 4} = \dfrac{1}{3}$, $\theta_v = \dfrac{2}{3}$.
+
+*Taxe de $6$.* $p_a = 40 + \dfrac{1}{3} \times 6 = 42$ ; $p_v = 36$ ; $q = 40 - \dfrac{4 \times 2}{6} \times 6 = 32$. Recette fiscale : $6 \times 32 = 192$, dont $2 \times 32 = 64$ pour les acheteurs et $4 \times 32 = 128$ pour les vendeurs.
+
+**Vérification.** $D(42) = 200 - 168 = 32$ et $S(36) = -40 + 72 = 32$.
+
+**Commentaire.** La demande est ici la plus élastique : ce sont les vendeurs qui supportent les deux tiers de la taxe.
+
+::: {#exr-el-16}
+## Même offre, deux demandes
+
+L'offre est celle du fil rouge. Comparer l'incidence d'une taxe de $8$ quand la demande est $D_1(p) = 120 - 2p$, puis $D_2(p) = 90 - p$.
+:::
+
+**Solution.** Les deux marchés ont le même équilibre, $(30, 60)$ (@exr-el-5). L'offre y a pour élasticité $\eta = 1{,}5$.
+
+- $D_1$ : $\varepsilon = -1$, $\theta_a = \dfrac{1{,}5}{2{,}5} = 0{,}6$, $p_a = 30 + 0{,}6 \times 8 = 34{,}8$, $p_v = 26{,}8$.
+- $D_2$ : $\varepsilon = -0{,}5$, $\theta_a = \dfrac{1{,}5}{2} = 0{,}75$, $p_a = 30 + 0{,}75 \times 8 = 36$, $p_v = 28$.
+
+**Vérification.** Pour $D_2$ : $D_2(36) = 54$ et $S(28) = -30 + 84 = 54$.
+
+**Commentaire.** Face à la même offre, les acheteurs dont la demande est la moins élastique supportent la plus grande part : $75\,\%$ au lieu de $60\,\%$.
+
+::: {#exr-el-17}
+## La taxe qui rapporte le plus
+
+Sur le marché de l'@exr-el-15, écrire la recette fiscale en fonction de $t$. Quelle taxe la rend maximale ? Quelle taxe fait disparaître l'échange ?
+:::
+
+**Solution.** $\kappa = \dfrac{bd}{b + d} = \dfrac{8}{6} = \dfrac{4}{3}$ ; $T(t) = t\left(40 - \dfrac{4}{3}\,t\right)$. Par la @prp-el-recette-fiscale : $t^\circ = \dfrac{40}{2 \times 4/3} = 15$, où $q = 20$ et $T = 300$. L'échange disparaît pour $t = \dfrac{40}{4/3} = 30$.
+
+**Vérification.** $T(14) = 14 \times \left(40 - \dfrac{56}{3}\right) \approx 298{,}7$ et $T(16) \approx 298{,}7$ : inférieures à $300$.
+
+::: {#exr-el-18}
+## Hors du modèle linéaire
+
+Soient $D(p) = \dfrac{4\,000}{p^2}$ et $S(p) = 4p$.
+
+1. Calculer l'équilibre et les élasticités ; en déduire la part des acheteurs pour une petite taxe.
+2. Résoudre numériquement l'équilibre avec une taxe de $1$, puis de $3$, et comparer.
+:::
+
+**Solution.** *Question 1.* $\dfrac{4\,000}{p^2} = 4p$ donne $p^3 = 1\,000$, $p^* = 10$, $q^* = 40$. $\varepsilon = -2$ (@prp-el-constante), $\eta = 1$ (@prp-el-offre). Par le @thm-el-incidence-generale : $\theta_a \approx \dfrac{1}{1 + 2} = \dfrac{1}{3} \approx 0{,}333$.
+
+*Question 2.* L'équilibre avec taxe vérifie $\dfrac{4\,000}{p_a^2} = 4\,(p_a - t)$, équation du troisième degré, que l'on résout par le code ci-dessous.
+
+| Taxe $t$ | 1 | 3 |
+|:-----------------------|:-------:|:-------:|
+| $p_a$ exact | $10{,}345$ | $11{,}107$ |
+| $p_a$ approché, $10 + t/3$ | $10{,}333$ | $11$ |
+| Part exacte $\theta_a$ | $0{,}345$ | $0{,}369$ |
+
+**Commentaire.** La part exacte s'écarte de $\dfrac{1}{3}$ à mesure que la taxe grandit : $0{,}345$ pour une taxe de $10\,\%$ du prix, $0{,}369$ pour $30\,\%$.
+
+```{r}
+#| label: el-exr18-r
+pa <- function(t) {
+  f <- function(x) 4000 / x^2 - 4 * (x - t)
+  uniroot(f, c(t + 0.1, 50), tol = 1e-10)$root
+}
+round(c(pa(1), pa(3), (pa(1) - 10) / 1, (pa(3) - 10) / 3), 4)
+# attendu : 10.3447 11.1066 0.3447 0.3689
+```
+
+```{python}
+#| label: el-exr18-python
+pa = lambda t: brentq(lambda x: 4000 / x**2 - 4 * (x - t), t + 0.1, 50)
+print([round(v, 4) for v in (pa(1), pa(3), (pa(1) - 10) / 1,
+                             (pa(3) - 10) / 3)])
+# attendu : 10.3447 11.1066 0.3447 0.3689
+```
+
+### Données
+
+::: {#exr-el-19}
+## Quand l'arc mesure bien la demande
+
+Une année, le marché du pain est à l'équilibre du fil rouge. L'année suivante, une subvention de $10$ dinars est versée aux vendeurs (@exm-el-subvention) ; la demande n'a pas changé. Calculer l'élasticité d'arc entre les deux points (prix payé, quantité). Comparer avec l'@exm-el-donnees.
+:::
+
+**Solution.** Les deux points sont $(30, 60)$ et $(24, 72)$. $e = \dfrac{72 - 60}{24 - 30} \times \dfrac{30 + 24}{60 + 72} = -2 \times \dfrac{54}{132} \approx -0{,}82$.
+
+**Commentaire.** Les deux points sont sur la même demande : l'arc est négatif et compris entre les élasticités ponctuelles $\varepsilon(24) = -\dfrac{48}{72} \approx -0{,}67$ et $\varepsilon(30) = -1$. Dans l'@exm-el-donnees, c'était la demande qui avait bougé, et l'arc mesurait l'offre. La différence ne se voit pas sur les deux points : il faut savoir **quelle courbe a bougé**.
+
+### Problèmes de synthèse
+
+::: {#exr-el-20}
+## Étude complète d'un marché
+
+Soient $D(p) = 300 - 5p$ et $S(p) = -60 + 10p$.
+
+1. Calculer l'équilibre et les deux élasticités.
+2. Une hausse de prix augmenterait-elle la dépense des acheteurs ? À quel prix leur dépense serait-elle maximale ?
+3. Calculer l'effet d'une taxe de $6$ : prix, quantité, parts, montants.
+4. Comparer la dépense des acheteurs avant et après la taxe. Est-ce cohérent avec la question 2 ?
+5. Quelle taxe rend la recette fiscale maximale ?
+:::
+
+**Solution.** *Question 1.* $300 - 5p = -60 + 10p$ : $p^* = 24$, $q^* = 180$. $\varepsilon = -5 \times \dfrac{24}{180} = -\dfrac{2}{3}$ ; $\eta = 10 \times \dfrac{24}{180} = \dfrac{4}{3}$.
+
+*Question 2.* $|\varepsilon| < 1$ : la demande est inélastique, une hausse de prix augmente la dépense. Elle est maximale au prix $\dfrac{a}{2b} = 30$, où $q = 150$ et la dépense vaut $4\,500$, contre $24 \times 180 = 4\,320$ à l'équilibre.
+
+*Question 3.* $\theta_a = \dfrac{4/3}{4/3 + 2/3} = \dfrac{2}{3}$. $p_a = 24 + 4 = 28$ ; $p_v = 22$ ; $q = 180 - \dfrac{50}{15} \times 6 = 160$. Recette fiscale $960$, dont $4 \times 160 = 640$ pour les acheteurs et $2 \times 160 = 320$ pour les vendeurs.
+
+*Question 4.* Dépense après taxe : $28 \times 160 = 4\,480 > 4\,320$. C'est cohérent : le prix payé a augmenté dans une zone où la demande est inélastique.
+
+*Question 5.* $\kappa = \dfrac{50}{15} = \dfrac{10}{3}$ ; $t^\circ = \dfrac{180}{2 \times 10/3} = 27$, où $q = 90$ et $T = 2\,430$.
+
+**Vérification.** $D(28) = 160$ et $S(22) = 160$.
+
+```{r}
+#| label: el-exr20-r
+# attendu : 28 22 160 0.6667 0.6667
+taxe(6, a = 300, b = 5, c = 60, d = 10)
+c(depense_avant = 24 * 180, depense_apres = 28 * 160,
+  t_opt = 180 / (2 * 10 / 3))
+# attendu : 4320 4480 27
+```
+
+```{python}
+#| label: el-exr20-python
+# attendu : 28 22 160 0.6667 0.6667
+print([round(v, 4) for v in taxe(6, a=300, b=5, c=60, d=10)])
+# attendu : 4320 4480 27
+print(24 * 180, 28 * 160, 180 / (2 * 10 / 3))
+```
+
+::: {#exr-el-21}
+## Trois demandes de même élasticité au même point
+
+Les demandes $D_1(p) = 120 - 2p$, $D_5(p) = \dfrac{1\,800}{p}$ et $D_6(p) = 90 - p$ passent toutes par le point $(p, q) = (30, 60)$.
+
+1. Calculer leurs élasticités en ce point.
+2. Le prix passe de $30$ à $45$. Calculer la nouvelle quantité et la nouvelle recette pour $D_1$ et pour $D_5$.
+3. Que conclure sur l'usage d'une élasticité pour une forte variation ?
+:::
+
+**Solution.** *Question 1.* $\varepsilon_1 = -1$ ; $\varepsilon_5 = -1$ (@prp-el-constante) ; $\varepsilon_6 = -0{,}5$.
+
+*Question 2.* $D_1(45) = 30$, recette $1\,350$ (au lieu de $1\,800$). $D_5(45) = 40$, recette $1\,800$ (inchangée).
+
+*Question 3.* $D_1$ et $D_5$ ont la même élasticité, $-1$, au point de départ, et la même recette. Pour une hausse de prix de $50\,\%$, la quantité baisse de $50\,\%$ sur l'une et de $33\,\%$ sur l'autre ; la recette baisse d'un quart sur l'une et ne change pas sur l'autre. L'élasticité en un point ne suffit pas à prévoir l'effet d'une forte variation : il faut la courbe.
+
+::: {#exr-el-22}
+## Subvention et taxe sur le même marché
+
+Sur le fil rouge, l'État prélève une taxe de $10$ sur le pain et verse la recette aux acheteurs sous forme d'une somme fixe, qui ne dépend pas de la quantité achetée et que l'on suppose sans effet sur la demande de pain.
+
+1. Calculer la recette fiscale et ce que les acheteurs paient de plus qu'avant sur le pain qu'ils achètent.
+2. Les acheteurs sont-ils, en dinars, gagnants ou perdants ? Que manque-t-il pour conclure ?
+:::
+
+**Solution.** *Question 1.* Recette : $10 \times 48 = 480$. Les acheteurs paient $6$ dinars de plus sur $48$ unités : $288$.
+
+*Question 2.* Ils reçoivent $480$ et paient $288$ de plus sur le pain acheté : $+192$ en dinars. Mais ils achètent $12$ milliers de pains de moins qu'avant, et ce calcul ne compte pas ce que cette renonciation leur coûte. Les vendeurs, eux, perdent $4 \times 48 = 192$ sur ce qu'ils vendent encore, et vendent moins.
+
+**Commentaire.** Les sommes transférées se compensent : $288 + 192 = 480$. Ce qui ne se compense pas, c'est la baisse de la quantité échangée. Pour la mesurer, il faut le surplus : chapitre 9.
+
+## Exercices complémentaires {#sec-el-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-el-c1}
+## De l'arc au point, numériquement
+
+Pour $D(p) = \dfrac{200}{p^2}$, calculer l'élasticité d'arc entre $5$ et $5 + h$ pour $h = 1$, $0{,}1$ et $0{,}01$.
+:::
+
+*Réponse.* $-1{,}9836$ ; $-1{,}9998$ ; $-2{,}0000$ à quatre décimales : l'arc tend vers l'élasticité ponctuelle, $-2$ (@lem-el-limite).
+
+::: {#exr-el-c2}
+## Reconnaître une élasticité constante
+
+On relève $(p, q) = (1, 64)$, $(2, 16)$, $(4, 4)$, $(8, 1)$. Montrer que ces points sont sur une demande $A\,p^{-k}$ et donner $A$ et $k$. Calculer l'élasticité d'arc entre deux points consécutifs.
+:::
+
+*Réponse.* Quand le prix double, la quantité est divisée par quatre : $k = 2$, $A = 64$. L'élasticité d'arc vaut $-1{,}8$ entre chaque paire de points consécutifs, l'élasticité ponctuelle $-2$.
+
+::: {#exr-el-c3}
+## Recette d'une demande puissance
+
+Pour $D(p) = A\,p^{-k}$, écrire la recette et son sens de variation selon $k$. Existe-t-il un prix qui la rend maximale ?
+:::
+
+*Réponse.* $R(p) = A\,p^{1 - k}$ : croissante si $k < 1$, constante si $k = 1$, décroissante si $k > 1$. Il n'y a pas de prix de recette maximale, sauf si $k = 1$, où tous conviennent.
+
+::: {#exr-el-c4}
+## Offre à élasticité constante
+
+Montrer que $S(p) = B\,p^{j}$, avec $B, j > 0$, a pour élasticité $j$. Que vaut l'élasticité de $S(p) = 3p$ ? de $S(p) = 5p^2$ ?
+:::
+
+*Réponse.* $S'(p) = j\,B\,p^{j - 1}$, donc $\eta = j$. Respectivement $1$ et $2$.
+
+::: {#exr-el-c5}
+## Retrouver les pentes
+
+Sur un marché linéaire, une taxe de $5$ fait passer le prix payé de $20$ à $23{,}5$ et la quantité de $100$ à $93$. Retrouver $b$, $d$ et les deux élasticités à l'équilibre initial.
+:::
+
+*Réponse.* $\theta_a = 0{,}7 = \dfrac{d}{b + d}$ et $\kappa = \dfrac{7}{5} = 1{,}4 = \dfrac{bd}{b + d}$, d'où $b = 2$ et $d = \dfrac{14}{3}$. $\varepsilon = -0{,}4$ ; $\eta = \dfrac{14}{15} \approx 0{,}93$.
+
+::: {#exr-el-c6}
+## Une taxe proportionnelle
+
+Sur le fil rouge, la taxe est de $20\,\%$ du prix gardé par le vendeur : $p_a = 1{,}2\,p_v$. Calculer l'équilibre.
+:::
+
+*Réponse.* $120 - 2{,}4\,p_v = -30 + 3\,p_v$ : $p_v \approx 27{,}78$, $p_a \approx 33{,}33$, $q \approx 53{,}33$. La taxe par unité est d'environ $5{,}56$, dont $60\,\%$ pour les acheteurs, comme pour une taxe unitaire du même montant.
+
+::: {#exr-el-c7}
+## Élasticité et dépense constante
+
+Vérifier que, pour $D(p) = \dfrac{A}{p}$, l'élasticité d'arc entre deux prix quelconques vaut exactement $-1$.
+:::
+
+*Réponse.* Les recettes aux deux points sont égales à $A$ ; par la @prp-el-recette-arc, $e = -1$.
+
+::: {#exr-el-c8}
+## Programmer l'incidence
+
+Écrire, en R et en Python, une fonction qui reçoit deux fonctions $D$ et $S$ et une taxe $t$, résout numériquement $D(p_a) = S(p_a - t)$, et renvoie $p_a$, $p_v$, la quantité et la part des acheteurs. La tester sur le fil rouge et sur l'@exm-el-nonlineaire.
+:::
+
+*Réponse.* Partir de `uniroot()` et de `brentq()`, comme dans l'@exr-el-18 ; il faut d'abord résoudre le cas $t = 0$ pour connaître $p^*$.

@@ -1,0 +1,1413 @@
+# Différentiabilité {#sec-df}
+
+```{r}
+#| label: df-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require("numpy")
+```
+
+Un atelier emploie $100$ heures de machine et $64$ heures de travail. Il produit $\sqrt{KL} = 80$ unités. Le mois prochain, il aura $10$ heures de machine de plus et $4$ heures de travail de moins. Le premier changement fait monter la production, le second la fait baisser. Que donnent les deux ensemble ?
+
+On peut refaire tout le calcul. On peut aussi raisonner à la marge : une heure de machine rapporte environ $0{,}4$ unité, une heure de travail environ $0{,}625$. L'effet total serait $10 \times 0{,}4 - 4 \times 0{,}625 = 1{,}5$. La valeur exacte est $1{,}24$.
+
+::: {.enonce titre="Le problème du chapitre"}
+Deux grandeurs changent **en même temps**, et un peu. Peut-on prévoir l'effet total en additionnant les effets séparés ? Quelle erreur commet-on ?
+:::
+
+Oui, on additionne, à condition que la fonction soit **différentiable**. L'erreur est alors petite *devant* la variation ; si la fonction est assez régulière, elle est de l'ordre de son **carré**, et l'on sait la calculer. La @fig-df-carte donne le chemin.
+
+**Statut des résultats.** Tout est démontré à partir des chapitres 1 à 5. On reprend sans les redémontrer deux résultats des *Compléments d'algèbre* : le gradient d'une fonction quadratique (chapitre 4) et le signe d'une forme quadratique (chapitre 2).
+
+**Outils mathématiques.** Accroissements finis, formule de Taylor à une variable (chapitre 2) ; ouverts, compacts, continuité (chapitres 4 et 5) ; produit de matrices.
+
+::: {#fig-df-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=26mm] (a) {\textbf{\ref*{sec-df-partielles} Partielles}\\ une variable\\ à la fois};
+  \node[boite=vertA, text width=26mm, right=of a] (b) {\textbf{\ref*{sec-df-differentielle}}\\ \textbf{Différentielle}\\ toutes ensemble};
+  \node[boite=vertA, text width=26mm, right=of b] (c) {\textbf{\ref*{sec-df-gradient} Gradient}\\ pente la\\ plus forte};
+  \node[boite=violetA, text width=26mm, right=of c] (d) {\textbf{\ref*{sec-df-chaine} Chaîne}\\ produit de\\ matrices};
+  \node[boite=bleuA, text width=26mm, below=of d] (e) {\textbf{\ref*{sec-df-secondes} Dérivées}\\ \textbf{secondes}\\ hessienne};
+  \node[boite=orangeA, text width=26mm, below=of c] (f) {\textbf{\ref*{sec-df-taylor} Taylor}\\ calculer\\ l'erreur};
+  \node[boite=tealA, text width=26mm, below=of b] (g) {\textbf{\ref*{sec-df-critiques} Points}\\ \textbf{critiques}\\ maximum ou col ?};
+  \node[boite=orA, text width=26mm, below=of a] (h) {\textbf{\ref*{sec-df-numerique}} et \textbf{\ref*{sec-df-synthese}}\\ calcul,\\ synthèse};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d);
+  \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1740" lieu="Saint-Pétersbourg, Paris"}
+Euler et Clairaut publient des démonstrations de l'égalité des dérivées croisées. Elles contiennent des hypothèses non dites [@Minguzzi2015].
+:::
+
+::: {.jalon an="1841" lieu="Königsberg"}
+Jacobi consacre un long mémoire au déterminant formé avec les dérivées de plusieurs fonctions de plusieurs variables. Cauchy l'avait utilisé dès 1815 [@Jacobi1841 ; @MacTutorJacobi].
+:::
+
+::: {.jalon an="vers 1842" lieu="Königsberg"}
+Hesse introduit le déterminant des dérivées secondes en étudiant des courbes du deuxième et du troisième degré [@Hesse1844 ; @MacTutorHesse].
+:::
+
+::: {.jalon an="1847" lieu="Paris"}
+Cauchy propose de minimiser une fonction en suivant la pente la plus forte [@Cauchy1847 ; @Lemarechal2012].
+:::
+
+::: {.jalon an="1873" lieu="Zurich"}
+Schwarz donne une démonstration de l'égalité des dérivées croisées que l'on considère comme la première correcte [@Minguzzi2015].
+:::
+
+::: {.jalon an="1887–1911" lieu="Europe"}
+La définition moderne de la différentiabilité apparaît chez Peano, puis chez Stolz, Young et Fréchet [@DoleckiGreco2011 ; @Taylor1974].
+:::
+
+::: {.sources}
+@Minguzzi2015 ; @DoleckiGreco2011 ; @Lemarechal2012 ; @Taylor1974 ; @MacTutorJacobi ; @MacTutorHesse ; @MacTutorSchwarz. La lecture repose sur ces travaux et sur ces notices ; les textes originaux n'ont pas été étudiés ici. L'article de Taylor est cité comme référence ; seule sa notice a été contrôlée.
+:::
+
+:::
+
+## Une variable à la fois {#sec-df-partielles}
+
+Dans tout le chapitre, $U$ est un **ouvert** de $\mathbb{R}^n$ : autour de chaque point, on peut bouger un peu dans toutes les directions. $e_1, \dots, e_n$ est la base canonique ; ajouter $t\,e_i$, c'est ajouter $t$ unités de la grandeur $i$ sans toucher aux autres.
+
+::: {#def-df-partielle}
+## Dérivée partielle
+
+Soit $f : U \to \mathbb{R}$ et $a \in U$. La **dérivée partielle** de $f$ en $a$ par rapport à $x_i$ est, si elle existe, la limite
+$$\frac{\partial f}{\partial x_i}(a) = \lim_{t \to 0} \frac{f(a + t\,e_i) - f(a)}{t}.$$
+:::
+
+C'est la dérivée ordinaire de la fonction d'une variable obtenue en **fixant** toutes les autres. On la calcule donc avec les règles du chapitre 2, en traitant les autres variables comme des constantes. Son unité est celle de $f$ divisée par celle de $x_i$.
+
+::: {#exm-df-utilite}
+## Utilités marginales
+
+Calculer les dérivées partielles de $u(x_1, x_2) = x_1 x_2$ en $(20, 10)$ et les interpréter.
+:::
+
+**Résolution.** À $x_2$ fixé, $u$ est linéaire en $x_1$ : $\dfrac{\partial u}{\partial x_1} = x_2$. De même $\dfrac{\partial u}{\partial x_2} = x_1$.
+
+**Résultat.** $10$ et $20$. Une petite quantité $t$ de bien 1 en plus ajoute $10\,t$ à l'utilité, une même quantité de bien 2 ajoute $20\,t$. Ce sont les **utilités marginales**.
+
+::: {#exm-df-production}
+## Productivités marginales
+
+Même question pour $F(K, L) = \sqrt{KL}$ en $(100, 64)$.
+:::
+
+**Résolution.** $F = \sqrt K \sqrt L$. À $L$ fixé, $\dfrac{\partial F}{\partial K} = \dfrac{\sqrt L}{2\sqrt K} = \dfrac{8}{20}$. À $K$ fixé, $\dfrac{\partial F}{\partial L} = \dfrac{\sqrt K}{2 \sqrt L} = \dfrac{10}{16}$.
+
+**Résultat.** $0{,}4$ et $0{,}625$. Le facteur le plus rare, ici le travail, a la productivité marginale la plus forte.
+
+On peut aussi avancer dans une direction oblique : un peu plus de bien 1 **et** un peu moins de bien 2.
+
+::: {#def-df-direction}
+## Dérivée dans une direction
+
+Soit $v \in \mathbb{R}^n$, non nul. La **dérivée de $f$ en $a$ dans la direction $v$** est, si elle existe, $D_v f(a) = \displaystyle\lim_{t \to 0} \frac{f(a + t\,v) - f(a)}{t}$.
+:::
+
+Pour $v = e_i$, on retrouve la dérivée partielle. 
+
+::: {#exm-df-oblique}
+## Échanger deux pains contre un litre de lait
+
+Aux prix $30$ et $60$, deux unités de bien 1 valent une unité de bien 2. Un consommateur d'utilité $x_1 x_2$ peut donc avancer dans la direction $v = (-2, 1)$ sans changer sa dépense. Calculer $D_v u$ en $(30, 5)$, puis en $(20, 10)$.
+:::
+
+**Résolution.** En $(30, 5)$ : $u(30 - 2t, 5 + t) = (30 - 2t)(5 + t) = 150 + 20t - 2t^2$, de dérivée $20$ en $t = 0$. En $(20, 10)$ : $(20 - 2t)(10 + t) = 200 - 2t^2$, de dérivée $0$.
+
+**Résultat.** Depuis $(30, 5)$, l'échange améliore la situation ; depuis $(20, 10)$, aucun petit échange à dépense constante n'apporte rien au premier ordre. C'est le signe d'un meilleur choix.
+
+On pourrait croire que, si toutes ces dérivées existent, la fonction est régulière en $a$. Le chapitre 5 a déjà fourni de quoi se détromper.
+
+::: {#exm-df-piege}
+## Toutes les directions ne suffisent pas
+
+Soit $f(x, y) = \dfrac{x^2 y}{x^4 + y^2}$ et $f(0, 0) = 0$. Montrer que $f$ a une dérivée dans toutes les directions à l'origine. Est-elle continue en ce point ?
+:::
+
+**Résolution.** Soit $v = (\alpha, \beta)$. Pour $t \ne 0$,
+$$\frac{f(t\alpha, t\beta)}{t} = \frac{1}{t} \times \frac{t^3 \alpha^2 \beta}{t^4 \alpha^4 + t^2 \beta^2} = \frac{\alpha^2 \beta}{t^2 \alpha^4 + \beta^2}.$$
+Si $\beta \ne 0$, la limite est $\dfrac{\alpha^2}{\beta}$. Si $\beta = 0$, le quotient est nul et la limite est $0$.
+
+**Résultat.** Toutes les dérivées directionnelles existent, et pourtant $f$ n'est pas continue à l'origine (@exm-cn-parabole). De plus, $\dfrac{\alpha^2}{\beta}$ ne dépend pas linéairement de $v$ : les deux dérivées partielles sont nulles, mais la dérivée dans la direction $(1, 1)$ vaut $1$. **Additionner** les effets séparés donnerait $0$.
+
+## Toutes les variables à la fois {#sec-df-differentielle}
+
+### Une bonne approximation linéaire
+
+À une variable, dériver, c'est remplacer la courbe par sa tangente : $f(a + h) \approx f(a) + f'(a)\,h$. À plusieurs variables, on prend cette idée pour **définition**.
+
+::: {#def-df-differentiable}
+## Fonction différentiable, gradient
+
+$f : U \to \mathbb{R}$ est **différentiable** en $a$ s'il existe un vecteur $g \in \mathbb{R}^n$ tel que
+$$f(a + h) = f(a) + g \cdot h + \lVert h \rVert\, \varepsilon(h), \qquad \text{avec } \varepsilon(h) \to 0 \text{ quand } h \to 0.$$
+Ce vecteur est le **gradient** de $f$ en $a$, noté $\nabla f(a)$. La fonction $h \mapsto \nabla f(a) \cdot h$ est la **différentielle** de $f$ en $a$.
+:::
+
+- $h = (h_1, \dots, h_n)$ : la variation, **toutes les composantes à la fois** ;
+- $g \cdot h = g_1 h_1 + \cdots + g_n h_n$ : l'effet prévu, somme d'effets séparés ;
+- $\lVert h \rVert\,\varepsilon(h)$ : l'erreur ; elle est petite **devant** la taille de la variation.
+
+::: {#prp-df-consequences}
+## Ce que donne la différentiabilité
+
+Si $f$ est différentiable en $a$ :
+
+1. $f$ est continue en $a$ ;
+2. $f$ a une dérivée dans toutes les directions, et $D_v f(a) = \nabla f(a) \cdot v$ ;
+3. le gradient est unique : $\nabla f(a) = \left(\dfrac{\partial f}{\partial x_1}(a), \dots, \dfrac{\partial f}{\partial x_n}(a)\right)$.
+:::
+
+::: {.proof}
+*Point 1.* Quand $h \to 0$, $g \cdot h \to 0$ et $\lVert h \rVert\,\varepsilon(h) \to 0$ : $f(a + h) \to f(a)$.
+
+*Point 2.* Avec $h = t\,v$ : $\dfrac{f(a + tv) - f(a)}{t} = g \cdot v + \dfrac{\lvert t \rvert}{t}\,\lVert v \rVert\,\varepsilon(tv)$, qui tend vers $g \cdot v$.
+
+*Point 3.* On prend $v = e_i$ : la $i$-ième composante de $g$ est nécessairement $\dfrac{\partial f}{\partial x_i}(a)$.
+:::
+
+La fonction de l'@exm-df-piege n'est pas continue : elle n'est donc pas différentiable. Le gradient des *Compléments d'algèbre*, défini pour une fonction quadratique par la même égalité, est le cas particulier où le reste est exactement une forme quadratique.
+
+::: {#exm-df-effet}
+## Deux petites variations ensemble
+
+Un consommateur d'utilité $x_1 x_2$ passe de $(20, 10)$ à $(20{,}2 ; 10{,}1)$. Prévoir la variation d'utilité, puis la comparer à la valeur exacte. Montrer que $u$ est différentiable en tout point.
+:::
+
+**Résolution.** *Prévision.* $\nabla u = (10, 20)$ et $h = (0{,}2 ; 0{,}1)$ : $\nabla u \cdot h = 2 + 2 = 4$. *Valeur exacte.* $20{,}2 \times 10{,}1 - 200 = 4{,}02$.
+
+*En général.* $(a_1 + h_1)(a_2 + h_2) = a_1 a_2 + (a_2 h_1 + a_1 h_2) + h_1 h_2$, et $\lvert h_1 h_2 \rvert \le \dfrac{\lVert h \rVert^2}{2}$. L'erreur divisée par $\lVert h \rVert$ est au plus $\dfrac{\lVert h \rVert}{2}$, qui tend vers $0$.
+
+**Résultat.** $4$ contre $4{,}02$. L'erreur, $0{,}02$, est le **produit** des deux variations : c'est l'effet du bien 1 ajouté sur le bien 2 ajouté. Avec des variations dix fois plus petites, elle est cent fois plus petite (@fig-df-zoom).
+
+::: {#fig-df-zoom}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.26cm,y=0.42cm,shift={(-10,-4)}]
+    \clip (9.9,3.9) rectangle (30.1,16.1);
+    \foreach \c in {100,150,200,250,300}{
+      \draw[line width=1.1pt, draw=vertA, domain=9.9:30.1, samples=60] plot (\x,{\c/\x});
+      \draw[line width=0.7pt, draw=orangeA, dashed] (9.9,{10+(\c-200)/20+5.05}) -- (30.1,{10+(\c-200)/20-5.05});}
+    \draw[line width=0.8pt, draw=rougeA] (19,9.4) rectangle (21,10.6); \node[eq] at (20,10) {};
+  \end{scope}
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (5.2,5.04);
+  \node[font=\footnotesize\bfseries, text=encre] at (2.6,5.4) {de loin};
+  \begin{scope}[xshift=7.6cm, x=2.6cm,y=4.2cm,shift={(-19,-9.4)}]
+    \clip (19,9.4) rectangle (21,10.6);
+    \foreach \c in {185,190,195,200,205,210,215}{
+      \draw[line width=1.1pt, draw=vertA, domain=19:21, samples=30] plot (\x,{\c/\x});
+      \draw[line width=0.7pt, draw=orangeA, dashed] (19,{10+(\c-200)/20+0.5}) -- (21,{10+(\c-200)/20-0.5});}
+    \node[eq] at (20,10) {};
+  \end{scope}
+  \draw[draw=rougeA, line width=0.8pt] (7.6,0) rectangle (12.8,5.04);
+  \node[font=\footnotesize\bfseries, text=encre] at (10.2,5.4) {de près : dix fois plus grand};
+  \node[below, etiq] at (0,0) {$10$}; \node[below, etiq] at (5.2,0) {$30$}; \node[below, etiq] at (7.6,0) {$19$}; \node[below, etiq] at (12.8,0) {$21$};
+\end{tikzpicture}
+```
+
+Les courbes de niveau de $x_1 x_2$ (vert) et celles de son approximation linéaire en $(20, 10)$ (tireté). De près, on ne les distingue plus.
+
+:::
+
+::: {#exm-df-plan}
+## Le plan tangent
+
+Écrire l'approximation linéaire de $F(K, L) = \sqrt{KL}$ près de $(100, 64)$.
+:::
+
+**Résolution.** $F(100, 64) = 80$ et $\nabla F = (0{,}4 ; 0{,}625)$. L'approximation est
+$$80 + 0{,}4\,(K - 100) + 0{,}625\,(L - 64) = 0{,}4\,K + 0{,}625\,L.$$
+
+**Résultat.** Dans l'espace, $z = 0{,}4\,K + 0{,}625\,L$ est l'équation du **plan tangent** à la surface $z = \sqrt{KL}$ (@fig-df-plan). La constante a disparu : $0{,}4 \times 100 + 0{,}625 \times 64 = 80$. Ce n'est pas un hasard, et le chapitre 7 dit pourquoi : c'est le théorème d'Euler (@thm-im-euler).
+
+::: {#fig-df-plan}
+
+```{=latex}
+\begin{tikzpicture}[x={(-0.021cm,-0.0125cm)}, y={(0.05cm,-0.006cm)}, z={(0cm,0.05cm)}]
+  \draw[axe] (0,0,0) -- (195,0,0) node[left, etiq] {$K$}; \draw[axe] (0,0,0) -- (0,135,0) node[right, etiq] {$L$}; \draw[axe] (0,0,0) -- (0,0,135) node[left, etiq] {$z$};
+  \foreach \k in {0,20,...,180}{\draw[line width=0.5pt, draw=bleuA] plot[domain=0:115, samples=40, variable=\l] (\k,\l,{sqrt(\k)*sqrt(\l)});}
+  \foreach \l in {0,16,...,112}{\draw[line width=0.5pt, draw=bleuA] plot[domain=0:180, samples=40, variable=\k] (\k,\l,{sqrt(\k)*sqrt(\l)});}
+  \fill[orangeA, fill opacity=0.32] (50,30,38.75) -- (150,30,78.75) -- (150,98,121.25) -- (50,98,81.25) -- cycle;
+  \draw[line width=0.9pt, draw=orangeA] (50,30,38.75) -- (150,30,78.75) -- (150,98,121.25) -- (50,98,81.25) -- cycle;
+  \draw[repere] (100,0,0) -- (100,64,0) -- (0,64,0); \draw[repere] (100,64,0) -- (100,64,80);
+  \node[eq] at (100,64,80) {}; \node[etiq, anchor=west] at (40,122,100) {$z = 0{,}4\,K + 0{,}625\,L$};
+\end{tikzpicture}
+```
+
+La surface $z = \sqrt{KL}$ et son plan tangent au point $(100, 64, 80)$. La surface ne passe jamais au-dessus du plan.
+
+:::
+
+### Un critère commode
+
+Vérifier la définition à chaque fois serait pénible. Le théorème suivant l'évite presque toujours.
+
+::: {#def-df-c1}
+## Fonction de classe $C^1$
+
+$f : U \to \mathbb{R}$ est **de classe $C^1$** si ses $n$ dérivées partielles existent en tout point de $U$ et y sont **continues**.
+:::
+
+::: {#thm-df-c1}
+## Une fonction de classe $C^1$ est différentiable
+
+Si $f$ est de classe $C^1$ sur $U$, elle est différentiable en tout point de $U$.
+:::
+
+::: {.proof}
+Écrivons la preuve pour deux variables. Soit $a \in U$ et $h$ assez petit. On va de $a$ à $a + h$ en changeant une variable à la fois :
+$$f(a + h) - f(a) = \big[f(a_1 + h_1, a_2 + h_2) - f(a_1, a_2 + h_2)\big] + \big[f(a_1, a_2 + h_2) - f(a_1, a_2)\big].$$
+Chaque crochet ne fait varier qu'une variable. Par le théorème des accroissements finis (@thm-fv-taf), il existe $c_1$ entre $a_1$ et $a_1 + h_1$, et $c_2$ entre $a_2$ et $a_2 + h_2$, tels que
+$$f(a + h) - f(a) = \frac{\partial f}{\partial x_1}(c_1, a_2 + h_2)\,h_1 + \frac{\partial f}{\partial x_2}(a_1, c_2)\,h_2.$$
+L'erreur de l'approximation est donc
+$$f(a + h) - f(a) - \nabla f(a) \cdot h = \delta_1\,h_1 + \delta_2\,h_2,$$
+où $\delta_1 = \dfrac{\partial f}{\partial x_1}(c_1, a_2 + h_2) - \dfrac{\partial f}{\partial x_1}(a)$ et $\delta_2 = \dfrac{\partial f}{\partial x_2}(a_1, c_2) - \dfrac{\partial f}{\partial x_2}(a)$. Quand $h \to 0$, les points où l'on calcule les dérivées tendent vers $a$ ; les dérivées partielles étant continues, $\delta_1 \to 0$ et $\delta_2 \to 0$. Enfin $\lvert \delta_1 h_1 + \delta_2 h_2 \rvert \le (\lvert \delta_1 \rvert + \lvert \delta_2 \rvert)\,\lVert h \rVert$. Pour $n$ variables, on procède en $n$ étapes.
+:::
+
+::: {#prp-df-operations}
+## Opérations
+
+Si $f$ et $g$ sont différentiables en $a$, $f + g$, $\lambda f$ et $fg$ le sont, avec $\nabla(f + g) = \nabla f + \nabla g$, $\nabla(\lambda f) = \lambda \nabla f$ et $\nabla(fg) = g\,\nabla f + f\,\nabla g$. Sommes, produits, quotients à dénominateur non nul et composées de fonctions $C^1$ usuelles sont de classe $C^1$ là où elles sont définies.
+:::
+
+::: {.proof}
+On additionne, ou l'on multiplie, les deux développements ; les produits de termes petits vont dans le reste. Par exemple, dans $f(a+h)\,g(a+h)$, le terme $(\nabla f \cdot h)(\nabla g \cdot h)$ est au plus $\lVert \nabla f \rVert \lVert \nabla g \rVert \lVert h \rVert^2$. La seconde phrase vient des règles de dérivation à une variable, appliquées à chaque dérivée partielle.
+:::
+
+::: {#exm-df-coin}
+## Là où la marge n'a pas de sens
+
+Soit $u = \min(x_1, x_2)$, l'utilité de deux biens complémentaires. Où est-elle différentiable ?
+:::
+
+**Résolution.** Si $x_1 < x_2$, $u = x_1$ dans tout un voisinage : $\nabla u = (1, 0)$. Si $x_1 > x_2$, $\nabla u = (0, 1)$. En un point $(c, c)$, $u(c + t, c) - u(c, c)$ vaut $0$ si $t > 0$ et $t$ si $t < 0$ : le quotient a deux limites différentes.
+
+**Résultat.** Partout, sauf sur la diagonale, qui est justement l'endroit où ce consommateur choisit (@exr-cn-13). Le calcul différentiel ne trouve pas son choix ; il faut un autre raisonnement.
+
+::: {#fig-df-implications-c1}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 14mm, font=\small]
+  \node[boite=vertA, text width=33mm] (c1) {\textbf{classe $C^1$}\\ dérivées partielles\\ continues};
+  \node[boite=vertA, text width=33mm, right=of c1] (d) {\textbf{différentiable}\\ on additionne\\ les effets};
+  \node[boite=bleuA, text width=36mm, above right=2mm and 14mm of d] (co) {continue};
+  \node[boite=bleuA, text width=36mm, below right=2mm and 14mm of d] (di) {dérivable dans toutes\\ les directions};
+  \draw[fleche, line width=1.2pt, draw=vertA] (c1) -- node[above, etiq] {th. \ref*{thm-df-c1}} (d);
+  \draw[fleche, line width=1.2pt, draw=vertA] (d) -- (co); \draw[fleche, line width=1.2pt, draw=vertA] (d) -- (di);
+  \draw[fleche, draw=rougeA, dashed] (di) -- node[right, etiq, text=rougeA] {\textbf{non} : ex. \ref*{exm-df-piege}} (co);
+\end{tikzpicture}
+```
+
+Ce qui entraîne quoi. Aucune des flèches vertes ne se retourne ; être dérivable dans toutes les directions n'entraîne même pas la continuité.
+
+:::
+
+La @fig-df-implications-c1 résume les liens entre ces notions, et la @fig-df-organigramme-diff la marche à suivre.
+
+::: {#fig-df-organigramme-diff}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[decision, text width=38mm] (a) {Dérivées partielles\\ continues près de $a$ ?};
+  \node[boite=vertA, right=of a, text width=54mm] (a1) {\textbf{Différentiable} : classe $C^1$};
+  \node[decision, below=of a, text width=38mm] (b) {Continue, avec des\\ dérivées partielles ?};
+  \node[boite=rougeA, right=of b, text width=54mm] (b1) {\textbf{Non} différentiable};
+  \node[boite=orangeA, below=of b, text width=54mm] (c) {Former l'erreur $f(a + h) - f(a) - \nabla f(a) \cdot h$, puis la diviser par $\lVert h \rVert$};
+  \node[decision, below=of c, text width=38mm] (d) {Le quotient\\ tend-il vers $0$ ?};
+  \node[boite=vertA, right=of d, text width=54mm] (d1) {\textbf{Différentiable}};
+  \node[boite=rougeA, below=of d, text width=54mm] (e) {\textbf{Non} différentiable};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (c) -- (d);
+  \draw[fleche] (d) -- node[above, etiq] {oui} (d1); \draw[fleche] (d) -- node[right, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : la fonction est-elle différentiable en $a$ ?
+
+:::
+
+## Ce que montre le gradient {#sec-df-gradient}
+
+### La pente la plus forte
+
+::: {#thm-df-pente}
+## Direction de plus forte hausse
+
+Soit $f$ différentiable en $a$, avec $\nabla f(a) \ne 0$. Parmi tous les vecteurs $v$ de norme $1$, $D_v f(a)$ est maximale pour $v = \dfrac{\nabla f(a)}{\lVert \nabla f(a) \rVert}$, et le maximum est $\lVert \nabla f(a) \rVert$.
+:::
+
+::: {.proof}
+$D_v f(a) = \nabla f(a) \cdot v \le \lVert \nabla f(a) \rVert\,\lVert v \rVert = \lVert \nabla f(a) \rVert$ (Cauchy-Schwarz). L'égalité a lieu quand $v$ est un multiple positif du gradient.
+:::
+
+::: {#lem-df-courbe}
+## Dériver le long d'une courbe
+
+Soit $f$ de classe $C^1$ sur $U$ et $\gamma : I \to U$ une courbe dont chaque coordonnée est dérivable. Alors $\varphi(t) = f(\gamma(t))$ est dérivable et
+$$\varphi'(t) = \nabla f(\gamma(t)) \cdot \gamma'(t).$$
+:::
+
+::: {.proof}
+Soit $s \ne 0$ petit et $h = \gamma(t + s) - \gamma(t)$, qui tend vers $0$ avec $s$. Par différentiabilité,
+$$\frac{\varphi(t + s) - \varphi(t)}{s} = \nabla f(\gamma(t)) \cdot \frac hs + \frac{\lVert h \rVert}{s}\,\varepsilon(h).$$
+Or $\dfrac hs \to \gamma'(t)$, donc $\dfrac{\lVert h \rVert}{\lvert s \rvert}$ reste borné et le dernier terme tend vers $0$.
+:::
+
+::: {#prp-df-niveau}
+## Le gradient est perpendiculaire aux courbes de niveau
+
+Soit $f$ de classe $C^1$ et $\gamma$ une courbe dérivable le long de laquelle $f$ est constante. Alors $\nabla f(\gamma(t)) \cdot \gamma'(t) = 0$ pour tout $t$.
+:::
+
+::: {.proof}
+$\varphi(t) = f(\gamma(t))$ est constante : sa dérivée est nulle, et le @lem-df-courbe la calcule.
+:::
+
+::: {#exm-df-tms}
+## Le taux marginal de substitution
+
+En $(20, 10)$, calculer le gradient de $u = x_1 x_2$. Le comparer aux prix $(30, 60)$. Retrouver la pente de la courbe d'indifférence.
+:::
+
+**Résolution.** $\nabla u = (10, 20) = \dfrac13\,(30, 60)$ : le gradient est proportionnel aux prix. Un petit déplacement $h$ le long de la courbe d'indifférence vérifie, au premier ordre, $10\,h_1 + 20\,h_2 = 0$, soit $\dfrac{h_2}{h_1} = -\dfrac12$.
+
+**Résultat.** La pente est $-\dfrac12$ ; le **taux marginal de substitution** est $\dfrac{\partial u / \partial x_1}{\partial u / \partial x_2} = \dfrac12$. C'est aussi le rapport des prix : la droite de budget est tangente à la courbe (@fig-df-gradient). *Microéconomie 1* avait trouvé ce panier par la géométrie ; le chapitre 9 en fait une condition générale (@thm-op-lagrange), où le nombre $\dfrac13$ a un nom : le multiplicateur.
+
+::: {#fig-df-gradient}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm,y=0.2cm]
+  \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle; \draw[courbeD] (40,0) -- (0,20);
+  \foreach \c/\g in {100/4.4, 200/8.7, 300/13}{\draw[line width=1pt, draw=vertA, domain=\g:43, samples=60] plot (\x,{\c/\x});}
+  \draw[axe] (0,0) -- (45,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,25) node[left, etiq] {$x_2$};
+  \foreach \a/\b in {20/10, 10/10, 35/8.571, 12.5/16, 34/5.882, 32/3.125}{
+    \draw[->, line width=1.1pt, draw=orangeA] (\a,\b) -- ({\a+0.22*\b},{\b+0.22*\a}); \node[pt=orangeA] at (\a,\b) {};}
+  \node[eq] at (20,10) {}; \node[etiq, text=orangeA, anchor=west] at (23,14.6) {$\nabla u = (10, 20)$};
+  \node[etiq, text=vertA, anchor=west] at (43.2,2.3) {$100$}; \node[etiq, text=vertA, anchor=west] at (43.2,4.65) {$200$}; \node[etiq, text=vertA, anchor=west] at (43.2,7) {$300$};
+\end{tikzpicture}
+```
+
+Des gradients de $x_1 x_2$. Chacun est perpendiculaire à la courbe d'indifférence de son point. En $(20, 10)$, il l'est aussi à la droite de budget.
+
+:::
+
+::: {.attention titre="« La plus forte » dépend des unités"}
+La direction de plus forte hausse suppose que l'on compare des déplacements de même longueur. Or la longueur d'un panier change si l'on compte en grammes plutôt qu'en kilos (@exm-tp-unites). Les courbes de niveau, elles, ne dépendent pas des unités. Pour un choix économique, la bonne comparaison se fait **par dinar**, non par unité de longueur.
+:::
+
+## La règle de la chaîne {#sec-df-chaine}
+
+### La jacobienne
+
+Une demande associe à trois nombres, $(p_1, p_2, m)$, deux autres nombres, $(x_1, x_2)$. Ses dérivées se rangent dans un tableau.
+
+::: {#def-df-jacobienne}
+## Matrice jacobienne
+
+Soit $f = (f_1, \dots, f_q) : U \to \mathbb{R}^q$, chaque $f_j$ étant de classe $C^1$ ; on dit que $f$ est de classe $C^1$. Sa **matrice jacobienne** en $a$ est la matrice à $q$ lignes et $n$ colonnes
+$$J_f(a) = \begin{pmatrix} \dfrac{\partial f_1}{\partial x_1}(a) & \cdots & \dfrac{\partial f_1}{\partial x_n}(a) \\[2mm] \vdots & & \vdots \\[2mm] \dfrac{\partial f_q}{\partial x_1}(a) & \cdots & \dfrac{\partial f_q}{\partial x_n}(a) \end{pmatrix}.$$
+:::
+
+Ligne $j$ : le gradient de $f_j$, écrit en ligne ; tout ce qui agit **sur** la grandeur $j$. Colonne $i$ : tout ce que change la variable $i$. Pour $q = 1$, la jacobienne est le gradient en ligne.
+
+::: {#thm-df-chaine}
+## Règle de la chaîne
+
+Soit $f : U \to \mathbb{R}^q$ de classe $C^1$, à valeurs dans un ouvert $V$ de $\mathbb{R}^q$, et $g : V \to \mathbb{R}^r$ de classe $C^1$. Alors $g \circ f$ est de classe $C^1$ et
+$$J_{g \circ f}(a) = J_g\big(f(a)\big)\; J_f(a).$$
+:::
+
+::: {.proof}
+Il suffit de traiter une composante de $g$ : prenons $r = 1$. Pour dériver $g \circ f$ par rapport à $x_i$, on fixe les autres variables : $t \mapsto f(a + t\,e_i)$ est une courbe dans $V$, dont la dérivée en $0$ est $\left(\dfrac{\partial f_1}{\partial x_i}(a), \dots, \dfrac{\partial f_q}{\partial x_i}(a)\right)$. Le @lem-df-courbe donne
+$$\frac{\partial (g \circ f)}{\partial x_i}(a) = \sum_{j=1}^q \frac{\partial g}{\partial y_j}\big(f(a)\big)\,\frac{\partial f_j}{\partial x_i}(a).$$
+C'est le coefficient $(1, i)$ du produit des deux matrices. Le membre de droite est une fonction continue de $a$ : $g \circ f$ est de classe $C^1$.
+:::
+
+En mots : $x_i$ agit sur $g$ par $q$ canaux ; on multiplie le long de chaque canal, on additionne sur les canaux (@fig-df-canaux).
+
+::: {#exm-df-indirecte}
+## Un prix, deux canaux
+
+Avec $u = x_1 x_2$, la demande est $x(p_1, p_2, m) = \left(\dfrac{m}{2p_1}, \dfrac{m}{2p_2}\right)$. Au point $(30, 60, 1\,200)$, calculer la jacobienne de la demande, puis le gradient de l'utilité indirecte $v = u \circ x$ par la règle de la chaîne. Vérifier avec $v = \dfrac{m^2}{4\,p_1 p_2}$.
+:::
+
+**Résolution.** $\dfrac{\partial x_1}{\partial p_1} = -\dfrac{m}{2p_1^2} = -\dfrac23$, $\dfrac{\partial x_1}{\partial m} = \dfrac{1}{2p_1} = \dfrac{1}{60}$, $\dfrac{\partial x_2}{\partial p_2} = -\dfrac{m}{2p_2^2} = -\dfrac16$, $\dfrac{\partial x_2}{\partial m} = \dfrac{1}{2p_2} = \dfrac{1}{120}$ ; les deux autres dérivées sont nulles. Donc
+$$J_v = \begin{pmatrix} 10 & 20 \end{pmatrix} \begin{pmatrix} -\frac23 & 0 & \frac{1}{60} \\ 0 & -\frac16 & \frac{1}{120} \end{pmatrix} = \begin{pmatrix} -\frac{20}{3} & -\frac{10}{3} & \frac13 \end{pmatrix}.$$
+*Directement.* $\dfrac{\partial v}{\partial p_1} = -\dfrac{v}{p_1} = -\dfrac{200}{30}$, $\dfrac{\partial v}{\partial p_2} = -\dfrac{v}{p_2} = -\dfrac{200}{60}$, $\dfrac{\partial v}{\partial m} = \dfrac{2v}{m} = \dfrac{400}{1\,200}$.
+
+**Résultat.** Les deux calculs concordent. Un dinar de plus ajoute $\dfrac13$ d'utilité. Si le prix du bien 1 augmente d'un dinar, l'utilité baisse d'environ $\dfrac{20}{3}$, soit l'équivalent de $\dfrac{20/3}{1/3} = 20$ dinars. Or $20$ est précisément la **quantité achetée** de bien 1. De même, $\dfrac{10/3}{1/3} = 10$ pour le bien 2. Cette relation générale est l'**identité de Roy** [@Roy1947], reprise dans *Microéconomie 2*.
+
+::: {#fig-df-canaux}
+
+```{=latex}
+\begin{tikzpicture}[node distance=9mm and 22mm, font=\small]
+  \node[boite=orangeA, text width=16mm] (p1) {$p_1$}; \node[boite=orangeA, text width=16mm, below=of p1] (p2) {$p_2$}; \node[boite=orangeA, text width=16mm, below=of p2] (m) {$m$};
+  \node[boite=bleuA, text width=20mm, right=30mm of p1, yshift=-6mm] (x1) {$x_1$}; \node[boite=bleuA, text width=20mm, right=30mm of m, yshift=6mm] (x2) {$x_2$};
+  \node[boite=vertA, text width=20mm, right=70mm of p2] (u) {utilité};
+  \draw[fleche] (p1) -- node[above, etiq] {$-\frac23$} (x1); \draw[fleche] (p2) -- node[above, etiq, pos=0.3] {$-\frac16$} (x2);
+  \draw[fleche, draw=rougeA] (m) -- node[left, etiq, text=rougeA, pos=0.45, xshift=-1mm, yshift=1mm] {$\frac{1}{60}$} (x1); \draw[fleche, draw=rougeA] (m) -- node[below, etiq, text=rougeA] {$\frac{1}{120}$} (x2);
+  \draw[fleche] (x1) -- node[above, etiq] {$10$} (u); \draw[fleche] (x2) -- node[below, etiq] {$20$} (u);
+\end{tikzpicture}
+```
+
+La règle de la chaîne. Le revenu agit par deux canaux (en rouge) : $\frac{1}{60} \times 10 + \frac{1}{120} \times 20 = \frac13$.
+
+:::
+
+::: {#exm-df-unites}
+## Changer d'unité
+
+Le bien 1 est mesuré en grammes au lieu de kilos : $y_1 = 1\,000\,x_1$, $y_2 = x_2$. Que devient le gradient de l'utilité $x_1 x_2$ au panier $(20, 10)$ ? Que devient l'effet prévu d'une variation donnée ?
+:::
+
+**Résolution.** La nouvelle utilité est $w(y) = u\left(\dfrac{y_1}{1\,000}, y_2\right)$. La jacobienne du changement d'unité est $\begin{pmatrix} 0{,}001 & 0 \\ 0 & 1 \end{pmatrix}$, donc $J_w = \begin{pmatrix} 10 & 20 \end{pmatrix} \begin{pmatrix} 0{,}001 & 0 \\ 0 & 1 \end{pmatrix} = \begin{pmatrix} 0{,}01 & 20 \end{pmatrix}$.
+
+**Résultat.** Le gradient change : la première composante est divisée par $1\,000$. Mais $0{,}2$ kg s'écrit $200$ g, et $0{,}01 \times 200 = 10 \times 0{,}2 = 2$ : l'effet prévu, lui, ne change pas.
+
+::: {#exm-df-croissance}
+## Deux facteurs, deux taux de croissance
+
+La production est $Y = \sqrt{KL}$. Le capital croît de $4\,\%$ par an, le travail de $1\,\%$. À quel taux croît la production ?
+:::
+
+**Résolution.** $Y(t) = F(K(t), L(t))$. Le @lem-df-courbe donne $Y' = \dfrac{\partial F}{\partial K} K' + \dfrac{\partial F}{\partial L} L'$. On divise par $Y$ :
+$$\frac{Y'}{Y} = \underbrace{\frac KY \frac{\partial F}{\partial K}}_{1/2} \times \frac{K'}{K} + \underbrace{\frac LY \frac{\partial F}{\partial L}}_{1/2} \times \frac{L'}{L} = \frac12 \times 4\,\% + \frac12 \times 1\,\%.$$
+
+**Résultat.** $2{,}5\,\%$ par an. Les poids sont les **élasticités** de la production par rapport à chaque facteur. La formule vaut pour toute fonction de classe $C^1$ ; seuls les poids changent.
+
+::: {.portrait nom="Carl Gustav Jacob Jacobi" dates="1804 – 1851" lieux="Potsdam, Königsberg, Berlin" initiales="CJ" image="images/portraits/jacobi.jpg" index="Jacobi, Carl Gustav Jacob"}
+**Plusieurs fonctions à la fois.** Jacobi enseigne à Königsberg à partir de 1826, puis à Berlin. En 1841, il consacre un long mémoire aux « déterminants fonctionnels », formés avec les dérivées partielles de $n$ fonctions de $n$ variables. Cauchy s'en était servi avant lui, mais c'est le nom de Jacobi qui est resté.
+
+**Lien avec le chapitre.** Le tableau de dérivées de la @def-df-jacobienne porte son nom. Son déterminant, quand le tableau est carré, dira au chapitre 10 si une fonction peut s'inverser près d'un point.
+
+::: {.plusloin}
+@Jacobi1841 ; notice de l'archive MacTutor [@MacTutorJacobi].
+:::
+:::
+
+### Accroissements finis
+
+::: {#thm-df-taf}
+## Accroissements finis à $n$ variables
+
+Soit $f$ de classe $C^1$ sur $U$ et $a, b \in U$ tels que le segment de $a$ à $b$ soit contenu dans $U$. Il existe un point $c$ de ce segment tel que $f(b) - f(a) = \nabla f(c) \cdot (b - a)$.
+:::
+
+::: {.proof}
+Soit $\varphi(t) = f\big(a + t(b - a)\big)$ sur $[0, 1]$. Par le @lem-df-courbe, $\varphi'(t) = \nabla f\big(a + t(b - a)\big) \cdot (b - a)$. Le théorème à une variable (@thm-fv-taf) donne $\theta \in \left]0, 1\right[$ tel que $\varphi(1) - \varphi(0) = \varphi'(\theta)$. On pose $c = a + \theta(b - a)$.
+:::
+
+::: {#cor-df-lipschitz}
+## Gradient borné, fonction lipschitzienne
+
+Soit $C \subset U$ convexe et $f$ de classe $C^1$ sur $U$. Si $\lVert \nabla f \rVert \le M$ sur $C$, alors $\lvert f(b) - f(a) \rvert \le M\,\lVert b - a \rVert$ pour tous $a, b \in C$. En particulier, si $\nabla f = 0$ sur $C$, $f$ est constante sur $C$.
+:::
+
+::: {.proof}
+Le segment de $a$ à $b$ est dans $C$. On applique le théorème, puis Cauchy-Schwarz.
+:::
+
+::: {#exm-df-constante}
+## Une meilleure constante
+
+Sur l'ensemble budgétaire $30x_1 + 60x_2 \le 1\,200$, trouver une constante de Lipschitz de $x_1 x_2$ pour la norme euclidienne.
+:::
+
+**Résolution.** $\lVert \nabla u \rVert = \lVert (x_2, x_1) \rVert = \sqrt{x_1^2 + x_2^2}$ : c'est la distance à l'origine. Tout panier accessible s'écrit comme une moyenne pondérée de $(0,0)$, $(40, 0)$ et $(0, 20)$ ; par l'inégalité triangulaire, sa norme est au plus $40$.
+
+**Résultat.** $M = 40$ : un déplacement de longueur $0{,}1$ change l'utilité d'au plus $4$. Le gradient donne en une ligne ce que le chapitre 5 obtenait par un calcul particulier, avec une autre norme (@exm-cn-precision).
+
+## Dérivées secondes {#sec-df-secondes}
+
+### La hessienne
+
+::: {#def-df-hessienne}
+## Classe $C^2$, matrice hessienne
+
+$f : U \to \mathbb{R}$ est **de classe $C^2$** si ses dérivées partielles sont elles-mêmes de classe $C^1$. On note $\dfrac{\partial^2 f}{\partial x_i \partial x_j} = \dfrac{\partial}{\partial x_i}\left(\dfrac{\partial f}{\partial x_j}\right)$. La **matrice hessienne** de $f$ en $a$ est la matrice carrée
+$$H_f(a) = \left(\frac{\partial^2 f}{\partial x_i \partial x_j}(a)\right)_{1 \le i, j \le n}.$$
+:::
+
+Sur la diagonale, $\dfrac{\partial^2 f}{\partial x_i^2}$ dit comment l'effet marginal de $x_i$ change quand $x_i$ augmente. Hors de la diagonale, la **dérivée croisée** dit comment l'effet marginal de $x_j$ change quand c'est $x_i$ qui augmente.
+
+::: {#exm-df-hess}
+## Capital et travail s'entraident
+
+Calculer la hessienne de $F = \sqrt{KL}$ en $(100, 64)$ et lire ses signes.
+:::
+
+**Résolution.** $\dfrac{\partial F}{\partial K} = \dfrac12 K^{-1/2} L^{1/2}$ et $\dfrac{\partial F}{\partial L} = \dfrac12 K^{1/2} L^{-1/2}$. On dérive à nouveau :
+$$\frac{\partial^2 F}{\partial K^2} = -\frac{F}{4K^2} = -0{,}002, \qquad \frac{\partial^2 F}{\partial L^2} = -\frac{F}{4L^2} \approx -0{,}00488, \qquad \frac{\partial^2 F}{\partial L\,\partial K} = \frac{1}{4F} = 0{,}003125.$$
+
+**Résultat.** Diagonale négative : chaque facteur, augmenté seul, rapporte de moins en moins. Dérivée croisée positive : une heure de travail de plus rend le capital **plus** productif. Les deux facteurs se complètent.
+
+### L'ordre des dérivations
+
+Dériver par rapport à $K$ puis $L$, ou $L$ puis $K$ : l'exemple précédent donne le même nombre. Est-ce toujours vrai ?
+
+::: {#thm-df-schwarz}
+## Théorème de Schwarz
+
+Si $f$ est de classe $C^2$ sur $U$, alors $\dfrac{\partial^2 f}{\partial x_i \partial x_j} = \dfrac{\partial^2 f}{\partial x_j \partial x_i}$ en tout point : la hessienne est **symétrique**.
+:::
+
+::: {.proof}
+Seules deux variables interviennent ; notons-les $x$ et $y$, et soit $(a, b)$ le point. Pour $h, k$ non nuls et petits, formons la double différence
+$$\Delta = f(a + h, b + k) - f(a + h, b) - f(a, b + k) + f(a, b).$$
+
+*Premier regroupement.* Soit $\varphi(x) = f(x, b + k) - f(x, b)$. Alors $\Delta = \varphi(a + h) - \varphi(a) = h\,\varphi'(c)$ avec $c$ entre $a$ et $a + h$, soit $\Delta = h\left[\dfrac{\partial f}{\partial x}(c, b + k) - \dfrac{\partial f}{\partial x}(c, b)\right]$. On applique encore les accroissements finis, en $y$ cette fois : $\Delta = hk\,\dfrac{\partial^2 f}{\partial y\,\partial x}(c, d)$, avec $d$ entre $b$ et $b + k$.
+
+*Second regroupement.* $\Delta$ est symétrique en $x$ et $y$. Avec $\psi(y) = f(a + h, y) - f(a, y)$, on obtient de même $\Delta = hk\,\dfrac{\partial^2 f}{\partial x\,\partial y}(c', d')$.
+
+Donc $\dfrac{\partial^2 f}{\partial y\,\partial x}(c, d) = \dfrac{\partial^2 f}{\partial x\,\partial y}(c', d')$. Quand $h$ et $k$ tendent vers $0$, les deux points tendent vers $(a, b)$ ; les dérivées secondes étant continues, elles sont égales en $(a, b)$.
+:::
+
+::: {#exm-df-peano}
+## Quand l'ordre compte
+
+Soit $f(x, y) = \dfrac{xy\,(x^2 - y^2)}{x^2 + y^2}$ et $f(0, 0) = 0$. Calculer les deux dérivées croisées à l'origine.
+:::
+
+**Résolution.** Pour $y \ne 0$, $\dfrac{\partial f}{\partial x}(0, y) = \displaystyle\lim_{x \to 0} \frac{f(x, y)}{x} = \lim_{x \to 0} \frac{y\,(x^2 - y^2)}{x^2 + y^2} = -y$ ; en $y = 0$, la dérivée est nulle. On dérive par rapport à $y$ : $\dfrac{\partial^2 f}{\partial y\,\partial x}(0, 0) = -1$. De même, $\dfrac{\partial f}{\partial y}(x, 0) = x$, donc $\dfrac{\partial^2 f}{\partial x\,\partial y}(0, 0) = 1$.
+
+**Résultat.** $-1$ et $1$. La fonction n'est pas de classe $C^2$ : ses dérivées secondes ne sont pas continues à l'origine. Cet exemple est attribué à Peano.
+
+::: {.interpretation titre="Une symétrie surprenante"}
+Le théorème de Schwarz a des conséquences économiques que l'intuition ne donne pas. Si un effet s'écrit comme la dérivée d'une même fonction, l'influence de $i$ sur $j$ est **égale** à celle de $j$ sur $i$. Par exemple, une heure de travail ajoute au rendement du capital exactement autant qu'une heure de capital ajoute au rendement du travail. *Microéconomie 2* en tirera la symétrie des effets de substitution entre deux biens.
+:::
+
+::: {.portrait nom="Hermann Amandus Schwarz" dates="1843 – 1921" lieux="Hermsdorf, Zurich, Göttingen, Berlin" initiales="HS" image="images/portraits/schwarz.jpg" index="Schwarz, Hermann Amandus"}
+**Une vieille égalité, enfin démontrée.** Formé à Berlin, Schwarz est professeur à Zurich à partir de 1869, puis à Göttingen, et succède à Weierstrass à Berlin en 1892. L'égalité des dérivées croisées avait déjà reçu de nombreuses « preuves », dont celles d'Euler et de Clairaut. Lindelöf en avait montré les défauts en 1867. On crédite Schwarz de la première démonstration correcte, en 1873 ; la part de Cauchy est discutée.
+
+**Lien avec le chapitre.** Il est aussi l'un des deux noms de l'inégalité de Cauchy-Schwarz, utilisée ici presque à chaque page.
+
+::: {.plusloin}
+@Minguzzi2015 ; notice de l'archive MacTutor [@MacTutorSchwarz].
+:::
+:::
+
+## La formule de Taylor à l'ordre 2 {#sec-df-taylor}
+
+L'approximation linéaire laisse une erreur. La hessienne la calcule.
+
+::: {#thm-df-taylor}
+## Formule de Taylor à l'ordre 2
+
+Soit $f$ de classe $C^2$ sur $U$, et $a$, $h$ tels que le segment de $a$ à $a + h$ soit dans $U$. Il existe $\theta \in \left]0, 1\right[$ tel que
+$$f(a + h) = f(a) + \nabla f(a) \cdot h + \frac12\, h^\top H_f(a + \theta h)\, h.$$
+:::
+
+::: {.proof}
+Soit $\varphi(t) = f(a + t h)$ sur $[0, 1]$. Par le @lem-df-courbe, $\varphi'(t) = \nabla f(a + th) \cdot h = \displaystyle\sum_j \frac{\partial f}{\partial x_j}(a + th)\,h_j$. On applique le même lemme à chaque dérivée partielle :
+$$\varphi''(t) = \sum_{i, j} \frac{\partial^2 f}{\partial x_i \partial x_j}(a + th)\,h_i h_j = h^\top H_f(a + th)\,h.$$
+La formule de Taylor à une variable (@thm-fv-taylor) s'écrit $\varphi(1) = \varphi(0) + \varphi'(0) + \dfrac12 \varphi''(\theta)$.
+:::
+
+Pour deux variables, $h^\top H h = \dfrac{\partial^2 f}{\partial x^2} h_1^2 + 2\,\dfrac{\partial^2 f}{\partial x \partial y} h_1 h_2 + \dfrac{\partial^2 f}{\partial y^2} h_2^2$ : c'est une **forme quadratique** de la variation.
+
+::: {#cor-df-reste}
+## Deux formes utiles
+
+Sous les mêmes hypothèses :
+
+1. $f(a + h) = f(a) + \nabla f(a) \cdot h + \dfrac12\, h^\top H_f(a)\, h + \lVert h \rVert^2\,\varepsilon(h)$, avec $\varepsilon(h) \to 0$ ;
+2. si $\lvert w^\top H_f(x)\,w \rvert \le M \lVert w \rVert^2$ pour tout $w$ et tout $x$ du segment, l'erreur de l'approximation linéaire est au plus $\dfrac M2\,\lVert h \rVert^2$.
+:::
+
+::: {.proof}
+*Point 1.* La différence est $\dfrac12\,h^\top \big(H_f(a + \theta h) - H_f(a)\big) h$. Chaque coefficient de la matrice entre parenthèses tend vers $0$, et $\lvert h_i h_j \rvert \le \lVert h \rVert^2$. *Point 2.* On applique la majoration avec $w = h$.
+:::
+
+::: {#exm-df-taylor}
+## Retour à l'atelier
+
+Prévoir la production $\sqrt{KL}$ quand on passe de $(100, 64)$ à $(110, 60)$, à l'ordre 1, puis à l'ordre 2.
+:::
+
+**Résolution.** $h = (10, -4)$. *Ordre 1.* $80 + 0{,}4 \times 10 - 0{,}625 \times 4 = 81{,}5$.
+
+*Ordre 2.* On ajoute $\dfrac12\,h^\top H h$, avec les nombres de l'@exm-df-hess :
+$$\frac12 \Big(-0{,}002 \times 100 + 2 \times 0{,}003125 \times (-40) - 0{,}00488 \times 16\Big) = \frac12\,(-0{,}2 - 0{,}25 - 0{,}078) \approx -0{,}264.$$
+
+**Résultat.** $81{,}236$, pour une valeur exacte $\sqrt{6\,600} \approx 81{,}240$ (@fig-df-taylor). L'erreur passe de $0{,}26$ à $0{,}004$. Près de la moitié de la correction vient du terme croisé : on enlève du travail au moment où l'on ajoute des machines qui en auraient besoin.
+
+::: {#fig-df-taylor}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm,y=0.17cm]
+  \draw[axe] (0,68) -- (9.4,68) node[below, etiq] {$t$}; \draw[axe] (0,68) -- (0,95) node[left, etiq] {production};
+  \draw[line width=0.9pt, draw=orangeA] (0,80) -- (8.6,92.9) node[right, etiq, text=orangeA] {ordre 1};
+  \draw[line width=0.9pt, draw=vertA, dashed, domain=0:9, samples=50] plot (\x,{80+1.5*\x-0.2640625*\x*\x}) node[right, etiq, text=vertA, yshift=-2mm] {ordre 2};
+  \draw[courbeD, domain=0:9, samples=60] plot (\x,{sqrt((100+10*\x)*(64-4*\x))}) node[right, etiq, text=bleuA, yshift=2mm] {exacte};
+  \foreach \v in {70,75,80,85,90}{\draw[draw=grisA] (-0.06,\v) -- (0.06,\v); \node[left, etiq] at (0,\v) {$\v$};}
+  \foreach \v in {1,2,4,6,8}{\draw[draw=grisA] (\v,67.7) -- (\v,68.3); \node[below, etiq] at (\v,68) {$\v$};}
+  \node[eq] at (0,80) {}; \draw[repere] (1,68) -- (1,81.24); \node[pt=rougeA] at (1,81.24) {};
+\end{tikzpicture}
+```
+
+La production quand on répète $t$ fois la variation $(10, -4)$. Le point rouge est l'exemple. L'approximation linéaire ignore que la hausse va s'inverser ; l'ordre 2 le voit.
+
+:::
+
+::: {#exm-df-borne}
+## Une erreur garantie d'avance
+
+Montrer que l'erreur de l'approximation linéaire de $x_1 x_2$ est au plus $\dfrac{\lVert h \rVert^2}{2}$. Comparer avec l'@exm-df-effet.
+:::
+
+**Résolution.** $H = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ partout, et $\lvert w^\top H w \rvert = 2\,\lvert w_1 w_2 \rvert \le \lVert w \rVert^2$ : on prend $M = 1$.
+
+**Résultat.** Pour $h = (0{,}2 ; 0{,}1)$, la borne est $0{,}025$ ; l'erreur réelle est $0{,}02$. La borne est atteinte quand $h_1 = h_2$.
+
+## Points critiques {#sec-df-critiques}
+
+### Une condition nécessaire
+
+On reprend la définition du chapitre 2 (@def-fv-local), avec une boule à la place d'un intervalle.
+
+::: {#def-df-critique}
+## Extremum local, point critique
+
+$f : U \to \mathbb{R}$ a un **maximum local** en $a$ s'il existe $r > 0$ tel que $f(x) \le f(a)$ pour tout $x \in B(a, r)$ ; de même pour un **minimum local**. Un **point critique** de $f$ est un point où $\nabla f(a) = 0$. Un point critique qui n'est ni un maximum ni un minimum local est un **col**.
+:::
+
+::: {#thm-df-fermat}
+## Condition du premier ordre
+
+Soit $f$ différentiable sur l'ouvert $U$. Si $f$ a un maximum ou un minimum local en $a$, alors $\nabla f(a) = 0$.
+:::
+
+::: {.proof}
+Pour chaque $i$, la fonction $t \mapsto f(a + t\,e_i)$ a un extremum local en $t = 0$, intérieur à son intervalle : sa dérivée y est nulle (@prp-fv-fermat). Cette dérivée est $\dfrac{\partial f}{\partial x_i}(a)$.
+:::
+
+L'ouvert compte : un choix en coin, où une quantité est nulle, n'est pas concerné. Le chapitre 9 le traite (@thm-op-kkt).
+
+### Le signe de la hessienne
+
+::: {#thm-df-second}
+## Condition du second ordre
+
+Soit $f$ de classe $C^2$ sur $U$, $a$ un point critique et $H = H_f(a)$.
+
+1. Si $H$ est **définie négative**, $f$ a un maximum local en $a$ ; si $H$ est **définie positive**, un minimum local.
+2. Si $h^\top H h$ prend des valeurs strictement positives et strictement négatives, $a$ est un col.
+3. Si $f$ a un maximum local en $a$, $H$ est semi-définie négative ; pour un minimum, semi-définie positive.
+:::
+
+::: {.proof}
+Comme $\nabla f(a) = 0$, le @cor-df-reste donne $f(a + h) - f(a) = \dfrac12\,h^\top H h + \lVert h \rVert^2\,\varepsilon(h)$.
+
+*Point 1.* Supposons $H$ définie négative. Sur la sphère $\lVert w \rVert = 1$, compacte, la fonction continue $w^\top H w$ a un maximum $-\mu$, et $\mu > 0$ (@thm-cn-weierstrass). Pour $h \ne 0$, en prenant $w = \dfrac{h}{\lVert h \rVert}$, on obtient $h^\top H h \le -\mu\,\lVert h \rVert^2$. Donc $f(a + h) - f(a) \le \lVert h \rVert^2 \left(-\dfrac\mu2 + \varepsilon(h)\right)$, qui est strictement négatif dès que $h$ est assez petit et non nul. Le cas positif s'obtient avec $-f$.
+
+*Points 2 et 3.* Soit $w$ tel que $w^\top H w > 0$. Avec $h = t w$, $f(a + tw) - f(a) = t^2 \left(\dfrac12\,w^\top H w + \lVert w \rVert^2\,\varepsilon(tw)\right) > 0$ pour $t$ petit et non nul : $a$ n'est pas un maximum local. Cela démontre le point 3 et la moitié du point 2 ; l'autre moitié est symétrique.
+:::
+
+::: {.methode titre="Deux variables : déterminant et trace"}
+Pour $H = \begin{pmatrix} A & B \\ B & C \end{pmatrix}$, les *Compléments d'algèbre* (chapitre 2) donnent le signe de la forme quadratique :
+
+- $AC - B^2 > 0$ et $A < 0$ : définie négative, **maximum local** ;
+- $AC - B^2 > 0$ et $A > 0$ : définie positive, **minimum local** ;
+- $AC - B^2 < 0$ : **col** ;
+- $AC - B^2 = 0$ : on ne peut pas conclure avec la hessienne.
+:::
+
+::: {#exm-df-monopole}
+## Un monopole sur deux marchés
+
+Une entreprise vend le même produit sur deux marchés séparés, aux prix $p_1 = 60 - q_1$ et $p_2 = 48 - q_2$. Produire $q$ unités coûte $q^2$, avec $q = q_1 + q_2$. Trouver les quantités, les prix et le profit.
+:::
+
+**Résolution.** Le profit est
+$$\pi(q_1, q_2) = (60 - q_1)\,q_1 + (48 - q_2)\,q_2 - (q_1 + q_2)^2 = 60q_1 + 48q_2 - 2q_1^2 - 2q_2^2 - 2q_1 q_2.$$
+*Premier ordre.* $60 - 4q_1 - 2q_2 = 0$ et $48 - 2q_1 - 4q_2 = 0$. En soustrayant deux fois la seconde de la première, $-36 + 6q_2 = 0$ : $q_2 = 6$, puis $q_1 = 12$.
+
+*Second ordre.* $H = \begin{pmatrix} -4 & -2 \\ -2 & -4 \end{pmatrix}$, $AC - B^2 = 12 > 0$ et $A < 0$ : maximum local.
+
+**Résultat.** $(12, 6)$, aux prix $48$ et $42$, pour un profit de $576 + 252 - 324 = 504$. Comme $\pi$ est quadratique et $-H$ définie positive, ce maximum est **global** (*Compléments d'algèbre*, chapitre 4). Les deux marchés sont liés par le coût : vendre davantage sur l'un renchérit la production destinée à l'autre. C'est la dérivée croisée, $-2$.
+
+::: {#exm-df-col}
+## Un minimum et un col
+
+Étudier les points critiques de $f(x, y) = x^3 - 3x + y^2$.
+:::
+
+**Résolution.** $\nabla f = (3x^2 - 3 ,\, 2y)$ s'annule en $(1, 0)$ et $(-1, 0)$. $H = \begin{pmatrix} 6x & 0 \\ 0 & 2 \end{pmatrix}$. En $(1, 0)$ : $AC - B^2 = 12 > 0$ et $A = 6 > 0$. En $(-1, 0)$ : $AC - B^2 = -12 < 0$.
+
+**Résultat.** Un minimum local en $(1, 0)$, de valeur $-2$, et un col en $(-1, 0)$ (@fig-df-critiques). Le minimum n'est pas global : $f(x, 0) \to -\infty$ quand $x \to -\infty$.
+
+::: {#fig-df-critiques}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.17cm,y=0.17cm]
+    \draw[draw=grisA, line width=0.5pt] (0,-6) rectangle (24,18);
+    \begin{scope} \clip (0,-6) rectangle (24,18);
+      \foreach \r in {3,6,9,12.5,16,20}{\draw[line width=0.9pt, draw=vertA, rotate around={45:(12,6)}] (12,6) ellipse ({\r*0.577} and {\r});}
+    \end{scope}
+    \node[pt=rougeA, inner sep=1.8pt] at (12,6) {}; \node[etiq, anchor=north, fill=white, inner sep=1pt] at (12,5.2) {$(12, 6)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (12,20.2) {maximum : profit}; \node[below, etiq] at (24,-6) {$q_1$}; \node[left, etiq] at (0,18) {$q_2$};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, yshift=1.02cm, x=0.98cm,y=0.98cm]
+    \draw[draw=grisA, line width=0.5pt] (-2.4,-2.08) rectangle (2.4,2.08);
+    \begin{scope} \clip (-2.4,-2.08) rectangle (2.4,2.08);
+      \foreach \c in {-1.6,-0.8,0,1,2}{
+        \draw[line width=0.9pt, draw=bleuA, domain=-2.4:2.4, samples=400] plot (\x,{sqrt(max(0,\c-\x*\x*\x+3*\x))});
+        \draw[line width=0.9pt, draw=bleuA, domain=-2.4:2.4, samples=400] plot (\x,{-sqrt(max(0,\c-\x*\x*\x+3*\x))});}
+      \draw[line width=0.9pt, draw=bleuA, domain=-2.4:2.4, samples=100] plot (\x,{sqrt(max(0,4-\x*\x*\x+3*\x))}); \draw[line width=0.9pt, draw=bleuA, domain=-2.4:2.4, samples=100] plot (\x,{-sqrt(max(0,4-\x*\x*\x+3*\x))});
+      \draw[line width=1.3pt, draw=orangeA, domain=-2.4:2, samples=300] plot (\x,{sqrt(max(0,2-\x*\x*\x+3*\x))}); \draw[line width=1.3pt, draw=orangeA, domain=-2.4:2, samples=300] plot (\x,{-sqrt(max(0,2-\x*\x*\x+3*\x))});
+    \end{scope}
+    \node[pt=rougeA, inner sep=1.8pt] at (1,0) {}; \node[pt=rougeA, inner sep=1.8pt] at (-1,0) {};
+    \node[etiq, anchor=north, fill=white, inner sep=1pt] at (1,-0.12) {min.}; \node[etiq, anchor=south, fill=white, inner sep=1pt] at (-1,0.35) {col};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,2.4) {$x^3 - 3x + y^2$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Des lignes de niveau. Autour d'un extremum, elles se ferment ; à un col, deux d'entre elles se croisent (en orange).
+
+:::
+
+::: {#exm-df-muet}
+## Quand la hessienne se tait
+
+Comparer à l'origine $x^4 + y^4$, $-x^4 - y^4$ et $x^4 - y^4$.
+:::
+
+**Résolution.** Les trois ont un gradient nul et une hessienne **nulle** à l'origine.
+
+**Résultat.** Un minimum, un maximum, un col. La hessienne ne peut pas distinguer ces cas ; il faut revenir à la fonction. La @fig-df-organigramme-critique rassemble les étapes.
+
+::: {#fig-df-organigramme-critique}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=54mm] (z) {Résoudre $\nabla f = 0$, puis calculer $H$ en chaque solution};
+  \node[decision, below=of z, text width=38mm] (a) {$H$ définie\\ (positive, négative) ?};
+  \node[boite=vertA, right=of a, text width=54mm] (a1) {Positive : \textbf{minimum} local\\ Négative : \textbf{maximum} local};
+  \node[decision, below=of a, text width=38mm] (b) {$h^\top H h$ change-t-il\\ de signe ?};
+  \node[boite=rougeA, right=of b, text width=54mm] (b1) {\textbf{Col}};
+  \node[boite=orangeA, below=of b, text width=54mm] (c) {Pas de conclusion : étudier directement le signe de $f(a + h) - f(a)$};
+  \draw[fleche] (z) -- (a);
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+\end{tikzpicture}
+```
+
+Organigramme : étudier un point critique. « Local » reste à lever : ce sera l'objet du chapitre 8.
+
+:::
+
+::: {.portrait nom="Otto Hesse" dates="1811 – 1874" lieux="Königsberg, Heidelberg, Munich" initiales="OH" image="images/portraits/hesse.jpg" index="Hesse, Otto"}
+**Le déterminant des dérivées secondes.** Né à Königsberg, où enseignait Jacobi, Hesse y devient professeur en 1845. Il occupe ensuite une chaire à Heidelberg de 1856 à 1868, puis rejoint la nouvelle école polytechnique de Munich. Il introduit le déterminant qui porte son nom en étudiant des courbes algébriques, sans aucun problème de maximum.
+
+**Lien avec le chapitre.** Pour deux variables, c'est l'expression $AC - B^2$, qui sépare les extremums des cols.
+
+::: {.plusloin}
+@Hesse1844 ; notice de l'archive MacTutor [@MacTutorHesse].
+:::
+:::
+
+## Sur ordinateur {#sec-df-numerique}
+
+### Dériver sans formule
+
+Une machine peut approcher une dérivée partielle par un quotient. Deux choix s'offrent, pour un pas $t > 0$ :
+$$\frac{f(a + t e_i) - f(a)}{t} \quad \text{(à droite)}, \qquad \frac{f(a + t e_i) - f(a - t e_i)}{2t} \quad \text{(centré)}.$$
+Par la formule de Taylor à une variable, l'erreur du premier est de l'ordre de $t$, celle du second de l'ordre de $t^2$. Mais si $t$ est minuscule, on soustrait deux nombres presque égaux, et les arrondis dominent (@sec-rs-flottants). Il y a un bon pas, ni grand ni petit.
+
+::: {#exm-df-pas}
+## Le bon pas
+
+Sur $F = \sqrt{KL}$ en $(100, 64)$, où $\dfrac{\partial F}{\partial K} = 0{,}4$ exactement, prévoir l'erreur du quotient à droite pour $t = 1$. Que montre le @tbl-df-pas ?
+:::
+
+**Résolution.** L'erreur est à peu près $\dfrac t2 \left\lvert \dfrac{\partial^2 F}{\partial K^2} \right\rvert = \dfrac12 \times 0{,}002 = 0{,}001$.
+
+| Pas $t$ | Erreur, à droite | Erreur, centré |
+|:------------|:----------------:|:----------------:|
+| $1$ | $1 \times 10^{-3}$ | $5 \times 10^{-6}$ |
+| $10^{-2}$ | $1 \times 10^{-5}$ | $5 \times 10^{-10}$ |
+| $10^{-6}$ | $5 \times 10^{-9}$ | $5 \times 10^{-9}$ |
+| $10^{-10}$ | $4 \times 10^{-5}$ | $4 \times 10^{-5}$ |
+| $10^{-12}$ | $2 \times 10^{-3}$ | $2 \times 10^{-3}$ |
+
+: Erreur sur la productivité marginale du capital, en ordres de grandeur {#tbl-df-pas}
+
+**Résultat.** La prévision est bonne. En dessous d'un certain pas, diminuer $t$ **augmente** l'erreur.
+
+### Descendre la pente
+
+Pour minimiser $f$, on peut avancer pas à pas dans la direction opposée au gradient ; pour maximiser, dans la direction du gradient. C'est l'idée de Cauchy, et la base de l'apprentissage des réseaux de neurones.
+
+::: {#def-df-descente}
+## Méthode du gradient à pas fixe
+
+Pour maximiser $f$, on part de $x^{(0)}$ et l'on pose $x^{(k+1)} = x^{(k)} + s\,\nabla f(x^{(k)})$, où $s > 0$ est le **pas**. Pour minimiser, on remplace $+s$ par $-s$.
+:::
+
+::: {#prp-df-descente}
+## Convergence pour une fonction quadratique
+
+Soit $f$ quadratique, de hessienne $H$ définie négative, et $x^*$ son maximum. Soit $0 < \lambda_1 \le \dots \le \lambda_n$ les valeurs propres de $-H$. La méthode du gradient converge vers $x^*$ depuis tout point de départ si et seulement si $0 < s < \dfrac{2}{\lambda_n}$.
+:::
+
+::: {.proof}
+Le gradient est $\nabla f(x) = H (x - x^*)$. L'écart $d^{(k)} = x^{(k)} - x^*$ vérifie donc $d^{(k+1)} = d^{(k)} + s H d^{(k)}$. Dans une base orthonormée de vecteurs propres de $H$, chaque coordonnée de l'écart est multipliée, à chaque étape, par $1 - s\lambda_i$. Elle tend vers $0$ quel que soit le départ si et seulement si $\lvert 1 - s\lambda_i \rvert < 1$, soit $0 < s < \dfrac{2}{\lambda_i}$. La condition la plus exigeante est celle de $\lambda_n$.
+:::
+
+::: {#exm-df-descente}
+## Trois pas pour le monopole
+
+Dans l'@exm-df-monopole, partir de $(0, 0)$ et calculer deux étapes avec $s = 0{,}1$. Que se passe-t-il pour $s = 0{,}25$ et $s = 0{,}4$ ?
+:::
+
+**Résolution.** $\nabla \pi(0, 0) = (60, 48)$ : $q^{(1)} = (6 ; 4{,}8)$. Puis $\nabla \pi(6 ; 4{,}8) = (60 - 24 - 9{,}6 ;\, 48 - 12 - 19{,}2) = (26{,}4 ; 16{,}8)$ : $q^{(2)} = (8{,}64 ; 6{,}48)$.
+
+Les valeurs propres de $-H$ sont $2$ et $6$. Il faut $s < \dfrac26 \approx 0{,}333$. Les facteurs $1 - 2s$ et $1 - 6s$ valent $0{,}8$ et $0{,}4$ pour $s = 0{,}1$ ; $0{,}5$ et $-0{,}5$ pour $s = 0{,}25$ ; $0{,}2$ et $-1{,}4$ pour $s = 0{,}4$.
+
+**Résultat.** Convergence régulière, convergence en zigzag, divergence (@fig-df-descente). Le pas le plus grand n'est pas le plus rapide.
+
+::: {#fig-df-descente}
+
+```{=latex}
+\begin{tikzpicture}[x=0.19cm,y=0.19cm]
+  \foreach \k/\t in {0/{$s = 0{,}1$}, 1/{$s = 0{,}25$}, 2/{$s = 0{,}4$}}{
+  \begin{scope}[xshift=\k*4.95cm]
+    \draw[draw=grisA, line width=0.5pt] (-1,-3) rectangle (22,17);
+    \begin{scope} \clip (-1,-3) rectangle (22,17);
+      \foreach \r in {3,6,9,12.5,16,20}{\draw[line width=0.6pt, draw=vertA!70, rotate around={45:(12,6)}] (12,6) ellipse ({\r*0.577} and {\r});}
+      \ifcase\k \draw[line width=1pt, draw=orangeA] (0,0) -- (6,4.8) -- (8.64,6.48) -- (9.888,6.96) -- (10.541,6.998) -- (10.925,6.891) -- (11.177,6.75) -- (11.491,6.497) -- (12,6);
+        \foreach \p in {(0,0),(6,4.8),(8.64,6.48),(9.888,6.96),(10.541,6.998),(10.925,6.891)}{\node[pt=orangeA] at \p {};}
+      \or \draw[line width=1pt, draw=orangeA] (0,0) -- (15,12) -- (9,4.5) -- (12.75,7.5) -- (11.25,5.625) -- (12.188,6.375) -- (12,6);
+        \foreach \p in {(0,0),(15,12),(9,4.5),(12.75,7.5),(11.25,5.625)}{\node[pt=orangeA] at \p {};}
+      \or \draw[line width=1pt, draw=rougeA] (0,0) -- (24,19.2) -- (-5.76,-11.52); \node[pt=rougeA] at (0,0) {}; \fi
+    \end{scope}
+    \node[eq] at (12,6) {}; \node[font=\footnotesize\bfseries, text=encre] at (10.5,19) {\t};
+  \end{scope}}
+\end{tikzpicture}
+```
+
+La méthode du gradient depuis $(0, 0)$. À droite, chaque étape dépasse le but de plus en plus.
+
+:::
+
+::: {.attention titre="Ce que cette proposition ne dit pas"}
+Elle ne concerne que les fonctions quadratiques. En général, la méthode peut converger vers un extremum **local**, s'attarder près d'un col, ou dépendre du point de départ. Dans un réseau de neurones, on l'emploie sans garantie de ce type : elle réussit souvent, pour des raisons qui dépassent ce livre.
+:::
+
+```{r}
+#| label: df-calculs-r
+F <- function(x) sqrt(x[1] * x[2])
+grad <- function(f, a, t = 1e-5) sapply(seq_along(a), function(i) {
+  e <- replace(numeric(length(a)), i, t)
+  (f(a + e) - f(a - e)) / (2 * t) })
+hess <- function(f, a, t = 1e-3) sapply(seq_along(a), function(i) {
+  e <- replace(numeric(length(a)), i, t)
+  (grad(f, a + e, t) - grad(f, a - e, t)) / (2 * t) })
+a <- c(100, 64); h <- c(10, -4)
+grad(F, a)                          # attendu : 0.4 0.625
+H <- hess(F, a, 0.01); round(H, 6)  # attendu : -0.002 0.003125 -0.004883
+o1 <- F(a) + sum(grad(F, a) * h)
+c(o1, o1 + sum(h * (H %*% h)) / 2, F(a + h))
+# attendu : 81.5 81.2359 81.2404
+descente <- function(s, n) {        # monopole sur deux marchés
+  q <- c(0, 0)
+  for (k in 1:n) q <- q + s * c(60 - 4*q[1] - 2*q[2], 48 - 2*q[1] - 4*q[2])
+  q }
+descente(0.1, 2)                    # attendu : 8.64 6.48
+descente(0.25, 40)                  # attendu : 12 6
+descente(0.4, 6)                    # attendu : -55.766 -61.766
+```
+
+```{python}
+#| label: df-calculs-python
+import numpy as np
+
+def grad(f, a, t=1e-5):
+    E = t * np.eye(len(a))
+    return np.array([(f(a + e) - f(a - e)) / (2 * t) for e in E])
+
+def hess(f, a, t=0.01):
+    E = t * np.eye(len(a))
+    return np.array([(grad(f, a + e, t) - grad(f, a - e, t)) / (2 * t)
+                     for e in E])
+
+F = lambda x: np.sqrt(x[0] * x[1])
+a, h = np.array([100.0, 64.0]), np.array([10.0, -4.0])
+g, H = grad(F, a), hess(F, a)
+print(np.round(g, 6))               # attendu : 0.4 0.625
+print(np.round(H, 6))               # attendu : -0.002 0.003125 -0.004883
+print(F(a) + g @ h, F(a) + g @ h + h @ H @ h / 2, F(a + h))
+# attendu : 81.5 81.2359 81.2404
+
+A, b = np.array([[-4, -2], [-2, -4]]), np.array([60, 48])
+print(np.linalg.eigvalsh(-A))       # attendu : 2 6
+for s, n in ((0.1, 2), (0.25, 40), (0.4, 6)):
+    q = np.zeros(2)
+    for _ in range(n):
+        q = q + s * (b + A @ q)
+    print(s, np.round(q, 3))
+# attendu : 8.64 6.48 12 6 -55.766 -61.766
+```
+
+::: {.critique titre="« Toutes choses égales par ailleurs »"}
+Une dérivée partielle tient les autres variables fixes. C'est une opération du mathématicien, non un fait observé. Quand le prix du pain augmente, le prix de la farine, les revenus et les habitudes changent souvent aussi. Une donnée réelle montre presque toujours une dérivée le long d'une **courbe**, $\nabla f \cdot \gamma'(t)$, où tout bouge à la fois. Séparer les canaux demande soit un modèle, soit une expérience ; la formule seule ne le fait pas.
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-df-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Dérivée partielle** : on fixe les autres variables. Avoir des dérivées dans toutes les directions n'entraîne même pas la continuité.
+- **Différentiable** : $f(a + h) = f(a) + \nabla f(a) \cdot h + {}$ une erreur petite devant $\lVert h \rVert$. Les effets s'additionnent. **Classe $C^1$ entraîne différentiable.**
+- Le **gradient** indique la pente la plus forte ; il est perpendiculaire aux courbes de niveau.
+- **Règle de la chaîne** : la jacobienne d'une composée est le **produit** des jacobiennes. On multiplie le long d'un canal, on additionne sur les canaux.
+- **Schwarz** : pour une fonction $C^2$, la hessienne est symétrique.
+- **Taylor à l'ordre 2** : l'erreur de l'approximation linéaire est $\dfrac12\,h^\top H h$, à peu de chose près.
+- **Point critique** : $\nabla f = 0$. $H$ définie négative : maximum local ; définie positive : minimum local ; signes mêlés : col.
+:::
+
+La @fig-df-demonstrations montre l'ordre des démonstrations, et le @tbl-df-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:-----------------------|
+| Effet d'une variable ? | Dérivée partielle (@def-df-partielle) | quotient centré |
+| Effet de plusieurs variations ? | $\nabla f(a) \cdot h$ (@def-df-differentiable) | `sum(g * h)`, `g @ h` |
+| Fonction différentiable ? | Classe $C^1$ (@thm-df-c1) | aucune |
+| Pente d'une courbe de niveau ? | Rapport des dérivées partielles (@prp-df-niveau) | aucune |
+| Fonction composée ? | Produit de jacobiennes (@thm-df-chaine) | `%*%`, `@` |
+| Erreur de l'approximation ? | $\frac12 h^\top H h$ (@cor-df-reste) | calcul exact |
+| Nature d'un point critique ? | $AC - B^2$ et $A$ (@thm-df-second) | `eigen()`, `eigvalsh()` |
+
+: Méthodes du chapitre {#tbl-df-methodes}
+
+::: {#fig-df-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=orA, text width=34mm] (af) {Accroissements finis\\ et Taylor (ch. 2)};
+  \node[boite=vertA, text width=34mm, right=14mm of af] (c1) {$C^1$ entraîne\\ différentiable};
+  \node[boite=orA, text width=34mm, right=14mm of c1] (co) {Weierstrass (ch. 5),\\ formes quadratiques};
+  \node[boite=bleuA, text width=34mm, below=of af] (sc) {\textbf{Schwarz} :\\ hessienne symétrique};
+  \node[boite=vertA, text width=34mm, below=of c1] (cb) {Dériver le long\\ d'une courbe};
+  \node[boite=violetA, text width=34mm, below=of cb] (ch) {\textbf{Règle de la chaîne}};
+  \node[boite=orangeA, text width=34mm, below=of sc] (ty) {\textbf{Taylor} à l'ordre 2};
+  \node[boite=vertA, text width=34mm, below=of co] (ni) {Gradient et courbes\\ de niveau};
+  \node[boite=tealA, text width=34mm, below=of ni] (cr) {\textbf{Points critiques}};
+  \draw[fleche] (af) -- (c1); \draw[fleche] (af) -- (sc); \draw[fleche] (c1) -- (cb); \draw[fleche] (cb) -- (ch);
+  \draw[fleche] (cb) -- (ty); \draw[fleche] (cb) -- (ni); \draw[fleche] (sc) -- (ty);
+  \draw[fleche] (co.east) -- ++(4mm,0) |- (cr.east); \draw[fleche] (ty.south) -- ++(0,-4mm) -| (cr.south);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Presque tout passe par la dérivée le long d'une courbe, qui ramène à une seule variable.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 7.** Dériver un équilibre défini par une équation ; fonctions homogènes.
+- **Chapitre 8.** Hessienne et concavité : quand un maximum local est-il global ?
+- **Chapitre 9.** Gradient de l'utilité et prix : le multiplicateur de Lagrange.
+- **Chapitre 10.** Jacobienne et inversion d'une fonction.
+- ***Microéconomie 1*.** Chapitre 5 : taux marginal de substitution ; chapitre 7 : productivités marginales.
+- ***Microéconomie 2*.** Identité de Roy, symétrie des effets de substitution.
+- ***Mathématiques 4*.** Maximum de vraisemblance.
+:::
+
+**Retour au problème.** *Peut-on additionner les effets séparés ?* Oui, si la fonction est différentiable, ce qui est le cas dès que ses dérivées partielles sont continues. *Quelle erreur commet-on ?* Environ la moitié de $h^\top H h$ : elle est quatre fois plus petite quand la variation est deux fois plus petite. Dans l'atelier, $1{,}5$ prévu, $1{,}24$ réalisé ; l'ordre 2 donne $1{,}236$.
+
+## Questions de compréhension {#sec-df-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si les dérivées partielles existent en un point, la fonction y est continue. »
+
+*Réponse.* Faux (@exm-df-piege). Il faut davantage, par exemple qu'elles soient continues autour du point.
+
+**Question 2.** « Le gradient est tangent à la courbe d'indifférence. »
+
+*Réponse.* Faux : il lui est perpendiculaire (@prp-df-niveau).
+
+**Question 3.** « Si les deux facteurs augmentent de $1\,\%$, la production augmente toujours de $1\,\%$. »
+
+*Réponse.* Faux en général. Elle augmente, au premier ordre, de la somme des élasticités ; cette somme vaut $1$ pour $\sqrt{KL}$, mais pas pour toute fonction.
+
+**Question 4.** « Une dérivée croisée positive signifie que la production augmente avec les deux facteurs. »
+
+*Réponse.* Faux. Elle signifie que l'effet marginal d'un facteur augmente quand on ajoute de l'autre.
+
+**Question 5.** « Si le gradient est nul, c'est un maximum ou un minimum. »
+
+*Réponse.* Faux : ce peut être un col (@exm-df-col).
+
+**Question 6.** « Dans la méthode du gradient, un pas plus grand va toujours plus vite. »
+
+*Réponse.* Faux : au-delà d'un seuil, la méthode diverge (@prp-df-descente).
+
+## Exercices corrigés {#sec-df-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Dérivées partielles et différentielle
+
+::: {#exr-df-1}
+## Quatre gradients
+
+Calculer le gradient de $x^2 y^3$ ; $e^{xy}$ ; $\ln(x + 2y)$ ; $x^\alpha y^\beta$ pour $x, y > 0$.
+:::
+
+**Solution.** $(2xy^3 ,\, 3x^2y^2)$ ; $(y\,e^{xy} ,\, x\,e^{xy})$ ; $\left(\dfrac{1}{x + 2y} ,\, \dfrac{2}{x + 2y}\right)$ ; $\left(\alpha\,\dfrac{x^\alpha y^\beta}{x} ,\, \beta\,\dfrac{x^\alpha y^\beta}{y}\right)$.
+
+::: {#exr-df-2}
+## Un plan tangent
+
+Écrire le plan tangent à $z = x^2 + xy$ en $(1, 2)$. En déduire une valeur approchée de $f(1{,}02 ; 1{,}97)$ et la comparer à la valeur exacte.
+:::
+
+**Solution.** $f(1, 2) = 3$ et $\nabla f = (2x + y, x) = (4, 1)$. Plan : $z = 3 + 4(x - 1) + (y - 2) = 4x + y - 3$. Valeur approchée : $4{,}08 + 1{,}97 - 3 = 3{,}05$. Valeur exacte : $1{,}0404 + 2{,}0094 = 3{,}0498$.
+
+::: {#exr-df-3}
+## Une fonction avec un pli
+
+Où $u(x_1, x_2) = \min(x_1, 2x_2)$ est-elle différentiable ? Donner son gradient. Interpréter.
+:::
+
+**Solution.** Si $x_1 < 2x_2$ : $\nabla u = (1, 0)$ ; si $x_1 > 2x_2$ : $(0, 2)$. Sur la droite $x_1 = 2x_2$, les quotients à gauche et à droite diffèrent : pas de dérivée partielle. Quand un bien est en excès, en ajouter ne sert à rien.
+
+::: {#exr-df-4}
+## Continue, avec des dérivées partielles, et pourtant
+
+Soit $f(x, y) = \dfrac{xy}{\sqrt{x^2 + y^2}}$ et $f(0, 0) = 0$. Montrer que $f$ est continue à l'origine, qu'elle y a des dérivées partielles, et qu'elle n'y est pas différentiable.
+:::
+
+**Solution.** $\lvert f \rvert \le \lvert y \rvert$ : continue. $f$ est nulle sur les axes : les deux dérivées partielles sont nulles. Si $f$ était différentiable, on aurait $\dfrac{f(h)}{\lVert h \rVert} \to 0$. Or, pour $h = (t, t)$, ce quotient vaut $\dfrac{t^2}{2t^2} = \dfrac12$.
+
+::: {#exr-df-5}
+## Des pourcentages qui s'additionnent
+
+La demande d'un bien est $q = A\,p^{-1{,}5}\,r^{0{,}5}\,m^{0{,}8}$, où $p$ est son prix, $r$ le prix d'un concurrent et $m$ le revenu. Le prix augmente de $2\,\%$, le revenu de $5\,\%$. Prévoir la variation de $q$ ; comparer à la valeur exacte.
+:::
+
+**Solution.** $\ln q = \ln A - 1{,}5\ln p + 0{,}5 \ln r + 0{,}8 \ln m$. La différentielle de $\ln q$ donne, au premier ordre, $\dfrac{\Delta q}{q} \approx -1{,}5 \times 2\,\% + 0{,}8 \times 5\,\% = +1\,\%$. Exactement : $1{,}02^{-1{,}5} \times 1{,}05^{0{,}8} \approx 1{,}0094$, soit $+0{,}94\,\%$.
+
+::: {#exr-df-6}
+## Une matrice non symétrique
+
+Soit $A$ une matrice carrée quelconque. Calculer le gradient et la hessienne de $f(x) = x^\top A x$.
+:::
+
+**Solution.** $f(x + h) = f(x) + h^\top A x + x^\top A h + h^\top A h = f(x) + \big((A + A^\top)x\big) \cdot h + h^\top A h$. Le dernier terme est au plus un multiple de $\lVert h \rVert^2$. Donc $\nabla f(x) = (A + A^\top)x$ et $H = A + A^\top$. Si $A$ est symétrique, on retrouve $2Ax$ et $2A$.
+
+### Gradient et règle de la chaîne
+
+::: {#exr-df-7}
+## Monter, descendre, rester
+
+Pour $f(x, y) = x^2 + xy$ en $(1, 2)$, donner la direction de plus forte hausse, une direction où $f$ ne varie pas au premier ordre, et la dérivée dans la direction $\left(\frac35, \frac45\right)$.
+:::
+
+**Solution.** $\nabla f = (4, 1)$ : direction $\dfrac{1}{\sqrt{17}}(4, 1)$, pente $\sqrt{17} \approx 4{,}12$. Direction sans variation : $(1, -4)$, perpendiculaire au gradient. Dérivée : $\dfrac{4 \times 3 + 1 \times 4}{5} = 3{,}2$.
+
+::: {#exr-df-8}
+## Faut-il changer de panier ?
+
+Un consommateur d'utilité $\sqrt{x_1} + \sqrt{x_2}$ possède $(20, 10)$ ; les prix sont $30$ et $60$. Calculer son taux marginal de substitution. Doit-il acheter plus de bien 1 ?
+:::
+
+**Solution.** TMS $= \dfrac{1/(2\sqrt{x_1})}{1/(2\sqrt{x_2})} = \sqrt{\dfrac{x_2}{x_1}} = \sqrt{0{,}5} \approx 0{,}707$. Le rapport des prix est $0{,}5$. Il est prêt à céder $0{,}707$ unité de bien 2 pour une unité de bien 1, qui n'en coûte que $0{,}5$ : il a intérêt à acheter plus de bien 1.
+
+::: {#exr-df-9}
+## Une économie qui croît
+
+$Y = K^{0{,}3} L^{0{,}7}$. Le capital croît de $4\,\%$ par an, le travail de $1\,\%$. À quel taux croît $Y$ ? Et la production par travailleur ?
+:::
+
+**Solution.** Les élasticités sont $0{,}3$ et $0{,}7$ : $0{,}3 \times 4 + 0{,}7 \times 1 = 1{,}9\,\%$. Par travailleur : $1{,}9 - 1 = 0{,}9\,\%$.
+
+::: {#exr-df-10}
+## Prix et revenu à la fois
+
+L'utilité indirecte est $v = \dfrac{m^2}{4p_1p_2}$. Au point $(30, 60, 1\,200)$, $p_1$ augmente de $0{,}3$ dinar par mois et $m$ de $24$ dinars par mois. L'utilité augmente-t-elle ? Quelle hausse du revenu la laisserait constante ?
+:::
+
+**Solution.** Avec le gradient de l'@exm-df-indirecte : $-\dfrac{20}{3} \times 0{,}3 + \dfrac13 \times 24 = -2 + 8 = 6$ par mois : elle augmente. Elle est constante si $\dfrac13\,m' = 2$, soit $m' = 6$ dinars par mois. C'est $20 \times 0{,}3$ : le surcoût du panier acheté.
+
+::: {#exr-df-11}
+## Changer d'échelle d'utilité
+
+Soit $G$ de classe $C^1$ avec $G' > 0$, et $w = G \circ u$. Montrer que les taux marginaux de substitution de $w$ et de $u$ sont les mêmes, et que l'identité de Roy donne la même demande.
+:::
+
+**Solution.** $\nabla w = G'(u)\,\nabla u$ : le rapport de deux dérivées partielles ne change pas. De même, l'utilité indirecte devient $G \circ v$, et le quotient $-\dfrac{\partial v / \partial p_1}{\partial v / \partial m}$ est multiplié en haut et en bas par $G'(v)$.
+
+**Interprétation.** Les utilités marginales n'ont pas de sens par elles-mêmes ; leurs rapports, si.
+
+::: {#exr-df-12}
+## Doubler tous les facteurs
+
+Soit $F$ de classe $C^1$ telle que $F(tK, tL) = t\,F(K, L)$ pour tout $t > 0$. En dérivant par rapport à $t$, montrer que $K\,\dfrac{\partial F}{\partial K} + L\,\dfrac{\partial F}{\partial L} = F$. Vérifier sur $\sqrt{KL}$ en $(100, 64)$.
+:::
+
+**Solution.** Le membre de gauche est $F(\gamma(t))$ avec $\gamma(t) = (tK, tL)$ et $\gamma'(t) = (K, L)$. En $t = 1$, le @lem-df-courbe donne $\nabla F(K, L) \cdot (K, L) = F(K, L)$. Vérification : $100 \times 0{,}4 + 64 \times 0{,}625 = 40 + 40 = 80$. Payer chaque facteur à sa productivité marginale épuise exactement la production.
+
+::: {#exr-df-13}
+## Une constante de Lipschitz
+
+Trouver une constante de Lipschitz de $\sqrt{x_1} + \sqrt{x_2}$ sur $\{x_1 \ge 1,\ x_2 \ge 1\}$. Et sur $\{x_1 > 0,\ x_2 > 0\}$ ?
+:::
+
+**Solution.** $\lVert \nabla u \rVert = \sqrt{\dfrac{1}{4x_1} + \dfrac{1}{4x_2}} \le \dfrac{1}{\sqrt2} \approx 0{,}707$ sur le premier ensemble, qui est convexe (@cor-df-lipschitz). Sur le second, aucune : près des axes, la dérivée n'est pas bornée.
+
+### Dérivées secondes et Taylor
+
+::: {#exr-df-14}
+## Trois hessiennes
+
+Calculer la hessienne de $x^3 y^2$ ; $\ln x + \ln y$ ; $e^{x + 2y}$.
+:::
+
+**Solution.** $\begin{pmatrix} 6xy^2 & 6x^2y \\ 6x^2y & 2x^3 \end{pmatrix}$ ; $\begin{pmatrix} -1/x^2 & 0 \\ 0 & -1/y^2 \end{pmatrix}$ ; $e^{x + 2y} \begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix}$.
+
+::: {#exr-df-15}
+## Un gradient, ou pas ?
+
+Existe-t-il une fonction de classe $C^2$ dont les dérivées partielles sont $2xy$ et $x^2 + y$ ? et $y$ et $-x$ ?
+:::
+
+**Solution.** *Première.* Oui : $x^2 y + \dfrac{y^2}{2}$. *Seconde.* Non : les dérivées croisées seraient $1$ et $-1$, ce que le théorème de Schwarz interdit.
+
+**Interprétation.** Deux « utilités marginales » estimées séparément ne viennent pas forcément d'une même utilité. La symétrie est un test.
+
+::: {#exr-df-16}
+## Taylor à l'origine
+
+Écrire la formule de Taylor à l'ordre 2 de $e^x \ln(1 + y)$ en $(0, 0)$.
+:::
+
+**Solution.** $f(0,0) = 0$ ; $\nabla f = \left(e^x \ln(1 + y) ,\, \dfrac{e^x}{1 + y}\right) = (0, 1)$ ; $H = \begin{pmatrix} 0 & 1 \\ 1 & -1 \end{pmatrix}$. Donc $f(x, y) \approx y + xy - \dfrac{y^2}{2}$.
+
+::: {#exr-df-17}
+## L'erreur sur une recette
+
+Le prix est $50$ à $1$ près, la quantité $200$ à $5$ près. Quelle erreur sur la recette $R = pq$ ? Séparer le premier et le second ordre.
+:::
+
+**Solution.** Premier ordre : $200 \times 1 + 50 \times 5 = 450$. Second ordre : $1 \times 5 = 5$, exact puisque $R$ est quadratique. Au plus $455$, sur une recette de $10\,000$.
+
+::: {#exr-df-18}
+## Complémentaires ou substituables ?
+
+Calculer la dérivée croisée de $K^{0{,}3} L^{0{,}7}$ ; $K + L$ ; $\sqrt{K + L}$. Interpréter les signes.
+:::
+
+**Solution.** $0{,}21\,K^{-0{,}7} L^{-0{,}3} > 0$ : chaque facteur renforce l'autre. $0$ : ils n'interagissent pas. $-\dfrac14 (K + L)^{-3/2} < 0$ : chacun rend l'autre moins utile, car ils font le même travail.
+
+### Points critiques
+
+::: {#exr-df-19}
+## Deux points critiques
+
+Étudier les points critiques de $f(x, y) = x^3 + y^3 - 3xy$. Le minimum local est-il global ?
+:::
+
+**Solution.** $3x^2 = 3y$ et $3y^2 = 3x$ : $y = x^2$, $x = x^4$, donc $(0, 0)$ et $(1, 1)$. $H = \begin{pmatrix} 6x & -3 \\ -3 & 6y \end{pmatrix}$. En $(0, 0)$, $AC - B^2 = -9$ : col. En $(1, 1)$, $27 > 0$ et $A = 6 > 0$ : minimum local, de valeur $-1$. Il n'est pas global : $f(x, 0) = x^3 \to -\infty$ quand $x \to -\infty$.
+
+::: {#exr-df-20}
+## Un coût plus faible
+
+Reprendre l'@exm-df-monopole avec le coût $\dfrac{q^2}{2}$.
+:::
+
+**Solution.** $\pi = 60q_1 + 48q_2 - q_1^2 - q_2^2 - \dfrac{(q_1 + q_2)^2}{2}$. Premier ordre : $3q_1 + q_2 = 60$ et $q_1 + 3q_2 = 48$, d'où $q_1 = 16{,}5$ et $q_2 = 10{,}5$. $H = \begin{pmatrix} -3 & -1 \\ -1 & -3 \end{pmatrix}$ est définie négative : maximum, global car $\pi$ est quadratique. Prix $43{,}5$ et $37{,}5$. Profit : pour une fonction quadratique sans constante, il vaut la moitié de la partie linéaire au maximum, $\dfrac{60 \times 16{,}5 + 48 \times 10{,}5}{2} = 747$.
+
+::: {#exr-df-21}
+## Une entreprise à deux facteurs
+
+Une entreprise vend au prix $16$ la production $K^{1/4} L^{1/4}$ ; chaque facteur coûte $1$. Trouver le point critique du profit et sa nature.
+:::
+
+**Solution.** $4K^{-3/4}L^{1/4} = 1$ et $4K^{1/4}L^{-3/4} = 1$. En divisant, $K = L$ ; puis $4K^{-1/2} = 1$ : $K = L = 16$. La production est $4$ et le profit $64 - 32 = 32$. En ce point, $A = C = -3\,K^{-7/4}L^{1/4} = -\dfrac{3}{64}$ et $B = K^{-3/4}L^{-3/4} = \dfrac{1}{64}$ : $AC - B^2 = \dfrac{8}{4\,096} > 0$ et $A < 0$ : maximum local. Le chapitre 8 montre qu'il est global, car la fonction est concave (@thm-cc-global).
+
+::: {#exr-df-22}
+## Une hessienne qui ne conclut pas
+
+Étudier l'origine pour $x^2 + y^4$ et pour $x^2 + y^3$.
+:::
+
+**Solution.** Dans les deux cas, $H = \begin{pmatrix} 2 & 0 \\ 0 & 0 \end{pmatrix}$, semi-définie positive. La première fonction est positive : minimum. La seconde prend sur l'axe vertical les signes de $y^3$ : ce n'est pas un extremum, c'est un col.
+
+::: {#exr-df-23}
+## Où placer un entrepôt ?
+
+Trois clients sont en $(0, 0)$, $(6, 0)$ et $(0, 9)$. Où placer un entrepôt pour minimiser la somme des **carrés** des distances ? Généraliser à $n$ clients.
+:::
+
+**Solution.** $f(x) = \sum_i \lVert x - a_i \rVert^2$ ; $\nabla f = 2\sum_i (x - a_i)$ s'annule à la moyenne des positions, $(2, 3)$. $H = 6I$ est définie positive : minimum, global car $f$ est quadratique. Valeur : $13 + 25 + 40 = 78$. Avec $n$ clients : la moyenne $\dfrac1n \sum a_i$. Pour la somme des distances sans carré, il n'y a pas de formule aussi simple.
+
+### Problème de synthèse
+
+::: {#exr-df-24}
+## Les moindres carrés par le calcul différentiel
+
+On observe cinq couples : $x = 1, 2, 3, 4, 5$ et $y = 2, 3, 5, 4, 6$. On cherche la droite $y = b_1 + b_2 x$ qui minimise $S(b_1, b_2) = \displaystyle\sum_{i=1}^5 (y_i - b_1 - b_2 x_i)^2$.
+
+1. Développer $S$, puis calculer son gradient et sa hessienne.
+2. Trouver le point critique. Est-ce un minimum global ?
+3. Écrire $S$ exactement autour du minimum. De combien $S$ augmente-t-elle si l'on impose $b_2 = 1$ sans changer $b_1$ ? en réajustant $b_1$ ?
+4. Quels pas font converger la méthode du gradient ? Que change le remplacement de $x$ par $x - 3$ ?
+:::
+
+**Solution.** *Question 1.* Avec $\sum x = 15$, $\sum x^2 = 55$, $\sum y = 20$, $\sum xy = 69$ et $\sum y^2 = 90$ :
+$$S = 90 - 40\,b_1 - 138\,b_2 + 5\,b_1^2 + 30\,b_1 b_2 + 55\,b_2^2.$$
+$\nabla S = (10b_1 + 30b_2 - 40 ,\; 30b_1 + 110b_2 - 138)$ et $H = \begin{pmatrix} 10 & 30 \\ 30 & 110 \end{pmatrix}$, constante.
+
+*Question 2.* On retranche trois fois la première équation de la seconde : $20b_2 = 18$, $b_2 = 0{,}9$, puis $b_1 = 1{,}3$. $AC - B^2 = 200 > 0$ et $A > 0$ : $H$ est définie positive et $S$ quadratique, le minimum est global. On retrouve la droite $y = 1{,}3 + 0{,}9\,x$ obtenue par projection dans les *Compléments d'algèbre* (chapitre 4) ; annuler le gradient, c'est écrire les équations normales. La valeur minimale est $S = 1{,}9$.
+
+*Question 3.* La formule de Taylor est exacte, car les dérivées troisièmes sont nulles. Avec $b_1 = 1{,}3 + s$ et $b_2 = 0{,}9 + t$ :
+$$S = 1{,}9 + 5s^2 + 30\,st + 55\,t^2.$$
+Pour $t = 0{,}1$ et $s = 0$, $S$ augmente de $0{,}55$. En choisissant $s$ au mieux, $10s + 30t = 0$, soit $s = -3t = -0{,}3$ : l'augmentation tombe à $10\,t^2 = 0{,}1$.
+
+*Question 4.* Les valeurs propres de $H$ sont $60 \pm \sqrt{3\,400}$, soit environ $1{,}69$ et $118{,}31$. Il faut $s < \dfrac{2}{118{,}31} \approx 0{,}0169$. La convergence est alors très lente : le long du premier vecteur propre, l'écart est multiplié à chaque étape par $1 - 1{,}69\,s$, donc par plus de $0{,}97$. Avec $x - 3$, $\sum (x - 3) = 0$ et $\sum (x - 3)^2 = 10$ : $H = \begin{pmatrix} 10 & 0 \\ 0 & 20 \end{pmatrix}$, et tout pas $s < 0{,}1$ convient.
+
+**Interprétation.** Les lignes de niveau de $S$ sont des ellipses très allongées (@fig-df-mco) : une pente un peu plus forte se compense presque par une constante un peu plus faible. Les données distinguent mal ces deux coefficients. Centrer la variable rend les ellipses presque rondes ; c'est pourquoi on centre et l'on réduit les variables avant d'entraîner un modèle par la méthode du gradient.
+
+::: {#fig-df-mco}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=2.35cm,y=4.4cm]
+    \draw[draw=grisA, line width=0.5pt] (0,0.4) rectangle (2.6,1.4);
+    \begin{scope} \clip (0,0.4) rectangle (2.6,1.4);
+      \foreach \c in {0.1,0.5,1.2,2.2}{
+        \draw[line width=0.9pt, draw=vertA, domain=0:360, samples=120, variable=\w] plot ({1.3+sqrt(\c/5)*cos(\w)-3*sqrt(\c/10)*sin(\w)},{0.9+sqrt(\c/10)*sin(\w)});}
+      \draw[line width=1pt, draw=orangeA, dashed] (2.8,0.4) -- (-0.2,1.4);
+    \end{scope}
+    \node[eq] at (1.3,0.9) {}; \draw[->, draw=grisA] (1.78,1.2) -- (1.34,0.92); \node[etiq, anchor=west] at (1.72,1.25) {$(1{,}3 ; 0{,}9)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (1.3,1.49) {avec $x$}; \node[below, etiq] at (2.6,0.4) {$b_1$}; \node[left, etiq] at (0,1.4) {$b_2$};
+  \end{scope}
+  \begin{scope}[xshift=1.05cm, x=2.35cm,y=4.4cm]
+    \draw[draw=grisA, line width=0.5pt] (2.7,0.4) rectangle (5.3,1.4);
+    \begin{scope} \clip (2.7,0.4) rectangle (5.3,1.4);
+      \foreach \c in {0.1,0.5,1.2,2.2}{
+        \draw[line width=0.9pt, draw=vertA, domain=0:360, samples=120, variable=\w] plot ({4+sqrt(\c/5)*cos(\w)},{0.9+sqrt(\c/10)*sin(\w)});}
+    \end{scope}
+    \node[eq] at (4,0.9) {}; \node[etiq, anchor=west] at (4.75,0.97) {$(4 ; 0{,}9)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (4,1.49) {avec $x - 3$}; \node[below, etiq] at (5.3,0.4) {$b_1$}; \node[left, etiq] at (2.7,1.4) {$b_2$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les lignes de niveau de la somme des carrés, aux mêmes niveaux et à la même échelle. En tireté : le meilleur $b_1$ pour chaque $b_2$.
+
+:::
+
+```{r}
+#| label: df-synthese-r
+x <- 1:5; y <- c(2, 3, 5, 4, 6)
+X <- cbind(1, x); H <- 2 * t(X) %*% X
+solve(H, 2 * t(X) %*% y)                    # attendu : 1.3 0.9
+S <- function(b) sum((y - b[1] - b[2] * x)^2)
+c(S(c(1.3, 0.9)), S(c(1.3, 1)), S(c(1, 1))) # attendu : 1.9 2.45 2
+2 / max(eigen(H)$values)                    # attendu : 0.0169
+```
+
+```{python}
+#| label: df-synthese-python
+x, y = np.arange(1, 6), np.array([2, 3, 5, 4, 6])
+
+def pas_a_pas(z, s, n):
+    X = np.column_stack([np.ones(5), z])
+    b = np.zeros(2)
+    for _ in range(n):
+        b = b + 2 * s * X.T @ (y - X @ b)
+    return np.round(b, 3)
+
+print(pas_a_pas(x, 0.015, 100))      # pas encore arrivé
+# attendu : 1.225 0.921
+print(pas_a_pas(x, 0.015, 1000))     # attendu : 1.3 0.9
+print(pas_a_pas(x - 3, 0.05, 20))    # attendu : 4 0.9
+```
+
+## Exercices complémentaires {#sec-df-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-df-c1}
+## Une fonction « en équilibre »
+
+Vérifier que $\ln(x^2 + y^2)$ a une hessienne de trace nulle en tout point autre que l'origine. Peut-elle y avoir un maximum local ?
+:::
+
+*Réponse.* Les deux dérivées secondes sont $\pm\dfrac{2(y^2 - x^2)}{(x^2 + y^2)^2}$. Non : $\nabla f = \dfrac{2}{x^2 + y^2}(x, y)$ ne s'annule pas.
+
+::: {#exr-df-c2}
+## Des parts qui somment à un
+
+Soit $f(x) = \ln\left(e^{x_1} + \cdots + e^{x_n}\right)$. Calculer son gradient. Montrer que ses composantes sont positives et de somme $1$.
+:::
+
+*Réponse.* $\dfrac{\partial f}{\partial x_i} = \dfrac{e^{x_i}}{\sum_j e^{x_j}}$. C'est la fonction *softmax* des modèles de choix discret et des réseaux de neurones.
+
+::: {#exr-df-c3}
+## Trois cols et un sommet
+
+Trouver et classer les points critiques de $xy\,(1 - x - y)$.
+:::
+
+*Réponse.* Cols en $(0, 0)$, $(1, 0)$ et $(0, 1)$ ; maximum local $\dfrac{1}{27}$ en $\left(\dfrac13, \dfrac13\right)$.
+
+::: {#exr-df-c4}
+## Le plan tangent d'une CES
+
+Écrire l'approximation linéaire de $\left(\sqrt{x_1} + \sqrt{x_2}\right)^2$ en $(4, 1)$.
+:::
+
+*Réponse.* $u(4, 1) = 9$, $\nabla u = \left(\dfrac32, 3\right)$ : $\dfrac32 x_1 + 3x_2$.
+
+::: {#exr-df-c5}
+## Un quotient
+
+Montrer que $\nabla\left(\dfrac fg\right) = \dfrac{g\,\nabla f - f\,\nabla g}{g^2}$. En déduire qu'en un point critique du coût moyen $\dfrac{C(q)}{q_1 + q_2}$, les deux coûts marginaux sont égaux au coût moyen.
+:::
+
+*Réponse.* Règle du quotient sur chaque composante ; $\nabla C = \dfrac{C}{q_1 + q_2}\,(1, 1)$.
+
+::: {#exr-df-c6}
+## La hessienne d'une composée
+
+Soit $f(x) = \varphi(c \cdot x)$, avec $\varphi$ de classe $C^2$ sur $\mathbb{R}$ et $c \in \mathbb{R}^n$. Montrer que $\nabla f = \varphi'(c \cdot x)\,c$ et $H = \varphi''(c \cdot x)\,c\,c^\top$.
+:::
+
+*Réponse.* Dériver deux fois avec la règle de la chaîne. $H$ est de rang au plus $1$.
+
+::: {#exr-df-c7}
+## Le meilleur pas
+
+Dans la @prp-df-descente, quel pas $s$ minimise le plus grand des facteurs $\lvert 1 - s\lambda_i \rvert$ ? L'appliquer au monopole.
+:::
+
+*Réponse.* $s = \dfrac{2}{\lambda_1 + \lambda_n}$, et le facteur est $\dfrac{\lambda_n - \lambda_1}{\lambda_n + \lambda_1}$. Pour $2$ et $6$ : $s = 0{,}25$ et $0{,}5$.
+
+::: {#exr-df-c8}
+## Programmer un test de gradient
+
+Écrire en R et en Python une fonction qui compare un gradient écrit à la main au gradient numérique centré, et signale un écart relatif supérieur à $10^{-6}$. La tester sur $\ln\left(e^{x_1} + e^{x_2}\right)$ en $(1, 2)$.
+:::
+
+*Réponse.* Le gradient est $(0{,}268941 ; 0{,}731059)$.

@@ -1,0 +1,2078 @@
+# Nombres réels et suites {#sec-rs}
+
+```{r}
+#| label: rs-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require("numpy")
+```
+
+::: {.epigraphe}
+« Lorsque les valeurs successivement attribuées à une même variable s'approchent indéfiniment d'une valeur fixe, de manière à finir par en différer aussi peu que l'on voudra, cette dernière est appelée la *limite* de toutes les autres. »
+
+A.-L. Cauchy, *Cours d'analyse de l'École royale polytechnique*, 1821, p. 4
+:::
+
+Dans *Microéconomie 1*, un marché avait pour demande $100/p$ et pour offre $p + p^2/10$. Aucune formule simple ne donne son prix d'équilibre. On l'a encadré par dichotomie : entre $7$ et $8$, puis entre $7{,}5$ et $8$, et ainsi de suite. L'intervalle devient aussi petit que l'on veut. Mais **vers quoi** se resserre-t-il ? Rien, dans le calcul, ne prouve qu'il y a un nombre au bout.
+
+La même question se pose chaque fois qu'un prix s'ajuste pas à pas. D'où le problème du chapitre :
+
+::: {.enonce titre="Le problème du chapitre"}
+Un prix est corrigé période après période, ou calculé étape après étape. À quelles conditions la suite obtenue se rapproche-t-elle d'un nombre, et comment le prouver **sans connaître ce nombre** ?
+:::
+
+Y répondre demande trois choses : savoir ce qu'est un nombre réel, dire exactement ce que « se rapprocher » veut dire, et disposer de théorèmes qui garantissent une limite. La @fig-rs-carte donne le plan.
+
+**Statut des résultats.** Tout est démontré dans ce chapitre, à partir des règles de calcul habituelles et d'**une seule propriété admise**, la propriété de la borne supérieure (@sec-rs-borne). Elle est ce qui distingue les nombres réels des fractions.
+
+**Outils mathématiques.** Inégalités, récurrence, raisonnement par l'absurde, valeur absolue. Les notions d'application et d'injection sont celles d'*Algèbre I*.
+
+::: {#fig-rs-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=rougeA, text width=26mm] (a) {\textbf{\ref*{sec-rs-trous} Les trous}\\ $\sqrt2$ n'est pas\\ une fraction};
+  \node[boite=bleuA, text width=26mm, right=of a] (b) {\textbf{\ref*{sec-rs-borne} Borne}\\ \textbf{supérieure}\\ l'axiome};
+  \node[boite=violetA, text width=26mm, right=of b] (c) {\textbf{\ref*{sec-rs-denombrable}}\\ \textbf{Dénombrable}\\ préférence\\ lexicographique};
+  \node[boite=vertA, text width=26mm, right=of c] (d) {\textbf{\ref*{sec-rs-limite} Limites}\\ $\varepsilon$ et $N$,\\ opérations};
+  \node[boite=vertA, text width=26mm, below=of d] (e) {\textbf{\ref*{sec-rs-monotone} Suites}\\ \textbf{monotones}\\ dichotomie};
+  \node[boite=orangeA, text width=26mm, below=of c] (f) {\textbf{\ref*{sec-rs-recurrente} Récurrences}\\ prix qui\\ s'ajustent};
+  \node[boite=tealA, text width=26mm, below=of b] (g) {\textbf{\ref*{sec-rs-cauchy} Sous-suites,}\\ \textbf{Cauchy}\\ sans la limite};
+  \node[boite=orA, text width=26mm, below=of a] (h) {\textbf{\ref*{sec-rs-synthese} Synthèse}\\ méthodes,\\ exercices};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d);
+  \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+  \draw[fleche, dashed] (b.south east) -- (e.north west);
+\end{tikzpicture}
+```
+
+Carte du chapitre. La flèche tiretée rappelle que toutes les convergences du chapitre reposent sur la borne supérieure.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="vers –1800" lieu="Mésopotamie"}
+Une tablette d'écolier de l'époque paléobabylonienne (vers 2000–1600 av. J.-C.), YBC 7289, porte un carré, ses diagonales et la valeur $1 ; 24, 51, 10$ en base soixante, soit environ $1{,}4142130$, pour $\sqrt2$ [@FowlerRobson1998].
+:::
+
+::: {.jalon an="1817" lieu="Prague"}
+Bolzano démontre le théorème des valeurs intermédiaires sans recourir à la figure. Il y énonce la condition que l'on appelle aujourd'hui « de Cauchy » [@Russ1980 ; @MacTutorBolzano].
+:::
+
+::: {.jalon an="1821" lieu="Paris"}
+Cauchy publie le *Cours d'analyse*, écrit pour les élèves de l'École polytechnique. La limite y devient la notion de base [@Cauchy1821 ; @Grabiner1983].
+:::
+
+::: {.jalon an="1872" lieu="Brunswick"}
+Dedekind construit les nombres réels à partir des fractions, par des « coupures ». L'idée lui était venue en 1858, en préparant un cours de calcul différentiel à Zurich [@Dedekind1872 ; @MacTutorDedekind].
+:::
+
+::: {.jalon an="1874" lieu="Halle"}
+Cantor démontre que l'on ne peut pas numéroter les nombres réels [@Cantor1874 ; @Gray1994].
+:::
+
+::: {.jalon an="1954" lieu="New York"}
+Debreu étudie quand une préférence peut s'écrire par une fonction numérique, et donne l'ordre lexicographique comme exemple contraire [@Debreu1954Representation].
+:::
+
+::: {.sources}
+@FowlerRobson1998 ; @Russ1980 ; @Cauchy1821 ; @Dedekind1872 ; @Cantor1874 ; @Debreu1954Representation. La définition de Cauchy a été contrôlée dans des citations du texte original ; pour les autres, la lecture repose sur les notices et résumés cités.
+:::
+
+:::
+
+## Pourquoi les fractions ne suffisent pas {#sec-rs-trous}
+
+### Un prix d'équilibre qui n'est pas une fraction
+
+On note $\mathbb{N} = \{0, 1, 2, \dots\}$ les entiers naturels, $\mathbb{Z}$ les entiers relatifs, $\mathbb{Q}$ les nombres **rationnels**, c'est-à-dire les fractions $\dfrac{a}{b}$ avec $a \in \mathbb{Z}$ et $b \in \mathbb{N}$, $b \ne 0$.
+
+::: {#exm-rs-marche}
+## Un marché sans prix rationnel
+
+La demande est $D(p) = \dfrac{2}{p}$ et l'offre $S(p) = p$, pour $p > 0$. Quelle équation le prix d'équilibre vérifie-t-il ?
+:::
+
+**Résolution.** $D(p) = S(p)$ s'écrit $\dfrac{2}{p} = p$, soit $p^2 = 2$.
+
+**Résultat.** Le prix cherché est un nombre positif dont le carré vaut $2$. Les deux courbes, dessinées, se coupent bien. Pourtant, si l'on ne connaît que les fractions, ce prix **n'existe pas** : c'est le lemme suivant.
+
+::: {#lem-rs-racine}
+## Aucune fraction n'a pour carré $2$
+
+Il n'existe pas de nombre rationnel $r$ tel que $r^2 = 2$.
+:::
+
+::: {.proof}
+Supposons le contraire. On écrit $r = \dfrac{a}{b}$ avec $a$ et $b$ entiers, la fraction étant **réduite** : $a$ et $b$ n'ont pas de diviseur commun autre que $1$. Alors $a^2 = 2b^2$, donc $a^2$ est pair.
+
+Le carré d'un nombre impair est impair, car $(2k + 1)^2 = 2\,(2k^2 + 2k) + 1$. Donc $a$ est pair : $a = 2c$. On remplace : $4c^2 = 2b^2$, soit $b^2 = 2c^2$. Par le même raisonnement, $b$ est pair.
+
+Ainsi $a$ et $b$ sont tous deux divisibles par $2$, ce qui contredit le choix d'une fraction réduite.
+:::
+
+::: {#exm-rs-encadrer}
+## Encadrer le prix par des nombres décimaux
+
+Encadrer à $0{,}001$ près le nombre positif $p$ tel que $p^2 = 2$.
+:::
+
+**Résolution.** Pour des nombres positifs, le plus petit a le plus petit carré. On essaie donc des décimaux et on compare leurs carrés à $2$ (@tbl-rs-encadrer).
+
+| Encadrement | Carré du plus petit | Carré du plus grand | Largeur |
+|:------------------|:-----------------:|:-----------------:|:---------:|
+| $1$ et $2$ | $1$ | $4$ | $1$ |
+| $1{,}4$ et $1{,}5$ | $1{,}96$ | $2{,}25$ | $0{,}1$ |
+| $1{,}41$ et $1{,}42$ | $1{,}9881$ | $2{,}0164$ | $0{,}01$ |
+| $1{,}414$ et $1{,}415$ | $1{,}999396$ | $2{,}002225$ | $0{,}001$ |
+
+: Quatre encadrements décimaux {#tbl-rs-encadrer}
+
+**Résultat.** $1{,}414 < p < 1{,}415$. On peut continuer aussi loin que l'on veut sans jamais tomber sur $2$ (@fig-rs-loupe) : tous ces décimaux sont des fractions.
+
+::: {#fig-rs-loupe}
+
+```{=latex}
+\begin{tikzpicture}[x=1.1cm,y=1cm]
+  \foreach \y/\a/\b/\u/\v in {0/1/2/4/5, -1.6/{1{,}4}/{1{,}5}/1/2, -3.2/{1{,}41}/{1{,}42}/4/5}{
+    \draw[line width=0.8pt, draw=grisA] (0,\y) -- (10,\y);
+    \foreach \i in {0,...,10}{\draw[draw=grisA, line width=0.5pt] (\i,\y-0.09) -- (\i,\y+0.09);}
+    \draw[line width=3pt, draw=orFilet] (\u,\y) -- (\v,\y);
+    \node[left, etiq] at (-0.1,\y) {$\a$}; \node[right, etiq] at (10.1,\y) {$\b$};}
+  \foreach \y/\u/\v in {0/4/5, -1.6/1/2}{
+    \draw[repere] (\u,\y-0.12) -- (0,\y-1.48); \draw[repere] (\v,\y-0.12) -- (10,\y-1.48);}
+  \node[pt=rougeA] at (4.142,0) {}; \node[above, etiq, text=rougeA] at (4.142,0.05) {$\sqrt2$};
+  \node[pt=rougeA] at (1.421,-1.6) {}; \node[pt=rougeA] at (4.214,-3.2) {};
+  \node[below, etiq] at (4,-3.3) {$1{,}414$}; \node[below, etiq] at (5.2,-3.3) {$1{,}415$};
+\end{tikzpicture}
+```
+
+Trois grossissements successifs de la droite, par dix à chaque fois. Le point rouge n'est jamais sur une graduation.
+
+:::
+
+La droite des fractions a donc des **trous**. Il en faut une autre, sans trou : la droite des nombres réels $\mathbb{R}$. La section suivante dit exactement ce que « sans trou » veut dire. Auparavant, on fixe l'outil qui mesure les écarts.
+
+### Mesurer un écart : la valeur absolue
+
+::: {#def-rs-valabs}
+## Valeur absolue, distance
+
+La **valeur absolue** d'un nombre $x$ est $\lvert x \rvert = x$ si $x \ge 0$, et $\lvert x \rvert = -x$ si $x < 0$. La **distance** entre deux nombres $x$ et $y$ est $\lvert x - y \rvert$.
+:::
+
+- $\lvert x - \ell \rvert \le \varepsilon$ se lit : « $x$ est à une distance au plus $\varepsilon$ de $\ell$ » ;
+- la même chose s'écrit $\ell - \varepsilon \le x \le \ell + \varepsilon$, ou encore $x \in [\ell - \varepsilon, \ell + \varepsilon]$.
+
+Par exemple, $\lvert p - 30 \rvert \le 2$ signifie que le prix $p$ est entre $28$ et $32$.
+
+::: {#prp-rs-triangle}
+## Inégalité triangulaire
+
+Pour tous réels $x$ et $y$ :
+$$\lvert x + y \rvert \le \lvert x \rvert + \lvert y \rvert, \qquad \big\lvert\, \lvert x \rvert - \lvert y \rvert \,\big\rvert \le \lvert x - y \rvert.$$
+:::
+
+::: {.proof}
+*Première inégalité.* On a $-\lvert x \rvert \le x \le \lvert x \rvert$ et $-\lvert y \rvert \le y \le \lvert y \rvert$. En additionnant, $-(\lvert x \rvert + \lvert y \rvert) \le x + y \le \lvert x \rvert + \lvert y \rvert$, ce qui est l'inégalité cherchée.
+
+*Seconde inégalité.* On écrit $x = (x - y) + y$. La première inégalité donne $\lvert x \rvert \le \lvert x - y \rvert + \lvert y \rvert$, donc $\lvert x \rvert - \lvert y \rvert \le \lvert x - y \rvert$. On échange les rôles de $x$ et de $y$ : $\lvert y \rvert - \lvert x \rvert \le \lvert x - y \rvert$. Les deux ensemble donnent le résultat.
+:::
+
+::: {.interpretation titre="Un détour ne raccourcit pas"}
+Avec trois points, l'inégalité s'écrit $\lvert x - z \rvert \le \lvert x - y \rvert + \lvert y - z \rvert$ : aller de $x$ à $z$ en passant par $y$ n'est jamais plus court que d'y aller directement. C'est l'outil de presque toutes les démonstrations de ce chapitre : pour montrer que deux nombres sont proches, on trouve un intermédiaire proche des deux.
+:::
+
+## Borne supérieure, borne inférieure {#sec-rs-borne}
+
+### Majorer, puis majorer au mieux
+
+::: {#def-rs-majorant}
+## Majorant, minorant, ensemble borné
+
+Soit $A$ une partie non vide de $\mathbb{R}$.
+
+- Un **majorant** de $A$ est un réel $M$ tel que $x \le M$ pour tout $x \in A$. S'il en existe un, $A$ est **majorée**.
+- Un **minorant** de $A$ est un réel $m$ tel que $m \le x$ pour tout $x \in A$. S'il en existe un, $A$ est **minorée**.
+- $A$ est **bornée** si elle est majorée et minorée.
+- Le **maximum** de $A$, noté $\max A$, est un majorant de $A$ qui **appartient** à $A$. Le **minimum**, $\min A$, est un minorant de $A$ qui appartient à $A$.
+:::
+
+Un ensemble majoré a une infinité de majorants : si $M$ convient, $M + 1$ aussi. En revanche, il peut n'avoir aucun maximum. L'ensemble $A = [0, 1[$ est majoré par $1$, par $2$, par $100$ ; mais aucun de ses éléments n'est le plus grand, car si $x \in A$, le nombre $\dfrac{x + 1}{2}$ est dans $A$ et il est plus grand que $x$.
+
+::: {#def-rs-sup}
+## Borne supérieure, borne inférieure
+
+La **borne supérieure** de $A$, notée $\sup A$, est le **plus petit des majorants** de $A$, s'il existe. La **borne inférieure** de $A$, notée $\inf A$, est le **plus grand des minorants** de $A$, s'il existe.
+:::
+
+Pour $A = [0, 1[$, les majorants sont les nombres $M \ge 1$. Le plus petit est $1$ : $\sup A = 1$, bien que $1 \notin A$. Si $A$ a un maximum, alors $\sup A = \max A$ : le maximum est un majorant, et tout autre majorant est au moins aussi grand que lui.
+
+::: {.enonce titre="Axiome de la borne supérieure"}
+Toute partie de $\mathbb{R}$ **non vide et majorée** possède une borne supérieure dans $\mathbb{R}$.
+:::
+
+C'est la seule propriété admise du chapitre. Elle est fausse pour les fractions : l'ensemble des rationnels positifs de carré inférieur à $2$ est non vide et majoré, mais, on le verra, sa borne supérieure est $\sqrt2$, qui n'est pas une fraction. L'axiome dit que $\mathbb{R}$ n'a pas de tels trous. On peut aussi **construire** $\mathbb{R}$ à partir de $\mathbb{Q}$ et démontrer l'axiome, comme l'a fait Dedekind [-@Dedekind1872] ; une construction figure dans @Rudin1976.
+
+::: {.attention titre="Deux conditions, toutes deux nécessaires"}
+**Non vide** : tout réel majore l'ensemble vide, donc il n'y a pas de plus petit majorant. **Majorée** : $\mathbb{N}$ n'a pas de majorant, donc pas de borne supérieure. Avant d'écrire $\sup A$, on vérifie les deux.
+:::
+
+::: {#prp-rs-epsilon}
+## Reconnaître une borne supérieure
+
+Soit $A$ une partie non vide de $\mathbb{R}$ et $s$ un réel. Alors $s = \sup A$ si et seulement si :
+
+1. $x \le s$ pour tout $x \in A$ ;
+2. pour tout $\varepsilon > 0$, il existe $x \in A$ tel que $x > s - \varepsilon$.
+:::
+
+::: {.proof}
+La condition 1 dit que $s$ est un majorant. Il reste à voir que la condition 2 dit : aucun nombre plus petit que $s$ n'est un majorant.
+
+Un nombre plus petit que $s$ s'écrit $s - \varepsilon$ avec $\varepsilon > 0$. Il n'est **pas** un majorant exactement quand un élément $x$ de $A$ le dépasse, c'est-à-dire $x > s - \varepsilon$. La condition 2, demandée pour tout $\varepsilon > 0$, dit donc que tout nombre plus petit que $s$ échoue à majorer $A$ (@fig-rs-sup).
+:::
+
+::: {#fig-rs-sup}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm,y=1cm]
+  \fill[vertB] (7,-0.35) rectangle (10.6,0.35);
+  \draw[axe] (0,0) -- (10.9,0);
+  \foreach \x in {1,2.4,3.5,4.4,5.1,5.65,6.05,6.35,6.57,6.73,6.84}{\node[pt=bleuA] at (\x,0) {};}
+  \draw[line width=1.2pt, draw=rougeA] (7,-0.45) -- (7,0.45);
+  \node[above, text=rougeA, etiq] at (7,0.45) {$s = \sup A$};
+  \draw[line width=0.8pt, draw=orangeA] (5.9,-0.3) -- (5.9,0.3);
+  \node[below, text=orangeA, etiq] at (5.9,-0.3) {$s - \varepsilon$};
+  \node[above, text=bleuA, etiq] at (3.2,0.2) {éléments de $A$};
+  \node[above, text=vertA, etiq] at (9,0.35) {majorants de $A$};
+  \draw[<->, draw=orangeA] (5.9,-1) -- node[below, etiq, text=orangeA] {il y a un élément de $A$ ici} (7,-1);
+\end{tikzpicture}
+```
+
+La borne supérieure : aucun élément de $A$ ne la dépasse, et dès que l'on recule de $\varepsilon$, on en trouve un.
+
+:::
+
+::: {#exm-rs-sup}
+## Une borne supérieure qui n'est pas atteinte
+
+Un boulanger qui a un coût fixe de $20$ et un coût de $10$ par unité a pour coût moyen $CM(n) = \dfrac{20}{n} + 10$, pour $n = 1, 2, 3, \dots$ Déterminer la borne inférieure et la borne supérieure de l'ensemble $A$ des coûts moyens.
+:::
+
+**Résolution.** *Borne supérieure.* Le coût moyen décroît quand $n$ augmente ; il est le plus grand pour $n = 1$ : $CM(1) = 30$. C'est un maximum, donc $\sup A = 30$.
+
+*Borne inférieure.* Tous les coûts moyens dépassent $10$ : $10$ est un minorant. Est-ce le plus grand ? Soit $\varepsilon > 0$. On cherche $n$ tel que $\dfrac{20}{n} + 10 < 10 + \varepsilon$, c'est-à-dire $n > \dfrac{20}{\varepsilon}$. Un tel entier existe : $10 + \varepsilon$ n'est donc pas un minorant.
+
+**Résultat.** $\sup A = \max A = 30$ ; $\inf A = 10$, mais $A$ n'a pas de minimum. Aucune taille d'atelier n'atteint le coût moyen $10$ ; on s'en approche autant que l'on veut.
+
+On a utilisé une évidence : il existe un entier plus grand que $\dfrac{20}{\varepsilon}$. Elle se démontre avec l'axiome.
+
+::: {#cor-rs-archimede}
+## Propriété d'Archimède
+
+Pour tout réel $x$, il existe un entier naturel $n$ tel que $n > x$. En particulier, pour tout $\varepsilon > 0$, il existe un entier $n \ge 1$ tel que $\dfrac1n < \varepsilon$.
+:::
+
+::: {.proof}
+Si un réel $x$ majorait $\mathbb{N}$, l'ensemble $\mathbb{N}$ aurait une borne supérieure $s$. Par la @prp-rs-epsilon avec $\varepsilon = 1$, il existerait un entier $n > s - 1$. Alors $n + 1 > s$, et $n + 1$ est un entier : $s$ ne majore pas $\mathbb{N}$, contradiction. La seconde affirmation s'obtient avec $x = \dfrac1\varepsilon$.
+:::
+
+::: {#thm-rs-inf}
+## Existence de la borne inférieure
+
+Toute partie de $\mathbb{R}$ non vide et **minorée** possède une borne inférieure dans $\mathbb{R}$.
+:::
+
+::: {.proof}
+Soit $A$ une telle partie et $B$ l'ensemble des minorants de $A$. $B$ n'est pas vide, puisque $A$ est minorée. Tout élément $a$ de $A$ est un majorant de $B$, car un minorant de $A$ est inférieur ou égal à $a$. Donc $B$ est non vide et majorée : elle a une borne supérieure $s$.
+
+*$s$ est un minorant de $A$.* Chaque $a \in A$ est un majorant de $B$, et $s$ est le plus petit des majorants de $B$ : $s \le a$.
+
+*C'est le plus grand.* Si $m$ est un minorant de $A$, alors $m \in B$, donc $m \le s$.
+:::
+
+C'est le résultat admis dans *Microéconomie 1* (chapitre 4) pour démontrer l'existence d'une fonction d'utilité.
+
+::: {#exm-rs-depense}
+## La dépense minimale existe-t-elle ?
+
+Un consommateur d'utilité $u(x_1, x_2) = x_1 x_2$ veut atteindre au moins l'utilité $200$. Quelle est la borne inférieure de la dépense (a) aux prix $30$ et $60$ ; (b) aux prix $30$ et $0$ ? Est-elle atteinte ?
+:::
+
+**Résolution.** L'ensemble des dépenses possibles est $A = \{\,30x_1 + p_2 x_2 : x_1 x_2 \ge 200\,\}$, avec $x_1, x_2 > 0$. Il est non vide et minoré par $0$ : $\inf A$ existe dans les deux cas.
+
+*(a)* Pour deux nombres positifs, $a + b \ge 2\sqrt{ab}$, car $(\sqrt a - \sqrt b)^2 \ge 0$. Donc
+$$30x_1 + 60x_2 \ge 2\sqrt{1\,800\,x_1 x_2} \ge 2\sqrt{360\,000} = 1\,200.$$
+Le panier $(20, 10)$ coûte $600 + 600 = 1\,200$ et donne l'utilité $200$. La borne inférieure est $1\,200$ et c'est un minimum.
+
+*(b)* La dépense est $30x_1$. Elle est strictement positive. Pour tout $\varepsilon > 0$, le panier $x_1 = \dfrac{\varepsilon}{60}$, $x_2 = \dfrac{200}{x_1}$ donne l'utilité $200$ et coûte $\dfrac{\varepsilon}{2} < \varepsilon$. Donc $\inf A = 0$.
+
+**Résultat.** (a) $\inf A = 1\,200$, atteinte en $(20, 10)$. (b) $\inf A = 0$, **jamais atteinte** : il n'y a pas de panier le moins cher.
+
+::: {.interpretation titre="« Le meilleur » n'existe pas toujours"}
+Une borne supérieure ou inférieure existe sous des conditions très faibles. Un maximum ou un minimum, non. Dire « le consommateur choisit le meilleur panier » suppose que ce panier existe ; l'exemple (b) montre un problème parfaitement écrit où il n'y en a pas. Le chapitre 5 donne des conditions suffisantes : c'est le théorème de Weierstrass (@thm-cn-weierstrass).
+:::
+
+La @fig-rs-organigramme-sup résume la méthode.
+
+::: {#fig-rs-organigramme-sup}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 9mm, font=\small, scale=0.86, transform shape]
+  \node[decision, text width=36mm] (a) {$A$ non vide\\ et majorée ?};
+  \node[boite=rougeA, text width=36mm, right=of a] (a0) {Pas de borne supérieure dans $\mathbb{R}$};
+  \node[boite=bleuA, below=of a, text width=48mm] (b) {$\sup A$ existe : deviner sa valeur $s$ (dessin, grandes valeurs de $n$)};
+  \node[decision, below=of b, text width=36mm] (c) {$x \le s$ pour\\ tout $x \in A$ ?};
+  \node[boite=orangeA, text width=36mm, right=of c] (c0) {$s$ est trop petit :\\ en essayer un autre};
+  \node[decision, below=of c, text width=36mm] (d) {$s \in A$ ?};
+  \node[boite=vertA, text width=36mm, right=of d] (d1) {$s = \max A = \sup A$ :\\ terminé};
+  \node[boite=violetA, below=of d, text width=48mm] (e) {Pour tout $\varepsilon > 0$, trouver $x \in A$ avec $x > s - \varepsilon$};
+  \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (a) -- node[above, etiq] {non} (a0);
+  \draw[fleche] (b) -- (c); \draw[fleche] (c) -- node[right, etiq] {oui} (d);
+  \draw[fleche] (c) -- node[above, etiq] {non} (c0);
+  \draw[fleche] (d) -- node[above, etiq] {oui} (d1); \draw[fleche] (d) -- node[right, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : trouver une borne supérieure. Pour une borne inférieure, on renverse les inégalités.
+
+:::
+
+### Les trous sont comblés
+
+::: {#prp-rs-racine}
+## Existence de la racine carrée de $2$
+
+Il existe un réel $s > 0$, et un seul, tel que $s^2 = 2$. On le note $\sqrt2$.
+:::
+
+::: {.proof}
+*Unicité.* Si $0 < s < s'$, alors $s^2 < s'^2$ : deux nombres positifs différents ont des carrés différents.
+
+*Existence.* Soit $A = \{\,x \ge 0 : x^2 \le 2\,\}$. $A$ contient $1$ et est majoré par $2$, car $x > 2$ entraîne $x^2 > 4$. Soit $s = \sup A$ ; on a $s \ge 1$. On élimine les deux autres cas.
+
+*Si $s^2 < 2$.* On cherche un élément de $A$ plus grand que $s$. Pour $0 < h < 1$, on a $h^2 < h$, donc
+$$(s + h)^2 = s^2 + 2sh + h^2 < s^2 + (2s + 1)\,h.$$
+Le membre de droite est inférieur ou égal à $2$ dès que $h \le \dfrac{2 - s^2}{2s + 1}$. Pour un tel $h$, $s + h \in A$ : $s$ n'est pas un majorant, contradiction.
+
+*Si $s^2 > 2$.* On cherche un majorant plus petit que $s$. Soit $h = \dfrac{s^2 - 2}{2s} > 0$. Alors $s - h = \dfrac{s^2 + 2}{2s} > 0$ et
+$$(s - h)^2 = s^2 - 2sh + h^2 = 2 + h^2 > 2.$$
+Un $x \ge 0$ plus grand que $s - h$ a un carré supérieur à $2$ : $s - h$ est un majorant de $A$, plus petit que $s$, contradiction.
+
+Il ne reste que $s^2 = 2$.
+:::
+
+Le marché de l'@exm-rs-marche a donc bien un prix d'équilibre, $\sqrt2 \approx 1{,}414$, à condition de compter avec les nombres réels. La même démonstration, en remplaçant $2$ par un nombre $a > 0$, donne $\sqrt a$. Au passage, le nombre $s - h = \dfrac12\left(s + \dfrac2s\right)$ servira à la @sec-rs-monotone : c'est l'étape de la méthode de Héron.
+
+::: {#prp-rs-densite}
+## Les fractions sont partout
+
+Entre deux réels $a < b$, il y a toujours un nombre rationnel.
+:::
+
+::: {.proof}
+Par la propriété d'Archimède, il existe un entier $n \ge 1$ tel que $\dfrac1n < b - a$, soit $nb - na > 1$. Soit $m$ le plus petit entier strictement supérieur à $na$. Alors $m - 1 \le na$, donc
+$$na < m \le na + 1 < nb.$$
+On divise par $n$ : $a < \dfrac{m}{n} < b$.
+:::
+
+On dit que $\mathbb{Q}$ est **dense** dans $\mathbb{R}$. En recommençant entre $a$ et la fraction trouvée, on obtient une infinité de fractions entre $a$ et $b$.
+
+::: {#exm-rs-densite}
+## Trouver une fraction entre deux nombres
+
+Trouver, par la méthode de la démonstration, une fraction entre $\sqrt2$ et $1{,}42$.
+:::
+
+**Résolution.** L'écart est $1{,}42 - \sqrt2 \approx 0{,}00579$. Il faut $\dfrac1n < 0{,}00579$ : $n = 173$ convient, car $\dfrac1{173} \approx 0{,}00578$. On calcule $173\,\sqrt2 \approx 244{,}66$, d'où $m = 245$.
+
+**Résultat.** $\dfrac{245}{173} \approx 1{,}41618$ est entre $1{,}41421$ et $1{,}42$. La méthode garantit une réponse, non la plus simple : $\dfrac{17}{12} \approx 1{,}41667$ convient aussi.
+
+::: {#lem-rs-emboites}
+## Segments emboîtés
+
+Soit $[a_0, b_0] \supset [a_1, b_1] \supset [a_2, b_2] \supset \cdots$ des segments, chacun contenu dans le précédent. Il existe au moins un réel $c$ qui appartient à **tous** ces segments.
+:::
+
+::: {.proof}
+L'emboîtement donne $a_0 \le a_1 \le a_2 \le \cdots$ et $b_0 \ge b_1 \ge b_2 \ge \cdots$. Montrons que $a_n \le b_m$ pour tous $n$ et $m$. Si $k$ est le plus grand des deux entiers $n$ et $m$, alors $a_n \le a_k \le b_k \le b_m$.
+
+L'ensemble $A$ des nombres $a_n$ est donc non vide et majoré par chacun des $b_m$. Soit $c = \sup A$. Comme $c$ majore $A$, $a_m \le c$ pour tout $m$. Comme $c$ est le plus petit majorant, $c \le b_m$ pour tout $m$. Donc $c \in [a_m, b_m]$ pour tout $m$.
+:::
+
+::: {.attention titre="Des segments, non des intervalles ouverts"}
+Les intervalles $\left]0, \dfrac1n\right]$ sont emboîtés, mais aucun nombre ne leur est commun : un nombre $c > 0$ est hors de $\left]0, \dfrac1n\right]$ dès que $n > \dfrac1c$. Il faut que les extrémités fassent partie des intervalles.
+:::
+
+## Peut-on numéroter les nombres ? {#sec-rs-denombrable}
+
+*Microéconomie 1* a laissé une dette : montrer que la préférence lexicographique n'a pas de fonction d'utilité. L'argument annoncé était qu'il n'y a « pas assez de place » sur la droite. Cette section lui donne un sens exact.
+
+### Les ensembles dénombrables
+
+::: {#def-rs-denombrable}
+## Ensemble dénombrable
+
+Un ensemble $E$ est **dénombrable** si l'on peut attribuer à chacun de ses éléments un **numéro**, entier naturel, de sorte que deux éléments différents aient des numéros différents. Autrement dit : il existe une application injective de $E$ dans $\mathbb{N}$.
+:::
+
+Avec cette définition, un ensemble fini est dénombrable, et toute partie d'un ensemble dénombrable l'est aussi : elle garde ses numéros. Certains auteurs réservent le mot aux ensembles infinis.
+
+::: {#exm-rs-entiers}
+## Les entiers relatifs
+
+Montrer que $\mathbb{Z}$ est dénombrable.
+:::
+
+**Résolution.** On donne les numéros pairs aux entiers positifs ou nuls, les impairs aux négatifs : $k \mapsto 2k$ si $k \ge 0$, $k \mapsto -2k - 1$ si $k < 0$.
+
+| Entier | $0$ | $-1$ | $1$ | $-2$ | $2$ | $-3$ | $3$ |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Numéro | $0$ | $1$ | $2$ | $3$ | $4$ | $5$ | $6$ |
+
+**Résultat.** Deux entiers différents ont des numéros différents : $\mathbb{Z}$ est dénombrable. Il « contient » pourtant $\mathbb{N}$ et une infinité d'autres éléments : pour les ensembles infinis, être une partie stricte n'empêche pas d'avoir autant d'éléments.
+
+::: {#prp-rs-q}
+## Les fractions sont dénombrables
+
+L'ensemble $\mathbb{Q}$ est dénombrable.
+:::
+
+::: {.proof}
+Tout rationnel s'écrit d'une seule façon $r = \pm\dfrac{a}{b}$, avec $\dfrac ab$ réduite, $a \ge 0$ et $b \ge 1$ (on écrit $0 = +\dfrac01$). On lui donne le numéro
+$$N(r) = 2^{a} \times 3^{b} \times 5^{c}, \qquad c = 0 \text{ si } r \ge 0, \quad c = 1 \text{ si } r < 0.$$
+La décomposition d'un entier en facteurs premiers est unique : le numéro $N(r)$ permet de retrouver $a$, $b$ et $c$, donc $r$. Deux rationnels différents ont des numéros différents.
+:::
+
+Par exemple, $\dfrac23$ porte le numéro $2^2 \times 3^3 = 108$ et $-\dfrac12$ le numéro $2 \times 3^2 \times 5 = 90$. Beaucoup de numéros restent inutilisés ; c'est sans importance. La @fig-rs-diagonale montre une autre numérotation, sans perte.
+
+::: {#fig-rs-diagonale}
+
+```{=latex}
+\begin{tikzpicture}[x=1.45cm,y=-1.05cm]
+  \foreach \b in {1,...,5}{\foreach \a in {1,...,5}{
+    \node[font=\small, text=grisA] (n\b\a) at (\a,\b) {$\frac{\a}{\b}$};}}
+  \foreach \b/\a in {2/2,2/4,4/2,3/3,4/4,5/5}{\node[font=\small, text=grisA!45, fill=white] at (\a,\b) {$\frac{\a}{\b}$};
+     \draw[draw=rougeA, line width=0.5pt] (\a-0.17,\b+0.25) -- (\a+0.17,\b-0.25);}
+  \begin{scope}[draw=orFilet, line width=1.1pt, ->]
+    \draw (1.25,1) -- (1.75,1); \draw (1.8,1.25) -- (1.2,1.75); \draw (1,2.32) -- (1,2.68);
+    \draw (1.2,2.75) -- (1.8,2.25); \draw (2.2,1.75) -- (2.8,1.25); \draw (3.25,1) -- (3.75,1);
+    \draw (3.8,1.25) -- (3.2,1.75); \draw (2.8,2.25) -- (2.2,2.75); \draw (1.8,3.25) -- (1.2,3.75);
+    \draw (1,4.32) -- (1,4.68);
+  \end{scope}
+  \node[etiq] at (6,3) {$\cdots$}; \node[etiq] at (3,5.7) {$\vdots$};
+\end{tikzpicture}
+```
+
+Un parcours qui passe par toutes les fractions positives : on suit les diagonales et on saute les fractions déjà vues sous forme réduite (barrées). Les neuf premières sont $1$, $2$, $\frac12$, $\frac13$, $3$, $4$, $\frac32$, $\frac23$ et $\frac14$.
+
+:::
+
+### Les réels ne le sont pas
+
+::: {#thm-rs-cantor}
+## Théorème de Cantor
+
+Aucun segment $[a, b]$ avec $a < b$ n'est dénombrable. Par conséquent, $\mathbb{R}$ n'est pas dénombrable.
+:::
+
+::: {.proof}
+Supposons que chaque élément de $[a, b]$ ait un numéro. On construit des segments emboîtés qui évitent un à un tous les éléments numérotés.
+
+*Étape $0$.* On partage $[a, b]$ en trois segments de même longueur. L'élément numéro $0$, s'il existe, appartient à deux d'entre eux au plus : à un seul en général, à deux s'il est à la jonction. L'un des trois segments, au moins, ne le contient pas. On en choisit un et on le note $I_0$.
+
+*Étape $n$.* On partage $I_{n-1}$ en trois segments de même longueur, et on choisit pour $I_n$ l'un de ceux qui ne contiennent pas l'élément numéro $n$.
+
+Les segments $I_0 \supset I_1 \supset I_2 \supset \cdots$ sont emboîtés. D'après le @lem-rs-emboites, un réel $c$ leur est commun. Comme $c \in [a, b]$, il a un numéro, disons $k$. Mais $c \in I_k$, et $I_k$ a été choisi pour **ne pas** contenir l'élément numéro $k$. Contradiction (@fig-rs-cantor).
+
+Si $\mathbb{R}$ était dénombrable, sa partie $[a, b]$ le serait aussi.
+:::
+
+La démonstration publiée par Cantor en 1874 repose elle aussi sur des intervalles emboîtés [@Gray1994] ; l'argument « de la diagonale », plus célèbre, est venu plus tard.
+
+::: {#fig-rs-cantor}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \y/\l/\r/\cl/\cr/\px/\k in {0/0/12/8/12/3/0, -1.35/8/12/8/9.333/10.5/1, -2.7/8/9.333/8.444/8.889/9.1/2}{
+    \draw[line width=1pt, draw=grisA] (\l,\y) -- (\r,\y);
+    \draw[line width=4pt, draw=vertA!70] (\cl,\y) -- (\cr,\y);
+    \foreach \t in {0,1,2,3}{\pgfmathsetmacro{\x}{\l+(\r-\l)*\t/3}\draw[draw=grisA, line width=0.8pt] (\x,\y-0.13) -- (\x,\y+0.13);}
+    \node[pt=rougeA] at (\px,\y) {}; \node[above, etiq, text=rougeA] at (\px,\y+0.08) {\footnotesize n\textsuperscript{o} \k};
+    \node[etiq, text=vertA, anchor=east] at (-0.3,\y) {$I_\k$};}
+  \draw[repere] (8,-0.15) -- (8,-1.2); \draw[repere] (12,-0.15) -- (12,-1.2);
+  \draw[repere] (8,-1.5) -- (8,-2.55); \draw[repere] (9.333,-1.5) -- (9.333,-2.55);
+  \node[etiq] at (8.667,-3.25) {$\vdots$};
+\end{tikzpicture}
+```
+
+Démonstration du théorème de Cantor. À chaque étape, on garde (en vert) un tiers qui ne contient pas l'élément du numéro en cours (en rouge).
+
+:::
+
+::: {.portrait nom="Georg Cantor" dates="1845 – 1918" lieux="Saint-Pétersbourg, Halle" initiales="GC" image="images/portraits/cantor.jpg" index="Cantor, Georg"}
+**Celui qui compara les infinis.** Né à Saint-Pétersbourg, Cantor enseigne à Halle à partir de 1869 et y devient professeur titulaire en 1879. Il se lie en 1872 avec Dedekind, avec qui il échange de nombreuses lettres. Il établit en décembre 1873 que l'on ne peut pas numéroter les réels, et publie le résultat en 1874.
+
+**Lien avec le chapitre.** Le @thm-rs-cantor est ce qu'il faut pour comprendre pourquoi certaines préférences n'ont pas de fonction d'utilité.
+
+::: {.plusloin}
+@Cantor1874 ; @Gray1994 ; notice de l'archive MacTutor [@MacTutorCantor].
+:::
+:::
+
+### Une préférence sans fonction d'utilité
+
+Rappelons la préférence **lexicographique** sur les paniers $x = (x_1, x_2)$ de quantités positives ou nulles : $x \succ y$ si $x_1 > y_1$, ou si $x_1 = y_1$ et $x_2 > y_2$. Une fonction d'utilité la représenterait si $x \succ y$ équivalait à $u(x) > u(y)$.
+
+::: {#thm-rs-lexico}
+## La préférence lexicographique n'a pas d'utilité
+
+Il n'existe aucune fonction $u : \mathbb{R}_+^2 \to \mathbb{R}$ qui représente la préférence lexicographique.
+:::
+
+::: {.proof}
+Supposons qu'une telle fonction $u$ existe.
+
+*Un intervalle pour chaque quantité du bien 1.* Pour tout $t \ge 0$, le panier $(t, 1)$ est strictement préféré à $(t, 0)$ : $u(t, 0) < u(t, 1)$. Par densité (@prp-rs-densite), il existe un rationnel strictement entre ces deux nombres. On en choisit un, par exemple celui dont le numéro est le plus petit, et on le note $r(t)$ :
+$$u(t, 0) < r(t) < u(t, 1).$$
+
+*Ces rationnels sont tous différents.* Soit $t < t'$. Le panier $(t', 0)$ est strictement préféré à $(t, 1)$, puisqu'il contient plus de bien 1. Donc
+$$r(t) < u(t, 1) < u(t', 0) < r(t').$$
+
+*Conclusion.* L'application $t \mapsto r(t)$ est injective, de $\mathbb{R}_+$ dans $\mathbb{Q}$. Or $\mathbb{Q}$ est dénombrable. En attribuant à $t$ le numéro de $r(t)$, on numéroterait $\mathbb{R}_+$, et en particulier le segment $[0, 1]$. C'est impossible d'après le @thm-rs-cantor.
+:::
+
+La @fig-rs-lexico montre l'idée.
+
+::: {#fig-rs-lexico}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \begin{scope}
+    \draw[axe] (0,0) -- (5,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,3) node[left, etiq] {$x_2$};
+    \foreach \t/\c in {1/bleuA,2.2/vertA,3.6/violetA}{
+      \draw[line width=1.6pt, draw=\c] (\t,0) -- (\t,2); \node[pt=\c] at (\t,0) {}; \node[pt=\c] at (\t,2) {};}
+    \draw[repere] (0,2) node[left, etiq] {$1$} -- (4.6,2);
+    \node[below, etiq] at (1,0) {$t$}; \node[below, etiq] at (2.2,0) {$t'$}; \node[below, etiq] at (3.6,0) {$t''$};
+  \end{scope}
+  \draw[fleche, line width=1.2pt] (5.6,1.3) -- node[above, etiq] {$u$} (6.9,1.3);
+  \begin{scope}[xshift=7.6cm]
+    \draw[axe] (0,1.3) -- (6.4,1.3) node[below, etiq] {$\mathbb{R}$};
+    \foreach \a/\b/\c/\n in {0.4/1.5/bleuA/t, 2.1/3.3/vertA/t', 4.2/5.6/violetA/t''}{
+      \draw[line width=4pt, draw=\c!75] (\a,1.3) -- (\b,1.3);
+      \pgfmathsetmacro{\m}{(\a+\b)/2} \node[eq] at (\m,1.3) {};
+      \node[above, etiq] at (\m,1.4) {$r(\n)$};
+      \draw[draw=grisA] (\a,1.15) -- (\a,0.95); \draw[draw=grisA] (\b,1.15) -- (\b,0.95);}
+    \node[below, etiq] at (0.4,0.95) {\scriptsize $u(t,0)$}; \node[below, etiq] at (1.55,0.95) {\scriptsize $u(t,1)$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Chaque quantité $t$ du bien 1 occuperait un intervalle de la droite, et ces intervalles seraient disjoints. Chacun contient une fraction ; il y a trop peu de fractions pour tous les réels $t$.
+
+:::
+
+::: {#exm-rs-lexico-discret}
+## Quand les quantités du bien 1 sont entières
+
+Le bien 1 ne se vend qu'à l'unité : $x_1 \in \mathbb{N}$, tandis que $x_2 \ge 0$ est réel. Vérifier que $u(x_1, x_2) = x_1 + \dfrac{x_2}{1 + x_2}$ représente alors la préférence lexicographique.
+:::
+
+**Résolution.** On a $\dfrac{x_2}{1 + x_2} = 1 - \dfrac{1}{1 + x_2}$ : c'est une fonction strictement croissante de $x_2$, à valeurs dans $[0, 1[$.
+
+*Si $x_1 > y_1$*, ce sont des entiers, donc $x_1 \ge y_1 + 1$ et $u(x) \ge y_1 + 1 > u(y)$. *Si $x_1 = y_1$ et $x_2 > y_2$*, alors $u(x) > u(y)$ par croissance. Réciproquement, si $x \succ y$ est faux, ou bien $x = y$ et $u(x) = u(y)$, ou bien $y \succ x$ et $u(y) > u(x)$.
+
+**Résultat.** La préférence a une utilité. L'obstacle du @thm-rs-lexico n'est donc pas la règle de choix elle-même, mais le fait que $t$ parcourt un ensemble **non dénombrable**.
+
+::: {.critique titre="Regard critique : que vaut un contre-exemple construit sur l'infini ?"}
+Aucun magasin ne vend une quantité $\sqrt2$ de pain, et tout relevé de prix ou de quantités est une liste finie de nombres décimaux. Sur une telle liste, la préférence lexicographique a une utilité. Le @thm-rs-lexico ne dit donc rien d'un comportement observable. Il dit quelque chose du **modèle** : si l'on choisit de représenter les quantités par des nombres réels, « préférence cohérente » n'entraîne plus « fonction d'utilité », et il faut ajouter une hypothèse, la continuité. Savoir quelles hypothèses viennent du problème économique, et lesquelles viennent de l'outil choisi, est l'un des buts de ce livre.
+:::
+
+## Suites et limites {#sec-rs-limite}
+
+### Dire exactement « se rapproche de »
+
+::: {#def-rs-suite}
+## Suite réelle
+
+Une **suite réelle** est une application de $\mathbb{N}$ dans $\mathbb{R}$. On note $u_n$ la valeur associée à l'entier $n$, son **rang**, et $(u_n)$ la suite entière. Une suite peut commencer au rang $1$, ou à un autre rang.
+:::
+
+En économie, le rang est souvent le temps, et l'on écrit $p_t$ ; dans un calcul, c'est le nombre d'étapes. Il ne faut pas confondre la suite $(u_n)$ et l'ensemble de ses valeurs : la suite $1, -1, 1, -1, \dots$ a une infinité de termes et deux valeurs.
+
+::: {#def-rs-limite}
+## Convergence, limite
+
+La suite $(u_n)$ **converge** vers le réel $\ell$ si, pour tout $\varepsilon > 0$, il existe un entier $N$ tel que
+$$\lvert u_n - \ell \rvert \le \varepsilon \quad \text{pour tout } n \ge N.$$
+On écrit $u_n \to \ell$ ou $\lim u_n = \ell$, et $\ell$ est la **limite** de la suite. Une suite qui ne converge vers aucun réel est **divergente**.
+:::
+
+Lisons la définition élément par élément, avec le @tbl-rs-limite.
+
+| Élément | Ce qu'il veut dire | Qui le choisit ? |
+|:-----------------|:------------------------------|:--------------------------|
+| pour tout $\varepsilon > 0$ | une précision, aussi fine que l'on veut | un contradicteur, librement |
+| il existe un entier $N$ | un rang, qui **dépend de** $\varepsilon$ | nous, après avoir vu $\varepsilon$ |
+| pour tout $n \ge N$ | à partir de là, **sans exception** | personne : tous les rangs |
+| $\lvert u_n - \ell \rvert \le \varepsilon$ | $u_n$ est dans la bande $[\ell - \varepsilon, \ell + \varepsilon]$ | c'est à vérifier |
+
+: La définition de la limite, élément par élément {#tbl-rs-limite}
+
+::: {.interpretation titre="Un contrat entre une précision et un délai"}
+$\varepsilon$ est la précision exigée ; $N$ est le nombre d'étapes à payer pour l'obtenir. La suite converge si toute précision a un prix fini. La définition ne dit pas que $u_n$ atteint $\ell$ ni que l'écart diminue à chaque étape : elle demande que l'écart **reste** petit à partir d'un certain rang.
+:::
+
+::: {#exm-rs-rang}
+## Calculer le rang $N$
+
+Soit $p_n = 30 + \dfrac{12\,(-1)^n}{n}$ pour $n \ge 1$. Montrer que $p_n \to 30$, et trouver le plus petit rang $N$ à partir duquel l'écart est au plus (a) $2$ ; (b) $0{,}5$ ; (c) $0{,}01$.
+:::
+
+**Résolution.** L'écart est $\lvert p_n - 30 \rvert = \dfrac{12}{n}$. Soit $\varepsilon > 0$. On a
+$$\frac{12}{n} \le \varepsilon \iff n \ge \frac{12}{\varepsilon}.$$
+Par la propriété d'Archimède, il existe un entier $N \ge \dfrac{12}{\varepsilon}$ ; tout $n \ge N$ convient. Donc $p_n \to 30$.
+
+**Résultat.** (a) $N = 6$ ; (b) $N = 24$ ; (c) $N = 1\,200$. Une précision deux cents fois plus fine demande deux cents fois plus d'étapes (@fig-rs-bande).
+
+::: {#fig-rs-bande}
+
+```{=latex}
+\begin{tikzpicture}[x=0.42cm,y=0.2cm]
+  \fill[vertB] (0.3,-2) rectangle (28,2);
+  \draw[draw=vertA, dashed] (0.3,2) -- (28,2) node[right, etiq, text=vertA] {$32$};
+  \draw[draw=vertA, dashed] (0.3,-2) -- (28,-2) node[right, etiq, text=vertA] {$28$};
+  \draw[axe] (0.3,-13.5) -- (0.3,8.5) node[above, etiq] {$p_n$};
+  \draw[line width=0.9pt, draw=rougeA] (0.3,0) node[left, etiq] {$30$} -- (28,0);
+  \draw[axe] (0.3,-13.5) -- (29,-13.5) node[right, etiq] {$n$};
+  \foreach \n in {1,...,27}{\pgfmathsetmacro{\y}{12*(-1)^\n/\n}\node[pt=bleuA] at (\n,\y) {};}
+  \foreach \n in {1,6,12,18,24}{\node[below, etiq] at (\n,-13.5) {\n};}
+  \draw[repere] (6,-13.5) -- (6,2.4); \node[above, etiq] at (6.3,2.5) {$N = 6$};
+\end{tikzpicture}
+```
+
+La suite de l'@exm-rs-rang et la bande $\varepsilon = 2$. À partir du rang $6$, aucun terme n'en sort.
+
+:::
+
+```{r}
+#| label: rs-rang-r
+p <- function(n) 30 + 12 * (-1)^n / n
+rang <- function(eps, nmax = 5000) {        # dernier rang hors bande, plus 1
+  n <- 1:nmax
+  max(c(0, n[abs(p(n) - 30) > eps + 1e-12])) + 1
+}
+sapply(c(2, 0.5, 0.01), rang)      # attendu : 6 24 1200
+```
+
+```{python}
+#| label: rs-rang-python
+import numpy as np
+n = np.arange(1, 5001)
+ecart = np.abs(12 * (-1.0)**n / n)
+print([int(max(n[ecart > e + 1e-12])) + 1
+       for e in (2, 0.5, 0.01)])   # attendu : 6 24 1200
+```
+
+Le code cherche le rang dans une liste finie. Il illustre la convergence, il ne la démontre pas : la démonstration est l'équivalence écrite à la main, qui vaut pour tous les rangs.
+
+### Premières propriétés
+
+::: {#prp-rs-unicite}
+## La limite est unique
+
+Une suite ne peut pas converger vers deux réels différents.
+:::
+
+::: {.proof}
+Supposons $u_n \to \ell$ et $u_n \to \ell'$ avec $\ell \ne \ell'$. On prend $\varepsilon = \dfrac{\lvert \ell - \ell' \rvert}{3} > 0$. À partir d'un certain rang, $\lvert u_n - \ell \rvert \le \varepsilon$ et $\lvert u_n - \ell' \rvert \le \varepsilon$. L'inégalité triangulaire donne
+$$\lvert \ell - \ell' \rvert \le \lvert \ell - u_n \rvert + \lvert u_n - \ell' \rvert \le 2\varepsilon = \frac23\,\lvert \ell - \ell' \rvert,$$
+ce qui est impossible.
+:::
+
+::: {#prp-rs-bornee}
+## Une suite convergente est bornée
+
+Si $(u_n)$ converge, il existe un réel $M$ tel que $\lvert u_n \rvert \le M$ pour tout $n$.
+:::
+
+::: {.proof}
+Avec $\varepsilon = 1$, il existe $N$ tel que $\lvert u_n \rvert \le \lvert \ell \rvert + 1$ pour $n \ge N$. Les termes de rang inférieur à $N$ sont en nombre fini. On prend pour $M$ le plus grand des nombres $\lvert u_0 \rvert, \dots, \lvert u_{N-1} \rvert, \lvert \ell \rvert + 1$.
+:::
+
+::: {.attention titre="La réciproque est fausse"}
+La suite $17, 23, 17, 23, \dots$ est bornée et ne converge pas. Si elle avait une limite $\ell$, avec $\varepsilon = 1$ on aurait, à partir d'un certain rang, $\lvert 17 - \ell \rvert \le 1$ et $\lvert 23 - \ell \rvert \le 1$, donc $6 = \lvert 23 - 17 \rvert \le 2$. La @sec-rs-cauchy dira ce qui reste vrai d'une suite bornée.
+:::
+
+::: {#thm-rs-operations}
+## Opérations sur les limites
+
+Si $u_n \to \ell$ et $v_n \to m$, alors :
+
+1. $u_n + v_n \to \ell + m$ et $\lambda u_n \to \lambda \ell$ pour tout réel $\lambda$ ;
+2. $u_n v_n \to \ell m$ ;
+3. si $m \ne 0$, alors $v_n \ne 0$ à partir d'un certain rang et $\dfrac{u_n}{v_n} \to \dfrac{\ell}{m}$.
+:::
+
+::: {.proof}
+Soit $\varepsilon > 0$.
+
+*Somme.* À partir d'un rang $N_1$, $\lvert u_n - \ell \rvert \le \dfrac\varepsilon2$ ; à partir d'un rang $N_2$, $\lvert v_n - m \rvert \le \dfrac\varepsilon2$. Au-delà du plus grand des deux,
+$$\lvert (u_n + v_n) - (\ell + m) \rvert \le \lvert u_n - \ell \rvert + \lvert v_n - m \rvert \le \varepsilon.$$
+Le cas de $\lambda u_n$ est un cas particulier du produit, avec une suite constante.
+
+*Produit.* On fait apparaître un intermédiaire :
+$$u_n v_n - \ell m = u_n\,(v_n - m) + m\,(u_n - \ell).$$
+La suite $(u_n)$ est bornée, disons par $M > 0$ (@prp-rs-bornee). Donc
+$$\lvert u_n v_n - \ell m \rvert \le M\,\lvert v_n - m \rvert + \lvert m \rvert\,\lvert u_n - \ell \rvert.$$
+À partir d'un certain rang, $\lvert v_n - m \rvert \le \dfrac{\varepsilon}{2M}$ et $\lvert u_n - \ell \rvert \le \dfrac{\varepsilon}{2(\lvert m \rvert + 1)}$ : la somme est au plus $\varepsilon$.
+
+*Quotient.* Il suffit de montrer que $\dfrac{1}{v_n} \to \dfrac1m$, puis d'utiliser le produit. À partir d'un certain rang, $\lvert v_n - m \rvert \le \dfrac{\lvert m \rvert}{2}$, donc $\lvert v_n \rvert \ge \dfrac{\lvert m \rvert}{2} > 0$. Alors
+$$\left\lvert \frac{1}{v_n} - \frac1m \right\rvert = \frac{\lvert v_n - m \rvert}{\lvert v_n \rvert\,\lvert m \rvert} \le \frac{2}{m^2}\,\lvert v_n - m \rvert,$$
+qui est au plus $\varepsilon$ dès que $\lvert v_n - m \rvert \le \dfrac{m^2 \varepsilon}{2}$.
+:::
+
+::: {#exm-rs-quotient}
+## La limite d'un coût moyen
+
+Le coût de $n$ unités est $C(n) = 0{,}5\,n^2 + 10n + 20$. Que devient le rapport $\dfrac{C(n)}{n^2}$ quand $n$ grandit ? Et la part du coût fixe dans le coût total ?
+:::
+
+**Résolution.** On divise chaque terme par $n^2$ :
+$$\frac{C(n)}{n^2} = 0{,}5 + \frac{10}{n} + \frac{20}{n^2}.$$
+Or $\dfrac1n \to 0$ (propriété d'Archimède), donc $\dfrac{1}{n^2} = \dfrac1n \times \dfrac1n \to 0$ par produit. Par somme, $\dfrac{C(n)}{n^2} \to 0{,}5$.
+
+La part du coût fixe est $\dfrac{20}{C(n)} = \dfrac{20/n^2}{C(n)/n^2}$. Le numérateur tend vers $0$, le dénominateur vers $0{,}5 \ne 0$ : le quotient tend vers $0$.
+
+**Résultat.** Pour $n = 100$ : $\dfrac{C(n)}{n^2} = 0{,}602$ ; pour $n = 1\,000$ : $0{,}51002$. Le terme de plus haut degré l'emporte.
+
+::: {#prp-rs-ordre}
+## Limites et inégalités
+
+1. Si $u_n \le v_n$ à partir d'un certain rang, $u_n \to \ell$ et $v_n \to m$, alors $\ell \le m$.
+2. **(Encadrement.)** Si $a_n \le u_n \le b_n$ à partir d'un certain rang et si $a_n \to \ell$ et $b_n \to \ell$, alors $u_n \to \ell$.
+:::
+
+::: {.proof}
+*Point 1.* Supposons $\ell > m$ et prenons $\varepsilon = \dfrac{\ell - m}{3}$. À partir d'un certain rang, $u_n \ge \ell - \varepsilon$ et $v_n \le m + \varepsilon$, donc $u_n - v_n \ge \ell - m - 2\varepsilon = \varepsilon > 0$ : contradiction.
+
+*Point 2.* Soit $\varepsilon > 0$. À partir d'un certain rang, $\ell - \varepsilon \le a_n \le u_n \le b_n \le \ell + \varepsilon$. On ne suppose pas à l'avance que $(u_n)$ converge : c'est une conclusion.
+:::
+
+::: {.attention titre="Une inégalité stricte peut devenir une égalité"}
+$\dfrac1n > 0$ pour tout $n \ge 1$, et pourtant la limite est $0$. À la limite, $<$ devient $\le$. Un coût moyen toujours strictement supérieur à $10$ peut avoir $10$ pour limite.
+:::
+
+::: {#exm-rs-arrondi}
+## Les arrondis d'un nombre réel
+
+Soit $x$ un réel positif et $u_n$ sa valeur approchée par défaut à $n$ décimales : $u_n = \dfrac{k_n}{10^n}$, où $k_n$ est le plus grand entier inférieur ou égal à $10^n x$. Montrer que $u_n \to x$.
+:::
+
+**Résolution.** Par définition, $k_n \le 10^n x < k_n + 1$, donc $x - \dfrac{1}{10^n} < u_n \le x$. Comme $10^n \ge n$, on a $0 < \dfrac1{10^n} \le \dfrac1n$, qui tend vers $0$. L'encadrement donne $u_n \to x$.
+
+**Résultat.** Tout réel est la limite d'une suite de nombres rationnels. Pour $\sqrt2$, c'est la suite $1$ ; $1{,}4$ ; $1{,}41$ ; $1{,}414$ ; … de l'@exm-rs-encadrer.
+
+::: {.methode titre="Démontrer une convergence quand on devine la limite"}
+1. Deviner $\ell$ : calculer quelques termes, garder les termes dominants.
+2. Écrire l'écart $\lvert u_n - \ell \rvert$ et le simplifier.
+3. Le majorer par une quantité simple qui tend vers $0$, comme $\dfrac{C}{n}$ ou $C\,k^n$ avec $0 \le k < 1$.
+4. Conclure par encadrement. Si un rang est demandé, résoudre « majorant $\le \varepsilon$ ».
+
+Si l'on ne devine pas $\ell$, passer aux sections [-@sec-rs-monotone] et [-@sec-rs-cauchy].
+:::
+
+### La suite géométrique
+
+::: {#lem-rs-bernoulli}
+## Inégalité de Bernoulli
+
+Pour tout réel $h \ge -1$ et tout entier $n \ge 0$ : $(1 + h)^n \ge 1 + nh$.
+:::
+
+::: {.proof}
+Par récurrence. Pour $n = 0$, les deux membres valent $1$. Si l'inégalité est vraie au rang $n$, on multiplie par $1 + h \ge 0$ :
+$$(1 + h)^{n+1} \ge (1 + nh)(1 + h) = 1 + (n + 1)\,h + nh^2 \ge 1 + (n+1)\,h.$$
+:::
+
+::: {#def-rs-infini}
+## Limite infinie
+
+La suite $(u_n)$ **tend vers $+\infty$** si, pour tout réel $A$, il existe un entier $N$ tel que $u_n \ge A$ pour tout $n \ge N$. Elle tend vers $-\infty$ si $(-u_n)$ tend vers $+\infty$.
+:::
+
+Une suite qui tend vers $+\infty$ n'est pas bornée : elle **diverge**. Les symboles $\pm\infty$ ne sont pas des nombres, et le @thm-rs-operations ne s'applique pas à eux.
+
+::: {#thm-rs-geometrique}
+## Suite géométrique
+
+Soit $r$ un réel.
+
+- Si $\lvert r \rvert < 1$, alors $r^n \to 0$.
+- Si $r = 1$, la suite $(r^n)$ est constante et égale à $1$.
+- Si $r = -1$, elle prend tour à tour les valeurs $1$ et $-1$, et diverge.
+- Si $\lvert r \rvert > 1$, alors $\lvert r^n \rvert \to +\infty$, et $(r^n)$ diverge.
+:::
+
+::: {.proof}
+*Cas $\lvert r \rvert > 1$.* On écrit $\lvert r \rvert = 1 + h$ avec $h > 0$. Par l'inégalité de Bernoulli, $\lvert r \rvert^n \ge 1 + nh$, qui dépasse n'importe quel réel $A$ quand $n$ est assez grand (Archimède).
+
+*Cas $0 < \lvert r \rvert < 1$.* On écrit $\dfrac{1}{\lvert r \rvert} = 1 + h$ avec $h > 0$. Alors
+$$0 < \lvert r \rvert^n = \frac{1}{(1 + h)^n} \le \frac{1}{1 + nh} \le \frac{1}{nh},$$
+qui tend vers $0$. On conclut par encadrement. Le cas $r = 0$ est évident.
+
+*Cas $r = -1$.* Deux termes consécutifs sont toujours distants de $2$ : le raisonnement fait pour $17, 23, 17, \dots$ s'applique.
+:::
+
+*Microéconomie 1* utilisait ce résultat pour la toile d'araignée, en s'appuyant sur ce que l'on sait du lycée. Il est maintenant démontré.
+
+::: {#prp-rs-serie}
+## Somme des puissances
+
+Si $r \ne 1$, alors $1 + r + r^2 + \cdots + r^n = \dfrac{1 - r^{n+1}}{1 - r}$. Si $\lvert r \rvert < 1$, cette somme tend vers $\dfrac{1}{1 - r}$.
+:::
+
+::: {.proof}
+Soit $S_n$ la somme. Alors $S_n - r S_n = 1 - r^{n+1}$, car les autres termes se compensent. On divise par $1 - r \ne 0$. Si $\lvert r \rvert < 1$, $r^{n+1} \to 0$, et le @thm-rs-operations conclut.
+:::
+
+::: {#exm-rs-rente}
+## Combien vaut un versement perpétuel ?
+
+Un contrat rapporte $100$ à la fin de chaque année. Au taux d'intérêt annuel $i = 5\,\%$, la valeur aujourd'hui d'un versement reçu dans $k$ années est $\dfrac{100}{1{,}05^k}$. Calculer la valeur $V_n$ de $n$ versements, puis sa limite. Au bout de combien d'années a-t-on $95\,\%$ de la limite ?
+:::
+
+**Résolution.** Soit $r = \dfrac{1}{1{,}05}$, avec $0 < r < 1$. On met $100\,r$ en facteur :
+$$V_n = 100\,(r + r^2 + \cdots + r^n) = 100\,r\,\frac{1 - r^n}{1 - r}.$$
+Comme $\dfrac{r}{1 - r} = \dfrac{1}{1{,}05 - 1} = 20$, on obtient $V_n = 2\,000\,(1 - r^n)$, et $V_n \to 2\,000$.
+
+On veut $1 - r^n \ge 0{,}95$, soit $1{,}05^n \ge 20$. On calcule $1{,}05^{61} \approx 19{,}61$ et $1{,}05^{62} \approx 20{,}59$.
+
+**Résultat.** $V_{10} \approx 772$, $V_{50} \approx 1\,826$, $V_{100} \approx 1\,985$, et la limite est $\dfrac{100}{0{,}05} = 2\,000$. On dépasse $95\,\%$ de la limite au bout de $62$ ans. Une somme d'une **infinité** de versements a une valeur **finie**, parce que les versements lointains pèsent de moins en moins.
+
+```{r}
+#| label: rs-rente-r
+V <- function(n, i = 0.05) 100 * (1 - (1 + i)^-n) / i
+round(V(c(10, 50, 100)), 1)        # attendu : 772.2 1825.6 1984.8
+which(V(1:200) >= 0.95 * 2000)[1]  # attendu : 62
+```
+
+```{python}
+#| label: rs-rente-python
+V = lambda n, i=0.05: 100 * (1 - (1 + i)**(-n)) / i
+print(np.round(V(np.array([10., 50., 100.])), 1))
+# attendu : 772.2 1825.6 1984.8
+print(next(n for n in range(1, 200) if V(n) >= 0.95 * 2000))
+# attendu : 62
+```
+
+::: {.portrait nom="Augustin-Louis Cauchy" dates="1789 – 1857" lieux="Paris, Turin, Sceaux" initiales="AC" image="images/portraits/cauchy.jpg" index="Cauchy, Augustin-Louis"}
+**La limite au centre.** Élève de l'École polytechnique puis des Ponts et Chaussées, Cauchy commence comme ingénieur au port de Cherbourg en 1810. Son *Cours d'analyse* de 1821, écrit pour les élèves de l'École polytechnique, veut établir les théorèmes de base avec toute la rigueur possible. Après la révolution de juillet 1830, il refuse de prêter serment au nouveau régime et quitte la France ; il y revient en 1838.
+
+**Lien avec le chapitre.** Sa définition de la limite, en épigraphe, est écrite en mots. La forme avec $\varepsilon$ et $N$, que l'on utilise ici, en est la traduction moderne ; l'article de Grabiner [-@Grabiner1983] raconte ce passage.
+
+::: {.plusloin}
+@Cauchy1821 ; @Grabiner1983 ; notice de l'archive MacTutor [@MacTutorCauchy].
+:::
+:::
+
+## Suites monotones {#sec-rs-monotone}
+
+Les méthodes précédentes demandent de connaître la limite à l'avance. Le théorème de cette section s'en passe.
+
+### Le théorème
+
+::: {#def-rs-monotone}
+## Suite monotone
+
+La suite $(u_n)$ est **croissante** si $u_n \le u_{n+1}$ pour tout $n$, **décroissante** si $u_n \ge u_{n+1}$ pour tout $n$, **monotone** si elle est l'une ou l'autre.
+:::
+
+::: {#thm-rs-monotone}
+## Convergence monotone
+
+1. Une suite croissante et majorée converge vers la borne supérieure de ses valeurs.
+2. Une suite croissante et non majorée tend vers $+\infty$.
+:::
+
+::: {.proof}
+*Point 1.* L'ensemble des valeurs $\{u_n\}$ est non vide et majoré : il a une borne supérieure $\ell$. Soit $\varepsilon > 0$. Par la @prp-rs-epsilon, un terme $u_N$ vérifie $u_N > \ell - \varepsilon$. La suite est croissante et majorée par $\ell$ : pour tout $n \ge N$,
+$$\ell - \varepsilon < u_N \le u_n \le \ell.$$
+Donc $\lvert u_n - \ell \rvert \le \varepsilon$ pour tout $n \ge N$.
+
+*Point 2.* Soit $A$ un réel. $A$ n'est pas un majorant, donc un terme $u_N$ dépasse $A$ ; par croissance, tous les suivants aussi.
+:::
+
+En changeant $u_n$ en $-u_n$ : une suite **décroissante et minorée** converge vers la borne inférieure de ses valeurs. La @fig-rs-monotone illustre le cas croissant.
+
+::: {#fig-rs-monotone}
+
+```{=latex}
+\begin{tikzpicture}[x=0.72cm,y=0.75cm]
+  \fill[vertB] (0,4.1) rectangle (13,5);
+  \draw[axe] (0,0) -- (13.4,0) node[right, etiq] {$n$}; \draw[axe] (0,0) -- (0,5.9) node[left, etiq] {$u_n$};
+  \draw[line width=0.9pt, draw=rougeA] (0,5) node[left, etiq] {$\ell$} -- (13,5);
+  \draw[draw=vertA, dashed] (0,4.1) node[left, etiq] {$\ell - \varepsilon$} -- (13,4.1);
+  \foreach \n in {0,...,12}{\pgfmathsetmacro{\y}{5-4.2*0.76^\n}\node[pt=bleuA] at (\n+0.4,\y) {};}
+  \draw[repere] (6.4,0) node[below, etiq] {$N$} -- (6.4,4.19);
+  \node[etiq, text=vertA, anchor=west] at (13.1,4.55) {plus rien n'en sort};
+\end{tikzpicture}
+```
+
+Convergence monotone. Un seul terme entre dans la bande, et la croissance y retient tous les suivants.
+
+:::
+
+::: {#cor-rs-adjacentes}
+## Suites adjacentes
+
+Soit $(a_n)$ croissante et $(b_n)$ décroissante, avec $a_n \le b_n$ pour tout $n$ et $b_n - a_n \to 0$. Alors les deux suites convergent vers un **même** réel $\ell$, et $a_n \le \ell \le b_n$ pour tout $n$.
+:::
+
+::: {.proof}
+La suite $(a_n)$ est croissante et majorée par $b_0$, car $a_n \le b_n \le b_0$. Elle converge vers un réel $\ell$. Comme $b_n = a_n + (b_n - a_n)$, $(b_n)$ converge aussi vers $\ell$. Enfin $\ell$ est la borne supérieure des $a_n$ et la borne inférieure des $b_n$, d'où l'encadrement.
+:::
+
+### La dichotomie converge
+
+::: {#cor-rs-dichotomie}
+## Convergence de la dichotomie
+
+Partons d'un segment $[u, v]$ et, à chaque étape, remplaçons-le par l'une de ses deux moitiés. Les extrémités $a_n$ et $b_n$ après $n$ étapes convergent vers un même réel $c$, et
+$$\lvert m_n - c \rvert \le \frac{v - u}{2^{n+1}}, \qquad \text{où } m_n = \frac{a_n + b_n}{2}.$$
+:::
+
+::: {.proof}
+$(a_n)$ est croissante, $(b_n)$ est décroissante et $b_n - a_n = \dfrac{v - u}{2^n} \to 0$ (@thm-rs-geometrique). Les suites sont adjacentes. Le nombre $c$ est dans $[a_n, b_n]$, dont $m_n$ est le milieu : leur distance est au plus la moitié de la longueur.
+:::
+
+::: {#exm-rs-dichotomie}
+## Le prix sans formule existe
+
+Demande $\dfrac{100}{p}$, offre $p + \dfrac{p^2}{10}$. L'équilibre vérifie $p^3 + 10p^2 = 1\,000$. On pose $h(p) = 1\,000 - p^3 - 10p^2$, positive en $7$ et négative en $8$.
+
+1. Faire dix étapes de dichotomie en gardant toujours $h(a_n) > 0 > h(b_n)$.
+2. Montrer que la limite $c$ est un prix d'équilibre, **exactement**.
+:::
+
+**Résolution.** *Question 1.* $h(7) = 1\,000 - 343 - 490 = 167$ et $h(8) = 1\,000 - 512 - 640 = -152$. Le @tbl-rs-dichotomie donne les étapes.
+
+| Étape | Milieu | $h(\text{milieu})$ | $a_n$ | $b_n$ | Longueur |
+|:-----:|:-----------:|:-----------:|:-----------:|:-----------:|:-----------:|
+| 0 | | | $7$ | $8$ | $1$ |
+| 1 | $7{,}5$ | $15{,}625$ | $7{,}5$ | $8$ | $0{,}5$ |
+| 2 | $7{,}75$ | $-66{,}109$ | $7{,}5$ | $7{,}75$ | $0{,}25$ |
+| 3 | $7{,}625$ | $-24{,}729$ | $7{,}5$ | $7{,}625$ | $0{,}125$ |
+| 4 | $7{,}5625$ | $-4{,}424$ | $7{,}5$ | $7{,}5625$ | $0{,}0625$ |
+| 5 | $7{,}53125$ | $5{,}632$ | $7{,}53125$ | $7{,}5625$ | $0{,}03125$ |
+| 6 | $7{,}546875$ | $0{,}612$ | $7{,}546875$ | $7{,}5625$ | $0{,}01563$ |
+| 7 | $7{,}554688$ | $-1{,}904$ | $7{,}546875$ | $7{,}554688$ | $0{,}00781$ |
+| 8 | $7{,}550781$ | $-0{,}646$ | $7{,}546875$ | $7{,}550781$ | $0{,}00391$ |
+| 9 | $7{,}548828$ | $-0{,}017$ | $7{,}546875$ | $7{,}548828$ | $0{,}00195$ |
+| 10 | $7{,}547852$ | $0{,}298$ | $7{,}547852$ | $7{,}548828$ | $0{,}00098$ |
+
+: Dix étapes de dichotomie sur le fil rouge {#tbl-rs-dichotomie}
+
+*Question 2.* Les suites convergent vers un même réel $c$ (@cor-rs-dichotomie, @fig-rs-dichotomie). Par les opérations sur les limites, $a_n^3 + 10a_n^2 \to c^3 + 10c^2$, donc $h(a_n) \to h(c)$, et de même $h(b_n) \to h(c)$. Or $h(a_n) > 0$ pour tout $n$ : à la limite, $h(c) \ge 0$. Et $h(b_n) < 0$ : $h(c) \le 0$. Donc $h(c) = 0$.
+
+**Résultat.** Le marché a un prix d'équilibre, $c \approx 7{,}5488$, et la quantité est $\dfrac{100}{c} \approx 13{,}247$. La dichotomie n'est pas seulement un moyen de **calculer** l'équilibre : elle **démontre** qu'il existe. Le chapitre 2 fait de ce raisonnement le théorème des valeurs intermédiaires (@thm-fv-tvi).
+
+::: {#fig-rs-dichotomie}
+
+```{=latex}
+\begin{tikzpicture}[x=12cm,y=0.62cm]
+  \draw[line width=0.9pt, draw=rougeA] (0.54878,0.5) -- (0.54878,-7.2);
+  \node[above, etiq, text=rougeA] at (0.54878,0.5) {$c \approx 7{,}5488$};
+  \foreach \k/\a/\b in {0/0/1,1/0.5/1,2/0.5/0.75,3/0.5/0.625,4/0.5/0.5625,5/0.53125/0.5625,6/0.546875/0.5625}{
+    \draw[line width=3pt, draw=bleuA!70] (\a,-\k) -- (\b,-\k);
+    \draw[line width=1pt, draw=bleuA] (\a,-\k-0.22) -- (\a,-\k+0.22); \draw[line width=1pt, draw=bleuA] (\b,-\k-0.22) -- (\b,-\k+0.22);
+    \node[etiq, anchor=east] at (-0.03,-\k) {$n = \k$};}
+  \node[below, etiq] at (0,-0.2) {$7$}; \node[below, etiq] at (1,-0.2) {$8$};
+\end{tikzpicture}
+```
+
+Les segments de la dichotomie. Les extrémités gauches montent, les droites descendent, et un seul point reste.
+
+:::
+
+::: {#exm-rs-etapes}
+## Combien d'étapes faut-il ?
+
+Combien d'étapes de dichotomie, à partir de $[7, 8]$, garantissent le prix à $10^{-6}$ près (en prenant le milieu) ?
+:::
+
+**Résolution.** Il faut $\dfrac{1}{2^{n+1}} \le 10^{-6}$, soit $2^{n+1} \ge 1\,000\,000$. Or $2^{19} = 524\,288$ et $2^{20} = 1\,048\,576$ : $n + 1 = 20$.
+
+**Résultat.** Dix-neuf étapes suffisent. On connaît ce nombre **avant** de commencer, sans rien savoir de la fonction : c'est la force de la méthode.
+
+```{r}
+#| label: rs-dicho-r
+h <- function(p) 1000 - p^3 - 10 * p^2
+dichotomie <- function(h, a, b, n) {        # suppose h(a) > 0 > h(b)
+  for (k in seq_len(n)) {
+    m <- (a + b) / 2
+    if (h(m) > 0) a <- m else b <- m
+  }
+  c(a = a, b = b)
+}
+print(dichotomie(h, 7, 8, 10), digits = 9)
+# attendu : 7.547852 7.548828
+print(mean(dichotomie(h, 7, 8, 19)), digits = 9)
+# attendu : 7.548777
+```
+
+```{python}
+#| label: rs-dicho-python
+h = lambda p: 1000 - p**3 - 10 * p**2
+
+def dichotomie(h, a, b, n):        # suppose h(a) > 0 > h(b)
+    for k in range(n):
+        m = (a + b) / 2
+        if h(m) > 0:
+            a = m
+        else:
+            b = m
+    return a, b
+
+print(dichotomie(h, 7, 8, 10))     # attendu : 7.547852 7.548828
+print(round(sum(dichotomie(h, 7, 8, 19)) / 2, 6))
+# attendu : 7.548777
+```
+
+### Deux suites célèbres
+
+::: {#prp-rs-e}
+## Les intérêts composés
+
+La suite $u_n = \left(1 + \dfrac1n\right)^n$, pour $n \ge 1$, est croissante et majorée par $3$. Elle converge.
+:::
+
+::: {.proof}
+*Croissance.* On calcule le quotient de deux termes consécutifs :
+$$\frac{u_{n+1}}{u_n} = \left(\frac{n+2}{n+1}\right)^{n+1}\left(\frac{n}{n+1}\right)^{n} = \left(\frac{n(n+2)}{(n+1)^2}\right)^{n+1} \frac{n+1}{n} = \left(1 - \frac{1}{(n+1)^2}\right)^{n+1} \frac{n+1}{n}.$$
+L'inégalité de Bernoulli, avec $-\dfrac{1}{(n+1)^2} \ge -1$, minore la puissance par $1 - \dfrac{1}{n+1} = \dfrac{n}{n+1}$. Donc $\dfrac{u_{n+1}}{u_n} \ge 1$.
+
+*Majoration.* Soit $w_n = \left(1 + \dfrac1n\right)^{n+1} > u_n$. Pour $n \ge 2$,
+$$\frac{w_{n-1}}{w_n} = \left(\frac{n}{n-1}\right)^{n}\left(\frac{n}{n+1}\right)^{n+1} = \left(1 + \frac{1}{n^2 - 1}\right)^{n} \frac{n}{n+1} \ge \left(1 + \frac{n}{n^2 - 1}\right)\frac{n}{n+1} \ge \left(1 + \frac1n\right)\frac{n}{n+1} = 1.$$
+Donc $(w_n)$ est décroissante. Pour $n \ge 5$, $u_n < w_n \le w_5 = 1{,}2^6 = 2{,}985984 < 3$ ; pour $n < 5$, $u_n \le u_5 < 3$. Le @thm-rs-monotone conclut.
+:::
+
+La limite se note $e \approx 2{,}71828$. Le chapitre 3 la retrouve par une aire et en fait la base de l'exponentielle (@thm-in-exp).
+
+::: {#exm-rs-composes}
+## Un taux de 100 %, versé de plus en plus souvent
+
+Une somme de $1$ est placée un an à $100\,\%$. Si l'intérêt est versé en $n$ fois, on obtient $\left(1 + \dfrac1n\right)^n$. Calculer ce montant pour un versement annuel, semestriel, mensuel, quotidien. Multiplier les versements enrichit-il sans limite ?
+:::
+
+**Résolution.** $u_1 = 2$ ; $u_2 = 1{,}5^2 = 2{,}25$ ; $u_{12} \approx 2{,}6130$ ; $u_{365} \approx 2{,}7146$.
+
+**Résultat.** Le montant augmente à chaque fois, mais il reste inférieur à $3$, et même à $e$. « Augmenter toujours » n'est pas « augmenter sans limite » : c'est le contenu du @thm-rs-monotone.
+
+::: {#exm-rs-heron}
+## La méthode de Héron
+
+Pour approcher $\sqrt2$, on part de $x_0 = 1$ et on remplace à chaque étape $x$ par la moyenne de $x$ et de $\dfrac2x$ :
+$$x_{n+1} = \frac12\left(x_n + \frac{2}{x_n}\right).$$
+Montrer que la suite converge vers $\sqrt2$, et calculer les quatre premières étapes.
+:::
+
+**Résolution.** *Minoration.* Pour tout $x > 0$,
+$$\frac12\left(x + \frac2x\right) - \sqrt2 = \frac{x^2 - 2\sqrt2\,x + 2}{2x} = \frac{(x - \sqrt2)^2}{2x} \ge 0. \tag{$\ast$}$$
+Donc $x_n \ge \sqrt2$ pour tout $n \ge 1$.
+
+*Décroissance à partir du rang 1.* $x_{n+1} - x_n = \dfrac{2 - x_n^2}{2x_n} \le 0$.
+
+*Limite.* La suite $(x_n)_{n \ge 1}$ est décroissante et minorée : elle converge vers un réel $\ell \ge \sqrt2 > 0$. On passe à la limite dans la relation $2x_n x_{n+1} = x_n^2 + 2$ : $2\ell^2 = \ell^2 + 2$, soit $\ell^2 = 2$, et $\ell = \sqrt2$.
+
+| Étape | $0$ | $1$ | $2$ | $3$ | $4$ |
+|:------|:---:|:---:|:---------:|:-----------:|:--------------:|
+| $x_n$ | $1$ | $1{,}5$ | $1{,}4166667$ | $1{,}4142157$ | $1{,}41421356237$ |
+| Fraction | $1$ | $\frac32$ | $\frac{17}{12}$ | $\frac{577}{408}$ | |
+| $x_n - \sqrt2$ | $-0{,}41$ | $0{,}086$ | $0{,}0025$ | $2{,}1 \times 10^{-6}$ | $1{,}6 \times 10^{-12}$ |
+
+: Quatre étapes de la méthode de Héron {#tbl-rs-heron}
+
+**Résultat.** $x_n \to \sqrt2$ (@tbl-rs-heron). D'après l'égalité $(\ast)$, la nouvelle erreur est de l'ordre du **carré** de l'ancienne : le nombre de décimales exactes double à peu près à chaque étape. La dichotomie, elle, gagne une décimale toutes les trois ou quatre étapes. La valeur de la tablette YBC 7289, $1{,}4142130$, a six chiffres exacts ; on ignore par quelle méthode elle a été obtenue.
+
+```{r}
+#| label: rs-heron-r
+x <- 1
+for (k in 1:4) { x <- (x + 2 / x) / 2; cat(sprintf("%.11f", x), "\n") }
+# attendu : 1.5 1.41666666667 1.41421568627 1.41421356237
+1 + 24/60 + 51/60^2 + 10/60^3      # la tablette ; attendu : 1.414213
+```
+
+```{python}
+#| label: rs-heron-python
+from fractions import Fraction
+x = Fraction(1)
+for k in range(3):
+    x = (x + 2 / x) / 2
+    print(x, float(x))
+# attendu : 3/2 1.5
+# attendu : 17/12 1.4166666
+# attendu : 577/408 1.4142156
+```
+
+## Suites récurrentes : quand les prix s'ajustent {#sec-rs-recurrente}
+
+### Limite et point fixe
+
+::: {#def-rs-recurrente}
+## Suite récurrente, point fixe
+
+Soit $f$ une fonction qui envoie un intervalle $I$ dans lui-même. Une suite est **récurrente** si elle est définie par un point de départ $x_0 \in I$ et une règle $x_{t+1} = f(x_t)$. Un **point fixe** de $f$ est un $\ell \in I$ tel que $f(\ell) = \ell$.
+:::
+
+Un point fixe est une position de repos : si $x_0 = \ell$, la suite reste en $\ell$. Pour une règle d'ajustement des prix, c'est un prix que la règle ne corrige plus.
+
+::: {#prp-rs-fixe}
+## Seuls les points fixes peuvent être des limites
+
+Soit $x_{t+1} = f(x_t)$. Supposons que $x_t \to \ell$ avec $\ell \in I$, et que $f$ ait la propriété suivante en $\ell$ : pour toute suite $(y_t)$ de $I$ qui tend vers $\ell$, $f(y_t) \to f(\ell)$. Alors $f(\ell) = \ell$.
+:::
+
+::: {.proof}
+La suite $(x_{t+1})$ est la suite $(x_t)$ décalée d'un rang : elle tend aussi vers $\ell$. Mais $x_{t+1} = f(x_t) \to f(\ell)$. Par unicité de la limite, $f(\ell) = \ell$.
+:::
+
+La propriété demandée à $f$ est la **continuité** en $\ell$, que le chapitre 2 étudiera. Les fonctions affines et les polynômes l'ont, d'après le @thm-rs-operations.
+
+::: {.attention titre="La proposition ne dit pas que la suite converge"}
+Elle donne la liste des limites **possibles**. La règle $x_{t+1} = 75 - 1{,}5\,x_t$ a un point fixe, $30$, et l'on va voir que ses suites s'en éloignent. Résoudre $f(\ell) = \ell$ ne dispense jamais de démontrer la convergence.
+:::
+
+### Le cas affine : une étude complète
+
+::: {#thm-rs-affine}
+## Récurrence affine
+
+Soit $a$ et $r$ deux réels, $r \ne 1$, et $x_{t+1} = a + r\,x_t$. L'unique point fixe est $x^* = \dfrac{a}{1 - r}$, et pour tout $t \ge 0$ :
+$$x_t = x^* + r^t\,(x_0 - x^*).$$
+Si $x_0 \ne x^*$, la suite converge **si et seulement si** $\lvert r \rvert < 1$ ; sa limite est alors $x^*$.
+:::
+
+::: {.proof}
+$x = a + rx$ équivaut à $(1 - r)\,x = a$, d'où le point fixe. En soustrayant $x^* = a + r x^*$ de la relation de récurrence, on obtient $x_{t+1} - x^* = r\,(x_t - x^*)$ : l'écart au point fixe est une suite géométrique de raison $r$, d'où la formule. Le @thm-rs-geometrique donne la nature de $(r^t)$, donc celle de $(x_t)$, car $x_0 - x^* \ne 0$.
+:::
+
+Si $r = 1$, $x_t = x_0 + ta$ : la suite est constante quand $a = 0$ et tend vers $\pm\infty$ sinon. Le @tbl-rs-affine résume les autres cas.
+
+::: {#tbl-rs-affine}
+
+| Raison $r$ | L'écart au point fixe… | Exemple |
+|:----------------|:----------------------------------|:-------------------|
+| $0 < r < 1$ | diminue, toujours du même côté | $x_{t+1} = 10 + 0{,}5\,x_t$ |
+| $-1 < r < 0$ | diminue, en changeant de côté | $x_{t+1} = 30 - 0{,}5\,x_t$ |
+| $r = -1$ | garde sa taille, change de côté : cycle | $x_{t+1} = 40 - x_t$ |
+| $r < -1$ | grandit, en changeant de côté | $x_{t+1} = 75 - 1{,}5\,x_t$ |
+| $r > 1$ | grandit, toujours du même côté | $x_{t+1} = -10 + 1{,}5\,x_t$ |
+
+Les comportements d'une récurrence affine.
+
+:::
+
+::: {#exm-rs-toile}
+## Trois marchés à offre retardée
+
+Des producteurs décident de leur production d'après le prix de la période précédente. Le prix suit alors une récurrence affine. Étudier : (a) $p_{t+1} = 30 - 0{,}5\,p_t$ depuis $p_0 = 24$ ; (b) $p_{t+1} = 40 - p_t$ depuis $p_0 = 17$ ; (c) $p_{t+1} = 75 - 1{,}5\,p_t$ depuis $p_0 = 28$.
+:::
+
+**Résolution.** On calcule le point fixe, puis on lit la raison.
+
+(a) $p^* = \dfrac{30}{1{,}5} = 20$, $r = -0{,}5$. Prix : $24$ ; $18$ ; $21$ ; $19{,}5$ ; $20{,}25$ ; $19{,}875$ ; $20{,}0625$. Convergence vers $20$.
+
+(b) $p^* = \dfrac{40}{2} = 20$, $r = -1$. Prix : $17$ ; $23$ ; $17$ ; $23$ ; … Un cycle sans fin.
+
+(c) $p^* = \dfrac{75}{2{,}5} = 30$, $r = -1{,}5$. Prix : $28$ ; $33$ ; $25{,}5$ ; $36{,}75$ ; $19{,}875$. L'écart grandit.
+
+**Résultat.** Les trois marchés ont un équilibre unique. Un seul y conduit (@fig-rs-toile). Le cas (c) est le marché du pain de *Microéconomie 1* (chapitre 2).
+
+::: {#fig-rs-toile}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.42cm,y=0.42cm,shift={(-16,-16)}]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (20.5,26) {(a) $r = -0{,}5$};
+    \draw[axe] (16,16) -- (26,16) node[below, etiq] {\footnotesize $p_t$}; \draw[axe] (16,16) -- (16,26) node[left, etiq] {\footnotesize $p_{t+1}$};
+    \draw[draw=grisA, line width=0.6pt] (16,16) -- (25.5,25.5);
+    \draw[courbeD] (16,22) -- (25.5,17.25);
+    \draw[line width=0.9pt, draw=orangeA, ->] (24,24) -- (24,18) -- (18,18) -- (18,21) -- (21,21) -- (21,19.5) -- (19.5,19.5) -- (19.5,20.2);
+    \node[pt=orangeA] at (24,24) {}; \node[eq] at (20,20) {};
+    \node[below, etiq] at (24,16) {\footnotesize 24}; \node[below, etiq] at (20,16) {\footnotesize 20};
+    \draw[repere] (20,16) -- (20,20); \draw[repere] (24,16) -- (24,18);
+  \end{scope}
+  \begin{scope}[xshift=5.0cm, x=0.35cm,y=0.35cm,shift={(-14,-14)}]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (19.5,26) {(b) $r = -1$};
+    \draw[axe] (14,14) -- (26,14) node[below, etiq] {\footnotesize $p_t$}; \draw[axe] (14,14) -- (14,26);
+    \draw[draw=grisA, line width=0.6pt] (14,14) -- (25.4,25.4);
+    \draw[courbeD] (14.6,25.4) -- (25.4,14.6);
+    \draw[line width=0.9pt, draw=orangeA] (17,17) -- (17,23) -- (23,23) -- (23,17) -- cycle;
+    \draw[line width=0.9pt, draw=orangeA, ->] (17,19) -- (17,20.5);
+    \node[pt=orangeA] at (17,17) {}; \node[eq] at (20,20) {};
+    \node[below, etiq] at (17,14) {\footnotesize 17}; \node[below, etiq] at (23,14) {\footnotesize 23};
+    \draw[repere] (17,14) -- (17,17); \draw[repere] (23,14) -- (23,17);
+  \end{scope}
+  \begin{scope}[xshift=9.9cm, x=0.1615cm,y=0.1615cm,shift={(-15,-15)}]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (27,41) {(c) $r = -1{,}5$};
+    \draw[axe] (15,15) -- (41,15) node[below, etiq] {\footnotesize $p_t$}; \draw[axe] (15,15) -- (15,41);
+    \draw[draw=grisA, line width=0.6pt] (15,15) -- (40,40);
+    \draw[courbeD] (23.5,39.75) -- (40,15);
+    \draw[line width=0.9pt, draw=orangeA, ->] (28,28) -- (28,33) -- (33,33) -- (33,25.5) -- (25.5,25.5) -- (25.5,36.75) -- (36.75,36.75) -- (36.75,19.875);
+    \node[pt=orangeA] at (28,28) {}; \node[eq] at (30,30) {};
+    \node[below, etiq] at (30,15) {\footnotesize 30};
+    \draw[repere] (30,15) -- (30,30);
+  \end{scope}
+\end{tikzpicture}
+```
+
+Étude graphique d'une récurrence. La droite bleue est $y = f(x)$, la grise $y = x$ ; elles se coupent au point fixe (en or). On monte ou descend jusqu'à $f$, puis on va horizontalement jusqu'à $y = x$, et l'on recommence. (a) La toile se resserre. (b) Elle se referme. (c) Elle s'ouvre.
+
+:::
+
+```{r}
+#| label: rs-toile-r
+affine <- function(a, r, x0, n) {
+  x <- numeric(n + 1); x[1] <- x0
+  for (t in 1:n) x[t + 1] <- a + r * x[t]
+  x
+}
+affine(30, -0.5, 24, 6)
+# attendu : 24 18 21 19.5 20.25 19.875 20.0625
+affine(40, -1, 17, 3)      # attendu : 17 23 17 23
+affine(75, -1.5, 28, 4)    # attendu : 28 33 25.5 36.75 19.875
+```
+
+```{python}
+#| label: rs-toile-python
+def affine(a, r, x0, n):
+    x = [x0]
+    for t in range(n):
+        x.append(a + r * x[-1])
+    return x
+
+print(affine(30, -0.5, 24, 6))
+# attendu : 24 18 21 19.5 20.25 19.875 20.0625
+print(affine(40, -1, 17, 3))     # attendu : 17 23 17 23
+print(affine(75, -1.5, 28, 4))   # attendu : 28 33 25.5 36.75 19.875
+```
+
+::: {#exm-rs-duree}
+## Combien de temps pour revenir à l'équilibre ?
+
+Dans le cas (a), au bout de combien de périodes l'écart est-il inférieur à $1\,\%$ de l'écart initial ? Même question pour une raison $r = 0{,}9$.
+:::
+
+**Résolution.** On cherche le premier $t$ tel que $\lvert r \rvert^t \le 0{,}01$. Pour $\lvert r \rvert = 0{,}5$ : $0{,}5^6 = 0{,}015625$ et $0{,}5^7 = 0{,}0078125$, donc $t = 7$. Pour $\lvert r \rvert = 0{,}9$ : $0{,}9^{43} \approx 0{,}01078$ et $0{,}9^{44} \approx 0{,}00970$, donc $t = 44$.
+
+**Résultat.** Sept périodes dans un cas, quarante-quatre dans l'autre. Si la période est l'année, dire que le second marché « converge vers l'équilibre » est exact et ne renseigne guère sur ce que l'on observera.
+
+::: {#exm-rs-adaptatif}
+## Des producteurs qui apprennent
+
+Reprenons le cas (c) : $p_t = 75 - 1{,}5\,a_t$, où $a_t$ est le prix **attendu** par les producteurs. Au lieu d'attendre le dernier prix, ils corrigent leur attente d'une fraction $\lambda$ de leur erreur :
+$$a_{t+1} = a_t + \lambda\,(p_t - a_t), \qquad 0 < \lambda \le 1.$$
+Pour quelles valeurs de $\lambda$ les prix convergent-ils ? Calculer les premiers prix pour $\lambda = 0{,}5$ et $a_0 = 28$.
+:::
+
+**Résolution.** On remplace $p_t$ par son expression :
+$$a_{t+1} = a_t + \lambda\,(75 - 2{,}5\,a_t) = 75\lambda + (1 - 2{,}5\lambda)\,a_t.$$
+C'est une récurrence affine de raison $r = 1 - 2{,}5\lambda$ et de point fixe $30$. Elle converge si et seulement si $-1 < 1 - 2{,}5\lambda < 1$, c'est-à-dire $0 < \lambda < 0{,}8$.
+
+Pour $\lambda = 0{,}5$, $r = -0{,}25$ : attentes $28$ ; $30{,}5$ ; $29{,}875$ ; $30{,}03125$ ; prix $33$ ; $29{,}25$ ; $30{,}1875$ ; $29{,}953125$.
+
+**Résultat.** Le même marché, avec la même demande et la même offre, diverge si les producteurs croient le dernier prix ($\lambda = 1$) et converge s'ils ne corrigent que la moitié de leur erreur. La stabilité n'est pas une propriété des deux courbes : elle dépend de la façon dont les attentes se forment.
+
+```{r}
+#| label: rs-adapt-r
+att <- affine(37.5, -0.25, 28, 3)
+att                                # attendu : 28 30.5 29.875 30.03125
+75 - 1.5 * att
+# attendu : 33 29.25 30.1875 29.953125
+```
+
+```{python}
+#| label: rs-adapt-python
+att = affine(37.5, -0.25, 28, 3)
+print(att)                         # attendu : 28 30.5 29.875 30.03125
+print([75 - 1.5 * a for a in att])
+# attendu : 33 29.25 30.1875 29.953125
+```
+
+::: {.application titre="Application : ce que devient la toile quand les courbes ne sont pas des droites"}
+Dans le modèle affine, il n'y a que trois destins : converger, tourner sur deux valeurs, diverger. L'étude de Hommes [-@Hommes1994] garde les attentes de l'@exm-rs-adaptatif mais prend des courbes d'offre et de demande non linéaires. D'après son résumé, les prix peuvent alors suivre un mouvement chaotique, même si les deux courbes sont monotones. Les attentes prudentes y réduisent l'amplitude des fluctuations, sans garantir leur disparition. La synthèse d'Ezekiel [-@Ezekiel1938] distinguait, elle, des fluctuations continues, divergentes ou convergentes.
+:::
+
+### Le cas d'une fonction croissante
+
+::: {#prp-rs-monotone-rec}
+## Une règle croissante donne une suite monotone
+
+Si $f$ est croissante sur $I$ et envoie $I$ dans $I$, la suite $x_{t+1} = f(x_t)$ est monotone : croissante si $x_1 \ge x_0$, décroissante si $x_1 \le x_0$.
+:::
+
+::: {.proof}
+Supposons $x_1 \ge x_0$. Si $x_{t+1} \ge x_t$, on applique $f$, qui conserve l'ordre : $x_{t+2} = f(x_{t+1}) \ge f(x_t) = x_{t+1}$. Par récurrence, la suite est croissante. L'autre cas se traite de même.
+:::
+
+::: {#exm-rs-racines}
+## Des racines emboîtées
+
+Étudier la suite $x_0 = 0$, $x_{t+1} = \sqrt{2 + x_t}$.
+:::
+
+**Résolution.** *Intervalle.* Si $0 \le x \le 2$, alors $\sqrt2 \le \sqrt{2 + x} \le 2$ : la fonction envoie $[0, 2]$ dans lui-même. *Monotonie.* Elle est croissante et $x_1 = \sqrt2 > x_0$ : la suite est croissante. *Convergence.* Croissante et majorée par $2$, elle converge vers un $\ell \in [0, 2]$. *Limite.* On passe à la limite dans $x_{t+1}^2 = 2 + x_t$ : $\ell^2 = 2 + \ell$, soit $(\ell - 2)(\ell + 1) = 0$, et $\ell \ge 0$ donne $\ell = 2$.
+
+**Résultat.** $0$ ; $1{,}4142$ ; $1{,}8478$ ; $1{,}9616$ ; $1{,}9904$ ; $1{,}9976$ ; … tend vers $2$.
+
+::: {.methode titre="Étudier une suite récurrente"}
+1. Trouver un intervalle $I$ tel que $f(I) \subset I$ et qui contient $x_0$.
+2. Résoudre $f(\ell) = \ell$ dans $I$ : ce sont les limites possibles.
+3. Si $f$ est affine : lire la raison (@thm-rs-affine).
+4. Si $f$ est croissante : la suite est monotone ; la borner, puis conclure par le @thm-rs-monotone.
+5. Sinon : majorer les écarts successifs (@prp-rs-contraction).
+
+La @fig-rs-organigramme-rec résume la marche à suivre.
+:::
+
+::: {#fig-rs-organigramme-rec}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 9mm, font=\small, scale=0.86, transform shape]
+  \node[boite=bleuA, text width=50mm] (a) {$x_{t+1} = f(x_t)$ : intervalle stable $I$,\\ points fixes dans $I$};
+  \node[decision, below=of a, text width=30mm] (b) {$f$ affine ?};
+  \node[boite=vertA, right=of b, text width=42mm] (b1) {Convergence si et\\ seulement si $\lvert r \rvert < 1$};
+  \node[decision, below=of b, text width=30mm] (c) {$f$ croissante ?};
+  \node[boite=vertA, right=of c, text width=42mm] (c1) {Suite monotone : bornée,\\ elle converge vers\\ un point fixe};
+  \node[decision, below=of c, text width=36mm] (d) {Écarts réduits d'un\\ facteur $k < 1$ ?};
+  \node[boite=vertA, right=of d, text width=42mm] (d1) {Convergence, avec\\ une borne de l'erreur};
+  \node[boite=orangeA, below=of d, text width=50mm] (e) {Chercher un cycle : comparer\\ $x_{2t}$ et $x_{2t+1}$};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+  \draw[fleche] (d) -- node[above, etiq] {oui} (d1); \draw[fleche] (d) -- node[right, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : étudier une suite récurrente.
+
+:::
+
+## Sous-suites et suites de Cauchy {#sec-rs-cauchy}
+
+Deux questions restent. Que peut-on dire d'une suite bornée qui n'est pas monotone ? Et comment prouver une convergence quand on n'a ni la limite, ni la monotonie ?
+
+### Extraire une sous-suite
+
+::: {#def-rs-soussuite}
+## Sous-suite, valeur d'adhérence
+
+Une **sous-suite** de $(u_n)$ s'obtient en ne gardant qu'une infinité de termes, dans le même ordre : c'est une suite $(u_{\varphi(n)})$ où $\varphi : \mathbb{N} \to \mathbb{N}$ est **strictement croissante**. Un réel $\ell$ est une **valeur d'adhérence** de $(u_n)$ si une sous-suite de $(u_n)$ converge vers $\ell$.
+:::
+
+Par exemple, $\varphi(n) = 2n$ garde les termes de rang pair. On a toujours $\varphi(n) \ge n$ : en effet $\varphi(0) \ge 0$, et si $\varphi(n) \ge n$, alors $\varphi(n+1) > \varphi(n) \ge n$, donc $\varphi(n + 1) \ge n + 1$.
+
+::: {#prp-rs-soussuite}
+## Sous-suites d'une suite convergente
+
+Si $u_n \to \ell$, toute sous-suite de $(u_n)$ converge vers $\ell$. Par conséquent, une suite qui a deux valeurs d'adhérence différentes diverge.
+:::
+
+::: {.proof}
+Soit $\varepsilon > 0$ et $N$ tel que $\lvert u_n - \ell \rvert \le \varepsilon$ pour $n \ge N$. Si $n \ge N$, alors $\varphi(n) \ge n \ge N$, donc $\lvert u_{\varphi(n)} - \ell \rvert \le \varepsilon$.
+:::
+
+::: {#exm-rs-cycle}
+## Les deux valeurs d'un cycle
+
+Quelles sont les valeurs d'adhérence de la suite $17, 23, 17, 23, \dots$ ? Que devient la réponse pour $p_t = 20 + (-1)^{t+1}\left(3 + \dfrac{1}{t+1}\right)$ ?
+:::
+
+**Résolution.** *Première suite.* Les rangs pairs donnent $17$, les impairs $23$. Un autre réel $\ell$ est à une distance strictement positive de $17$ et de $23$ : aucune sous-suite ne s'en approche.
+
+*Seconde suite.* Aux rangs pairs, $p_{2t} = 17 - \dfrac{1}{2t+1} \to 17$ ; aux rangs impairs, $p_{2t+1} = 23 + \dfrac{1}{2t+2} \to 23$.
+
+**Résultat.** Dans les deux cas, $17$ et $23$ : les suites divergent, mais leur comportement final est bien décrit par ces deux nombres.
+
+::: {#lem-rs-sommets}
+## Toute suite a une sous-suite monotone
+
+De toute suite réelle, on peut extraire une sous-suite monotone.
+:::
+
+::: {.proof}
+Appelons **sommet** un rang $n$ tel que $u_n \ge u_m$ pour tout $m > n$ : depuis ce terme, tous les suivants sont vus en contrebas ou à la même hauteur.
+
+*S'il y a une infinité de sommets* $n_0 < n_1 < n_2 < \cdots$, alors $u_{n_0} \ge u_{n_1} \ge u_{n_2} \ge \cdots$ : la sous-suite des sommets est décroissante (@fig-rs-sommets).
+
+*S'il y en a un nombre fini*, soit $n_0$ un rang plus grand que tous les sommets. Comme $n_0$ n'est pas un sommet, il existe $n_1 > n_0$ avec $u_{n_1} > u_{n_0}$. Comme $n_1$ n'en est pas un non plus, il existe $n_2 > n_1$ avec $u_{n_2} > u_{n_1}$, et ainsi de suite : la sous-suite obtenue est croissante.
+:::
+
+::: {#fig-rs-sommets}
+
+```{=latex}
+\begin{tikzpicture}[x=0.78cm,y=0.62cm]
+  \draw[axe] (0,0) -- (14,0) node[right, etiq] {$n$}; \draw[axe] (0,0) -- (0,6) node[left, etiq] {$u_n$};
+  \draw[draw=grisA!50, line width=0.5pt] plot coordinates {(1,3.2) (2,5.2) (3,2.6) (4,3.6) (5,4.5) (6,2) (7,3) (8,3.9) (9,2.4) (10,3.4) (11,1.8) (12,2.9) (13,2.2)};
+  \foreach \x/\y in {1/3.2,3/2.6,4/3.6,6/2,7/3,9/2.4,11/1.8}{\node[pt=grisA] at (\x,\y) {};}
+  \foreach \x/\y in {2/5.2,5/4.5,8/3.9,10/3.4,12/2.9}{\node[eq] at (\x,\y) {}; \draw[repere] (\x,\y) -- (13.7,\y);}
+  \node[pt=grisA] at (13,2.2) {};
+  \draw[line width=1pt, draw=orangeA] plot coordinates {(2,5.2) (5,4.5) (8,3.9) (10,3.4) (12,2.9)};
+\end{tikzpicture}
+```
+
+Les sommets (en or) : depuis chacun, la vue vers la droite est dégagée. Reliés, ils forment une sous-suite décroissante.
+
+:::
+
+::: {#thm-rs-bw}
+## Théorème de Bolzano-Weierstrass
+
+Toute suite réelle **bornée** possède une sous-suite convergente.
+:::
+
+::: {.proof}
+Par le @lem-rs-sommets, elle a une sous-suite monotone. Cette sous-suite est bornée comme la suite entière. Elle converge par le @thm-rs-monotone.
+:::
+
+::: {.interpretation titre="Ce qui reste vrai d'une suite bornée"}
+Une suite de prix qui reste entre deux bornes peut ne jamais se stabiliser. Mais elle ne peut pas éviter de s'accumuler quelque part : il existe au moins un niveau près duquel le prix **revient** une infinité de fois. Le théorème ne dit ni quel niveau, ni quand. C'est lui qui, au chapitre 5, donne l'existence d'un meilleur panier (@thm-cn-weierstrass) : on prend des paniers de plus en plus bons, et l'on en extrait une suite qui converge.
+:::
+
+::: {.portrait nom="Bernard Bolzano" dates="1781 – 1848" lieux="Prague" initiales="BB" image="images/portraits/bolzano.jpg" index="Bolzano, Bernard"}
+**Démontrer ce que l'on voit.** Prêtre et professeur de philosophie de la religion à Prague, Bolzano est suspendu en décembre 1819, sous la pression du gouvernement autrichien, pour ses idées sur la justice sociale et la paix. Il publie en 1817 une démonstration du théorème des valeurs intermédiaires qui ne s'appuie pas sur le dessin. La plupart de ses manuscrits ne seront publiés qu'après sa mort.
+
+**Lien avec le chapitre.** Son texte de 1817 énonce, quatre ans avant Cauchy, la condition de convergence de la définition suivante. Le chapitre 2 reviendra sur le théorème lui-même.
+
+::: {.plusloin}
+@Russ1980, traduction anglaise de l'article de 1817 ; notice de l'archive MacTutor [@MacTutorBolzano].
+:::
+:::
+
+### Converger sans connaître la limite
+
+::: {#def-rs-cauchy}
+## Suite de Cauchy
+
+La suite $(u_n)$ est **de Cauchy** si, pour tout $\varepsilon > 0$, il existe un entier $N$ tel que
+$$\lvert u_n - u_m \rvert \le \varepsilon \quad \text{pour tous } n \ge N \text{ et } m \ge N.$$
+:::
+
+La différence avec la @def-rs-limite tient en une chose : $\ell$ n'y figure pas. On demande aux termes d'être proches **les uns des autres**, non d'un nombre désigné d'avance.
+
+::: {#thm-rs-cauchy}
+## Critère de Cauchy
+
+Une suite réelle converge si et seulement si elle est de Cauchy.
+:::
+
+::: {.proof}
+*Si $u_n \to \ell$.* Soit $\varepsilon > 0$. À partir d'un rang $N$, $\lvert u_n - \ell \rvert \le \dfrac\varepsilon2$. Pour $n, m \ge N$, $\lvert u_n - u_m \rvert \le \lvert u_n - \ell \rvert + \lvert \ell - u_m \rvert \le \varepsilon$.
+
+*Si $(u_n)$ est de Cauchy.* On procède en trois temps.
+
+*Elle est bornée.* Avec $\varepsilon = 1$, il existe $N$ tel que $\lvert u_n \rvert \le \lvert u_N \rvert + 1$ pour $n \ge N$ ; les autres termes sont en nombre fini.
+
+*Elle a une valeur d'adhérence.* Par le @thm-rs-bw, une sous-suite $u_{\varphi(n)}$ converge vers un réel $\ell$.
+
+*Elle converge vers $\ell$.* Soit $\varepsilon > 0$. Il existe $N$ tel que $\lvert u_n - u_m \rvert \le \dfrac\varepsilon2$ pour $n, m \ge N$. On choisit $k \ge N$ assez grand pour que $\lvert u_{\varphi(k)} - \ell \rvert \le \dfrac\varepsilon2$ ; on a $\varphi(k) \ge k \ge N$. Pour tout $n \ge N$,
+$$\lvert u_n - \ell \rvert \le \lvert u_n - u_{\varphi(k)} \rvert + \lvert u_{\varphi(k)} - \ell \rvert \le \varepsilon.$$
+:::
+
+::: {#exm-rs-cauchy-q}
+## Une suite de Cauchy de fractions, sans limite parmi les fractions
+
+La suite des arrondis de $\sqrt2$ : $1$ ; $1{,}4$ ; $1{,}41$ ; $1{,}414$ ; … est-elle de Cauchy ? A-t-elle une limite dans $\mathbb{Q}$ ?
+:::
+
+**Résolution.** Elle converge dans $\mathbb{R}$ vers $\sqrt2$ (@exm-rs-arrondi), donc elle est de Cauchy. Si elle avait une limite rationnelle, ce serait $\sqrt2$, par unicité ; or $\sqrt2 \notin \mathbb{Q}$ (@lem-rs-racine).
+
+**Résultat.** Le critère de Cauchy est **faux** dans $\mathbb{Q}$ : la suite « voudrait » converger, mais tombe dans un trou. On dit que $\mathbb{R}$ est **complet** et que $\mathbb{Q}$ ne l'est pas. Le chapitre 10 en fait une notion générale (@def-em-complet).
+
+::: {.attention titre="Des pas de plus en plus petits ne suffisent pas"}
+Soit $H_n = 1 + \dfrac12 + \dfrac13 + \cdots + \dfrac1n$. On a $H_{n+1} - H_n = \dfrac{1}{n+1} \to 0$. Pourtant,
+$$H_{2n} - H_n = \frac{1}{n+1} + \cdots + \frac{1}{2n} \ge n \times \frac{1}{2n} = \frac12$$
+pour tout $n \ge 1$ : la suite n'est pas de Cauchy. Croissante et divergente, elle tend vers $+\infty$, mais très lentement : $H_{10} \approx 2{,}93$, $H_{1\,000} \approx 7{,}49$, $H_{1\,000\,000} \approx 14{,}39$. Arrêter un calcul « quand le résultat ne bouge plus » est donc risqué.
+:::
+
+::: {#prp-rs-contraction}
+## Des écarts réduits d'un facteur fixe
+
+Soit $0 \le k < 1$. Si $\lvert x_{n+1} - x_n \rvert \le k\,\lvert x_n - x_{n-1} \rvert$ pour tout $n \ge 1$, la suite $(x_n)$ converge, et sa limite $\ell$ vérifie
+$$\lvert x_n - \ell \rvert \le \frac{k^n}{1 - k}\,\lvert x_1 - x_0 \rvert.$$
+:::
+
+::: {.proof}
+Par récurrence, $\lvert x_{n+1} - x_n \rvert \le k^n d$, avec $d = \lvert x_1 - x_0 \rvert$. Pour $m > n$, l'inégalité triangulaire donne
+$$\lvert x_m - x_n \rvert \le (k^n + k^{n+1} + \cdots + k^{m-1})\,d \le \frac{k^n}{1 - k}\,d,$$
+d'après la @prp-rs-serie. Le membre de droite tend vers $0$ quand $n$ grandit : la suite est de Cauchy, donc elle converge. On fait ensuite tendre $m$ vers l'infini, $n$ étant fixé : l'inégalité se conserve à la limite.
+:::
+
+::: {#exm-rs-contraction}
+## Le prix du fil rouge, par une autre route
+
+L'équation $p^3 + 10p^2 = 1\,000$ s'écrit $p^2 (p + 10) = 1\,000$, soit $p = g(p)$ avec $g(p) = \sqrt{\dfrac{1\,000}{p + 10}}$. On pose $p_0 = 5$ et $p_{n+1} = g(p_n)$. Montrer que la suite converge vers le prix d'équilibre, et majorer l'erreur après sept étapes.
+:::
+
+**Résolution.** *Intervalle stable.* Si $5 \le p \le 10$, alors $15 \le p + 10 \le 20$, donc $\sqrt{50} \le g(p) \le \sqrt{66{,}7}$, soit $7{,}07 \le g(p) \le 8{,}17$ : $g$ envoie $[5, 10]$ dans lui-même.
+
+*Réduction des écarts.* Pour $p$ et $q$ dans $[5, 10]$, on utilise $g(p) - g(q) = \dfrac{g(p)^2 - g(q)^2}{g(p) + g(q)}$ :
+$$\lvert g(p) - g(q) \rvert = \frac{1\,000\,\lvert p - q \rvert}{(p + 10)(q + 10)\,\big(g(p) + g(q)\big)} \le \frac{1\,000}{15 \times 15 \times 2\sqrt{50}}\,\lvert p - q \rvert \le 0{,}32\,\lvert p - q \rvert.$$
+La @prp-rs-contraction s'applique avec $k = 0{,}32$ : la suite converge vers un $\ell \in [5, 10]$.
+
+*Limite.* La même inégalité donne $\lvert g(p_n) - g(\ell) \rvert \le 0{,}32\,\lvert p_n - \ell \rvert \to 0$. Donc $\ell = g(\ell)$ (@prp-rs-fixe), c'est-à-dire $\ell^3 + 10\ell^2 = 1\,000$. Le @tbl-rs-contraction donne les premières étapes.
+
+| $n$ | $0$ | $1$ | $2$ | $3$ | $4$ | $5$ | $6$ | $7$ |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| $p_n$ | $5$ | $8{,}1650$ | $7{,}4196$ | $7{,}5767$ | $7{,}5428$ | $7{,}5501$ | $7{,}5485$ | $7{,}5488$ |
+
+: Le fil rouge par itérations successives {#tbl-rs-contraction}
+
+*Erreur.* $\lvert p_7 - \ell \rvert \le \dfrac{0{,}32^7}{0{,}68} \times 3{,}165 \approx 0{,}0016$.
+
+**Résultat.** On retrouve $7{,}5488$. L'erreur réelle après sept étapes est d'environ $0{,}00006$ : la borne est prudente, mais elle est **garantie**, et calculable sans connaître la réponse. Le chapitre 10 généralise cet argument : c'est le théorème du point fixe de Banach (@thm-em-banach).
+
+```{r}
+#| label: rs-contraction-r
+g <- function(p) sqrt(1000 / (p + 10))
+p <- 5
+for (n in 1:7) p <- c(p, g(p[n]))
+round(p, 4)
+# attendu : 5 8.165 7.4196 7.5767 7.5428 7.5501 7.5485 7.5488
+0.32^7 / 0.68 * abs(p[2] - p[1])
+# borne de l'erreur ; attendu : 0.0016
+```
+
+```{python}
+#| label: rs-contraction-python
+g = lambda p: (1000 / (p + 10))**0.5
+p = [5.0]
+for n in range(7):
+    p.append(g(p[-1]))
+print(np.round(p, 4))
+# attendu : 5 8.165 7.4196 7.5767 7.5428 7.5501 7.5485 7.5488
+print(0.32**7 / 0.68 * abs(p[1] - p[0]))   # attendu : 0.0016
+```
+
+::: {.critique titre="Regard critique : une limite n'est pas un état atteint"}
+« Le prix converge vers $p^*$ » est un énoncé sur une infinité de périodes. Il ne dit pas que $p^*$ est atteint, ni qu'il sera approché dans un délai utile (@exm-rs-duree). Surtout, il suppose que **la règle et ses paramètres ne changent pas** pendant tout ce temps. Si la demande se déplace avant que l'écart soit résorbé, le prix observé est toujours en route vers un équilibre qui n'est plus le bon. L'analyse démontre ce que fait une suite ; savoir si un marché engendre une telle suite est une question de fait, que l'analyse ne tranche pas.
+:::
+
+## Les nombres de l'ordinateur {#sec-rs-flottants}
+
+Un ordinateur n'a pas de nombres réels. Il a des nombres **flottants** : un nombre fini de fractions, dont le dénominateur est une puissance de deux et qui gardent environ seize chiffres significatifs. L'article de Goldberg [-@Goldberg1991] en est la présentation de référence.
+
+::: {#exm-rs-flottants}
+## Trois surprises
+
+Prévoir, puis vérifier, la réponse de R ou de Python à ces questions. (a) $0{,}1 + 0{,}2$ est-il égal à $0{,}3$ ? (b) Combien d'étapes utiles la dichotomie peut-elle faire sur $[7, 8]$ ? (c) Que vaut $\left(1 + \dfrac1n\right)^n$ pour $n = 10^{16}$ ?
+:::
+
+**Résolution.** *Point (a).* Non : ni $0{,}1$, ni $0{,}2$, ni $0{,}3$ n'est une fraction à dénominateur puissance de deux. Chacun est arrondi, et les arrondis ne se compensent pas.
+
+*Point (b).* Entre $4$ et $8$, deux flottants voisins sont distants de $2^{-50} \approx 8{,}9 \times 10^{-16}$. Partant d'une longueur $1$, après $50$ étapes l'intervalle n'a plus d'intérieur : les deux bornes sont voisines, et le milieu calculé est l'une d'elles.
+
+*Point (c).* Près de $1$, deux flottants voisins sont distants de $2^{-52} \approx 2{,}2 \times 10^{-16}$. Le nombre $1 + 10^{-16}$ est arrondi à $1$, et $1$ élevé à n'importe quelle puissance vaut $1$.
+
+**Résultat.** L'ordinateur donne $1$ là où la limite est $e \approx 2{,}718$. Pour $n = 10^{8}$, il donnait encore une excellente réponse. **Augmenter $n$ améliore d'abord le calcul, puis le détruit** (@tbl-rs-flottants).
+
+| $n$ | $10^{4}$ | $10^{8}$ | $10^{12}$ | $10^{15}$ | $10^{16}$ |
+|:----------------|:---------:|:---------:|:---------:|:---------:|:---------:|
+| Valeur calculée | $2{,}71815$ | $2{,}71828$ | $2{,}71852$ | $3{,}03504$ | $1{,}00000$ |
+
+: La suite des intérêts composés, calculée en flottants {#tbl-rs-flottants}
+
+```{r}
+#| label: rs-flottants-r
+0.1 + 0.2 == 0.3                   # attendu : FALSE
+a <- 7; b <- 8; etapes <- 0
+repeat {
+  m <- (a + b) / 2
+  if (m <= a || m >= b) break
+  etapes <- etapes + 1
+  if (h(m) > 0) a <- m else b <- m
+}
+etapes                             # attendu : 50
+n <- 10^c(4, 8, 12, 15, 16)
+round((1 + 1 / n)^n, 5)
+# attendu : 2.71815 2.71828 2.71852 3.03504 1
+```
+
+```{python}
+#| label: rs-flottants-python
+print(0.1 + 0.2 == 0.3)            # attendu : False
+print(np.spacing(7.5), np.spacing(1.0))    # écarts entre flottants voisins
+n = 10.0**np.array([4, 8, 12, 15, 16])
+print(np.round((1 + 1 / n)**n, 5))
+# attendu : 2.71815 2.71828 2.71852 3.03504 1
+```
+
+::: {.donnees titre="Des données : la précision affichée n'est pas la précision connue"}
+Un prix relevé à deux décimales n'est connu qu'à un demi-centième près. Calculer un prix d'équilibre à $10^{-15}$ près, à partir de paramètres estimés avec deux chiffres, n'apporte aucune information de plus : les décimales supplémentaires décrivent le modèle, non le marché. En pratique, on arrête une itération quand l'erreur **garantie** est plus petite que l'incertitude des données.
+:::
+
+## Synthèse {#sec-rs-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- Les fractions ont des trous : aucune n'a pour carré $2$. L'**axiome de la borne supérieure** dit que $\mathbb{R}$ n'en a pas.
+- $s = \sup A$ : aucun élément de $A$ ne dépasse $s$, et tout nombre plus petit que $s$ est dépassé. Une borne supérieure peut ne pas être un maximum.
+- $\mathbb{Q}$ est **dénombrable** et dense ; $\mathbb{R}$ n'est pas dénombrable. C'est pourquoi la préférence lexicographique n'a pas de fonction d'utilité.
+- $u_n \to \ell$ : pour toute précision $\varepsilon$, il existe un rang $N$ à partir duquel l'écart est au plus $\varepsilon$.
+- **Monotone et bornée** entraîne convergente. **Bornée** entraîne une sous-suite convergente. **De Cauchy** équivaut à convergente.
+- $x_{t+1} = a + r\,x_t$ converge, pour tout départ hors du point fixe, si et seulement si $\lvert r \rvert < 1$.
+- La limite d'une récurrence, si elle existe et si $f$ est continue, est un point fixe ; l'existence d'un point fixe ne garantit pas la convergence.
+:::
+
+La @fig-rs-implications montre l'ordre des démonstrations.
+
+```{=latex}
+\needspace{10cm}
+```
+
+Le @tbl-rs-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:---------------------------------|:-----------------------|
+| Quelle est la borne supérieure ? | La deviner, puis « avec $\varepsilon$ » (@prp-rs-epsilon) | `max()` d'un échantillon, prudence |
+| Limite devinée ? | Majorer $\lvert u_n - \ell \rvert$ (@prp-rs-ordre) | tableau de valeurs |
+| À partir de quel rang ? | Résoudre « majorant $\le \varepsilon$ » | `rang(eps)` |
+| Limite inconnue, suite monotone ? | La borner (@thm-rs-monotone) | `diff(u)` |
+| Équation sans formule ? | Dichotomie (@cor-rs-dichotomie) | `dichotomie(h, a, b, n)` |
+| Récurrence affine ? | Point fixe et raison (@thm-rs-affine) | `affine(a, r, x0, n)` |
+| Autre récurrence ? | Intervalle stable, points fixes, monotonie ou facteur $k$ | boucle |
+| Montrer une divergence ? | Deux sous-suites de limites différentes (@prp-rs-soussuite) | `u[c(TRUE, FALSE)]` |
+| Combien d'étapes ? | $\dfrac{v - u}{2^{n+1}}$ ou $\dfrac{k^n}{1 - k}\,d$ | calcul direct |
+
+: Méthodes du chapitre {#tbl-rs-methodes}
+
+::: {#fig-rs-implications}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 5mm, font=\small]
+  \node[boite=orA, text width=44mm] (sup) {\textbf{Borne supérieure}\\ (axiome)};
+  \node[boite=vertA, text width=35mm, below left=of sup, xshift=14mm] (mono) {\textbf{Convergence}\\ \textbf{monotone}};
+  \node[boite=violetA, text width=35mm, below right=of sup, xshift=-14mm] (emb) {\textbf{Archimède,}\\ \textbf{segments emboîtés}};
+  \node[boite=vertA, text width=35mm, below=of mono] (bw) {\textbf{Bolzano-}\\ \textbf{Weierstrass}};
+  \node[boite=violetA, text width=35mm, below=of emb] (cant) {\textbf{Cantor} : $\mathbb{R}$ n'est\\ pas dénombrable};
+  \node[boite=tealA, text width=35mm, below=of bw] (cau) {\textbf{Critère de Cauchy},\\ écarts réduits};
+  \node[boite=rougeA, text width=35mm, below=of cant] (lex) {Pas d'utilité\\ lexicographique};
+  \node[boite=orangeA, text width=25mm, left=of bw] (dic) {Dichotomie,\\ Héron, $e$};
+  \draw[fleche] (sup) -- (mono); \draw[fleche] (sup) -- (emb); \draw[fleche] (mono) -- (bw); \draw[fleche] (bw) -- (cau);
+  \draw[fleche] (emb) -- (cant); \draw[fleche] (cant) -- (lex); \draw[fleche] (mono) -- (dic);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Tout le chapitre descend d'un seul axiome.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 2.** La continuité et le théorème des valeurs intermédiaires, dont la dichotomie est la démonstration.
+- **Chapitre 3.** Le nombre $e$, le logarithme, qui résout directement $0{,}9^t \le 0{,}01$.
+- **Chapitres 4 et 5.** Bolzano-Weierstrass dans $\mathbb{R}^n$, et l'existence d'un meilleur panier.
+- **Chapitre 10.** Les espaces complets et le théorème de Banach.
+- ***Microéconomie 1*.** Chapitre 2 : la dichotomie et la toile d'araignée ; chapitre 4 : la préférence lexicographique et la borne inférieure, admises alors et démontrées ici.
+- ***Théorie de l'équilibre général*.** Le tâtonnement avec plusieurs prix : la convergence n'y est plus la règle.
+:::
+
+**Retour au problème.** *Vers quoi la dichotomie se resserre-t-elle ?* Vers un nombre réel, parce que $\mathbb{R}$ n'a pas de trous ; et ce nombre est un prix d'équilibre. *Comment prouver une convergence sans connaître la limite ?* Par la monotonie et une borne, ou par le critère de Cauchy. *Les prix convergent-ils donc ?* Seulement sous des conditions que l'on sait maintenant écrire, comme $\lvert r \rvert < 1$. Le chapitre n'a pas établi que les marchés réels les remplissent.
+
+**Pour aller plus loin.** En français, le manuel de Liret et Martinais [-@LiretMartinais2025] couvre le programme d'analyse de première année ; en anglais, @Rudin1976 en donne un exposé plus abstrait.
+
+## Questions de compréhension {#sec-rs-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Tout ensemble borné a un plus grand élément. »
+
+*Réponse.* Faux. $[0, 1[$ est borné et n'a pas de maximum. Il a une borne supérieure, $1$, qui ne lui appartient pas.
+
+**Question 2.** « Si une suite se rapproche de $\ell$ à chaque étape, elle converge vers $\ell$. »
+
+*Réponse.* Faux. La suite $1 + \dfrac1n$ se rapproche de $0$ à chaque étape, mais sa limite est $1$. Il faut que l'écart devienne aussi petit que l'on veut.
+
+**Question 3.** « Une suite convergente est monotone à partir d'un certain rang. »
+
+*Réponse.* Faux. $\dfrac{(-1)^n}{n}$ converge vers $0$ en changeant de signe à chaque étape.
+
+**Question 4.** « Si $f(\ell) = \ell$, la suite $x_{t+1} = f(x_t)$ tend vers $\ell$. »
+
+*Réponse.* Faux. $\ell$ est une limite possible, sans plus : la règle $75 - 1{,}5\,x$ a pour point fixe $30$ et ses suites s'en écartent (@exm-rs-toile).
+
+**Question 5.** « Entre deux fractions il y a une infinité de fractions ; il y a donc autant de fractions que de réels. »
+
+*Réponse.* Faux. La densité est vraie, la conclusion non : $\mathbb{Q}$ est dénombrable (@prp-rs-q), $\mathbb{R}$ ne l'est pas (@thm-rs-cantor).
+
+**Question 6.** « Si $u_{n+1} - u_n \to 0$, la suite converge. »
+
+*Réponse.* Faux. C'est le cas de la suite $H_n$ de la @sec-rs-cauchy, qui tend vers $+\infty$. Le critère de Cauchy compare **tous** les termes éloignés, non seulement les voisins.
+
+## Exercices corrigés {#sec-rs-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Nombres réels et bornes
+
+::: {#exr-rs-1}
+## Un autre nombre irrationnel
+
+Montrer qu'aucun rationnel n'a pour carré $3$. Où la démonstration échoue-t-elle pour $4$ ?
+:::
+
+**Solution.** Supposons $\left(\dfrac ab\right)^2 = 3$ avec une fraction réduite : $a^2 = 3b^2$ est multiple de $3$. Si $a$ n'était pas multiple de $3$, on aurait $a = 3k \pm 1$ et $a^2 = 3\,(3k^2 \pm 2k) + 1$, qui n'est pas multiple de $3$. Donc $a = 3c$, puis $b^2 = 3c^2$, et $b$ est aussi multiple de $3$ : la fraction n'était pas réduite.
+
+Pour $4$ : de $a^2 = 4b^2$ on ne peut pas déduire que $a$ est multiple de $4$ (par exemple $2^2$ est multiple de $4$, mais $2$ ne l'est pas). Heureusement, puisque $2^2 = 4$.
+
+::: {#exr-rs-2}
+## Bornes d'une suite de nombres
+
+Soit $A = \left\{ (-1)^n + \dfrac1n : n \ge 1 \right\}$. Déterminer $\sup A$ et $\inf A$. Sont-elles atteintes ?
+:::
+
+**Solution.** Premiers éléments : $0$ ; $\dfrac32$ ; $-\dfrac23$ ; $\dfrac54$ ; $-\dfrac45$ ; …
+
+*Borne supérieure.* Pour $n$ pair, l'élément est $1 + \dfrac1n \le 1 + \dfrac12$ ; pour $n$ impair, il est $-1 + \dfrac1n \le 0$. Donc $\sup A = \max A = \dfrac32$, atteinte en $n = 2$.
+
+*Borne inférieure.* Tous les éléments sont strictement supérieurs à $-1$. Pour $\varepsilon > 0$, un entier impair $n > \dfrac1\varepsilon$ donne $-1 + \dfrac1n < -1 + \varepsilon$. Donc $\inf A = -1$, non atteinte.
+
+::: {#exr-rs-3}
+## Deux ateliers
+
+Deux ateliers produisent séparément. Les profits possibles du premier forment un ensemble $A$, ceux du second un ensemble $B$, tous deux non vides et majorés. Le profit total parcourt $A + B = \{\,a + b : a \in A,\ b \in B\,\}$. Montrer que $\sup(A + B) = \sup A + \sup B$, et interpréter.
+:::
+
+**Solution.** *Majorant.* $a + b \le \sup A + \sup B$ pour tous $a \in A$ et $b \in B$. *Le plus petit.* Soit $\varepsilon > 0$. Il existe $a > \sup A - \dfrac\varepsilon2$ et $b > \sup B - \dfrac\varepsilon2$, donc $a + b > \sup A + \sup B - \varepsilon$. On conclut par la @prp-rs-epsilon.
+
+**Interprétation.** Si les décisions des ateliers sont indépendantes, chercher le meilleur profit total revient à chercher le meilleur profit de chacun. La somme est essentielle : si les ateliers se partageaient une ressource, tous les couples $(a, b)$ ne seraient plus possibles.
+
+::: {#exr-rs-4}
+## Dépasser strictement un seuil
+
+Un consommateur d'utilité $u = x_1 + x_2$, aux prix $3$ et $5$, veut une utilité **strictement supérieure** à $10$. Quelle est la borne inférieure de sa dépense ? Est-elle atteinte ? Et pour une utilité supérieure **ou égale** à $10$ ?
+:::
+
+**Solution.** $3x_1 + 5x_2 \ge 3\,(x_1 + x_2) > 30$ : $30$ est un minorant, jamais atteint. Pour $\varepsilon > 0$, le panier $\left(10 + \dfrac{\varepsilon}{6}, 0\right)$ a une utilité supérieure à $10$ et coûte $30 + \dfrac\varepsilon2 < 30 + \varepsilon$. Donc la borne inférieure est $30$, non atteinte.
+
+Avec « supérieure ou égale », le panier $(10, 0)$ convient et coûte $30$ : le minimum est atteint.
+
+**Interprétation.** Une inégalité stricte dans une contrainte suffit à faire disparaître la solution. C'est pourquoi les contraintes s'écrivent avec $\le$ ou $\ge$ ; le chapitre 4 dit que l'ensemble doit être **fermé** (@def-tp-ouvert).
+
+### Ensembles dénombrables
+
+::: {#exr-rs-5}
+## Avec des quantités entières, toute préférence a une utilité
+
+Les paniers sont formés de quantités entières : $X = \mathbb{N}^2$.
+
+1. Montrer que $X$ est dénombrable.
+2. Soit $\succsim$ une préférence rationnelle (complète et transitive) sur $X$, et $N(y)$ le numéro du panier $y$. On pose $u(x) = \sum \dfrac{1}{2^{N(y)}}$, la somme portant sur tous les paniers $y$ tels que $x \succ y$. Montrer que cette somme a un sens et que $u$ représente $\succsim$.
+:::
+
+**Solution.** *Question 1.* On numérote $(a, b)$ par $2^a \times 3^b$ : la décomposition en facteurs premiers est unique, donc deux paniers différents ont des numéros différents.
+
+*Question 2.* On prend pour $u(x)$ la borne supérieure des sommes d'un nombre fini de termes. Les numéros étant différents, une telle somme est au plus $1 + \dfrac12 + \dfrac14 + \cdots + \dfrac{1}{2^m} < 2$ (@prp-rs-serie) : la borne supérieure existe.
+
+Si $x \sim x'$, les deux paniers sont préférés aux mêmes paniers, par transitivité : $u(x) = u(x')$. Si $x \succ x'$, tout panier moins bon que $x'$ est moins bon que $x$, et $x'$ lui-même est moins bon que $x$ sans être moins bon que $x'$. Donc $u(x) \ge u(x') + \dfrac{1}{2^{N(x')}} > u(x')$. Par complétude, ces deux cas (et le symétrique) sont les seuls : $x \succsim x'$ équivaut à $u(x) \ge u(x')$.
+
+**Interprétation.** Aucune hypothèse de continuité n'est utilisée. La continuité n'est nécessaire que parce que l'on a choisi des quantités réelles.
+
+::: {#exr-rs-6}
+## Les nombres irrationnels
+
+Montrer que (a) l'ensemble des irrationnels n'est pas dénombrable ; (b) entre deux réels $a < b$, il y a toujours un irrationnel.
+:::
+
+**Solution.** *Point (a).* Si les irrationnels étaient numérotés, on donnerait les numéros pairs $2k$ aux rationnels de numéro $k$ et les numéros impairs $2k + 1$ aux irrationnels de numéro $k$. Tous les réels seraient numérotés, ce qui contredit le @thm-rs-cantor.
+
+*Point (b).* Le segment $[a, b]$ n'est pas dénombrable, alors que ses rationnels le sont : il contient donc des irrationnels, et une infinité. L'un d'eux, au moins, n'est ni $a$ ni $b$.
+
+### Limites
+
+::: {#exr-rs-7}
+## Trouver le rang
+
+Soit $u_n = \dfrac{2n + 1}{n + 3}$. Deviner la limite, la démontrer, et donner le plus petit rang à partir duquel l'erreur est au plus $0{,}01$.
+:::
+
+**Solution.** $u_n - 2 = \dfrac{2n + 1 - 2n - 6}{n + 3} = -\dfrac{5}{n + 3}$. Donc $\lvert u_n - 2 \rvert = \dfrac{5}{n+3} \le \dfrac5n \to 0$ : la limite est $2$. L'erreur est au plus $0{,}01$ si et seulement si $n + 3 \ge 500$, soit $n \ge 497$.
+
+::: {#exr-rs-8}
+## Trois limites
+
+Calculer les limites de (a) $\dfrac{3n^2 - n}{n^2 + 4}$ ; (b) $\sqrt{n + 1} - \sqrt n$ ; (c) $\dfrac{2^n + 3^n}{3^n}$.
+:::
+
+**Solution.** *Point (a).* On divise par $n^2$ : $\dfrac{3 - 1/n}{1 + 4/n^2} \to \dfrac{3}{1} = 3$.
+
+*Point (b).* On multiplie et on divise par la somme : $\sqrt{n+1} - \sqrt n = \dfrac{1}{\sqrt{n+1} + \sqrt n} \le \dfrac{1}{\sqrt n}$, qui est au plus $\varepsilon$ dès que $n \ge \dfrac{1}{\varepsilon^2}$. La limite est $0$. On ne peut pas dire « infini moins infini égale zéro » : le @thm-rs-operations ne s'applique pas à des limites infinies.
+
+*Point (c).* $\dfrac{2^n + 3^n}{3^n} = \left(\dfrac23\right)^n + 1 \to 1$.
+
+::: {#exr-rs-9}
+## Une suite bornée fois une suite qui tend vers zéro
+
+Montrer que si $(a_n)$ est bornée et $b_n \to 0$, alors $a_n b_n \to 0$. Peut-on utiliser le théorème sur le produit des limites ? Application : limite de $\dfrac{(-1)^n\,n}{n^2 + 1}$.
+:::
+
+**Solution.** Soit $M > 0$ tel que $\lvert a_n \rvert \le M$. Alors $0 \le \lvert a_n b_n \rvert \le M\,\lvert b_n \rvert \to 0$, et l'encadrement conclut. Le @thm-rs-operations ne s'applique pas, car $(a_n)$ peut n'avoir aucune limite. Application : $a_n = (-1)^n$ est bornée, $b_n = \dfrac{n}{n^2 + 1} \le \dfrac1n \to 0$ ; la limite est $0$.
+
+::: {#exr-rs-10}
+## Épargner sans fin, ou recevoir sans fin
+
+On verse $1\,000$ à la fin de chaque année sur un compte à $4\,\%$.
+
+1. Calculer le montant $S_n$ juste après le $n$-ième versement, et $S_{10}$. La suite converge-t-elle ?
+2. Quelle est la valeur aujourd'hui d'une rente perpétuelle de $1\,000$ par an au même taux ?
+:::
+
+**Solution.** *Question 1.* $S_n = 1\,000\,(1 + 1{,}04 + \cdots + 1{,}04^{n-1}) = 1\,000 \times \dfrac{1{,}04^n - 1}{0{,}04}$ (@prp-rs-serie). $S_{10} \approx 12\,006$. Comme $1{,}04 > 1$, $S_n \to +\infty$.
+
+*Question 2.* Comme dans l'@exm-rs-rente, la limite est $\dfrac{1\,000}{0{,}04} = 25\,000$.
+
+**Interprétation.** Les mêmes versements ont une valeur **future** qui n'a pas de limite et une valeur **actuelle** qui en a une. Tout dépend de la raison : $1{,}04$ dans un cas, $\dfrac{1}{1{,}04}$ dans l'autre.
+
+::: {#exr-rs-11}
+## La racine d'une limite
+
+Soit $u_n \ge 0$ et $u_n \to \ell$ avec $\ell > 0$. Montrer que $\sqrt{u_n} \to \sqrt\ell$.
+:::
+
+**Solution.** $\sqrt{u_n} - \sqrt\ell = \dfrac{u_n - \ell}{\sqrt{u_n} + \sqrt\ell}$, donc $\lvert \sqrt{u_n} - \sqrt\ell \rvert \le \dfrac{\lvert u_n - \ell \rvert}{\sqrt\ell} \to 0$.
+
+Si $\ell = 0$, cette majoration ne vaut plus, mais le résultat reste vrai : $\sqrt{u_n} \le \varepsilon$ dès que $u_n \le \varepsilon^2$.
+
+### Suites monotones, dichotomie
+
+::: {#exr-rs-12}
+## Un autre prix sans formule
+
+La demande est $D(p) = \dfrac{20}{p}$ et l'offre $S(p) = p^2 + 1$. Écrire l'équation d'équilibre, faire quatre étapes de dichotomie à partir de $[2, 3]$, et dire combien d'étapes donneraient le prix à $0{,}001$ près.
+:::
+
+**Solution.** $p^3 + p = 20$. On pose $h(p) = 20 - p^3 - p$ : $h(2) = 10 > 0$ et $h(3) = -10 < 0$.
+
+- $h(2{,}5) = 1{,}875 > 0$ : $[2{,}5 \,;\, 3]$.
+- $h(2{,}75) \approx -3{,}547 < 0$ : $[2{,}5 \,;\, 2{,}75]$.
+- $h(2{,}625) \approx -0{,}713 < 0$ : $[2{,}5 \,;\, 2{,}625]$.
+- $h(2{,}5625) \approx 0{,}611 > 0$ : $[2{,}5625 \,;\, 2{,}625]$.
+
+Pour $0{,}001$ : $\dfrac{1}{2^{n+1}} \le 0{,}001$ donne $2^{n+1} \ge 1\,000$, soit $n + 1 = 10$ et $n = 9$. Le prix est voisin de $2{,}592$ et la quantité de $7{,}717$.
+
+```{r}
+#| label: rs-exr-dicho-r
+h2 <- function(p) 20 - p^3 - p
+dichotomie(h2, 2, 3, 4)            # attendu : 2.5625 2.625
+mean(dichotomie(h2, 2, 3, 30))     # attendu : 2.5917
+```
+
+```{python}
+#| label: rs-exr-dicho-python
+h2 = lambda p: 20 - p**3 - p
+print(dichotomie(h2, 2, 3, 4))            # attendu : 2.5625 2.625
+print(sum(dichotomie(h2, 2, 3, 30)) / 2)  # attendu : 2.5917
+```
+
+::: {#exr-rs-13}
+## Racine carrée de dix
+
+Écrire la méthode de Héron pour $\sqrt{a}$, avec $a > 0$. Calculer deux étapes pour $a = 10$ à partir de $x_0 = 3$, et l'erreur commise.
+:::
+
+**Solution.** $x_{n+1} = \dfrac12\left(x_n + \dfrac{a}{x_n}\right)$ : la démonstration de l'@exm-rs-heron s'applique en remplaçant $2$ par $a$. Ici $x_1 = \dfrac12\left(3 + \dfrac{10}{3}\right) = \dfrac{19}{6} \approx 3{,}16667$, puis $x_2 = \dfrac12\left(\dfrac{19}{6} + \dfrac{60}{19}\right) = \dfrac{721}{228} \approx 3{,}162281$. La valeur exacte est $3{,}162278$ : l'erreur est d'environ $3 \times 10^{-6}$.
+
+::: {#exr-rs-14}
+## Deux suites adjacentes
+
+Soit $a_n = 1 + \dfrac{1}{2^2} + \dfrac{1}{3^2} + \cdots + \dfrac{1}{n^2}$ et $b_n = a_n + \dfrac1n$. Montrer qu'elles sont adjacentes. Quel encadrement de la limite donne $n = 10$ ?
+:::
+
+**Solution.** $(a_n)$ est croissante, $a_n \le b_n$ et $b_n - a_n = \dfrac1n \to 0$. De plus
+$$b_{n+1} - b_n = \frac{1}{(n+1)^2} + \frac{1}{n+1} - \frac1n = \frac{1}{(n+1)^2} - \frac{1}{n(n+1)} = -\frac{1}{n(n+1)^2} < 0.$$
+Le @cor-rs-adjacentes s'applique. Pour $n = 10$, $a_{10} \approx 1{,}5498$ : la limite est entre $1{,}5497$ et $1{,}6498$.
+
+**Interprétation.** La suite voisine $H_n$, avec $\dfrac1k$ au lieu de $\dfrac{1}{k^2}$, diverge. Que les termes tendent vers $0$ ne suffit pas : il faut qu'ils le fassent assez vite.
+
+### Suites récurrentes
+
+::: {#exr-rs-15}
+## L'accumulation d'un capital
+
+Chaque année, une entreprise perd $10\,\%$ de son capital par usure et investit $50$ : $K_{t+1} = 0{,}9\,K_t + 50$, avec $K_0 = 200$. Étudier la suite. En quelle année le capital dépasse-t-il $400$ ?
+:::
+
+**Solution.** Point fixe : $K^* = \dfrac{50}{0{,}1} = 500$ ; raison $0{,}9$. Donc $K_t = 500 - 300 \times 0{,}9^t$ : la suite est croissante et tend vers $500$. Premiers termes : $230$ ; $257$ ; $281{,}3$.
+
+$K_t > 400$ équivaut à $0{,}9^t < \dfrac13$. Or $0{,}9^{10} \approx 0{,}3487$ et $0{,}9^{11} \approx 0{,}3138$ : c'est la onzième année.
+
+**Interprétation.** Au point fixe, l'investissement remplace exactement l'usure : $0{,}1 \times 500 = 50$.
+
+::: {#exr-rs-16}
+## Une offre retardée
+
+$D(p) = 90 - 3p$ et $S(p) = -10 + 2p$ ; la production est décidée d'après le prix précédent, et $p_0 = 23$. Écrire la récurrence, calculer trois prix, et dire quand l'écart à l'équilibre devient inférieur à $0{,}1$.
+:::
+
+**Solution.** $90 - 3p_{t+1} = -10 + 2p_t$ donne $p_{t+1} = \dfrac{100}{3} - \dfrac23\,p_t$. Point fixe : $p^* = 20$. Écart : $p_t - 20 = 3\left(-\dfrac23\right)^t$. Prix : $18$ ; $21{,}33$ ; $19{,}11$. Il faut $3\left(\dfrac23\right)^t < 0{,}1$ : à $t = 8$ on a $0{,}117$, à $t = 9$ on a $0{,}078$. C'est la neuvième période.
+
+::: {#exr-rs-17}
+## Régler un tâtonnement
+
+Sur le marché de l'@exr-rs-16, un agent corrige le prix d'une fraction de la demande excédentaire : $p_{t+1} = p_t + \lambda\,\big(D(p_t) - S(p_t)\big)$, avec $\lambda > 0$. Pour quelles valeurs de $\lambda$ y a-t-il convergence ? Laquelle est la plus rapide ? Que se passe-t-il pour $\lambda = 0{,}4$ ?
+:::
+
+**Solution.** $D(p) - S(p) = 100 - 5p$, donc $p_{t+1} = 100\lambda + (1 - 5\lambda)\,p_t$. La raison est $r = 1 - 5\lambda$ et le point fixe $20$. Convergence si et seulement si $\lvert 1 - 5\lambda \rvert < 1$, soit $0 < \lambda < 0{,}4$. Avec $\lambda = 0{,}2$, $r = 0$ : l'équilibre est atteint en une étape. Avec $\lambda = 0{,}4$, $r = -1$ : cycle. Depuis $23$, le prix alterne entre $23$ et $17$.
+
+::: {#exr-rs-18}
+## Un seuil
+
+Soit $x_{t+1} = \dfrac{x_t^2 + 3}{4}$, avec $x_0 \ge 0$. Trouver les points fixes, puis étudier la suite pour $x_0 = 0$, $x_0 = 3$ et $x_0 = 4$.
+:::
+
+**Solution.** $x = \dfrac{x^2 + 3}{4}$ équivaut à $x^2 - 4x + 3 = (x - 1)(x - 3) = 0$ : points fixes $1$ et $3$. La fonction est croissante sur $\mathbb{R}_+$, donc chaque suite est monotone.
+
+- $x_0 = 0$ : $x_1 = 0{,}75 > x_0$, suite croissante. Si $x \le 1$, alors $\dfrac{x^2 + 3}{4} \le 1$ : la suite est majorée par $1$. Elle converge vers un point fixe de $[0, 1]$, donc vers $1$.
+- $x_0 = 3$ : la suite est constante.
+- $x_0 = 4$ : $x_1 = 4{,}75$, suite croissante. Si elle était majorée, elle convergerait vers un point fixe supérieur ou égal à $4$ ; il n'y en a pas. Elle tend vers $+\infty$.
+
+**Interprétation.** Le point fixe $1$ attire, le point fixe $3$ repousse : il joue le rôle d'un **seuil**. En dessous, on revient à $1$ ; au-dessus, on s'échappe. Le point de départ compte.
+
+### Sous-suites, critère de Cauchy
+
+::: {#exr-rs-19}
+## Valeurs d'adhérence
+
+Trouver les valeurs d'adhérence de $u_n = \dfrac{(-1)^n\,n}{n + 1}$. La suite converge-t-elle ?
+:::
+
+**Solution.** Aux rangs pairs, $u_n = \dfrac{n}{n+1} = 1 - \dfrac{1}{n+1} \to 1$ ; aux rangs impairs, $u_n \to -1$. Toute sous-suite contient une infinité de rangs pairs ou une infinité de rangs impairs ; si elle converge, sa limite est donc $1$ ou $-1$. Il y a deux valeurs d'adhérence : la suite diverge (@prp-rs-soussuite).
+
+::: {#exr-rs-20}
+## Une fraction qui s'emboîte
+
+Soit $x_0 = 1$ et $x_{n+1} = 1 + \dfrac{1}{1 + x_n}$. Montrer que la suite converge par la @prp-rs-contraction. Quelle est sa limite ? Majorer l'erreur sur $x_5$.
+:::
+
+**Solution.** *Intervalle.* Si $1 \le x \le 2$, alors $\dfrac43 \le 1 + \dfrac{1}{1 + x} \le \dfrac32$ : la fonction envoie $[1, 2]$ dans lui-même. *Écarts.* Pour $x, y \in [1, 2]$,
+$$\left\lvert \frac{1}{1+x} - \frac{1}{1+y} \right\rvert = \frac{\lvert x - y \rvert}{(1+x)(1+y)} \le \frac14\,\lvert x - y \rvert.$$
+Donc $k = \dfrac14$, et la suite converge. *Limite.* $\ell = 1 + \dfrac{1}{1 + \ell}$ donne $\ell + \ell^2 = 2 + \ell$, soit $\ell^2 = 2$ : c'est $\sqrt2$.
+
+*Erreur.* $x_1 = 1{,}5$, donc $\lvert x_5 - \sqrt2 \rvert \le \dfrac{(1/4)^5}{3/4} \times 0{,}5 \approx 0{,}00065$. Les termes sont $1$ ; $1{,}5$ ; $1{,}4$ ; $1{,}41667$ ; $1{,}41379$ ; $1{,}41429$, et l'erreur réelle est $0{,}00007$.
+
+::: {#exr-rs-21}
+## Recoller deux sous-suites
+
+Montrer que si $(u_{2n})$ et $(u_{2n+1})$ convergent vers la **même** limite $\ell$, alors $(u_n)$ converge vers $\ell$. Application : retrouver que $30 - 0{,}5\,p_t$ converge, en étudiant les rangs pairs et impairs.
+:::
+
+**Solution.** Soit $\varepsilon > 0$. Il existe $N_1$ et $N_2$ tels que $\lvert u_{2n} - \ell \rvert \le \varepsilon$ pour $n \ge N_1$ et $\lvert u_{2n+1} - \ell \rvert \le \varepsilon$ pour $n \ge N_2$. Tout rang supérieur au plus grand des nombres $2N_1$ et $2N_2 + 1$ est pair ou impair, et dans les deux cas l'écart est au plus $\varepsilon$.
+
+Application : $p_{t+2} = 30 - 0{,}5\,(30 - 0{,}5\,p_t) = 15 + 0{,}25\,p_t$. Les deux sous-suites suivent la même récurrence, de raison $0{,}25 > 0$ et de point fixe $20$ : depuis $24$, les rangs pairs descendent vers $20$ ; depuis $18$, les rangs impairs montent vers $20$. Elles ont la même limite.
+
+### Problème de synthèse
+
+::: {#exr-rs-22}
+## La dette et la croissance
+
+On note $d_t$ le rapport entre la dette d'un pays et sa production, en pour cent. Le taux d'intérêt est $i$, le taux de croissance de la production est $g$, et le déficit hors intérêts vaut $s$ pour cent de la production. Alors
+$$d_{t+1} = \frac{1 + i}{1 + g}\,d_t + s.$$
+
+1. À quelle condition la suite converge-t-elle, quel que soit $d_0$ ?
+2. Nombres fictifs : $i = 2\,\%$, $g = 4\,\%$, $s = 1$, $d_0 = 60$. Calculer le point fixe et le temps nécessaire pour que l'écart soit divisé par deux.
+3. Même question avec $i = 5\,\%$ et $g = 3\,\%$. Quel $s$ stabilise la dette à $60$ ?
+:::
+
+**Solution.** *Question 1.* C'est une récurrence affine de raison $r = \dfrac{1 + i}{1 + g} > 0$. Elle converge pour tout départ si et seulement si $r < 1$, c'est-à-dire $i < g$.
+
+*Question 2.* $r = \dfrac{1{,}02}{1{,}04} \approx 0{,}98077$ et $d^* = \dfrac{1}{1 - r} = \dfrac{1{,}04}{0{,}02} = 52$. Donc $d_t = 52 + 8\,r^t$ : la dette descend de $60$ vers $52$. L'écart est divisé par deux quand $r^t \le 0{,}5$ : $r^{35} \approx 0{,}507$ et $r^{36} \approx 0{,}497$, soit $36$ ans.
+
+*Question 3.* $r = \dfrac{1{,}05}{1{,}03} \approx 1{,}01942 > 1$. Le point fixe, $\dfrac{1}{1 - r} = -51{,}5$, est négatif, et la suite s'en éloigne : elle tend vers $+\infty$. L'écart ne se réduit jamais ; il **double** en $37$ ans environ, car $r^{36} \approx 1{,}998$ et $r^{37} \approx 2{,}037$. Pour que $d_t$ reste égal à $60$, il faut $60 = 60\,r + s$, soit $s = -60\,(r - 1) \approx -1{,}17$ : un **excédent** hors intérêts d'environ $1{,}17\,\%$ de la production.
+
+**Interprétation.** La condition $i < g$ suppose que les deux taux restent constants et ne dépendent pas de la dette. C'est l'hypothèse la plus contestable : un taux d'intérêt qui monterait avec la dette changerait la règle elle-même, comme dans l'@exr-rs-18.
+
+```{r}
+#| label: rs-dette-r
+r1 <- 1.02 / 1.04; r2 <- 1.05 / 1.03
+round(affine(1, r1, 60, 36)[c(1, 2, 11, 37)], 2)
+# attendu : 60 59.85 58.59 55.98
+round(affine(1, r2, 60, 10)[11], 2)                # attendu : 83.64
+-60 * (r2 - 1)                                     # attendu : -1.165
+```
+
+```{python}
+#| label: rs-dette-python
+r1, r2 = 1.02 / 1.04, 1.05 / 1.03
+d = affine(1, r1, 60, 36)
+print([round(d[t], 2) for t in (0, 1, 10, 36)])
+# attendu : 60 59.85 58.59 55.98
+print(round(affine(1, r2, 60, 10)[-1], 2))         # attendu : 83.64
+print(-60 * (r2 - 1))                              # attendu : -1.165
+```
+
+## Exercices complémentaires {#sec-rs-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-rs-c1}
+## Bornes simples
+
+Déterminer les bornes de $A = \left\{ \dfrac{n}{n+1} : n \in \mathbb{N} \right\}$ et dire si elles sont atteintes.
+:::
+
+*Réponse.* $\inf A = \min A = 0$ ; $\sup A = 1$, non atteinte.
+
+::: {#exr-rs-c2}
+## Un taux de 10 %
+
+Une somme de $1$ est placée un an à $10\,\%$, l'intérêt étant versé en $n$ fois. Calculer le montant pour $n = 1$, $2$ et $12$.
+:::
+
+*Réponse.* $1{,}1$ ; $1{,}1025$ ; $1{,}10471$. La limite est environ $1{,}10517$ ; le chapitre 3 la notera $e^{0{,}1}$.
+
+::: {#exr-rs-c3}
+## Zéro virgule neuf, neuf, neuf…
+
+Soit $u_n = 0{,}99\dots9$ avec $n$ chiffres $9$. Écrire $u_n$ à l'aide de $10^n$ et trouver sa limite.
+:::
+
+*Réponse.* $u_n = 1 - \dfrac{1}{10^n} \to 1$ : l'écriture illimitée $0{,}999\dots$ désigne le nombre $1$.
+
+::: {#exr-rs-c4}
+## Un cycle à deux valeurs
+
+Soit $x_{t+1} = 3{,}2\,x_t\,(1 - x_t)$ avec $x_0 = 0{,}4$. Trouver les points fixes, puis observer la suite sur ordinateur.
+:::
+
+*Réponse.* Points fixes : $0$ et $0{,}6875$. La suite ne converge vers aucun d'eux : elle s'approche d'un cycle entre $0{,}5130$ et $0{,}7995$ environ.
+
+::: {#exr-rs-c5}
+## Le prix moyen d'un cycle
+
+Pour la suite $17, 23, 17, 23, \dots$, soit $m_n$ la moyenne des $n$ premiers prix. Montrer que $(m_n)$ converge.
+:::
+
+*Réponse.* $m_n = 20$ si $n$ est pair et $m_n = 20 - \dfrac3n$ si $n$ est impair : la limite est $20$. Une moyenne stable n'indique pas un prix stable.
+
+::: {#exr-rs-c6}
+## Étapes de dichotomie
+
+Combien d'étapes, à partir de $[0, 100]$, donnent un prix à $0{,}01$ près ?
+:::
+
+*Réponse.* $\dfrac{100}{2^{n+1}} \le 0{,}01$ donne $2^{n+1} \ge 10\,000$, soit $n = 13$.
+
+::: {#exr-rs-c7}
+## Réunion d'ensembles dénombrables
+
+Montrer que la réunion d'une suite $E_0, E_1, E_2, \dots$ d'ensembles dénombrables, dont chacun est numéroté, est dénombrable.
+:::
+
+*Réponse.* Pour $x$ dans la réunion, soit $i$ le plus petit indice tel que $x \in E_i$ et $k$ son numéro dans $E_i$ ; le numéro $2^i \times 3^k$ convient.
+
+::: {#exr-rs-c8}
+## Programmer une itération avec un test d'arrêt
+
+Écrire en R et en Python une fonction qui calcule $x_{n+1} = f(x_n)$ jusqu'à ce que $\lvert x_{n+1} - x_n \rvert \le 10^{-8}$, avec un nombre maximal d'étapes. La tester sur le fil rouge, $f(p) = \sqrt{1\,000/(p + 10)}$ et $x_0 = 5$. Pourquoi le test est-il fiable ici, alors qu'il ne l'est pas pour $H_n$ ?
+:::
+
+*Réponse.* Quatorze étapes, prix $7{,}54877666$. Le test est fiable parce que les écarts sont réduits d'un facteur $k = 0{,}32$ : l'erreur sur le dernier terme est alors au plus $\dfrac{k}{1 - k}$ fois le dernier écart.

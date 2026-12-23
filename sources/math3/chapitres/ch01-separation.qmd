@@ -1,0 +1,1587 @@
+# Projection et séparation {#sec-ps}
+
+```{r}
+#| label: ps-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un consommateur dispose de $1\,200$ dinars. Les prix sont $30$ et $60$, son utilité est $x_1 x_2$, et il choisit le panier $(20, 10)$. Traçons la droite de budget. D'un côté se trouvent tous les paniers qu'il peut payer. De l'autre, tous ceux qu'il préférerait. La droite **sépare** ce qui est possible de ce qui est désirable, et ses coefficients sont les prix.
+
+Renversons la question. On connaît un choix, sans connaître de prix : le plan de production d'un atelier, le partage d'une récolte, un panier. Existe-t-il des prix qui le **soutiennent**, c'est-à-dire des prix pour lesquels ce choix est le meilleur ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Un choix efficace a-t-il toujours des prix qui le soutiennent ? Si non, que manque-t-il ?
+:::
+
+La réponse se construit en trois temps. On cherche d'abord le point d'un ensemble convexe le plus proche d'un point donné : c'est la **projection**. Le vecteur qui joint les deux points donne ensuite une droite, un plan ou un hyperplan qui les **sépare**. On passe enfin d'un point à un ensemble, et les coefficients de l'hyperplan deviennent des **prix** (@fig-ps-carte).
+
+**Statut des résultats.** Tout est démontré, en dimension $n$ quelconque. Le chapitre s'appuie sur trois théorèmes de *Mathématiques 2* : la distance à un fermé est atteinte (théorème 4.6), une suite d'un compact a une sous-suite qui converge dans ce compact, et le théorème de Borel-Lebesgue (théorème 4.9).
+
+**Outils mathématiques.** Produit scalaire, norme et inégalité de Cauchy-Schwarz ; ensembles convexes et combinaisons convexes (*Compléments d'algèbre*) ; ensembles fermés et compacts, fonctions continues (*Mathématiques 2*, chapitres 4 et 5).
+
+::: {#fig-ps-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-ps-hyperplan} Hyperplans}\\ un vecteur de prix,\\ une dépense};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ps-projection} Projeter}\\ le point le plus\\ proche};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ps-point} Un point}\\ \textbf{et un convexe}\\ appui};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ps-deux} Deux convexes}\\ théorème\\ de Minkowski};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ps-prix} Des prix}\\ pour un choix\\ efficace};
+  \node[boite=orA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ps-numerique}} et \textbf{\ref*{sec-ps-synthese}}\\ calcul, synthèse};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1887" lieu="Munich"}
+Dans sa thèse, Brunn étudie les ovales et les surfaces en forme d'œuf [@Brunn1887].
+:::
+
+::: {.jalon an="1896" lieu="Leipzig"}
+Première livraison de la *Géométrie des nombres* de Minkowski [@Minkowski1896]. Le corps convexe y sert à mesurer ; il deviendra peu à peu un objet étudié pour lui-même [@Kjeldsen2008].
+:::
+
+::: {.jalon an="1927–1929" lieu="Vienne, Lwów"}
+Hahn, puis Banach, démontrent le théorème qui porte leurs deux noms [@Hahn1927 ; @Banach1929].
+:::
+
+::: {.jalon an="1936" lieu="Lwów"}
+Eidelheit étudie les ensembles convexes dans les espaces normés [@Eidelheit1936].
+:::
+
+::: {.jalon an="1951" lieu="États-Unis"}
+La même année, Koopmans, Arrow et Debreu étudient les choix efficaces par la géométrie des ensembles [@Koopmans1951 ; @Arrow1951Welfare ; @Debreu1951]. Debreu présente une preuve de l'existence de prix qui se passe du calcul différentiel.
+:::
+
+::: {.sources}
+@Kjeldsen2009 ; @MacTutorMinkowski ; @MacTutorHahn. La lecture repose sur les résumés, les notices et les études d'historiens ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Des prix et des hyperplans {#sec-ps-hyperplan}
+
+### Une dépense donnée
+
+Dans tout le chapitre, $x \cdot y = x_1 y_1 + \dots + x_n y_n$ est le produit scalaire de $\mathbb{R}^n$ et $\lVert x \rVert = \sqrt{x \cdot x}$ la norme euclidienne.
+
+::: {#def-ps-hyperplan}
+## Hyperplan, demi-espaces
+
+Soit $p \in \mathbb{R}^n$ un vecteur **non nul** et $c \in \mathbb{R}$. L'**hyperplan** de vecteur normal $p$ et de niveau $c$ est
+$$H(p, c) = \{x \in \mathbb{R}^n : p \cdot x = c\}.$$
+Il borde deux **demi-espaces** fermés : $\{x : p \cdot x \le c\}$ et $\{x : p \cdot x \ge c\}$.
+:::
+
+- $x = (x_1, \dots, x_n)$ est un panier ou un plan de production ;
+- $p = (p_1, \dots, p_n)$ se lit comme un vecteur de **prix**, et $p \cdot x$ comme la **valeur** de $x$ à ces prix ;
+- $c$ est une valeur fixée : $H(p, c)$ réunit tout ce qui vaut exactement $c$ ;
+- $p$ est perpendiculaire à $H(p, c)$ : si $x$ et $y$ y sont tous deux, $p \cdot (x - y) = c - c = 0$.
+
+En dimension $2$, un hyperplan est une droite ; en dimension $3$, un plan. La condition $p \ne 0$ est essentielle : avec $p = 0$, l'équation $0 = c$ ne décrit rien. Elle reviendra dans chaque théorème.
+
+::: {#exm-ps-relatifs}
+## Seuls comptent les prix relatifs
+
+Comparer les droites $30x_1 + 60x_2 = 1\,200$ et $x_1 + 2x_2 = 40$.
+:::
+
+**Résolution.** On passe de la première à la seconde en divisant tout par $30$. Les deux équations ont les mêmes solutions.
+
+**Résultat.** C'est la même droite. Pour tout $t > 0$, $H(tp, tc) = H(p, c)$, et les demi-espaces ne changent pas non plus. Un hyperplan fixe des prix **relatifs**, pas des prix.
+
+::: {#prp-ps-demi}
+## Un demi-espace est convexe et fermé
+
+Pour $p \ne 0$ et $c \in \mathbb{R}$, les ensembles $\{p \cdot x \le c\}$, $\{p \cdot x \ge c\}$ et $H(p, c)$ sont convexes et fermés.
+:::
+
+::: {.proof}
+*Convexe.* Soit $p \cdot x \le c$, $p \cdot y \le c$ et $t \in [0, 1]$. Alors
+$$p \cdot \big((1 - t)x + t y\big) = (1 - t)\,p \cdot x + t\,p \cdot y \le (1 - t)c + tc = c.$$
+
+*Fermé.* Si $x^{(k)} \to x$ avec $p \cdot x^{(k)} \le c$ pour tout $k$, alors $p \cdot x \le c$, car le produit scalaire est continu et l'inégalité large passe à la limite.
+
+Le second demi-espace s'obtient en remplaçant $(p, c)$ par $(-p, -c)$, et $H(p, c)$ est l'intersection des deux.
+:::
+
+### À quelle distance ?
+
+::: {#prp-ps-distance}
+## Distance d'un point à un hyperplan
+
+Soit $a \in \mathbb{R}^n$. Le point de $H(p, c)$ le plus proche de $a$ est unique ; c'est
+$$a' = a - \frac{p \cdot a - c}{\lVert p \rVert^2}\,p, \qquad \text{et} \qquad \lVert a - a' \rVert = \frac{\lvert p \cdot a - c \rvert}{\lVert p \rVert}.$$
+:::
+
+::: {.proof}
+*$a'$ est dans $H(p, c)$* : $p \cdot a' = p \cdot a - \dfrac{p \cdot a - c}{\lVert p \rVert^2}\,\lVert p \rVert^2 = c$.
+
+*C'est le plus proche.* Soit $y \in H(p, c)$. Le vecteur $a - a'$ est proportionnel à $p$, et $p \cdot (a' - y) = c - c = 0$. D'après le théorème de Pythagore,
+$$\lVert a - y \rVert^2 = \lVert a - a' \rVert^2 + \lVert a' - y \rVert^2 \ge \lVert a - a' \rVert^2,$$
+avec égalité seulement si $y = a'$. La distance est la norme de $\dfrac{p \cdot a - c}{\lVert p \rVert^2}\,p$.
+:::
+
+- $p \cdot a - c$ est l'**écart de valeur** : ce que $a$ coûte de trop, en dinars ;
+- on le divise par $\lVert p \rVert$ pour passer des dinars aux unités de bien ;
+- on corrige chaque quantité **en proportion de son prix** : le bien le plus cher est celui que l'on réduit le plus.
+
+::: {#exm-ps-souhait}
+## Un souhait trop cher
+
+Aux prix $30$ et $60$, un client dispose de $1\,200$ dinars et souhaite $(20, 30)$. Quel point de la droite de budget est le plus proche ?
+:::
+
+**Résolution.** Le souhait coûte $600 + 1\,800 = 2\,400$, soit $1\,200$ de trop. Et $\lVert p \rVert^2 = 900 + 3\,600 = 4\,500$. Le coefficient est $\dfrac{1\,200}{4\,500} = \dfrac{4}{15}$, donc
+$$a' = (20, 30) - \frac{4}{15}(30, 60) = (20 - 8,\ 30 - 16) = (12, 14).$$
+
+**Résultat.** $(12, 14)$ coûte bien $360 + 840 = 1\,200$. La distance est $\dfrac{1\,200}{\sqrt{4\,500}} \approx 17{,}89$ (@fig-ps-hyperplan). On a retiré deux fois plus de bien 2 que de bien 1, car il est deux fois plus cher.
+
+::: {#fig-ps-hyperplan}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm, y=0.16cm]
+  \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \draw[axe] (0,0) -- (47,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,35) node[above, etiq] {$x_2$};
+  \draw[line width=1.3pt, draw=bleuA] (0,20) -- (40,0);
+  \draw[->, line width=1.1pt, draw=orangeA] (32,4) -- (36,12); \node[etiq, text=orangeA, anchor=west] at (36,12) {$p$ : les prix};
+  \draw[line width=1pt, draw=rougeA, dashed] (20,30) -- (12,14);
+  \draw[draw=grisA, line width=0.5pt] (13.6,13.2) -- (14.4,14.8) -- (12.8,15.6);
+  \node[pt=rougeA] at (20,30) {}; \node[etiq, text=rougeA, anchor=west] at (20.5,30) {souhait $a = (20, 30)$};
+  \node[eq] at (12,14) {}; \node[etiq, anchor=north east] at (12.4,13.2) {$a' = (12, 14)$};
+  \node[etiq, anchor=west] at (17,22) {$17{,}89$};
+  \node[etiq, text=bleuA] at (10,5) {$p \cdot x \le 1\,200$}; \node[etiq] at (36,24) {$p \cdot x \ge 1\,200$};
+  \node[below, etiq] at (40,0) {$40$}; \node[left, etiq] at (0,20) {$20$};
+\end{tikzpicture}
+```
+
+Le vecteur de prix est perpendiculaire à la droite de budget. Il indique le chemin le plus court.
+
+:::
+
+::: {#exm-ps-plan}
+## Trois biens
+
+Prix $(2, 1, 2)$, dépense $12$, souhait $(4, 3, 5)$. Trouver le point du plan le plus proche.
+:::
+
+**Résolution.** Le souhait coûte $8 + 3 + 10 = 21$, soit $9$ de trop. $\lVert p \rVert^2 = 4 + 1 + 4 = 9$ : le coefficient vaut $1$.
+
+**Résultat.** $a' = (4, 3, 5) - (2, 1, 2) = (2, 2, 3)$, qui coûte $4 + 2 + 6 = 12$. La distance est $\dfrac93 = 3$.
+
+### Fabriquer des convexes
+
+::: {#prp-ps-operations}
+## Intersection, somme, différence
+
+- Toute intersection d'ensembles convexes est convexe.
+- Si $A$ et $B$ sont convexes, $A + B = \{a + b : a \in A,\ b \in B\}$ et $A - B = \{a - b : a \in A,\ b \in B\}$ le sont aussi.
+:::
+
+::: {.proof}
+*Intersection.* Si $x$ et $y$ sont dans tous les ensembles, le segment qui les joint est dans chacun d'eux, donc dans l'intersection.
+
+*Somme et différence.* Soit $a \pm b$ et $a' \pm b'$ deux points de l'ensemble, $t \in [0, 1]$. Leur combinaison est
+$$(1 - t)(a \pm b) + t(a' \pm b') = \big((1 - t)a + ta'\big) \pm \big((1 - t)b + tb'\big),$$
+où la première parenthèse est dans $A$ et la seconde dans $B$.
+:::
+
+L'ensemble budgétaire $\{x \ge 0 : p \cdot x \le m\}$ est l'intersection de $n + 1$ demi-espaces : le voilà convexe et fermé en une ligne.
+
+::: {#lem-ps-difference}
+## Disjoints, donc une différence sans zéro
+
+Deux ensembles $A$ et $B$ sont disjoints si et seulement si $0 \notin A - B$.
+:::
+
+::: {.proof}
+$0 \in A - B$ veut dire qu'il existe $a \in A$ et $b \in B$ avec $a - b = 0$, c'est-à-dire un point commun.
+:::
+
+Ce lemme d'une ligne est la clé du chapitre. Séparer **deux ensembles** $A$ et $B$ reviendra à séparer **un point**, $0$, d'un ensemble, $A - B$.
+
+::: {#exm-ps-difference}
+## Deux fourchettes de prix
+
+Un vendeur accepte tout prix de $A = [3, 6]$, un acheteur tout prix de $B = [1, 4]$. Calculer $A - B$. Que dit la présence de $0$ ? Et si $A = [5, 6]$ ?
+:::
+
+**Résolution.** Le plus petit écart est $3 - 4 = -1$, le plus grand $6 - 1 = 5$ : $A - B = [-1, 5]$. Avec $A = [5, 6]$ : $A - B = [1, 5]$.
+
+**Résultat.** Dans le premier cas, $0 \in A - B$ : un accord est possible, par exemple à $3{,}5$. Dans le second, $0 \notin A - B$, et l'écart minimal, $1$, mesure ce qui manque pour s'entendre.
+
+## Projeter sur un convexe fermé {#sec-ps-projection}
+
+### Un seul point le plus proche
+
+::: {#thm-ps-projection}
+## Projection sur un convexe fermé
+
+Soit $C$ une partie **convexe**, **fermée** et **non vide** de $\mathbb{R}^n$, et $a \in \mathbb{R}^n$. Il existe un point et un seul de $C$ dont la distance à $a$ est minimale.
+:::
+
+::: {.proof}
+*Existence.* C'est le théorème 4.6 de *Mathématiques 2* : $C$ est fermé et non vide.
+
+*Unicité.* Soit $d$ la distance minimale, et $y, z \in C$ deux points à la distance $d$ de $a$. L'identité du parallélogramme dit que, pour tous vecteurs $u$ et $v$,
+$$\lVert u - v \rVert^2 + \lVert u + v \rVert^2 = 2\lVert u \rVert^2 + 2\lVert v \rVert^2.$$
+Prenons $u = a - y$ et $v = a - z$. Alors $u - v = z - y$ et $u + v = 2\left(a - \dfrac{y + z}{2}\right)$, donc
+$$\lVert z - y \rVert^2 = 2d^2 + 2d^2 - 4\left\lVert a - \frac{y + z}{2} \right\rVert^2.$$
+Le milieu $\dfrac{y + z}{2}$ est dans $C$, qui est convexe : sa distance à $a$ est au moins $d$. Donc $\lVert z - y \rVert^2 \le 4d^2 - 4d^2 = 0$, et $y = z$.
+:::
+
+::: {#def-ps-projection}
+## Projection, distance
+
+Ce point s'appelle la **projection** de $a$ sur $C$. On le note $P_C(a)$. Le nombre $d_C(a) = \lVert a - P_C(a) \rVert$ est la **distance** de $a$ à $C$.
+:::
+
+Si $a \in C$, alors $P_C(a) = a$ et $d_C(a) = 0$. Si $a \notin C$, la distance est strictement positive.
+
+::: {#exm-ps-deux-proches}
+## Des offres qui s'excluent
+
+Un client peut choisir du bien 1 ou du bien 2, mais pas les deux : $C = \{x \ge 0 : x_1 = 0 \text{ ou } x_2 = 0\}$. Il souhaite $(3, 3)$. Quels sont les paniers les plus proches ?
+:::
+
+**Résolution.** Sur l'axe horizontal, $\lVert (3, 3) - (t, 0) \rVert^2 = (3 - t)^2 + 9$ est minimal en $t = 3$. Par symétrie, il en est de même sur l'autre axe.
+
+**Résultat.** Deux paniers, $(3, 0)$ et $(0, 3)$, sont à la même distance $3$. $C$ est fermé mais n'est pas convexe : leur milieu $(1{,}5\,;1{,}5)$ serait plus proche, mais il est interdit (@fig-ps-angle, à droite).
+
+::: {#exm-ps-non-ferme}
+## Un prix strictement inférieur à dix
+
+Une règle impose un prix dans $C = \left[0, 10\right[$. Un vendeur voudrait $12$. Quel prix permis est le plus proche ?
+:::
+
+**Résolution.** Tout prix $x < 10$ est à la distance $12 - x > 2$, et $\dfrac{x + 10}{2}$ est permis et plus proche.
+
+**Résultat.** Aucun. $C$ est convexe mais n'est pas fermé : l'**existence** tombe. La convexité donne l'unicité, la fermeture donne l'existence.
+
+### Reconnaître la projection
+
+::: {#thm-ps-angle}
+## Caractérisation par l'angle
+
+Soit $C$ convexe, fermé, non vide, $a \in \mathbb{R}^n$ et $y^* \in C$. Alors $y^* = P_C(a)$ si et seulement si
+$$(a - y^*) \cdot (y - y^*) \le 0 \qquad \text{pour tout } y \in C.$$
+:::
+
+::: {.proof}
+*La condition est nécessaire.* Soit $y^* = P_C(a)$, $y \in C$ et $t \in \left]0, 1\right]$. Le point $y^* + t(y - y^*)$ est dans $C$, donc
+$$\lVert a - y^* \rVert^2 \le \lVert a - y^* - t(y - y^*) \rVert^2 = \lVert a - y^* \rVert^2 - 2t\,(a - y^*) \cdot (y - y^*) + t^2 \lVert y - y^* \rVert^2.$$
+On simplifie et l'on divise par $t$ : $2\,(a - y^*) \cdot (y - y^*) \le t \lVert y - y^* \rVert^2$. On fait tendre $t$ vers $0$.
+
+*Elle est suffisante.* Si elle est vraie, alors pour tout $y \in C$,
+$$\lVert a - y \rVert^2 = \lVert a - y^* \rVert^2 - 2\,(a - y^*) \cdot (y - y^*) + \lVert y - y^* \rVert^2 \ge \lVert a - y^* \rVert^2.$$
+Aucun point de $C$ n'est plus proche que $y^*$.
+:::
+
+- $a - y^*$ va de la projection vers le souhait ; $y - y^*$ va de la projection vers un autre point possible ;
+- un produit scalaire négatif ou nul veut dire un angle **droit ou obtus** ;
+- en image : depuis $y^*$, aucun déplacement permis ne rapproche de $a$.
+
+::: {#fig-ps-angle}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1cm, y=1cm]
+    \draw[line width=1.1pt, draw=bleuA, fill=bleuB] (0,0) -- (2.6,-0.4) -- (3.4,1.4) -- (2,2.8) -- (0.2,2) -- cycle;
+    \coordinate (y) at (2.7,2.1); \coordinate (a) at (3.9,3.3);
+    \draw[->, line width=1.1pt, draw=rougeA] (y) -- (a); \draw[->, line width=1.1pt, draw=vertA] (y) -- (0.9,1.0);
+    \draw[draw=grisA, dashed] (1.5,3.3) -- (3.9,0.9);
+    \draw[draw=grisA, line width=0.6pt] ($(y)+(45:0.45)$) arc (45:211:0.45);
+    \node[eq] at (y) {}; \node[pt=rougeA] at (a) {}; \node[pt=vertA] at (0.9,1.0) {};
+    \node[etiq, anchor=west] at (3.95,3.3) {$a$}; \node[etiq, anchor=west] at (2.85,2.05) {$y^* = P_C(a)$}; \node[etiq, anchor=north] at (0.9,0.95) {$y$};
+    \node[etiq, text=bleuA] at (2.0,0.4) {$C$};
+    \node[font=\footnotesize\bfseries, text=encre] at (2,4.2925) {Un angle droit ou obtus};
+  \end{scope}
+  \begin{scope}[xshift=8.2cm, x=0.85cm, y=0.85cm]
+    \draw[axe] (0,0) -- (4.6,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,4.1) node[above, etiq] {$x_2$};
+    \draw[line width=2pt, draw=bleuA] (0,3.9) -- (0,0) -- (4.3,0);
+    \draw[dashed, draw=rougeA, line width=0.9pt] (3,0) -- (3,3) -- (0,3); \draw[draw=grisA, dotted, line width=0.8pt] (3,0) -- (0,3);
+    \node[pt=rougeA] at (3,3) {}; \node[eq] at (3,0) {}; \node[eq] at (0,3) {}; \draw[draw=grisA, fill=white] (1.5,1.5) circle (2pt);
+    \node[etiq, anchor=west] at (3.1,3) {$a = (3, 3)$}; \node[etiq, anchor=north] at (3,-0.05) {$3$}; \node[etiq, anchor=east] at (-0.05,3) {$3$};
+    \node[etiq, anchor=east, font=\footnotesize] at (1.45,1.25) {interdit};
+    \node[font=\footnotesize\bfseries, text=encre] at (2.2,5.05) {Sans convexité, deux réponses};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, la caractérisation par l'angle. À droite, deux offres qui s'excluent : le milieu des deux solutions n'est pas permis.
+
+:::
+
+Le théorème est surtout une méthode de **vérification** : on devine un point, puis on contrôle l'angle.
+
+::: {#exm-ps-budget-angle}
+## Vérifier sur tout le budget
+
+Montrer que $(12, 14)$ est la projection de $(20, 30)$ sur tout l'ensemble budgétaire $B = \{x \ge 0 : 30x_1 + 60x_2 \le 1\,200\}$, et pas seulement sur la droite. Puis trouver la projection de $(0, 30)$.
+:::
+
+**Résolution.** *Souhait $(20, 30)$.* $a - y^* = (8, 16) = \dfrac{4}{15}\,p$. Pour tout $y \in B$ :
+$$(a - y^*) \cdot (y - y^*) = \frac{4}{15}(p \cdot y - 1\,200) \le 0.$$
+
+*Souhait $(0, 30)$.* La formule de la droite donnerait $(0, 30) - \dfrac{600}{4\,500}(30, 60) = (-4, 22)$, une quantité négative. Essayons le coin $y^* = (0, 20)$ : $a - y^* = (0, 10)$, et pour tout $y \in B$, $(a - y^*) \cdot (y - y^*) = 10(y_2 - 20) \le 0$, car $y_2 \le 20$ dans $B$.
+
+**Résultat.** $P_B(20, 30) = (12, 14)$ et $P_B(0, 30) = (0, 20)$. Dans le second cas, l'écart $(0, 10)$ n'est pas proportionnel aux prix : une autre contrainte, $x_1 \ge 0$, intervient.
+
+### Trois projections utiles
+
+::: {#prp-ps-pave}
+## Sur un pavé
+
+Soit $C = \{x : \ell_i \le x_i \le u_i \text{ pour tout } i\}$. La projection se calcule coordonnée par coordonnée : $P_C(a)_i$ est $\ell_i$ si $a_i < \ell_i$, $u_i$ si $a_i > u_i$, et $a_i$ sinon.
+:::
+
+::: {.proof}
+Soit $y^*$ ce point et $y \in C$. Si $a_i < \ell_i$, alors $a_i - y^*_i < 0$ et $y_i - y^*_i = y_i - \ell_i \ge 0$ : le produit est négatif ou nul. Si $a_i > u_i$, les deux signes s'inversent. Sinon $a_i - y^*_i = 0$. La somme des produits est négative ou nulle : le @thm-ps-angle conclut.
+:::
+
+::: {#exm-ps-stock}
+## Des stocks bornés
+
+Trois entrepôts peuvent contenir chacun de $0$ à $10$ tonnes. Un plan prévoit $(-3, 12, 5)$. Quel plan réalisable est le plus proche ?
+:::
+
+**Résolution.** On ramène $-3$ à $0$, $12$ à $10$, et l'on garde $5$.
+
+**Résultat.** $(0, 10, 5)$, à la distance $\sqrt{9 + 4} \approx 3{,}61$. En statistique, « écrêter » des données, c'est projeter sur un pavé.
+
+::: {#exm-ps-boule}
+## Un écart toléré
+
+Un modèle propose de modifier deux taxes de $(6, 8)$ points. Le ministère accepte au plus une modification de norme $5$. Quelle est la modification permise la plus proche ?
+:::
+
+**Résolution.** $\lVert (6, 8) \rVert = 10$. Essayons $y^* = \dfrac{5}{10}(6, 8) = (3, 4)$. Pour $\lVert y \rVert \le 5$, l'inégalité de Cauchy-Schwarz donne $(a - y^*) \cdot (y - y^*) = (3, 4) \cdot y - 25 \le 5 \times 5 - 25 = 0$.
+
+**Résultat.** $(3, 4)$. Sur une boule de centre $0$ et de rayon $r$, la projection d'un point extérieur est $\dfrac{r}{\lVert a \rVert}\,a$ : on garde la direction et l'on réduit la longueur.
+
+::: {#cor-ps-sous-espace}
+## Sur un sous-espace : l'angle est droit
+
+Si $F$ est un sous-espace vectoriel de $\mathbb{R}^n$, $y^* = P_F(a)$ si et seulement si $y^* \in F$ et $(a - y^*) \cdot z = 0$ pour tout $z \in F$.
+:::
+
+::: {.proof}
+$F$ est convexe et fermé. Pour $z \in F$, $y^* + z$ et $y^* - z$ sont dans $F$. Le @thm-ps-angle donne $(a - y^*) \cdot z \le 0$ et $-(a - y^*) \cdot z \le 0$, donc l'égalité. La réciproque est immédiate, avec $z = y - y^*$.
+:::
+
+::: {#exm-ps-regression}
+## Les moindres carrés sont une projection
+
+On observe $x = (0, 1, 2)$ et $y = (2, 3, 7)$. Trouver la droite $\alpha + \beta x$ qui minimise la somme des carrés des écarts, et vérifier l'angle droit.
+:::
+
+**Résolution.** On projette $y \in \mathbb{R}^3$ sur le plan $F$ engendré par $\mathbf{1} = (1, 1, 1)$ et $x$. Les moyennes sont $1$ et $4$, donc
+$$\hat\beta = \frac{(-1)(-2) + 0 \times (-1) + 1 \times 3}{1 + 0 + 1} = 2{,}5, \qquad \hat\alpha = 4 - 2{,}5 \times 1 = 1{,}5.$$
+Les valeurs ajustées sont $(1{,}5\,;4\,;6{,}5)$, les résidus $e = (0{,}5\,;-1\,;0{,}5)$.
+
+**Résultat.** $e \cdot \mathbf{1} = 0{,}5 - 1 + 0{,}5 = 0$ et $e \cdot x = -1 + 1 = 0$. Les deux équations dites « normales » de l'économétrie sont l'angle droit du @cor-ps-sous-espace (@fig-ps-regression).
+
+::: {#fig-ps-regression}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \fill[bleuB] (0,0) -- (9,0) -- (11,2.4) -- (2,2.4) -- cycle; \draw[line width=0.8pt, draw=bleuA] (0,0) -- (9,0) -- (11,2.4) -- (2,2.4) -- cycle;
+  \coordinate (o) at (1.7,0.7); \coordinate (h) at (5.6,1.4); \coordinate (y) at (5.6,4.1);
+  \draw[->, line width=1pt, draw=grisA] (o) -- (4.3,0.4) node[right, etiq] {$\mathbf 1$}; \draw[->, line width=1pt, draw=grisA] (o) -- (3.2,2.0) node[right, etiq] {$x$};
+  \draw[->, line width=1.2pt, draw=orangeA] (o) -- (h); \draw[->, line width=1.2pt, draw=encre] (o) -- (y); \draw[->, line width=1.2pt, draw=rougeA] (h) -- (y);
+  \draw[draw=grisA, line width=0.6pt] (5.6,1.72) -- (5.3,1.666) -- (5.3,1.346);
+  \node[etiq, anchor=south] at (y) {$y = (2, 3, 7)$}; \node[etiq, text=orangeA, anchor=north west] at (5.6,1.35) {$\hat y = (1{,}5\,;4\,;6{,}5)$};
+  \node[etiq, text=rougeA, anchor=west] at (5.7,2.9) {$e = (0{,}5\,;-1\,;0{,}5)$}; \node[etiq, anchor=east] at (1.6,0.7) {$0$}; \node[etiq, text=bleuA] at (9.9,2.05) {$F$};
+\end{tikzpicture}
+```
+
+Une régression vue comme une projection : le vecteur des résidus est perpendiculaire au plan des droites possibles. Schéma, sans échelle.
+
+:::
+
+### Projeter n'éloigne pas
+
+::: {#prp-ps-contraction}
+## La projection ne dilate pas
+
+Pour tous $a, b \in \mathbb{R}^n$, $\lVert P_C(a) - P_C(b) \rVert \le \lVert a - b \rVert$. En particulier, $P_C$ est continue.
+:::
+
+::: {.proof}
+Posons $a' = P_C(a)$ et $b' = P_C(b)$. Le @thm-ps-angle, appliqué à $a$ avec $y = b'$, puis à $b$ avec $y = a'$, donne
+$$(a - a') \cdot (b' - a') \le 0 \qquad \text{et} \qquad (b' - b) \cdot (b' - a') \le 0.$$
+On additionne : $\big((a - b) - (a' - b')\big) \cdot (b' - a') \le 0$, c'est-à-dire $\lVert a' - b' \rVert^2 \le (a - b) \cdot (a' - b')$. Cauchy-Schwarz majore le membre de droite par $\lVert a - b \rVert\,\lVert a' - b' \rVert$. On divise par $\lVert a' - b' \rVert$ s'il n'est pas nul.
+:::
+
+::: {#exm-ps-deux-souhaits}
+## Deux clients, deux souhaits
+
+Même budget. Un client souhaite $(20, 30)$, un autre $(40, 30)$. Comparer l'écart de leurs souhaits et l'écart de leurs achats.
+:::
+
+**Résolution.** $(40, 30)$ coûte $3\,000$, soit $1\,800$ de trop : $\dfrac{1\,800}{4\,500} = 0{,}4$, et la projection est $(40 - 12,\ 30 - 24) = (28, 6)$. L'autre est $(12, 14)$.
+
+**Résultat.** Les souhaits sont à la distance $20$ ; les achats à la distance $\sqrt{16^2 + 8^2} \approx 17{,}89$. Une petite erreur sur le souhait ne peut pas devenir une grande erreur sur l'achat.
+
+::: {.methode titre="Projeter sur un convexe"}
+1. Vérifier que l'ensemble est convexe, fermé et non vide.
+2. Proposer un point : formule de l'hyperplan, écrêtage, réduction de longueur, coin.
+3. Le vérifier avec le @thm-ps-angle.
+4. S'il échoue, chercher quelle contrainte a été oubliée.
+:::
+
+La @fig-ps-organigramme-projection guide le choix de la formule.
+
+::: {#fig-ps-organigramme-projection}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 14mm, font=\small]
+  \node[boite=bleuA, text width=44mm] (d) {Projeter $a$ sur $C$};
+  \node[decision, below=of d, text width=27mm] (q0) {$a \in C$ ?};
+  \node[boite=vertA, text width=44mm, right=of q0] (r0) {$P_C(a) = a$};
+  \node[decision, below=of q0, text width=27mm] (q1) {convexe et fermé ?};
+  \node[boite=rougeA, text width=44mm, right=of q1] (r1) {Zéro, une ou plusieurs\\ réponses : chercher à la main};
+  \node[decision, below=of q1, text width=27mm] (q2) {forme connue ?};
+  \node[boite=vertA, text width=44mm, right=of q2] (r2) {Hyperplan, pavé, boule,\\ sous-espace : formule};
+  \node[boite=orangeA, text width=44mm, below=of q2] (e) {Deviner la contrainte active,\\ puis vérifier l'angle};
+  \draw[fleche] (d) -- (q0); \draw[fleche] (q0) -- node[above, font=\scriptsize] {oui} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {non} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : projeter un point.
+
+:::
+
+## Séparer un point et un convexe {#sec-ps-point}
+
+### Deux façons de séparer
+
+::: {#def-ps-separation}
+## Séparation
+
+Soit $A$ et $B$ deux parties non vides de $\mathbb{R}^n$, et $p \ne 0$.
+
+- L'hyperplan $H(p, c)$ **sépare** $A$ et $B$ si $p \cdot b \le c \le p \cdot a$ pour tous $a \in A$ et $b \in B$.
+- Le vecteur $p$ les sépare **strictement** s'il existe deux nombres $c_1 < c_2$ tels que $p \cdot b \le c_1 < c_2 \le p \cdot a$ pour tous $a \in A$ et $b \in B$.
+:::
+
+- Séparation : chacun est de son côté, mais les deux ensembles peuvent toucher la frontière ;
+- séparation stricte : il reste une bande vide entre eux, celle des $x$ tels que $c_1 < p \cdot x < c_2$ ;
+- en économie : aux prix $p$, tout élément de $A$ vaut au moins autant que tout élément de $B$.
+
+::: {#thm-ps-point}
+## Séparer un point d'un convexe fermé
+
+Soit $C$ convexe, fermé, non vide, et $a \notin C$. Posons $p = a - P_C(a)$. Alors $p \ne 0$ et, pour tout $y \in C$,
+$$p \cdot y \ \le\ p \cdot P_C(a) \ <\ p \cdot a.$$
+Le vecteur $p$ sépare donc strictement $\{a\}$ et $C$.
+:::
+
+::: {.proof}
+$a \notin C$, donc $a \ne P_C(a)$ et $p \ne 0$. Le @thm-ps-angle s'écrit $p \cdot (y - P_C(a)) \le 0$ : c'est la première inégalité. Et $p \cdot a - p \cdot P_C(a) = p \cdot p = \lVert p \rVert^2 > 0$ : c'est la seconde.
+:::
+
+La démonstration est **constructive** : projeter, puis soustraire.
+
+::: {#exm-ps-prix-retrouves}
+## La projection retrouve les prix
+
+Séparer le souhait $(20, 30)$ de l'ensemble budgétaire $B$.
+:::
+
+**Résolution.** $p = (20, 30) - (12, 14) = (8, 16)$. Sur $B$, la valeur maximale de $8y_1 + 16y_2$ est $96 + 224 = 320$ ; le souhait vaut $160 + 480 = 640$.
+
+**Résultat.** $(8, 16)$ est proportionnel à $(30, 60)$ : la géométrie a retrouvé les prix relatifs, sans qu'on les lui donne.
+
+::: {#exm-ps-disque}
+## Séparer un point d'un disque
+
+$C$ est le disque de centre $0$ et de rayon $5$, $a = (6, 8)$. Trouver un hyperplan séparateur.
+:::
+
+**Résolution.** D'après l'@exm-ps-boule, $P_C(a) = (3, 4)$, donc $p = (3, 4)$. Sur $C$, $p \cdot y \le 25$ ; et $p \cdot a = 50$.
+
+**Résultat.** Toute droite $3x_1 + 4x_2 = c$ avec $25 \le c < 50$ convient (@fig-ps-appui, à gauche).
+
+::: {#cor-ps-intersection}
+## Un convexe fermé est décrit par des inégalités
+
+Tout convexe fermé $C$, non vide et différent de $\mathbb{R}^n$, est l'intersection des demi-espaces fermés qui le contiennent.
+:::
+
+::: {.proof}
+$C$ est contenu dans cette intersection, par définition. Réciproquement, si $a \notin C$, le @thm-ps-point donne un demi-espace $\{y : p \cdot y \le p \cdot P_C(a)\}$ qui contient $C$ et ne contient pas $a$ : $a$ n'est pas dans l'intersection.
+:::
+
+::: {.interpretation titre="Deux descriptions d'un même ensemble"}
+On peut décrire un convexe **de l'intérieur**, par ses points, ou **de l'extérieur**, par des inégalités $p \cdot x \le c$. La seconde description est celle des prix : pour chaque $p$, elle retient la plus grande valeur que l'ensemble peut atteindre. Le chapitre 3 en tirera la fonction de coût et la fonction de profit.
+:::
+
+::: {#exm-ps-disque-inegalites}
+## Un disque par ses inégalités
+
+Écrire le disque de rayon $5$ comme une intersection de demi-plans.
+:::
+
+**Résolution.** Pour un vecteur de norme $1$, $p = (\cos\theta, \sin\theta)$, la plus grande valeur de $p \cdot x$ sur le disque est $5$, atteinte en $5p$.
+
+**Résultat.** Le disque est l'ensemble des $x$ tels que $x_1 \cos\theta + x_2 \sin\theta \le 5$ pour **tout** $\theta$. Il faut une infinité d'inégalités ; à l'ensemble budgétaire à deux biens, trois suffisent.
+
+### Toucher sans traverser
+
+::: {#def-ps-appui}
+## Hyperplan d'appui
+
+Soit $C$ une partie non vide de $\mathbb{R}^n$ et $a \in C$. Un vecteur $p \ne 0$ **soutient** $C$ en $a$ si $p \cdot y \le p \cdot a$ pour tout $y \in C$. L'hyperplan $H(p, p \cdot a)$ est alors un **hyperplan d'appui** de $C$ en $a$.
+:::
+
+Dit autrement : aux prix $p$, $a$ est un élément de $C$ de **valeur maximale**. L'hyperplan touche $C$ en $a$ et laisse $C$ d'un seul côté.
+
+::: {#thm-ps-appui}
+## Théorème de l'hyperplan d'appui
+
+Soit $C$ convexe et fermé, et $a$ un point de $C$ qui n'est **pas intérieur** à $C$. Il existe un hyperplan d'appui de $C$ en $a$.
+:::
+
+::: {.proof}
+Comme $a$ n'est pas intérieur à $C$, chaque boule $B\left(a, \frac1k\right)$ contient un point $a^{(k)}$ qui n'est pas dans $C$. Donc $a^{(k)} \to a$. Le @thm-ps-point donne un vecteur séparateur ; on le divise par sa norme pour obtenir $p^{(k)}$ avec $\lVert p^{(k)} \rVert = 1$ et
+$$p^{(k)} \cdot y \le p^{(k)} \cdot a^{(k)} \qquad \text{pour tout } y \in C.$$
+La sphère des vecteurs de norme $1$ est compacte : une sous-suite des $p^{(k)}$ converge vers un $p$ de norme $1$, donc **non nul**. À la limite, $p \cdot y \le p \cdot a$ pour tout $y \in C$.
+:::
+
+La compacité de la sphère joue ici un rôle précis : sans elle, les vecteurs $p^{(k)}$ pourraient tendre vers $0$, et la limite ne dirait rien. C'est pour cela qu'on les a ramenés à la norme $1$.
+
+::: {#exm-ps-coin}
+## Un coin a beaucoup d'appuis
+
+Trouver tous les vecteurs qui soutiennent le budget $B$, de sommets $(0, 0)$, $(40, 0)$ et $(0, 20)$, au panier $(40, 0)$.
+:::
+
+**Résolution.** $B$ est l'ensemble des combinaisons convexes de ses trois sommets. Une fonction $p \cdot x$ y est donc maximale en $(40, 0)$ si et seulement si elle l'est parmi les sommets : $0 \le 40p_1$ et $20p_2 \le 40p_1$.
+
+**Résultat.** Tous les $p \ne 0$ avec $p_1 \ge 0$ et $p_2 \le 2p_1$. Une infinité de prix relatifs soutiennent ce coin (@fig-ps-appui, à droite). Lecture : si l'on évalue une unité de bien 2 au plus deux fois une unité de bien 1, on ne veut que du bien 1.
+
+::: {#exm-ps-lisse}
+## Un bord lisse n'en a qu'un
+
+Montrer que $(3, 4)$ est, à un facteur positif près, le seul vecteur qui soutient le disque de rayon $5$ au point $(3, 4)$.
+:::
+
+**Résolution.** Soit $p$ un vecteur d'appui. La plus grande valeur de $p \cdot y$ sur le disque est $5\lVert p \rVert$, d'après Cauchy-Schwarz. On doit donc avoir $p \cdot (3, 4) = 5\lVert p \rVert = \lVert (3, 4) \rVert\,\lVert p \rVert$ : c'est le cas d'égalité.
+
+**Résultat.** $p$ est proportionnel à $(3, 4)$, avec un facteur positif. Sur un bord lisse, les prix relatifs sont **déterminés** par le choix ; sur un coin, ils ne le sont pas.
+
+::: {#fig-ps-appui}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.36cm, y=0.36cm]
+    \draw[axe] (-5.8,0) -- (9.4,0); \draw[axe] (0,-5.6) -- (0,9.6);
+    \draw[line width=1.1pt, draw=bleuA, fill=bleuB, fill opacity=0.7] (0,0) circle (5);
+    \draw[line width=1.1pt, draw=orangeA] (-1.8,7.6) -- (7.6,0.55); \draw[line width=1pt, draw=vertA, dashed] (0.2,9.35) -- (9.2,2.6);
+    \draw[->, line width=1.1pt, draw=rougeA] (3,4) -- (6,8);
+    \node[eq] at (3,4) {}; \node[pt=rougeA] at (6,8) {};
+    \node[etiq, anchor=west] at (6.2,8.1) {$a = (6, 8)$}; \node[etiq, anchor=north] at (2.6,3.7) {$(3, 4)$};
+    \node[etiq, text=orangeA, anchor=west] at (7.9,1.1) {$c = 25$}; \node[etiq, text=vertA, anchor=west] at (9.2,2.7) {$c = 38$};
+    \node[etiq, text=bleuA] at (-2,-2) {$C$};
+    \node[font=\footnotesize\bfseries, text=encre] at (1.8,11) {Séparer, puis toucher};
+  \end{scope}
+  \begin{scope}[xshift=6.2cm, yshift=-0.6cm, x=0.108cm, y=0.108cm]
+    \draw[axe] (0,0) -- (58,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,31) node[above, etiq] {$x_2$};
+    \draw[line width=1.1pt, draw=bleuA, fill=bleuB] (0,0) -- (40,0) -- (0,20) -- cycle;
+    \draw[line width=1pt, draw=vertA] (40,-8) -- (40,26); \draw[line width=1pt, draw=violetA] (31,18) -- (44,-8); \draw[line width=1pt, draw=orangeA] (8,16) -- (54,-7);
+    \draw[->, line width=1pt, draw=vertA] (40,0) -- (52,0.01); \draw[->, line width=1pt, draw=violetA] (40,0) -- (50.7,5.4); \draw[->, line width=1pt, draw=orangeA] (40,0) -- (45.4,10.7);
+    \node[eq] at (40,0) {}; \node[etiq, anchor=north east] at (39.4,-0.6) {$40$}; \node[etiq, anchor=east] at (0,20) {$20$};
+    \node[etiq, text=orangeA, anchor=west] at (46,11.5) {$p_2 = 2p_1$}; \node[etiq, text=vertA, anchor=west] at (41,23) {$p_2 = 0$};
+    \node[etiq, text=bleuA] at (10,6) {$B$};
+    \node[font=\footnotesize\bfseries, text=encre] at (27,37.5) {Un coin, une infinité d'appuis};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, la droite $3x_1 + 4x_2 = 25$ soutient le disque ; celle de niveau $38$ sépare strictement. À droite, trois des droites d'appui du budget au panier $(40, 0)$.
+
+:::
+
+::: {.attention titre="Appui ne veut pas dire prix positif"}
+Dans l'@exm-ps-coin, $p = (1, -3)$ soutient aussi le coin. Un hyperplan d'appui est un objet de géométrie : ses coefficients peuvent être négatifs. Pour y lire des prix, il faut une raison économique de plus. La @sec-ps-prix la donnera.
+:::
+
+## Séparer deux convexes {#sec-ps-deux}
+
+### Le théorème de Minkowski
+
+On passe maintenant d'un point à un ensemble. Le lemme suivant sépare $0$ d'un convexe **quelconque**, même s'il n'est ni ouvert ni fermé.
+
+::: {#lem-ps-zero}
+## Séparer zéro d'un convexe
+
+Soit $C$ une partie convexe non vide de $\mathbb{R}^n$ telle que $0 \notin C$. Il existe $p \ne 0$ tel que $p \cdot y \ge 0$ pour tout $y \in C$.
+:::
+
+::: {.proof}
+Soit $S$ la sphère des vecteurs de norme $1$. Pour $y \in C$, posons $S_y = \{p \in S : p \cdot y \ge 0\}$. On cherche un $p$ commun à **tous** les $S_y$.
+
+*Étape 1 : un nombre fini de points.* Soit $y^1, \dots, y^m \in C$, et $K$ l'ensemble de leurs combinaisons convexes. $K$ est convexe ; il est compact, comme image du compact $\{t \ge 0 : t_1 + \dots + t_m = 1\}$ par l'application continue $t \mapsto t_1 y^1 + \dots + t_m y^m$ ; et $K \subset C$, donc $0 \notin K$. Posons $q = P_K(0) \ne 0$. Le @thm-ps-point, appliqué au point $0$, donne $-q \cdot y \le -q \cdot q < 0$ pour tout $y \in K$. Le vecteur $p = \dfrac{q}{\lVert q \rVert}$ est donc dans chacun des $S_{y^i}$.
+
+*Étape 2 : tous les points.* Supposons qu'aucun $p \in S$ ne soit dans tous les $S_y$. Alors les ensembles $U_y = \{p \in \mathbb{R}^n : p \cdot y < 0\}$, qui sont ouverts, recouvrent $S$. $S$ est compacte : d'après le théorème de Borel-Lebesgue, un nombre fini d'entre eux, $U_{y^1}, \dots, U_{y^m}$, la recouvrent déjà. Aucun $p \in S$ n'est alors commun à $S_{y^1}, \dots, S_{y^m}$, ce qui contredit l'étape 1.
+:::
+
+::: {#thm-ps-minkowski}
+## Théorème de séparation de Minkowski
+
+Soit $A$ et $B$ deux parties convexes, non vides et **disjointes** de $\mathbb{R}^n$. Il existe un hyperplan qui les sépare : un vecteur $p \ne 0$ et un nombre $c$ tels que
+$$p \cdot b \ \le\ c\ \le\ p \cdot a \qquad \text{pour tous } a \in A,\ b \in B.$$
+:::
+
+::: {.proof}
+$A - B$ est convexe (@prp-ps-operations) et ne contient pas $0$ (@lem-ps-difference). Le @lem-ps-zero donne $p \ne 0$ tel que $p \cdot (a - b) \ge 0$, donc $p \cdot b \le p \cdot a$, pour tous $a$ et $b$. Ainsi l'ensemble des $p \cdot b$ est majoré par chaque $p \cdot a$ ; on prend pour $c$ sa borne supérieure.
+:::
+
+::: {#exm-ps-fil-rouge}
+## Le possible et le désirable
+
+Soit $A = \{x \ge 0 : x_1 x_2 > 200\}$ les paniers strictement meilleurs que $(20, 10)$, et $B$ l'ensemble budgétaire. Vérifier les hypothèses et trouver l'hyperplan.
+:::
+
+**Résolution.** $A$ est convexe, car $x_1 x_2$ est quasi-concave sur les quantités positives. $B$ est convexe. Pour $x \in A$, l'inégalité entre moyennes donne
+$$30x_1 + 60x_2 \ge 2\sqrt{30x_1 \times 60x_2} = 2\sqrt{1\,800\,x_1x_2} > 2\sqrt{360\,000} = 1\,200.$$
+
+**Résultat.** $A$ et $B$ sont disjoints, et $p = (30, 60)$, $c = 1\,200$ les séparent (@fig-ps-minkowski). La droite touche $B$ et le bord de $A$ au même point, le panier choisi.
+
+::: {#fig-ps-minkowski}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.17cm]
+  \begin{scope}
+    \clip (0,0) rectangle (52,30);
+    \fill[vertB] plot[domain=6.67:52, samples=70] (\x,{200/\x}) -- (52,30) -- (6.67,30) -- cycle;
+  \end{scope}
+  \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \draw[axe] (0,0) -- (55,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,32) node[above, etiq] {$x_2$};
+  \draw[line width=1.2pt, draw=vertA] plot[domain=6.67:52, samples=70] (\x,{200/\x});
+  \draw[line width=1.3pt, draw=bleuA] (0,20) -- (40,0);
+  \draw[->, line width=1.1pt, draw=orangeA] (20,10) -- (24,18) node[right, etiq, text=orangeA] {$p = (30, 60)$};
+  \draw[repere] (20,0) node[below, etiq] {$20$} -- (20,10) -- (0,10) node[left, etiq] {$10$};
+  \node[eq] at (20,10) {}; \node[etiq, text=vertA] at (40,22) {$A$ : désirable}; \node[etiq, text=bleuA] at (9,5) {$B$ : possible};
+  \node[below, etiq] at (40,0) {$40$}; \node[left, etiq] at (0,20) {$20$};
+\end{tikzpicture}
+```
+
+Une seule droite sépare ce que le consommateur peut payer de ce qu'il préférerait.
+
+:::
+
+::: {#prp-ps-ouvert}
+## Un ouvert ne touche pas la frontière
+
+Si $H(p, c)$ sépare $A$ et $B$ et si $A$ est ouvert, alors $p \cdot a > c$ pour tout $a \in A$.
+:::
+
+::: {.proof}
+Soit $a \in A$. Pour $t > 0$ assez petit, $a - tp \in A$, donc $p \cdot (a - tp) \ge c$, soit $p \cdot a \ge c + t\lVert p \rVert^2 > c$.
+:::
+
+### Quand reste-t-il une bande ?
+
+::: {#thm-ps-strict}
+## Séparation stricte
+
+Soit $A$ et $B$ deux parties convexes, non vides et disjointes de $\mathbb{R}^n$. Si l'une est **compacte** et l'autre **fermée**, elles sont séparées strictement.
+:::
+
+::: {.proof}
+Supposons $A$ fermé et $B$ compact ; l'autre cas s'en déduit en changeant $p$ en $-p$.
+
+*$A - B$ est fermé.* Soit $a^{(k)} - b^{(k)} \to z$, avec $a^{(k)} \in A$ et $b^{(k)} \in B$. Une sous-suite des $b^{(k)}$ converge vers un $b \in B$. Le long de cette sous-suite, $a^{(k)} = (a^{(k)} - b^{(k)}) + b^{(k)} \to z + b$, qui est dans $A$ puisque $A$ est fermé. Donc $z = (z + b) - b \in A - B$.
+
+*Conclusion.* $A - B$ est convexe, fermé, non vide et ne contient pas $0$. Soit $p = P_{A - B}(0) \ne 0$. Comme à l'étape 1 du @lem-ps-zero, $p \cdot (a - b) \ge \lVert p \rVert^2$ pour tous $a$ et $b$. Avec $c_1 = \sup_{b \in B} p \cdot b$ et $c_2 = c_1 + \lVert p \rVert^2$, on obtient $p \cdot b \le c_1 < c_2 \le p \cdot a$.
+:::
+
+La démonstration dit plus : $\lVert p \rVert$ est la **distance** entre $A$ et $B$, et $p$ joint les deux points les plus proches.
+
+::: {#exm-ps-disques}
+## Deux disques
+
+$B$ est le disque de centre $(0, 0)$ et de rayon $2$, $A$ celui de centre $(6, 8)$ et de rayon $3$. Trouver les deux points les plus proches et une droite séparatrice.
+:::
+
+**Résolution.** Les centres sont à la distance $10$, dans la direction $u = (0{,}6\,;0{,}8)$. Les points les plus proches sont $2u = (1{,}2\,;1{,}6)$ et $(6, 8) - 3u = (4{,}2\,;5{,}6)$. Leur différence est $p = (3, 4)$, de norme $5$.
+
+**Résultat.** Sur $B$, $p \cdot x \le 5 \times 2 = 10$. Sur $A$, $p \cdot x \ge 50 - 5 \times 3 = 35$. La bande va du niveau $10$ au niveau $35$ ; la droite du milieu est $3x_1 + 4x_2 = 22{,}5$ (@fig-ps-strict, à gauche).
+
+::: {#exm-ps-hyperbole}
+## Fermés, disjoints, et pourtant pas de bande
+
+$A = \{x_1 > 0,\ x_1 x_2 \ge 1\}$ et $B = \{x_2 \le 0\}$. Peut-on les séparer ? strictement ?
+:::
+
+**Résolution.** Les deux sont convexes, fermés et disjoints. $p = (0, 1)$ et $c = 0$ les séparent. Soit maintenant $p$ un vecteur séparateur quelconque. $B$ contient toute la droite $x_2 = 0$ : $p_1 x_1$ doit rester majoré pour tout réel $x_1$, donc $p_1 = 0$. Il reste $p = (0, p_2)$ avec $p_2 > 0$, et les points $\left(k, \dfrac1k\right)$ de $A$ ont une valeur $\dfrac{p_2}{k}$ aussi petite que l'on veut.
+
+**Résultat.** Séparation, mais pas séparation stricte : les deux ensembles se rapprochent sans fin (@fig-ps-strict, à droite). Aucun des deux n'est compact.
+
+::: {#fig-ps-strict}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.46cm, y=0.46cm]
+    \fill[orB] (-2.4,4.3) -- (5.9333,-1.95) -- (8.9,-1.95) -- (8.9,2.075) -- (-0.7667,9.325) -- (-2.4,9.325) -- cycle;
+    \draw[line width=1.1pt, draw=bleuA, fill=bleuB] (0,0) circle (2); \draw[line width=1.1pt, draw=vertA, fill=vertB] (6,8) circle (3);
+    \draw[line width=1.2pt, draw=orangeA] (-2.2,7.275) -- (8.6,-0.825);
+    \draw[->, line width=1.2pt, draw=rougeA] (1.2,1.6) -- (4.2,5.6); \node[eq] at (1.2,1.6) {}; \node[eq] at (4.2,5.6) {};
+    \node[etiq, text=bleuA] at (-0.4,-0.5) {$B$}; \node[etiq, text=vertA] at (6.6,8.6) {$A$}; \node[etiq, text=rougeA, anchor=west] at (3.1,3.7) {$p = (3, 4)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (3.2,12.2) {Une bande vide};
+  \end{scope}
+  \begin{scope}[xshift=7cm, x=1cm, y=1cm]
+    \fill[bleuB] (-0.6,-1.1) rectangle (5.6,0);
+    \fill[vertB] plot[domain=0.27:5.6, samples=80] (\x,{1/\x}) -- (5.6,3.7) -- (0.27,3.7) -- cycle;
+    \draw[axe] (0,-1.1) -- (0,4.1) node[above, etiq] {$x_2$}; \draw[line width=1.2pt, draw=orangeA] (-0.6,0) -- (5.6,0); \draw[axe] (5.6,0) -- (5.9,0) node[right, etiq] {$x_1$};
+    \draw[line width=1.2pt, draw=vertA] plot[domain=0.27:5.6, samples=80] (\x,{1/\x});
+    \node[etiq, text=vertA] at (3.2,2.2) {$A$ : $x_1x_2 \ge 1$}; \node[etiq, text=bleuA] at (3.2,-0.6) {$B$ : $x_2 \le 0$};
+    \draw[<->, draw=rougeA, line width=0.8pt] (5.2,0.02) -- (5.2,0.19); \node[etiq, text=rougeA, anchor=south] at (4.9,0.4) {$\to 0$};
+    \node[font=\footnotesize\bfseries, text=encre] at (2.6,4.9) {Une seule droite, sans marge};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, un compact et un fermé : toute droite de la bande convient. À droite, deux fermés non bornés que seul l'axe sépare.
+
+:::
+
+::: {#exm-ps-anneau}
+## Sans convexité, rien
+
+$A$ est l'anneau $\{x \in \mathbb{R}^2 : 1 \le \lVert x \rVert \le 2\}$ et $B = \{0\}$. Peut-on les séparer ?
+:::
+
+**Résolution.** Soit $p$ et $c$ avec $0 \le c \le p \cdot a$ pour tout $a \in A$. Si $a \in A$, alors $-a \in A$ : $p \cdot a \ge 0$ et $-p \cdot a \ge 0$, donc $p \cdot a = 0$. En prenant $a = (1, 0)$ et $a = (0, 1)$, on trouve $p = 0$.
+
+**Résultat.** Aucun hyperplan ne sépare un anneau de son centre, bien qu'ils soient disjoints et compacts. C'est la convexité de $A$ qui manque.
+
+::: {.attention titre="Une séparation peut être vide de sens"}
+Les segments $A = \{(x_1, 0) : 0 \le x_1 \le 1\}$ et $B = \{(x_1, 0) : 2 \le x_1 \le 3\}$ sont séparés par la droite $x_2 = 0$, qui les **contient** tous les deux. La définition est respectée, mais on n'a rien appris. La droite $x_1 = 1{,}5$ les sépare strictement. Avant d'interpréter un hyperplan séparateur, vérifier qu'il ne contient pas les deux ensembles.
+:::
+
+La @fig-ps-organigramme-separation résume ce que chaque hypothèse apporte.
+
+::: {#fig-ps-organigramme-separation}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 14mm, font=\small]
+  \node[boite=bleuA, text width=44mm] (d) {Séparer $A$ et $B$};
+  \node[decision, below=of d, text width=27mm] (q0) {disjoints ?};
+  \node[boite=rougeA, text width=46mm, right=of q0] (r0) {Pas de séparation stricte ; au\\ mieux, un appui commun};
+  \node[decision, below=of q0, text width=27mm] (q1) {convexes ?};
+  \node[boite=rougeA, text width=46mm, right=of q1] (r1) {Rien de garanti\\ (anneau et centre)};
+  \node[decision, below=of q1, text width=27mm] (q2) {un compact, un fermé ?};
+  \node[boite=vertA, text width=46mm, right=of q2] (r2) {Séparation \textbf{stricte}\\ théorème \ref*{thm-ps-strict}};
+  \node[boite=orangeA, text width=44mm, below=of q2] (e) {Séparation, peut-être\\ sans marge : théorème \ref*{thm-ps-minkowski}};
+  \draw[fleche] (d) -- (q0); \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : quel théorème de séparation ?
+
+:::
+
+::: {.portrait nom="Hans Hahn" dates="1879 – 1934" lieux="Vienne, Czernowitz, Bonn" initiales="HH" image="images/portraits/hahn.jpg" index="Hahn, Hans"}
+**Un mathématicien parmi les philosophes.** Hahn soutient sa thèse à Vienne en 1902. Il enseigne à Czernowitz, est grièvement blessé pendant la Première Guerre mondiale, passe par Bonn, puis revient à Vienne en 1921. Dans les années 1920, il compte parmi les fondateurs du Cercle de Vienne, un groupe de savants et de philosophes.
+
+**Lien avec le chapitre.** Le théorème de Hahn et Banach prolonge à des espaces de dimension infinie ce que le @thm-ps-minkowski dit dans $\mathbb{R}^n$. Les économistes en ont besoin quand il y a une infinité de biens, par exemple une infinité de dates.
+
+::: {.plusloin}
+@Hahn1927 ; notice de l'archive MacTutor [@MacTutorHahn].
+:::
+:::
+
+## Des prix pour un choix efficace {#sec-ps-prix}
+
+### Produire sans gaspiller
+
+::: {#def-ps-efficace}
+## Production efficace
+
+Soit $Y \subset \mathbb{R}^n$ l'ensemble des productions possibles. Une production $y^* \in Y$ est **efficace** s'il n'existe aucun $y \in Y$ tel que $y_i \ge y^*_i$ pour tout $i$ et $y \ne y^*$.
+:::
+
+- $y_i$ est la quantité produite du bien $i$ ; une quantité **utilisée** se compte en négatif ;
+- efficace veut dire que l'on ne peut produire plus d'un bien sans produire moins d'un autre ;
+- la définition ne contient **aucun prix** : elle ne parle que de technique.
+
+::: {#thm-ps-prix}
+## Des prix soutiennent toute production efficace
+
+Soit $Y$ un ensemble de production **convexe** et $y^* \in Y$ une production efficace. Il existe des prix $p_1, \dots, p_n$, tous **positifs ou nuls** et non tous nuls, tels que $y^*$ maximise la valeur sur $Y$ :
+$$p \cdot y \le p \cdot y^* \qquad \text{pour tout } y \in Y.$$
+:::
+
+::: {.proof}
+Soit $A = \{a \in \mathbb{R}^n : a_i > y^*_i \text{ pour tout } i\}$, l'ensemble de ce qui serait strictement mieux en tout.
+
+*Séparer.* $A$ est convexe et non vide. Il est disjoint de $Y$, car $y^*$ est efficace. Le @thm-ps-minkowski donne $p \ne 0$ et $c$ tels que $p \cdot y \le c \le p \cdot a$ pour tous $y \in Y$ et $a \in A$.
+
+*Atteindre.* Pour $t > 0$, $a = y^* + t(1, \dots, 1) \in A$. En faisant tendre $t$ vers $0$ : $c \le p \cdot y^*$. Donc $p \cdot y \le p \cdot y^*$ pour tout $y \in Y$.
+
+*Signe des prix.* Fixons $i$. Le point $a$ dont la coordonnée $i$ vaut $y^*_i + 1$, et les autres $y^*_j + t$, est dans $A$ : $p \cdot a \ge c \ge p \cdot y^*$, puisque $y^* \in Y$. Donc $p_i + t\sum_{j \ne i} p_j \ge 0$. En faisant tendre $t$ vers $0$ : $p_i \ge 0$.
+:::
+
+- **Ce qui est donné** : une technique et un choix efficace ; **ce qui est trouvé** : des prix ;
+- le signe des prix vient de ce que plus vaut mieux : c'est la raison économique annoncée plus haut ;
+- on n'a rien dérivé : le théorème vaut aussi pour des frontières à angles.
+
+::: {#prp-ps-reciproque}
+## La réciproque
+
+Soit $y^* \in Y$ qui maximise $p \cdot y$ sur $Y$. Si tous les prix sont **strictement** positifs, $y^*$ est efficace.
+:::
+
+::: {.proof}
+Si $y \in Y$ vérifie $y_i \ge y^*_i$ pour tout $i$ et $y \ne y^*$, l'une des inégalités est stricte, et $p \cdot y > p \cdot y^*$ : contradiction. Aucune convexité n'est nécessaire ici.
+:::
+
+::: {#exm-ps-cercle}
+## Un atelier à frontière arrondie
+
+Un atelier peut produire $q \ge 0$ avec $q_1^2 + q_2^2 \le 2\,500$. Il a choisi $(30, 40)$. Ce choix est-il efficace ? Quels prix le soutiennent ?
+:::
+
+**Résolution.** $900 + 1\,600 = 2\,500$ : on est sur la frontière, et augmenter une quantité sans réduire l'autre en fait sortir. L'ensemble est convexe. Le bord est lisse, comme dans l'@exm-ps-lisse : $p$ est proportionnel à $(3, 4)$. Par Cauchy-Schwarz, $3q_1 + 4q_2 \le 5 \times 50 = 250$.
+
+**Résultat.** Aux prix $(3, 4)$, $(30, 40)$ vaut $90 + 160 = 250$, le maximum (@fig-ps-prix, à gauche). Le rapport des prix, $\dfrac34$, est la quantité de bien 2 à laquelle il faut renoncer pour produire une unité de bien 1 de plus.
+
+::: {#exm-ps-atelier}
+## Un atelier à frontière anguleuse
+
+Deux produits, $100$ heures de machine, $110$ heures de travail : $2q_1 + q_2 \le 100$, $q_1 + 2q_2 \le 110$, $q \ge 0$. Quels prix soutiennent $(30, 40)$ ?
+:::
+
+**Résolution.** Les sommets sont $(0, 0)$, $(50, 0)$, $(30, 40)$ et $(0, 55)$. $(30, 40)$ est le meilleur si $50p_1 \le 30p_1 + 40p_2$, soit $p_1 \le 2p_2$, et si $55p_2 \le 30p_1 + 40p_2$, soit $p_2 \le 2p_1$.
+
+**Résultat.** Tous les prix dont le rapport $\dfrac{p_1}{p_2}$ est entre $\dfrac12$ et $2$. Les marges $(5, 4)$ en font partie : $(30, 40)$ rapporte $310$, contre $250$ et $220$ aux deux autres sommets. Tant que le rapport des prix reste dans cette fourchette, l'atelier ne change rien : c'est une **rigidité** qui vient de la technique, pas des habitudes.
+
+::: {#exm-ps-prix-nul}
+## Un prix peut être nul
+
+Dans l'atelier à frontière arrondie, le choix $(0, 50)$ est-il efficace ? Quels prix positifs ou nuls le soutiennent ?
+:::
+
+**Résolution.** Produire au moins $50$ de bien 2 oblige à $q_1 = 0$ : il est efficace. Pour des prix positifs ou nuls, la plus grande valeur est $50\lVert p \rVert$, atteinte au point $\dfrac{50\,p}{\lVert p \rVert}$. Ce point est $(0, 50)$ seulement si $p_1 = 0$.
+
+**Résultat.** $p = (0, 1)$, à un facteur près. Le théorème promet des prix positifs **ou nuls**, et l'on ne peut pas faire mieux. Voilà pourquoi la @prp-ps-reciproque demande plus que le @thm-ps-prix ne donne.
+
+::: {#exm-ps-specialisation}
+## Un choix efficace que nul prix ne soutient
+
+Un atelier gagne à se spécialiser : il peut produire $q \ge 0$ avec $\sqrt{q_1} + \sqrt{q_2} \le 10$. Montrer que $(25, 25)$ est efficace. Trouver des prix qui le soutiennent.
+:::
+
+**Résolution.** $5 + 5 = 10$ : il est sur la frontière, et augmenter une quantité oblige à réduire l'autre. Il est efficace. Aux prix $p$, il vaut $25(p_1 + p_2)$. Mais $(100, 0)$ et $(0, 100)$ sont possibles et valent $100p_1$ et $100p_2$. Le meilleur des deux vaut au moins leur moyenne, $50(p_1 + p_2)$, soit le **double**.
+
+**Résultat.** Aucun prix positif ne soutient $(25, 25)$. L'ensemble n'est pas convexe (@fig-ps-prix, à droite). Un directeur peut ordonner cette production ; un système de prix ne peut pas l'obtenir.
+
+::: {#fig-ps-prix}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.09cm, y=0.09cm]
+    \draw[line width=1.2pt, draw=bleuA, fill=bleuB] (0,0) -- (50,0) arc (0:90:50) -- cycle;
+    \draw[axe] (0,0) -- (62,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,66) node[above, etiq] {$q_2$};
+    \draw[line width=1.2pt, draw=orangeA] (0,62.5) -- (60,17.5); \draw[->, line width=1.1pt, draw=rougeA] (30,40) -- (39,52) node[right, etiq, text=rougeA] {$p = (3, 4)$};
+    \draw[repere] (30,0) node[below, etiq] {$30$} -- (30,40) -- (0,40) node[left, etiq] {$40$}; \node[eq] at (30,40) {};
+    \node[below, etiq] at (50,0) {$50$}; \node[etiq, text=bleuA] at (15,18) {$Y$ convexe};
+    \node[font=\footnotesize\bfseries, text=encre] at (30,77) {Des prix soutiennent le choix};
+  \end{scope}
+  \begin{scope}[xshift=7.9cm, x=0.054cm, y=0.054cm]
+    \draw[line width=1.2pt, draw=bleuA, fill=bleuB] plot[domain=0:10, samples=60] ({\x*\x},{(10-\x)*(10-\x)}) -- (0,0) -- cycle;
+    \draw[axe] (0,0) -- (113,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,110) node[above, etiq] {$q_2$};
+    \draw[line width=1.1pt, draw=orangeA, dashed] (0,50) -- (50,0); \draw[line width=1.2pt, draw=orangeA] (0,100) -- (100,0);
+    \node[eq] at (25,25) {}; \node[pt=vertA] at (100,0) {}; \node[pt=vertA] at (0,100) {};
+    \draw[->, draw=grisA] (50,62) -- (27,28); \node[etiq, anchor=south west] at (48,60) {$(25, 25)$ vaut $50$};
+    \draw[->, draw=grisA] (92,34) -- (99.4,4); \node[etiq, text=vertA, anchor=south] at (92,34) {vaut $100$};
+    \node[below, etiq] at (100,0) {$100$}; \node[left, etiq] at (0,100) {$100$};
+    \node[font=\footnotesize\bfseries, text=encre] at (54,128) {Aucun prix, sans convexité};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, la droite de valeur $250$ soutient l'ensemble en $(30, 40)$. À droite, aux prix $(1, 1)$, la droite qui passe par $(25, 25)$ laisse des productions possibles au-dessus d'elle.
+
+:::
+
+### Expliquer un panier
+
+::: {#thm-ps-panier}
+## Tout panier intérieur a ses prix
+
+Soit $u : \mathbb{R}^n_+ \to \mathbb{R}$ une utilité continue, quasi-concave et strictement croissante en chaque bien, et $x^*$ un panier dont toutes les quantités sont strictement positives. Il existe des prix $p_i \ge 0$, non tous nuls, tels que $x^*$ soit un meilleur choix du consommateur qui dispose du revenu $m = p \cdot x^*$.
+:::
+
+::: {.proof}
+Soit $A = \{x \in \mathbb{R}^n_+ : u(x) > u(x^*)\}$. $A$ est convexe, par quasi-concavité ; il est non vide, par croissance ; il ne contient pas $x^*$.
+
+*Des prix.* Le @thm-ps-minkowski, appliqué à $A$ et $\{x^*\}$, donne $p \ne 0$ tel que $p \cdot x \ge p \cdot x^*$ pour tout $x \in A$. Une unité de plus du seul bien $i$ donne un panier de $A$ : $p_i \ge 0$. Comme $x^*$ a toutes ses quantités strictement positives et que $p \ne 0$, $m = p \cdot x^* > 0$.
+
+*Personne ne peut payer mieux.* Supposons $x \in A$ avec $p \cdot x \le m$. Par continuité, il existe $t < 1$ tel que $u(tx) > u(x^*)$. Alors $tx \in A$, donc $p \cdot (tx) \ge m$. Mais $p \cdot (tx) \le tm < m$ : contradiction.
+:::
+
+La dernière étape mérite l'attention. La séparation donne une inégalité **large**, qui ne dit que ceci : aucun panier meilleur ne coûte moins. Il faut $m > 0$ pour passer à « tout panier meilleur coûte **strictement** plus ».
+
+::: {#exm-ps-panier}
+## Retrouver les prix d'un acheteur
+
+Un client a l'utilité $\sqrt{x_1} + 2\sqrt{x_2}$ et achète $(10, 10)$. Quels prix relatifs expliquent son choix ?
+:::
+
+**Résolution.** L'utilité est dérivable, et le bord de l'ensemble des paniers meilleurs est lisse en $(10, 10)$. Les prix sont donc proportionnels au gradient, $\left(\dfrac{1}{2\sqrt{10}},\ \dfrac{1}{\sqrt{10}}\right)$, c'est-à-dire à $(1, 2)$. Le revenu correspondant est $10 + 20 = 30$.
+
+*Vérification.* Aux prix $(1, 2)$, on égalise les utilités marginales par dinar : $\dfrac{1}{2\sqrt{x_1}} = \dfrac{1}{2} \times \dfrac{1}{\sqrt{x_2}}$, donc $x_1 = x_2$, et $3x_1 = 30$.
+
+**Résultat.** Le choix s'explique par les prix $(1, 2)$. Attention à la portée du théorème : puisque **tout** panier intérieur a ses prix, observer un seul achat ne met jamais ce modèle à l'épreuve.
+
+::: {.critique titre="Des prix existent : lesquels, et pour qui ?"}
+Le @thm-ps-prix affirme qu'il **existe** des prix. Il ne dit pas que ce sont les prix d'un marché, ni que quelqu'un les connaît, ni qu'un marché y conduirait. Il dit seulement qu'un choix efficace **pourrait** être confié à un responsable qui ne regarderait que ces prix.
+
+Il repose sur la convexité. Des coûts fixes, un bien indivisible, un avantage à se spécialiser la font disparaître, et les prix avec elle (@exm-ps-specialisation, @exr-ps-21). Ce ne sont pas des cas rares.
+
+Enfin, *efficace* n'est pas *juste*. Le théorème soutient aussi bien un partage égal qu'un partage où l'un a tout. Le second théorème du bien-être, qui répartit les revenus pour soutenir un partage donné, demande un travail de plus ; il est démontré dans *Microéconomie avancée*.
+:::
+
+La @fig-ps-organigramme-prix rassemble les cas.
+
+::: {#fig-ps-organigramme-prix}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 14mm, font=\small]
+  \node[boite=bleuA, text width=44mm] (d) {Un choix $y^* \in Y$ :\\ a-t-il des prix ?};
+  \node[decision, below=of d, text width=27mm] (q0) {efficace ?};
+  \node[boite=rougeA, text width=48mm, right=of q0] (r0) {Aucun prix strictement positif\\ (proposition \ref*{prp-ps-reciproque})};
+  \node[decision, below=of q0, text width=27mm] (q1) {$Y$ convexe ?};
+  \node[boite=orA, text width=48mm, right=of q1] (r1) {Peut-être : comparer aux autres\\ choix (exemple \ref*{exm-ps-specialisation})};
+  \node[decision, below=of q1, text width=27mm] (q2) {bord lisse en $y^*$ ?};
+  \node[boite=vertA, text width=48mm, right=of q2] (r2) {Un seul rapport de prix :\\ le vecteur normal};
+  \node[boite=orangeA, text width=44mm, below=of q2] (e) {Des prix, et souvent toute\\ une fourchette};
+  \draw[fleche] (d) -- (q0); \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : quels prix soutiennent un choix ?
+
+:::
+
+::: {.portrait nom="Tjalling C. Koopmans" dates="1910 – 1985" lieux="'s Graveland, Chicago, New Haven" initiales="TK" image="images/portraits/koopmans.jpg" index="Koopmans, Tjalling C."}
+**Des navires aux prix.** Né aux Pays-Bas, Koopmans étudie la physique théorique, puis passe à l'économie auprès de Jan Tinbergen. Il émigre aux États-Unis en 1940. Pendant la guerre, il est statisticien pour la mission britannique de la marine marchande à Washington ; un mémorandum de 1942 porte sur les trajets des navires et sur le coût implicite du transport. Il dirige ensuite les recherches de la Commission Cowles, puis enseigne à Yale. Il partage le prix d'économie de 1975.
+
+**Lien avec le chapitre.** Les coûts implicites d'un plan de transport sont des prix que personne n'a fixés : ils viennent du plan lui-même. C'est l'idée du @thm-ps-prix.
+
+::: {.plusloin}
+@Koopmans1951 ; notice autobiographique [@NobelKoopmans].
+:::
+:::
+
+## Sur ordinateur {#sec-ps-numerique}
+
+### Projeter sur un budget
+
+Quand plusieurs quantités peuvent devenir négatives, deviner la bonne contrainte est long. Une formule fait le travail.
+
+::: {#prp-ps-budget}
+## Projection sur un budget
+
+Soit $B = \{x \ge 0 : p \cdot x \le m\}$, avec des prix strictement positifs et $m \ge 0$, et $a \ge 0$ tel que $p \cdot a > m$. S'il existe $\lambda \ge 0$ tel que le panier $y^*$ de coordonnées $y^*_i = \max(a_i - \lambda p_i,\ 0)$ coûte exactement $m$, alors $y^* = P_B(a)$.
+:::
+
+::: {.proof}
+Soit $y \in B$. Si $y^*_i > 0$, alors $a_i - y^*_i = \lambda p_i$. Si $y^*_i = 0$, alors $a_i - y^*_i = a_i \le \lambda p_i$ et $y_i - y^*_i = y_i \ge 0$. Dans les deux cas, $(a_i - y^*_i)(y_i - y^*_i) \le \lambda p_i (y_i - y^*_i)$. On additionne :
+$$(a - y^*) \cdot (y - y^*) \le \lambda\,(p \cdot y - p \cdot y^*) = \lambda\,(p \cdot y - m) \le 0.$$
+Le @thm-ps-angle conclut.
+:::
+
+Un tel $\lambda$ existe toujours : le coût de $y^*$ est une fonction continue et décroissante de $\lambda$, qui vaut $p \cdot a > m$ en $0$ et $0$ pour $\lambda$ grand.
+
+::: {#exm-ps-trois-biens}
+## Trois biens, un abandon
+
+Prix $(2, 2, 1)$, revenu $20$, souhait $(10, 2, 8)$. Trouver le panier permis le plus proche.
+:::
+
+**Résolution.** Le souhait coûte $32$, soit $12$ de trop. Si les trois biens restent : $\lambda = \dfrac{12}{9} = \dfrac43$, et le bien 2 vaudrait $2 - \dfrac83 < 0$. On l'abandonne. Avec les biens 1 et 3 seuls, il y a $28 - 20 = 8$ de trop et $\lambda = \dfrac{8}{4 + 1} = 1{,}6$ : $y^* = (10 - 3{,}2\,;0\,;8 - 1{,}6) = (6{,}8\,;0\,;6{,}4)$.
+
+**Résultat.** Le coût est $13{,}6 + 6{,}4 = 20$, et $a_2 = 2 \le \lambda p_2 = 3{,}2$ : l'abandon est justifié.
+
+```{r}
+#| label: ps-projection-r
+# Projection sur {x >= 0, p.x <= m}
+projeter_budget <- function(a, p, m) {
+  cout <- function(l) sum(p * pmax(a - l * p, 0)) - m
+  if (cout(0) <= 0) return(pmax(a, 0))
+  l <- uniroot(cout, c(0, max(a / p)), tol = 1e-12)$root
+  pmax(a - l * p, 0) }
+p <- c(30, 60); m <- 1200
+projeter_budget(c(20, 30), p, m)            # attendu : 12 14
+projeter_budget(c(0, 30), p, m)             # attendu : 0 20
+round(projeter_budget(c(10, 2, 8), c(2, 2, 1), 20), 4)
+# attendu : 6.8 0 6.4
+# L'angle, contrôlé sur tous les paniers entiers du budget
+g <- as.matrix(expand.grid(0:40, 0:20)); g <- g[g %*% p <= m, ]
+max((g - rep(c(12, 14), each = nrow(g))) %*% c(8, 16))   # attendu : 0
+```
+
+Le plus grand des produits scalaires est $0$ : aucun panier du budget ne fait un angle aigu avec l'écart.
+
+### Séparer deux nuages de points
+
+::: {#exm-ps-nuages}
+## Classer de nouveaux dossiers
+
+Trois anciens dossiers ont été refusés, notés $(1, 1)$, $(2, 1)$, $(1, 2)$ sur deux critères. Trois ont été acceptés : $(4, 4)$, $(5, 4)$, $(4, 5)$. Trouver la droite qui les sépare avec la plus grande marge. Que faire d'un dossier noté $(3, 2)$ ?
+:::
+
+**Résolution.** On sépare les deux triangles. Le point du premier le plus proche du second est le milieu de $(2, 1)$ et $(1, 2)$, soit $(1{,}5\,;1{,}5)$ ; en face se trouve $(4, 4)$. Leur différence est $(2{,}5\,;2{,}5)$, proportionnelle à $(1, 1)$. Pour $x_1 + x_2$, le premier groupe ne dépasse pas $3$, le second ne descend pas sous $8$.
+
+**Résultat.** La droite du milieu est $x_1 + x_2 = 5{,}5$, et la marge totale est $\dfrac{8 - 3}{\sqrt2} \approx 3{,}54$ (@fig-ps-nuages). Le dossier $(3, 2)$, de somme $5$, tombe du côté des refus.
+
+C'est le principe des **machines à vecteurs de support** [@CortesVapnik1995] : les points $(2, 1)$, $(1, 2)$ et $(4, 4)$, qui portent la droite, sont les vecteurs de support. Rien d'autre ne compte : déplacer $(1, 1)$ ou $(5, 4)$ sans franchir la bande ne change rien.
+
+::: {#fig-ps-nuages}
+
+```{=latex}
+\begin{tikzpicture}[x=1.05cm, y=1.05cm]
+  \fill[orB] (0,3) -- (3,0) -- (6.2,0) -- (6.2,1.8) -- (2.3,5.7) -- (0,5.7) -- cycle;
+  \draw[axe] (0,0) -- (6.5,0) node[right, etiq] {critère 1}; \draw[axe] (0,0) -- (0,6) node[above, etiq] {critère 2};
+  \draw[line width=0.9pt, draw=rougeA, fill=rougeB] (1,1) -- (2,1) -- (1,2) -- cycle; \draw[line width=0.9pt, draw=vertA, fill=vertB] (4,4) -- (5,4) -- (4,5) -- cycle;
+  \draw[line width=1.2pt, draw=orangeA] (0,5.5) -- (5.5,0);
+  \draw[<->, line width=0.9pt, draw=encre] (1.54,1.54) -- (3.96,3.96);
+  \foreach \a/\b in {1/1,2/1,1/2} {\node[pt=rougeA, inner sep=2pt] at (\a,\b) {};}
+  \foreach \a/\b in {4/4,5/4,4/5} {\node[pt=vertA, inner sep=2pt] at (\a,\b) {};}
+  \node[eq] at (3,2) {}; \node[etiq, anchor=west] at (3.1,2) {$(3, 2)$ ?};
+  \node[etiq, text=rougeA, anchor=north] at (1.4,0.9) {refusés}; \node[etiq, text=vertA, anchor=west] at (4.6,4.6) {acceptés};
+  \node[etiq, text=orangeA, anchor=west] at (4.6,1.05) {$x_1 + x_2 = 5{,}5$};
+\end{tikzpicture}
+```
+
+Séparer deux nuages, c'est séparer les deux polygones qui les entourent. La bande est la plus large possible.
+
+:::
+
+```{python}
+#| label: ps-separation-python
+import numpy as np
+from scipy.optimize import minimize
+
+A = np.array([[1, 1], [2, 1], [1, 2]]); B = np.array([[4, 4], [5, 4], [4, 5]])
+# w.x - b <= -1 sur A, >= 1 sur B : la marge est 2 / |w|
+s = minimize(lambda w: w[0]**2 + w[1]**2, [1.0, 1.0, 1.0], constraints=[
+    {"type": "ineq", "fun": lambda w: -1 - (A @ w[:2] - w[2])},
+    {"type": "ineq", "fun": lambda w: (B @ w[:2] - w[2]) - 1}])
+w, b = s.x[:2], s.x[2]
+print(np.round(w, 3), round(b / w[0], 3), round(2 / np.linalg.norm(w), 3))
+# attendu : 0.4 0.4 5.5 3.536
+print(np.sign(round(w @ [3, 2] - b, 6)))
+# attendu : -1
+
+def alterner(x, n):
+    """Projections alternées entre les deux disques de l'exemple."""
+    c = np.array([6.0, 8.0])
+    for _ in range(n):
+        d = x - c
+        y = x if np.linalg.norm(d) <= 3 else c + 3 * d / np.linalg.norm(d)
+        x = y if np.linalg.norm(y) <= 2 else 2 * y / np.linalg.norm(y)
+    return x, y
+
+for n in (1, 2, 6):
+    x, y = alterner(np.array([0.0, -2.0]), n)
+    print(np.round(x, 3), np.round(y, 3), round(np.linalg.norm(x - y), 3))
+# attendu : 1.269 1.546 4.457 5.428 5.023
+# 1.208 1.594 4.226 5.58 5 1.2 1.6 4.2 5.6 5
+```
+
+La seconde partie du code retrouve l'@exm-ps-disques en projetant **tour à tour** sur un disque, puis sur l'autre : les points se stabilisent en $(1{,}2\,;1{,}6)$ et $(4{,}2\,;5{,}6)$. Cheney et Goldstein ont étudié cette méthode [@CheneyGoldstein1959].
+
+::: {.donnees titre="Des données que rien ne sépare"}
+Dans l'exemple, les deux groupes ne se mélangent pas. Les données réelles se chevauchent presque toujours : les deux polygones se coupent, et aucun hyperplan ne sépare tous les points. On accepte alors des erreurs, contre une pénalité. La droite obtenue dépend de cette pénalité, qui est un choix, et des critères retenus, qui en sont un autre.
+:::
+
+## Synthèse {#sec-ps-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- Un **hyperplan** $p \cdot x = c$ se lit comme une valeur fixée à des prix donnés. Seuls comptent les prix relatifs.
+- **Projection** : dans un convexe fermé non vide, un point et un seul est le plus proche de $a$. La fermeture donne l'existence, la convexité l'unicité.
+- **Angle** : $y^* = P_C(a)$ si et seulement si $(a - y^*) \cdot (y - y^*) \le 0$ pour tout $y \in C$.
+- **Séparer un point** : $p = a - P_C(a)$. Toujours strict pour un convexe fermé.
+- **Appui** : en tout point du bord d'un convexe fermé. Un seul si le bord est lisse, une infinité dans un coin.
+- **Minkowski** : deux convexes disjoints sont séparés. Si l'un est compact et l'autre fermé, ils le sont strictement.
+- **Prix** : dans un ensemble de production convexe, tout choix efficace maximise la valeur pour des prix positifs ou nuls. Sans convexité, un choix efficace peut n'avoir aucun prix.
+:::
+
+La @fig-ps-demonstrations montre l'ordre des démonstrations, et le @tbl-ps-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:------------------------|
+| À quelle distance d'un hyperplan ? | Écart de valeur divisé par $\lVert p \rVert$ (@prp-ps-distance) | |
+| Quel point est le plus proche ? | Deviner, puis vérifier l'angle (@thm-ps-angle) | `projeter_budget()` |
+| Séparer un point d'un convexe ? | $p = a - P_C(a)$ (@thm-ps-point) | |
+| Séparer deux convexes ? | Points les plus proches (@thm-ps-strict) | `alterner()`, `minimize()` |
+| Quels prix soutiennent un sommet ? | Comparer aux sommets voisins (@exm-ps-atelier) | |
+| Quels prix soutiennent un bord lisse ? | Vecteur normal, Cauchy-Schwarz (@exm-ps-cercle) | |
+| Aucun prix ne convient ? | Moyenne de deux points meilleurs (@exm-ps-specialisation) | |
+
+: Méthodes du chapitre {#tbl-ps-methodes}
+
+::: {#fig-ps-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (fe) {Distance atteinte\\ (\emph{Math 2}, th. 4.6)};
+  \node[boite=bleuA, text width=37mm, right=of fe] (pj) {\textbf{Projection}\\ unicité, angle};
+  \node[boite=vertA, text width=37mm, right=of pj] (pt) {\textbf{Séparer un point}\\ $p = a - P_C(a)$};
+  \node[boite=orA, text width=37mm, below=of fe] (co) {Compacité de la sphère\\ (\emph{Math 2}, th. 4.9)};
+  \node[boite=vertA, text width=37mm, below=of pj] (ze) {Séparer $0$\\ d'un convexe};
+  \node[boite=vertA, text width=37mm, below=of pt] (ap) {Hyperplan d'appui};
+  \node[boite=violetA, text width=37mm, below=of ze] (mi) {\textbf{Minkowski}\\ deux convexes};
+  \node[boite=violetA, text width=37mm, below=of ap] (st) {Séparation stricte};
+  \node[boite=orangeA, text width=37mm, below=of co] (pr) {\textbf{Prix} d'un choix\\ efficace, d'un panier};
+  \draw[fleche] (fe) -- (pj); \draw[fleche] (pj) -- (pt); \draw[fleche] (pt) -- (ap); \draw[fleche] (pt.south west) -- (ze.north east);
+  \draw[fleche] (co) -- (ze); \draw[fleche] (ze) -- (mi); \draw[fleche] (mi) -- (pr); \draw[fleche] (pt.east) -- ++(4mm,0) |- (st.east);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Tout part du point le plus proche.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 2.** Séparer un point d'un cône : le lemme de Farkas.
+- **Chapitre 3.** Décrire un convexe par ses inégalités : la fonction support, donc le coût et le profit.
+- **Chapitres 5 et 7.** Les multiplicateurs sont les coefficients d'un hyperplan séparateur.
+- ***Mathématiques 2*.** Chapitre 12 : la projection sur un convexe y servait à démontrer le théorème de Brouwer dans le plan.
+- ***Microéconomie avancée*.** Second théorème du bien-être.
+:::
+
+**Retour au problème.** *Un choix efficace a-t-il toujours des prix qui le soutiennent ? Si non, que manque-t-il ?* Oui, si l'ensemble des choix possibles est convexe : on le sépare de l'ensemble des choix meilleurs, et les coefficients de l'hyperplan sont des prix. Si l'ensemble n'est pas convexe, un choix efficace peut rester hors de portée de tout système de prix.
+
+## Questions de compréhension {#sec-ps-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Dans tout ensemble fermé, un seul point est le plus proche de $a$. »
+
+*Réponse.* Faux. Il en existe un, mais pas toujours un seul : il faut la convexité (@exm-ps-deux-proches).
+
+**Question 2.** « Si $H(p, c)$ sépare deux ensembles, multiplier tous les prix et $c$ par deux donne un autre hyperplan séparateur. »
+
+*Réponse.* Faux. C'est le même hyperplan, écrit autrement (@exm-ps-relatifs).
+
+**Question 3.** « Deux convexes fermés disjoints sont toujours séparés strictement. »
+
+*Réponse.* Faux. Ils sont séparés, mais la marge peut être nulle (@exm-ps-hyperbole). Il faut que l'un soit compact.
+
+**Question 4.** « Un choix qui maximise la valeur à des prix positifs ou nuls est efficace. »
+
+*Réponse.* Faux si un prix est nul : on peut alors gaspiller ce bien sans que la valeur change. Vrai si tous les prix sont strictement positifs (@prp-ps-reciproque).
+
+**Question 5.** « Si un choix efficace n'est soutenu par aucun prix, c'est que l'ensemble des possibles n'est pas convexe. »
+
+*Réponse.* Vrai. C'est la contraposée du @thm-ps-prix.
+
+**Question 6.** « Observer qu'un client achète $(10, 10)$ prouve qu'il maximise une utilité. »
+
+*Réponse.* Faux. Des prix qui expliquent un seul achat existent toujours (@thm-ps-panier) : l'observation ne pouvait pas contredire le modèle.
+
+## Exercices corrigés {#sec-ps-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Hyperplans
+
+::: {#exr-ps-1}
+## Trois équations
+
+Comparer les droites $2x_1 + 3x_2 = 12$, $10x_1 + 15x_2 = 60$ et $2x_1 + 3x_2 = 15$. Quelle est la distance entre la première et la troisième ?
+:::
+
+**Solution.** La deuxième est la première, multipliée par $5$. La troisième a le même vecteur normal : elle est parallèle. Un point $a$ de la troisième vérifie $p \cdot a = 15$ ; sa distance à la première est $\dfrac{15 - 12}{\sqrt{13}} \approx 0{,}83$ (@prp-ps-distance).
+
+**Interprétation.** À prix constants, un supplément de revenu déplace la droite de budget sans la faire tourner.
+
+::: {#exr-ps-2}
+## Une dépense à réduire
+
+Aux prix $(1, 2, 2)$, on veut ramener la dépense du panier $(5, 5, 5)$ à $10$ en le modifiant le moins possible. Trouver le nouveau panier.
+:::
+
+**Solution.** La dépense est $25$, soit $15$ de trop, et $\lVert p \rVert^2 = 9$. Le coefficient est $\dfrac{15}{9} = \dfrac53$. Le panier est $\left(5 - \dfrac53,\ 5 - \dfrac{10}{3},\ 5 - \dfrac{10}{3}\right) = \left(\dfrac{10}{3}, \dfrac53, \dfrac53\right)$, qui coûte $\dfrac{10}{3} + \dfrac{10}{3} + \dfrac{10}{3} = 10$. La distance est $\dfrac{15}{3} = 5$.
+
+::: {#exr-ps-3}
+## Un budget rationné
+
+Aux prix $30$ et $60$, avec $1\,200$ dinars, un client ne peut acheter plus de $25$ unités de bien 1. Écrire l'ensemble de ses paniers comme une intersection de demi-plans, en déduire qu'il est convexe et fermé, et donner ses sommets.
+:::
+
+**Solution.** $x_1 \ge 0$, $x_2 \ge 0$, $30x_1 + 60x_2 \le 1\,200$, $x_1 \le 25$ : quatre demi-plans, chacun convexe et fermé (@prp-ps-demi). Leur intersection l'est aussi. Les sommets sont $(0, 0)$, $(25, 0)$, $(0, 20)$ et le point où les deux dernières contraintes sont saturées : $750 + 60x_2 = 1\,200$, soit $(25\,;7{,}5)$.
+
+**Interprétation.** Le rationnement ajoute un sommet, donc un coin : pour beaucoup de goûts différents, le meilleur choix sera ce coin.
+
+::: {#exr-ps-4}
+## Une différence de disques
+
+$B$ est le disque de centre $(0, 0)$ et de rayon $2$, $A$ celui de centre $(6, 8)$ et de rayon $3$. Montrer que $A - B$ est le disque de centre $(6, 8)$ et de rayon $5$. Retrouver que $A$ et $B$ sont disjoints.
+:::
+
+**Solution.** Si $a = (6, 8) + u$ avec $\lVert u \rVert \le 3$ et $\lVert b \rVert \le 2$, alors $a - b = (6, 8) + (u - b)$ et $\lVert u - b \rVert \le 5$. Réciproquement, tout $w$ de norme au plus $5$ s'écrit $w = 0{,}6w - (-0{,}4w)$, où $\lVert 0{,}6w \rVert \le 3$ et $\lVert 0{,}4w \rVert \le 2$. Le point $0$ est à la distance $10 > 5$ du centre : il n'est pas dans $A - B$, donc $A$ et $B$ sont disjoints (@lem-ps-difference). Sa distance à $A - B$ est $10 - 5 = 5$, comme dans l'@exm-ps-disques.
+
+### Projections
+
+::: {#exr-ps-5}
+## Un seul bien désiré
+
+Même budget que dans l'@exm-ps-souhait. Projeter le souhait $(50, 0)$.
+:::
+
+**Solution.** Il coûte $1\,500$, soit $300$ de trop. Sur la droite, on trouverait $(50, 0) - \dfrac{300}{4\,500}(30, 60) = (48, -4)$ : impossible. On abandonne le bien 2 : $\lambda = \dfrac{300}{900} = \dfrac13$ et $y^* = (50 - 10, 0) = (40, 0)$. Il coûte $1\,200$, et $a_2 = 0 \le \lambda p_2 = 20$ : la @prp-ps-budget conclut.
+
+::: {#exr-ps-6}
+## Deux réglages bornés
+
+Un thermostat se règle entre $0$ et $10$, un débit entre $0$ et $5$. On demande $(12, -2)$. Quel réglage possible est le plus proche ? À quelle distance ?
+:::
+
+**Solution.** On écrête : $(10, 0)$ (@prp-ps-pave). La distance est $\sqrt{4 + 4} \approx 2{,}83$.
+
+::: {#exr-ps-7}
+## Partie positive, partie négative
+
+Soit $C = \mathbb{R}^n_+$. Montrer que $P_C(a) = a^+$, où $a^+_i = \max(a_i, 0)$. Montrer que $a = a^+ - a^-$ avec $a^- \ge 0$ et $a^+ \cdot a^- = 0$. Appliquer à $(3, -4, 0, -1)$.
+:::
+
+**Solution.** Soit $y \ge 0$. Si $a_i \ge 0$, $a_i - a^+_i = 0$. Si $a_i < 0$, $a^+_i = 0$ et $(a_i - 0)(y_i - 0) \le 0$. La somme est négative ou nulle : c'est la projection. On pose $a^-_i = \max(-a_i, 0)$ : pour chaque $i$, l'un des deux nombres $a^+_i$, $a^-_i$ est nul. Ici, $a^+ = (3, 0, 0, 0)$ et $a^- = (0, 4, 0, 1)$.
+
+**Interprétation.** Un compte se décompose en avoirs et en dettes, perpendiculaires l'un à l'autre.
+
+::: {#exr-ps-8}
+## Projeter sur une droite
+
+Projeter $a = (10, 5)$ sur la droite $F$ engendrée par $u = (3, 4)$. Vérifier l'angle droit. Que veut dire le résultat si $u$ est une recette ?
+:::
+
+**Solution.** On cherche $tu$ avec $(a - tu) \cdot u = 0$ : $t = \dfrac{a \cdot u}{\lVert u \rVert^2} = \dfrac{30 + 20}{25} = 2$. La projection est $(6, 8)$, l'écart $(4, -3)$, et $(4, -3) \cdot (3, 4) = 0$.
+
+**Interprétation.** Si la recette demande $3$ mesures d'un ingrédient pour $4$ de l'autre, l'achat le plus proche de $(10, 5)$ qui respecte les proportions est celui de deux recettes.
+
+::: {#exr-ps-9}
+## Une autre façon de mesurer
+
+On mesure les distances avec $\lVert x \rVert_\infty = \max(\lvert x_1 \rvert, \lvert x_2 \rvert)$. Trouver tous les points de $C = \{x_2 \le 0\}$ les plus proches de $(0, 1)$. Quelle étape de la preuve du @thm-ps-projection ne passe plus ?
+:::
+
+**Solution.** Pour $y \in C$, $\lvert 1 - y_2 \rvert \ge 1$ : la distance est au moins $1$. Elle vaut $1$ pour $y = (t, 0)$ avec $\lvert t \rvert \le 1$ : tout un segment. L'identité du parallélogramme est fausse pour cette norme. L'unicité tient donc à la convexité de $C$ **et** à la norme euclidienne.
+
+::: {#exr-ps-10}
+## Des parts qui ne font pas cent
+
+Une enquête estime les parts de trois marques à $(0{,}6\,;0{,}5\,;0{,}1)$. Trouver les parts les plus proches qui soient positives et de somme $1$. Même question avec $(0{,}9\,;0{,}6\,;-0{,}2)$.
+:::
+
+**Solution.** Soit $\Delta$ l'ensemble des parts. On cherche $y^*_i = \max(a_i - \lambda, 0)$ de somme $1$. Comme dans la @prp-ps-budget, avec des prix tous égaux à $1$, $(a - y^*) \cdot (y - y^*) \le \lambda\left(\sum y_i - \sum y^*_i\right) = 0$ pour tout $y \in \Delta$ : c'est bien la projection.
+
+*Première enquête.* La somme est $1{,}2$ : on retire $\lambda = \dfrac{0{,}2}{3}$ à chacune, et $y^* \approx (0{,}533\,;0{,}433\,;0{,}033)$.
+
+*Seconde.* La somme est $1{,}3$, et retirer $0{,}1$ partout donnerait une troisième part négative. On la met à $0$ ; il reste $1{,}5$, et $\lambda = 0{,}25$ : $y^* = (0{,}65\,;0{,}35\,;0)$. On vérifie que $-0{,}2 \le 0{,}25$.
+
+**Interprétation.** Diviser par la somme donnerait $(0{,}5\,;0{,}417\,;0{,}083)$ : une autre correction, qui garde les rapports au lieu de minimiser la distance.
+
+::: {#exr-ps-11}
+## Trois observations
+
+On observe $x = (1, 2, 3)$ et $y = (2, 2, 5)$. Trouver la droite des moindres carrés et vérifier les deux angles droits.
+:::
+
+**Solution.** Les moyennes sont $2$ et $3$. $\hat\beta = \dfrac{(-1)(-1) + 0 + 1 \times 2}{2} = 1{,}5$ et $\hat\alpha = 3 - 1{,}5 \times 2 = 0$. Les valeurs ajustées sont $(1{,}5\,;3\,;4{,}5)$, les résidus $e = (0{,}5\,;-1\,;0{,}5)$. On a $\sum e_i = 0$ et $e \cdot x = 0{,}5 - 2 + 1{,}5 = 0$.
+
+### Séparer et soutenir
+
+::: {#exr-ps-12}
+## Un point et un triangle
+
+$C$ est le triangle de sommets $(0, 0)$, $(4, 0)$, $(0, 2)$. Séparer strictement $C$ et $a = (3, 3)$.
+:::
+
+**Solution.** $C = \{x \ge 0 : x_1 + 2x_2 \le 4\}$. Le point $a$ a la valeur $9$, soit $5$ de trop, et $\lVert (1, 2) \rVert^2 = 5$ : la projection sur la droite est $(3, 3) - (1, 2) = (2, 1)$, qui est dans $C$. Comme $a - y^* = (1, 2)$ et que $y_1 + 2y_2 \le 4$ sur $C$, c'est la projection sur $C$. Donc $p = (1, 2)$ : au plus $4$ sur $C$, et $9$ en $a$.
+
+::: {#exr-ps-13}
+## Soutenir une ellipse
+
+$C = \{x : x_1^2 + 4x_2^2 \le 100\}$. Montrer que $p = (3, 8)$ soutient $C$ au point $(6, 4)$.
+:::
+
+**Solution.** $36 + 4 \times 16 = 100$ : le point est sur le bord. Pour $x \in C$, on écrit $3x_1 + 8x_2 = 3x_1 + 4\,(2x_2)$. Par Cauchy-Schwarz, cette somme est au plus $\sqrt{9 + 16}\,\sqrt{x_1^2 + 4x_2^2} \le 5 \times 10 = 50$. En $(6, 4)$, elle vaut $18 + 32 = 50$.
+
+::: {#exr-ps-14}
+## Le coin et le côté
+
+$C = [0, 1] \times [0, 1]$. Trouver tous les vecteurs qui soutiennent $C$ en $(1, 1)$, puis en $\left(1, \dfrac12\right)$.
+:::
+
+**Solution.** La plus grande valeur de $p \cdot y$ sur $C$ est $\max(p_1, 0) + \max(p_2, 0)$. En $(1, 1)$, il faut qu'elle soit égale à $p_1 + p_2$ : tous les $p \ge 0$ non nuls conviennent. En $\left(1, \dfrac12\right)$, il faut $p_1 + \dfrac{p_2}{2} = \max(p_1, 0) + \max(p_2, 0)$, ce qui impose $p_2 = 0$ et $p_1 > 0$.
+
+**Interprétation.** Sur le côté, un seul prix relatif convient : le bien 2 ne vaut rien, puisqu'on n'en produit que la moitié du possible.
+
+::: {#exr-ps-15}
+## Séparer sans rien dire
+
+Trouver deux droites qui séparent les segments $A = \{(t, 0) : 0 \le t \le 1\}$ et $B = \{(t, 0) : 2 \le t \le 3\}$. L'une des deux est-elle plus utile ?
+:::
+
+**Solution.** $x_2 = 0$ convient au sens large : toutes les valeurs sont nulles. $x_1 = 1{,}5$ les sépare strictement, car $x_1 \le 1$ sur $A$ et $x_1 \ge 2$ sur $B$. Seule la seconde permet de reconnaître un point de $A$ d'un point de $B$.
+
+::: {#exr-ps-16}
+## Une exponentielle et une droite
+
+$A = \{x : x_2 \ge e^{x_1}\}$ et $B = \{x : x_2 \le 0\}$. Vérifier les hypothèses du @thm-ps-minkowski. Peut-on séparer strictement ?
+:::
+
+**Solution.** $A$ est convexe, car l'exponentielle est une fonction convexe ; $B$ est un demi-plan. Ils sont disjoints, puisque $e^{x_1} > 0$. La droite $x_2 = 0$ les sépare. Comme dans l'@exm-ps-hyperbole, $B$ contient une droite horizontale, donc tout vecteur séparateur est vertical. Or $(-k, e^{-k}) \in A$ a une hauteur qui tend vers $0$ : pas de séparation stricte.
+
+::: {#exr-ps-17}
+## Une différence qui n'est pas fermée
+
+$A = \{x_1 > 0,\ x_1x_2 \ge 1\}$ et $B$ est l'axe $\{x_2 = 0\}$. Calculer $A - B$. Quelle hypothèse du @thm-ps-strict manque ?
+:::
+
+**Solution.** Soit $a \in A$ et $b = (t, 0)$ : $a - b = (a_1 - t,\ a_2)$ avec $a_2 > 0$. Réciproquement, tout $(z_1, z_2)$ avec $z_2 > 0$ s'obtient avec $a = \left(\dfrac{1}{z_2}, z_2\right)$ et $t = \dfrac{1}{z_2} - z_1$. Donc $A - B = \{z : z_2 > 0\}$ : un demi-plan **ouvert**. Le point $0$ n'y est pas, mais il est à la distance $0$ : on ne peut pas projeter. Aucun des deux ensembles n'est compact.
+
+::: {#exr-ps-18}
+## Une infinité d'inégalités
+
+Quel est l'ensemble des $x \in \mathbb{R}^2$ tels que $x_1\cos\theta + x_2\sin\theta \le 1$ pour tout $\theta \in \left[0, \dfrac{\pi}{2}\right]$ ?
+:::
+
+**Solution.** C'est un convexe fermé, comme intersection de demi-plans. Fixons $x$ et cherchons la plus grande valeur du membre de gauche.
+
+- Si $x_1 \ge 0$ et $x_2 \ge 0$ : c'est $\lVert x \rVert$, par Cauchy-Schwarz. Il faut $x_1^2 + x_2^2 \le 1$.
+- Si l'une au moins est négative, la plus grande valeur est $\max(x_1, x_2)$, prise pour $\theta = 0$ ou $\dfrac\pi2$, car les deux coefficients sont positifs ou nuls. Il faut qu'elle soit au plus $1$.
+
+L'ensemble est le quart de disque, prolongé vers le bas par la bande $x_1 \le 1$ et vers la gauche par la bande $x_2 \le 1$.
+
+**Interprétation.** Avec des prix positifs seulement, on ne distingue pas une production d'une production moindre : on retrouve le quart de disque **et tout ce qui est en dessous**.
+
+### Des prix
+
+::: {#exr-ps-19}
+## Une frontière elliptique
+
+Un atelier peut produire $q \ge 0$ avec $q_1^2 + 4q_2^2 \le 400$. Il produit $(12, 8)$. Trouver des prix qui soutiennent ce choix, et la valeur maximale.
+:::
+
+**Solution.** $144 + 4 \times 64 = 400$ : le choix est sur la frontière. Le gradient de $q_1^2 + 4q_2^2$ est $(2q_1, 8q_2) = (24, 64)$, proportionnel à $(3, 8)$. On vérifie : $3q_1 + 8q_2 = 3q_1 + 4\,(2q_2) \le 5 \times 20 = 100$, et $(12, 8)$ vaut $36 + 64 = 100$.
+
+::: {#exr-ps-20}
+## Les fourchettes de l'atelier
+
+Dans l'@exm-ps-atelier, trouver les prix positifs ou nuls qui soutiennent $(50, 0)$, puis $(0, 55)$. Les trois familles de prix recouvrent-elles tout ?
+:::
+
+**Solution.** $(50, 0)$ est le meilleur si $50p_1 \ge 30p_1 + 40p_2$, soit $p_1 \ge 2p_2$, et si $50p_1 \ge 55p_2$, ce qui en résulte. $(0, 55)$ est le meilleur si $55p_2 \ge 30p_1 + 40p_2$, soit $p_2 \ge 2p_1$ ; alors $55p_2 \ge 110p_1 \ge 50p_1$.
+
+Le rapport $\dfrac{p_1}{p_2}$ est donc au-dessus de $2$, entre $\dfrac12$ et $2$, ou au-dessous de $\dfrac12$ : tout est couvert. Aux deux rapports limites, deux sommets sont à égalité, et tout le côté qui les joint aussi.
+
+**Interprétation.** L'offre ne change qu'aux rapports $\dfrac12$ et $2$ : elle procède par sauts.
+
+::: {#exr-ps-21}
+## Un coût fixe
+
+Une entreprise utilise $L$ heures. En dessous de $10$ heures, elle ne produit rien ; au-delà, chaque heure donne $2$ unités. On note $y = (-L, q)$ avec $L \ge 0$ et $0 \le q \le \max(0,\ 2(L - 10))$. Montrer que $(-20, 20)$ est efficace et qu'aucun couple (salaire $w$, prix $p$) positif ou nul, non nul, ne le soutient.
+:::
+
+**Solution.** *Efficace.* Produire au moins $20$ demande $2(L - 10) \ge 20$, soit $L \ge 20$.
+
+*Sans prix.* Le profit en ce point est $20p - 20w$. S'il était maximal, il serait au moins égal à celui de l'inaction, $0$ : $p \ge w$, donc $p > 0$. Mais avec $L$ heures, le profit est $2p(L - 10) - wL = (2p - w)L - 20p$, et $2p - w \ge p > 0$ : il augmente sans limite avec $L$. Donc $(-20, 20)$ n'est jamais le meilleur.
+
+**Interprétation.** Aux prix où produire rapporte, l'entreprise veut produire toujours plus ; aux autres, rien du tout. Le coût fixe rend l'ensemble de production non convexe : entre l'inaction et $(-20, 20)$, le milieu $(-10, 10)$ est impossible.
+
+::: {#exr-ps-22}
+## Les prix d'un panier
+
+Un client a l'utilité $x_1 x_2^2$ et achète $(10, 10)$. Quels prix relatifs expliquent ce choix ? Vérifier avec les parts de dépense.
+:::
+
+**Solution.** Le gradient est $(x_2^2,\ 2x_1x_2) = (100, 200)$ : les prix sont proportionnels à $(1, 2)$, et le revenu à $30$. Pour cette utilité, le client dépense $\dfrac13$ de son revenu pour le bien 1 et $\dfrac23$ pour le bien 2 : $\dfrac{10}{1} = 10$ et $\dfrac{20}{2} = 10$.
+
+::: {#exr-ps-23}
+## Un partage et ses poids
+
+Deux personnes se partagent des ressources. Les couples de satisfactions possibles sont $U = \{(u_1, u_2) \ge 0 : u_1 + u_2^2 \le 16\}$. On propose $(7, 3)$. Trouver des poids pour lesquels ce partage maximise la somme pondérée des satisfactions. Que veut dire ce résultat ?
+:::
+
+**Solution.** $7 + 9 = 16$ : le partage est efficace, et $U$ est convexe. Le gradient de $u_1 + u_2^2$ en ce point est $(1, 6)$. On vérifie : sur $U$, $u_1 + 6u_2 \le 16 - u_2^2 + 6u_2 = 25 - (u_2 - 3)^2 \le 25$, et $7 + 18 = 25$.
+
+**Interprétation.** Quand $U$ est convexe, **tout** partage efficace maximise une somme pondérée. Dire « ce partage maximise le bien-être social » ne le justifie donc pas : il faut encore défendre les poids $(1, 6)$.
+
+### Problème de synthèse
+
+::: {#exr-ps-24}
+## Deux usines, un seul jeu de prix
+
+Une société a deux usines. La première peut produire $q \ge 0$ avec $q_1^2 + q_2^2 \le 2\,500$, la seconde $q \ge 0$ avec $q_1^2 + 4q_2^2 \le 1\,300$. On note $Y_1$ et $Y_2$ ces ensembles.
+
+1. Aux prix $(3, 4)$, trouver la meilleure production de chaque usine et sa valeur.
+2. Soit $Y = Y_1 + Y_2$. Montrer que, pour tout $p$, un total $y_1 + y_2$ maximise $p \cdot y$ sur $Y$ si et seulement si $y_1$ et $y_2$ maximisent $p \cdot y$ chacun dans leur usine.
+3. Montrer que le total $(60, 50)$ est efficace, et que la répartition trouvée est la **seule** qui le permette.
+4. Les prix passent à $(4, 3)$. Que devient la production ?
+5. La direction dit : « Il me suffit d'annoncer les prix. » À quelles conditions a-t-elle raison ?
+:::
+
+**Solution.** *Question 1.* Usine 1 : $3q_1 + 4q_2 \le 5 \times 50 = 250$, avec égalité en $(30, 40)$. Usine 2 : $3q_1 + 4q_2 = 3q_1 + 2\,(2q_2) \le \sqrt{13}\,\sqrt{1\,300} = 130$, avec égalité si $(q_1, 2q_2)$ est proportionnel à $(3, 2)$ : $(q_1, 2q_2) = (30, 20)$, soit $(30, 10)$. On vérifie : $900 + 400 = 1\,300$ et $90 + 40 = 130$.
+
+*Question 2.* Pour $y = y_1 + y_2$, $p \cdot y = p \cdot y_1 + p \cdot y_2$. Les deux choix sont indépendants : la somme est maximale si et seulement si chaque terme l'est.
+
+*Question 3.* Le total est $(30, 40) + (30, 10) = (60, 50)$, de valeur $380$, le maximum sur $Y$ d'après la question 2. Les prix sont strictement positifs : il est efficace (@prp-ps-reciproque). Toute autre répartition de $(60, 50)$ vaut aussi $380$ ; chaque usine y serait donc à son maximum. Or le cas d'égalité de Cauchy-Schwarz ne laisse qu'un point dans chaque usine.
+
+*Question 4.* Usine 1 : $(40, 30)$, valeur $250$. Usine 2 : $4q_1 + 3q_2 = 4q_1 + 1{,}5\,(2q_2) \le \sqrt{18{,}25}\,\sqrt{1\,300} \approx 154{,}03$, avec $(q_1, 2q_2) = \dfrac{\sqrt{1\,300}}{\sqrt{18{,}25}}(4\,;1{,}5)$, soit $(33{,}76\,;6{,}33)$ environ. Le total passe à $(73{,}76\,;36{,}33)$, de valeur $404{,}03$ : plus de bien 1, dont le prix relatif a monté (@fig-ps-synthese).
+
+*Question 5.* Elle a raison si les deux ensembles sont convexes, et si le meilleur choix de chaque usine est unique : les prix suffisent alors à coordonner deux usines qui ne se parlent pas. Si une usine a un coût fixe, la production voulue peut n'avoir aucun prix (@exr-ps-21). Si une frontière a un côté droit, les prix laissent le choix entre plusieurs productions, et il faut ajouter une consigne de quantité. Enfin, la direction doit connaître les bons prix : le théorème dit qu'ils existent, pas comment les trouver.
+
+**Interprétation.** Le rapport des prix est, dans chaque usine, le nombre d'unités de bien 2 qu'il faut sacrifier pour une unité de bien 1. S'il différait d'une usine à l'autre, on pourrait gagner en déplaçant la production.
+
+::: {#fig-ps-synthese}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.085cm, y=0.085cm]
+    \draw[line width=1.2pt, draw=bleuA, fill=bleuB] (0,0) -- (50,0) arc (0:90:50) -- cycle;
+    \draw[axe] (0,0) -- (62,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,60) node[above, etiq] {$q_2$};
+    \draw[line width=1.1pt, draw=orangeA] (8,56.5) -- (56,20.5); \draw[line width=1.1pt, draw=vertA, dashed] (24,51.33) -- (60,3.33);
+    \node[eq] at (30,40) {}; \node[pt=vertA] at (40,30) {};
+    \node[etiq, anchor=north east] at (29.5,39.5) {$(30, 40)$}; \node[etiq, anchor=north east, text=vertA] at (39,29) {$(40, 30)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (28,70) {Usine 1};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.085cm, y=0.085cm]
+    \draw[line width=1.2pt, draw=bleuA, fill=bleuB] (0,0) -- (36.056,0) arc [start angle=0, end angle=90, x radius=36.056, y radius=18.028] -- cycle;
+    \draw[axe] (0,0) -- (55,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,40) node[above, etiq] {$q_2$};
+    \draw[line width=1.1pt, draw=orangeA] (4,29.5) -- (42,1); \draw[line width=1.1pt, draw=vertA, dashed] (20,24.68) -- (38,0.68);
+    \node[eq] at (30,10) {}; \node[pt=vertA] at (33.76,6.33) {};
+    \draw[->, draw=grisA] (42,19) -- (31,10.8); \node[etiq, anchor=west] at (42,19.5) {$(30, 10)$};
+    \draw[->, draw=grisA] (45,9.5) -- (34.8,6.7); \node[etiq, anchor=west, text=vertA] at (45,10) {$(33{,}8\,;6{,}3)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (28,70) {Usine 2};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les mêmes prix soutiennent les deux usines. En trait plein, les prix $(3, 4)$ ; en tirets, les prix $(4, 3)$.
+
+:::
+
+```{r}
+#| label: ps-synthese-r
+meilleur <- function(p, k, r2) {     # max de p.q sous q1^2 + k q2^2 <= r2
+  g <- c(p[1], p[2] / k)             # direction (Cauchy-Schwarz)
+  g * sqrt(r2 / (g[1]^2 + k * g[2]^2)) }
+for (p in list(c(3, 4), c(4, 3))) {
+  y1 <- meilleur(p, 1, 2500); y2 <- meilleur(p, 4, 1300)
+  print(round(c(y1, y2, y1 + y2, sum(p * (y1 + y2))), 2)) }
+# attendu : 30 40 30 10 60 50 380
+# 40 30 33.76 6.33 73.76 36.33 404.03
+```
+
+```{python}
+#| label: ps-synthese-python
+# Toutes les répartitions possibles, sur une grille d'angles
+t = np.linspace(0, np.pi / 2, 1801)
+q1 = 50 * np.array([np.cos(t), np.sin(t)])
+q2 = np.sqrt(1300) * np.array([np.cos(t), np.sin(t) / 2])
+for p in ([3, 4], [4, 3]):
+    v1, v2 = p @ q1, p @ q2
+    i, j = v1.argmax(), v2.argmax()
+    total = round(v1[i] + v2[j], 1)
+    print(np.round(q1[:, i], 1), np.round(q2[:, j], 1), total)
+# attendu : 30 40 30 10 380 40 30 33.8 6.3 404
+
+# Sans convexité : l'atelier spécialisé, aux prix (1/2, 1/2)
+a = np.linspace(0, 10, 1001)
+s = np.array([a**2, (10 - a)**2])
+print((np.array([0.5, 0.5]) @ s).max())
+# attendu : 50
+```
+
+Dans l'atelier spécialisé, aux prix $\left(\dfrac12, \dfrac12\right)$, le choix $(25, 25)$ vaut $25$ ; la meilleure production vaut $50$.
+
+## Exercices complémentaires {#sec-ps-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-ps-c1}
+## Un plan par trois points
+
+Trouver une équation du plan qui passe par $(1, 0, 0)$, $(0, 2, 0)$ et $(0, 0, 4)$, et sa distance à l'origine.
+:::
+
+*Réponse.* $4x_1 + 2x_2 + x_3 = 4$ ; $\dfrac{4}{\sqrt{21}} \approx 0{,}87$.
+
+::: {#exr-ps-c2}
+## Un disque décentré
+
+Projeter $(7, 1)$ sur le disque de centre $(1, 1)$ et de rayon $2$.
+:::
+
+*Réponse.* $(3, 1)$.
+
+::: {#exr-ps-c3}
+## La moyenne est une projection
+
+Projeter $(1, 2, 3)$ sur la droite des vecteurs dont les trois coordonnées sont égales. Que trouve-t-on pour $(a_1, \dots, a_n)$ ?
+:::
+
+*Réponse.* $(2, 2, 2)$ ; le vecteur dont toutes les coordonnées sont égales à la moyenne.
+
+::: {#exr-ps-c4}
+## La distance est convexe
+
+Soit $C$ un convexe fermé non vide. Montrer que $d_C$ est une fonction convexe.
+:::
+
+*Réponse.* Soit $z = (1 - t)P_C(a) + tP_C(b) \in C$. Alors $d_C\big((1 - t)a + tb\big) \le \lVert (1 - t)a + tb - z \rVert \le (1 - t)\,d_C(a) + t\,d_C(b)$.
+
+::: {#exr-ps-c5}
+## Deux autres disques
+
+Séparer strictement le disque de centre $(0, 0)$ et de rayon $1$ de celui de centre $(3, 4)$ et de rayon $2$. Donner la droite du milieu.
+:::
+
+*Réponse.* $p = (3, 4)$ : au plus $5$ sur le premier, au moins $15$ sur le second ; $3x_1 + 4x_2 = 10$.
+
+::: {#exr-ps-c6}
+## Ne rien produire
+
+Dans l'@exm-ps-atelier, quels vecteurs $p$, de signe quelconque, soutiennent l'ensemble en $(0, 0)$ ?
+:::
+
+*Réponse.* Tous les $p \ne 0$ tels que $p_1 \le 0$ et $p_2 \le 0$ : chaque produit coûte plus qu'il ne rapporte.
+
+::: {#exr-ps-c7}
+## Projeter deux fois
+
+Soit $C \subset D$ deux convexes fermés non vides. A-t-on toujours $P_C(P_D(a)) = P_C(a)$ ? Essayer avec $D = \{x_2 \le 0\}$, $C$ le segment de $(0, 0)$ à $(1, -1)$ et $a = (1, 1)$.
+:::
+
+*Réponse.* Non. $P_C(a) = (0, 0)$, mais $P_D(a) = (1, 0)$ et $P_C(1, 0) = \left(\dfrac12, -\dfrac12\right)$.
+
+::: {#exr-ps-c8}
+## Programmer une projection
+
+Écrire en R et en Python une fonction qui projette un vecteur sur l'ensemble des parts positives de somme $1$. La tester sur $(0{,}6\,;0{,}5\,;0{,}1)$, $(0{,}9\,;0{,}6\,;-0{,}2)$ et $(2, 0, 0)$.
+:::
+
+*Réponse.* On cherche $\lambda$ tel que $\sum \max(a_i - \lambda, 0) = 1$ ; ici $\lambda$ peut être négatif. On trouve $(0{,}533\,;0{,}433\,;0{,}033)$, $(0{,}65\,;0{,}35\,;0)$ et $(1, 0, 0)$.

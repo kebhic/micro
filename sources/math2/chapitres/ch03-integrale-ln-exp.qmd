@@ -1,0 +1,1670 @@
+# Intégrale, logarithme, exponentielle {#sec-in}
+
+```{r}
+#| label: in-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+::: {.epigraphe}
+« Description de la merveilleuse règle des logarithmes, et de son usage dans l'une et l'autre trigonométrie, comme dans tout calcul mathématique. »
+
+J. Néper, début du titre de l'ouvrage de 1614 (*Mirifici logarithmorum canonis descriptio* ; traduction libre du latin)
+:::
+
+Le chapitre 2 est allé du total au marginal : d'un coût, on tire un coût marginal. L'économiste a souvent besoin du chemin inverse. Il connaît ce que coûte **chaque** unité, ce que **chaque** acheteur est prêt à payer, le taux d'intérêt à **chaque** instant ; il veut un coût total, un surplus, une valeur.
+
+::: {.enonce titre="Le problème du chapitre"}
+On connaît un effet marginal, unité par unité ou instant par instant. Comment remonter au **total** ? À quelles conditions ce total existe-t-il, et que manque-t-il encore pour le connaître entièrement ?
+:::
+
+La réponse tient en un théorème : le total est une aire, et dériver une aire redonne la hauteur de son bord. Une fois ce théorème établi, une seule aire, celle qui est sous la courbe $\dfrac1t$, donne le logarithme ; sa réciproque donne l'exponentielle. La @fig-in-carte montre le chemin.
+
+**Statut des résultats.** Tout est démontré à partir des chapitres 1 et 2. Trois des douze résultats admis dans *Microéconomie 1* le sont ici : la dérivée d'une aire, les puissances d'exposant réel et l'inégalité $e^x > 1 + x$.
+
+**Outils mathématiques.** Bornes supérieure et inférieure (chapitre 1) ; dérivée d'une composée et d'une réciproque, accroissements finis, convexité (chapitre 2).
+
+::: {#fig-in-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=26mm] (a) {\textbf{\ref*{sec-in-aire} Aire}\\ sommes,\\ encadrement};
+  \node[boite=vertA, text width=26mm, right=of a] (b) {\textbf{\ref*{sec-in-tfa} Théorème}\\ \textbf{fondamental}\\ marginal, total};
+  \node[boite=bleuA, text width=26mm, right=of b] (c) {\textbf{\ref*{sec-in-calcul} Calculer}\\ parties,\\ substitution};
+  \node[boite=violetA, text width=26mm, right=of c] (d) {\textbf{\ref*{sec-in-ln}}\\ \textbf{Logarithme}\\ une aire};
+  \node[boite=violetA, text width=26mm, below=of d] (e) {\textbf{\ref*{sec-in-exp}}\\ \textbf{Exponentielle}\\ sa réciproque};
+  \node[boite=orangeA, text width=26mm, below=of c] (f) {\textbf{\ref*{sec-in-usages} Croissance,}\\ \textbf{élasticité}\\ constantes};
+  \node[boite=tealA, text width=26mm, below=of b] (g) {\textbf{\ref*{sec-in-infini} Intervalles}\\ \textbf{infinis}\\ rente, surplus};
+  \node[boite=orA, text width=26mm, below=of a] (h) {\textbf{\ref*{sec-in-synthese} Synthèse}\\ méthodes,\\ exercices};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d);
+  \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+  \draw[fleche, dashed] (b.south) -- (g.north);
+\end{tikzpicture}
+```
+
+Carte du chapitre. La flèche tiretée : le surplus, aire finie ou infinie, dépend directement du théorème fondamental.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1614" lieu="Édimbourg"}
+Néper publie les logarithmes pour remplacer les multiplications par des additions. Sa définition repose sur le mouvement de deux points, non sur une aire [@Napier1614 ; @MacTutorNapier].
+:::
+
+::: {.jalon an="1647–1661" lieu="Europe"}
+Saint-Vincent calcule des aires sous l'hyperbole ; Huygens comprend le lien avec le logarithme [@MacTutorE].
+:::
+
+::: {.jalon an="1683" lieu="Bâle"}
+Jacques Bernoulli étudie les intérêts composés en continu et montre que la limite est entre $2$ et $3$ [@MacTutorE].
+:::
+
+::: {.jalon an="1731–1748" lieu="Saint-Pétersbourg, Berlin"}
+Euler note $e$ ce nombre dans une lettre à Goldbach, puis en fait l'étude complète dans l'*Introductio* [@Euler1748 ; @MacTutorE].
+:::
+
+::: {.jalon an="1844" lieu="Paris"}
+Dupuit propose de mesurer l'utilité d'un pont par ce que chaque usager serait prêt à payer [@Dupuit1844].
+:::
+
+::: {.jalon an="1854" lieu="Göttingen"}
+Riemann donne, dans sa thèse d'habilitation, une condition pour qu'une fonction ait une intégrale ; le texte paraît après sa mort [@Riemann1868 ; @MacTutorRiemann].
+:::
+
+::: {.jalon an="1875" lieu="Paris"}
+Darboux publie son mémoire sur les fonctions discontinues [@Darboux1875].
+:::
+
+::: {.sources}
+@Napier1614 ; @MacTutorNapier ; @MacTutorE ; @Euler1748 ; @Dupuit1844 ; @Riemann1868 ; @MacTutorRiemann ; @Darboux1875. La lecture repose sur les notices citées et, pour Dupuit, sur la littérature secondaire ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## L'aire sous une courbe {#sec-in-aire}
+
+### Encadrer par des rectangles
+
+Une aire de rectangle est connue : base fois hauteur. Pour une courbe, on ne sait pas encore ce que « aire » veut dire. L'idée est de l'**encadrer** : des rectangles sous la courbe, des rectangles au-dessus.
+
+::: {#def-in-sommes}
+## Subdivision, sommes inférieure et supérieure
+
+Soit $f$ une fonction **bornée** sur $[a, b]$. Une **subdivision** $\sigma$ est une liste $a = x_0 < x_1 < \cdots < x_n = b$. Sur $[x_{i-1}, x_i]$, soit $m_i$ la borne inférieure de $f$ et $M_i$ sa borne supérieure. On pose
+$$s(\sigma) = \sum_{i=1}^{n} m_i\,(x_i - x_{i-1}), \qquad S(\sigma) = \sum_{i=1}^{n} M_i\,(x_i - x_{i-1}).$$
+Ce sont la **somme inférieure** et la **somme supérieure** de $f$ pour $\sigma$.
+:::
+
+- $x_i - x_{i-1}$ : la base d'un rectangle ; $m_i$ et $M_i$ : la hauteur la plus grande qui reste dessous, la plus petite qui passe dessus ;
+- si $f$ est négative, les rectangles comptent négativement : on mesure une aire **avec signe**.
+
+::: {#exm-in-inverse}
+## Quatre rectangles sous l'hyperbole
+
+Encadrer l'aire sous $f(x) = \dfrac1x$ entre $1$ et $2$ avec quatre bandes égales.
+:::
+
+**Résolution.** Les bornes sont $1$ ; $1{,}25$ ; $1{,}5$ ; $1{,}75$ ; $2$. La fonction est décroissante : sur chaque bande, sa plus grande valeur est à gauche, la plus petite à droite.
+$$s = 0{,}25\left(\frac{1}{1{,}25} + \frac{1}{1{,}5} + \frac{1}{1{,}75} + \frac12\right) \approx 0{,}6345, \qquad S = 0{,}25\left(1 + \frac{1}{1{,}25} + \frac{1}{1{,}5} + \frac{1}{1{,}75}\right) \approx 0{,}7595.$$
+
+**Résultat.** L'aire est entre $0{,}6345$ et $0{,}7595$ (@fig-in-sommes). L'écart, $0{,}125$, est l'aire du premier rectangle qui dépasse : $0{,}25 \times \left(1 - \dfrac12\right)$. La @sec-in-ln donnera un nom à ce nombre : $\ln 2 \approx 0{,}6931$.
+
+::: {#fig-in-sommes}
+
+```{=latex}
+\begin{tikzpicture}
+  \foreach \k/\t in {0/{(a) somme inférieure}, 1/{(b) somme supérieure}}{
+  \begin{scope}[xshift=\k*7.4cm, x=4.6cm, y=3.3cm, shift={(-0.8,0)}]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (1.5,1.22) {\t};
+    \foreach \i in {0,1,2,3}{
+      \pgfmathsetmacro{\g}{1+\i*0.25} \pgfmathsetmacro{\d}{\g+0.25}
+      \ifnum\k=0 \pgfmathsetmacro{\h}{1/\d} \draw[draw=vertA, fill=vertB] (\g,0) rectangle (\d,\h);
+      \else \pgfmathsetmacro{\h}{1/\g} \draw[draw=orangeA, fill=orangeB] (\g,0) rectangle (\d,\h); \fi}
+    \draw[courbeD, domain=0.87:2.12, samples=50] plot (\x,{1/\x});
+    \draw[axe] (0.8,0) -- (2.2,0) node[below, etiq] {$x$}; \draw[axe] (0.8,0) -- (0.8,1.2);
+    \foreach \v/\l in {1/1, 1.5/{1{,}5}, 2/2}{\node[below, etiq] at (\v,0) {$\l$};}
+  \end{scope}}
+\end{tikzpicture}
+```
+
+L'aire sous $\frac1x$ de $1$ à $2$, prise en tenaille entre $0{,}6345$ et $0{,}7595$.
+
+:::
+
+### Quand l'encadrement se referme
+
+::: {#lem-in-raffiner}
+## Ajouter des points resserre l'encadrement
+
+Ajouter des points à une subdivision augmente $s$ (ou la laisse égale) et diminue $S$ (ou la laisse égale). Par conséquent, **toute** somme inférieure est inférieure ou égale à **toute** somme supérieure.
+:::
+
+::: {.proof}
+Il suffit d'ajouter un seul point $y$ dans $[x_{i-1}, x_i]$. Sur chacun des deux morceaux, la borne inférieure de $f$ est au moins $m_i$. La contribution $m_i\,(x_i - x_{i-1})$ est donc remplacée par un nombre au moins aussi grand. Même raisonnement pour $S$.
+
+Soit $\sigma$ et $\tau$ deux subdivisions, et $\rho$ celle qui réunit leurs points. Alors $s(\sigma) \le s(\rho) \le S(\rho) \le S(\tau)$.
+:::
+
+::: {#def-in-integrale}
+## Fonction intégrable, intégrale
+
+Soit $f$ bornée sur $[a, b]$. L'**intégrale inférieure** est la borne supérieure des sommes inférieures ; l'**intégrale supérieure** est la borne inférieure des sommes supérieures. Si elles sont égales, $f$ est **intégrable** sur $[a, b]$ ; leur valeur commune est l'**intégrale** de $f$, notée
+$$\int_a^b f(x)\,dx.$$
+On convient que $\displaystyle\int_a^a f = 0$ et $\displaystyle\int_b^a f = -\int_a^b f$.
+:::
+
+Les deux bornes existent d'après le chapitre 1 : les sommes inférieures sont majorées par n'importe quelle somme supérieure, et inversement. Dans la notation, $\int$ rappelle une somme, $f(x)$ est une hauteur, $dx$ une petite base. La lettre $x$ est muette : $\int_a^b f(t)\,dt$ est le même nombre.
+
+::: {#prp-in-critere}
+## Critère d'intégrabilité
+
+$f$ est intégrable sur $[a, b]$ si et seulement si, pour tout $\varepsilon > 0$, il existe une subdivision $\sigma$ telle que $S(\sigma) - s(\sigma) \le \varepsilon$.
+:::
+
+::: {.proof}
+Soit $I_-$ et $I_+$ les intégrales inférieure et supérieure ; $s(\sigma) \le I_- \le I_+ \le S(\sigma)$ pour toute $\sigma$. Si la condition est vraie, $0 \le I_+ - I_- \le \varepsilon$ pour tout $\varepsilon > 0$, donc $I_+ = I_-$. Si $f$ est intégrable, il existe $\sigma$ et $\tau$ avec $s(\sigma) \ge I - \dfrac\varepsilon2$ et $S(\tau) \le I + \dfrac\varepsilon2$ ; la réunion de leurs points convient.
+:::
+
+::: {#thm-in-monotone}
+## Une fonction monotone est intégrable
+
+Toute fonction $f$ **monotone** sur $[a, b]$ est intégrable, continue ou non. De plus, avec $n$ bandes égales,
+$$S - s = \frac{(b - a)\,\lvert f(b) - f(a) \rvert}{n}.$$
+:::
+
+::: {.proof}
+Prenons $f$ croissante. Sur $[x_{i-1}, x_i]$, $m_i = f(x_{i-1})$ et $M_i = f(x_i)$. Avec des bandes de largeur $\dfrac{b-a}{n}$,
+$$S - s = \frac{b-a}{n} \sum_{i=1}^{n} \big(f(x_i) - f(x_{i-1})\big) = \frac{b - a}{n}\,\big(f(b) - f(a)\big),$$
+car les termes intermédiaires se compensent. Ce nombre est aussi petit que l'on veut quand $n$ est grand : le critère s'applique. Le cas décroissant est symétrique.
+:::
+
+Ce théorème couvre déjà **toutes** les courbes d'offre et de demande, même celles qui sautent. Il donne en prime l'erreur commise.
+
+::: {#exm-in-surplus}
+## Le surplus du pain, bande par bande
+
+Avec la demande $D(p) = 120 - 2p$, le surplus des acheteurs au prix $30$ est l'aire sous $D$ entre $30$ et $60$. L'encadrer avec $n$ bandes, puis trouver sa valeur exacte.
+:::
+
+**Résolution.** Les bandes ont pour largeur $\dfrac{30}{n}$ et pour bornes $x_i = 30 + \dfrac{30\,i}{n}$, où $D(x_i) = 60 - \dfrac{60\,i}{n}$. $D$ est décroissante, donc
+$$S = \frac{30}{n} \sum_{i=0}^{n-1} \left(60 - \frac{60\,i}{n}\right) = 1\,800 - \frac{1\,800}{n^2} \times \frac{n(n-1)}{2} = 900 + \frac{900}{n}.$$
+Le @thm-in-monotone donne $S - s = \dfrac{30 \times 60}{n}$, d'où $s = 900 - \dfrac{900}{n}$.
+
+**Résultat.** Pour tout $n$, l'aire est entre $900 - \dfrac{900}{n}$ et $900 + \dfrac{900}{n}$ : elle vaut $900$. C'est l'aire du triangle de *Microéconomie 1*, retrouvée sans formule de géométrie.
+
+::: {#exm-in-saut}
+## Le profit est l'aire sous l'offre
+
+Reprenons l'offre qui saute de l'@exm-fv-saut : $s(p) = 0$ si $p < 30$, $s(p) = \dfrac{p - 10}{10}$ si $p \ge 30$. Calculer l'aire sous $s$ entre $0$ et $50$. Comparer avec le profit de la boulangerie au prix $50$.
+:::
+
+**Résolution.** $s$ est croissante, donc intégrable malgré le saut. L'aire est nulle jusqu'à $30$ ; de $30$ à $50$, c'est un trapèze de hauteurs $2$ et $4$ : $\dfrac{2 + 4}{2} \times 20 = 60$.
+
+*Profit.* Au prix $50$, la boulangerie produit $s(50) = 4$. Coût : $20 + 40 + 80 = 140$. Profit : $200 - 140 = 60$.
+
+**Résultat.** Les deux nombres sont égaux. Ce n'est pas un hasard : quand le prix monte d'un dinar, le profit augmente d'à peu près $s(p)$ dinars, puisque $s(p)$ unités sont vendues un dinar de plus. L'aire additionne ces gains (@fig-in-saut).
+
+::: {#fig-in-saut}
+
+```{=latex}
+\begin{tikzpicture}[x=0.135cm,y=0.72cm]
+  \fill[vertA!25] (30,0) -- (30,2) -- (50,4) -- (50,0) -- cycle;
+  \draw[axe] (0,0) -- (58,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,4.9) node[left, etiq] {$s(p)$};
+  \draw[courbeS] (0,0) -- (30,0); \draw[courbeS] (30,2) -- (55,4.5);
+  \draw[repere] (0,2) node[left, etiq] {$2$} -- (30,2) -- (30,0) node[below, etiq] {$30$};
+  \draw[repere] (0,4) node[left, etiq] {$4$} -- (50,4) -- (50,0) node[below, etiq] {$50$};
+  \node[pt=rougeA] at (30,2) {}; \node[circle, draw=rougeA, fill=white, inner sep=1.4pt, line width=0.9pt] at (30,0) {};
+  \node[etiq, text=vertA] at (40.5,1.3) {profit : $60$};
+\end{tikzpicture}
+```
+
+L'aire sous l'offre, de $0$ au prix de vente, est le profit. Le saut n'empêche pas de la calculer.
+
+:::
+
+::: {#exm-in-dirichlet}
+## Une fonction sans aire
+
+Soit $f(x) = 1$ si $x$ est rationnel et $f(x) = 0$ sinon, sur $[0, 1]$. Est-elle intégrable ?
+:::
+
+**Résolution.** Tout intervalle contient des rationnels (@prp-rs-densite) et des irrationnels (@exr-rs-6). Pour toute subdivision, $m_i = 0$ et $M_i = 1$ : $s = 0$ et $S = 1$.
+
+**Résultat.** L'encadrement ne se referme jamais : $f$ est bornée, mais **n'est pas intégrable**. Aucune fonction de ce livre venue d'un problème économique n'est de ce type.
+
+### Propriétés
+
+::: {#prp-in-proprietes}
+## Propriétés de l'intégrale
+
+Soit $f$ et $g$ intégrables sur $[a, b]$ et $\lambda$ un réel.
+
+1. **(Chasles.)** Si $a < c < b$, $f$ est intégrable sur $[a, c]$ et sur $[c, b]$, et $\displaystyle\int_a^b f = \int_a^c f + \int_c^b f$.
+2. **(Linéarité.)** $f + g$ et $\lambda f$ sont intégrables ; $\displaystyle\int_a^b (f + g) = \int_a^b f + \int_a^b g$ et $\displaystyle\int_a^b \lambda f = \lambda \int_a^b f$.
+3. **(Comparaison.)** Si $f \le g$ sur $[a, b]$, $\displaystyle\int_a^b f \le \int_a^b g$. En particulier, si $m \le f \le M$, alors $m\,(b - a) \le \displaystyle\int_a^b f \le M\,(b - a)$.
+:::
+
+::: {.proof}
+*Point 1.* Soit $\varepsilon > 0$ et $\sigma$ telle que $S(\sigma) - s(\sigma) \le \varepsilon$ ; on peut lui ajouter le point $c$. Ses points avant $c$ forment une subdivision de $[a, c]$, les autres une subdivision de $[c, b]$ ; l'écart $S - s$ se partage entre les deux et chacun est au plus $\varepsilon$ : $f$ est intégrable sur les deux morceaux. Les nombres $\int_a^b f$ et $\int_a^c f + \int_c^b f$ sont tous deux entre $s(\sigma)$ et $S(\sigma)$ : ils diffèrent d'au plus $\varepsilon$, quel que soit $\varepsilon$.
+
+*Point 2.* Sur chaque bande, la borne supérieure de $f + g$ est au plus la somme des bornes supérieures, et l'inverse pour les bornes inférieures : $s_f + s_g \le s_{f+g} \le S_{f+g} \le S_f + S_g$. En choisissant une subdivision qui convient à $f$ et à $g$, les membres extrêmes diffèrent d'au plus $2\varepsilon$ et encadrent aussi $\int f + \int g$. Pour $\lambda \ge 0$, les sommes sont multipliées par $\lambda$ ; pour $\lambda = -1$, les sommes inférieure et supérieure s'échangent en changeant de signe.
+
+*Point 3.* $g - f \ge 0$ : ses sommes inférieures sont $\ge 0$, donc son intégrale aussi. On conclut par linéarité. Le cas particulier compare $f$ à des constantes.
+:::
+
+## Le théorème fondamental {#sec-in-tfa}
+
+### Dériver une aire
+
+Faisons varier le bord droit. Quand il avance de $h$, l'aire augmente d'une bande étroite, de base $h$ et de hauteur voisine de $f(x)$ (@fig-in-bande). Le taux de croissance de l'aire est donc la hauteur du bord.
+
+::: {#thm-in-tfa}
+## Théorème fondamental de l'analyse
+
+Soit $f$ **continue** sur $[a, b]$. Alors $f$ est intégrable sur $[a, b]$, et la fonction
+$$F(x) = \int_a^x f(t)\,dt$$
+est dérivable sur $[a, b]$, avec $F'(x) = f(x)$ en tout point.
+:::
+
+::: {.proof}
+$f$ est continue sur un segment, donc bornée (@thm-fv-weierstrass). Pour $x \in [a, b]$, soit $L(x)$ l'intégrale **inférieure** et $U(x)$ l'intégrale **supérieure** de $f$ sur $[a, x]$, avec $L(a) = U(a) = 0$. On ne sait pas encore qu'elles sont égales.
+
+*Additivité.* Pour $x < y$, notons $L(x, y)$ l'intégrale inférieure sur $[x, y]$. On a $L(y) = L(x) + L(x, y)$. En effet, une somme inférieure sur $[a, y]$ peut seulement augmenter quand on ajoute le point $x$ ; il suffit donc de considérer les subdivisions qui contiennent $x$, dont les sommes sont formées d'une somme sur $[a, x]$ et d'une somme sur $[x, y]$, choisies indépendamment (@exr-rs-3). De même pour $U$.
+
+*Dérivée de $L$ et de $U$.* Soit $h > 0$ avec $x + h \le b$, et $m_h$, $M_h$ le minimum et le maximum de $f$ sur $[x, x + h]$. Alors
+$$m_h\,h \le L(x, x+h) \le U(x, x + h) \le M_h\,h.$$
+Donc les quotients $\dfrac{L(x+h) - L(x)}{h}$ et $\dfrac{U(x+h) - U(x)}{h}$ sont entre $m_h$ et $M_h$. Or $m_h = f(c_h)$ et $M_h = f(d_h)$ avec $c_h$ et $d_h$ dans $[x, x+h]$ : quand $h \to 0$, ils tendent vers $x$ et, par continuité, $m_h$ et $M_h$ tendent vers $f(x)$. Le cas $h < 0$ se traite de même, sur $[x + h, x]$. Ainsi $L'(x) = U'(x) = f(x)$.
+
+*Conclusion.* La fonction $U - L$ a une dérivée nulle sur $[a, b]$ : elle est constante (@cor-fv-variations), et vaut $0$ en $a$. Donc $L = U$ : $f$ est intégrable sur chaque segment $[a, x]$, et $F = L = U$ a pour dérivée $f$.
+:::
+
+Cette démonstration établit deux choses à la fois : une fonction continue a une aire, et l'on sait la dériver. C'est le résultat 9 de l'annexe A de *Microéconomie 1*.
+
+::: {#fig-in-bande}
+
+```{=latex}
+\begin{tikzpicture}[x=1.35cm,y=1.05cm]
+  \fill[bleuB] (0.6,0) -- plot[domain=0.6:3.6, samples=50] (\x,{1.2+0.5*\x-0.02*\x*\x*\x}) -- (3.6,0) -- cycle;
+  \fill[orangeA!35] (3.6,0) -- plot[domain=3.6:4.3, samples=20] (\x,{1.2+0.5*\x-0.02*\x*\x*\x}) -- (4.3,0) -- cycle;
+  \draw[axe] (0,0) -- (6.2,0) node[below, etiq] {$t$}; \draw[axe] (0,0) -- (0,2.9) node[left, etiq] {$f(t)$};
+  \draw[courbeD, domain=0.2:5.6, samples=60] plot (\x,{1.2+0.5*\x-0.02*\x*\x*\x});
+  \node[below, etiq] at (0.6,0) {$a$}; \node[below, etiq] at (3.5,0) {$x$}; \node[below, etiq] at (4.45,0) {$x + h$};
+  \draw[repere] (0,2.067) node[left, etiq] {$f(x)$} -- (3.6,2.067);
+  \node[etiq, text=bleuA] at (2.1,0.8) {$F(x)$};
+  \draw[->, draw=orangeA] (5.3,1) -- (4.05,0.8); \node[right, etiq, text=orangeA] at (5.3,1) {bande $\approx f(x)\,h$};
+\end{tikzpicture}
+```
+
+Quand le bord avance de $h$, l'aire augmente d'environ $f(x)\,h$.
+
+:::
+
+### Calculer une aire sans rectangles
+
+::: {#def-in-primitive}
+## Primitive
+
+Une **primitive** de $f$ sur un intervalle $I$ est une fonction $G$ dérivable telle que $G' = f$ sur $I$.
+:::
+
+Deux primitives de $f$ sur un **intervalle** diffèrent d'une constante, puisque leur différence a une dérivée nulle.
+
+::: {#thm-in-variation}
+## L'intégrale est la variation d'une primitive
+
+Si $f$ est continue sur $[a, b]$ et si $G$ est une primitive de $f$, alors
+$$\int_a^b f(x)\,dx = G(b) - G(a), \qquad \text{ce que l'on note } \Big[G(x)\Big]_a^b.$$
+Autrement dit, si $G$ est de classe $C^1$ : $G(b) = G(a) + \displaystyle\int_a^b G'(x)\,dx$.
+:::
+
+::: {.proof}
+$F(x) = \int_a^x f$ est aussi une primitive de $f$ : $G - F$ est constante. Donc $G(b) - G(a) = F(b) - F(a) = \int_a^b f$.
+:::
+
+::: {.interpretation titre="Du marginal au total, à une constante près"}
+La seconde forme se lit : **total à l'arrivée = total au départ + somme des effets marginaux**. Les effets marginaux ne donnent jamais le total de départ. Un coût marginal connu ne dit rien du coût fixe ; un investissement connu ne dit rien du capital initial. C'est l'information qui « manque encore » dans le problème du chapitre.
+:::
+
+Les dérivées du chapitre 2, lues à l'envers, donnent un premier catalogue (@tbl-in-primitives) ; il s'enrichira aux sections [-@sec-in-ln] et [-@sec-in-exp].
+
+```{=latex}
+\begingroup\renewcommand{\arraystretch}{1.7}
+```
+
+| Fonction | Une primitive | Où |
+|:---------------------------|:---------------------------|:---------------------|
+| constante $k$ | $kx$ | $\mathbb{R}$ |
+| $x^r$, $r$ rationnel, $r \ne -1$ | $\dfrac{x^{r+1}}{r+1}$ | $x > 0$ |
+| $x^{-2}$ | $-x^{-1}$ | $x > 0$ ou $x < 0$ |
+| $x^{-1/2}$ | $2\sqrt x$ | $x > 0$ |
+| $u'(x)\,u(x)^r$, $r \ne -1$ | $\dfrac{u(x)^{r+1}}{r+1}$ | où $u(x) > 0$ |
+
+: Premières primitives {#tbl-in-primitives}
+
+```{=latex}
+\endgroup
+```
+
+Un cas manque : $r = -1$. Aucune puissance n'a pour dérivée $\dfrac1x$.
+
+::: {#exm-in-cout}
+## Retrouver un coût
+
+Le coût marginal de la boulangerie est $10 + 10q$. Que coûte le passage de $2$ à $4$ unités ? Quel est son coût total ?
+:::
+
+**Résolution.** $\displaystyle\int_2^4 (10 + 10q)\,dq = \Big[10q + 5q^2\Big]_2^4 = 120 - 40 = 80$. Vérification : $C(4) - C(2) = 140 - 60 = 80$.
+
+Pour le total, $C(q) = C(0) + \displaystyle\int_0^q (10 + 10x)\,dx = C(0) + 10q + 5q^2$.
+
+**Résultat.** L'aire sous le coût marginal est le **coût variable**. Le coût fixe, $C(0) = 20$, doit venir d'ailleurs.
+
+::: {#exm-in-vendeurs}
+## Le surplus des vendeurs du fil rouge
+
+L'offre est $S(p) = p + \dfrac{p^2}{10}$, et le prix d'équilibre $p^* \approx 7{,}5488$. Calculer l'aire sous $S$ entre $0$ et $p^*$.
+:::
+
+**Résolution.** $\displaystyle\int_0^{p^*} \left(p + \frac{p^2}{10}\right) dp = \left[\frac{p^2}{2} + \frac{p^3}{30}\right]_0^{p^*} \approx 28{,}492 + 14{,}339$.
+
+**Résultat.** Environ $42{,}83$, pour une recette de $100$. Il n'y a pas de triangle ici : sans intégrale, on ne savait pas faire ce calcul.
+
+::: {#exm-in-taxe}
+## La taxe sur le pain, revue par les aires
+
+*Microéconomie 1* : une taxe de $10$ porte le prix payé de $30$ à $36$, le prix reçu de $30$ à $26$, la quantité de $60$ à $48$. Retrouver les pertes de chacun.
+:::
+
+**Résolution.** *Acheteurs.* $\displaystyle\int_{30}^{36} (120 - 2p)\,dp = \Big[120p - p^2\Big]_{30}^{36} = 3\,024 - 2\,700 = 324$.
+
+*Vendeurs.* $\displaystyle\int_{26}^{30} (-30 + 3p)\,dp = \Big[-30p + \tfrac32 p^2\Big]_{26}^{30} = 450 - 234 = 216$.
+
+*État.* $10 \times 48 = 480$.
+
+**Résultat.** Perte sèche : $324 + 216 - 480 = 60$, comme par le calcul de triangles.
+
+::: {.attention titre="La primitive doit l'être sur tout le segment"}
+$-\dfrac1x$ est une primitive de $\dfrac{1}{x^2}$, mais $\displaystyle\int_{-1}^{1} \frac{dx}{x^2}$ **ne vaut pas** $\left[-\dfrac1x\right]_{-1}^{1} = -2$ : une fonction positive aurait une aire négative ! La fonction n'est pas bornée près de $0$ ; elle n'est pas intégrable sur $[-1, 1]$. Avant d'appliquer le @thm-in-variation, on vérifie que $f$ est continue sur **tout** le segment.
+:::
+
+```{r}
+#| label: in-taxe-r
+D <- function(p) 120 - 2 * p; S <- function(p) -30 + 3 * p
+aire <- function(f, a, b) integrate(f, a, b)$value
+c(aire(D, 30, 36), aire(S, 26, 30))        # attendu : 324 216
+aire(function(q) 10 + 10 * q, 2, 4)        # attendu : 80
+pe <- uniroot(function(p) p^3 + 10 * p^2 - 1000, c(7, 8), tol = 1e-12)$root
+aire(function(p) p + p^2 / 10, 0, pe)      # attendu : 42.83
+```
+
+```{python}
+#| label: in-taxe-python
+import numpy as np
+from scipy.integrate import quad
+from scipy.optimize import brentq
+aire = lambda f, a, b: quad(f, a, b)[0]
+print(aire(lambda p: 120 - 2 * p, 30, 36),
+      aire(lambda p: -30 + 3 * p, 26, 30))        # attendu : 324 216
+print(aire(lambda q: 10 + 10 * q, 2, 4))          # attendu : 80
+pe = brentq(lambda p: p**3 + 10 * p**2 - 1000, 7, 8, xtol=1e-13)
+print(aire(lambda p: p + p**2 / 10, 0, pe))       # attendu : 42.83
+```
+
+::: {#prp-in-moyenne}
+## Formule de la moyenne
+
+Si $f$ est continue sur $[a, b]$, avec $a < b$, il existe $c \in [a, b]$ tel que $f(c) = \dfrac{1}{b - a} \displaystyle\int_a^b f(x)\,dx$. Ce nombre est la **valeur moyenne** de $f$ sur $[a, b]$.
+:::
+
+::: {.proof}
+C'est le théorème des accroissements finis appliqué à $F$ : $F(b) - F(a) = F'(c)\,(b - a) = f(c)\,(b-a)$.
+:::
+
+::: {#exm-in-stock}
+## Un stock qui se vide
+
+Un stock de $100$ unités se vide régulièrement en $30$ jours. Garder une unité un jour coûte $2$. Quel est le stock moyen ? Combien coûte le stockage ?
+:::
+
+**Résolution.** Le stock au temps $t$ est $s(t) = 100 - \dfrac{10}{3}\,t$. $\displaystyle\int_0^{30} s(t)\,dt = 3\,000 - \frac53 \times 900 = 1\,500$ unités-jours.
+
+**Résultat.** Stock moyen : $\dfrac{1\,500}{30} = 50$. Coût : $2 \times 1\,500 = 3\,000$. L'intégrale d'un stock par rapport au temps a une unité propre, le produit des deux.
+
+::: {#fig-in-organigramme-total}
+
+```{=latex}
+\begin{tikzpicture}[node distance=9mm and 24mm, font=\small]
+  \node[boite=vertA, text width=46mm] (t) {\textbf{TOTAL}\\ coût, recette, capital,\\ surplus, richesse};
+  \node[boite=bleuA, text width=46mm, right=of t] (m) {\textbf{MARGINAL}\\ coût marginal, investissement,\\ quantité à chaque prix};
+  \node[boite=orangeA, text width=46mm, below=of t] (c) {Valeur de départ :\\ coût fixe, capital initial};
+  \draw[fleche, line width=1.1pt] ([yshift=3mm]t.east) -- node[above, etiq] {dériver} ([yshift=3mm]m.west);
+  \draw[fleche, line width=1.1pt] ([yshift=-3mm]m.west) -- node[below, etiq] {intégrer} ([yshift=-3mm]t.east);
+  \draw[fleche] (c) -- node[right, etiq] {à ajouter} (t);
+  \node[etiq, text width=46mm, align=center, below=of m] {dériver efface la valeur de départ : l'intégrale ne la rend pas};
+\end{tikzpicture}
+```
+
+Organigramme : du total au marginal, et retour.
+
+:::
+
+La @fig-in-organigramme-total résume la section.
+
+::: {.portrait nom="Bernhard Riemann" dates="1826 – 1866" lieux="Breselenz, Göttingen, Selasca" initiales="BR" image="images/portraits/riemann.jpg" index="Riemann, Bernhard"}
+**Quelles fonctions ont une aire ?** Riemann fait sa carrière à Göttingen, où il obtient en 1859 la chaire de mathématiques laissée par la mort de Dirichlet. Dans son travail d'habilitation, consacré aux séries trigonométriques, il cherche à quelles conditions une fonction a une intégrale. Il meurt à trente-neuf ans, en Italie.
+
+**Lien avec le chapitre.** Une fonction intégrable au sens de la @def-in-integrale est dite « intégrable au sens de Riemann ». Les sommes inférieure et supérieure portent, elles, le nom de Darboux.
+
+::: {.plusloin}
+@Riemann1868 ; @Darboux1875 ; notice de l'archive MacTutor [@MacTutorRiemann].
+:::
+:::
+
+## Calculer une intégrale {#sec-in-calcul}
+
+Chaque règle de dérivation, lue à l'envers, devient une règle d'intégration.
+
+::: {#thm-in-parties}
+## Intégration par parties
+
+Si $u$ et $v$ sont de classe $C^1$ sur $[a, b]$ :
+$$\int_a^b u(x)\,v'(x)\,dx = \Big[u(x)\,v(x)\Big]_a^b - \int_a^b u'(x)\,v(x)\,dx.$$
+:::
+
+::: {.proof}
+$(uv)' = u'v + uv'$ est continue. On intègre de $a$ à $b$ (@thm-in-variation) et l'on isole un terme.
+:::
+
+::: {#thm-in-changement}
+## Changement de variable
+
+Soit $\varphi$ de classe $C^1$ sur $[\alpha, \beta]$ et $f$ continue sur un intervalle qui contient les valeurs de $\varphi$. Alors
+$$\int_\alpha^\beta f\big(\varphi(t)\big)\,\varphi'(t)\,dt = \int_{\varphi(\alpha)}^{\varphi(\beta)} f(x)\,dx.$$
+:::
+
+::: {.proof}
+Soit $G$ une primitive de $f$. La dérivée de $G \circ \varphi$ est $f(\varphi(t))\,\varphi'(t)$ (@thm-fv-composee). Les deux membres valent donc $G\big(\varphi(\beta)\big) - G\big(\varphi(\alpha)\big)$.
+:::
+
+En pratique, on pose $x = \varphi(t)$, on remplace $\varphi'(t)\,dt$ par $dx$, et l'on **change les bornes**.
+
+::: {#exm-in-techniques}
+## Deux intégrales, deux techniques
+
+Calculer $A = \displaystyle\int_0^1 t\sqrt{1 + t^2}\,dt$ et $B = \displaystyle\int_0^3 x\sqrt{1 + x}\,dx$.
+:::
+
+**Résolution.** *$A$ : changement de variable.* $x = 1 + t^2$, $dx = 2t\,dt$ ; $t = 0$ donne $x = 1$, $t = 1$ donne $x = 2$ :
+$$A = \frac12 \int_1^2 \sqrt x\,dx = \frac12 \left[\frac23\,x^{3/2}\right]_1^2 = \frac{2\sqrt2 - 1}{3} \approx 0{,}6095.$$
+
+*$B$ : par parties.* $u = x$, $v' = \sqrt{1 + x}$, donc $u' = 1$ et $v = \dfrac23\,(1+x)^{3/2}$ :
+$$B = \left[\frac23\,x\,(1+x)^{3/2}\right]_0^3 - \frac23 \int_0^3 (1+x)^{3/2}\,dx = 16 - \frac{4}{15}\Big[(1+x)^{5/2}\Big]_0^3 = 16 - \frac{4 \times 31}{15} = \frac{116}{15} \approx 7{,}733.$$
+
+**Résultat.** On reconnaît $A$ au facteur $t$, dérivée de $1 + t^2$ à une constante près. Dans $B$, dériver $x$ le fait disparaître.
+
+::: {#prp-in-lectures}
+## Les deux lectures du surplus
+
+Soit $D$ une demande de classe $C^1$, strictement décroissante sur $[p, \bar p]$, avec $D(\bar p) = 0$, et $P = D^{-1}$ la demande inverse. Avec $q = D(p)$ :
+$$\int_0^q P(x)\,dx - p\,q = \int_p^{\bar p} D(s)\,ds.$$
+:::
+
+::: {.proof}
+On pose $x = D(s)$, donc $P(x) = s$ et $dx = D'(s)\,ds$. Quand $s$ va de $\bar p$ à $p$, $x$ va de $0$ à $q$ :
+$$\int_0^q P(x)\,dx = \int_{\bar p}^{p} s\,D'(s)\,ds = \Big[s\,D(s)\Big]_{\bar p}^{p} - \int_{\bar p}^{p} D(s)\,ds = p\,q + \int_p^{\bar p} D(s)\,ds,$$
+après une intégration par parties.
+:::
+
+À gauche, on additionne **par unité** : ce que chaque unité vaut, moins ce qu'elle coûte. À droite, on additionne **par prix**. *Microéconomie 1* lisait cette égalité sur la figure ; elle est démontrée pour toute demande dérivable.
+
+::: {#prp-in-jensen}
+## Inégalité de Jensen, version intégrale
+
+Soit $f$ convexe et de classe $C^1$ sur un intervalle ouvert $I$, et $g$ continue sur $[a, b]$ à valeurs dans $I$. Alors
+$$f\left(\frac{1}{b-a}\int_a^b g(t)\,dt\right) \le \frac{1}{b-a}\int_a^b f\big(g(t)\big)\,dt.$$
+:::
+
+::: {.proof}
+Soit $\mu$ la valeur moyenne de $g$ ; elle est entre le minimum et le maximum de $g$, donc dans $I$. Le graphe de $f$ est au-dessus de sa tangente en $\mu$ (@thm-fv-convexe) : $f(g(t)) \ge f(\mu) + f'(\mu)\,\big(g(t) - \mu\big)$. On intègre sur $[a, b]$ et l'on divise par $b - a$ : le dernier terme donne $f'(\mu)\,(\mu - \mu) = 0$.
+:::
+
+::: {#fig-in-organigramme-calcul}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[decision, text width=36mm] (a) {$f$ continue sur\\ tout le segment ?};
+  \node[boite=rougeA, right=of a, text width=50mm] (a0) {Couper aux points gênants ;\\ intégrale généralisée ?};
+  \node[decision, below=of a, text width=36mm] (b) {Primitive dans\\ le catalogue ?};
+  \node[boite=vertA, right=of b, text width=50mm] (b1) {$G(b) - G(a)$};
+  \node[decision, below=of b, text width=36mm] (c) {Forme $f(\varphi)\,\varphi'$ ?};
+  \node[boite=vertA, right=of c, text width=50mm] (c1) {Changement de variable\\ (et de bornes)};
+  \node[decision, below=of c, text width=36mm] (d) {Produit dont un\\ facteur se dérive bien ?};
+  \node[boite=vertA, right=of d, text width=50mm] (d1) {Intégration par parties};
+  \node[boite=orangeA, below=of d, text width=50mm] (e) {Calcul numérique, avec\\ une borne de l'erreur};
+  \draw[fleche] (a) -- node[above, etiq] {non} (a0); \draw[fleche] (a) -- node[right, etiq] {oui} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+  \draw[fleche] (d) -- node[above, etiq] {oui} (d1); \draw[fleche] (d) -- node[right, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : choisir une technique d'intégration.
+
+:::
+
+Quand aucune technique n'aboutit (@fig-in-organigramme-calcul), ce n'est pas toujours faute d'adresse : il existe des fonctions continues dont la primitive ne s'écrit pas avec les fonctions usuelles. La @sec-in-numerique dit alors quoi faire.
+
+## Le logarithme {#sec-in-ln}
+
+### Une aire pour définition
+
+La fonction $\dfrac1t$ est continue sur $\left]0, +\infty\right[$. Elle a donc une primitive (@thm-in-tfa), même si aucune puissance ne convient. On lui donne un nom.
+
+::: {#def-in-ln}
+## Logarithme népérien
+
+Pour $x > 0$, le **logarithme** de $x$ est
+$$\ln x = \int_1^x \frac{dt}{t}.$$
+:::
+
+Pour $x > 1$, c'est l'aire sous l'hyperbole entre $1$ et $x$ ; $\ln 1 = 0$ ; pour $0 < x < 1$, l'intégrale est prise à rebours, et $\ln x < 0$. L'@exm-in-inverse donnait $0{,}63 < \ln 2 < 0{,}76$.
+
+::: {#thm-in-ln}
+## Propriétés du logarithme
+
+1. $\ln$ est dérivable sur $\left]0, +\infty\right[$, de dérivée $\dfrac1x$ ; il est strictement croissant et strictement concave.
+2. Pour tous $x, y > 0$ : $\ln(xy) = \ln x + \ln y$ et $\ln\dfrac xy = \ln x - \ln y$.
+3. Pour tout $x > 0$ et tout rationnel $r$ : $\ln(x^r) = r\ln x$.
+4. $\ln$ prend toutes les valeurs réelles, chacune une seule fois.
+:::
+
+::: {.proof}
+*Point 1.* C'est le théorème fondamental ; la dérivée $\dfrac1x$ est strictement positive et strictement décroissante.
+
+*Point 2.* Par la relation de Chasles, puis en posant $t = xs$ dans la seconde intégrale ($dt = x\,ds$) :
+$$\ln(xy) = \int_1^x \frac{dt}{t} + \int_x^{xy} \frac{dt}{t} = \ln x + \int_1^y \frac{x\,ds}{xs} = \ln x + \ln y.$$
+Avec $x = \dfrac xy \times y$, on obtient le quotient.
+
+*Point 3.* Les deux membres ont en $x$ la même dérivée : $\dfrac{r x^{r-1}}{x^r} = \dfrac rx$ (@cor-fv-puissances). Ils sont égaux en $x = 1$, donc partout.
+
+*Point 4.* $\ln(2^n) = n\ln 2$, avec $\ln 2 > 0$, dépasse tout nombre ; $\ln(2^{-n}) = -n\ln 2$ descend sous tout nombre. $\ln$ étant continu, il prend toutes les valeurs intermédiaires (@thm-fv-tvi), et une seule fois puisqu'il est strictement croissant.
+:::
+
+Le point 2 est la raison d'être des logarithmes : **ils changent les produits en sommes**. Il se voit sur la @fig-in-ln : étirer la figure par $x$ en largeur et la comprimer par $x$ en hauteur ne change pas l'aire.
+
+::: {#fig-in-ln}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.92cm,y=2.9cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (3.3,1.2) {(a) deux aires égales};
+    \fill[bleuA!30] (1,0) -- plot[domain=1:2, samples=30] (\x,{1/\x}) -- (2,0) -- cycle;
+    \fill[orangeA!40] (3,0) -- plot[domain=3:6, samples=30] (\x,{1/\x}) -- (6,0) -- cycle;
+    \draw[axe] (0,0) -- (6.9,0) node[below, etiq] {$t$}; \draw[axe] (0,0) -- (0,1.18) node[left, etiq] {$\frac1t$};
+    \draw[courbeD, domain=0.88:6.7, samples=80] plot (\x,{1/\x});
+    \foreach \v in {1,2,3,6}{\node[below, etiq] at (\v,0) {$\v$};}
+    \node[etiq] at (1.5,0.3) {$\ln 2$}; \node[etiq] at (4.4,0.09) {$\ln 2$};
+  \end{scope}
+  \begin{scope}[xshift=8.6cm, yshift=1.6cm, x=0.95cm,y=0.78cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (2.6,2.42) {(b) $\ln x \le x - 1$};
+    \draw[axe] (-0.2,0) -- (5.5,0) node[below, etiq] {$x$}; \draw[axe] (0,-2.05) -- (0,2.4);
+    \draw[courbeD, domain=0.14:5.2, samples=100] plot (\x,{ln(\x)});
+    \draw[line width=0.9pt, draw=vertA] (-0.1,-1.1) -- (3.2,2.2) node[right, etiq, text=vertA] {$x - 1$};
+    \node[eq] at (1,0) {}; \node[below right, etiq] at (1,0) {$1$}; \node[etiq, text=bleuA] at (4.8,1.15) {$\ln x$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le logarithme et l'hyperbole. Panneau (a) : l'aire de $3$ à $6$ égale l'aire de $1$ à $2$, car les deux rapports valent $2$. Panneau (b) : la courbe reste sous sa tangente en $1$.
+
+:::
+
+### Ce que mesure un écart de logarithmes
+
+::: {#prp-in-ln-tangente}
+## Encadrements du logarithme
+
+Pour tout $x > 0$, $\ln x \le x - 1$, avec égalité seulement si $x = 1$. Pour tout $x \ge 0$ :
+$$x - \frac{x^2}{2} \le \ln(1 + x) \le x.$$
+:::
+
+::: {.proof}
+$\ln$ est strictement concave : son graphe est sous sa tangente en $1$, d'équation $y = x - 1$, et ne la touche qu'en ce point. Cela donne aussi $\ln(1 + x) \le x$. Pour l'autre inégalité, soit $g(x) = \ln(1+x) - x + \dfrac{x^2}{2}$ ; $g(0) = 0$ et $g'(x) = \dfrac{1}{1+x} - 1 + x = \dfrac{x^2}{1+x} \ge 0$.
+:::
+
+::: {#exm-in-logdiff}
+## Écart de logarithmes et pourcentage
+
+Un prix passe de $100$ à $102$, un autre de $100$ à $120$, un troisième de $100$ à $150$, puis à $75$. Comparer la variation relative et l'écart des logarithmes.
+:::
+
+**Résolution.** L'écart $\ln y - \ln x$ est $\ln\dfrac yx = \ln(1 + \text{variation relative})$.
+
+| Passage | Variation relative | Écart des logarithmes |
+|:--------------|:-------------:|:-------------:|
+| $100 \to 102$ | $+2\,\%$ | $0{,}0198$ |
+| $100 \to 120$ | $+20\,\%$ | $0{,}1823$ |
+| $100 \to 150$ | $+50\,\%$ | $0{,}4055$ |
+| $150 \to 75$ | $-50\,\%$ | $-0{,}6931$ |
+| $100 \to 75$ (bilan) | $-25\,\%$ | $-0{,}2877$ |
+
+: Pourcentages et logarithmes {#tbl-in-logdiff}
+
+**Résultat.** Pour de petites variations, les deux se confondent : l'erreur est au plus $\dfrac{x^2}{2}$, soit $0{,}0002$ pour $2\,\%$. Pour $20\,\%$, l'écart est déjà de près de deux points. En revanche (@tbl-in-logdiff), les écarts de logarithmes **s'additionnent** : $0{,}4055 - 0{,}6931 = -0{,}2877$, alors que $+50\,\%$ suivi de $-50\,\%$ ne donne pas $0$.
+
+::: {#exm-in-duree}
+## Résoudre une équation dont l'inconnue est un exposant
+
+Au chapitre 1 (@exm-rs-duree), on cherchait par essais le premier entier $t$ tel que $0{,}9^t \le 0{,}01$. Le trouver directement. Combien d'étapes de dichotomie réduisent un intervalle de longueur $1$ à $10^{-6}$ ?
+:::
+
+**Résolution.** $\ln$ est croissant : $0{,}9^t \le 0{,}01$ équivaut à $t\ln 0{,}9 \le \ln 0{,}01$. Comme $\ln 0{,}9 < 0$, diviser **renverse** l'inégalité : $t \ge \dfrac{\ln 0{,}01}{\ln 0{,}9} \approx 43{,}7$.
+
+De même, $2^{-n} \le 10^{-6}$ équivaut à $n \ge \dfrac{6\ln 10}{\ln 2} \approx 19{,}9$.
+
+**Résultat.** $t = 44$, comme au chapitre 1 ; $n = 20$.
+
+::: {#prp-in-ln-lent}
+## Le logarithme croît moins vite que toute puissance
+
+Pour tout rationnel $r > 0$, $\dfrac{\ln x}{x^r} \to 0$ quand $x \to +\infty$.
+:::
+
+::: {.proof}
+Soit $s = \dfrac r2$. Pour $x \ge 1$, $s\ln x = \ln(x^s) \le x^s$ (@prp-in-ln-tangente). Donc $0 \le \dfrac{\ln x}{x^r} \le \dfrac{x^s}{s\,x^r} = \dfrac{1}{s\,x^{s}}$, qui tend vers $0$.
+:::
+
+La suite $H_n = 1 + \dfrac12 + \cdots + \dfrac1n$ du chapitre 1 grandit au même rythme que $\ln n$ (@exr-in-22) : c'est pourquoi elle semblait s'arrêter.
+
+::: {.portrait nom="John Napier (Néper)" dates="1550 – 1617" lieux="Merchiston, Édimbourg" initiales="JN" image="images/portraits/napier.jpg" index="Napier, John (Néper)"}
+**Épargner du temps de calcul.** Propriétaire de domaines en Écosse et auteur d'écrits de théologie, Néper tient les mathématiques pour un passe-temps. Il publie les logarithmes en 1614 pour abréger les multiplications, les divisions et les extractions de racines. Le mathématicien Henry Briggs fait le voyage de Londres à Édimbourg en 1615 pour le rencontrer ; il lui propose la base dix et calculera les tables.
+
+**Lien avec le chapitre.** Les logarithmes de Néper ne sont pas exactement les nôtres : le sien n'est pas nul en $1$. L'idée est la même, changer un produit en somme.
+
+::: {.plusloin}
+@Napier1614 ; notice de l'archive MacTutor [@MacTutorNapier].
+:::
+:::
+
+## L'exponentielle et les puissances {#sec-in-exp}
+
+### La réciproque du logarithme
+
+::: {#def-in-exp}
+## Exponentielle, nombre $e$
+
+L'**exponentielle** est la réciproque du logarithme : pour tout réel $x$, $\exp x$ est l'unique nombre strictement positif dont le logarithme est $x$. On pose $e = \exp 1$ : c'est le nombre tel que $\ln e = 1$.
+:::
+
+::: {#thm-in-exp}
+## Propriétés de l'exponentielle
+
+1. $\exp$ est définie sur $\mathbb{R}$, strictement positive, strictement croissante ; $\exp 0 = 1$.
+2. $\exp$ est dérivable et **égale à sa dérivée** : $\exp' = \exp$. Elle est strictement convexe.
+3. $\exp(x + y) = \exp x \times \exp y$ pour tous réels $x, y$ ; pour tout rationnel $r$, $\exp r = e^r$.
+4. $\exp x \ge 1 + x$ pour tout réel $x$, avec égalité seulement si $x = 0$.
+:::
+
+::: {.proof}
+*Point 1.* C'est le @thm-fv-reciproque, appliqué à $\ln$, qui va de $\left]0, +\infty\right[$ sur $\mathbb{R}$ (@thm-in-ln).
+
+*Point 2.* La dérivée d'une réciproque (@thm-fv-derivee-reciproque) donne, avec $y = \exp x$ : $\exp'(x) = \dfrac{1}{\ln'(y)} = \dfrac{1}{1/y} = y = \exp x$. La dérivée est strictement croissante, d'où la convexité stricte.
+
+*Point 3.* $\ln(\exp x \times \exp y) = x + y$ : le produit est donc $\exp(x + y)$. Et $\ln(e^r) = r\ln e = r$.
+
+*Point 4.* Le graphe d'une fonction strictement convexe est au-dessus de sa tangente en $0$, $y = 1 + x$, et ne la touche qu'en ce point.
+:::
+
+On écrit désormais $e^x$ pour $\exp x$, même si $x$ est irrationnel. Le point 4 est le résultat 10 de l'annexe A de *Microéconomie 1*.
+
+::: {#exm-in-e}
+## Calculer $e$ à trois décimales
+
+Utiliser la formule de Taylor de $\exp$ en $0$, à l'ordre $6$, pour encadrer $e$.
+:::
+
+**Résolution.** Toutes les dérivées de $\exp$ valent $1$ en $0$. Il existe $c \in \left]0, 1\right[$ tel que
+$$e = 1 + 1 + \frac12 + \frac16 + \frac1{24} + \frac1{120} + \frac{1}{720} + \frac{e^c}{5\,040}.$$
+La somme vaut $2{,}718056$ (par défaut). Au chapitre 1, on a vu que $\left(1 + \dfrac1n\right)^n < 3$ ; l'énoncé suivant montre que sa limite est $e$, donc $e \le 3$ et le reste est au plus $\dfrac{3}{5\,040} < 0{,}0006$.
+
+**Résultat.** $2{,}7180 < e < 2{,}7187$. La valeur est $2{,}718281828\dots$
+
+::: {#thm-in-composes}
+## Les intérêts composés tendent vers l'exponentielle
+
+Pour tout réel $x$, $\left(1 + \dfrac xn\right)^n \to e^x$ quand $n \to +\infty$.
+:::
+
+::: {.proof}
+Si $x = 0$, c'est évident. Sinon, pour $n$ assez grand, $1 + \dfrac xn > 0$ et
+$$\ln\left(1 + \frac xn\right)^n = n\ln\left(1 + \frac xn\right) = x \times \frac{\ln(1 + x/n) - \ln 1}{x/n}.$$
+Quand $n \to +\infty$, $\dfrac xn \to 0$ et le quotient tend vers $\ln'(1) = 1$. Donc le logarithme tend vers $x$. Comme $\exp$ est continue, la suite tend vers $e^x$.
+:::
+
+Avec $x = 1$, la limite laissée sans nom au chapitre 1 (@prp-rs-e) est bien $e$.
+
+::: {#exm-in-capitalisation}
+## Capitaliser à chaque instant
+
+Un capital de $100$ est placé un an à $5\,\%$. Comparer un versement annuel des intérêts et un versement continu. En combien de temps le capital double-t-il dans les deux cas ?
+:::
+
+**Résolution.** Annuel : $105$. Continu : $100\,e^{0{,}05} \approx 105{,}127$.
+
+*Doublement.* Continu : $e^{0{,}05\,t} = 2$ donne $t = \dfrac{\ln 2}{0{,}05} \approx 13{,}86$ ans. Annuel : $1{,}05^t = 2$ donne $t = \dfrac{\ln 2}{\ln 1{,}05} \approx 14{,}21$ ans ; en années entières, $15$.
+
+**Résultat.** La différence est faible : $0{,}127$ sur un an. La règle « $70$ divisé par le taux en pour cent » vient de $100\ln 2 \approx 69{,}3$ : ici, $\dfrac{70}{5} = 14$.
+
+### Les puissances d'exposant réel
+
+::: {#def-in-puissance}
+## Puissance réelle
+
+Pour $x > 0$ et $a$ réel, $x^a = e^{a\ln x}$.
+:::
+
+Si $a$ est rationnel, c'est la puissance du chapitre 2, car $\ln(x^a) = a\ln x$. Pour $a = \sqrt2$, la définition est nouvelle : $2^{-\sqrt2} = e^{-\sqrt2\ln2} \approx 0{,}3752$.
+
+::: {#prp-in-puissance}
+## Règles sur les puissances réelles
+
+Pour $x, y > 0$ et $a, b$ réels : $x^{a+b} = x^a x^b$ ; $(x^a)^b = x^{ab}$ ; $(xy)^a = x^a y^a$ ; $\ln(x^a) = a\ln x$. La fonction $x \mapsto x^a$ est dérivable sur $\left]0, +\infty\right[$, de dérivée $a\,x^{a-1}$.
+:::
+
+::: {.proof}
+Les règles viennent des propriétés de $\ln$ et de $\exp$ ; par exemple $(x^a)^b = e^{b\ln(x^a)} = e^{ab\ln x}$. Pour la dérivée, on compose : $\left(e^{a\ln x}\right)' = e^{a\ln x} \times \dfrac ax = a\,x^{a-1}$.
+:::
+
+La règle de dérivation des puissances, admise pour tout exposant dans *Microéconomie 1* (résultat 6), est démontrée. Le catalogue des primitives est maintenant complet : $\dfrac1x$ a pour primitive $\ln x$ sur $x > 0$, $e^{kx}$ a pour primitive $\dfrac{e^{kx}}{k}$ (pour $k \ne 0$), et $\dfrac{u'}{u}$ a pour primitive $\ln u$ là où $u > 0$.
+
+::: {.attention titre="Deux fonctions à ne pas confondre"}
+Dans $x^3$, la **base** varie : la dérivée est $3x^2$. Dans $3^x = e^{x\ln3}$, l'**exposant** varie : la dérivée est $3^x\ln 3$. Et l'exponentielle finit par dépasser toute puissance : en posant $x = \ln y$ dans la @prp-in-ln-lent, $\dfrac{x^a}{e^x} = \left(\dfrac{\ln y}{y^{1/a}}\right)^a \to 0$ quand $x \to +\infty$, pour tout $a > 0$ (la proposition s'étend aux exposants réels, avec la même démonstration).
+:::
+
+::: {#fig-in-exp}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm,y=1.15cm]
+  \draw[axe] (-3,0) -- (4.4,0) node[below, etiq] {$x$}; \draw[axe] (0,-2.4) -- (0,4.3);
+  \draw[draw=grisA, dashed] (-2.3,-2.3) -- (4,4) node[right, etiq] {$y = x$};
+  \draw[courbeS, domain=-3:1.42, samples=80] plot (\x,{exp(\x)});
+  \draw[courbeD, domain=0.1:4.2, samples=100] plot (\x,{ln(\x)});
+  \draw[line width=0.9pt, draw=vertA] (-2,-1) -- (2.9,3.9) node[above, etiq, text=vertA] {$1 + x$};
+  \node[eq] at (0,1) {}; \node[eq] at (1,0) {}; \node[below right, etiq] at (1,0) {$1$}; \node[above left, etiq] at (0,1) {$1$};
+  \draw[repere] (1,0) -- (1,2.718) -- (0,2.718) node[left, etiq] {$e$}; \node[pt=rougeA] at (1,2.718) {};
+  \node[etiq, text=rougeA] at (-1.9,0.42) {$e^x$}; \node[etiq, text=bleuA] at (3.7,1) {$\ln x$};
+\end{tikzpicture}
+```
+
+L'exponentielle, symétrique du logarithme par rapport à $y = x$. Sa tangente en $0$ reste au-dessous d'elle.
+
+:::
+
+La @fig-in-exp rassemble ces propriétés.
+
+```{r}
+#| label: in-exp-r
+sum(1 / factorial(0:6))            # attendu : 2.718056
+100 * exp(0.05)                    # attendu : 105.1271
+log(2) / c(0.05, log(1.05))        # attendu : 13.86294 14.2067
+log(0.01) / log(0.9)               # attendu : 43.70869
+2^(-sqrt(2))                       # attendu : 0.3752142
+```
+
+```{python}
+#| label: in-exp-python
+from math import factorial
+print(sum(1 / factorial(k) for k in range(7)))    # attendu : 2.718056
+print(100 * np.exp(0.05))                         # attendu : 105.1271
+print(np.log(2) / 0.05, np.log(2) / np.log(1.05)) # attendu : 13.86294 14.2067
+print(np.log(0.01) / np.log(0.9))                 # attendu : 43.70869
+print(2**(-2**0.5))                               # attendu : 0.3752142
+```
+
+::: {.portrait nom="Leonhard Euler" dates="1707 – 1783" lieux="Bâle, Saint-Pétersbourg, Berlin" initiales="LE" image="images/portraits/euler.jpg" index="Euler, Leonhard"}
+**La fonction au centre de l'analyse.** Né à Bâle, Euler arrive à Saint-Pétersbourg en 1727, passe vingt-cinq ans à Berlin à partir de 1741, puis retourne en Russie en 1766. Presque aveugle après ce retour, il continue de travailler jusqu'à sa mort. Son *Introductio in analysin infinitorum*, de 1748, fait de l'analyse l'étude des **fonctions**, et non plus des courbes.
+
+**Lien avec le chapitre.** On lui doit la lettre $e$ et la notation $f(x)$. Le chapitre 7 le retrouvera pour les fonctions homogènes.
+
+::: {.plusloin}
+@Euler1748 ; notices de l'archive MacTutor [@MacTutorEuler ; @MacTutorE].
+:::
+:::
+
+## Croissance et élasticité constantes {#sec-in-usages}
+
+### Une croissance à taux constant
+
+::: {#def-in-taux}
+## Taux de croissance instantané
+
+Le **taux de croissance instantané** d'une fonction $y(t) > 0$ dérivable est $\dfrac{y'(t)}{y(t)} = \big(\ln y\big)'(t)$.
+:::
+
+::: {#thm-in-croissance}
+## Croissance
+
+Soit $r$ une fonction continue du temps et $y > 0$ dérivable sur $[0, T]$. Alors $y' = r(t)\,y$ sur $[0, T]$ si et seulement si
+$$y(t) = y(0)\,\exp\left(\int_0^t r(s)\,ds\right).$$
+En particulier, si $r$ est constant : $y(t) = y(0)\,e^{rt}$.
+:::
+
+::: {.proof}
+$y' = r y$ équivaut à $(\ln y)' = r$, c'est-à-dire $\ln y(t) - \ln y(0) = \displaystyle\int_0^t r(s)\,ds$ (@thm-in-variation). On prend l'exponentielle.
+:::
+
+::: {.interpretation titre="Seule compte la somme des taux"}
+Deux économies dont les taux de croissance ont la même intégrale arrivent au même point, quel que soit l'ordre des bonnes et des mauvaises années. Et la **moyenne** des taux instantanés suffit : $y(T) = y(0)\,e^{\bar r\,T}$, avec $\bar r = \dfrac1T \displaystyle\int_0^T r$.
+:::
+
+::: {#exm-in-parhabitant}
+## Le revenu par habitant
+
+La production d'un pays croît de $4\,\%$ par an, sa population de $1{,}5\,\%$. À quel rythme croît la production par habitant ? En combien de temps double-t-elle ?
+:::
+
+**Résolution.** $\ln\dfrac YN = \ln Y - \ln N$ : en temps continu, les taux instantanés se retranchent. Avec les taux annuels, $\dfrac{1{,}04}{1{,}015} \approx 1{,}02463$ : $2{,}46\,\%$ par an, et non $2{,}5\,\%$.
+
+*Doublement.* $\dfrac{\ln 2}{\ln(1{,}04/1{,}015)} \approx 28{,}5$ ans.
+
+**Résultat.** Environ $2{,}46\,\%$ par an, et un doublement en vingt-huit ans et demi. La soustraction des pourcentages n'est qu'une approximation ; celle des logarithmes est exacte.
+
+### Une élasticité constante
+
+*Microéconomie 1* (chapitre 3) a montré que $A\,p^{-k}$ a une élasticité constante, $-k$, et annoncé la réciproque.
+
+::: {#thm-in-elasticite}
+## Les demandes à élasticité constante
+
+Soit $D$ dérivable et strictement positive sur $\left]0, +\infty\right[$, et $k$ un réel. L'élasticité $\dfrac{p\,D'(p)}{D(p)}$ est égale à $-k$ pour tout $p$ **si et seulement si** il existe $A > 0$ tel que
+$$D(p) = A\,p^{-k}.$$
+:::
+
+::: {.proof}
+Si $D(p) = A\,p^{-k}$, alors $D'(p) = -kA\,p^{-k-1}$ (@prp-in-puissance) et l'élasticité est $-k$. Réciproquement, la condition s'écrit $\dfrac{D'(p)}{D(p)} = -\dfrac kp$, soit $\big(\ln D(p) + k\ln p\big)' = 0$. La fonction $\ln D(p) + k\ln p$ est constante sur l'intervalle $\left]0, +\infty\right[$ ; notons $\ln A$ cette constante. Alors $D(p) = A\,p^{-k}$.
+:::
+
+::: {#cor-in-loglog}
+## L'élasticité est une pente
+
+Si $D > 0$ est dérivable, son élasticité en $p$ est la pente, au point $x = \ln p$, de la fonction $x \mapsto \ln D(e^x)$. Une demande a une élasticité constante si et seulement si son graphe est une **droite** en échelles logarithmiques.
+:::
+
+::: {.proof}
+La dérivée de $\ln D(e^x)$ est $\dfrac{D'(e^x)\,e^x}{D(e^x)}$ : c'est l'élasticité en $p = e^x$. Une fonction est affine si et seulement si sa dérivée est constante.
+:::
+
+::: {#exm-in-deuxpoints}
+## Retrouver une demande avec deux points
+
+Au prix $4$, on vend $30$ ; au prix $9$, on vend $20$. Quelle demande à élasticité constante passe par ces points ? Et quelle demande affine ? Que prédisent-elles au prix $16$ ?
+:::
+
+**Résolution.** *Élasticité constante.* $-k = \dfrac{\ln 20 - \ln 30}{\ln 9 - \ln 4} = \dfrac{\ln(2/3)}{\ln(9/4)} = -\dfrac12$, car $\dfrac94 = \left(\dfrac32\right)^2$. Puis $A = 30 \times 4^{1/2} = 60$ : $D_1(p) = \dfrac{60}{\sqrt p}$.
+
+*Affine.* Pente $\dfrac{20 - 30}{5} = -2$ : $D_2(p) = 38 - 2p$.
+
+**Résultat.** Au prix $16$ : $D_1 = 15$, $D_2 = 6$. Les deux formes coïncident sur les observations et se séparent dès que l'on en sort (@fig-in-loglog). Entre $4$ et $9$, elles diffèrent peu.
+
+::: {#fig-in-loglog}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.26cm,y=0.105cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (10,43) {(a) échelles ordinaires};
+    \draw[axe] (0,0) -- (21,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,42);
+    \draw[courbeD, domain=2.2:20, samples=80] plot (\x,{60/sqrt(\x)});
+    \draw[line width=1.1pt, draw=orangeA] (0,38) -- (19,0);
+    \node[eq] at (4,30) {}; \node[eq] at (9,20) {}; \node[pt=bleuA] at (16,15) {}; \node[pt=orangeA] at (16,6) {};
+    \foreach \v in {4,9,16}{\node[below, etiq] at (\v,0) {$\v$};} \draw[repere] (16,0) -- (16,15);
+    \node[etiq, text=bleuA] at (17.5,18.6) {$60/\sqrt p$}; \node[etiq, text=orangeA] at (8.7,9) {$38 - 2p$};
+  \end{scope}
+  \begin{scope}[xshift=7.8cm, x=2.35cm,y=1.9cm, shift={(-0.8,-1.45)}]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (2,3.82) {(b) échelles logarithmiques};
+    \draw[axe] (0.8,1.45) -- (3.2,1.45) node[below, etiq] {$\ln p$}; \draw[axe] (0.8,1.45) -- (0.8,3.78) node[left, etiq] {$\ln q$};
+    \draw[courbeD] (0.9,3.644) -- (3,2.594);
+    \draw[line width=1.1pt, draw=orangeA, domain=0.9:2.8, samples=80] plot (\x,{ln(38-2*exp(\x))});
+    \node[eq] at (1.386,3.401) {}; \node[eq] at (2.197,2.996) {};
+    \node[etiq, text=bleuA] at (2.62,3.05) {pente $-\frac12$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux demandes qui passent par les mêmes points observés (en or). En échelles logarithmiques, seule la demande à élasticité constante est une droite.
+
+:::
+
+## Intervalles infinis {#sec-in-infini}
+
+### Une aire sans bord droit
+
+::: {#def-in-generalisee}
+## Intégrale généralisée
+
+Soit $f$ continue sur $[a, +\infty[$. Si $\displaystyle\int_a^X f(x)\,dx$ a une limite réelle quand $X \to +\infty$, on dit que l'intégrale $\displaystyle\int_a^{+\infty} f(x)\,dx$ **converge**, et ce symbole désigne la limite. Sinon, elle **diverge**. De même, si $f$ est continue sur $\left]a, b\right]$, $\displaystyle\int_a^b f$ désigne la limite, si elle existe, de $\displaystyle\int_c^b f$ quand $c \to a$ par la droite.
+:::
+
+::: {#prp-in-puissances}
+## Les intégrales de référence
+
+1. $\displaystyle\int_1^{+\infty} \frac{dx}{x^a}$ converge si et seulement si $a > 1$ ; elle vaut alors $\dfrac{1}{a - 1}$.
+2. Pour $k > 0$, $\displaystyle\int_0^{+\infty} e^{-kx}\,dx = \frac1k$.
+:::
+
+::: {.proof}
+*Point 1.* Si $a \ne 1$, $\displaystyle\int_1^X x^{-a}\,dx = \frac{X^{1-a} - 1}{1 - a}$. Si $a > 1$, $X^{1-a} \to 0$ et la limite est $\dfrac{1}{a-1}$ ; si $a < 1$, $X^{1-a} \to +\infty$. Si $a = 1$, l'intégrale est $\ln X \to +\infty$.
+
+*Point 2.* $\displaystyle\int_0^X e^{-kx}\,dx = \frac{1 - e^{-kX}}{k} \to \frac1k$.
+:::
+
+::: {#fig-in-organigramme-infini}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[decision, text width=36mm] (a) {Primitive\\ connue ?};
+  \node[boite=vertA, right=of a, text width=52mm] (a1) {Calculer jusqu'à $X$, puis faire tendre $X$ vers $+\infty$};
+  \node[decision, below=of a, text width=36mm] (b) {$0 \le f \le g$, avec\\ $\int g$ convergente ?};
+  \node[boite=vertA, right=of b, text width=52mm] (b1) {L'intégrale de $f$ converge};
+  \node[decision, below=of b, text width=36mm] (c) {$f \ge g \ge 0$, avec\\ $\int g$ divergente ?};
+  \node[boite=rougeA, right=of c, text width=52mm] (c1) {L'intégrale de $f$ diverge};
+  \node[boite=orangeA, below=of c, text width=52mm] (d) {Comparer à $x^{-a}$ ou à $e^{-kx}$ :\\ le seuil est $a = 1$};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : une aire sur un intervalle infini est-elle finie ?
+
+:::
+
+La fonction $\dfrac1x$ tend vers $0$, mais trop lentement : son aire est infinie. C'est la version continue de la divergence de $H_n$.
+
+::: {#prp-in-comparaison}
+## Critère de comparaison
+
+Soit $0 \le f \le g$ continues sur $[a, +\infty[$. Si $\displaystyle\int_a^{+\infty} g$ converge, $\displaystyle\int_a^{+\infty} f$ converge aussi.
+:::
+
+::: {.proof}
+$F(X) = \displaystyle\int_a^X f$ est croissante, puisque $F' = f \ge 0$, et majorée par $\displaystyle\int_a^{+\infty} g$. Elle tend donc vers la borne supérieure $\ell$ de ses valeurs : pour $\varepsilon > 0$, il existe $X_0$ avec $F(X_0) > \ell - \varepsilon$, et $\ell - \varepsilon < F(X) \le \ell$ pour tout $X \ge X_0$.
+:::
+
+La @fig-in-organigramme-infini donne la marche à suivre.
+
+::: {#exm-in-rente}
+## Une rente continue
+
+Un flux de $100$ par an, versé continûment, est actualisé au taux instantané $r = 5\,\%$ : le versement de l'instant $t$ vaut aujourd'hui $e^{-rt}$ fois son montant. Que vaut une rente perpétuelle ? Quelle part vient des cinquante premières années ? Et si le versement croît au taux $g < r$ ?
+:::
+
+**Résolution.** $\displaystyle\int_0^{+\infty} 100\,e^{-0{,}05\,t}\,dt = \frac{100}{0{,}05} = 2\,000$. Les cinquante premières années donnent $2\,000\,(1 - e^{-2{,}5}) \approx 1\,836$.
+
+Avec un versement $100\,e^{gt}$, on intègre $100\,e^{-(r-g)t}$ : la valeur est $\dfrac{100}{r - g}$.
+
+**Résultat.** $2\,000$, dont près de $92\,\%$ avant cinquante ans (@fig-in-rente). Avec $g = 2\,\%$, la valeur passe à $3\,333$ ; si $g \ge r$, l'intégrale diverge. Une évaluation de ce type est donc très sensible à l'écart $r - g$, qui n'est jamais observé pour l'avenir.
+
+::: {#fig-in-rente}
+
+```{=latex}
+\begin{tikzpicture}[x=0.105cm,y=0.032cm]
+  \fill[bleuB] (0,0) -- plot[domain=0:50, samples=60] (\x,{100*exp(-0.05*\x)}) -- (50,0) -- cycle;
+  \fill[orangeA!35] (50,0) -- plot[domain=50:104, samples=40] (\x,{100*exp(-0.05*\x)}) -- (104,0) -- cycle;
+  \draw[axe] (0,0) -- (110,0) node[below, etiq] {années $t$}; \draw[axe] (0,0) -- (0,118) node[left, etiq] {valeur actuelle};
+  \draw[courbeD, domain=0:106, samples=100] plot (\x,{100*exp(-0.05*\x)});
+  \draw[draw=grisA, dashed] (0,100) node[left, etiq] {$100$} -- (106,100);
+  \draw[repere] (50,0) node[below, etiq] {$50$} -- (50,8.2);
+  \node[etiq, text=bleuA] at (12,24) {$1\,836$}; \node[etiq, text=orangeA] at (68,17) {tout le reste : $164$};
+  \node[etiq] at (76,108) {le versement, $100$ par an};
+\end{tikzpicture}
+```
+
+Une rente perpétuelle au taux de $5\,\%$. L'aire s'étend à l'infini, mais elle est finie.
+
+:::
+
+### Un surplus infini
+
+::: {#exm-in-infini}
+## Le surplus des acheteurs du fil rouge
+
+La demande est $D(p) = \dfrac{100}{p}$. Calculer le surplus des acheteurs au prix $p^* \approx 7{,}5488$. Même question pour $D(p) = \dfrac{400}{p^{3/2}}$ au prix $4$.
+:::
+
+**Résolution.** Cette demande n'a pas de prix d'étranglement. Le surplus est $\displaystyle\int_{p^*}^{+\infty} \frac{100}{p}\,dp$, qui **diverge**.
+
+Pour la seconde : $\displaystyle\int_4^X 400\,p^{-3/2}\,dp = \left[-\frac{800}{\sqrt p}\right]_4^X \to 400$.
+
+**Résultat.** Le surplus du fil rouge est **infini** ; le second vaut $400$, pour une dépense de $4 \times 50 = 200$. En général, pour $D(p) = A\,p^{-k}$, le surplus au prix $p$ est fini si et seulement si $k > 1$ ; il est alors égal à $\dfrac{1}{k-1}$ fois la dépense.
+
+::: {.interpretation titre="Que veut dire un surplus infini ?"}
+Que les acheteurs seraient prêts à payer « infiniment » pour garder ce marché ? Non. Le calcul suppose que la formule $\dfrac{100}{p}$ reste vraie à un prix d'un million, où personne n'a rien observé. Le **niveau** du surplus dépend de la demande à des prix jamais vus. Sa **variation** entre deux prix observés, elle, n'en dépend pas : c'est elle qu'il faut utiliser.
+:::
+
+::: {#exm-in-perte}
+## La perte sèche d'une taxe, exactement
+
+Sur le marché du fil rouge, une taxe de $1$ porte le prix reçu à $p_v \approx 7{,}1520$, le prix payé à $p_a \approx 8{,}1520$ et la quantité à $q \approx 12{,}2670$ (@exr-fv-24). Calculer les pertes et la perte sèche. Comparer avec l'aire du triangle $\dfrac12\,t\,(q^* - q)$.
+:::
+
+**Résolution.** *Acheteurs.* $\displaystyle\int_{p^*}^{p_a} \frac{100}{p}\,dp = 100\ln\frac{p_a}{p^*} \approx 7{,}687$ : fini.
+
+*Vendeurs.* $\displaystyle\int_{p_v}^{p^*} \left(p + \frac{p^2}{10}\right) dp = \left[\frac{p^2}{2} + \frac{p^3}{30}\right]_{p_v}^{p^*} \approx 5{,}061$.
+
+*État.* $1 \times q \approx 12{,}267$.
+
+*Perte sèche.* $7{,}687 + 5{,}061 - 12{,}267 \approx 0{,}481$. *Triangle.* $\dfrac12 \times (13{,}2472 - 12{,}2670) \approx 0{,}490$.
+
+**Résultat.** Le triangle surestime la perte de moins de $2\,\%$ (@fig-in-perte). Les deux courbes sont courbées vers l'intérieur du triangle : la demande passe sous sa corde, l'offre au-dessus de la sienne. L'@exr-in-24 montre que l'écart grandit avec la taxe.
+
+::: {#fig-in-perte}
+
+```{=latex}
+\begin{tikzpicture}[x=1.05cm,y=0.95cm,shift={(-7,-4)}]
+  \fill[rougeA!25] (9.2323,10.8316) -- plot[domain=9.2323:13.2472, samples=40] (\x,{100/\x}) -- plot[domain=13.2472:9.2323, samples=40] (\x,{-5+sqrt(25+10*\x)}) -- cycle;
+  \draw[axe] (7,4) -- (16.4,4) node[below, etiq] {$q$}; \draw[axe] (7,4) -- (7,12.6) node[left, etiq] {$p$};
+  \draw[courbeD, domain=8.1:16, samples=60] plot (\x,{100/\x}) node[right, text=coulD] {\small $D$};
+  \draw[courbeS, domain=7:16, samples=60] plot (\x,{-5+sqrt(25+10*\x)}) node[right, text=coulS] {\small $S$};
+  \draw[line width=0.8pt, draw=grisA, dashed] (9.2323,10.8316) -- (13.2472,7.5488) -- (9.2323,5.8316);
+  \draw[repere] (7,10.8316) node[left, etiq] {$10{,}83$} -- (9.2323,10.8316) -- (9.2323,4) node[below, etiq] {$9{,}23$};
+  \draw[repere] (7,7.5488) node[left, etiq] {$7{,}55$} -- (13.2472,7.5488) -- (13.2472,4) node[below, etiq] {$13{,}25$};
+  \draw[repere] (7,5.8316) node[left, etiq] {$5{,}83$} -- (9.2323,5.8316);
+  \node[eq] at (13.2472,7.5488) {}; \node[etiq, text=rougeA] at (10.6,7.85) {perte sèche};
+  \draw[<->, draw=orangeA, line width=0.9pt] (8.6,5.8316) -- (8.6,10.8316); \node[etiq, text=orangeA, fill=white, inner sep=1.5pt] at (8.3,8.9) {$t = 5$};
+\end{tikzpicture}
+```
+
+La perte sèche d'une taxe, dessinée pour $t = 5$ afin que la courbure se voie. L'aire rouge est la perte exacte, $9{,}16$ ; le triangle tireté vaut $10{,}04$.
+
+:::
+
+```{r}
+#| label: in-perte-r
+D1 <- function(p) 100 / p; S1 <- function(p) p + p^2 / 10
+perte <- function(t) {
+  pv <- uniroot(function(p) (p + t) * S1(p) - 100,
+                c(0.01, 10), tol = 1e-12)$root
+  q <- S1(pv)
+  exacte <- aire(D1, pe, pv + t) + aire(S1, pv, pe) - t * q
+  c(exacte = exacte, triangle = t * (100 / pe - q) / 2)
+}
+round(sapply(c(1, 2, 5), perte), 3)
+# attendu : 0.481 1.797 9.163
+# attendu : 0.490 1.862 10.037
+integrate(function(p) 400 * p^-1.5, 4, Inf)$value     # attendu : 400
+integrate(function(t) 100 * exp(-0.05 * t), 0, Inf)$value   # attendu : 2000
+```
+
+```{python}
+#| label: in-perte-python
+def perte(t):
+    S1 = lambda p: p + p**2 / 10
+    pv = brentq(lambda p: (p + t) * S1(p) - 100, 0.01, 10, xtol=1e-13)
+    q = S1(pv)
+    exacte = aire(lambda p: 100 / p, pe, pv + t) + aire(S1, pv, pe) - t * q
+    return round(exacte, 3), round(t * (100 / pe - q) / 2, 3)
+
+print([perte(t) for t in (1, 2, 5)])
+# attendu : 0.481 0.490 1.797 1.862 9.163 10.037
+print(quad(lambda p: 400 * p**-1.5, 4, np.inf)[0])            # attendu : 400
+print(quad(lambda t: 100 * np.exp(-0.05 * t), 0, np.inf)[0])  # attendu : 2000
+```
+
+## L'intégrale sur ordinateur {#sec-in-numerique}
+
+L'ordinateur additionne des bandes. On coupe $[a, b]$ en $n$ bandes égales de largeur $h = \dfrac{b-a}{n}$, de bornes $x_0, \dots, x_n$.
+
+- **Rectangles** : $R_n = h\,\big(f(x_0) + \cdots + f(x_{n-1})\big)$ ;
+- **Trapèzes** : $T_n = h\left(\dfrac{f(x_0)}{2} + f(x_1) + \cdots + f(x_{n-1}) + \dfrac{f(x_n)}{2}\right)$ : chaque bande est coiffée par une corde (@fig-in-trapezes).
+
+::: {#fig-in-trapezes}
+
+```{=latex}
+\begin{tikzpicture}
+  \foreach \k/\t in {0/{(a) rectangles}, 1/{(b) trapèzes}}{
+  \begin{scope}[xshift=\k*7.3cm, x=4.6cm, y=3cm, shift={(-0.5,0)}]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (1.25,1.75) {\t};
+    \foreach \i in {0,1,2}{\pgfmathsetmacro{\g}{0.6+\i*0.4} \pgfmathsetmacro{\d}{\g+0.4} \pgfmathsetmacro{\h}{1/\g} \pgfmathsetmacro{\l}{1/\d}
+      \ifnum\k=0 \draw[draw=orangeA, fill=orangeB] (\g,0) rectangle (\d,\h);
+      \else \draw[draw=vertA, fill=vertB] (\g,0) -- (\g,\h) -- (\d,\l) -- (\d,0) -- cycle; \fi}
+    \draw[courbeD, domain=0.57:1.86, samples=60] plot (\x,{1/\x});
+    \draw[axe] (0.5,0) -- (1.95,0) node[below, etiq] {$x$}; \draw[axe] (0.5,0) -- (0.5,1.8);
+    \node[below, etiq] at (0.6,0) {$x_0$}; \node[below, etiq] at (1,0) {$x_1$}; \node[below, etiq] at (1.4,0) {$x_2$}; \node[below, etiq] at (1.8,0) {$x_3$};
+  \end{scope}}
+\end{tikzpicture}
+```
+
+Trois bandes. Les cordes suivent la courbe de bien plus près que les paliers.
+
+:::
+
+::: {#prp-in-erreurs}
+## Erreurs des rectangles et des trapèzes
+
+1. Si $f$ est de classe $C^1$ et $\lvert f' \rvert \le K$ sur $[a, b]$ : $\left\lvert R_n - \displaystyle\int_a^b f \right\rvert \le \dfrac{K\,(b-a)^2}{2n}$.
+2. Si $f$ est de classe $C^2$ et $\lvert f'' \rvert \le M$ sur $[a, b]$ : $\left\lvert T_n - \displaystyle\int_a^b f \right\rvert \le \dfrac{M\,(b-a)^3}{12\,n^2}$.
+:::
+
+::: {.proof}
+*Point 1.* Sur une bande $[u, v]$ de largeur $h$, $\lvert f(x) - f(u) \rvert \le K\,(x - u)$. En intégrant, l'erreur de la bande est au plus $\dfrac{K h^2}{2}$. Il y a $n$ bandes : $\dfrac{n K h^2}{2} = \dfrac{K (b-a)^2}{2n}$.
+
+*Point 2.* Deux intégrations par parties sur $[u, v]$ donnent, puisque $(x - u)(v - x)$ s'annule aux deux bouts,
+$$\int_u^v (x-u)(v-x)\,f''(x)\,dx = -\int_u^v (u + v - 2x)\,f'(x)\,dx = h\,\big(f(u) + f(v)\big) - 2\int_u^v f(x)\,dx.$$
+La moitié du membre de droite est l'erreur du trapèze. Or $\displaystyle\int_u^v (x-u)(v-x)\,dx = \dfrac{h^3}{6}$ : l'erreur d'une bande est au plus $\dfrac{M h^3}{12}$, et $n \times \dfrac{M h^3}{12} = \dfrac{M (b-a)^3}{12 n^2}$.
+:::
+
+::: {#exm-in-ln2}
+## Calculer $\ln 2$
+
+Approcher $\ln 2 = \displaystyle\int_1^2 \frac{dx}{x}$ avec $n = 10$, puis $n = 100$. Combien de bandes garantissent six décimales par les trapèzes ?
+:::
+
+**Résolution.** Sur $[1, 2]$, $\lvert f' \rvert = \dfrac{1}{x^2} \le 1$ et $f'' = \dfrac{2}{x^3} \le 2$. Bornes : $\dfrac{1}{2n}$ et $\dfrac{1}{6n^2}$.
+
+| Méthode | $n = 10$ | Erreur | $n = 100$ | Erreur | Borne ($n = 100$) |
+|:-------------|:---------:|:---------:|:---------:|:---------:|:---------:|
+| Rectangles | $0{,}718771$ | $0{,}0256$ | $0{,}695653$ | $0{,}0025$ | $0{,}005$ |
+| Trapèzes | $0{,}693771$ | $0{,}00062$ | $0{,}693153$ | $0{,}0000062$ | $0{,}000017$ |
+
+: Deux méthodes pour $\ln 2$ {#tbl-in-ln2}
+
+Pour une erreur d'au plus $5 \times 10^{-7}$ : $n^2 \ge \dfrac{1}{6 \times 5 \times 10^{-7}}$, soit $n \ge 578$.
+
+**Résultat.** Dix fois plus de bandes divisent l'erreur par $10$ avec les rectangles, par $100$ avec les trapèzes (@tbl-in-ln2). Les fonctions `integrate` de R et `quad` de SciPy vont plus loin : elles raffinent là où la fonction varie le plus, et rendent une estimation de l'erreur.
+
+```{r}
+#| label: in-num-r
+rectangles <- function(f, a, b, n) {
+  h <- (b - a) / n
+  h * sum(f(a + h * (0:(n - 1))))
+}
+trapezes <- function(f, a, b, n) {
+  rectangles(f, a, b, n) + (b - a) / n * (f(b) - f(a)) / 2
+}
+inv <- function(x) 1 / x
+round(sapply(c(10, 100), function(n) rectangles(inv, 1, 2, n)), 6)
+# attendu : 0.718771 0.695653
+round(sapply(c(10, 100), function(n) trapezes(inv, 1, 2, n)), 6)
+# attendu : 0.693771 0.693153
+```
+
+```{python}
+#| label: in-num-python
+def rectangles(f, a, b, n):
+    h = (b - a) / n
+    return h * np.sum(f(a + h * np.arange(n)))
+
+def trapezes(f, a, b, n):
+    return rectangles(f, a, b, n) + (b - a) / n * (f(b) - f(a)) / 2
+
+inv = lambda x: 1 / x
+print(*[round(rectangles(inv, 1, 2, n), 6) for n in (10, 100)])
+# attendu : 0.718771 0.695653
+print(*[round(trapezes(inv, 1, 2, n), 6) for n in (10, 100)])
+# attendu : 0.693771 0.693153
+```
+
+::: {.donnees titre="Des données : le surplus dépend de ce que l'on n'a pas observé"}
+Reprenons les deux demandes de l'@exm-in-deuxpoints, qui passent par les mêmes observations. Quand le prix monte de $4$ à $9$, les acheteurs perdent $125$ avec la demande affine et $120$ avec l'autre : l'écart est faible. Mais le surplus total au prix $4$ vaut $225$ dans le premier cas, et il est **infini** dans le second. Un chiffre de surplus total publié sans la forme de demande retenue n'est donc pas interprétable. Une variation de surplus entre des prix observés l'est davantage.
+:::
+
+::: {.critique titre="Regard critique : une aire est-elle un bien-être ?"}
+Ce chapitre donne le droit de calculer l'aire sous une courbe de demande. Il ne donne pas le droit de l'appeler « satisfaction ». *Microéconomie 1* (chapitre 9) l'a justifié dans un cas, l'utilité quasi-linéaire, où le revenu ne change pas la demande du bien. Hors de ce cas, l'aire sous la demande observée n'est qu'une approximation du gain des acheteurs ; des travaux connus en ont cherché la qualité [@Willig1976], ou ont proposé un calcul exact [@Hausman1981]. La question est traitée dans *Microéconomie 2*. Et même exacte, une somme de surplus compte de la même façon un dinar gagné par un riche et un dinar perdu par un pauvre.
+:::
+
+```{=latex}
+\needspace{13cm}
+```
+
+## Synthèse {#sec-in-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- L'**intégrale** est le nombre que les sommes inférieures et supérieures encadrent. Toute fonction monotone est intégrable, toute fonction continue aussi.
+- **Théorème fondamental** : la dérivée de l'aire est la hauteur du bord. Total à l'arrivée $=$ total au départ $+$ intégrale du marginal.
+- $\ln x = \displaystyle\int_1^x \frac{dt}{t}$ change les produits en sommes ; $e^x$ est sa réciproque et sa propre dérivée ; $x^a = e^{a\ln x}$.
+- $\ln x \le x - 1$ et $e^x \ge 1 + x$. Un petit écart de logarithmes est une variation relative ; les écarts de logarithmes s'additionnent.
+- **Taux de croissance constant** équivaut à exponentielle ; **élasticité constante** équivaut à puissance.
+- $\displaystyle\int_1^{+\infty} x^{-a}\,dx$ est finie si et seulement si $a > 1$. Le surplus de la demande $\dfrac{100}{p}$ est infini ; ses variations sont finies.
+- Rectangles : erreur en $\dfrac1n$ ; trapèzes : erreur en $\dfrac{1}{n^2}$.
+:::
+
+La @fig-in-implications montre l'ordre des démonstrations.
+
+```{=latex}
+\needspace{10cm}
+```
+
+Le @tbl-in-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:---------------------------------|:-----------------------|
+| Aire sous une courbe ? | Primitive (@thm-in-variation) | `integrate()`, `quad()` |
+| Total à partir du marginal ? | Intégrer, ajouter la valeur de départ | `integrate()` |
+| Pas de primitive simple ? | Parties, changement de variable ; sinon trapèzes | `trapezes(f, a, b, n)` |
+| Inconnue en exposant ? | Prendre le logarithme (@thm-in-ln) | `log()` |
+| Taux de croissance ? | $(\ln y)'$ (@def-in-taux) | `diff(log(y))` |
+| Élasticité entre deux points ? | Rapport des écarts de logarithmes (@cor-in-loglog) | `coef(lm(log(q) ~ log(p)))` |
+| Intervalle infini ? | Limite, puis comparaison (@prp-in-comparaison) | `integrate(f, a, Inf)` |
+| Erreur d'un calcul ? | $\frac{M(b-a)^3}{12n^2}$ (@prp-in-erreurs) | doubler $n$ |
+
+: Méthodes du chapitre {#tbl-in-methodes}
+
+::: {#fig-in-implications}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=orA, text width=36mm] (sup) {Bornes supérieure\\ et inférieure (ch. 1)};
+  \node[boite=orA, text width=36mm, right=16mm of sup] (der) {Continuité, dérivée\\ (chapitre 2)};
+  \node[boite=vertA, text width=36mm, below=of sup] (mon) {\textbf{Fonctions monotones}\\ intégrables};
+  \node[boite=vertA, text width=36mm, below=of der] (tfa) {\textbf{Théorème}\\ \textbf{fondamental}};
+  \node[boite=bleuA, text width=30mm, right=of tfa] (tec) {Parties,\\ changement de\\ variable};
+  \node[boite=violetA, text width=36mm, below=of tfa] (ln) {\textbf{Logarithme}};
+  \node[boite=violetA, text width=36mm, below=of ln] (exp) {\textbf{Exponentielle},\\ puissances réelles};
+  \node[boite=orangeA, text width=36mm, left=16mm of exp] (use) {Croissance et\\ élasticité constantes};
+  \node[boite=tealA, text width=30mm, right=of exp] (inf) {Intervalles infinis,\\ rente, surplus};
+  \draw[fleche] (sup) -- (mon); \draw[fleche] (sup) -- (tfa); \draw[fleche] (der) -- (tfa); \draw[fleche] (tfa) -- (tec);
+  \draw[fleche] (tfa) -- (ln); \draw[fleche] (tec) -- (ln); \draw[fleche] (ln) -- (exp); \draw[fleche] (exp) -- (use); \draw[fleche] (exp) -- (inf);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le théorème fondamental est le passage obligé.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 5.** L'intégrale double, et la continuité uniforme, qui donne une autre démonstration de l'intégrabilité des fonctions continues.
+- **Chapitre 7.** La taxe du fil rouge par les fonctions implicites ; les fonctions homogènes d'Euler.
+- **Chapitre 9.** Un surplus maximal comme problème d'optimisation.
+- ***Microéconomie 1*.** Chapitre 3 : élasticité constante ; chapitre 9 : surplus et perte sèche.
+- ***Microéconomie 2*.** Ce que l'aire sous la demande mesure vraiment.
+- ***Mathématiques 4*.** Densités de probabilité : des fonctions positives dont l'intégrale vaut $1$.
+:::
+
+**Retour au problème.** *Comment remonter du marginal au total ?* En intégrant. *Ce total existe-t-il ?* Oui si l'effet marginal est continu, ou seulement monotone ; sur un intervalle infini, pas toujours. *Que manque-t-il ?* La valeur de départ, que la dérivation avait effacée, et que seules des informations extérieures peuvent rendre.
+
+## Questions de compréhension {#sec-in-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une fonction qui saute n'a pas d'intégrale. »
+
+*Réponse.* Faux. Toute fonction monotone est intégrable (@thm-in-monotone), même avec des sauts : voir l'@exm-in-saut.
+
+**Question 2.** « Connaître le coût marginal à chaque quantité, c'est connaître le coût total. »
+
+*Réponse.* Faux. On connaît le coût variable. Le coût fixe est la constante que la dérivation a effacée.
+
+**Question 3.** « Si une fonction tend vers $0$ à l'infini, l'aire sous sa courbe est finie. »
+
+*Réponse.* Faux : $\dfrac1x$ tend vers $0$ et $\displaystyle\int_1^X \frac{dx}{x} = \ln X \to +\infty$.
+
+**Question 4.** « Une hausse de $10\,\%$ suivie d'une baisse de $10\,\%$ ramène au point de départ. »
+
+*Réponse.* Faux : $1{,}1 \times 0{,}9 = 0{,}99$. Ce sont les écarts de logarithmes qui se compensent quand ils sont opposés.
+
+**Question 5.** « $\ln(x + y) = \ln x + \ln y$. »
+
+*Réponse.* Faux. C'est le logarithme d'un **produit** qui est une somme : $\ln(2 + 2) = \ln 4 = 2\ln 2$ se trouve égal à $\ln 2 + \ln 2$, mais $\ln(1 + 1) \ne 0$.
+
+**Question 6.** « Le surplus des acheteurs étant infini dans le fil rouge, on ne peut rien dire d'une taxe. »
+
+*Réponse.* Faux. La **variation** du surplus entre deux prix est finie : $100\ln\dfrac{p_a}{p^*}$ (@exm-in-perte).
+
+## Exercices corrigés {#sec-in-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Aires et techniques de calcul
+
+::: {#exr-in-1}
+## L'aire sous la parabole, sans primitive
+
+Calculer les sommes inférieure et supérieure de $x^2$ sur $[0, 1]$ avec $n$ bandes égales, sachant que $1^2 + 2^2 + \cdots + n^2 = \dfrac{n(n+1)(2n+1)}{6}$. En déduire l'intégrale.
+:::
+
+**Solution.** La fonction est croissante. $S = \dfrac1n \displaystyle\sum_{i=1}^n \frac{i^2}{n^2} = \frac{(n+1)(2n+1)}{6n^2}$, et $S - s = \dfrac1n$. Quand $n \to +\infty$, $S = \dfrac{(1 + 1/n)(2 + 1/n)}{6} \to \dfrac13$, et $s$ aussi. L'intégrale, prise entre les deux, vaut $\dfrac13$.
+
+**Vérification.** $\left[\dfrac{x^3}{3}\right]_0^1 = \dfrac13$.
+
+::: {#exr-in-2}
+## Trois intégrales immédiates
+
+Calculer $\displaystyle\int_1^4 \left(3\sqrt x - \frac{4}{x^2}\right) dx$, $\displaystyle\int_0^{\ln 3} e^{2x}\,dx$ et $\displaystyle\int_1^{e} \frac{\ln x}{x}\,dx$.
+:::
+
+**Solution.** *Première.* $\left[2x^{3/2} + \dfrac4x\right]_1^4 = (16 + 1) - (2 + 4) = 11$.
+
+*Deuxième.* $\left[\dfrac{e^{2x}}{2}\right]_0^{\ln 3} = \dfrac{9 - 1}{2} = 4$.
+
+*Troisième.* Forme $u'u$ avec $u = \ln x$ : $\left[\dfrac{(\ln x)^2}{2}\right]_1^e = \dfrac12$.
+
+::: {#exr-in-3}
+## Le surplus total, unité par unité
+
+Pour le marché du pain, $D(p) = 120 - 2p$ et $S(p) = -30 + 3p$, écrire les prix de demande et d'offre en fonction de $q$, puis calculer le surplus total comme une intégrale en $q$.
+:::
+
+**Solution.** $P_D(q) = 60 - \dfrac q2$ et $P_S(q) = 10 + \dfrac q3$. Le surplus total additionne, unité par unité, ce qu'elle vaut moins ce qu'elle coûte :
+$$\int_0^{60} \left(50 - \frac56\,q\right) dq = 3\,000 - \frac{5}{12} \times 3\,600 = 1\,500.$$
+C'est la valeur trouvée dans *Microéconomie 1*. L'intégrande s'annule en $q = 60$ : aller au-delà ajouterait des termes négatifs.
+
+::: {#exr-in-4}
+## Une valeur moyenne
+
+Calculer la valeur moyenne de $\sqrt x$ sur $[0, 9]$ et trouver le point $c$ où elle est prise. Comparer avec $\sqrt{4{,}5}$.
+:::
+
+**Solution.** $\dfrac19 \left[\dfrac23\,x^{3/2}\right]_0^9 = \dfrac{18}{9} = 2$, prise en $c = 4$. La moyenne de $x$ est $4{,}5$ et $\sqrt{4{,}5} \approx 2{,}12 > 2$ : c'est l'inégalité de Jensen pour une fonction concave (@prp-in-jensen, dont la preuve s'adapte sur $\left]0, 9\right]$).
+
+::: {#exr-in-5}
+## La primitive du logarithme
+
+Calculer $\displaystyle\int_1^x \ln t\,dt$ par parties. En déduire $\displaystyle\int_1^e \ln t\,dt$.
+:::
+
+**Solution.** $u = \ln t$, $v' = 1$ : $\Big[t\ln t\Big]_1^x - \displaystyle\int_1^x t \times \frac1t\,dt = x\ln x - x + 1$. En $x = e$ : $e - e + 1 = 1$.
+
+::: {#exr-in-6}
+## Un changement de variable
+
+Calculer $\displaystyle\int_0^2 \frac{x}{1 + x^2}\,dx$ et $\displaystyle\int_0^1 \frac{dx}{1 + e^x}$.
+:::
+
+**Solution.** *Première.* $\dfrac12 \times \dfrac{u'}{u}$ avec $u = 1 + x^2$ : $\dfrac12\ln 5 \approx 0{,}8047$.
+
+*Seconde.* On écrit $\dfrac{1}{1 + e^x} = \dfrac{e^{-x}}{e^{-x} + 1}$, de la forme $-\dfrac{u'}{u}$ avec $u = 1 + e^{-x}$ : $-\Big[\ln(1 + e^{-x})\Big]_0^1 = \ln 2 - \ln(1 + e^{-1}) \approx 0{,}3799$.
+
+### Le théorème fondamental
+
+::: {#exr-in-7}
+## Du marginal au total
+
+Un coût marginal est $C'(q) = 3q^2 - 12q + 15$, et le coût fixe $8$. Trouver $C(q)$, le coût de $4$ unités, et la quantité où le coût marginal est minimal.
+:::
+
+**Solution.** $C(q) = 8 + q^3 - 6q^2 + 15q$ ; $C(4) = 8 + 64 - 96 + 60 = 36$. $C''(q) = 6q - 12$ s'annule en $q = 2$, de négatif à positif : le coût marginal y est minimal et vaut $3$.
+
+::: {#exr-in-8}
+## Dériver une aire aux deux bords mobiles
+
+Soit $f$ continue et $u, v$ dérivables. Montrer que la dérivée de $G(x) = \displaystyle\int_{u(x)}^{v(x)} f(t)\,dt$ est $f(v(x))\,v'(x) - f(u(x))\,u'(x)$. Appliquer à $\displaystyle\int_x^{2x} \frac{dt}{t}$ et interpréter.
+:::
+
+**Solution.** Soit $F$ une primitive de $f$ : $G(x) = F(v(x)) - F(u(x))$. On dérive les composées.
+
+Application : $\dfrac{1}{2x} \times 2 - \dfrac1x = 0$. L'aire sous l'hyperbole entre $x$ et $2x$ est constante : elle vaut $\ln 2$ partout. C'est l'égalité d'aires de la @fig-in-ln.
+
+::: {#exr-in-9}
+## Investissement et capital
+
+L'investissement net d'une entreprise au temps $t$ est $I(t) = 100\sqrt t$. De combien le capital augmente-t-il entre $t = 4$ et $t = 9$ ? Peut-on connaître le capital en $t = 9$ ?
+:::
+
+**Solution.** $K(9) - K(4) = \displaystyle\int_4^9 100\sqrt t\,dt = \frac{200}{3}\,(27 - 8) \approx 1\,266{,}7$. Le niveau $K(9)$ reste inconnu sans $K(4)$.
+
+::: {#exr-in-10}
+## Le prix et le surplus
+
+Soit $SC(p) = \displaystyle\int_p^{\bar p} D(s)\,ds$ le surplus des acheteurs, avec $D$ continue et décroissante. Calculer $SC'(p)$ et montrer que $SC$ est convexe. Que signifie cette convexité pour un acheteur face à un prix qui varie ?
+:::
+
+**Solution.** $SC'(p) = -D(p)$ (@exr-in-8) : une hausse d'un dinar coûte à peu près $D(p)$ dinars. $-D$ est croissante, donc $SC$ est convexe.
+
+**Interprétation.** Par l'inégalité de Jensen, le surplus moyen avec un prix variable est au moins le surplus au prix moyen. Un acheteur qui peut ajuster ses quantités ne perd pas, en surplus, à la variabilité du prix : il achète plus quand c'est moins cher. Ce résultat ne compte pas le coût de l'incertitude (@exm-fv-risque).
+
+### Logarithme et exponentielle
+
+::: {#exr-in-11}
+## Équations
+
+Résoudre $2^x = 10$ ; $\ln x + \ln(x + 3) = \ln 10$ ; $e^{2x} - 5e^x + 6 = 0$.
+:::
+
+**Solution.** *Première.* $x = \dfrac{\ln 10}{\ln 2} \approx 3{,}3219$.
+
+*Deuxième.* Il faut $x > 0$. Alors $x(x+3) = 10$, soit $x^2 + 3x - 10 = (x-2)(x+5) = 0$ : $x = 2$ (la racine $-5$ est exclue).
+
+*Troisième.* $y = e^x$ : $y^2 - 5y + 6 = 0$ donne $y = 2$ ou $3$, donc $x = \ln 2$ ou $x = \ln 3$.
+
+::: {#exr-in-12}
+## Moyennes arithmétique et géométrique
+
+Montrer, avec l'inégalité de Jensen, que pour $x_1, \dots, x_n > 0$ : $\left(x_1 x_2 \cdots x_n\right)^{1/n} \le \dfrac{x_1 + \cdots + x_n}{n}$. Application : un placement gagne $50\,\%$, puis perd $50\,\%$. Quel est son rendement moyen ?
+:::
+
+**Solution.** $\ln$ est concave : $\dfrac1n \sum \ln x_i \le \ln\left(\dfrac1n \sum x_i\right)$. On prend l'exponentielle, croissante ; le membre de gauche devient la moyenne géométrique.
+
+Application : les facteurs sont $1{,}5$ et $0{,}5$. Leur moyenne arithmétique est $1$, mais leur moyenne géométrique est $\sqrt{0{,}75} \approx 0{,}866$ : le placement perd en moyenne $13{,}4\,\%$ par période. La moyenne simple des rendements, $0\,\%$, trompe toujours dans le même sens.
+
+::: {#exr-in-13}
+## Trois dérivées
+
+Dériver, pour $x > 0$ : $x\ln x$ ; $e^{-x^2/2}$ ; $x^x$.
+:::
+
+**Solution.** *Première.* $\ln x + 1$. *Deuxième.* $-x\,e^{-x^2/2}$. *Troisième.* $x^x = e^{x\ln x}$, de dérivée $x^x\,(\ln x + 1)$ : ni la règle des puissances ni celle des exponentielles ne s'applique seule, car la base et l'exposant varient.
+
+::: {#exr-in-14}
+## Une demande exponentielle
+
+Soit $D(p) = 100\,e^{-p/10}$. Calculer son élasticité, le prix qui donne la plus grande recette, et le surplus des acheteurs à ce prix.
+:::
+
+**Solution.** $E(p) = p \times \left(-\dfrac{1}{10}\right) = -\dfrac{p}{10}$ : la demande devient plus élastique quand le prix monte.
+
+$R(p) = 100p\,e^{-p/10}$, $R'(p) = 100\,e^{-p/10}\left(1 - \dfrac{p}{10}\right)$ : positive avant $10$, négative après. Le maximum est en $p = 10$, où $E = -1$ ; il vaut $1\,000\,e^{-1} \approx 367{,}9$.
+
+Surplus : $\displaystyle\int_{10}^{+\infty} 100\,e^{-s/10}\,ds = 1\,000\,e^{-1} \approx 367{,}9$. Il est fini, et égal ici à la recette, bien que la demande n'ait pas de prix d'étranglement.
+
+::: {#exr-in-15}
+## Taux annoncé, taux effectif
+
+Une banque annonce $6\,\%$ par an, capitalisés chaque mois. Quel est le taux annuel effectif ? Quelle est la limite si la capitalisation devient continue ?
+:::
+
+**Solution.** $\left(1 + \dfrac{0{,}06}{12}\right)^{12} - 1 \approx 6{,}168\,\%$. En continu : $e^{0{,}06} - 1 \approx 6{,}184\,\%$ (@thm-in-composes). La fréquence des versements compte peu ; le taux annoncé, beaucoup.
+
+::: {#exr-in-16}
+## Lequel est le plus grand ?
+
+Étudier $f(x) = \dfrac{\ln x}{x}$ sur $\left]0, +\infty\right[$, puis comparer $e^\pi$ et $\pi^e$ sans calculatrice.
+:::
+
+**Solution.** $f'(x) = \dfrac{1 - \ln x}{x^2}$, positive avant $e$, négative après : $f$ a son maximum en $e$, et en ce seul point. Donc $\dfrac{\ln\pi}{\pi} < \dfrac{\ln e}{e}$, soit $e\ln\pi < \pi\ln e$, c'est-à-dire $\pi^e < e^\pi$. (Valeurs : $22{,}46$ et $23{,}14$.)
+
+### Croissance et élasticités
+
+::: {#exr-in-17}
+## Une demande à partir d'un point et d'une élasticité
+
+Une étude estime l'élasticité à $-1{,}5$, supposée constante. Au prix $4$, on vend $50$. Écrire la demande et prévoir l'effet d'une hausse de prix de $10\,\%$, exactement et par l'approximation usuelle.
+:::
+
+**Solution.** $D(p) = A\,p^{-1{,}5}$ et $50 = \dfrac A8$ : $A = 400$. Une hausse de $10\,\%$ multiplie la quantité par $1{,}1^{-1{,}5} \approx 0{,}8668$ : $-13{,}3\,\%$. L'approximation donne $-1{,}5 \times 10\,\% = -15\,\%$. L'écart vient de la taille de la hausse (@cor-fv-tangente).
+
+::: {#exr-in-18}
+## Rattraper son retard
+
+Un pays a un revenu par habitant de $60$ et croît à $3\,\%$ par an en continu ; un autre a $100$ et croît à $2\,\%$. Quand le premier rattrape-t-il le second ? Et si l'écart de taux était de $0{,}5$ point ?
+:::
+
+**Solution.** $60\,e^{0{,}03t} = 100\,e^{0{,}02t}$ donne $t = \dfrac{\ln(5/3)}{0{,}01} \approx 51$ ans. Avec $0{,}005$ au dénominateur : environ $102$ ans. Le délai est inversement proportionnel à l'écart des taux.
+
+::: {#exr-in-19}
+## Un ajustement en temps continu
+
+Le prix se rapproche de l'équilibre $20$ à une vitesse proportionnelle à l'écart : $p'(t) = -\lambda\,\big(p(t) - 20\big)$, avec $\lambda > 0$ et $p(0) = 24$. Trouver $p(t)$. Peut-il y avoir des oscillations ? Pour quel $\lambda$ l'écart est-il divisé par deux à chaque période ?
+:::
+
+**Solution.** Soit $y = p - 20$ : $y' = -\lambda y$ et $y(0) = 4 > 0$. La dérivée de $y\,e^{\lambda t}$ est $(y' + \lambda y)\,e^{\lambda t} = 0$ : cette fonction est constante, égale à $4$. Donc $y(t) = 4\,e^{-\lambda t}$, qui reste positif. Ainsi $p(t) = 20 + 4\,e^{-\lambda t}$ : convergence sans oscillation, quel que soit $\lambda > 0$. L'écart est divisé par deux par période si $e^{-\lambda} = \dfrac12$, soit $\lambda = \ln 2 \approx 0{,}693$.
+
+**Interprétation.** Le tâtonnement par étapes de l'@exr-rs-17 pouvait osciller et diverger quand on corrigeait trop. En temps continu, ce défaut disparaît : la correction est sans cesse révisée. Le choix du temps, discret ou continu, change la réponse à la question de la stabilité.
+
+::: {#exr-in-20}
+## Une croissance qui sature
+
+Vérifier que $y(t) = \dfrac{K}{1 + c\,e^{-rt}}$ est solution de $y' = r\,y\left(1 - \dfrac yK\right)$. Pour $K = 100$, $r = 0{,}5$ et $y(0) = 10$, trouver $c$ et l'instant où $y = 50$.
+:::
+
+**Solution.** $y' = \dfrac{K c r\,e^{-rt}}{(1 + c\,e^{-rt})^2}$. D'autre part $1 - \dfrac yK = \dfrac{c\,e^{-rt}}{1 + c\,e^{-rt}}$, donc $r\,y\left(1 - \dfrac yK\right)$ est la même expression.
+
+$10 = \dfrac{100}{1 + c}$ donne $c = 9$. $y = 50$ quand $9\,e^{-0{,}5t} = 1$ : $t = 2\ln 9 \approx 4{,}39$.
+
+**Interprétation.** Au début, $y$ est petit devant $K$ et la croissance est presque exponentielle ; elle ralentit ensuite. Des données du début ne permettent pas de deviner $K$.
+
+### Intervalles infinis
+
+::: {#exr-in-21}
+## Convergent ou divergent ?
+
+Étudier $\displaystyle\int_1^{+\infty} \frac{dx}{x\sqrt x}$, $\displaystyle\int_1^{+\infty} \frac{dx}{x(1+x)}$ et $\displaystyle\int_1^{+\infty} e^{-x^2}\,dx$.
+:::
+
+**Solution.** *Première.* Exposant $1{,}5 > 1$ : elle converge et vaut $2$.
+
+*Deuxième.* $\dfrac{1}{x(1+x)} = \dfrac1x - \dfrac{1}{1+x}$, de primitive $\ln\dfrac{x}{1+x}$, qui tend vers $0$. Elle vaut $-\ln\dfrac12 = \ln 2$. Séparer en deux intégrales donnerait deux divergences : on ne coupe qu'avant de passer à la limite.
+
+*Troisième.* Pour $x \ge 1$, $e^{-x^2} \le e^{-x}$, dont l'intégrale converge : elle converge (@prp-in-comparaison). On ne sait pas l'écrire avec les fonctions usuelles ; elle vaut environ $0{,}1394$.
+
+::: {#exr-in-22}
+## La somme des inverses et le logarithme
+
+Montrer que $\ln(n + 1) \le H_n \le 1 + \ln n$, où $H_n = 1 + \dfrac12 + \cdots + \dfrac1n$. Encadrer $H_{1\,000\,000}$.
+:::
+
+**Solution.** $\dfrac1t$ est décroissante : pour tout entier $k \ge 1$, $\displaystyle\int_k^{k+1} \frac{dt}{t} \le \frac1k$, et pour $k \ge 2$, $\dfrac1k \le \displaystyle\int_{k-1}^{k} \frac{dt}{t}$. On additionne : la première série d'inégalités, de $1$ à $n$, donne $\ln(n+1) \le H_n$ ; la seconde, de $2$ à $n$, donne $H_n - 1 \le \ln n$.
+
+$\ln 10^6 \approx 13{,}82$ : $H_{1\,000\,000}$ est entre $13{,}81$ et $14{,}82$. La valeur donnée au chapitre 1 est $14{,}39$.
+
+::: {#exr-in-23}
+## Un actif dont les revenus s'arrêtent peut-être
+
+Un actif verse $100$ par an, en continu, mais peut disparaître : la probabilité qu'il existe encore à la date $t$ est $e^{-\delta t}$. Calculer la valeur actuelle moyenne $\displaystyle\int_0^{+\infty} 100\,e^{-\delta t}\,e^{-rt}\,dt$ pour $r = 5\,\%$ et $\delta = 3\,\%$. Interpréter.
+:::
+
+**Solution.** $\dfrac{100}{r + \delta} = \dfrac{100}{0{,}08} = 1\,250$, contre $2\,000$ sans risque.
+
+**Interprétation.** Un risque constant de disparition agit exactement comme une hausse du taux d'intérêt. C'est une justification courante d'un taux d'actualisation plus élevé pour un projet fragile ; elle suppose que le risque ne change pas avec le temps.
+
+### Problème de synthèse
+
+::: {#exr-in-24}
+## La perte sèche : du triangle à la formule exacte
+
+Une taxe $t$ par unité donne la quantité $q(t)$, supposée de classe $C^1$ et décroissante, un prix payé $p_a(t)$ et un prix reçu $p_v(t)$, dérivables, avec $p_a - p_v = t$. La perte sèche est
+$$L(t) = \int_{p^*}^{p_a(t)} D(p)\,dp + \int_{p_v(t)}^{p^*} S(p)\,dp - t\,q(t).$$
+
+1. Montrer que $L'(t) = -t\,q'(t)$, puis que $L(t) = -\displaystyle\int_0^t s\,q'(s)\,ds$.
+2. En déduire que, si $q$ est de classe $C^2$, $L(t)$ est voisin de $-\dfrac{q'(0)}{2}\,t^2$ pour une petite taxe.
+3. Pour le fil rouge, $q'(0) = S'(p^*)\,p_v'(0) \approx -1{,}0328$. Comparer cette approximation, le triangle et la valeur exacte pour $t = 1$, $2$ et $5$.
+:::
+
+**Solution.** *Question 1.* Par l'@exr-in-8, la dérivée des deux premiers termes est $D(p_a)\,p_a' - S(p_v)\,p_v'$. À l'équilibre taxé, $D(p_a) = S(p_v) = q$, et $p_a' - p_v' = 1$ : ces termes valent $q$. Donc $L'(t) = q(t) - q(t) - t\,q'(t) = -t\,q'(t)$. Comme $L(0) = 0$, on intègre.
+
+*Question 2.* $L(0) = 0$, $L'(0) = 0$ et $L''(t) = -q'(t) - t\,q''(t)$, soit $L''(0) = -q'(0)$. La formule de Taylor à l'ordre 2 donne l'approximation.
+
+*Question 3.* On calcule $q(t)$ comme à l'@exm-in-perte.
+
+| Taxe $t$ | $0{,}5164\,t^2$ | Triangle $\dfrac t2\,\big(q^* - q(t)\big)$ | Exacte |
+|:---------:|:---------:|:---------:|:---------:|
+| $1$ | $0{,}516$ | $0{,}490$ | $0{,}481$ |
+| $2$ | $2{,}066$ | $1{,}862$ | $1{,}797$ |
+| $5$ | $12{,}909$ | $10{,}037$ | $9{,}163$ |
+
+: Trois mesures de la perte sèche {#tbl-in-perte}
+
+**Interprétation.** La perte sèche grandit comme le **carré** de la taxe tant que celle-ci est petite : doubler la taxe quadruple à peu près la perte. C'est l'argument classique pour de nombreuses petites taxes plutôt qu'une seule grande. Mais le @tbl-in-perte montre que la règle s'use vite : pour $t = 5$, elle surestime la perte de $40\,\%$, le triangle de près de $10\,\%$. Dans le modèle linéaire, les trois colonnes seraient égales.
+
+```{r}
+#| label: in-synthese-r
+taxes <- c(1, 2, 5)
+qp0 <- -(1 + pe / 5) / (1 + pe^2 * (1 + pe / 5) / 100)
+qp0                                       # attendu : -1.0328
+round(rbind(-qp0 / 2 * taxes^2, sapply(taxes, perte)[2:1, ]), 3)
+# attendu : 0.516 2.066 12.909
+# attendu : 0.490 1.862 10.037
+# attendu : 0.481 1.797 9.163
+c(log(1e6 + 1), sum(1 / (1:1e6)), 1 + log(1e6))
+# attendu : 13.8155 14.3927 14.8155
+```
+
+```{python}
+#| label: in-synthese-python
+qp0 = -(1 + pe / 5) / (1 + pe**2 * (1 + pe / 5) / 100)
+print(qp0)                                # attendu : -1.0328
+for t in (1, 2, 5):
+    print(t, round(-qp0 / 2 * t**2, 3), perte(t))
+# attendu : 0.516 0.490 0.481
+# attendu : 2.066 1.862 1.797
+# attendu : 12.909 10.037 9.163
+```
+
+## Exercices complémentaires {#sec-in-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-in-c1}
+## Racines
+
+Calculer $\displaystyle\int_1^4 \left(\sqrt x + \frac{1}{\sqrt x}\right) dx$.
+:::
+
+*Réponse.* $\dfrac{14}{3} + 2 = \dfrac{20}{3}$.
+
+::: {#exr-in-c2}
+## Par parties
+
+Calculer $\displaystyle\int_0^1 x\,e^x\,dx$.
+:::
+
+*Réponse.* $\Big[x e^x\Big]_0^1 - (e - 1) = 1$.
+
+::: {#exr-in-c3}
+## Compter les chiffres
+
+Le logarithme décimal est $\log_{10} x = \dfrac{\ln x}{\ln 10}$. Combien de chiffres le nombre $2^{100}$ a-t-il ?
+:::
+
+*Réponse.* $100\log_{10} 2 \approx 30{,}103$ : $31$ chiffres.
+
+::: {#exr-in-c4}
+## La règle de 70
+
+Comparer la règle « $70$ divisé par le taux » et le temps de doublement exact pour un taux annuel de $2\,\%$, $6\,\%$ et $10\,\%$.
+:::
+
+*Réponse.* Règle : $35$ ; $11{,}7$ ; $7$. Exact : $35{,}0$ ; $11{,}9$ ; $7{,}3$ ans.
+
+::: {#exr-in-c5}
+## Une aire près de zéro
+
+Montrer que $\displaystyle\int_0^1 \frac{dx}{\sqrt x}$ converge, et que $\displaystyle\int_0^1 \frac{dx}{x}$ diverge.
+:::
+
+*Réponse.* $2 - 2\sqrt c \to 2$ ; $-\ln c \to +\infty$.
+
+::: {#exr-in-c6}
+## Encadrer le logarithme
+
+Montrer que $\ln(1 + x) \ge \dfrac{x}{1 + x}$ pour $x \ge 0$.
+:::
+
+*Réponse.* Appliquer $\ln y \le y - 1$ à $y = \dfrac{1}{1 + x}$.
+
+::: {#exr-in-c7}
+## Parts et taux de croissance
+
+$Y = A + B$. Montrer que le taux de croissance de $Y$ est la moyenne de ceux de $A$ et de $B$, pondérée par leurs parts dans $Y$. Que devient-il à long terme si $A$ croît à $1\,\%$ et $B$ à $5\,\%$ ?
+:::
+
+*Réponse.* $\dfrac{Y'}{Y} = \dfrac AY \times \dfrac{A'}{A} + \dfrac BY \times \dfrac{B'}{B}$. La part de $B$ tend vers $1$ et le taux vers $5\,\%$.
+
+::: {#exr-in-c8}
+## Programmer un contrôle de l'erreur
+
+Écrire en R et en Python une fonction qui double le nombre de trapèzes jusqu'à ce que deux valeurs successives diffèrent de moins de $10^{-8}$. La tester sur $\displaystyle\int_1^2 \frac{dx}{x}$. Pourquoi ce test est-il raisonnable ici ?
+:::
+
+*Réponse.* On doit retrouver $0{,}69314718$. L'erreur étant à peu près divisée par $4$ à chaque doublement, l'écart entre deux valeurs successives est environ trois fois l'erreur de la dernière.

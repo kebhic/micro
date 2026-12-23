@@ -1,0 +1,1938 @@
+# Fonctions d'une variable {#sec-fv}
+
+```{r}
+#| label: fv-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require("numpy")
+```
+
+::: {.epigraphe}
+« Théorie des fonctions analytiques, contenant les principes du calcul différentiel, dégagés de toute considération d'infiniment petits ou d'évanouissans, de limites ou de fluxions, et réduits à l'analyse algébrique des quantités finies. »
+
+J.-L. Lagrange, titre complet de l'ouvrage de 1797
+:::
+
+*Microéconomie 1* a tracé des courbes d'offre et de demande, les a vues se couper, puis a dérivé des coûts et des recettes. Trois gestes, trois évidences du dessin. Mais on ne connaît d'une demande que son allure : elle baisse, sans saut visible. Cela suffit-il ?
+
+::: {.enonce titre="Le problème du chapitre"}
+On ne connaît d'une fonction que quelques propriétés, non sa formule. A-t-on le droit de dire qu'un équilibre **existe**, qu'un meilleur choix **existe**, et que « l'effet d'une unité de plus » **est** une dérivée ? Quelle hypothèse faut-il à chaque fois ?
+:::
+
+Lagrange voulait, son titre le dit, se passer des limites. Ce chapitre fait le choix contraire, celui de Cauchy : tout y repose sur les limites du chapitre 1. La @fig-fv-carte donne le plan.
+
+**Statut des résultats.** Tous les énoncés sont démontrés à partir du chapitre 1. Rien de nouveau n'est admis. Sept des douze résultats de mathématiques admis dans *Microéconomie 1* le sont ici.
+
+**Outils mathématiques.** Le chapitre 1 : limites de suites, dichotomie, Bolzano-Weierstrass, écarts réduits. Le logarithme, l'exponentielle et les puissances d'exposant réel attendent le chapitre 3 : aucun exemple ne s'en sert.
+
+::: {#fig-fv-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=26mm] (a) {\textbf{\ref*{sec-fv-continuite}}\\ \textbf{Continuité}\\ pas de saut};
+  \node[boite=vertA, text width=26mm, right=of a] (b) {\textbf{\ref*{sec-fv-tvi} Valeurs}\\ \textbf{intermédiaires}\\ un équilibre};
+  \node[boite=vertA, text width=26mm, right=of b] (c) {\textbf{\ref*{sec-fv-maximum}}\\ \textbf{Maximum}\\ un meilleur choix};
+  \node[boite=bleuA, text width=26mm, right=of c] (d) {\textbf{\ref*{sec-fv-derivee} Dérivée}\\ une unité\\ de plus};
+  \node[boite=orangeA, text width=26mm, below=of d] (e) {\textbf{\ref*{sec-fv-taf} Accroisse-}\\ \textbf{ments finis}\\ variations};
+  \node[boite=orangeA, text width=26mm, below=of c] (f) {\textbf{\ref*{sec-fv-taylor} Taylor,}\\ \textbf{Newton}\\ l'erreur};
+  \node[boite=violetA, text width=26mm, below=of b] (g) {\textbf{\ref*{sec-fv-convexe}}\\ \textbf{Convexité}\\ local et global};
+  \node[boite=orA, text width=26mm, below=of a] (h) {\textbf{\ref*{sec-fv-synthese} Synthèse}\\ méthodes,\\ exercices};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d);
+  \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+  \draw[fleche, dashed] (c.south east) -- (e.north west);
+\end{tikzpicture}
+```
+
+Carte du chapitre. La flèche tiretée : l'existence d'un maximum est ce qui permet de démontrer le théorème des accroissements finis.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1690" lieu="Londres"}
+Raphson publie un procédé de résolution approchée des équations, voisin de celui que Newton avait rédigé vers 1669. Simpson lui donne en 1740 une forme générale, qui utilise la dérivée [@Ypma1995].
+:::
+
+::: {.jalon an="1691" lieu="Paris"}
+Rolle démontre, pour les équations algébriques, le résultat qui porte aujourd'hui son nom. Il critiquait pourtant le calcul infinitésimal, où il voyait une source d'erreurs [@MacTutorRolle].
+:::
+
+::: {.jalon an="1715" lieu="Londres"}
+Taylor publie le *Methodus incrementorum*, qui contient la série portant son nom ; plusieurs mathématiciens en connaissaient déjà des formes particulières [@MacTutorTaylor].
+:::
+
+::: {.jalon an="1797" lieu="Paris"}
+Lagrange fonde le calcul différentiel sur la formule de Taylor, et veut éviter les limites [@Lagrange1797 ; @Fraser2005].
+:::
+
+::: {.jalon an="1817–1821" lieu="Prague, Paris"}
+Bolzano, puis Cauchy, démontrent le théorème des valeurs intermédiaires au lieu de le lire sur la figure [@Russ1980 ; @Cauchy1821].
+:::
+
+::: {.jalon an="1872" lieu="Berlin"}
+Weierstrass donne une fonction continue partout et dérivable nulle part : le dessin ne suffit plus [@MacTutorWeierstrass].
+:::
+
+::: {.jalon an="1906" lieu="Copenhague"}
+Jensen étudie les fonctions convexes et l'inégalité qui porte son nom [@Jensen1906].
+:::
+
+::: {.sources}
+@Ypma1995 ; @MacTutorRolle ; @MacTutorTaylor ; @Lagrange1797 ; @Fraser2005 ; @Russ1980 ; @Cauchy1821 ; @MacTutorWeierstrass ; @Jensen1906. La lecture repose sur les notices et les résumés cités ; du livre de Lagrange, seul le titre est cité ici.
+:::
+
+:::
+
+## Continuité {#sec-fv-continuite}
+
+### Une définition par les suites
+
+Dans tout le chapitre, $I$ est un **intervalle** de $\mathbb{R}$ non réduit à un point, et $f : I \to \mathbb{R}$ une fonction.
+
+::: {#def-fv-continuite}
+## Continuité
+
+La fonction $f$ est **continue en** $a \in I$ si, pour **toute** suite $(x_n)$ de $I$ qui tend vers $a$, la suite $\big(f(x_n)\big)$ tend vers $f(a)$. Elle est **continue sur** $I$ si elle l'est en tout point de $I$.
+:::
+
+- « pour toute suite » : quelle que soit la façon d'approcher $a$, par la gauche, par la droite, en sautant ;
+- « tend vers $f(a)$ » : vers la valeur **prise** en $a$, non vers une autre.
+
+En mots : si la cause se rapproche d'une valeur, l'effet se rapproche de l'effet de cette valeur. C'est la propriété demandée à une règle d'ajustement au chapitre 1 (@prp-rs-fixe).
+
+::: {.methode titre="Montrer qu'une fonction n'est pas continue"}
+**Une seule** suite suffit : trouver $x_n \to a$ telle que $f(x_n)$ ne tende pas vers $f(a)$.
+:::
+
+::: {#exm-fv-saut}
+## Une offre qui saute
+
+Une boulangerie a pour coût $C(q) = 20 + 10q + 5q^2$ si $q > 0$, et peut éviter tout coût en fermant. *Microéconomie 1* (chapitre 8) a montré qu'elle ferme si le prix est inférieur à $30$, et offre $s(p) = \dfrac{p - 10}{10}$ si $p \ge 30$. La fonction $s$ est-elle continue en $30$ ?
+:::
+
+**Résolution.** On a $s(30) = 2$. Prenons $p_n = 30 - \dfrac1n$ : cette suite tend vers $30$, et $s(p_n) = 0$ pour tout $n$. Donc $s(p_n) \to 0 \ne 2$.
+
+**Résultat.** $s$ n'est pas continue en $30$ : elle passe d'un coup de $0$ à $2$ (@fig-fv-saut, panneau a). Partout ailleurs, elle l'est. Le saut vient du coût fixe : produire très peu n'est jamais rentable.
+
+### La même chose avec $\varepsilon$ et $\delta$
+
+::: {#prp-fv-epsilon}
+## Continuité, seconde forme
+
+La fonction $f$ est continue en $a$ si et seulement si, pour tout $\varepsilon > 0$, il existe $\delta > 0$ tel que, pour tout $x \in I$,
+$$\lvert x - a \rvert \le \delta \ \text{ entraîne } \ \lvert f(x) - f(a) \rvert \le \varepsilon.$$
+:::
+
+::: {.proof}
+*Si la condition est vraie.* Soit $x_n \to a$ et $\varepsilon > 0$. On prend le $\delta$ correspondant. À partir d'un certain rang, $\lvert x_n - a \rvert \le \delta$, donc $\lvert f(x_n) - f(a) \rvert \le \varepsilon$. Ainsi $f(x_n) \to f(a)$.
+
+*Si elle est fausse.* Il existe un $\varepsilon > 0$ pour lequel aucun $\delta$ ne convient. En particulier, $\delta = \dfrac1n$ ne convient pas : il existe $x_n \in I$ avec $\lvert x_n - a \rvert \le \dfrac1n$ et $\lvert f(x_n) - f(a) \rvert > \varepsilon$. La suite $(x_n)$ tend vers $a$, mais $f(x_n)$ ne tend pas vers $f(a)$ : $f$ n'est pas continue en $a$.
+:::
+
+::: {.interpretation titre="Une tolérance sur l'effet, une tolérance sur la cause"}
+$\varepsilon$ est l'erreur que l'on accepte sur la quantité ; $\delta$ est l'erreur que l'on peut alors se permettre sur le prix. La fonction est continue si toute exigence sur le résultat peut être satisfaite par un soin suffisant sur la donnée. Près d'un saut, aucun soin ne suffit.
+:::
+
+::: {#exm-fv-delta}
+## Trouver $\delta$
+
+Soit $D(p) = \dfrac{100}{p}$. On veut connaître la quantité demandée au prix $5$ à $0{,}5$ près. Quelle erreur sur le prix peut-on tolérer ?
+:::
+
+**Résolution.** $D(5) = 20$ et
+$$\left\lvert \frac{100}{p} - 20 \right\rvert = \frac{20\,\lvert p - 5 \rvert}{p}.$$
+Si $p \ge 4$, c'est au plus $5\,\lvert p - 5 \rvert$. Il suffit donc que $5\,\lvert p - 5 \rvert \le 0{,}5$, soit $\lvert p - 5 \rvert \le 0{,}1$ ; on a bien alors $p \ge 4$.
+
+**Résultat.** $\delta = 0{,}1$ convient (@fig-fv-saut, panneau b). Le même calcul avec un $\varepsilon \le 5$ quelconque donne $\delta = \dfrac{\varepsilon}{5}$ : $D$ est continue en $5$.
+
+::: {#fig-fv-saut}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.1cm,y=0.75cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (27,4.6) {(a) une offre qui saute};
+    \draw[axe] (0,0) -- (56,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,4.5) node[left, etiq] {$s(p)$};
+    \draw[courbeS] (0,0) -- (30,0); \draw[courbeS] (30,2) -- (52,4.2);
+    \draw[repere] (30,0) node[below, etiq] {$30$} -- (30,2) -- (0,2) node[left, etiq] {$2$};
+    \node[circle, draw=rougeA, fill=white, inner sep=1.4pt, line width=0.9pt] at (30,0) {};
+    \node[pt=rougeA] at (30,2) {};
+    \draw[->, draw=orangeA, line width=0.9pt] (18,0.35) -- (28,0.35); \node[above, etiq, text=orangeA] at (17,0.35) {$p_n \to 30$};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=1.5cm,y=0.1cm,shift={(-3,-8)}]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (5,42.5) {(b) $\varepsilon$ et $\delta$ (échelle élargie)};
+    \fill[vertB] (3,17) rectangle (7,23); \fill[orangeB] (4.45,8) rectangle (5.55,40);
+    \draw[draw=vertA, dashed] (3,17) -- (7,17); \draw[draw=vertA, dashed] (3,23) -- (7,23);
+    \draw[axe] (3,8) -- (7.3,8) node[below, etiq] {$p$}; \draw[axe] (3,8) -- (3,41.5) node[left, etiq] {$D(p)$};
+    \draw[courbeD, domain=3:7, samples=50] plot (\x,{100/\x});
+    \draw[repere] (5,8) node[below, etiq] {$5$} -- (5,20) -- (3,20) node[left, etiq] {$20$};
+    \node[pt=bleuA] at (5,20) {};
+    \node[right, etiq, text=vertA] at (7,21.5) {$\pm\varepsilon$}; \node[above, etiq, text=orangeA] at (5,37) {$\pm\delta$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Un saut, et une fonction continue. Panneau (a), l'offre de l'@exm-fv-saut : le point plein est la valeur prise, le point creux celle qui ne l'est pas. Panneau (b) : tant que le prix reste dans la bande verticale, la quantité reste dans la bande horizontale.
+
+:::
+
+### Construire des fonctions continues
+
+::: {#prp-fv-operations}
+## Opérations sur les fonctions continues
+
+Si $f$ et $g$ sont continues en $a$, alors $f + g$, $\lambda f$ et $f g$ le sont, ainsi que $\dfrac fg$ si $g(a) \ne 0$. Si $f$ est continue en $a$ et $g$ continue en $f(a)$, la composée $g \circ f$ est continue en $a$.
+:::
+
+::: {.proof}
+Soit $x_n \to a$. Alors $f(x_n) \to f(a)$ et $g(x_n) \to g(a)$. Le @thm-rs-operations donne $f(x_n) + g(x_n) \to f(a) + g(a)$, et de même pour les autres opérations. Pour la composée : $y_n = f(x_n)$ tend vers $f(a)$, donc $g(y_n) \to g\big(f(a)\big)$.
+:::
+
+Les fonctions constantes et $x \mapsto x$ sont continues. Il en résulte que **les polynômes sont continus sur $\mathbb{R}$**, et les quotients de polynômes partout où le dénominateur ne s'annule pas. La racine carrée est continue sur $[0, +\infty[$ (@exr-rs-11), et la valeur absolue sur $\mathbb{R}$, car $\big\lvert \lvert x_n \rvert - \lvert a \rvert \big\rvert \le \lvert x_n - a \rvert$.
+
+::: {#def-fv-limite}
+## Limite d'une fonction en un point
+
+Soit $a$ un point de $I$ ou une extrémité de $I$. On dit que $f(x)$ **tend vers** $\ell$ quand $x$ tend vers $a$, et l'on écrit $\lim_{x \to a} f(x) = \ell$, si $f(x_n) \to \ell$ pour toute suite $(x_n)$ de $I$, de termes **différents de** $a$, qui tend vers $a$. Si l'on ne prend que des suites de termes inférieurs (supérieurs) à $a$, on parle de limite **à gauche** (**à droite**).
+:::
+
+La valeur $f(a)$ n'intervient pas ; elle peut même ne pas exister. Si $a \in I$, $f$ est continue en $a$ si et seulement si $\lim_{x \to a} f(x) = f(a)$. Dans l'@exm-fv-saut, la limite à gauche en $30$ est $0$, la limite à droite est $2$.
+
+::: {#exm-fv-seuil}
+## Un impôt à seuil
+
+Une vente de montant $x$ ne paie rien si $x \le 100$, et paie $10\,\%$ de **tout** le montant si $x > 100$. Soit $N(x)$ ce qui reste au vendeur. Étudier la continuité de $N$. Quels montants le vendeur a-t-il intérêt à éviter ?
+:::
+
+**Résolution.** $N(x) = x$ si $x \le 100$ et $N(x) = 0{,}9\,x$ si $x > 100$. En $100$, la limite à gauche est $100 = N(100)$ ; la limite à droite est $90$. $N$ n'est pas continue en $100$.
+
+Au-delà du seuil, le vendeur retrouve $100$ quand $0{,}9\,x = 100$, soit $x \approx 111{,}1$. Pour tout montant entre $100$ et $111{,}1$, il lui reste moins que s'il vendait pour $100$.
+
+**Résultat.** $N$ saute de $100$ à $90$. Une vente de $105$ laisse $94{,}5$ : mieux vaut vendre moins. Une règle discontinue crée une zone que chacun cherche à éviter. L'@exm-fv-tranches montrera un impôt sans ce défaut.
+
+## Valeurs intermédiaires {#sec-fv-tvi}
+
+### Le théorème
+
+::: {#thm-fv-tvi}
+## Théorème des valeurs intermédiaires
+
+Soit $f$ continue sur $[a, b]$. Si $f(a)$ et $f(b)$ sont de signes contraires, il existe $c \in \left]a, b\right[$ tel que $f(c) = 0$. Plus généralement, tout nombre compris entre $f(a)$ et $f(b)$ est une valeur de $f$.
+:::
+
+::: {.proof}
+*Cas $f(a) > 0 > f(b)$.* On construit des segments par dichotomie : $[a_0, b_0] = [a, b]$ ; à chaque étape, si $m$ est le milieu de $[a_n, b_n]$, on garde $[m, b_n]$ si $f(m) > 0$, et $[a_n, m]$ sinon. On a toujours $f(a_n) > 0$ et $f(b_n) \le 0$.
+
+D'après le @cor-rs-dichotomie, $(a_n)$ et $(b_n)$ convergent vers un même $c \in [a, b]$. Comme $f$ est continue en $c$, $f(a_n) \to f(c)$ et $f(b_n) \to f(c)$. En passant à la limite dans les inégalités, $f(c) \ge 0$ et $f(c) \le 0$ : $f(c) = 0$. Enfin $c \ne a$ et $c \ne b$, puisque $f$ ne s'annule pas aux extrémités.
+
+*Autres cas.* Si $f(a) < 0 < f(b)$, on applique ce qui précède à $-f$. Si $y$ est strictement compris entre $f(a)$ et $f(b)$, on l'applique à $f - y$, qui change de signe.
+:::
+
+C'est l'argument de l'@exm-rs-dichotomie, où l'on avait remplacé « continue » par « polynôme ». La démonstration est aussi un **algorithme** : elle calcule la solution dont elle prouve l'existence. La @fig-fv-tvi montre ce que la continuité interdit.
+
+::: {#fig-fv-tvi}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.05cm,y=0.95cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (2.8,2.5) {(a) continue : elle s'annule};
+    \draw[axe] (0,0) -- (5.8,0) node[below, etiq] {$x$}; \draw[axe] (0,-1.7) -- (0,2.4) node[left, etiq] {$f$};
+    \draw[courbeD] (0.6,1.8) .. controls (1.6,2.2) and (2.2,0.9) .. (3,0) .. controls (3.6,-0.7) and (4.3,-1.5) .. (5.2,-1.2);
+    \node[pt=bleuA] at (0.6,1.8) {}; \node[pt=bleuA] at (5.2,-1.2) {}; \node[eq] at (3,0) {};
+    \draw[repere] (0.6,1.8) -- (0.6,0) node[below, etiq] {$a$}; \draw[repere] (5.2,-1.2) -- (5.2,0) node[above, etiq] {$b$};
+    \node[above right, etiq] at (3,0) {$c$};
+  \end{scope}
+  \begin{scope}[xshift=7.4cm, x=1.05cm,y=0.95cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (2.8,2.5) {(b) un saut : elle évite zéro};
+    \draw[axe] (0,0) -- (5.8,0) node[below, etiq] {$x$}; \draw[axe] (0,-1.7) -- (0,2.4) node[left, etiq] {$f$};
+    \draw[courbeS] (0.6,2) -- (3,0.8); \draw[courbeS] (3,-0.7) -- (5.2,-1.4);
+    \node[circle, draw=rougeA, fill=white, inner sep=1.4pt, line width=0.9pt] at (3,0.8) {}; \node[pt=rougeA] at (3,-0.7) {};
+    \draw[repere] (3,0.7) -- (3,-0.6);
+    \node[below, etiq] at (0.6,0) {$a$}; \node[above, etiq] at (5.2,0) {$b$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le @thm-fv-tvi et ce qui arrive sans la continuité.
+
+:::
+
+::: {#cor-fv-equilibre}
+## Existence et unicité d'un équilibre
+
+Soit $D$ et $S$ continues sur $[p_1, p_2]$ et $Z = D - S$. Si $Z(p_1) > 0 > Z(p_2)$, il existe un prix d'équilibre dans $\left]p_1, p_2\right[$. Si de plus $D$ est décroissante et $S$ croissante, l'une des deux strictement, il est unique.
+:::
+
+::: {.proof}
+$Z$ est continue : le @thm-fv-tvi donne l'existence. Avec les hypothèses de monotonie, $Z$ est strictement décroissante : elle ne peut pas prendre deux fois la valeur $0$.
+:::
+
+Le théorème d'existence de *Microéconomie 1* (chapitre 2) est maintenant démontré, sans rien admettre d'autre que la borne supérieure.
+
+::: {#exm-fv-existence}
+## Un équilibre sans calcul, un marché sans équilibre
+
+La demande est $D(p) = 31 - p$. Existe-t-il un équilibre (a) avec l'offre $S(p) = \dfrac{p}{10}$ ; (b) avec l'offre $s$ de l'@exm-fv-saut ?
+:::
+
+**Résolution.** *Cas (a).* $D$ et $S$ sont continues, $Z(0) = 31 > 0$ et $Z(31) = -3{,}1 < 0$ : il y a un équilibre, et il est unique. (Ici on peut le calculer : $p = \dfrac{310}{11} \approx 28{,}18$.)
+
+*Cas (b).* Si $p < 30$, $D(p) > 1$ et $s(p) = 0$ : pénurie. Si $p \ge 30$, $D(p) \le 1$ et $s(p) \ge 2$ : excédent. L'égalité n'a lieu pour aucun prix.
+
+**Résultat.** Dans le cas (b), la demande excédentaire passe de plus de $1$ à $-1$ sans s'annuler. La demande décroît, l'offre croît, et pourtant **il n'y a pas d'équilibre** : il manque la continuité. *Microéconomie 1* contourne la difficulté avec un grand nombre de boulangeries, dont l'offre totale peut être ajustée en fermant certaines d'entre elles.
+
+::: {#cor-fv-intervalle}
+## Image d'un intervalle
+
+L'image d'un intervalle par une fonction continue est un intervalle.
+:::
+
+::: {.proof}
+Un ensemble $J$ de réels est un intervalle si et seulement s'il contient tout nombre compris entre deux de ses éléments. Soit $y_1 = f(x_1)$ et $y_2 = f(x_2)$ deux éléments de $f(I)$. Le segment d'extrémités $x_1$ et $x_2$ est dans $I$, et $f$ y est continue. D'après le @thm-fv-tvi, tout nombre entre $y_1$ et $y_2$ est une valeur de $f$.
+:::
+
+La marche à suivre est résumée par la @fig-fv-organigramme-eq.
+
+::: {#fig-fv-organigramme-eq}
+
+```{=latex}
+\begin{tikzpicture}[node distance=3.5mm and 9mm, font=\small, scale=0.78, transform shape]
+  \node[boite=bleuA, text width=52mm] (a) {Écrire l'équation $f(x) = 0$ sur un intervalle $I$};
+  \node[decision, below=of a, text width=34mm] (b) {$f$ continue\\ sur $I$ ?};
+  \node[boite=rougeA, right=of b, text width=40mm] (b0) {Étudier les sauts :\\ zéro peut être évité};
+  \node[decision, below=of b, text width=34mm] (c) {Deux valeurs de\\ signes contraires ?};
+  \node[boite=orangeA, right=of c, text width=40mm] (c0) {Étudier les variations,\\ le maximum, le minimum};
+  \node[boite=vertA, below=of c, text width=52mm] (d) {Il existe une solution};
+  \node[decision, below=of d, text width=34mm] (e) {$f$ strictement\\ monotone ?};
+  \node[boite=orangeA, right=of e, text width=40mm] (e0) {Compter les solutions sur\\ chaque zone de monotonie};
+  \node[boite=vertA, below=of e, text width=52mm] (g) {Solution unique :\\ dichotomie ou Newton};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (b) -- node[above, etiq] {non} (b0);
+  \draw[fleche] (c) -- node[right, etiq] {oui} (d); \draw[fleche] (c) -- node[above, etiq] {non} (c0);
+  \draw[fleche] (d) -- (e); \draw[fleche] (e) -- node[right, etiq] {oui} (g); \draw[fleche] (e) -- node[above, etiq] {non} (e0);
+\end{tikzpicture}
+```
+
+Organigramme : une équation a-t-elle une solution ?
+
+:::
+
+### La fonction réciproque
+
+::: {#def-fv-reciproque}
+## Fonction réciproque
+
+Si $f : I \to J$ prend chaque valeur $y \in J$ en un point $x \in I$ et un seul, sa **réciproque** $f^{-1} : J \to I$ associe à $y$ ce point $x$. Donc $f^{-1}(y) = x$ équivaut à $f(x) = y$.
+:::
+
+::: {.attention titre="Réciproque n'est pas inverse"}
+$f^{-1}(y)$ n'est pas $\dfrac{1}{f(y)}$. Si $D(p) = 120 - 2p$, la réciproque est $D^{-1}(q) = 60 - \dfrac q2$ : c'est la demande inverse de *Microéconomie 1*.
+:::
+
+::: {#thm-fv-reciproque}
+## Réciproque d'une fonction continue et strictement monotone
+
+Soit $f$ continue et strictement monotone sur $I$. Alors $J = f(I)$ est un intervalle, $f$ a une réciproque $f^{-1} : J \to I$, et $f^{-1}$ est **continue** et strictement monotone, dans le même sens que $f$.
+:::
+
+::: {.proof}
+On traite le cas croissant ; l'autre s'en déduit avec $-f$.
+
+*Existence.* $J$ est un intervalle (@cor-fv-intervalle). Chaque $y \in J$ est pris au moins une fois, par définition de $J$, et au plus une fois, car $x < x'$ entraîne $f(x) < f(x')$.
+
+*Monotonie.* Soit $y < y'$ dans $J$, $x = f^{-1}(y)$ et $x' = f^{-1}(y')$. Si l'on avait $x \ge x'$, on aurait $y \ge y'$. Donc $x < x'$.
+
+*Continuité.* Soit $y_n \to y$ dans $J$, $x_n = f^{-1}(y_n)$, $x = f^{-1}(y)$ et $\varepsilon > 0$. Supposons d'abord que $x - \varepsilon$ et $x + \varepsilon$ soient dans $I$. Alors $f(x - \varepsilon) < y < f(x + \varepsilon)$, donc, à partir d'un certain rang, $f(x - \varepsilon) < y_n < f(x + \varepsilon)$. Par croissance de $f^{-1}$, $x - \varepsilon < x_n < x + \varepsilon$. Si $x - \varepsilon$ n'est pas dans $I$, l'inégalité $x_n > x - \varepsilon$ est vraie d'office ou s'obtient en diminuant $\varepsilon$ ; de même à droite.
+:::
+
+::: {#fig-fv-reciproque}
+
+```{=latex}
+\begin{tikzpicture}[x=0.36cm,y=0.36cm]
+  \draw[axe] (0,0) -- (16.5,0); \draw[axe] (0,0) -- (0,16);
+  \draw[draw=grisA, dashed] (0,0) -- (15.3,15.3) node[right, etiq] {$y = x$};
+  \draw[courbeS, domain=0:8.2, samples=50] plot (\x,{\x+\x*\x/10});
+  \draw[courbeD, domain=0:14.9, samples=60] plot (\x,{-5+sqrt(25+10*\x)});
+  \node[right, text=rougeA, etiq] at (8.1,14) {$S$ : l'offre};
+  \node[below right, text=bleuA, etiq] at (9.5,5.9) {$S^{-1}$ : l'offre inverse};
+  \draw[repere] (5,0) node[below, etiq] {$5$} -- (5,7.5) -- (0,7.5) node[left, etiq] {$7{,}5$};
+  \draw[repere] (7.5,0) node[below, etiq] {$7{,}5$} -- (7.5,5) -- (0,5) node[left, etiq] {$5$};
+  \node[pt=rougeA] at (5,7.5) {}; \node[pt=bleuA] at (7.5,5) {};
+\end{tikzpicture}
+```
+
+Une offre et sa réciproque. Échanger les rôles du prix et de la quantité, c'est prendre le symétrique par rapport à la droite $y = x$.
+
+:::
+
+::: {#exm-fv-inverse}
+## L'offre inverse du fil rouge
+
+L'offre du fil rouge est $S(p) = p + \dfrac{p^2}{10}$ pour $p \ge 0$. Montrer qu'elle a une réciproque continue, puis la calculer.
+:::
+
+**Résolution.** Si $0 \le p < p'$, alors $p + \dfrac{p^2}{10} < p' + \dfrac{p'^2}{10}$ : $S$ est strictement croissante. C'est un polynôme, donc elle est continue. $S(0) = 0$ et $S(p) \to +\infty$ : l'image est $[0, +\infty[$. Le @thm-fv-reciproque s'applique.
+
+*Calcul.* $q = p + \dfrac{p^2}{10}$ équivaut à $p^2 + 10p - 10q = 0$, dont la racine positive est $p = -5 + \sqrt{25 + 10q}$.
+
+**Résultat.** $S^{-1}(q) = -5 + \sqrt{25 + 10q}$ (@fig-fv-reciproque). Vérification : $S(5) = 7{,}5$ et $S^{-1}(7{,}5) = -5 + \sqrt{100} = 5$. La demande $\dfrac{100}{p}$ a pour réciproque $\dfrac{100}{q}$ : c'est la même formule.
+
+::: {#prp-fv-puissance}
+## Racines et puissances rationnelles
+
+Pour tout entier $n \ge 1$, la fonction $x \mapsto x^n$ est continue et strictement croissante de $[0, +\infty[$ sur $[0, +\infty[$. Sa réciproque, notée $x^{1/n}$, est continue et strictement croissante. Pour $r = \dfrac mn$, avec $m \in \mathbb{Z}$ et $n \ge 1$, on pose $x^r = \left(x^{1/n}\right)^m$ pour $x > 0$ ; ce nombre ne dépend pas de l'écriture choisie pour $r$, et $x \mapsto x^r$ est continue sur $\left]0, +\infty\right[$.
+:::
+
+::: {.proof}
+$0 \le x < x'$ entraîne $x^n < x'^n$, par produit d'inégalités entre nombres positifs. La fonction $x^n$ est continue, vaut $0$ en $0$ et n'est pas majorée ; son image est $[0, +\infty[$. Le @thm-fv-reciproque donne la réciproque.
+
+*Indépendance de l'écriture.* Soit $\dfrac mn = \dfrac{m'}{n'}$, donc $mn' = m'n$. Les nombres $u = (x^{1/n})^m$ et $v = (x^{1/n'})^{m'}$ sont positifs, et $u^{nn'} = x^{mn'} = x^{m'n} = v^{nn'}$. Comme la puissance $nn'$ est strictement croissante, $u = v$.
+
+*Continuité.* C'est la composée de $x^{1/n}$ et d'une puissance entière.
+:::
+
+La demande $D(p) = 60\,p^{-1/2} = \dfrac{60}{\sqrt p}$ a donc un sens, et sa réciproque est $D^{-1}(q) = \left(\dfrac{60}{q}\right)^2$. Une demande $A\,p^{-0{,}37}$ aussi, car $0{,}37 = \dfrac{37}{100}$ ; mais $A\,p^{-\sqrt2}$ devra attendre le chapitre 3.
+
+## Un meilleur choix existe-t-il ? {#sec-fv-maximum}
+
+::: {#def-fv-maximum}
+## Maximum et minimum d'une fonction
+
+La fonction $f$ a un **maximum** en $a \in I$ si $f(x) \le f(a)$ pour tout $x \in I$. Le nombre $f(a)$ est la **valeur** du maximum, $a$ un point où il est **atteint**. On définit de même un **minimum**. Un **extremum** est un maximum ou un minimum.
+:::
+
+::: {#thm-fv-weierstrass}
+## Théorème de Weierstrass sur un segment
+
+Une fonction continue sur un **segment** $[a, b]$ y a un maximum et un minimum. En particulier, elle est bornée.
+:::
+
+::: {.proof}
+*$f$ est majorée.* Sinon, pour tout entier $n$, il existe $x_n \in [a, b]$ avec $f(x_n) \ge n$. La suite $(x_n)$ est bornée : d'après le @thm-rs-bw, une sous-suite $(x_{\varphi(n)})$ converge vers un réel $c$. Comme $a \le x_{\varphi(n)} \le b$, on a $a \le c \le b$. Par continuité, $f(x_{\varphi(n)}) \to f(c)$. Mais $f(x_{\varphi(n)}) \ge \varphi(n) \ge n$ n'est pas bornée : contradiction avec la @prp-rs-bornee.
+
+*Le maximum est atteint.* L'ensemble des valeurs de $f$ est non vide et majoré ; soit $s$ sa borne supérieure. Pour tout $n \ge 1$, il existe $x_n \in [a, b]$ avec $s - \dfrac1n < f(x_n) \le s$ (@prp-rs-epsilon). Une sous-suite converge vers un $c \in [a, b]$. Par continuité, $f(x_{\varphi(n)}) \to f(c)$ ; par encadrement, $f(x_{\varphi(n)}) \to s$. Donc $f(c) = s$.
+
+*Minimum.* On applique ce qui précède à $-f$.
+:::
+
+L'idée de la seconde partie servira encore : on prend des choix de plus en plus bons, on en extrait une suite qui converge, et la continuité garantit que la limite est le meilleur.
+
+::: {#exm-fv-trois}
+## Trois hypothèses, trois contre-exemples
+
+Montrer que chacune des fonctions suivantes n'a pas de maximum, et dire quelle hypothèse manque.
+
+1. $f(x) = \dfrac1x$ sur $\left]0, 1\right]$.
+2. $\pi(q) = 5q - 2q$ sur $[0, +\infty[$ : le profit d'une entreprise au prix $5$ et au coût unitaire $2$.
+3. $g(x) = x$ si $0 \le x < 1$ et $g(1) = 0$, sur $[0, 1]$.
+:::
+
+**Résolution.** *Point 1.* $f\left(\dfrac1n\right) = n$ : la fonction n'est pas majorée. L'intervalle n'est pas **fermé** : il lui manque $0$.
+
+*Point 2.* $\pi(q) = 3q$ dépasse tout nombre. L'intervalle n'est pas **borné**.
+
+*Point 3.* $g$ est majorée par $1$ et s'en approche, mais ne prend jamais la valeur $1$. La fonction n'est pas **continue** en $1$.
+
+**Résultat.** Aucune des trois hypothèses ne peut être retirée (@fig-fv-trois). Le cas 2 se corrige avec une capacité maximale $K = 10$ : sur $[0, 10]$, le maximum existe et vaut $30$. Dans un modèle, la capacité, le budget ou la durée jouent souvent ce rôle.
+
+::: {#fig-fv-trois}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=2.7cm,y=0.42cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (0.6,8.3) {(a) il manque un bord};
+    \draw[axe] (0,0) -- (1.3,0); \draw[axe] (0,0) -- (0,8.2);
+    \draw[courbeS, domain=0.128:1, samples=60] plot (\x,{1/\x}); \node[pt=rougeA] at (1,1) {};
+    \node[below, etiq] at (0,0) {$0$}; \node[below, etiq] at (1,0) {$1$};
+  \end{scope}
+  \begin{scope}[xshift=4.9cm, x=0.6cm,y=0.21cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (2.6,16.6) {(b) pas de borne};
+    \draw[axe] (0,0) -- (5.8,0); \draw[axe] (0,0) -- (0,16.4);
+    \draw[courbeS] (0,0) -- (4.9,14.7); \draw[->, courbeS] (4.9,14.7) -- (5.2,15.6);
+    \node[below, etiq] at (0,0) {$0$}; \node[below, etiq] at (5.2,0) {$q$};
+  \end{scope}
+  \begin{scope}[xshift=9.8cm, x=2.7cm,y=2.9cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (0.6,1.2) {(c) un saut};
+    \draw[axe] (0,0) -- (1.3,0); \draw[axe] (0,0) -- (0,1.18);
+    \draw[courbeS] (0,0) -- (1,1); \node[pt=rougeA] at (1,0) {};
+    \node[circle, draw=rougeA, fill=white, inner sep=1.4pt, line width=0.9pt] at (1,1) {};
+    \draw[repere] (0,1) node[left, etiq] {$1$} -- (1,1); \node[below, etiq] at (1,0) {$1$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Trois fonctions sans maximum, une par hypothèse du @thm-fv-weierstrass.
+
+:::
+
+::: {.portrait nom="Karl Weierstrass" dates="1815 – 1897" lieux="Ostenfelde, Berlin" initiales="KW" image="images/portraits/weierstrass.jpg" index="Weierstrass, Karl"}
+**Du lycée à Berlin.** Weierstrass enseigne d'abord dans des établissements secondaires, à partir de 1842, où il donne aussi des cours de physique, de botanique et de gymnastique. L'université de Berlin lui offre un poste en 1856. Il publie peu ; ses résultats se diffusent par ses cours, que suivent des étudiants venus de nombreux pays.
+
+**Lien avec le chapitre.** Il donne en 1872 une fonction continue partout et dérivable en aucun point. Elle prouve que les deux propriétés étudiées ici, continuité et dérivabilité, sont profondément différentes, et que le dessin trompe.
+
+::: {.plusloin}
+Notice de l'archive MacTutor [@MacTutorWeierstrass].
+:::
+:::
+
+::: {.interpretation titre="Un théorème d'existence, sans adresse"}
+Le @thm-fv-weierstrass affirme qu'un meilleur choix existe. Il ne dit ni où il est, ni s'il est seul, ni comment le trouver. Les sections suivantes apportent la recherche (la dérivée), le tri (les variations) et l'unicité (la convexité). Mais sans existence, chercher peut conduire à une réponse fausse : une condition nécessaire désigne des candidats, même quand personne ne doit être élu.
+:::
+
+## Dérivée {#sec-fv-derivee}
+
+### Le taux de variation et sa limite
+
+::: {#def-fv-derivee}
+## Dérivée
+
+La fonction $f$ est **dérivable** en $a \in I$ si le quotient
+$$\frac{f(a + h) - f(a)}{h}$$
+a une limite réelle quand $h$ tend vers $0$ (avec $h \ne 0$ et $a + h \in I$). Cette limite est la **dérivée** de $f$ en $a$, notée $f'(a)$. Si $f$ est dérivable en tout point de $I$, la fonction $x \mapsto f'(x)$ est sa **fonction dérivée**.
+:::
+
+Le @tbl-fv-derivee lit la définition terme à terme.
+
+| Élément | En mathématiques | Pour un coût $C(q)$ |
+|:----------------------|:----------------------------|:------------------------------------|
+| $h$ | un écart, positif ou négatif | un supplément de production |
+| $f(a + h) - f(a)$ | la variation de $f$ | le coût de ce supplément |
+| le quotient | la pente d'une corde | le coût **par unité** supplémentaire |
+| la limite | la pente de la tangente | le **coût marginal** $C'(a)$ |
+
+: La définition de la dérivée, élément par élément {#tbl-fv-derivee}
+
+::: {#exm-fv-marginal}
+## « Une unité de plus » et la dérivée
+
+Pour la boulangerie de coût $C(q) = 20 + 10q + 5q^2$, calculer le coût d'une unité de plus à partir de $q = 2$, puis d'un dixième d'unité, puis la dérivée $C'(2)$.
+:::
+
+**Résolution.** $C(2) = 60$ et
+$$C(2 + h) - C(2) = 10h + 5\,(4h + h^2) = 30h + 5h^2.$$
+Pour $h = 1$ : $35$. Pour $h = 0{,}1$ : $3{,}05$, soit $30{,}5$ par unité. Le quotient vaut $30 + 5h$ ; il tend vers $30$.
+
+**Résultat.** $C'(2) = 30$ (@fig-fv-secantes). La dérivée **n'est pas** le coût d'une unité de plus, qui est $35$. L'écart est $5h^2$ : négligeable pour un petit $h$, sensible pour $h = 1$. La phrase « le coût marginal est le coût de la dernière unité » est une approximation, dont la @sec-fv-taylor donnera l'erreur.
+
+::: {#fig-fv-secantes}
+
+```{=latex}
+\begin{tikzpicture}[x=2.3cm,y=0.028cm]
+  \draw[axe] (0,0) -- (4.5,0) node[below, etiq] {$q$}; \draw[axe] (0,0) -- (0,172) node[left, etiq] {$C(q)$};
+  \draw[courbeS, domain=0:4.15, samples=60] plot (\x,{20+10*\x+5*\x*\x});
+  \draw[line width=0.7pt, draw=grisA] (1.2,14) -- (4.2,164); \node[right, etiq] at (4.2,164) {$h = 2$ : pente $40$};
+  \draw[line width=0.7pt, draw=orangeA] (1.2,32) -- (4.2,137); \node[right, etiq, text=orangeA] at (4.2,137) {$h = 1$ : pente $35$};
+  \draw[line width=1.1pt, draw=bleuA] (0.6,18) -- (4.2,126); \node[right, etiq, text=bleuA] at (4.2,121) {tangente : pente $30$};
+  \node[eq] at (2,60) {}; \node[pt=orangeA] at (3,95) {}; \node[pt=grisA] at (4,140) {};
+  \draw[repere] (2,0) node[below, etiq] {$2$} -- (2,60); \draw[repere] (3,0) node[below, etiq] {$3$} -- (3,95); \draw[repere] (4,0) node[below, etiq] {$4$} -- (4,140);
+  \node[left, etiq] at (0,20) {$20$};
+\end{tikzpicture}
+```
+
+Des cordes à la tangente. Quand l'écart $h$ diminue, la corde issue du point $(2, 60)$ pivote vers la tangente.
+
+:::
+
+::: {#prp-fv-affine}
+## La dérivée est la meilleure approximation affine
+
+La fonction $f$ est dérivable en $a$, de dérivée $m$, si et seulement si l'on peut écrire, pour $a + h \in I$,
+$$f(a + h) = f(a) + m\,h + h\,\epsilon(h), \qquad \text{avec } \epsilon(0) = 0 \text{ et } \lim_{h \to 0} \epsilon(h) = 0.$$
+En particulier, une fonction dérivable en $a$ est continue en $a$.
+:::
+
+::: {.proof}
+Pour $h \ne 0$, l'égalité équivaut à $\epsilon(h) = \dfrac{f(a + h) - f(a)}{h} - m$. Dire que $\epsilon(h) \to 0$, c'est dire que le quotient tend vers $m$. Alors, quand $h \to 0$, le membre de droite tend vers $f(a)$ : $f$ est continue en $a$.
+:::
+
+::: {#exm-fv-tranches}
+## Un impôt par tranches : continu, non dérivable
+
+L'impôt est nul jusqu'à $100$, puis de $20\,\%$ sur la **partie** du revenu qui dépasse $100$ : $T(x) = 0$ si $x \le 100$ et $T(x) = 0{,}2\,(x - 100)$ si $x > 100$. Étudier la continuité et la dérivabilité en $100$.
+:::
+
+**Résolution.** Les limites à gauche et à droite en $100$ valent $0 = T(100)$ : $T$ est continue. Le quotient $\dfrac{T(100 + h) - T(100)}{h}$ vaut $0$ si $h < 0$ et $0{,}2$ si $h > 0$ : il n'a pas de limite.
+
+**Résultat.** $T$ est continue, mais n'a pas de dérivée en $100$ : son graphe a un coude. À la différence de l'@exm-fv-seuil, passer le seuil ne fait rien perdre ; c'est le **taux marginal** qui saute, de $0$ à $20\,\%$. La continuité n'entraîne pas la dérivabilité.
+
+### Calculer des dérivées
+
+::: {#thm-fv-operations}
+## Opérations sur les dérivées
+
+Si $f$ et $g$ sont dérivables en $a$, alors :
+
+1. $(f + g)'(a) = f'(a) + g'(a)$ et $(\lambda f)'(a) = \lambda f'(a)$ ;
+2. $(fg)'(a) = f'(a)\,g(a) + f(a)\,g'(a)$ ;
+3. si $g(a) \ne 0$, $\left(\dfrac fg\right)'(a) = \dfrac{f'(a)\,g(a) - f(a)\,g'(a)}{g(a)^2}$.
+:::
+
+::: {.proof}
+*Point 1.* Le quotient d'une somme est la somme des quotients.
+
+*Point 2.* On introduit un terme intermédiaire :
+$$\frac{f(a+h)\,g(a+h) - f(a)\,g(a)}{h} = \frac{f(a+h) - f(a)}{h}\,g(a+h) + f(a)\,\frac{g(a+h) - g(a)}{h}.$$
+Comme $g$ est continue en $a$, $g(a+h) \to g(a)$, et la limite est celle annoncée.
+
+*Point 3.* Pour $\dfrac1g$ :
+$$\frac1h\left(\frac{1}{g(a+h)} - \frac{1}{g(a)}\right) = -\frac{g(a+h) - g(a)}{h} \times \frac{1}{g(a+h)\,g(a)} \to -\frac{g'(a)}{g(a)^2}.$$
+On applique ensuite le point 2 au produit $f \times \dfrac1g$.
+:::
+
+De $x' = 1$ et de la règle du produit, on tire par récurrence $(x^n)' = n\,x^{n-1}$ pour $n \ge 1$. Le point 3 donne ensuite la même formule pour $n$ négatif : $(x^{-n})' = -\dfrac{n x^{n-1}}{x^{2n}} = -n\,x^{-n-1}$. Tout polynôme est donc dérivable, et la dérivée s'écrit terme à terme.
+
+::: {#thm-fv-composee}
+## Dérivée d'une composée
+
+Si $f$ est dérivable en $a$ et $g$ dérivable en $b = f(a)$, alors $g \circ f$ est dérivable en $a$ et
+$$(g \circ f)'(a) = g'\big(f(a)\big) \times f'(a).$$
+:::
+
+::: {.proof}
+La @prp-fv-affine appliquée à $g$ en $b$ donne $g(b + k) = g(b) + k\,\big(g'(b) + \epsilon(k)\big)$, avec $\epsilon(k) \to 0$ et $\epsilon(0) = 0$. On prend $k = f(a + h) - f(a)$, qui tend vers $0$ avec $h$ puisque $f$ est continue en $a$ :
+$$\frac{g\big(f(a+h)\big) - g\big(f(a)\big)}{h} = \frac{f(a+h) - f(a)}{h}\,\big(g'(b) + \epsilon(k)\big) \to f'(a)\,g'(b).$$
+Aucune division par $k$ n'a été faite : le raisonnement reste valable si $k = 0$.
+:::
+
+::: {.interpretation titre="Des effets qui se multiplient"}
+Si une heure de travail de plus donne $3$ pains de plus, et si un pain de plus rapporte $40$, une heure de plus rapporte $3 \times 40 = 120$. La règle dit que ce raisonnement est exact à la limite, chaque effet étant mesuré **au bon endroit** : $g'$ en $f(a)$, non en $a$.
+:::
+
+::: {#thm-fv-derivee-reciproque}
+## Dérivée d'une réciproque
+
+Soit $f$ continue et strictement monotone sur $I$, dérivable en $a$, avec $f'(a) \ne 0$. Alors $f^{-1}$ est dérivable en $b = f(a)$ et
+$$\left(f^{-1}\right)'(b) = \frac{1}{f'(a)}.$$
+:::
+
+::: {.proof}
+Soit $(y_n)$ une suite de $J$, de termes différents de $b$, qui tend vers $b$. On pose $x_n = f^{-1}(y_n)$ ; $x_n \ne a$, et $x_n \to a$ car $f^{-1}$ est continue (@thm-fv-reciproque). Donc
+$$\frac{f^{-1}(y_n) - f^{-1}(b)}{y_n - b} = \frac{x_n - a}{f(x_n) - f(a)} = \frac{1}{\dfrac{f(x_n) - f(a)}{x_n - a}} \to \frac{1}{f'(a)}.$$
+:::
+
+La condition $f'(a) \ne 0$ est nécessaire : $x^3$ a une dérivée nulle en $0$, et sa réciproque, la racine cubique, y a une tangente verticale.
+
+::: {#cor-fv-puissances}
+## Dérivée d'une puissance rationnelle
+
+Pour tout rationnel $r$ et tout $x > 0$ : $(x^r)' = r\,x^{r - 1}$.
+:::
+
+::: {.proof}
+Pour $r = \dfrac1n$ : $f(x) = x^n$ a pour réciproque $y^{1/n}$, et le @thm-fv-derivee-reciproque donne, en $y = x^n$,
+$$\left(y^{1/n}\right)' = \frac{1}{n\,x^{n-1}} = \frac1n\,\frac{x}{x^n} = \frac1n\,y^{\frac1n - 1}.$$
+Pour $r = \dfrac mn$, on dérive la composée $\left(x^{1/n}\right)^m$ : $m\left(x^{1/n}\right)^{m-1} \times \dfrac1n\,x^{\frac1n - 1} = \dfrac mn\,x^{\frac mn - 1}$.
+:::
+
+::: {#exm-fv-cout-production}
+## Du travail au coût marginal
+
+Une entreprise produit $q = \sqrt L$ avec $L$ heures de travail payées $w = 4$. Calculer son coût marginal de deux façons.
+:::
+
+**Résolution.** *Directement.* Il faut $L = q^2$ heures : $C(q) = 4q^2$ et $C'(q) = 8q$.
+
+*Par la réciproque.* Soit $f(L) = \sqrt L$. Le travail nécessaire est $L(q) = f^{-1}(q)$, donc $C'(q) = w\,(f^{-1})'(q) = \dfrac{w}{f'(L)}$, avec $f'(L) = \dfrac{1}{2\sqrt L} = \dfrac{1}{2q}$. On obtient $C'(q) = 4 \times 2q = 8q$.
+
+**Résultat.** Le coût marginal est le salaire divisé par la productivité marginale. *Microéconomie 1* (chapitre 7) admettait la formule de dérivation qui le prouve.
+
+::: {#def-fv-elasticite}
+## Élasticité
+
+Si $f$ est dérivable et ne s'annule pas en $x \ne 0$, son **élasticité** en $x$ est
+$$E_f(x) = \frac{x\,f'(x)}{f(x)}.$$
+C'est la limite du rapport entre la variation relative de $f$ et celle de $x$.
+:::
+
+::: {#exm-fv-elasticite}
+## Les élasticités du fil rouge
+
+Calculer l'élasticité de $D(p) = \dfrac{100}{p}$, de $\dfrac{60}{\sqrt p}$, puis celle de l'offre $S(p) = p + \dfrac{p^2}{10}$ au prix d'équilibre $p^* \approx 7{,}5488$.
+:::
+
+**Résolution.** Pour $f(p) = A\,p^r$, $f'(p) = rA\,p^{r-1}$, donc $E_f = \dfrac{p\,rA\,p^{r-1}}{A\,p^r} = r$. La première demande a l'élasticité $-1$, la seconde $-\dfrac12$, à tout prix.
+
+Pour l'offre, $S'(p) = 1 + \dfrac p5$ et $E_S(p) = \dfrac{p + p^2/5}{p + p^2/10} = \dfrac{10 + 2p}{10 + p}$. En $p^*$ : $\dfrac{25{,}0976}{17{,}5488} \approx 1{,}430$.
+
+**Résultat.** $-1$ ; $-\dfrac12$ ; environ $1{,}43$. Une puissance a une élasticité constante, égale à l'exposant. La réciproque sera démontrée au chapitre 3.
+
+```{r}
+#| label: fv-elast-r
+pe <- uniroot(function(p) 100 / p - p - p^2 / 10, c(7, 8), tol = 1e-12)$root
+c(pe, (10 + 2 * pe) / (10 + pe))   # attendu : 7.548777 1.43016
+D(expression(p + p^2 / 10), "p")   # dérivée formelle : 1 + 2 * p/10
+```
+
+```{python}
+#| label: fv-elast-python
+import numpy as np
+r = np.roots([1, 10, 0, -1000])                    # p^3 + 10 p^2 - 1000 = 0
+pe = r[np.isreal(r)].real[0]
+print(pe, (10 + 2 * pe) / (10 + pe))   # attendu : 7.548777 1.43016
+```
+
+## Extremums et accroissements finis {#sec-fv-taf}
+
+### Où chercher un maximum
+
+::: {#def-fv-local}
+## Maximum local
+
+La fonction $f$ a un **maximum local** en $a \in I$ s'il existe $\delta > 0$ tel que $f(x) \le f(a)$ pour tout $x \in I$ avec $\lvert x - a \rvert \le \delta$. On définit de même un minimum local. Le point $a$ est **intérieur** à $I$ s'il n'en est pas une extrémité.
+:::
+
+::: {#prp-fv-fermat}
+## Condition nécessaire du premier ordre
+
+Si $f$ a un extremum local en un point $a$ **intérieur** à $I$, et si $f$ est dérivable en $a$, alors $f'(a) = 0$.
+:::
+
+::: {.proof}
+Supposons un maximum local. Pour $h > 0$ assez petit, $\dfrac{f(a+h) - f(a)}{h} \le 0$ : à la limite, $f'(a) \le 0$. Pour $h < 0$ assez petit, le numérateur est encore négatif ou nul et le dénominateur négatif : le quotient est $\ge 0$, donc $f'(a) \ge 0$. Ainsi $f'(a) = 0$.
+:::
+
+::: {.attention titre="Trois pièges"}
+**La réciproque est fausse.** $x^3$ a une dérivée nulle en $0$, sans extremum. **Les bords échappent à la règle.** Sur $[0, 3]$, la fonction $x$ a son maximum en $3$, où sa dérivée vaut $1$. **Les coudes aussi.** $\lvert x \rvert$ a son minimum en $0$, où elle n'est pas dérivable.
+:::
+
+::: {.methode titre="Maximum d'une fonction continue sur un segment"}
+1. Le maximum existe (@thm-fv-weierstrass).
+2. Il est atteint en un point où $f' = 0$, ou en un point où $f$ n'est pas dérivable, ou à une extrémité.
+3. Dresser la liste de ces **candidats** et calculer $f$ en chacun.
+4. Le plus grand nombre est le maximum. Aucune étude de signe n'est nécessaire.
+
+Voir la @fig-fv-organigramme-max.
+:::
+
+::: {#exm-fv-profit}
+## Le profit de la boulangerie
+
+Au prix $40$, la boulangerie de coût $20 + 10q + 5q^2$ peut produire au plus $K$. Trouver son meilleur profit pour $K = 10$, puis pour $K = 2$.
+:::
+
+**Résolution.** $\pi(q) = 40q - 20 - 10q - 5q^2 = -20 + 30q - 5q^2$ et $\pi'(q) = 30 - 10q$, nulle en $q = 3$.
+
+*Si $K = 10$.* Candidats : $\pi(0) = -20$, $\pi(3) = 25$, $\pi(10) = -220$. Maximum : $25$.
+
+*Si $K = 2$.* Le point $3$ n'est pas dans $[0, 2]$. Candidats : $\pi(0) = -20$ et $\pi(2) = 20$. Maximum : $20$, à l'extrémité, où $\pi'(2) = 10 > 0$.
+
+**Résultat.** Sans contrainte active, prix et coût marginal sont égaux : $C'(3) = 40$. Quand la capacité bloque, le coût marginal ($30$) reste inférieur au prix : la condition « $\pi' = 0$ » ne s'applique pas.
+
+::: {#fig-fv-organigramme-max}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 9mm, font=\small, scale=0.88, transform shape]
+  \node[decision, text width=36mm] (a) {$f$ continue sur un\\ segment $[a, b]$ ?};
+  \node[boite=orangeA, right=of a, text width=44mm] (a0) {Existence non garantie :\\ limites aux bords, sauts};
+  \node[boite=bleuA, below=of a, text width=58mm] (b) {Un maximum existe. Candidats :\\ $f' = 0$, coudes, extrémités};
+  \node[boite=bleuA, below=of b, text width=58mm] (c) {Calculer $f$ en chaque candidat};
+  \node[boite=vertA, below=of c, text width=58mm] (d) {Le plus grand nombre est le maximum};
+  \node[decision, below=of d, text width=36mm] (e) {$f$ concave ?};
+  \node[boite=vertA, right=of e, text width=44mm] (e1) {Un point où $f' = 0$ suffit :\\ il est le maximum};
+  \node[boite=orangeA, below=of e, text width=58mm] (g) {Plusieurs points peuvent atteindre\\ le maximum : les garder tous};
+  \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (a) -- node[above, etiq] {non} (a0);
+  \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e);
+  \draw[fleche] (e) -- node[above, etiq] {oui} (e1); \draw[fleche] (e) -- node[right, etiq] {non} (g);
+\end{tikzpicture}
+```
+
+Organigramme : chercher un maximum. Le raccourci de la concavité est démontré à la @sec-fv-convexe.
+
+:::
+
+### De la dérivée aux variations
+
+::: {#lem-fv-rolle}
+## Lemme de Rolle
+
+Soit $f$ continue sur $[a, b]$, dérivable sur $\left]a, b\right[$, avec $f(a) = f(b)$. Il existe $c \in \left]a, b\right[$ tel que $f'(c) = 0$.
+:::
+
+::: {.proof}
+$f$ a un maximum et un minimum sur $[a, b]$ (@thm-fv-weierstrass). Si l'un des deux est atteint en un point intérieur $c$, alors $f'(c) = 0$ (@prp-fv-fermat). Sinon, tous deux sont atteints aux extrémités, où $f$ prend la même valeur : le maximum égale le minimum, $f$ est constante, et tout $c$ convient.
+:::
+
+::: {#thm-fv-taf}
+## Théorème des accroissements finis
+
+Soit $f$ continue sur $[a, b]$ et dérivable sur $\left]a, b\right[$, avec $a < b$. Il existe $c \in \left]a, b\right[$ tel que
+$$f(b) - f(a) = f'(c)\,(b - a).$$
+:::
+
+::: {.proof}
+On retranche à $f$ la corde : soit $g(x) = f(x) - f(a) - \dfrac{f(b) - f(a)}{b - a}\,(x - a)$. Alors $g(a) = g(b) = 0$, et $g$ est continue sur $[a, b]$, dérivable sur $\left]a, b\right[$. Par le lemme de Rolle, il existe $c$ avec $g'(c) = 0$, c'est-à-dire $f'(c) = \dfrac{f(b) - f(a)}{b - a}$.
+:::
+
+::: {#fig-fv-taf}
+
+```{=latex}
+\begin{tikzpicture}[x=2.1cm,y=1.9cm]
+  \draw[axe] (0,0) -- (5,0) node[below, etiq] {$x$}; \draw[axe] (0,0) -- (0,2.5) node[left, etiq] {$\sqrt x$};
+  \draw[courbeD, domain=0:4.7, samples=100] plot (\x,{sqrt(\x)});
+  \draw[line width=0.9pt, draw=orangeA] (1,1) -- (4,2);
+  \draw[line width=0.9pt, draw=vertA] (0.9,1.05) -- (4,2.0833);
+  \node[pt=orangeA] at (1,1) {}; \node[pt=orangeA] at (4,2) {}; \node[eq] at (2.25,1.5) {};
+  \draw[repere] (1,0) node[below, etiq] {$1$} -- (1,1); \draw[repere] (4,0) node[below, etiq] {$4$} -- (4,2);
+  \draw[repere] (2.25,0) node[below, etiq] {$c = 2{,}25$} -- (2.25,1.5);
+  \node[etiq, text=orangeA, below right] at (2.9,1.62) {corde : pente $\frac13$};
+  \node[etiq, text=vertA, above left] at (2.35,1.62) {tangente : pente $\frac13$};
+\end{tikzpicture}
+```
+
+Le @thm-fv-taf pour $\sqrt x$ sur $[1, 4]$ : en $c = 2{,}25$, la tangente est parallèle à la corde.
+
+:::
+
+::: {#exm-fv-taf}
+## Trouver le point $c$
+
+Déterminer $c$ pour $f(x) = \sqrt x$ sur $[1, 4]$.
+:::
+
+**Résolution.** La pente de la corde est $\dfrac{2 - 1}{4 - 1} = \dfrac13$. On résout $\dfrac{1}{2\sqrt c} = \dfrac13$ : $\sqrt c = 1{,}5$.
+
+**Résultat.** $c = 2{,}25$, bien compris entre $1$ et $4$ (@fig-fv-taf). En général, on ne calcule pas $c$ : le théorème sert par son **existence**.
+
+::: {#cor-fv-variations}
+## Signe de la dérivée et variations
+
+Soit $f$ dérivable sur l'intervalle $I$.
+
+1. $f$ est croissante sur $I$ si et seulement si $f' \ge 0$ sur $I$ ; décroissante si et seulement si $f' \le 0$.
+2. Si $f' > 0$ sur $I$, $f$ est strictement croissante.
+3. $f$ est constante sur $I$ si et seulement si $f' = 0$ sur $I$.
+:::
+
+::: {.proof}
+Pour $x < y$ dans $I$, $f(y) - f(x) = f'(c)\,(y - x)$ : la différence a le signe de $f'(c)$. Cela démontre le point 2 et la partie « si » des points 1 et 3. Pour la partie « seulement si » : lorsque $f$ est croissante, tous les quotients $\dfrac{f(a+h) - f(a)}{h}$ sont $\ge 0$, donc leur limite aussi.
+:::
+
+::: {.attention titre="Il faut un intervalle"}
+La fonction $\dfrac1x$ a une dérivée strictement négative partout où elle est définie, et pourtant $-1 < 1$ avec $\dfrac{1}{-1} < \dfrac11$. Elle décroît sur $\left]-\infty, 0\right[$ et sur $\left]0, +\infty\right[$, non sur leur réunion.
+:::
+
+::: {#exm-fv-taxe}
+## La taxe qui rapporte le plus
+
+Sur le marché du pain de *Microéconomie 1*, une taxe $t$ par pain porte la quantité à $60 - 1{,}2\,t$, pour $0 \le t \le 50$. Quelle taxe donne la plus grande recette ?
+:::
+
+**Résolution.** $R(t) = t\,(60 - 1{,}2\,t) = 60t - 1{,}2\,t^2$ et $R'(t) = 60 - 2{,}4\,t$ : positive si $t < 25$, négative si $t > 25$. $R$ croît sur $[0, 25]$, puis décroît sur $[25, 50]$.
+
+**Résultat.** La recette est maximale pour $t = 25$ et vaut $750$. Les taxes $10$ et $40$ rapportent la même chose, $480$ : à recette égale, la seconde réduit bien davantage les échanges ($12$ au lieu de $48$).
+
+### Écarts réduits et stabilité
+
+::: {#cor-fv-lipschitz}
+## Dérivée bornée, écarts bornés
+
+Si $\lvert f'(x) \rvert \le k$ pour tout $x \in I$, alors $\lvert f(x) - f(y) \rvert \le k\,\lvert x - y \rvert$ pour tous $x, y \in I$. Si de plus $k < 1$ et si $f$ envoie le segment $I$ dans lui-même, toute suite $x_{t+1} = f(x_t)$ converge vers l'unique point fixe de $f$ dans $I$.
+:::
+
+::: {.proof}
+La première affirmation est le @thm-fv-taf. Pour la seconde, $\lvert x_{t+1} - x_t \rvert \le k\,\lvert x_t - x_{t-1} \rvert$ : la suite converge (@prp-rs-contraction) vers un point fixe (@prp-rs-fixe). Si $\ell$ et $\ell'$ sont deux points fixes, $\lvert \ell - \ell' \rvert \le k\,\lvert \ell - \ell' \rvert$, donc $\ell = \ell'$.
+:::
+
+La dérivée remplace ainsi les calculs d'inégalités de l'@exm-rs-contraction : pour $g(p) = \sqrt{\dfrac{1\,000}{p + 10}}$, on a $\lvert g'(p) \rvert = \dfrac{\sqrt{1\,000}}{2\,(p + 10)^{3/2}}$, au plus $0{,}273$ sur $[5, 10]$. La borne est meilleure que le $0{,}32$ trouvé à la main.
+
+::: {#def-fv-c1}
+## Fonction de classe $C^1$, $C^2$, $C^n$
+
+La fonction $f$ est de **classe** $C^1$ si elle est dérivable et si $f'$ est continue. Elle est de classe $C^2$ si $f'$ est de classe $C^1$ ; on note $f''$ la dérivée de $f'$, ou **dérivée seconde**. Plus généralement, elle est de classe $C^n$ si ses $n$ premières dérivées $f', f'', \dots, f^{(n)}$ existent et sont continues.
+:::
+
+::: {#thm-fv-stabilite}
+## Stabilité locale d'un point fixe
+
+Soit $f$ de classe $C^1$ sur un intervalle ouvert, $\ell$ un point fixe et $x_{t+1} = f(x_t)$.
+
+1. Si $\lvert f'(\ell) \rvert < 1$, il existe $\delta > 0$ tel que toute suite partant de $[\ell - \delta, \ell + \delta]$ y reste et converge vers $\ell$ : le point fixe est **attractif**.
+2. Si $\lvert f'(\ell) \rvert > 1$, il existe $\delta > 0$ tel que toute suite partant de $[\ell - \delta, \ell + \delta]$, ailleurs qu'en $\ell$, finit par en sortir : le point fixe est **répulsif**.
+:::
+
+::: {.proof}
+*Point 1.* Soit $k$ tel que $\lvert f'(\ell) \rvert < k < 1$. Comme $f'$ est continue, il existe $\delta > 0$ tel que $\lvert f'(x) \rvert \le k$ pour $\lvert x - \ell \rvert \le \delta$. Si $x_t$ est dans ce segment, le @thm-fv-taf donne $\lvert x_{t+1} - \ell \rvert = \lvert f(x_t) - f(\ell) \rvert \le k\,\lvert x_t - \ell \rvert$. Donc $x_{t+1}$ y est aussi, et $\lvert x_t - \ell \rvert \le k^t\,\lvert x_0 - \ell \rvert \to 0$.
+
+*Point 2.* On choisit $1 < k < \lvert f'(\ell) \rvert$ et $\delta$ tel que $\lvert f'(x) \rvert \ge k$ sur le segment. Tant que la suite y reste, $\lvert x_{t+1} - \ell \rvert \ge k\,\lvert x_t - \ell \rvert$ : l'écart est au moins $k^t\,\lvert x_0 - \ell \rvert$, qui finit par dépasser $\delta$.
+:::
+
+Si $\lvert f'(\ell) \rvert = 1$, on ne peut pas conclure sans autre calcul. Le théorème éclaire l'@exr-rs-18 : $f(x) = \dfrac{x^2 + 3}{4}$ a pour dérivée $\dfrac x2$, soit $0{,}5$ au point fixe $1$, qui attire, et $1{,}5$ au point fixe $3$, qui repousse.
+
+::: {#exm-fv-deux-regles}
+## Un même équilibre, deux règles
+
+Le prix $p^* \approx 7{,}5488$ du fil rouge est un point fixe de deux règles :
+
+1. le calcul du chapitre 1, $p_{n+1} = g(p_n) = \sqrt{\dfrac{1\,000}{p_n + 10}}$ ;
+2. le marché à offre retardée, $\dfrac{100}{p_{t+1}} = S(p_t)$, avec $S(p) = p + \dfrac{p^2}{10}$.
+
+Le point fixe est-il attractif ?
+:::
+
+**Résolution.** *Première règle.* $g'(p^*) = -\dfrac{\sqrt{1\,000}}{2\,(p^* + 10)^{3/2}} \approx -0{,}215$ : attractif.
+
+*Seconde règle.* $p_{t+1} = F(p_t)$ avec $F(p) = D^{-1}\big(S(p)\big)$. La dérivée d'une composée et celle d'une réciproque donnent
+$$F'(p^*) = \frac{S'(p^*)}{D'(p^*)} = \frac{1 + p^*/5}{-100/p^{*2}} \approx \frac{2{,}510}{-1{,}755} \approx -1{,}43 : \text{ répulsif}.$$
+
+**Résultat.** Depuis $p_0 = 7{,}5$, la seconde règle donne $7{,}619$ ; $7{,}449$ ; $7{,}693$ ; $7{,}347$ ; $7{,}847$ : le prix s'écarte de l'équilibre. L'ordinateur trouve l'équilibre ; ce marché-là ne le trouve pas. **Savoir calculer un équilibre ne dit rien de la façon dont un marché y parviendrait.**
+
+La formule vaut en général : une offre retardée est localement stable si $\lvert S'(p^*) \rvert < \lvert D'(p^*) \rvert$. C'est la condition « $d < b$ » de *Microéconomie 1*, sans supposer que les courbes sont des droites. En multipliant par $\dfrac{p^*}{q^*}$, on lit la même condition sur les élasticités : ici, $1{,}43$ contre $1$.
+
+```{r}
+#| label: fv-regles-r
+g <- function(p) sqrt(1000 / (p + 10))
+G <- function(p) 100 / (p + p^2 / 10)
+x <- y <- 7.5
+for (t in 1:5) { x <- c(x, g(x[t])); y <- c(y, G(y[t])) }
+round(x, 3)
+round(y, 3)               # attendu : 7.5 7.619 7.449 7.693 7.347 7.847
+c(-sqrt(1000) / 2 * (pe + 10)^-1.5, -(1 + pe / 5) * pe^2 / 100)
+# attendu : -0.215 -1.430
+```
+
+```{python}
+#| label: fv-regles-python
+g = lambda p: np.sqrt(1000 / (p + 10))
+G = lambda p: 100 / (p + p**2 / 10)
+x, y = [7.5], [7.5]
+for t in range(5):
+    x.append(g(x[-1]))
+    y.append(G(y[-1]))
+print(np.round(x, 3))
+print(np.round(y, 3))     # attendu : 7.5 7.619 7.449 7.693 7.347 7.847
+print(-(1 + pe / 5) * pe**2 / 100)   # attendu : -1.430
+```
+
+## Formule de Taylor et méthode de Newton {#sec-fv-taylor}
+
+### Mesurer l'erreur
+
+Remplacer une courbe par sa tangente, c'est commettre une erreur. La formule de Taylor la chiffre.
+
+::: {#thm-fv-taylor}
+## Formule de Taylor avec reste de Lagrange
+
+Soit $n \ge 0$ et $f$ une fonction $n + 1$ fois dérivable sur un intervalle $I$. Pour tous $a$ et $b$ distincts dans $I$, il existe $c$ strictement compris entre $a$ et $b$ tel que
+$$f(b) = f(a) + f'(a)\,(b - a) + \frac{f''(a)}{2}\,(b - a)^2 + \cdots + \frac{f^{(n)}(a)}{n!}\,(b - a)^n + \frac{f^{(n+1)}(c)}{(n+1)!}\,(b - a)^{n+1}.$$
+:::
+
+- $n! = 1 \times 2 \times \cdots \times n$, avec $0! = 1$ ;
+- les termes jusqu'à l'ordre $n$ forment un **polynôme** en $b - a$, calculé au seul point $a$ ;
+- le dernier terme est le **reste** : c'est l'erreur commise en ne gardant que le polynôme.
+
+::: {.proof}
+On fixe $a$ et $b$, et l'on définit le nombre $M$ par l'égalité
+$$f(b) = \sum_{k=0}^{n} \frac{f^{(k)}(a)}{k!}\,(b-a)^k + \frac{M}{(n+1)!}\,(b-a)^{n+1}.$$
+Il faut montrer que $M = f^{(n+1)}(c)$ pour un certain $c$. On pose, pour $t$ entre $a$ et $b$,
+$$\varphi(t) = f(b) - \sum_{k=0}^{n} \frac{f^{(k)}(t)}{k!}\,(b-t)^k - \frac{M}{(n+1)!}\,(b-t)^{n+1}.$$
+On a $\varphi(b) = 0$, et $\varphi(a) = 0$ par le choix de $M$. Par le lemme de Rolle, $\varphi'(c) = 0$ pour un $c$ strictement entre $a$ et $b$. Calculons $\varphi'$. La dérivée de $\dfrac{f^{(k)}(t)}{k!}\,(b-t)^k$ est
+$$\frac{f^{(k+1)}(t)}{k!}\,(b-t)^k - \frac{f^{(k)}(t)}{(k-1)!}\,(b-t)^{k-1},$$
+le second terme étant absent si $k = 0$. En sommant de $0$ à $n$, tout se compense sauf un terme :
+$$\varphi'(t) = -\frac{f^{(n+1)}(t)}{n!}\,(b-t)^n + \frac{M}{n!}\,(b-t)^n.$$
+Comme $c \ne b$, $\varphi'(c) = 0$ donne $M = f^{(n+1)}(c)$.
+:::
+
+Pour $n = 0$, on retrouve le théorème des accroissements finis. Pour $n = 1$, on obtient l'énoncé le plus utile.
+
+::: {#cor-fv-tangente}
+## Écart à la tangente
+
+Si $f$ est deux fois dérivable et si $\lvert f'' \rvert \le M$ entre $a$ et $a + h$, alors
+$$\big\lvert f(a + h) - f(a) - f'(a)\,h \big\rvert \le \frac{M}{2}\,h^2.$$
+:::
+
+::: {.proof}
+C'est la formule de Taylor avec $n = 1$ et $b = a + h$ : l'écart est $\dfrac{f''(c)}{2}\,h^2$.
+:::
+
+Diviser $h$ par dix divise la borne par **cent**. Pour la boulangerie, $C'' = 10$ : l'écart entre le coût d'un supplément $h$ et $C'(q)\,h$ est exactement $5h^2$, comme à l'@exm-fv-marginal. Les approximations « $\Delta f \approx f' \Delta x$ » de *Microéconomie 1* ont ici leur justification.
+
+::: {#exm-fv-racine}
+## Une racine carrée sans calculatrice
+
+Approcher $\sqrt{1{,}1}$ à l'ordre $1$, puis à l'ordre $2$, et majorer l'erreur.
+:::
+
+**Résolution.** $f(x) = \sqrt x$ : $f'(x) = \dfrac12\,x^{-1/2}$, $f''(x) = -\dfrac14\,x^{-3/2}$, $f'''(x) = \dfrac38\,x^{-5/2}$. Avec $a = 1$ et $h = 0{,}1$ :
+
+- ordre 1 : $1 + 0{,}05 = 1{,}05$ ; erreur au plus $\dfrac12 \times \dfrac14 \times 0{,}01 = 0{,}00125$ ;
+- ordre 2 : $1{,}05 - \dfrac18 \times 0{,}01 = 1{,}04875$ ; erreur au plus $\dfrac16 \times \dfrac38 \times 0{,}001 = 0{,}0000625$.
+
+**Résultat.** La valeur exacte est $1{,}0488088\dots$ : les erreurs réelles sont $0{,}00119$ et $0{,}000059$, juste en dessous des bornes (@fig-fv-taylor).
+
+::: {#fig-fv-taylor}
+
+```{=latex}
+\begin{tikzpicture}[x=2.5cm,y=2.4cm]
+  \draw[axe] (0,0) -- (4.4,0) node[below, etiq] {$x$}; \draw[axe] (0,0) -- (0,2.5);
+  \begin{scope}
+    \clip (0,0) rectangle (4.2,2.45);
+    \draw[courbeD, domain=0:4.2, samples=120] plot (\x,{sqrt(\x)});
+    \draw[line width=0.9pt, draw=orangeA, domain=0:4.2] plot (\x,{1+(\x-1)/2});
+    \draw[line width=0.9pt, draw=vertA, domain=0:4.2, samples=80] plot (\x,{1+(\x-1)/2-(\x-1)^2/8});
+  \end{scope}
+  \node[eq] at (1,1) {}; \draw[repere] (1,0) node[below, etiq] {$1$} -- (1,1) -- (0,1) node[left, etiq] {$1$};
+  \node[etiq, text=orangeA, above left] at (3.1,2.05) {ordre 1 : la tangente};
+  \node[etiq, text=bleuA] at (3.75,1.72) {$\sqrt x$}; \node[etiq, text=vertA] at (3.2,1.25) {ordre 2};
+\end{tikzpicture}
+```
+
+La fonction $\sqrt x$ et ses polynômes de Taylor en $1$. Près de $1$, les trois courbes se confondent ; loin de $1$, ajouter un terme n'améliore plus rien.
+
+:::
+
+::: {.attention titre="Une approximation locale"}
+Taylor en $1$ à l'ordre 2 donne $\sqrt4 \approx 1 + \dfrac32 - \dfrac98 = 1{,}375$, alors que la tangente donnait $2{,}5$ et que la valeur est $2$ : les deux sont mauvaises. Le reste contient $(b-a)^{n+1}$, qui n'est petit que près de $a$. Une élasticité, une dérivée, un effet marginal décrivent de petits changements.
+:::
+
+::: {.portrait nom="Brook Taylor" dates="1685 – 1731" lieux="Edmonton, Londres" initiales="BT" image="images/portraits/taylor.jpg" index="Taylor, Brook"}
+**Une formule reconnue tard.** Taylor est élu à la Royal Society en 1712 et en est le secrétaire de 1714 à 1718. Son *Methodus incrementorum directa et inversa* paraît en 1715. Gregory, Newton, Leibniz, Jean Bernoulli et de Moivre avaient trouvé, chacun de son côté, des formes du même résultat. Son importance n'est reconnue qu'en 1772, quand Lagrange en fait le principe de base du calcul différentiel.
+
+**Lien avec le chapitre.** La formule avec un reste explicite, dont on se sert ici, porte le nom de Lagrange.
+
+::: {.plusloin}
+Notice de l'archive MacTutor [@MacTutorTaylor] ; sur le livre de Lagrange, @Fraser2005.
+:::
+:::
+
+### Reconnaître un maximum local
+
+::: {#prp-fv-ordre2}
+## Condition suffisante du second ordre
+
+Soit $f$ de classe $C^2$ et $a$ un point intérieur à $I$ avec $f'(a) = 0$. Si $f''(a) < 0$, $f$ a un maximum local en $a$ ; si $f''(a) > 0$, un minimum local.
+:::
+
+::: {.proof}
+Si $f''(a) < 0$, par continuité $f''$ reste strictement négative près de $a$. La formule de Taylor donne, pour $h$ assez petit et non nul, $f(a + h) - f(a) = \dfrac{f''(c)}{2}\,h^2 < 0$. L'autre cas est symétrique.
+:::
+
+::: {#exm-fv-muette}
+## Quand la dérivée seconde est nulle
+
+En $0$, comparer $x^4$, $-x^4$ et $x^3$.
+:::
+
+**Résolution.** Les trois fonctions ont en $0$ une dérivée première et une dérivée seconde nulles. La première a un minimum, la deuxième un maximum, la troisième ni l'un ni l'autre.
+
+**Résultat.** Si $f''(a) = 0$, la @prp-fv-ordre2 ne dit rien : on revient au signe de $f'$, ou à un ordre plus élevé.
+
+### La méthode de Newton
+
+::: {#def-fv-newton}
+## Méthode de Newton
+
+Pour résoudre $F(x) = 0$, on part de $x_0$ et l'on remplace à chaque étape la courbe par sa tangente :
+$$x_{n+1} = x_n - \frac{F(x_n)}{F'(x_n)}, \qquad \text{tant que } F'(x_n) \ne 0.$$
+:::
+
+La tangente en $x_n$ a pour équation $y = F(x_n) + F'(x_n)(x - x_n)$ ; elle coupe l'axe en $x_{n+1}$ (@fig-fv-newton).
+
+::: {#thm-fv-newton}
+## Convergence de la méthode de Newton
+
+Soit $F$ de classe $C^2$ sur $[r, b]$, avec $F(r) = 0$, $F' > 0$ et $F'' \ge 0$ sur $[r, b]$. Pour tout départ $x_0 \in [r, b]$, la suite de Newton est décroissante et converge vers $r$. De plus, si $M$ est le maximum de $F''$ sur $[r, b]$,
+$$0 \le x_{n+1} - r \le \frac{M}{2F'(r)}\,(x_n - r)^2.$$
+:::
+
+::: {.proof}
+*L'erreur.* Supposons $x_n \in [r, b]$. La formule de Taylor entre $x_n$ et $r$ s'écrit
+$$0 = F(r) = F(x_n) + F'(x_n)\,(r - x_n) + \frac{F''(c)}{2}\,(r - x_n)^2.$$
+On divise par $F'(x_n) > 0$ et l'on reconnaît $x_{n+1}$ :
+$$x_{n+1} - r = \frac{F''(c)}{2F'(x_n)}\,(x_n - r)^2 \ge 0.$$
+Comme $F'' \ge 0$, $F'$ est croissante et $F'(x_n) \ge F'(r)$ : d'où la majoration.
+
+*Convergence.* $F$ est croissante, donc $F(x_n) \ge F(r) = 0$ et $x_{n+1} \le x_n$. Ainsi $r \le x_{n+1} \le x_n \le b$ : la suite reste dans $[r, b]$, décroît et est minorée. Elle converge vers un $\ell \in [r, b]$. En passant à la limite dans $F'(x_n)\,(x_n - x_{n+1}) = F(x_n)$, on obtient $F(\ell) = 0$. Comme $F$ est strictement croissante, $\ell = r$.
+:::
+
+::: {#fig-fv-newton}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.55cm,y=0.021cm,shift={(-6.6,0)}]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (8.4,222) {(a) convergence};
+    \draw[axe] (6.6,0) -- (10.4,0) node[below, etiq] {$p$};
+    \begin{scope} \clip (6.6,-60) rectangle (10.2,220);
+      \draw[courbeS, domain=6.8:9.2, samples=80] plot (\x,{(\x^3+10*\x^2-1000)/3});
+      \draw[line width=0.9pt, draw=orangeA] (7.7258,0) -- (9,179.667);
+    \end{scope}
+    \draw[repere] (9,0) -- (9,179.667); \node[pt=orangeA] at (9,179.667) {};
+    \draw[repere] (7.7258,0) -- (7.7258,19.34); \node[pt=orangeA] at (7.7258,19.34) {};
+    \node[eq] at (7.5488,0) {}; \node[below, etiq] at (9,0) {$x_0$}; \node[below, etiq] at (7.8,0) {$x_1$}; \node[above left, etiq] at (7.5488,0) {$p^*$};
+  \end{scope}
+  \begin{scope}[xshift=8.2cm, x=1.5cm,y=0.95cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (0.6,3.75) {(b) un cycle sans fin};
+    \draw[axe] (-0.7,0) -- (2.1,0) node[below, etiq] {$x$}; \draw[axe] (0,-0.9) -- (0,3.6);
+    \begin{scope} \clip (-0.7,-0.9) rectangle (1.9,3.5);
+      \draw[courbeS, domain=-0.7:1.8, samples=80] plot (\x,{\x^3-2*\x+2}); \end{scope}
+    \draw[line width=0.9pt, draw=orangeA, ->] (0,2) -- (0.97,0.06); \draw[line width=0.9pt, draw=orangeA, ->] (1,1) -- (0.04,0.04);
+    \draw[repere] (1,0) -- (1,1); \node[pt=orangeA] at (0,2) {}; \node[pt=orangeA] at (1,1) {};
+    \node[below, etiq] at (1,0) {$1$}; \node[below left, etiq] at (0,0) {$0$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+La méthode de Newton. (a) Fonction du fil rouge, croissante et convexe à droite de $p^*$ : une seule tangente ramène déjà près de la solution (ordonnées réduites). (b) L'@exm-fv-cycle : les tangentes renvoient de $0$ à $1$ et de $1$ à $0$.
+
+:::
+
+::: {#exm-fv-newton}
+## Le prix du fil rouge en trois étapes
+
+Appliquer la méthode de Newton à $F(p) = p^3 + 10p^2 - 1\,000$ à partir de $p_0 = 8$, et majorer l'erreur **sans utiliser** la valeur de $p^*$, en sachant seulement que $7 < p^* < 8$.
+:::
+
+**Résolution.** $F'(p) = 3p^2 + 20p$ et $F''(p) = 6p + 20$ sont positives : le @thm-fv-newton s'applique sur $[p^*, 8]$.
+
+*Première étape.* $F(8) = 152$ et $F'(8) = 352$ : $p_1 = 8 - \dfrac{152}{352} \approx 7{,}568182$.
+
+*Suite.* $p_2 \approx 7{,}548815$ et $p_3 \approx 7{,}5487767$.
+
+*Erreur.* Sur $[p^*, 8]$, $F'' \le 68$. Comme $p^* > 7$, $F'(p^*) \ge F'(7) = 287$. Le coefficient est au plus $\dfrac{68}{2 \times 287} < 0{,}119$. La dichotomie du chapitre 1 donne dès la première étape $p^* > 7{,}5$, donc $e_0 = 8 - p^* < 0{,}5$. Alors
+$$e_1 < 0{,}119 \times 0{,}25 < 0{,}030, \qquad e_2 < 0{,}119 \times 0{,}0009 < 0{,}00011, \qquad e_3 < 2 \times 10^{-9}.$$
+
+**Résultat.** Trois étapes donnent $p^* \approx 7{,}54877667$ avec huit décimales garanties.
+
+::: {#exm-fv-cycle}
+## Newton peut tourner en rond
+
+Appliquer la méthode à $F(x) = x^3 - 2x + 2$ à partir de $x_0 = 0$.
+:::
+
+**Résolution.** $F'(x) = 3x^2 - 2$. $x_1 = 0 - \dfrac{2}{-2} = 1$, puis $x_2 = 1 - \dfrac{1}{1} = 0$.
+
+**Résultat.** La suite est $0, 1, 0, 1, \dots$ sans fin, alors que l'équation a une solution, voisine de $-1{,}769$. Les hypothèses du théorème manquent : $F'$ change de signe. Newton est rapide **près** d'une solution ; loin d'elle, il n'offre aucune garantie.
+
+| Méthode | Ce qu'elle demande | Erreur à l'étape suivante | Étapes pour $10^{-6}$ (fil rouge) |
+|:--------------------|:----------------------------|:------------------------|:----------------:|
+| Dichotomie | continuité, changement de signe | divisée par $2$ | $19$, garanties |
+| Itération de $g$ | écarts réduits d'un facteur $k$ | multipliée par environ $0{,}2$ | $9$ depuis $8$ |
+| Newton | dérivée ; être assez près | de l'ordre du carré | $3$ depuis $8$ |
+
+: Trois façons de calculer le même prix {#tbl-fv-methodes-num}
+
+Le @tbl-fv-methodes-num résume le choix : la dichotomie pour la sûreté, Newton pour la vitesse. Les fonctions `uniroot` de R et `brentq` de SciPy combinent un encadrement sûr et des étapes rapides.
+
+```{r}
+#| label: fv-newton-r
+F <- function(p) p^3 + 10 * p^2 - 1000
+dF <- function(p) 3 * p^2 + 20 * p
+newton <- function(F, dF, x, n) {
+  for (k in 1:n) x <- c(x, x[k] - F(x[k]) / dF(x[k]))
+  x
+}
+print(newton(F, dF, 8, 3), digits = 9)
+# attendu : 8 7.56818182 7.54881474 7.54877666
+newton(function(x) x^3 - 2 * x + 2,
+       function(x) 3 * x^2 - 2, 0, 4)      # attendu : 0 1 0 1 0
+```
+
+```{python}
+#| label: fv-newton-python
+def newton(F, dF, x, n):
+    x = [x]
+    for k in range(n):
+        x.append(x[-1] - F(x[-1]) / dF(x[-1]))
+    return x
+
+F = lambda p: p**3 + 10 * p**2 - 1000
+dF = lambda p: 3 * p**2 + 20 * p
+print(np.round(newton(F, dF, 8, 3), 8))
+# attendu : 8 7.56818182 7.54881474 7.54877666
+print(newton(lambda x: x**3 - 2 * x + 2,
+             lambda x: 3 * x**2 - 2, 0, 4))   # attendu : 0 1 0 1 0
+```
+
+## Fonctions convexes et concaves {#sec-fv-convexe}
+
+### Au-dessous de la corde
+
+::: {#def-fv-convexe}
+## Fonction convexe, fonction concave
+
+La fonction $f$ est **convexe** sur l'intervalle $I$ si, pour tous $x, y \in I$ et tout $\lambda \in [0, 1]$,
+$$f\big(\lambda x + (1 - \lambda)\,y\big) \le \lambda f(x) + (1 - \lambda)\,f(y).$$
+Elle est **strictement convexe** si l'inégalité est stricte dès que $x \ne y$ et $0 < \lambda < 1$. Elle est (strictement) **concave** si $-f$ est (strictement) convexe.
+:::
+
+- $\lambda x + (1 - \lambda)\,y$ : un point du segment qui joint $x$ et $y$ ;
+- à gauche : la fonction du mélange ; à droite : le mélange des valeurs, lu **sur la corde**.
+
+Une fonction convexe est au-dessous de ses cordes ; une fonction concave est au-dessus (@fig-fv-convexe).
+
+::: {#exm-fv-reguliere}
+## Produire régulièrement
+
+La boulangerie de coût $C(q) = 20 + 10q + 5q^2$ doit livrer $6$ unités en deux jours. Vaut-il mieux produire $3$ et $3$, ou $2$ et $4$ ?
+:::
+
+**Résolution.** $2\,C(3) = 2 \times 95 = 190$, tandis que $C(2) + C(4) = 60 + 140 = 200$.
+
+**Résultat.** Produire régulièrement coûte $10$ de moins. C'est l'inégalité de convexité avec $\lambda = \dfrac12$ : $C(3) \le \dfrac{C(2) + C(4)}{2}$. Elle vaut pour toute fonction de coût convexe, quelle que soit sa formule.
+
+::: {#lem-fv-pentes}
+## Lemme des trois pentes
+
+Si $f$ est convexe sur $I$ et $x < y < z$ sont dans $I$, alors
+$$\frac{f(y) - f(x)}{y - x} \le \frac{f(z) - f(x)}{z - x} \le \frac{f(z) - f(y)}{z - y}.$$
+:::
+
+::: {.proof}
+On écrit $y = \lambda x + (1 - \lambda)\,z$ avec $\lambda = \dfrac{z - y}{z - x}$, donc $1 - \lambda = \dfrac{y - x}{z - x}$. La convexité donne $f(y) \le f(x) + (1 - \lambda)\,\big(f(z) - f(x)\big)$, soit
+$$f(y) - f(x) \le \frac{y - x}{z - x}\,\big(f(z) - f(x)\big) :$$
+c'est la première inégalité. De même, $f(y) \le f(z) - \lambda\,\big(f(z) - f(x)\big)$ donne $f(z) - f(y) \ge \dfrac{z - y}{z - x}\,\big(f(z) - f(x)\big)$, qui est la seconde.
+:::
+
+::: {#fig-fv-convexe}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.3cm,y=0.68cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (2.2,5.6) {(a) sous les cordes};
+    \draw[axe] (0,0) -- (4.6,0); \draw[axe] (0,0) -- (0,5.5);
+    \draw[courbeS, domain=0.2:4.3, samples=60] plot (\x,{0.8+0.55*(\x-1.6)^2});
+    \draw[line width=0.9pt, draw=grisA] (0.6,1.35) -- (3.8,3.462);
+    \draw[line width=0.8pt, draw=orangeA] (0.6,1.35) -- (2.2,0.998) -- (3.8,3.462);
+    \foreach \x/\y/\n in {0.6/1.35/x, 2.2/0.998/y, 3.8/3.462/z}{\node[pt=rougeA] at (\x,\y) {}; \draw[repere] (\x,\y) -- (\x,0) node[below, etiq] {$\n$};}
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=1.3cm,y=0.68cm]
+    \node[font=\footnotesize\bfseries, text=encre, anchor=south] at (2.2,5.6) {(b) au-dessus des tangentes};
+    \draw[axe] (0,0) -- (4.6,0); \draw[axe] (0,0) -- (0,5.5);
+    \begin{scope} \clip (0,0) rectangle (4.5,5.4);
+      \draw[courbeS, domain=0.2:4.3, samples=60] plot (\x,{0.8+0.55*(\x-1.6)^2});
+      \draw[line width=0.9pt, draw=vertA] (0,1.86) -- (1.8,0.078); \draw[line width=0.9pt, draw=vertA] (0.4,0.8) -- (3.4,0.8);
+      \draw[line width=0.9pt, draw=vertA] (1.9,0.074) -- (4.4,4.474);
+    \end{scope}
+    \node[eq] at (0.7,1.2455) {}; \node[eq] at (1.6,0.8) {}; \node[eq] at (3.2,2.208) {};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Une fonction convexe, vue de deux façons. (a) Les pentes des cordes augmentent de gauche à droite. (b) Chaque tangente reste sous la courbe.
+
+:::
+
+### Trois façons de reconnaître la convexité
+
+::: {#thm-fv-convexe}
+## Caractérisations de la convexité
+
+Soit $f$ dérivable sur un intervalle ouvert $I$. Les trois propriétés suivantes sont équivalentes :
+
+1. $f$ est convexe sur $I$ ;
+2. $f'$ est croissante sur $I$ ;
+3. le graphe de $f$ est au-dessus de ses tangentes : $f(x) \ge f(a) + f'(a)\,(x - a)$ pour tous $a, x \in I$.
+
+Si $f$ est deux fois dérivable, elles équivalent aussi à $f'' \ge 0$ sur $I$.
+
+**Cas strict.** Si $f'$ est strictement croissante, $f$ est strictement convexe, et son graphe ne touche chaque tangente qu'au point de contact. C'est le cas si $f'' > 0$ sur $I$.
+:::
+
+::: {.proof}
+*1 entraîne 2.* Soit $x < z$. Dans le @lem-fv-pentes, on fait tendre $y$ vers $x$ dans la première inégalité : $f'(x) \le \dfrac{f(z) - f(x)}{z - x}$. On fait tendre $y$ vers $z$ dans la seconde : $\dfrac{f(z) - f(x)}{z - x} \le f'(z)$. Donc $f'(x) \le f'(z)$.
+
+*2 entraîne 3.* Par le @thm-fv-taf, $f(x) - f(a) = f'(c)\,(x - a)$, avec $c$ entre $a$ et $x$. Si $x > a$, alors $c > a$ et $f'(c) \ge f'(a)$ ; si $x < a$, alors $f'(c) \le f'(a)$ et $x - a < 0$. Dans les deux cas $f'(c)\,(x - a) \ge f'(a)\,(x - a)$.
+
+*3 entraîne 1.* Soit $x, y \in I$, $\lambda \in [0, 1]$ et $a = \lambda x + (1 - \lambda)\,y$. On écrit la propriété 3 en $x$ et en $y$, on multiplie par $\lambda$ et par $1 - \lambda$, et l'on additionne :
+$$\lambda f(x) + (1 - \lambda)\,f(y) \ge f(a) + f'(a)\,\big(\lambda x + (1 - \lambda)\,y - a\big) = f(a).$$
+
+*Dérivée seconde.* $f'$ est croissante si et seulement si $f'' \ge 0$ (@cor-fv-variations).
+
+*Cas strict.* Si $f'$ est strictement croissante et $x \ne a$, le point $c$ est strictement entre $a$ et $x$ : l'inégalité obtenue dans « 2 entraîne 3 » est stricte, donc $f(x) > f(a) + f'(a)\,(x - a)$. Dans « 3 entraîne 1 », avec $x \ne y$ et $0 < \lambda < 1$, le point $a$ est différent de $x$ et de $y$ : la somme est strictement supérieure à $f(a)$. Enfin, $f'' > 0$ entraîne $f'$ strictement croissante (@cor-fv-variations).
+:::
+
+Pour une fonction concave, toutes les inégalités sont renversées : $f'$ est décroissante, le graphe est au-dessous de ses tangentes, $f'' \le 0$. Un **coût marginal croissant** est donc la même chose qu'un coût convexe ; une **productivité marginale décroissante**, la même chose qu'une production concave.
+
+::: {#exm-fv-reconnaitre}
+## Convexe, concave, ou ni l'un ni l'autre ?
+
+Étudier (a) $\sqrt x$ sur $\left]0, +\infty\right[$ ; (b) $\dfrac{100}{p}$ sur $\left]0, +\infty\right[$ ; (c) $C(q) = q^3 - 6q^2 + 15q$ sur $\mathbb{R}_+$ ; (d) l'impôt par tranches $T$ de l'@exm-fv-tranches.
+:::
+
+**Résolution.** *Cas (a).* $f''(x) = -\dfrac14\,x^{-3/2} < 0$ : concave. *Cas (b).* $f''(p) = \dfrac{200}{p^3} > 0$ : convexe. *Cas (c).* $C''(q) = 6q - 12$, négative avant $2$, positive après : concave sur $[0, 2]$, convexe sur $[2, +\infty[$. *Cas (d).* $T$ n'est pas dérivable en $100$ ; on revient à la définition. $T(x)$ est le plus grand des deux nombres $0$ et $0{,}2\,(x - 100)$, et chacun, au point $\lambda x + (1-\lambda)\,y$, est au plus $\lambda T(x) + (1 - \lambda)\,T(y)$ : $T$ est convexe.
+
+**Résultat.** Le point $q = 2$ du cas (c), où la concavité change, est un **point d'inflexion** : le coût marginal y est minimal. Un impôt à taux marginaux croissants est une fonction convexe du revenu.
+
+::: {#fig-fv-organigramme-conv}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 9mm, font=\small, scale=0.88, transform shape]
+  \node[decision, text width=36mm] (a) {$f$ deux fois\\ dérivable ?};
+  \node[boite=vertA, right=of a, text width=46mm] (a1) {Signe de $f''$ sur l'intervalle};
+  \node[decision, below=of a, text width=36mm] (b) {$f$ dérivable ?};
+  \node[boite=vertA, right=of b, text width=46mm] (b1) {Sens de variation de $f'$};
+  \node[decision, below=of b, text width=36mm] (c) {Somme ou maximum\\ de fonctions convexes ?};
+  \node[boite=vertA, right=of c, text width=46mm] (c1) {Convexe};
+  \node[boite=orangeA, below=of c, text width=50mm] (d) {Définition : comparer la courbe\\ et ses cordes};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : cette fonction est-elle convexe ? Les règles sur la somme et le maximum sont démontrées dans l'@exr-fv-22.
+
+:::
+
+La @fig-fv-organigramme-conv ordonne ces critères, du plus rapide au plus général.
+
+### Pourquoi la concavité simplifie tout
+
+::: {#cor-fv-global}
+## Maximum d'une fonction concave
+
+Soit $f$ concave et dérivable sur un intervalle ouvert $I$. Si $f'(a) = 0$, $f$ a en $a$ un maximum sur $I$ **tout entier**. Si $f$ est strictement concave, ce maximum est atteint en un seul point.
+:::
+
+::: {.proof}
+Le graphe est au-dessous de ses tangentes : $f(x) \le f(a) + f'(a)\,(x - a) = f(a)$ pour tout $x \in I$. Si $f$ atteignait son maximum $m$ en deux points $a \ne b$, la concavité stricte donnerait $f\left(\dfrac{a+b}{2}\right) > \dfrac{m + m}{2} = m$, impossible.
+:::
+
+Pour une fonction concave, la condition **nécessaire** $f' = 0$ devient **suffisante**. C'est pourquoi les modèles supposent si souvent des profits ou des utilités concaves : un seul calcul remplace la comparaison de tous les candidats. Le profit $-20 + 30q - 5q^2$ est strictement concave : $q = 3$ est **le** maximum.
+
+::: {#prp-fv-jensen}
+## Inégalité de Jensen
+
+Soit $f$ convexe sur $I$, $x_1, \dots, x_n \in I$ et des poids $\lambda_i \ge 0$ de somme $1$. Alors
+$$f\left(\sum_{i=1}^n \lambda_i x_i\right) \le \sum_{i=1}^n \lambda_i f(x_i).$$
+L'inégalité est renversée si $f$ est concave.
+:::
+
+::: {.proof}
+Par récurrence sur $n$. Pour $n = 1$, il y a égalité ; pour $n = 2$, c'est la définition. Supposons la propriété vraie pour $n - 1$ points. Si $\lambda_n = 1$, il n'y a rien à démontrer. Sinon, on pose $y = \displaystyle\sum_{i=1}^{n-1} \frac{\lambda_i}{1 - \lambda_n}\,x_i$, dont les poids ont pour somme $1$ ; $y \in I$. La convexité, puis l'hypothèse de récurrence, donnent
+$$f\big((1 - \lambda_n)\,y + \lambda_n x_n\big) \le (1 - \lambda_n)\,f(y) + \lambda_n f(x_n) \le \sum_{i=1}^{n-1} \lambda_i f(x_i) + \lambda_n f(x_n).$$
+:::
+
+::: {#exm-fv-risque}
+## Un revenu incertain
+
+Un agriculteur recevra $100$ ou $400$, avec une chance sur deux. Il évalue un revenu $x$ par $u(x) = \sqrt x$, et une situation incertaine par la moyenne de ces évaluations. Comparer avec un revenu **sûr** égal au revenu moyen. Quel revenu sûr vaut pour lui la situation incertaine ?
+:::
+
+**Résolution.** Revenu moyen : $250$. Évaluation moyenne : $\dfrac{\sqrt{100} + \sqrt{400}}{2} = \dfrac{10 + 20}{2} = 15$. Évaluation du revenu moyen sûr : $\sqrt{250} \approx 15{,}81$. Le revenu sûr équivalent vérifie $\sqrt x = 15$, soit $x = 225$.
+
+**Résultat.** $15 < 15{,}81$ : c'est l'inégalité de Jensen pour une fonction concave (@fig-fv-jensen). L'agriculteur accepterait de renoncer à $250 - 225 = 25$ en moyenne pour éviter l'incertitude.
+
+::: {#fig-fv-jensen}
+
+```{=latex}
+\begin{tikzpicture}[x=0.026cm,y=0.21cm]
+  \draw[axe] (0,0) -- (450,0) node[below, etiq] {revenu $x$}; \draw[axe] (0,0) -- (0,23) node[left, etiq] {$\sqrt x$};
+  \draw[courbeD, domain=0:440, samples=140] plot (\x,{sqrt(\x)});
+  \draw[line width=0.9pt, draw=orangeA] (100,10) -- (400,20);
+  \draw[repere] (100,0) node[below, etiq] {$100$} -- (100,10) -- (0,10) node[left, etiq] {$10$};
+  \draw[repere] (400,0) node[below, etiq] {$400$} -- (400,20) -- (0,20) node[left, etiq] {$20$};
+  \draw[repere] (250,0) -- (250,15.81); \draw[repere] (0,15) node[left, etiq] {$15$} -- (250,15);
+  \draw[repere] (225,0) -- (225,15);
+  \node[pt=orangeA] at (250,15) {}; \node[pt=bleuA] at (250,15.81) {}; \node[eq] at (225,15) {};
+  \node[below right, etiq] at (246,0) {$250$}; \node[below left, etiq] at (229,0) {$225$};
+  \node[above, etiq, text=bleuA] at (258,16.3) {$\sqrt{250}$};
+  \draw[<->, draw=vertA, line width=0.9pt] (225,2.4) -- (250,2.4); \node[right, etiq, text=vertA] at (252,2.4) {prime $25$};
+\end{tikzpicture}
+```
+
+Le revenu incertain se lit sur la corde, le revenu sûr sur la courbe. L'écart horizontal, $25$, est ce que l'agriculteur céderait pour ne pas courir le risque.
+
+:::
+
+L'idée d'évaluer un revenu par une fonction concave est ancienne : Daniel Bernoulli l'expose en 1738 [@Bernoulli1954, traduction anglaise]. La mesure de l'aversion au risque, objet de l'article de Pratt [-@Pratt1964], est traitée dans *Microéconomie avancée* ; elle demande des probabilités (*Mathématiques 4*).
+
+::: {.portrait nom="Johan Jensen" dates="1859 – 1925" lieux="Nakskov, Copenhague" initiales="JJ" image="images/portraits/jensen.jpg" index="Jensen, Johan"}
+**Un ingénieur du téléphone.** Jensen entre à la compagnie de téléphone de Copenhague, dont il dirige le service technique à partir de 1890. Il n'occupe jamais de poste universitaire et fait des mathématiques à ses heures libres. Son article de 1906, écrit en français, montre qu'une seule inégalité sur les fonctions convexes contient plusieurs inégalités classiques.
+
+**Lien avec le chapitre.** L'inégalité de Jensen relie la forme d'une fonction et l'effet de la dispersion : c'est le principe de l'assurance, de la production régulière et de la variance.
+
+::: {.plusloin}
+@Jensen1906 ; notice de l'archive MacTutor [@MacTutorJensen].
+:::
+:::
+
+::: {.critique titre="Regard critique : la concavité, hypothèse commode ou fait ?"}
+La concavité rend le maximum unique et le calcul facile. Ce n'est pas une raison pour qu'elle soit vraie. Un coût fixe, des rendements croissants, un seuil fiscal la détruisent, et l'on retrouve alors des sauts, plusieurs maximums locaux, des décisions qui basculent d'un coup. De même, dériver un coût suppose que l'on peut produire un millième d'unité. Le modèle dérivable est une approximation d'un monde fait de quantités entières et de seuils ; le @cor-fv-tangente dit quand l'erreur est faible, non quand le modèle est bon.
+:::
+
+## La dérivée sur ordinateur {#sec-fv-numerique}
+
+L'ordinateur peut approcher $f'(a)$ sans formule, par un quotient de différences. La formule de Taylor dit avec quelle erreur :
+
+- **différence avant** : $\dfrac{f(a+h) - f(a)}{h} = f'(a) + \dfrac{f''(c)}{2}\,h$ : l'erreur est de l'ordre de $h$ ;
+- **différence centrée** : $\dfrac{f(a+h) - f(a-h)}{2h}$ : les termes en $f''$ se compensent, et l'erreur est de l'ordre de $h^2$ (@exr-fv-19).
+
+::: {#exm-fv-numerique}
+## Quel $h$ choisir ?
+
+Approcher la dérivée de $\dfrac{100}{p}$ en $5$, qui vaut $-4$, avec des $h$ de plus en plus petits. Que prévoir, d'après la @sec-rs-flottants ?
+:::
+
+**Résolution.** Mathématiquement, l'erreur de la différence avant est voisine de $\dfrac{f''(5)}{2}\,h = 0{,}8\,h$ : elle devrait diminuer sans fin. Mais $f(5 + h)$ et $f(5)$ sont arrondis avec une erreur de l'ordre de $10^{-15}$, et cette erreur est **divisée par $h$**. Quand $h$ est très petit, elle domine.
+
+| $h$ | $10^{-1}$ | $10^{-2}$ | $10^{-4}$ | $10^{-6}$ | $10^{-8}$ | $10^{-10}$ | $10^{-12}$ |
+|:-------------------|:-----:|:-----:|:-----:|:-----:|:-----:|:-----:|:-----:|
+| Erreur, avant | $8 \cdot 10^{-2}$ | $8 \cdot 10^{-3}$ | $8 \cdot 10^{-5}$ | $8 \cdot 10^{-7}$ | $2 \cdot 10^{-8}$ | $3 \cdot 10^{-7}$ | $4 \cdot 10^{-4}$ |
+| Erreur, centrée | $2 \cdot 10^{-3}$ | $2 \cdot 10^{-5}$ | $2 \cdot 10^{-9}$ | $6 \cdot 10^{-10}$ | $2 \cdot 10^{-8}$ | $3 \cdot 10^{-7}$ | $4 \cdot 10^{-4}$ |
+
+: Erreur sur la dérivée selon le pas {#tbl-fv-numerique}
+
+**Résultat.** L'erreur diminue, puis remonte (@tbl-fv-numerique, @fig-fv-numerique). Le meilleur pas est voisin de $10^{-8}$ pour la différence avant, de $10^{-5}$ pour la différence centrée, bien plus précise.
+
+::: {#fig-fv-numerique}
+
+```{=latex}
+\begin{tikzpicture}[x=0.95cm,y=0.42cm]
+  \draw[axe] (0,-10.5) -- (13.2,-10.5) node[below left, etiq, yshift=-9pt] {$k$ ($h = 10^{-k}$)}; \draw[axe] (0,-10.5) -- (0,0.6) node[left, etiq] {erreur};
+  \foreach \k in {1,2,4,6,8,10,12}{\node[below, etiq] at (\k,-10.5) {\k};}
+  \foreach \e in {-2,-4,-6,-8,-10}{\draw[draw=grisA!35] (0,\e) -- (12.5,\e); \node[left, etiq] at (0,\e) {$10^{\e}$};}
+  \draw[line width=1.1pt, draw=rougeA] plot coordinates {(1,-1.11) (2,-2.10) (3,-3.10) (4,-4.10) (5,-5.10) (6,-6.10) (8,-7.62) (10,-6.48) (12,-3.44)};
+  \draw[line width=1.1pt, draw=bleuA] plot coordinates {(1,-2.80) (2,-4.80) (3,-6.80) (4,-8.80) (5,-9.82) (6,-9.25) (8,-7.62) (10,-6.48) (12,-3.44)};
+  \node[right, etiq, text=rougeA] at (3.2,-2.7) {différence avant}; \node[etiq, text=bleuA, anchor=east] at (3.3,-8.4) {différence centrée};
+\end{tikzpicture}
+```
+
+L'erreur en fonction du pas, en échelles de puissances de dix. À gauche, l'erreur de Taylor ; à droite, l'erreur d'arrondi.
+
+:::
+
+```{r}
+#| label: fv-num-r
+f <- function(p) 100 / p
+h <- 10^-c(1, 2, 4, 6, 8, 10, 12)
+signif(abs((f(5 + h) - f(5)) / h + 4), 1)   # attendu : 0.08 0.008 8e-05 8e-07
+signif(abs((f(5 + h) - f(5 - h)) / (2 * h) + 4), 1)    # attendu : 0.002 2e-05
+```
+
+```{python}
+#| label: fv-num-python
+f = lambda p: 100 / p
+for k in (1, 2, 4, 6, 8, 10, 12):
+    h = 10.0**-k
+    avant = (f(5 + h) - f(5)) / h
+    centree = (f(5 + h) - f(5 - h)) / (2 * h)
+    print(k, "%.0e  %.0e" % (abs(avant + 4), abs(centree + 4)))
+# attendu : 8e-02 8e-03 8e-05 8e-07 2e-03 2e-05 2e-09
+```
+
+::: {.donnees titre="Des données : personne n'observe une dérivée"}
+On observe deux prix et deux quantités, jamais une limite. Le rapport $\dfrac{\Delta q / q}{\Delta p / p}$ calculé sur une hausse de prix de $20\,\%$ n'est pas l'élasticité en un point : l'écart est de l'ordre de la hausse, d'après le @cor-fv-tangente. S'y ajoute une difficulté plus grave, étudiée dans *Microéconomie 1* (chapitre 2) : entre les deux observations, la courbe elle-même a pu bouger. L'économétrie estime une dérivée à partir de points dispersés, au prix d'hypothèses qu'il faut énoncer (volume E1).
+:::
+
+## Synthèse {#sec-fv-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- $f$ est **continue** en $a$ : si $x_n \to a$, alors $f(x_n) \to f(a)$.
+- **Continue et change de signe** : elle s'annule. C'est l'existence d'un équilibre ; un saut peut la détruire.
+- **Continue sur un segment** : elle a un maximum et un minimum. Sans l'une des hypothèses, le meilleur choix peut ne pas exister.
+- **Dérivable** : bien approchée par une droite. $f'(a) = 0$ est nécessaire en un extremum **intérieur**, non suffisant.
+- **Accroissements finis** : $f(b) - f(a) = f'(c)(b - a)$. On en tire les variations, et la stabilité d'un point fixe : $\lvert f'(\ell) \rvert < 1$ attire, $> 1$ repousse.
+- **Taylor** : l'écart à la tangente est de l'ordre de $h^2$. **Newton** double à peu près le nombre de décimales exactes à chaque étape, près de la solution.
+- **Convexe** équivaut à $f'$ croissante, à $f'' \ge 0$, à « au-dessus de ses tangentes ». Pour une fonction concave, $f'(a) = 0$ suffit pour un maximum global.
+:::
+
+La @fig-fv-implications montre l'ordre des démonstrations.
+
+```{=latex}
+\needspace{10cm}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:---------------------------------|:-----------------------|
+| Fonction continue ? | Opérations ; sinon limites à gauche et à droite | tableau de valeurs |
+| Équation résoluble ? | Changement de signe (@thm-fv-tvi) | `uniroot()`, `brentq()` |
+| Réciproque ? | Stricte monotonie (@thm-fv-reciproque) | résoudre $f(x) = y$ |
+| Maximum sur un segment ? | Comparer les candidats (@prp-fv-fermat) | `optimize()` |
+| Maximum global, $f$ concave ? | $f' = 0$ (@cor-fv-global) | `optimize()` |
+| Point fixe stable ? | $\lvert f'(\ell) \rvert$ contre $1$ (@thm-fv-stabilite) | itérer |
+| Erreur d'une approximation ? | $\frac{M}{2}h^2$ (@cor-fv-tangente) | différence exacte |
+| Calcul rapide d'une solution ? | Newton (@thm-fv-newton) | `newton(F, dF, x, n)` |
+| Convexe ? | Signe de $f''$ (@thm-fv-convexe) | `diff(f(x), differences = 2)` |
+
+: Méthodes du chapitre {#tbl-fv-methodes}
+
+::: {#fig-fv-implications}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 5mm, font=\small]
+  \node[boite=orA, text width=35mm] (dic) {Dichotomie\\ (chapitre 1)};
+  \node[boite=orA, text width=35mm, right=22mm of dic] (bw) {Bolzano-Weierstrass\\ (chapitre 1)};
+  \node[boite=vertA, text width=35mm, below=of dic] (tvi) {\textbf{Valeurs}\\ \textbf{intermédiaires}};
+  \node[boite=vertA, text width=35mm, below=of bw] (max) {\textbf{Maximum sur}\\ \textbf{un segment}};
+  \node[boite=bleuA, text width=35mm, below=of tvi] (rec) {\textbf{Réciproque}, sa\\ continuité, sa dérivée};
+  \node[boite=vertA, text width=35mm, below=of max] (taf) {Rolle, \textbf{accroissements}\\ \textbf{finis}};
+  \node[boite=orangeA, text width=30mm, right=of taf] (var) {Variations,\\ stabilité};
+  \node[boite=vertA, text width=35mm, below=of taf] (tay) {\textbf{Taylor}, écart\\ à la tangente};
+  \node[boite=violetA, text width=35mm, below=of rec] (conv) {\textbf{Convexité},\\ maximum global,\\ Jensen};
+  \node[boite=orangeA, text width=30mm, right=of tay] (new) {Newton,\\ second ordre};
+  \draw[fleche] (dic) -- (tvi); \draw[fleche] (bw) -- (max); \draw[fleche] (tvi) -- (rec); \draw[fleche] (max) -- (taf);
+  \draw[fleche] (taf) -- (var); \draw[fleche] (taf) -- (tay); \draw[fleche] (taf) -- (conv); \draw[fleche] (tay) -- (new);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Deux résultats du chapitre 1 portent tout l'édifice.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 3.** L'intégrale, qui remonte de la dérivée à la fonction ; le logarithme, l'exponentielle, les puissances d'exposant réel.
+- **Chapitre 5.** Continuité et maximum avec plusieurs biens : mêmes démonstrations, avec des suites de paniers.
+- **Chapitres 6 à 9.** Dérivées partielles, fonctions implicites, concavité et optimisation sous contrainte.
+- **Chapitre 10.** Le corollaire sur les écarts réduits devient le théorème de Banach.
+- **Chapitre 12.** L'@exr-fv-4 est le théorème de Brouwer en dimension 1.
+- ***Microéconomie 1*.** Chapitre 2 : existence d'un équilibre ; chapitres 5, 7 et 8 : dérivées, réciproque, convexité.
+:::
+
+**Retour au problème.** *Un équilibre existe-t-il ?* Oui si la demande excédentaire est **continue** et change de signe. *Un meilleur choix existe-t-il ?* Oui si l'objectif est **continu** et si les choix forment un **segment**. *L'effet d'une unité de plus est-il une dérivée ?* À peu près, avec une erreur de l'ordre de $h^2$ que l'on sait majorer si la dérivée seconde est bornée. Chaque réponse tient à une hypothèse, et chaque hypothèse a son contre-exemple.
+
+## Questions de compréhension {#sec-fv-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une demande décroissante et une offre croissante se coupent toujours. »
+
+*Réponse.* Faux. Il faut la continuité et un changement de signe : l'offre qui saute de l'@exm-fv-existence n'a pas d'équilibre.
+
+**Question 2.** « Une fonction continue et majorée a un maximum. »
+
+*Réponse.* Faux. $\dfrac{x}{1 + x}$ est continue et majorée par $1$ sur $[0, +\infty[$, sans atteindre $1$. Il faut un segment, ou un autre argument.
+
+**Question 3.** « Le coût marginal est le coût de la dernière unité produite. »
+
+*Réponse.* À peu près seulement. L'écart est au plus $\dfrac M2$, où $M$ majore $\lvert C'' \rvert$ (@cor-fv-tangente avec $h = \pm1$) ; il est nul si le coût est affine.
+
+**Question 4.** « Si $f'(a) = 0$, $f$ a un maximum ou un minimum en $a$. »
+
+*Réponse.* Faux : $x^3$ en $0$. C'est vrai si $f$ est convexe ou concave (@cor-fv-global).
+
+**Question 5.** « Si un équilibre est un point fixe attractif, le prix y revient de n'importe où. »
+
+*Réponse.* Faux. Le @thm-fv-stabilite est **local** : il parle des départs assez proches. La règle $\dfrac{x^2 + 3}{4}$ attire vers $1$, mais pas depuis $4$.
+
+**Question 6.** « La méthode de Newton est toujours préférable à la dichotomie. »
+
+*Réponse.* Faux. Elle est plus rapide près de la solution, mais peut tourner en rond ou s'échapper ; la dichotomie ne demande que la continuité.
+
+## Exercices corrigés {#sec-fv-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Continuité, valeurs intermédiaires
+
+::: {#exr-fv-1}
+## Raccorder deux formules
+
+Une demande vaut $D(p) = 100 - 2p$ pour $0 < p \le 20$ et $D(p) = \dfrac kp$ pour $p > 20$. Pour quelle valeur de $k$ est-elle continue ? Est-elle alors dérivable en $20$ ?
+:::
+
+**Solution.** La limite à gauche en $20$ est $60 = D(20)$ ; la limite à droite est $\dfrac{k}{20}$. Continuité si $k = 1\,200$.
+
+Dans ce cas, la dérivée à gauche est $-2$ et la limite à droite du quotient est la dérivée de $\dfrac{1\,200}{p}$ en $20$, soit $-\dfrac{1\,200}{400} = -3$. Elles diffèrent : $D$ n'est pas dérivable en $20$. Il y a un coude.
+
+::: {#exr-fv-2}
+## Une limite de la forme zéro sur zéro
+
+Calculer $\lim\limits_{x \to 0} \dfrac{\sqrt{1 + x} - 1}{x}$ de deux façons.
+:::
+
+**Solution.** *Par le calcul.* On multiplie par la somme : $\dfrac{\sqrt{1+x} - 1}{x} = \dfrac{x}{x\,(\sqrt{1+x} + 1)} = \dfrac{1}{\sqrt{1+x} + 1} \to \dfrac12$.
+
+*Par la définition.* C'est le taux de variation de $\sqrt x$ en $1$ : sa limite est la dérivée, $\dfrac{1}{2\sqrt1} = \dfrac12$.
+
+::: {#exr-fv-3}
+## Un équilibre sans formule
+
+$D(p) = \dfrac{60}{1 + p}$ et $S(p) = \sqrt p$, pour $p \ge 0$. Montrer qu'il y a un équilibre et un seul, et l'encadrer entre deux entiers.
+:::
+
+**Solution.** $D$ et $S$ sont continues ; $D$ est strictement décroissante, $S$ strictement croissante. $Z(9) = 6 - 3 = 3 > 0$ et $Z(16) = \dfrac{60}{17} - 4 \approx -0{,}47 < 0$ : un équilibre existe entre $9$ et $16$, et il est unique (@cor-fv-equilibre).
+
+On resserre : $Z(14) = 4 - \sqrt{14} \approx 0{,}26 > 0$ et $Z(15) = 3{,}75 - \sqrt{15} \approx -0{,}12 < 0$. Donc $14 < p^* < 15$. Le calcul donne $p^* \approx 14{,}667$.
+
+```{r}
+#| label: fv-exr-eq-r
+Z3 <- function(p) 60 / (1 + p) - sqrt(p)
+round(Z3(c(9, 14, 15, 16)), 2)       # attendu : 3 0.26 -0.12 -0.47
+uniroot(Z3, c(14, 15), tol = 1e-10)$root   # attendu : 14.66688
+```
+
+```{python}
+#| label: fv-exr-eq-python
+Z3 = lambda p: 60 / (1 + p) - p**0.5
+print([round(Z3(p), 2) for p in (9, 14, 15, 16)])
+# attendu : 3 0.26 -0.12 -0.47
+a, b = 14.0, 15.0
+for k in range(40):
+    m = (a + b) / 2
+    a, b = (m, b) if Z3(m) > 0 else (a, m)
+print(round(a, 5))                   # attendu : 14.66688
+```
+
+::: {#exr-fv-4}
+## Un point fixe, sans hypothèse sur la pente
+
+Soit $f$ une fonction continue de $[a, b]$ dans $[a, b]$. Montrer que $f$ a au moins un point fixe. Est-il unique ? Appliquer à $g(p) = \sqrt{\dfrac{1\,000}{p+10}}$ sur $[5, 10]$.
+:::
+
+**Solution.** Soit $h(x) = f(x) - x$, continue. $h(a) = f(a) - a \ge 0$ et $h(b) = f(b) - b \le 0$, puisque $f$ prend ses valeurs dans $[a, b]$. Si l'un des deux est nul, on a un point fixe ; sinon, le @thm-fv-tvi en donne un dans $\left]a, b\right[$. Il n'est pas unique en général : pour $f(x) = x$, tous les points sont fixes.
+
+La fonction $g$ est continue et envoie $[5, 10]$ dans lui-même (@exm-rs-contraction) : elle a un point fixe, le prix du fil rouge.
+
+**Interprétation.** C'est le théorème de Brouwer en dimension 1. Il donne l'existence sans rien dire de la convergence des itérations : comparer avec le @cor-fv-lipschitz.
+
+::: {#exr-fv-5}
+## Une réciproque que l'on ne sait pas écrire
+
+Soit $S(p) = p^3 + p$ pour $p \ge 0$. Montrer que l'offre inverse existe et est continue. Calculer $S^{-1}(10)$ et la dérivée de $S^{-1}$ en $10$. Interpréter.
+:::
+
+**Solution.** $S'(p) = 3p^2 + 1 > 0$ : $S$ est strictement croissante, continue, d'image $[0, +\infty[$. Le @thm-fv-reciproque s'applique. $S(2) = 10$, donc $S^{-1}(10) = 2$, et $(S^{-1})'(10) = \dfrac{1}{S'(2)} = \dfrac{1}{13}$.
+
+**Interprétation.** Près de $q = 10$, il faut une hausse de prix d'environ $0{,}077$ pour obtenir une unité de plus. On l'a su sans formule pour $S^{-1}$.
+
+### Maximum et minimum
+
+::: {#exr-fv-6}
+## Le bord ou l'intérieur
+
+Trouver le maximum de $f(x) = 6x^2 - x^3$ sur $[0, 5]$, puis sur $[0, 3]$.
+:::
+
+**Solution.** $f'(x) = 12x - 3x^2 = 3x\,(4 - x)$, nulle en $0$ et $4$.
+
+*Sur $[0, 5]$.* Candidats : $f(0) = 0$, $f(4) = 32$, $f(5) = 25$. Maximum $32$, en $4$.
+
+*Sur $[0, 3]$.* Le point $4$ est exclu. Candidats : $f(0) = 0$ et $f(3) = 27$. Maximum $27$, au bord.
+
+::: {#exr-fv-7}
+## Un maximum sur un intervalle non borné
+
+Soit $f$ continue sur $[0, +\infty[$, telle que pour tout réel $A$ on ait $f(x) \le A$ dès que $x$ est assez grand. Montrer que $f$ a un maximum. Donner un exemple économique.
+:::
+
+**Solution.** On prend $A = f(0)$ : il existe $B > 0$ tel que $f(x) \le f(0)$ pour $x \ge B$. Sur le segment $[0, B]$, $f$ a un maximum, atteint en $c$. Si $x \in [0, B]$, $f(x) \le f(c)$. Si $x \ge B$, $f(x) \le f(0) \le f(c)$. Donc $f(c)$ est le maximum sur tout $[0, +\infty[$.
+
+Exemple : le profit $40q - C(q)$ quand le coût finit par croître plus vite que la recette, comme $-20 + 30q - 5q^2$.
+
+::: {#exr-fv-8}
+## Une recette sans maximum
+
+La demande est $D(p) = \dfrac{100}{1 + p}$. Étudier la recette $p\,D(p)$ sur $[0, +\infty[$. Quel prix faut-il choisir ? Que manque-t-il au modèle ?
+:::
+
+**Solution.** $R(p) = \dfrac{100\,p}{1 + p} = 100 - \dfrac{100}{1 + p}$ : strictement croissante, toujours inférieure à $100$, et $R(p) \to 100$. La borne supérieure est $100$, jamais atteinte : aucun prix n'est le meilleur.
+
+**Interprétation.** Le modèle recommande de vendre presque rien à un prix sans limite. Il manque un prix d'étranglement, comme dans $D(p) = a - bp$, qui ramènerait l'étude à un segment.
+
+### Dérivation
+
+::: {#exr-fv-9}
+## Quatre dérivées
+
+Dériver (a) $(3x^2 + 1)^5$ ; (b) $\sqrt{100 - x^2}$ sur $\left]-10, 10\right[$ ; (c) $\dfrac{x}{1 + x^2}$ ; (d) $12\,x^{2/3}$ sur $\left]0, +\infty\right[$.
+:::
+
+**Solution.** *Point (a).* Composée : $5\,(3x^2 + 1)^4 \times 6x = 30x\,(3x^2 + 1)^4$.
+
+*Point (b).* $\dfrac{-2x}{2\sqrt{100 - x^2}} = -\dfrac{x}{\sqrt{100 - x^2}}$.
+
+*Point (c).* Quotient : $\dfrac{(1 + x^2) - x \times 2x}{(1 + x^2)^2} = \dfrac{1 - x^2}{(1 + x^2)^2}$.
+
+*Point (d).* $12 \times \dfrac23\,x^{-1/3} = \dfrac{8}{x^{1/3}}$.
+
+::: {#exr-fv-10}
+## Règles de calcul des élasticités
+
+Montrer que $E_{fg} = E_f + E_g$ et $E_{f/g} = E_f - E_g$. En déduire l'élasticité de la recette $p\,D(p)$ en fonction de celle de la demande, et le sens de variation de la recette.
+:::
+
+**Solution.** $E_{fg} = \dfrac{x\,(f'g + fg')}{fg} = \dfrac{x f'}{f} + \dfrac{x g'}{g}$. De même pour le quotient, avec $\left(\dfrac fg\right)' \Big/ \dfrac fg = \dfrac{f'}{f} - \dfrac{g'}{g}$.
+
+La fonction $p$ a l'élasticité $1$ : la recette a l'élasticité $1 + E_D(p)$. Elle croît avec le prix si $E_D > -1$ et décroît si $E_D < -1$. C'est la règle de *Microéconomie 1* (chapitre 3), démontrée pour toute demande dérivable et strictement positive.
+
+::: {#exr-fv-11}
+## Coût moyen et coût marginal
+
+Soit $C$ un coût dérivable et $CM(q) = \dfrac{C(q)}{q}$ pour $q > 0$. Montrer que $CM'(q) = \dfrac{C'(q) - CM(q)}{q}$. Interpréter, puis trouver le coût moyen minimal pour $C(q) = 20 + 10q + 5q^2$.
+:::
+
+**Solution.** $CM'(q) = \dfrac{q\,C'(q) - C(q)}{q^2} = \dfrac{C'(q) - CM(q)}{q}$.
+
+**Interprétation.** Le coût moyen baisse tant que l'unité supplémentaire coûte moins que la moyenne, et monte dans le cas contraire. En un minimum intérieur, les deux sont égaux.
+
+*Application.* $C'(q) = CM(q)$ s'écrit $10 + 10q = \dfrac{20}{q} + 10 + 5q$, soit $5q^2 = 20$ et $q = 2$. $CM(2) = 30$. $CM'$ est négative avant $2$ et positive après : c'est bien le minimum. On retrouve le prix $30$ de l'@exm-fv-saut.
+
+::: {#exr-fv-12}
+## Une perte en valeur absolue
+
+Un planificateur choisit un prix $x$ et subit la perte $L(x) = \lvert x - 30 \rvert$. Étudier la continuité, la dérivabilité et le minimum de $L$. Même question pour $(x - 30)^2$.
+:::
+
+**Solution.** $L$ est continue. En $30$, le taux de variation vaut $\dfrac{\lvert h \rvert}{h}$, soit $1$ ou $-1$ : $L$ n'y est pas dérivable. Son minimum, $0$, est atteint en $30$, sans que la dérivée s'annule nulle part.
+
+$(x - 30)^2$ est dérivable, de dérivée $2\,(x - 30)$, nulle en $30$, où est le minimum.
+
+**Interprétation.** Les deux pertes donnent le même choix ici. Mais la condition « dérivée nulle » ne trouve que le second : il faut toujours examiner les coudes.
+
+::: {#exr-fv-13}
+## Une règle de dérivation en chaîne
+
+Un impôt $t$ par unité fait passer le prix payé à $p(t) = 30 + 0{,}6\,t$, et la demande est $D(p) = \dfrac{3\,600}{p + 30}$. Calculer la dérivée de la quantité par rapport à $t$ en $t = 0$, avec et sans formule explicite de la composée.
+:::
+
+**Solution.** *Par la composée.* $D'(p) = -\dfrac{3\,600}{(p + 30)^2}$, soit $-1$ en $p = 30$. Donc la dérivée est $-1 \times 0{,}6 = -0{,}6$.
+
+*Directement.* $D\big(p(t)\big) = \dfrac{3\,600}{60 + 0{,}6\,t}$, de dérivée $-\dfrac{3\,600 \times 0{,}6}{(60 + 0{,}6\,t)^2}$, soit $-\dfrac{2\,160}{3\,600} = -0{,}6$ en $0$.
+
+### Accroissements finis et stabilité
+
+::: {#exr-fv-14}
+## Encadrer par les accroissements finis
+
+Montrer que $\dfrac{x}{2\sqrt{1 + x}} \le \sqrt{1 + x} - 1 \le \dfrac x2$ pour tout $x \ge 0$. Encadrer $\sqrt{1{,}21}$ et comparer.
+:::
+
+**Solution.** Pour $x = 0$, tout est nul. Pour $x > 0$, le @thm-fv-taf appliqué à $\sqrt{\cdot}$ sur $[1, 1 + x]$ donne $\sqrt{1 + x} - 1 = \dfrac{x}{2\sqrt c}$ avec $1 < c < 1 + x$. Comme $1 < \sqrt c < \sqrt{1 + x}$, l'encadrement suit.
+
+Pour $x = 0{,}21$ : $\dfrac{0{,}21}{2{,}2} \approx 0{,}0955 \le 0{,}1 \le 0{,}105$. La valeur exacte est $\sqrt{1{,}21} = 1{,}1$.
+
+::: {#exr-fv-15}
+## Trois équilibres
+
+La demande excédentaire est $Z(p) = -(p - 1)(p - 2)(p - 4)$ pour $p \ge 0$. Le prix s'ajuste selon $p_{t+1} = p_t + 0{,}1\,Z(p_t)$. Quels équilibres sont attractifs ?
+:::
+
+**Solution.** Les équilibres sont $1$, $2$ et $4$. Soit $f(p) = p + 0{,}1\,Z(p)$ ; $f'(p) = 1 + 0{,}1\,Z'(p)$. En un zéro simple, la dérivée du produit se réduit au produit des autres facteurs : $Z'(1) = -(-1)(-3) = -3$ ; $Z'(2) = -(1)(-2) = 2$ ; $Z'(4) = -(3)(2) = -6$.
+
+Donc $f'(1) = 0{,}7$ : attractif ; $f'(2) = 1{,}2$ : répulsif ; $f'(4) = 0{,}4$ : attractif.
+
+**Interprétation.** L'équilibre du milieu sépare deux zones : le prix de départ décide de l'équilibre final. *Microéconomie 1* le constatait sur un exemple ; le @thm-fv-stabilite l'explique par la pente de $Z$.
+
+::: {#exr-fv-16}
+## Des racines emboîtées, encore
+
+Montrer que $x_{t+1} = \sqrt{x_t + 6}$, partant de $x_0 = 0$, converge, trouver la limite et estimer la vitesse.
+:::
+
+**Solution.** $f(x) = \sqrt{x + 6}$ envoie $[0, 10]$ dans $[\sqrt6, 4]$, contenu dans $[0, 10]$. $f'(x) = \dfrac{1}{2\sqrt{x+6}} \le \dfrac{1}{2\sqrt6} < 0{,}205$ : le @cor-fv-lipschitz donne la convergence vers l'unique point fixe. $\ell^2 = \ell + 6$ donne $\ell = 3$.
+
+*Vitesse.* $f'(3) = \dfrac16$ : près de la limite, l'erreur est divisée par $6$ à chaque étape. Termes : $2{,}4495$ ; $2{,}9068$ ; $2{,}9844$ ; $2{,}9974$ ; $2{,}9996$.
+
+::: {#exr-fv-17}
+## Dérivée nulle sur un intervalle
+
+Soit $f$ une fonction telle que $\lvert f(x) - f(y) \rvert \le (x - y)^2$ pour tous réels $x, y$. Montrer que $f$ est constante.
+:::
+
+**Solution.** Pour $h \ne 0$, $\left\lvert \dfrac{f(a + h) - f(a)}{h} \right\rvert \le \lvert h \rvert \to 0$. Donc $f$ est dérivable en tout point, de dérivée nulle. D'après le @cor-fv-variations, elle est constante.
+
+### Taylor et Newton
+
+::: {#exr-fv-18}
+## Diviser par 1,02 de tête
+
+Donner les approximations d'ordre $1$ et $2$ de $\dfrac{1}{1 + x}$ en $0$, avec une majoration de l'erreur pour $x \ge 0$. Application à $\dfrac{1}{1{,}02}$.
+:::
+
+**Solution.** $f(x) = (1+x)^{-1}$ : $f'(0) = -1$, $f''(0) = 2$, $f'''(x) = -6\,(1+x)^{-4}$.
+
+Ordre 1 : $1 - x$, erreur au plus $x^2$, car $\lvert f'' \rvert \le 2$. Ordre 2 : $1 - x + x^2$, erreur au plus $\dfrac{6}{6}\,x^3 = x^3$.
+
+Pour $x = 0{,}02$ : $0{,}98$ (erreur au plus $0{,}0004$), puis $0{,}9804$ (erreur au plus $0{,}000008$). La valeur est $0{,}980392\dots$
+
+**Interprétation.** Actualiser à $2\,\%$ sur un an, c'est à peu près retirer $2\,\%$. À $20\,\%$, l'erreur d'ordre 1 dépasse $0{,}03$ : la règle de tête ne vaut plus.
+
+::: {#exr-fv-19}
+## Pourquoi la différence centrée est meilleure
+
+Soit $f$ de classe $C^3$ avec $\lvert f''' \rvert \le M$ près de $a$. Montrer que
+$$\left\lvert \frac{f(a+h) - f(a-h)}{2h} - f'(a) \right\rvert \le \frac{M}{6}\,h^2.$$
+Vérifier l'ordre de grandeur sur le @tbl-fv-numerique, pour $h = 0{,}1$.
+:::
+
+**Solution.** Taylor à l'ordre 2 donne
+$$f(a \pm h) = f(a) \pm f'(a)\,h + \frac{f''(a)}{2}\,h^2 \pm \frac{f'''(c_\pm)}{6}\,h^3.$$
+Par soustraction, les termes en $f(a)$ et $f''(a)$ disparaissent : $f(a+h) - f(a-h) = 2h f'(a) + \dfrac{h^3}{6}\,\big(f'''(c_+) + f'''(c_-)\big)$. On divise par $2h$ ; la parenthèse est au plus $2M$.
+
+Pour $f(p) = \dfrac{100}{p}$, $f'''(p) = -\dfrac{600}{p^4}$, soit $-0{,}96$ en $5$ : l'erreur attendue est $0{,}16\,h^2 = 0{,}0016$, ce que le tableau arrondit à $2 \cdot 10^{-3}$.
+
+::: {#exr-fv-20}
+## Héron était un cas de Newton
+
+Écrire la méthode de Newton pour $F(x) = x^2 - a$, avec $a > 0$. Retrouver la convergence démontrée au chapitre 1.
+:::
+
+**Solution.** $x_{n+1} = x_n - \dfrac{x_n^2 - a}{2x_n} = \dfrac12\left(x_n + \dfrac{a}{x_n}\right)$ : c'est la méthode de Héron. Sur $[\sqrt a, b]$, $F' = 2x > 0$ et $F'' = 2 > 0$ : le @thm-fv-newton donne la convergence et l'erreur
+$$x_{n+1} - \sqrt a \le \frac{2}{2 \times 2\sqrt a}\,(x_n - \sqrt a)^2 = \frac{(x_n - \sqrt a)^2}{2\sqrt a}.$$
+
+::: {#exr-fv-21}
+## Newton sur un autre marché
+
+Résoudre $p^3 + p = 20$ (@exr-rs-12) par trois étapes de Newton à partir de $3$, et garantir l'erreur en sachant que $2{,}5 < p^* < 3$.
+:::
+
+**Solution.** $F(p) = p^3 + p - 20$, $F'(p) = 3p^2 + 1$, $F''(p) = 6p$. $p_1 = 3 - \dfrac{10}{28} \approx 2{,}642857$ ; $p_2 \approx 2{,}592643$ ; $p_3 \approx 2{,}5917044$.
+
+Sur $[p^*, 3]$, $F'' \le 18$ et $F'(p^*) \ge F'(2{,}5) = 19{,}75$ : le coefficient est au plus $\dfrac{18}{39{,}5} < 0{,}46$. Avec $e_0 < 0{,}5$ : $e_1 < 0{,}115$, $e_2 < 0{,}0061$, $e_3 < 0{,}00002$. Il fallait neuf étapes de dichotomie pour $0{,}001$.
+
+```{r}
+#| label: fv-exr-newton-r
+print(newton(function(p) p^3 + p - 20,
+             function(p) 3 * p^2 + 1, 3, 3), digits = 8)
+# attendu : 3 2.6428571 2.5926430 2.5917044
+```
+
+```{python}
+#| label: fv-exr-newton-python
+print(np.round(newton(lambda p: p**3 + p - 20,
+                      lambda p: 3 * p**2 + 1, 3, 3), 7))
+# attendu : 3 2.6428571 2.5926430 2.5917044
+```
+
+### Convexité
+
+::: {#exr-fv-22}
+## Assembler des fonctions convexes
+
+Soit $f$ et $g$ convexes sur $I$. Montrer que $f + g$, $\mu f$ (pour $\mu \ge 0$) et $\max(f, g)$ sont convexes. Le produit de deux fonctions convexes l'est-il toujours ?
+:::
+
+**Solution.** Soit $z = \lambda x + (1 - \lambda)\,y$. En additionnant les inégalités de convexité de $f$ et de $g$ en $z$, on obtient celle de $f + g$ ; en multipliant par $\mu \ge 0$, celle de $\mu f$.
+
+Pour $m = \max(f, g)$ : $f(z) \le \lambda f(x) + (1 - \lambda)\,f(y) \le \lambda m(x) + (1 - \lambda)\,m(y)$, et de même pour $g(z)$. Le plus grand des deux est donc majoré par le même nombre.
+
+*Produit.* Non : $x$ et $-x$ sont convexes, leur produit $-x^2$ ne l'est pas.
+
+::: {#exr-fv-23}
+## La variance ne peut pas être négative
+
+Soit $x_1, \dots, x_n$ des nombres de moyenne $\bar x$. Déduire de l'inégalité de Jensen que $\bar x^2 \le \dfrac1n \sum x_i^2$. Interpréter la différence des deux membres.
+:::
+
+**Solution.** $f(x) = x^2$ est convexe ($f'' = 2$). Jensen avec $\lambda_i = \dfrac1n$ donne $f(\bar x) \le \dfrac1n \sum f(x_i)$.
+
+La différence est $\dfrac1n \sum x_i^2 - \bar x^2 = \dfrac1n \sum (x_i - \bar x)^2$ : c'est la **variance**. L'inégalité de Jensen dit combien une fonction convexe « profite » de la dispersion ; pour le carré, exactement de la variance.
+
+### Problème de synthèse
+
+::: {#exr-fv-24}
+## Une taxe sur le marché du fil rouge
+
+Une taxe $t \ge 0$ par unité est prélevée. Les vendeurs reçoivent $p$, les acheteurs paient $p + t$ :
+$$\frac{100}{p + t} = S(p), \qquad S(p) = p + \frac{p^2}{10}.$$
+
+1. Montrer que, pour chaque $t \ge 0$, il y a un prix $p(t) > 0$ et un seul.
+2. Exprimer $t$ en fonction de $p$. En déduire que $p(t)$ est continue, dérivable et décroissante, et calculer $p'(0)$.
+3. Calculer la recette $R(t) = t\,S\big(p(t)\big)$ en fonction de $p$ seulement. Y a-t-il une taxe qui rapporte le plus ?
+:::
+
+**Solution.** *Question 1.* La fonction $p \mapsto (p + t)\,S(p)$ est continue, strictement croissante, nulle en $0$ et non majorée : elle prend la valeur $100$ une fois et une seule.
+
+*Question 2.* $t = \dfrac{100}{S(p)} - p$. Appelons $\theta(p)$ ce nombre. Sur $\left]0, p^*\right]$, $\theta$ est dérivable, avec $\theta'(p) = -\dfrac{100\,S'(p)}{S(p)^2} - 1 < 0$ ; $\theta(p^*) = 0$. La fonction $p(t)$ est la réciproque de $\theta$ : elle est continue et strictement décroissante (@thm-fv-reciproque), dérivable (@thm-fv-derivee-reciproque).
+
+En $p^*$, $S(p^*) = \dfrac{100}{p^*}$, donc $\dfrac{100\,S'(p^*)}{S(p^*)^2} = \dfrac{p^{*2} S'(p^*)}{100} \approx 1{,}430$, et $p'(0) \approx -\dfrac{1}{2{,}430} \approx -0{,}411$. Pour une petite taxe, les vendeurs en supportent environ $41\,\%$, les acheteurs $59\,\%$.
+
+*Question 3.* $R = t\,S(p) = 100 - p\,S(p) = 100 - p^2 - \dfrac{p^3}{10}$. Quand $t$ augmente, $p$ diminue et $R$ **augmente**. Quand $t \to +\infty$, $p \to 0$ et $R \to 100$. La borne supérieure, $100$, n'est jamais atteinte : **aucune taxe ne rapporte le plus**.
+
+**Interprétation.** Avec cette demande, les acheteurs dépensent toujours $100$ : plus la taxe est forte, plus la part de l'État est grande, et la quantité tend vers $0$. Le contraste avec l'@exm-fv-taxe vient de la demande : d'élasticité $-1$ partout ici, affine là-bas. L'existence d'une « meilleure taxe » n'est pas une loi, c'est une propriété de la demande choisie.
+
+| Taxe $t$ | $0$ | $1$ | $2$ | $5$ | $20$ |
+|:-----------------|:-----:|:-----:|:-----:|:-----:|:-----:|
+| Prix reçu $p$ | $7{,}549$ | $7{,}152$ | $6{,}784$ | $5{,}832$ | $3{,}247$ |
+| Prix payé $p + t$ | $7{,}549$ | $8{,}152$ | $8{,}784$ | $10{,}832$ | $23{,}247$ |
+| Quantité | $13{,}25$ | $12{,}27$ | $11{,}39$ | $9{,}23$ | $4{,}30$ |
+| Recette | $0$ | $12{,}27$ | $22{,}77$ | $46{,}16$ | $86{,}03$ |
+
+: Cinq taxes sur le marché du fil rouge {#tbl-fv-taxe}
+
+Le @tbl-fv-taxe confirme : une taxe de $1$ abaisse le prix reçu de $0{,}397$, proche de $0{,}411$.
+
+```{r}
+#| label: fv-taxe-r
+S <- function(p) p + p^2 / 10
+prix <- function(t) uniroot(function(p) (p + t) * S(p) - 100,
+                            c(0, 10), tol = 1e-12)$root
+t <- c(0, 1, 2, 5, 20); p <- sapply(t, prix)
+round(rbind(recu = p, paye = p + t, q = S(p), R = t * S(p)), 2)
+# attendu : 7.55 7.15 6.78 5.83 3.25
+# attendu : 13.25 12.27 11.39 9.23 4.30
+# attendu : 0 12.27 22.77 46.16 86.03
+```
+
+```{python}
+#| label: fv-taxe-python
+def prix(t):                        # Newton sur (p + t) S(p) - 100
+    F = lambda p: (p + t) * (p + p**2 / 10) - 100
+    dF = lambda p: p + p**2 / 10 + (p + t) * (1 + p / 5)
+    return newton(F, dF, 10.0, 30)[-1]
+
+S = lambda p: p + p**2 / 10
+for t in (0, 1, 2, 5, 20):
+    p = prix(t)
+    print(t, round(p, 3), round(S(p), 2), round(t * S(p), 2))
+# attendu : 7.549 13.25 0
+# attendu : 7.152 12.27 12.27
+# attendu : 3.247 4.30 86.03
+```
+
+## Exercices complémentaires {#sec-fv-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-fv-c1}
+## Trois racines
+
+Montrer que $x^3 - 3x + 1 = 0$ a exactement trois solutions réelles, et les encadrer entre deux entiers consécutifs.
+:::
+
+*Réponse.* Valeurs en $-2, -1, 0, 1, 2$ : $-1$ ; $3$ ; $1$ ; $-1$ ; $3$. Trois changements de signe, et un polynôme de degré $3$ n'a pas plus de trois racines : $-1{,}879$ ; $0{,}347$ ; $1{,}532$.
+
+::: {#exr-fv-c2}
+## Une réciproque
+
+Montrer que $f(x) = \dfrac{x}{1 + x}$ a une réciproque sur $[0, +\infty[$, et la calculer.
+:::
+
+*Réponse.* $f$ est strictement croissante, d'image $[0, 1[$ ; $f^{-1}(y) = \dfrac{y}{1 - y}$.
+
+::: {#exr-fv-c3}
+## Une dérivée qui n'est pas dérivable
+
+Étudier $f(x) = x\,\lvert x \rvert$ : est-elle dérivable en $0$ ? deux fois ?
+:::
+
+*Réponse.* $f'(x) = 2\,\lvert x \rvert$ partout, y compris en $0$ : $f$ est de classe $C^1$. $f'$ n'est pas dérivable en $0$.
+
+::: {#exr-fv-c4}
+## Un profit concave
+
+Une entreprise vend $10\sqrt q$ dinars de recette pour $q$ unités, qui coûtent $1$ dinar chacune. Trouver le profit maximal et justifier en une phrase qu'il est global.
+:::
+
+*Réponse.* $\pi(q) = 10\sqrt q - q$, $\pi'(q) = \dfrac{5}{\sqrt q} - 1 = 0$ en $q = 25$ ; $\pi(25) = 25$. $\pi$ est strictement concave.
+
+::: {#exr-fv-c5}
+## Équivalent certain
+
+Reprendre l'@exm-fv-risque avec un revenu de $0$ ou $100$. Même question pour $u(x) = x$, puis pour $u(x) = x^2$.
+:::
+
+*Réponse.* Revenu moyen $50$. Avec $\sqrt x$ : évaluation $5$, équivalent $25$. Avec $x$ : $50$. Avec $x^2$ : évaluation $5\,000$, équivalent $70{,}7$ : une fonction convexe décrit un goût du risque.
+
+::: {#exr-fv-c6}
+## Variation relative d'un produit
+
+Le prix augmente de $2\,\%$, la quantité baisse de $3\,\%$. Donner la variation exacte de la recette, l'approximation d'ordre 1 et l'erreur.
+:::
+
+*Réponse.* $1{,}02 \times 0{,}97 = 0{,}9894$ : $-1{,}06\,\%$. Approximation : $-1\,\%$. L'erreur est le produit $0{,}02 \times (-0{,}03) = -0{,}0006$.
+
+::: {#exr-fv-c7}
+## La stabilité d'une offre retardée
+
+La demande est $D(p) = \dfrac{60}{\sqrt p}$ et l'offre $S(p) = p$. Trouver l'équilibre, puis dire si l'offre retardée y conduit localement.
+:::
+
+*Réponse.* $p^{3/2} = 60$, soit $p^* = 60^{2/3} \approx 15{,}33$. Élasticités $1$ pour l'offre, $-\dfrac12$ pour la demande : le rapport est $-2$, répulsif.
+
+::: {#exr-fv-c8}
+## Programmer une méthode sûre et rapide
+
+Écrire en R et en Python une fonction qui garde un encadrement $[a, b]$ et tente une étape de Newton ; si le résultat sort de l'encadrement, elle fait une étape de dichotomie. La tester sur $x^3 - 2x + 2$ à partir de $[-3, 0]$.
+:::
+
+*Réponse.* La fonction doit trouver $-1{,}7692924$, là où Newton seul, parti de $0$, tourne en rond.

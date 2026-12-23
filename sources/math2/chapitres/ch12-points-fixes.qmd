@@ -1,0 +1,1387 @@
+# Points fixes et existence d'un équilibre {#sec-pf}
+
+```{r}
+#| label: pf-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Trois biens, trois marchés. Le prix du pain change la demande de lait, qui change celle de dattes, qui change celle de pain. Un prix convient à un marché et dérange les deux autres. Existe-t-il trois prix qui conviennent à tous **en même temps** ?
+
+Avec un seul marché, on trace deux courbes et l'on voit qu'elles se croisent. Avec trois, il n'y a plus de dessin, et presque jamais de formule. Le théorème de Banach donnerait une réponse si la règle d'ajustement réduisait les écarts. Souvent, elle ne le fait pas.
+
+::: {.enonce titre="Le problème du chapitre"}
+Peut-on démontrer qu'un équilibre existe sans savoir le calculer, et sans savoir si les prix y conduisent ?
+:::
+
+La réponse est oui, et l'argument tient dans un coloriage. On colorie un triangle avec trois couleurs, en respectant une règle simple sur les bords ; quelque part, un petit triangle porte forcément les trois couleurs. Ce fait donne le théorème de Brouwer : une fonction continue d'un convexe compact dans lui-même laisse au moins un point immobile. Celui de Kakutani dit la même chose des correspondances. L'équilibre est ce point immobile (@fig-pf-carte).
+
+**Statut des résultats.** Tous les énoncés sont démontrés pour le segment et pour le plan ; cela couvre **trois** biens, dont les prix relatifs vivent dans un triangle. Le théorème de Brouwer en dimension $n$ (@thm-pf-brouwer-n) est **admis** ; il est démontré dans *Mathématiques 3*. Les passages qui en dépendent sont signalés.
+
+**Outils mathématiques.** Suites et compacts (chapitre 4) ; valeurs intermédiaires (chapitre 2) ; quasi-concavité (chapitre 8) ; graphe fermé, théorème du maximum et budget borné (chapitre 11).
+
+::: {#fig-pf-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-pf-segment} Un point}\\ \textbf{qui ne bouge pas}\\ dimension 1};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-pf-sperner} Colorier}\\ \textbf{un triangle}\\ lemme de Sperner};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-pf-brouwer} Brouwer}\\ une fonction\\ continue};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-pf-kakutani} Kakutani}\\ une réponse qui est\\ un ensemble};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-pf-equilibre} Trois marchés}\\ existence\\ d'un équilibre};
+  \node[boite=orA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-pf-numerique}} et \textbf{\ref*{sec-pf-synthese}}\\ calcul, synthèse,\\ bilan du volume};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1911" lieu="Amsterdam"}
+Brouwer publie le théorème qui porte son nom, dans un article sur les applications des variétés [@Brouwer1911].
+:::
+
+::: {.jalon an="1928" lieu="Hambourg"}
+Dans sa thèse, Sperner démontre un lemme de coloriage [@Sperner1928]. L'année suivante, Knaster, Kuratowski et Mazurkiewicz en tirent une démonstration courte du théorème de Brouwer [@KnasterKuratowskiMazurkiewicz1929].
+:::
+
+::: {.jalon an="1941" lieu="Princeton"}
+Kakutani passe des fonctions aux correspondances [@Kakutani1941].
+:::
+
+::: {.jalon an="1950" lieu="Princeton"}
+Nash applique le théorème de Kakutani aux jeux à $n$ joueurs [@Nash1950].
+:::
+
+::: {.jalon an="1954" lieu="Stanford, Chicago"}
+Arrow et Debreu démontrent l'existence d'un équilibre concurrentiel [@ArrowDebreu1954].
+:::
+
+::: {.jalon an="1960–1967" lieu="États-Unis"}
+Scarf montre que les prix peuvent tourner sans fin autour de l'équilibre [@Scarf1960], puis comment calculer un point fixe approché [@Scarf1967]. Entre les deux, Uzawa relie dans l'autre sens l'existence d'un équilibre et le théorème de Brouwer [@Uzawa1962].
+:::
+
+::: {.sources}
+@MacTutorBrouwer ; @MacTutorSperner ; @MacTutorKakutani. La lecture repose sur les résumés et les notices de ces travaux ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Un point qui ne bouge pas {#sec-pf-segment}
+
+### Ce que veut dire « fixe »
+
+::: {#def-pf-fixe}
+## Point fixe
+
+Soit $X \subset \mathbb{R}^n$.
+
+- Un **point fixe** d'une fonction $f : X \to X$ est un point $x \in X$ tel que $f(x) = x$.
+- Un **point fixe** d'une correspondance $F : X \rightrightarrows X$ est un point $x \in X$ tel que $x \in F(x)$.
+:::
+
+La première définition est celle des chapitres 1 et 10 ; la seconde est nouvelle. Presque tout équilibre se lit ainsi.
+
+- $x$ est un prix **attendu**, $f(x)$ le prix qui en résulte : au point fixe, l'attente se réalise ;
+- $x$ est un choix de tous, $F(x)$ les meilleures réponses : au point fixe, personne ne veut changer ;
+- $x$ est un système de prix, $f(x)$ les prix corrigés selon les pénuries : au point fixe, plus rien à corriger.
+
+::: {#prp-pf-segment}
+## Sur un segment
+
+Toute fonction continue $f : [a, b] \to [a, b]$ a au moins un point fixe.
+:::
+
+::: {.proof}
+C'est l'@exr-fv-4 : $f(x) - x$ est positive ou nulle en $a$, négative ou nulle en $b$, et continue ; elle s'annule.
+:::
+
+En image : une courbe qui va du bord gauche au bord droit d'un carré, sans lever le crayon et sans en sortir, coupe la diagonale.
+
+::: {#exm-pf-fil}
+## Le fil rouge, sans calcul
+
+La règle $g(p) = \sqrt{\dfrac{1\,000}{p + 10}}$ a-t-elle un point fixe dans $[5, 10]$ ? Que sait-on de plus grâce au chapitre 10 ?
+:::
+
+**Résolution.** $g$ est continue et $g([5, 10]) \subset [7{,}07 ; 8{,}17] \subset [5, 10]$ : il y a un prix d'équilibre.
+
+**Résultat.** La proposition donne l'existence en une ligne. Le théorème de Banach ajoutait l'unicité et une méthode de calcul, au prix d'une majoration de $g'$.
+
+::: {#exm-pf-adoption}
+## Adopter une technologie
+
+Si une part $x$ de la population utilise une messagerie, une part $S(x) = 3x^2 - 2x^3$ voudra l'utiliser demain. Trouver les points fixes. Vers où va-t-on en partant de $0{,}4$ ? de $0{,}6$ ?
+:::
+
+**Résolution.** $3x^2 - 2x^3 = x$ équivaut à $x(2x^2 - 3x + 1) = 0$ : $x = 0$, $\dfrac12$ ou $1$. Depuis $0{,}4$ : $0{,}352$ ; $0{,}284$ ; $0{,}197$ ; $0{,}101$… vers $0$. Depuis $0{,}6$ : $0{,}648$ ; $0{,}716$ ; $0{,}803$ ; $0{,}899$… vers $1$.
+
+**Résultat.** Trois équilibres (@fig-pf-diagonale). Celui du milieu existe, mais on s'en éloigne : c'est un **seuil**. L'existence ne dit rien du chemin.
+
+::: {#exm-pf-anticipations}
+## Le prix que l'on attend
+
+Des producteurs attendent le prix $x \in [0, 75]$ et décident leur récolte ; le prix réalisé est $T(x) = \max(0\,;75 - 1{,}5x)$. Existe-t-il une attente qui se réalise ? L'itération la trouve-t-elle ?
+:::
+
+**Résolution.** $T$ est continue de $[0, 75]$ dans lui-même : il existe un point fixe. On le calcule : $75 - 1{,}5x = x$, soit $x = 30$. La pente vaut $-1{,}5$ : l'écart est multiplié par $1{,}5$ à chaque étape.
+
+**Résultat.** Banach ne s'applique pas, et la suite des prix s'éloigne de $30$. L'équilibre existe quand même.
+
+::: {#fig-pf-diagonale}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=4.6cm,y=4.6cm]
+    \draw[line width=0.6pt, draw=grisA] (0,0) rectangle (1,1); \draw[line width=0.8pt, draw=grisA] (0,0) -- (1,1);
+    \draw[line width=1.4pt, draw=bleuA] plot[domain=0:1, samples=60] (\x,{3*(\x)^2-2*(\x)^3});
+    \draw[->, line width=0.9pt, draw=orangeA] (0.4,0.4) -- (0.4,0.36); \draw[line width=0.9pt, draw=orangeA] (0.4,0.352) -- (0.352,0.352) -- (0.352,0.284) -- (0.284,0.284) -- (0.284,0.197) -- (0.197,0.197);
+    \draw[line width=0.9pt, draw=vertA] (0.6,0.6) -- (0.6,0.648) -- (0.648,0.648) -- (0.648,0.716) -- (0.716,0.716) -- (0.716,0.803) -- (0.803,0.803);
+    \node[eq] at (0,0) {}; \node[eq] at (0.5,0.5) {}; \node[eq] at (1,1) {};
+    \node[below, etiq] at (0,0) {$0$}; \node[below, etiq] at (0.5,0) {$0{,}5$}; \node[below, etiq] at (1,0) {$1$};
+    \node[etiq, text=bleuA, anchor=west] at (0.62,0.35) {$S(x)$}; \draw[->, draw=grisA] (0.62,0.36) -- (0.43,0.38);
+    \node[font=\footnotesize\bfseries, text=encre] at (0.5,1.1) {Trois points fixes};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.0613cm,y=0.0613cm]
+    \draw[line width=0.6pt, draw=grisA] (0,0) rectangle (75,75); \draw[line width=0.8pt, draw=grisA] (0,0) -- (75,75);
+    \draw[line width=1.4pt, draw=bleuA] (0,75) -- (50,0) -- (75,0);
+    \draw[line width=0.9pt, draw=orangeA] (34,34) -- (34,24) -- (24,24) -- (24,39) -- (39,39) -- (39,16.5) -- (16.5,16.5) -- (16.5,50.25) -- (50.25,50.25) -- (50.25,0);
+    \node[eq] at (30,30) {}; \draw[repere] (30,0) node[below, etiq] {$30$} -- (30,29); \node[below, etiq] at (75,0) {$75$};
+    \node[etiq, text=bleuA, anchor=west] at (9,68) {$T(x)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (37.5,82.5) {On s'en éloigne};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Une courbe continue qui traverse le carré coupe la diagonale. Mais elle peut la couper plusieurs fois, et les étapes peuvent fuir le point fixe.
+
+:::
+
+## Colorier un triangle {#sec-pf-sperner}
+
+### Un triangle de prix
+
+En dimension 2, on ne peut plus dire « la courbe traverse la diagonale ». Il faut une autre idée. On la développe sur un triangle.
+
+::: {#def-pf-simplexe}
+## Le simplexe
+
+Le **simplexe** est $\Delta = \{(x_1, x_2, x_3) : x_1, x_2, x_3 \ge 0,\ x_1 + x_2 + x_3 = 1\}$. Ses sommets sont $A_1 = (1, 0, 0)$, $A_2 = (0, 1, 0)$ et $A_3 = (0, 0, 1)$. Les nombres $x_1, x_2, x_3$ sont les **coordonnées barycentriques** du point $x = x_1A_1 + x_2A_2 + x_3A_3$.
+:::
+
+- Géométriquement, $\Delta$ est un triangle, contenu dans le plan $x_1 + x_2 + x_3 = 1$.
+- $x_i$ mesure la proximité du sommet $A_i$. Sur le côté opposé à $A_i$, $x_i = 0$.
+- En économie : trois **prix** dont la somme est fixée à $1$, trois parts de marché, trois probabilités.
+
+::: {#exm-pf-barycentre}
+## Placer un point
+
+Placer $(0{,}5\,;0{,}3\,;0{,}2)$, $\left(\dfrac13, \dfrac13, \dfrac13\right)$ et $(0{,}6\,;0{,}4\,;0)$. Que veut dire le dernier, si ce sont des prix ?
+:::
+
+**Résolution.** Le premier est plus près de $A_1$. Le deuxième est le centre. Le troisième est sur le côté $A_1A_2$, plus près de $A_1$ (@fig-pf-barycentre).
+
+**Résultat.** Sur ce côté, le bien 3 est **gratuit**. Fixer la somme des prix à $1$ ne coûte rien : seuls comptent les prix relatifs.
+
+::: {#fig-pf-barycentre}
+
+```{=latex}
+\begin{tikzpicture}[x={(0cm,0cm)},y={(6cm,0cm)},z={(3cm,5cm)}]
+  \fill[bleuB!50] (0,0,0) -- (0,1,0) -- (0,0,1) -- cycle; \draw[line width=1pt, draw=bleuA] (0,0,0) -- (0,1,0) -- (0,0,1) -- cycle;
+  \draw[repere] (0,0,0.2) -- (0,0.8,0.2); \draw[repere] (0,0.3,0) -- (0,0.3,0.7);
+  \node[pt=rougeA] at (0,0.3,0.2) {}; \node[pt=vertA] at (0,0.3333,0.3333) {}; \node[pt=orangeA] at (0,0.4,0) {};
+  \node[etiq, anchor=east] at (0,-0.02,0) {$A_1$}; \node[etiq, anchor=west] at (0,1.02,0) {$A_2$}; \node[etiq, anchor=south] at (0,0,1.02) {$A_3$};
+  \node[etiq, anchor=west] at (0,0.82,0.2) {$x_3 = 0{,}2$}; \node[etiq, anchor=west] at (0,0.32,0.71) {$x_2 = 0{,}3$};
+  \node[etiq, text=orangeA, anchor=north] at (0,0.4,-0.03) {$(0{,}6\,;0{,}4\,;0)$ : bien 3 gratuit};
+  \draw[->, draw=grisA] (0,-0.33,0.42) -- (0,0.27,0.21); \node[etiq, text=rougeA, anchor=east] at (0,-0.33,0.42) {$(0{,}5\,;0{,}3\,;0{,}2)$};
+  \draw[->, draw=grisA] (0,-0.45,0.66) -- (0,0.3,0.345); \node[etiq, text=vertA, anchor=east] at (0,-0.45,0.66) {centre};
+\end{tikzpicture}
+```
+
+Le triangle des prix. Une ligne parallèle à un côté réunit les points où un prix est constant.
+
+:::
+
+### Le lemme de Sperner
+
+::: {#def-pf-decoupage}
+## Découpage
+
+Un **découpage** d'un triangle est une famille finie de petits triangles qui le recouvrent, et dont deux quelconques ont en commun soit rien, soit un sommet, soit un côté entier. Le **découpage régulier d'ordre $N$** de $\Delta$ a pour sommets les points $\left(\dfrac iN, \dfrac jN, \dfrac kN\right)$, où $i, j, k$ sont des entiers positifs ou nuls de somme $N$ ; il a $N^2$ petits triangles.
+:::
+
+::: {#def-pf-coloriage}
+## Coloriage admissible
+
+On donne à chaque sommet d'un découpage de $\Delta$ une couleur, $1$, $2$ ou $3$. Le coloriage est **admissible** si un sommet $x$ ne reçoit la couleur $i$ que lorsque $x_i > 0$.
+:::
+
+Donc $A_1$ porte la couleur $1$, $A_2$ la couleur $2$, $A_3$ la couleur $3$. Sur le côté $A_1A_2$, on ne voit que $1$ et $2$ ; de même pour les autres côtés. À l'intérieur, tout est permis.
+
+::: {#lem-pf-segment}
+## Sur un segment
+
+On découpe un segment en petits segments. On colorie les points de division avec $1$ et $2$, une extrémité étant de couleur $1$ et l'autre de couleur $2$. Le nombre de petits segments aux extrémités de couleurs différentes est **impair**.
+:::
+
+::: {.proof}
+En parcourant le segment, la couleur change une fois sur chacun de ces petits segments. On part de $1$ et l'on arrive à $2$ : le nombre de changements est impair.
+:::
+
+::: {#thm-pf-sperner}
+## Lemme de Sperner
+
+Dans tout coloriage admissible d'un découpage de $\Delta$, le nombre de petits triangles qui portent les **trois** couleurs est impair. Il y en a donc au moins un.
+:::
+
+::: {.proof}
+Imaginons que chaque petit triangle est une pièce, et que chaque petit côté de couleurs $1$ et $2$ est une **porte**. On compte les portes, pièce par pièce, de deux façons.
+
+*Vu des pièces.* Une pièce aux trois couleurs a exactement une porte. Une pièce de couleurs $1, 1, 2$ ou $1, 2, 2$ en a deux. Les autres n'en ont pas, car il leur manque $1$ ou $2$. Le total a la même parité que le nombre $t$ de pièces aux trois couleurs.
+
+*Vu des portes.* Une porte intérieure appartient à deux pièces : elle est comptée deux fois. Une porte du bord est comptée une fois. Le total a la même parité que le nombre de portes du bord. Or le coloriage est admissible : les couleurs $1$ et $2$ ne se rencontrent toutes deux que sur le côté $A_1A_2$. D'après le @lem-pf-segment, ce côté a un nombre impair de portes.
+
+Donc $t$ est impair.
+:::
+
+::: {#exm-pf-marques}
+## Trois marques et leurs clients
+
+Trois marques se partagent un marché. Chaque année, $60\,\%$ des clients de la marque 1 restent, $20\,\%$ passent à la 2 et $20\,\%$ à la 3. Pour la marque 2 : $20\,\%$ vont à la 1, $50\,\%$ restent, $30\,\%$ vont à la 3. Pour la marque 3 : $70\,\%$, $25\,\%$ et $5\,\%$. Écrire les parts de l'année suivante, puis une règle de coloriage : la couleur $i$ désigne une marque qui **perd** des clients.
+:::
+
+**Résolution.** Avec des parts $x \in \Delta$, l'année suivante donne
+$$f(x) = \big(0{,}6x_1 + 0{,}2x_2 + 0{,}7x_3,\ \ 0{,}2x_1 + 0{,}5x_2 + 0{,}25x_3,\ \ 0{,}2x_1 + 0{,}3x_2 + 0{,}05x_3\big).$$
+La somme reste $1$ : $f$ envoie $\Delta$ dans $\Delta$. On donne à $x$ une couleur $i$ telle que $f_i(x) < x_i$. Si $f(x) \ne x$, une telle marque existe, puisque les sommes sont égales. Et $x_i > f_i(x) \ge 0$ : le coloriage est admissible.
+
+**Résultat.** Une marque qui n'a pas de client ne peut pas en perdre : la règle du bord a un sens économique. Un triangle aux trois couleurs est une zone où **chaque** marque perd des clients en un point tout proche : il ne s'y passe presque rien.
+
+::: {#exm-pf-seize}
+## Seize triangles à la main
+
+Colorier le découpage d'ordre $4$ selon cette règle et trouver le triangle aux trois couleurs.
+:::
+
+**Résolution.** On calcule $f$ aux quinze sommets. Par exemple, en $(0{,}5\,;0{,}25\,;0{,}25)$ : $f = (0{,}525\,;0{,}2875\,;0{,}1875)$, seule la marque 3 perd : couleur $3$. En $(0{,}25\,;0{,}5\,;0{,}25)$ : $f = (0{,}425\,;0{,}3625\,;0{,}2125)$, dont la marque 2 et la marque 3 perdent ; on choisit $2$. En $(0{,}5\,;0{,}5\,;0)$ : $f = (0{,}4\,;0{,}35\,;0{,}25)$, les marques 1 et 2 perdent ; on choisit $1$.
+
+**Résultat.** Ces trois sommets forment le seul triangle aux trois couleurs (@fig-pf-seize). Les parts stables, $(0{,}5\,;0{,}3\,;0{,}2)$, sont juste à côté. On les vérifie : $0{,}30 + 0{,}06 + 0{,}14 = 0{,}5$ ; $0{,}10 + 0{,}15 + 0{,}05 = 0{,}3$ ; $0{,}10 + 0{,}09 + 0{,}01 = 0{,}2$.
+
+::: {#fig-pf-seize}
+
+```{=latex}
+\begin{tikzpicture}[x={(0cm,0cm)},y={(8cm,0cm)},z={(4cm,6.6cm)}]
+  \fill[orB] (0,0.25,0.25) -- (0,0.5,0.25) -- (0,0.5,0) -- cycle;
+  \draw[draw=grisA, line width=0.5pt] (0,0,0) -- (0,1,0) (0,0,0) -- (0,0,0) (0,0,0) -- (0,0,1);
+  \draw[draw=grisA, line width=0.5pt] (0,0,0.25) -- (0,0.75,0.25) (0,0.25,0) -- (0,0,0.25) (0,0.25,0) -- (0,0.25,0.75);
+  \draw[draw=grisA, line width=0.5pt] (0,0,0.5) -- (0,0.5,0.5) (0,0.5,0) -- (0,0,0.5) (0,0.5,0) -- (0,0.5,0.5);
+  \draw[draw=grisA, line width=0.5pt] (0,0,0.75) -- (0,0.25,0.75) (0,0.75,0) -- (0,0,0.75) (0,0.75,0) -- (0,0.75,0.25);
+  \draw[draw=grisA, line width=0.5pt] (0,0,1) -- (0,0,1) (0,1,0) -- (0,0,1) (0,1,0) -- (0,1,0);
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,1) {3};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.25,0.75) {3};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.5,0.5) {2};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.75,0.25) {2};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,1,0) {2};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,0.75) {3};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.25,0.5) {3};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.5,0.25) {2};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.75,0) {2};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,0.5) {3};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.25,0.25) {3};
+  \node[circle, draw=bleuA, fill=bleuA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.5,0) {1};
+  \node[circle, draw=bleuA, fill=bleuA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,0.25) {1};
+  \node[circle, draw=bleuA, fill=bleuA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.25,0) {1};
+  \node[circle, draw=bleuA, fill=bleuA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,0) {1};
+  \node[etiq, anchor=east] at (0,-0.05,0) {$A_1$}; \node[etiq, anchor=west] at (0,1.05,0) {$A_2$}; \node[etiq, anchor=south] at (0,0,1.05) {$A_3$};
+  \draw[line width=0.9pt, draw=rougeA] (0,0.3,0.2) circle (0.09cm); \draw[->, draw=grisA] (0,0.86,0.33) -- (0,0.33,0.205); \node[etiq, text=rougeA, anchor=west] at (0,0.86,0.33) {point fixe $(0{,}5\,;0{,}3\,;0{,}2)$};
+\end{tikzpicture}
+```
+
+Un coloriage admissible. Sur chaque côté, deux couleurs seulement. Un seul petit triangle, en jaune, porte les trois.
+
+:::
+
+::: {#exm-pf-portes}
+## Entrer par une porte
+
+Dans le coloriage de l'@exm-pf-seize, trouver les portes du bord, entrer par l'une d'elles, puis passer de porte en porte.
+:::
+
+**Résolution.** Sur le côté $A_1A_2$, les couleurs sont $1, 1, 1, 2, 2$ : une seule porte. On entre dans une pièce de couleurs $1, 2, 2$ ; elle a une deuxième porte. On la franchit et l'on arrive dans la pièce $1, 2, 3$, sans autre sortie.
+
+**Résultat.** Deux pas ont suffi, sur seize triangles (@fig-pf-portes). La démonstration contient une **méthode** : suivre les portes.
+
+::: {#fig-pf-portes}
+
+```{=latex}
+\begin{tikzpicture}[x={(0cm,0cm)},y={(8cm,0cm)},z={(4cm,6.6cm)}]
+  \fill[orB] (0,0.25,0.25) -- (0,0.5,0.25) -- (0,0.5,0) -- cycle;
+  \fill[bleuB] (0,0.5,0) -- (0,0.75,0) -- (0,0.5,0.25) -- cycle;
+  \draw[draw=grisA, line width=0.5pt] (0,0,0) -- (0,1,0) (0,0,0) -- (0,0,0) (0,0,0) -- (0,0,1);
+  \draw[draw=grisA, line width=0.5pt] (0,0,0.25) -- (0,0.75,0.25) (0,0.25,0) -- (0,0,0.25) (0,0.25,0) -- (0,0.25,0.75);
+  \draw[draw=grisA, line width=0.5pt] (0,0,0.5) -- (0,0.5,0.5) (0,0.5,0) -- (0,0,0.5) (0,0.5,0) -- (0,0.5,0.5);
+  \draw[draw=grisA, line width=0.5pt] (0,0,0.75) -- (0,0.25,0.75) (0,0.75,0) -- (0,0,0.75) (0,0.75,0) -- (0,0.75,0.25);
+  \draw[draw=grisA, line width=0.5pt] (0,0,1) -- (0,0,1) (0,1,0) -- (0,0,1) (0,1,0) -- (0,1,0);
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,1) {3};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.25,0.75) {3};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.5,0.5) {2};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.75,0.25) {2};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,1,0) {2};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,0.75) {3};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.25,0.5) {3};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.5,0.25) {2};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.75,0) {2};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,0.5) {3};
+  \node[circle, draw=vertA, fill=vertA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.25,0.25) {3};
+  \node[circle, draw=bleuA, fill=bleuA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.5,0) {1};
+  \node[circle, draw=bleuA, fill=bleuA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,0.25) {1};
+  \node[circle, draw=bleuA, fill=bleuA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0.25,0) {1};
+  \node[circle, draw=bleuA, fill=bleuA, text=white, inner sep=1.1pt, minimum size=4.6mm, font=\scriptsize\bfseries] at (0,0,0) {1};
+  \draw[line width=2.2pt, draw=rougeA] (0,0.545,0) -- (0,0.705,0) (0,0.5,0.045) -- (0,0.5,0.205);
+  \draw[->, line width=1.3pt, draw=rougeA] (0,0.66,-0.13) -- (0,0.59,0.07) -- (0,0.41,0.16);
+  \node[etiq, anchor=east] at (0,-0.05,0) {$A_1$}; \node[etiq, anchor=west] at (0,1.05,0) {$A_2$}; \node[etiq, anchor=south] at (0,0,1.05) {$A_3$};
+  \node[etiq, text=rougeA, anchor=west] at (0,0.68,-0.12) {on entre par la porte du bord};
+\end{tikzpicture}
+```
+
+Les portes, en rouge, joignent une couleur $1$ à une couleur $2$. Le chemin s'arrête dans la pièce aux trois couleurs.
+
+:::
+
+## Le théorème de Brouwer {#sec-pf-brouwer}
+
+### Sur le triangle
+
+::: {#thm-pf-brouwer}
+## Théorème de Brouwer sur le triangle
+
+Toute fonction continue $f : \Delta \to \Delta$ a au moins un point fixe.
+:::
+
+::: {.proof}
+Pour chaque $N$, on considère le découpage régulier d'ordre $N$. Si l'un de ses sommets est un point fixe, c'est fini. Sinon, on colorie.
+
+*Coloriage.* Soit $x$ un sommet, $f(x) \ne x$. Les coordonnées de $x$ et de $f(x)$ ont la même somme, $1$ : il existe $i$ tel que $f_i(x) < x_i$. On donne à $x$ le plus petit $i$ possible. Alors $x_i > f_i(x) \ge 0$ : le coloriage est admissible.
+
+*Un petit triangle.* D'après le @thm-pf-sperner, un petit triangle a des sommets $a^N, b^N, c^N$ de couleurs $1, 2, 3$ :
+$$f_1(a^N) < a^N_1, \qquad f_2(b^N) < b^N_2, \qquad f_3(c^N) < c^N_3.$$
+
+*Passage à la limite.* $\Delta$ est compact : une sous-suite de $(a^N)$ converge vers un point $x^*$ de $\Delta$. Les côtés des petits triangles ont pour longueur $\dfrac{\sqrt 2}{N}$, qui tend vers $0$ : $b^N$ et $c^N$ tendent vers le même $x^*$. Comme $f$ est continue, $f_i(x^*) \le x^*_i$ pour $i = 1, 2, 3$. Les deux membres ont la même somme, $1$ : ces trois inégalités sont des égalités, et $f(x^*) = x^*$.
+:::
+
+- La couleur dit **quelle coordonnée baisse**. Trois points voisins où trois coordonnées différentes baissent encadrent un point où rien ne bouge.
+- Le découpage localise un point fixe **approché** ; le compact fournit le vrai.
+
+::: {#exm-pf-parts}
+## Des parts de marché stables
+
+Montrer que toute règle de passage entre trois marques, où une proportion $s_{ij}$ des clients de $i$ passe à $j$, a des parts stables.
+:::
+
+**Résolution.** $f_j(x) = \sum_i x_i s_{ij}$, avec $s_{ij} \ge 0$ et $\sum_j s_{ij} = 1$. $f$ est continue, à valeurs positives, de somme $\sum_i x_i = 1$ : elle va de $\Delta$ dans $\Delta$.
+
+**Résultat.** Il existe des parts stables, quelles que soient les proportions. Aucune inversion de matrice, aucun calcul. La @fig-pf-champ montre le cas de l'@exm-pf-marques.
+
+::: {#fig-pf-champ}
+
+```{=latex}
+\begin{tikzpicture}[x={(0cm,0cm)},y={(6.6cm,0cm)},z={(3.3cm,5.5cm)}]
+  \draw[line width=0.9pt, draw=bleuA] (0,0,0) -- (0,1,0) -- (0,0,1) -- cycle;
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.0000,1.0000) -- (0,0.1050,0.6010);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.1667,0.8333) -- (0,0.2192,0.5218);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.3333,0.6667) -- (0,0.3333,0.4427);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.5000,0.5000) -- (0,0.4475,0.3635);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.6667,0.3333) -- (0,0.5617,0.2843);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.8333,0.1667) -- (0,0.6758,0.2052);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,1.0000,0.0000) -- (0,0.7900,0.1260);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.0000,0.8333) -- (0,0.1015,0.5148);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.1667,0.6667) -- (0,0.2157,0.4357);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.3333,0.5000) -- (0,0.3298,0.3565);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.5000,0.3333) -- (0,0.4440,0.2773);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.6667,0.1667) -- (0,0.5582,0.1982);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.8333,0.0000) -- (0,0.6723,0.1190);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.0000,0.6667) -- (0,0.0980,0.4287);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.1667,0.5000) -- (0,0.2122,0.3495);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.3333,0.3333) -- (0,0.3263,0.2703);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.5000,0.1667) -- (0,0.4405,0.1912);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.6667,0.0000) -- (0,0.5547,0.1120);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.0000,0.5000) -- (0,0.0945,0.3425);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.1667,0.3333) -- (0,0.2087,0.2633);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.3333,0.1667) -- (0,0.3228,0.1842);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.5000,0.0000) -- (0,0.4370,0.1050);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.0000,0.3333) -- (0,0.0910,0.2563);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.1667,0.1667) -- (0,0.2052,0.1772);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.3333,0.0000) -- (0,0.3193,0.0980);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.0000,0.1667) -- (0,0.0875,0.1702);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.1667,0.0000) -- (0,0.2017,0.0910);
+  \draw[->, line width=0.8pt, draw=orangeA] (0,0.0000,0.0000) -- (0,0.0840,0.0840);
+  \node[eq] at (0,0.3,0.2) {}; \node[etiq, anchor=east] at (0,-0.02,0) {$A_1$}; \node[etiq, anchor=west] at (0,1.02,0) {$A_2$}; \node[etiq, anchor=south] at (0,0,1.02) {$A_3$};
+  \draw[->, draw=grisA] (0,0.95,0.3) -- (0,0.33,0.205); \node[etiq, anchor=west] at (0,0.95,0.3) {parts stables};
+\end{tikzpicture}
+```
+
+Où vont les parts de marché. Chaque flèche part de $x$ et se dirige vers $f(x)$, longueur réduite. Aucune ne sort du triangle ; en un point, il n'y a plus de flèche.
+
+:::
+
+
+### Sur un convexe compact du plan
+
+Tous les ensembles de choix ne sont pas des triangles. On ramène un convexe à un triangle par la **projection**.
+
+::: {#lem-pf-projection}
+## Projection sur un convexe
+
+Soit $C \subset \mathbb{R}^n$ un convexe compact non vide. Pour tout $x$, il existe un point de $C$ et un seul, noté $P(x)$, le plus proche de $x$. De plus $\lVert P(x) - P(y) \rVert \le \lVert x - y \rVert$ (norme euclidienne). En particulier, $P$ est continue, et $P(x) = x$ si $x \in C$.
+:::
+
+::: {.proof}
+*Existence.* C'est le @thm-tp-distance. *Une inégalité.* Soit $a$ un point de $C$ le plus proche de $x$ et $z \in C$. Pour $t \in {]0, 1]}$, $a + t(z - a) \in C$, donc $\lVert x - a - t(z - a) \rVert^2 \ge \lVert x - a \rVert^2$. On développe et l'on divise par $t$ : $-2(x - a) \cdot (z - a) + t\lVert z - a \rVert^2 \ge 0$. Quand $t \to 0$ :
+$$(x - a) \cdot (z - a) \le 0 \quad \text{pour tout } z \in C. \qquad (*)$$
+
+*Comparaison.* Soit $b$ un point de $C$ le plus proche de $y$. On écrit $(*)$ pour $x$ avec $z = b$, et pour $y$ avec $z = a$ : $(x - a) \cdot (b - a) \le 0$ et $(y - b) \cdot (a - b) \le 0$. La somme donne $\lVert a - b \rVert^2 \le (x - y) \cdot (a - b) \le \lVert x - y \rVert\,\lVert a - b \rVert$, donc $\lVert a - b \rVert \le \lVert x - y \rVert$. Avec $x = y$, on obtient $a = b$ : le point est unique.
+:::
+
+::: {#thm-pf-brouwer-plan}
+## Théorème de Brouwer dans le plan
+
+Soit $C$ un convexe compact non vide contenu dans un plan, et $f : C \to C$ continue. Alors $f$ a au moins un point fixe.
+:::
+
+::: {.proof}
+$C$ est borné : il est contenu dans un triangle $T$ de ce plan. Les coordonnées barycentriques établissent entre $T$ et $\Delta$ une correspondance point par point, continue dans les deux sens : le @thm-pf-brouwer vaut pour $T$. Soit $g = f \circ P$, où $P$ est la projection sur $C$. $g$ est continue de $T$ dans $C \subset T$ : il existe $x \in T$ avec $x = f(P(x))$. Ce point est dans $C$, donc $P(x) = x$, et $f(x) = x$ (@fig-pf-projection).
+:::
+
+::: {#fig-pf-projection}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \fill[grisB] (-3.4,-1.6) -- (3.6,-1.6) -- (0.1,3.6) -- cycle; \draw[line width=0.9pt, draw=grisA] (-3.4,-1.6) -- (3.6,-1.6) -- (0.1,3.6) -- cycle;
+  \draw[line width=1.1pt, draw=bleuA, fill=bleuB] (0,0.2) ellipse (1.35 and 1.1);
+  \node[etiq, text=bleuA] at (0,-0.35) {$C$}; \node[etiq] at (2.55,-1.25) {$T$};
+  \node[pt=orangeA] at (2.1,0.2) {}; \node[pt=orangeA] at (1.35,0.2) {}; \draw[->, line width=0.9pt, draw=orangeA] (2.05,0.2) -- (1.42,0.2);
+  \node[pt=vertA] at (-0.35,0.75) {}; \draw[->, line width=0.9pt, draw=vertA] (1.3,0.25) to[bend right=25] (-0.28,0.78);
+  \node[etiq, text=orangeA, anchor=west] at (4,0.9) {1. on projette $x$ sur $C$}; \draw[->, draw=grisA] (3.95,0.9) -- (2.2,0.26);
+  \node[etiq, text=vertA, anchor=west] at (4,2.1) {2. on applique $f$ : on est dans $C$}; \draw[->, draw=grisA] (3.95,2.1) -- (0.55,0.95);
+\end{tikzpicture}
+```
+
+Un convexe dans un triangle. La règle « projeter, puis appliquer $f$ » a un point fixe dans $T$ ; ce point est forcément dans $C$.
+
+:::
+
+::: {#thm-pf-brouwer-n}
+## Théorème de Brouwer (admis)
+
+Soit $C$ un convexe compact non vide de $\mathbb{R}^n$. Toute fonction continue $f : C \to C$ a au moins un point fixe.
+:::
+
+**Statut.** Démontré ici pour $n = 1$ et $n = 2$ ; **admis** pour $n \ge 3$. La démonstration de *Mathématiques 3* suit le même chemin : lemme de Sperner en dimension $n$, simplexe, projection.
+
+::: {#exm-pf-deux-prix}
+## Deux prix, trois équilibres
+
+Deux vendeurs s'ajustent selon $f(p_1, p_2) = \big(T(p_2), T(p_1)\big)$, où $T(x) = \max(0\,;75 - 1{,}5x)$. Montrer qu'un équilibre existe dans $[0, 75]^2$, puis les trouver tous.
+:::
+
+**Résolution.** $f$ est continue du carré, convexe compact, dans lui-même : il existe un équilibre. *Tous les deux positifs* : $p_1 = 75 - 1{,}5p_2$ et $p_2 = 75 - 1{,}5p_1$ donnent $(30, 30)$. *L'un nul* : si $p_2 = 0$, $p_1 = 75$, et $T(75) = 0$ : $(75, 0)$ convient ; de même $(0, 75)$.
+
+**Résultat.** Trois équilibres, dont deux où un vendeur s'efface. Un point fixe garanti peut en cacher d'autres.
+
+### Chaque hypothèse sert
+
+::: {#exm-pf-hypotheses}
+## Quatre règles sans point fixe
+
+Pour chaque règle, dire quelle hypothèse manque. (a) $x \mapsto \dfrac x2$ sur $]0, 1]$. (b) $x \mapsto x + 1$ sur $[0, +\infty[$. (c) La rotation d'un quart de tour d'une couronne, ensemble compris entre deux cercles de même centre. (d) Sur $[0, 1]$, $f(x) = 1$ si $x < \dfrac12$ et $0$ sinon.
+:::
+
+**Résolution.** (a) L'ensemble n'est pas fermé : le point fixe serait $0$. (b) Il n'est pas borné. (c) Il est compact, la rotation est continue, mais la couronne n'est pas convexe : le centre, seul point immobile, n'y est pas. (d) $f$ saute par-dessus la diagonale.
+
+**Résultat.** Fermé, borné, « sans trou », continue : chaque mot du théorème est utile (@fig-pf-hypotheses).
+
+::: {#fig-pf-hypotheses}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}
+    \draw[line width=1pt, draw=bleuA, fill=bleuB] (0,0) circle (1.7); \draw[line width=1pt, draw=bleuA, fill=white] (0,0) circle (0.75);
+    \draw[->, line width=1.1pt, draw=orangeA] (1.22,0) arc[start angle=0, end angle=84, radius=1.22];
+    \node[pt=orangeA] at (1.22,0) {}; \node[pt=orangeA] at (0,1.22) {}; \node[etiq] at (0,0) {trou};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,2.15) {La couronne tourne};
+  \end{scope}
+  \begin{scope}[xshift=4.8cm, yshift=-1.7cm, x=3.4cm,y=3.4cm]
+    \draw[line width=0.6pt, draw=grisA] (0,0) rectangle (1,1); \draw[line width=0.8pt, draw=grisA] (0,0) -- (1,1);
+    \draw[line width=1.5pt, draw=bleuA] (0,1) -- (0.48,1); \draw[line width=1.5pt, draw=bleuA] (0.5,0) -- (1,0);
+    \draw[line width=0.9pt, draw=bleuA, fill=white] (0.5,1) circle (0.06cm); \node[pt=bleuA] at (0.5,0) {};
+    \node[below, etiq] at (0.5,0) {$0{,}5$}; \node[font=\footnotesize\bfseries, text=encre] at (0.5,1.13) {La fonction saute};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux façons d'éviter le point fixe : tourner autour d'un trou, sauter par-dessus la diagonale.
+
+:::
+
+::: {.methode titre="Prouver une existence par un point fixe"}
+1. Choisir l'inconnue $x$ et l'ensemble $C$ où elle vit : convexe, fermé, borné. Au besoin, **borner** et vérifier à la fin que la borne ne gênait pas.
+2. Écrire une règle $f$ (ou $F$) dont les points fixes sont les équilibres.
+3. Vérifier $f(C) \subset C$ et la continuité (souvent par le théorème du maximum).
+4. Appliquer le théorème qui convient (@fig-pf-organigramme).
+5. **Relire** le point fixe : est-ce bien un équilibre ?
+:::
+
+::: {#fig-pf-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 12mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=54mm] (d) {Une règle de $C$ dans $C$};
+  \node[decision, text width=34mm, below=of d] (a) {Réduit-elle tous les écarts ($k < 1$) ?};
+  \node[decision, text width=34mm, below=of a] (b) {$C$ convexe et compact ?};
+  \node[decision, text width=34mm, below=of b] (c) {Une seule réponse, continue ?};
+  \node[decision, text width=34mm, below=of c] (e) {Graphe fermé, valeurs convexes ?};
+  \node[boite=rougeA, text width=54mm, below=of e] (z) {Aucun théorème : chercher\\ un contre-exemple};
+  \node[boite=vertA, text width=48mm, right=of a] (na) {\textbf{Banach} : existence,\\ unicité, calcul};
+  \node[boite=orA, text width=48mm, right=of b] (nb) {Borner, fermer,\\ ou changer d'inconnue};
+  \node[boite=orangeA, text width=48mm, right=of c] (nc) {\textbf{Brouwer} : existence};
+  \node[boite=violetA, text width=48mm, right=of e] (ne) {\textbf{Kakutani} : existence};
+  \draw[fleche] (d) -- (a); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (c) -- node[right, etiq] {non} (e); \draw[fleche] (e) -- node[right, etiq] {non} (z);
+  \draw[fleche] (a) -- node[above, etiq] {oui} (na); \draw[fleche] (b) -- node[above, etiq] {non} (nb); \draw[fleche] (c) -- node[above, etiq] {oui} (nc); \draw[fleche] (e) -- node[above, etiq] {oui} (ne);
+\end{tikzpicture}
+```
+
+Organigramme : quel théorème de point fixe ? Pour Banach, $C$ doit aussi être complet.
+
+:::
+
+## Le théorème de Kakutani {#sec-pf-kakutani}
+
+### L'énoncé
+
+::: {#thm-pf-kakutani}
+## Théorème de Kakutani, dans le plan
+
+Soit $C$ un convexe compact non vide contenu dans un plan et $F : C \rightrightarrows C$ une correspondance **hcs**, à valeurs **convexes** et fermées. Il existe $x \in C$ tel que $x \in F(x)$.
+:::
+
+::: {.proof}
+*Quand $C$ est un triangle $T$.* Pour chaque $N$, on prend le découpage régulier d'ordre $N$. À chaque sommet $s$, on choisit une réponse $y_s \in F(s)$. On relie ces choix : dans un petit triangle de sommets $s_1, s_2, s_3$,
+$$f_N(\lambda_1 s_1 + \lambda_2 s_2 + \lambda_3 s_3) = \lambda_1 y_{s_1} + \lambda_2 y_{s_2} + \lambda_3 y_{s_3}.$$
+Sur un côté commun à deux triangles, les deux formules coïncident : $f_N$ est continue. Elle va de $T$ dans $T$, convexe. D'après le @thm-pf-brouwer-plan, elle a un point fixe
+$$x^N = \lambda^N_1 s^N_1 + \lambda^N_2 s^N_2 + \lambda^N_3 s^N_3 = \lambda^N_1 y^N_1 + \lambda^N_2 y^N_2 + \lambda^N_3 y^N_3, \qquad y^N_i \in F(s^N_i).$$
+Tout reste dans des compacts. On extrait une sous-suite le long de laquelle $x^N \to x$, $\lambda^N_i \to \lambda_i$ et $y^N_i \to y_i$. Les petits triangles se resserrent : $s^N_i \to x$ pour chaque $i$. Le graphe de $F$ est fermé (@thm-co-ferme) : $y_i \in F(x)$. À la limite, $x = \lambda_1 y_1 + \lambda_2 y_2 + \lambda_3 y_3$, avec des $\lambda_i \ge 0$ de somme $1$. Comme $F(x)$ est **convexe**, $x \in F(x)$.
+
+*Cas général.* Soit $T$ un triangle qui contient $C$ et $G(x) = F(P(x))$. $G$ va de $T$ dans $T$, ses valeurs sont convexes et fermées. Son graphe est fermé : si $x_k \to x$, $y_k \in F(P(x_k))$ et $y_k \to y$, alors $P(x_k) \to P(x)$ et $y \in F(P(x))$. $G$ a un point fixe $x \in F(P(x)) \subset C$ ; donc $P(x) = x$ et $x \in F(x)$.
+:::
+
+La convexité ne sert qu'à la **dernière** ligne, mais elle y est indispensable : à la limite, on sait seulement que $x$ est une **moyenne** de réponses.
+
+En dimension $n$, la même démonstration fonctionne à partir du @thm-pf-brouwer-n, admis.
+
+::: {#exm-pf-seuil}
+## Une réponse qui n'a pas d'entre-deux
+
+Sur $[0, 1]$, soit $F(x) = \{1\}$ si $x < \dfrac12$, $\{0\,; 1\}$ si $x = \dfrac12$ et $\{0\}$ si $x > \dfrac12$. Y a-t-il un point fixe ? Et si $F\left(\dfrac12\right) = [0, 1]$ ?
+:::
+
+**Résolution.** $F$ est hcs : son graphe est fermé dans un compact. Mais aucun $x$ ne vérifie $x \in F(x)$ : $\dfrac12 \notin \{0\,; 1\}$. Avec $[0, 1]$, le point $\dfrac12$ convient.
+
+**Résultat.** C'est exactement l'entreprise à coût fixe du chapitre 11 (@exr-co-24) : la demande passait entre $0$ et $10$. Il ne manquait que la convexité (@fig-pf-seuil).
+
+::: {#fig-pf-seuil}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=3.6cm,y=3.6cm]
+    \draw[line width=0.6pt, draw=grisA] (0,0) rectangle (1,1); \draw[line width=0.8pt, draw=grisA] (0,0) -- (1,1);
+    \draw[line width=1.6pt, draw=bleuA] (0,1) -- (0.5,1); \draw[line width=1.6pt, draw=bleuA] (0.5,0) -- (1,0); \node[pt=bleuA] at (0.5,1) {}; \node[pt=bleuA] at (0.5,0) {};
+    \draw[line width=1pt, draw=rougeA] (0.5,0.5) circle (0.13cm); \node[below, etiq] at (0.5,0) {$0{,}5$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0.5,1.12) {Non convexe : aucun};
+  \end{scope}
+  \begin{scope}[xshift=6.4cm, x=3.6cm,y=3.6cm]
+    \draw[line width=0.6pt, draw=grisA] (0,0) rectangle (1,1); \draw[line width=0.8pt, draw=grisA] (0,0) -- (1,1);
+    \draw[line width=1.6pt, draw=vertA] (0,1) -- (0.5,1) -- (0.5,0) -- (1,0); \node[eq] at (0.5,0.5) {}; \node[below, etiq] at (0.5,0) {$0{,}5$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0.5,1.12) {Convexe : un point fixe};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le trait vertical qui remplit la contremarche fait toute la différence.
+
+:::
+
+### Deux personnes qui se répondent
+
+::: {#def-pf-nash}
+## Équilibre entre deux joueurs
+
+Un joueur choisit $x \in [a, b]$ et gagne $u_1(x, y)$ ; l'autre choisit $y \in [c, d]$ et gagne $u_2(x, y)$. Un couple $(x^*, y^*)$ est un **équilibre** si $x^*$ est un meilleur choix face à $y^*$, et $y^*$ un meilleur choix face à $x^*$.
+:::
+
+::: {#thm-pf-jeu}
+## Existence d'un équilibre à deux joueurs
+
+Si $u_1$ et $u_2$ sont continues, $u_1$ quasi-concave en $x$ et $u_2$ quasi-concave en $y$, il existe un équilibre.
+:::
+
+::: {.proof}
+Soit $R_1(y)$ l'ensemble des meilleurs choix $x$ face à $y$, et $R_2(x)$ celui des meilleurs $y$ face à $x$. L'intervalle $[a, b]$ est compact, convexe et ne dépend pas de $y$ : le @thm-co-maximum et le @thm-co-convexe disent que $R_1$ est hcs, à valeurs non vides, compactes et convexes. De même $R_2$. Soit
+$$F(x, y) = R_1(y) \times R_2(x)$$
+sur le rectangle $C = [a, b] \times [c, d]$, convexe compact du plan. $F$ est hcs (@prp-co-somme), à valeurs convexes et compactes. Le @thm-pf-kakutani donne $(x^*, y^*) \in R_1(y^*) \times R_2(x^*)$ : c'est un équilibre.
+:::
+
+::: {#exm-pf-controle}
+## Contrôle et fraude
+
+Frauder rapporte $40$ si l'on n'est pas contrôlé et coûte $60$ si on l'est. Un contrôle coûte $10$ au service et lui rapporte $50$ s'il trouve une fraude. On note $x$ la probabilité de frauder et $y$ celle de contrôler. Trouver l'équilibre.
+:::
+
+**Résolution.** Le fraudeur gagne en moyenne $u_1 = x\,[40(1 - y) - 60y] = x(40 - 100y)$. Il fraude si $y < 0{,}4$, se retient si $y > 0{,}4$, et tout lui est égal si $y = 0{,}4$. Le service gagne $u_2 = y(50x - 10)$ : il contrôle si $x > 0{,}2$, non si $x < 0{,}2$. Les gains sont linéaires, donc quasi-concaves : un équilibre existe. Les deux courbes de réponse se coupent en $x = 0{,}2$ et $y = 0{,}4$ (@fig-pf-controle).
+
+**Résultat.** On fraude une fois sur cinq, et l'on contrôle quatre fois sur dix. Chacun est **indifférent** au point d'équilibre ; sans les traits verticaux des correspondances, il n'y aurait pas d'intersection.
+
+::: {#exm-pf-sanction}
+## Une sanction plus lourde
+
+La sanction passe de $60$ à $160$. Que deviennent la fraude et les contrôles ?
+:::
+
+**Résolution.** $u_1 = x(40 - 200y)$ : le seuil devient $y = 0{,}2$. $u_2$ n'a pas changé : $x = 0{,}2$.
+
+**Résultat.** La fraude reste à $20\,\%$ ; ce sont les **contrôles** qui diminuent de moitié. Le service s'adapte à la sanction. Pour réduire la fraude dans ce modèle, il faut rendre le contrôle moins coûteux ou plus rentable. L'intuition se trompait de courbe.
+
+::: {#fig-pf-controle}
+
+```{=latex}
+\begin{tikzpicture}[x=5.4cm,y=5cm]
+  \draw[axe] (0,0) -- (1.12,0) node[right, etiq] {$x$ (fraude)}; \draw[axe] (0,0) -- (0,1.12) node[left, etiq] {$y$ (contrôle)};
+  \draw[draw=grisA, line width=0.4pt] (0,1) node[left, etiq] {$1$} -- (1,1) -- (1,0) node[below, etiq] {$1$};
+  \draw[line width=1.6pt, draw=orangeA] (1,0) -- (1,0.4) -- (0,0.4) -- (0,1);
+  \draw[line width=1.6pt, draw=bleuA] (0,0) -- (0.2,0) -- (0.2,1) -- (1,1);
+  \node[eq] at (0.2,0.4) {}; \node[left, etiq] at (0,0.4) {$0{,}4$}; \node[below, etiq] at (0.2,0) {$0{,}2$};
+  \draw[line width=0.9pt, draw=orangeA, dashed] (0,0.2) node[left, etiq] {$0{,}2$} -- (1,0.2);
+  \node[etiq, text=orangeA, anchor=west] at (1.08,0.4) {réponse du fraudeur}; \node[etiq, text=orangeA, anchor=west] at (1.08,0.2) {avec une sanction de $160$};
+  \node[etiq, text=bleuA, anchor=west] at (1.08,0.85) {réponse du service}; \draw[->, draw=grisA] (1.07,0.86) -- (0.88,0.985);
+\end{tikzpicture}
+```
+
+Deux correspondances et leur intersection. Une sanction plus lourde abaisse la courbe orange : l'équilibre descend, sans aller vers la gauche.
+
+:::
+
+::: {#exm-pf-duopole}
+## Le duopole, trois façons
+
+Reprendre le duopole du chapitre 10 (prix $100 - q_1 - q_2$, coût unitaire $10$, quantités dans $[0, 45]$). Que donnent le calcul, Banach et Kakutani ?
+:::
+
+**Résolution.** Le profit $(90 - q_1 - q_2)q_1$ est concave en $q_1$ : le @thm-pf-jeu donne l'existence sans calcul. La meilleure réponse a pour pente $-\dfrac12$ : Banach donne en plus l'unicité et la convergence. Le calcul donne $(30, 30)$.
+
+**Résultat.** Plus on demande, plus on obtient. Quand on change la demande ou le coût, l'existence survit tant que le profit reste quasi-concave ; l'unicité et la convergence, non.
+
+## Trois marchés à la fois {#sec-pf-equilibre}
+
+### Monter les prix des biens rares
+
+::: {#def-pf-excedent}
+## Demande excédentaire, prix d'équilibre
+
+À chaque système de prix $p \in \Delta$, on associe la **demande excédentaire** $z(p) = (z_1(p), z_2(p), z_3(p))$ : pour chaque bien, la demande totale moins la quantité disponible. Des prix $p^* \in \Delta$ sont des **prix d'équilibre** si $z_i(p^*) \le 0$ pour chaque bien $i$.
+:::
+
+- $z_i(p) > 0$ : pénurie ; $z_i(p) < 0$ : il en reste ;
+- quand chacun respecte son budget, la valeur totale de ce que l'on demande en trop ne dépasse pas zéro : $p \cdot z(p) \le 0$. C'est la **loi de Walras**, vue dans *Microéconomie 1* avec égalité.
+
+::: {#thm-pf-prix}
+## Existence de prix d'équilibre
+
+Soit $z : \Delta \to \mathbb{R}^3$ continue et telle que $p \cdot z(p) \le 0$ pour tout $p \in \Delta$. Il existe $p^* \in \Delta$ tel que $z(p^*) \le 0$. Si de plus $p^* \cdot z(p^*) = 0$, tout bien dont il reste une partie ($z_i(p^*) < 0$) est gratuit ($p^*_i = 0$).
+:::
+
+::: {.proof}
+On note $z_i^+ = \max(z_i, 0)$ la pénurie de bien $i$ et l'on pose
+$$f_i(p) = \frac{p_i + z_i^+(p)}{1 + z_1^+(p) + z_2^+(p) + z_3^+(p)}.$$
+On **augmente les prix des biens rares**, puis on ramène la somme à $1$. $f$ est continue de $\Delta$ dans $\Delta$ : elle a un point fixe $p^*$ (@thm-pf-brouwer). En ce point, avec $S = \sum_j z_j^+$, $p^*_i(1 + S) = p^*_i + z_i^+$, donc $S\,p^*_i = z_i^+$. On multiplie par $z_i$ et l'on additionne :
+$$S\,\big(p^* \cdot z(p^*)\big) = \sum_i z_i\,z_i^+ = \sum_i (z_i^+)^2.$$
+Le membre de gauche est négatif ou nul, celui de droite positif ou nul : tous les $z_i^+$ sont nuls, et $z(p^*) \le 0$.
+
+Si $p^* \cdot z(p^*) = 0$, c'est une somme de termes $p^*_i z_i(p^*) \le 0$ : chacun est nul.
+:::
+
+La loi de Walras fait tout le travail : un point fixe de la règle pourrait être un simple blocage ; elle garantit que c'est un équilibre.
+
+::: {#exm-pf-centre}
+## Trois personnes, trois biens
+
+Trois personnes possèdent chacune $10$ unités d'un seul bien, la personne $i$ du bien $i$. Elles partagent leur revenu entre les trois biens dans les proportions $(0{,}6\,;0{,}2\,;0{,}2)$, $(0{,}2\,;0{,}5\,;0{,}3)$ et $(0{,}7\,;0{,}25\,;0{,}05)$. Écrire $z$ pour des prix strictement positifs et la calculer pour trois prix égaux.
+:::
+
+**Résolution.** La personne $i$ a le revenu $10p_i$. La dépense totale en bien 1 est $10(0{,}6p_1 + 0{,}2p_2 + 0{,}7p_3)$, d'où
+$$z_1(p) = 10\left(\frac{0{,}6p_1 + 0{,}2p_2 + 0{,}7p_3}{p_1} - 1\right),$$
+et de même pour les autres. Avec $p = \left(\dfrac13, \dfrac13, \dfrac13\right)$ : $z = (5\,;-0{,}5\,;-4{,}5)$.
+
+**Résultat.** Il manque du bien 1 et il reste surtout du bien 3. La valeur totale est nulle, $\dfrac13(5 - 0{,}5 - 4{,}5) = 0$ : c'est la loi de Walras.
+
+::: {#exm-pf-trois}
+## Les prix d'équilibre, et qui consomme quoi
+
+Trouver les prix d'équilibre de l'@exm-pf-centre et les consommations.
+:::
+
+**Résolution.** $z_1 = 0$ s'écrit $0{,}6p_1 + 0{,}2p_2 + 0{,}7p_3 = p_1$. Les trois conditions disent que $p$ est un point fixe de la règle des **marques** (@exm-pf-marques) : $p^* = (0{,}5\,;0{,}3\,;0{,}2)$. Les revenus sont $5$, $3$ et $2$.
+
+| | Revenu | Bien 1 | Bien 2 | Bien 3 |
+|:-----------|------:|------:|------:|------:|
+| Personne 1 | $5$ | $6$ | $3{,}33$ | $5$ |
+| Personne 2 | $3$ | $1{,}2$ | $5$ | $4{,}5$ |
+| Personne 3 | $2$ | $2{,}8$ | $1{,}67$ | $0{,}5$ |
+| Total | $10$ | $10$ | $10$ | $10$ |
+
+: Consommations à l'équilibre {#tbl-pf-conso}
+
+**Résultat.** Le @tbl-pf-conso montre que chaque marché est équilibré. Des clients qui circulent entre des marques, de l'argent qui circule entre des personnes : la même matrice, le même point fixe.
+
+### L'économie d'échange
+
+Le théorème précédent demande que $z$ soit continue sur **tout** le triangle, bords compris. Or à prix nul, la demande peut être infinie. C'est la tension signalée au chapitre 4. On la lève en deux temps : borner, puis montrer que la borne ne gênait pas.
+
+::: {#thm-pf-echange}
+## Équilibre d'une économie d'échange à trois biens
+
+Des personnes $h = 1, \dots, H$ possèdent des dotations $\omega^h \in \mathbb{R}^3$ dont **toutes** les coordonnées sont strictement positives. Leurs utilités $u^h$ sur $\mathbb{R}^3_+$ sont continues, strictement quasi-concaves et strictement croissantes par rapport à chaque bien. Il existe des prix $p^*$, tous strictement positifs, et des paniers $x^h$ tels que :
+
+1. $x^h$ est le meilleur panier de la personne $h$ sous son budget $p^* \cdot x \le p^* \cdot \omega^h$ ;
+2. pour chaque bien, la demande totale est égale à la quantité disponible.
+:::
+
+::: {.proof}
+Soit $\Omega = \sum_h \omega^h$ les quantités disponibles.
+
+*Étape 1 : borner.* Soit $K$ l'ensemble des paniers dont chaque coordonnée est entre $0$ et le double de celle de $\Omega$. $K$ est convexe, compact et contient $0$. Pour $p \in \Delta$, le revenu $p \cdot \omega^h$ est strictement positif, puisque $\omega^h$ l'est et que les prix ne sont pas tous nuls. D'après la @prp-co-borne, le budget borné $\{x \in K : p \cdot x \le p \cdot \omega^h\}$ varie continûment avec $p$, **même quand des prix sont nuls**. Le @thm-co-convexe donne un seul meilleur panier $x^h(p)$, fonction continue sur $\Delta$.
+
+*Étape 2 : trouver des prix.* $z(p) = \sum_h x^h(p) - \Omega$ est continue et $p \cdot z(p) \le 0$. Le @thm-pf-prix donne $p^*$ avec $\sum_h x^h \le \Omega$, où $x^h = x^h(p^*)$. Chaque $x^h$ est donc inférieur ou égal à $\Omega$ : il est **loin** de la borne $2\Omega$.
+
+*Étape 3 : enlever la borne.* Supposons qu'un panier $x$ du budget complet vérifie $u^h(x) > u^h(x^h)$. Pour $t \in {]0, 1[}$ petit, $x^h + t(x - x^h)$ respecte le budget et reste dans $K$. Par stricte quasi-concavité, il est strictement meilleur que $x^h$ : contradiction avec l'étape 1. Donc $x^h$ est le meilleur panier du budget complet.
+
+*Étape 4 : équilibrer.* Si un prix $p^*_i$ était nul, une unité de plus du bien $i$ serait gratuite et préférée : impossible d'après l'étape 3. Les prix sont donc strictement positifs. Chacun dépense tout son revenu, sinon il achèterait davantage : $p^* \cdot z(p^*) = 0$. D'après le @thm-pf-prix, un bien en excès serait gratuit ; il n'y en a pas. Donc $z(p^*) = 0$.
+:::
+
+**Lecture, hypothèse par hypothèse.**
+
+- **Dotations strictement positives** : le revenu ne s'annule jamais, et le budget reste continu (@exm-co-dotation).
+- **Stricte quasi-concavité** : un seul meilleur panier. Avec la quasi-concavité seule, la demande est une correspondance à valeurs convexes, et l'on emploierait Kakutani.
+- **Croissance** : les prix sont positifs et tout l'argent est dépensé.
+- **Trois biens** : $\Delta$ est un triangle. À $n$ biens, la même démonstration s'appuie sur le @thm-pf-brouwer-n, admis ici.
+
+::: {#exm-pf-racines}
+## Toutes les hypothèses réunies
+
+Trois personnes ont l'utilité $\sqrt{x_1} + \sqrt{x_2} + \sqrt{x_3}$ et les dotations $(8, 1, 1)$, $(1, 8, 1)$, $(1, 1, 8)$. Le théorème s'applique-t-il ? Trouver un équilibre.
+:::
+
+**Résolution.** Les dotations sont strictement positives ; l'utilité est continue, strictement concave et strictement croissante : un équilibre existe. Tout est symétrique : essayons trois prix égaux à $\dfrac13$. Chaque revenu vaut $\dfrac{10}{3}$, et chacun achète la même quantité des trois biens, $\dfrac{10}{3}$. La demande totale est $10$ de chaque bien, comme la quantité disponible.
+
+**Résultat.** C'est un équilibre. Le théorème l'annonçait ; la symétrie l'a trouvé. Si l'on change un peu une dotation, la symétrie disparaît, la formule aussi, mais l'existence demeure.
+
+::: {#exm-pf-gratuit}
+## Un bien dont personne ne veut
+
+Dans une économie, il y a $10$ unités de chaque bien. Toutes les utilités sont $\sqrt{x_1} + \sqrt{x_2}$ ; le bien 3 ne sert à rien. Quels sont les prix d'équilibre ?
+:::
+
+**Résolution.** Personne n'achète de bien 3 tant qu'il coûte quelque chose, et l'on peut le laisser s'il est gratuit : $z_3 = -10 < 0$, donc $p_3 = 0$ (@thm-pf-prix). À la dotation totale $(10, 10)$, la symétrie donne $p_1 = p_2$ : $p^* = \left(\dfrac12, \dfrac12, 0\right)$.
+
+**Résultat.** On consomme $10$ unités de chacun des deux premiers biens. L'équilibre est sur le **bord** du triangle : c'est pourquoi la définition demande $z \le 0$, et non $z = 0$. Ici l'utilité n'est pas strictement croissante, et le @thm-pf-echange ne s'applique pas ; il y a pourtant un équilibre.
+
+::: {#exm-pf-sans}
+## Une économie sans équilibre
+
+Deux personnes, deux biens. La première possède $(1, 1)$ et n'aime que le bien 1 : $u = x_1$. La seconde possède $(0, 1)$ et aime les deux : $u = \sqrt{x_1} + \sqrt{x_2}$. Montrer qu'aucun prix ne convient.
+:::
+
+**Résolution.** Il y a $1$ unité de bien 1 et $2$ de bien 2. *Si $p_2 > 0$ et $p_1 > 0$* : la première vend son bien 2 et demande $1 + \dfrac{p_2}{p_1} > 1$ unités de bien 1 : pénurie. *Si $p_1 = 0$* : elle en demande une quantité infinie. *Si $p_2 = 0$* : la seconde demande une quantité infinie de bien 2.
+
+**Résultat.** Aucun équilibre. Deux hypothèses manquent : la seconde ne possède pas de bien 1, et la première est indifférente au bien 2. Une petite part de chaque bien pour chacun, et un peu de goût pour chaque bien, suffiraient.
+
+::: {.portrait nom="Luitzen Egbertus Jan Brouwer" dates="1881 – 1966" lieux="Amsterdam" initiales="LB" image="images/portraits/brouwer.jpg" index="Brouwer, Luitzen Egbertus Jan"}
+**Contre les preuves d'existence sans construction.** Brouwer étudie et enseigne à Amsterdam. Presque toute son œuvre de topologie date des années 1909 à 1913. Il fonde aussi l'intuitionnisme : dès 1908, il rejette le principe du tiers exclu, sur lequel reposent bien des preuves d'existence. En 1928, un conflit avec Hilbert l'écarte de la revue *Mathematische Annalen*.
+
+**Lien avec le chapitre.** Le théorème porte son nom, mais la preuve donnée ici, par compacité, montre un point fixe sans le construire : le genre de preuve qu'il critiquait.
+
+::: {.plusloin}
+@Brouwer1911 ; notice de l'archive MacTutor [@MacTutorBrouwer].
+:::
+:::
+
+::: {.portrait nom="Emanuel Sperner" dates="1905 – 1980" lieux="Hambourg, Königsberg, Bonn" initiales="ES" image="images/portraits/sperner.jpg" index="Sperner, Emanuel"}
+**Un lemme de jeunesse.** Sperner soutient sa thèse à Hambourg en 1928, sous la direction de Wilhelm Blaschke. Elle porte sur la notion de dimension ; le lemme de coloriage y est un outil. Il enseigne ensuite en Chine, à Königsberg, à Strasbourg, à Bonn et de nouveau à Hambourg.
+
+**Lien avec le chapitre.** Un argument de comptage, que l'on explique avec des portes et des pièces, suffit à démontrer un théorème de topologie.
+
+::: {.plusloin}
+@Sperner1928 ; notice de l'archive MacTutor [@MacTutorSperner].
+:::
+:::
+
+::: {.portrait nom="Shizuo Kakutani" dates="1911 – 2004" lieux="Osaka, Princeton, New Haven" initiales="SK" image="images/portraits/kakutani.jpg" index="Kakutani, Shizuo"}
+**Des théorèmes dans des bouteilles.** Invité à Princeton en 1940, Kakutani choisit de rentrer au Japon pendant la guerre, par inquiétude pour sa mère. On raconte que, pendant la traversée, il jetait chaque soir à la mer une bouteille contenant son dernier théorème. Il enseigne à Yale de 1949 à 1982.
+
+**Lien avec le chapitre.** Son article de 1941 tient en trois pages. Il a servi à démontrer l'existence d'équilibres dans les jeux et dans les économies.
+
+::: {.plusloin}
+@Kakutani1941 ; notice de l'archive MacTutor [@MacTutorKakutani].
+:::
+:::
+
+## Sur ordinateur {#sec-pf-numerique}
+
+### Trouver le triangle
+
+::: {#exm-pf-raffiner}
+## Raffiner un coloriage
+
+Dans le découpage d'ordre $4$ de l'@exm-pf-seize, quelle est la largeur du petit triangle trouvé ? Quel ordre faut-il pour une largeur d'au plus $0{,}01$ sur chaque coordonnée ? Combien de triangles cela fait-il ?
+:::
+
+**Résolution.** Dans un petit triangle d'ordre $N$, chaque coordonnée varie de $\dfrac1N$ : $0{,}25$ pour $N = 4$. Il faut $N = 100$, soit $10\,000$ triangles.
+
+**Résultat.** Un ordinateur les parcourt tous sans peine. Scarf a montré comment faire mieux, en suivant les portes de pièce en pièce, sans visiter tout le triangle [@Scarf1967].
+
+```{r}
+#| label: pf-calculs-r
+S <- rbind(c(0.6, 0.2, 0.2), c(0.2, 0.5, 0.3), c(0.7, 0.25, 0.05))
+f <- function(x) as.vector(x %*% S)            # règle des marques
+couleur <- function(x) which(x > 0 & f(x) <= x + 1e-12)[1]
+sperner <- function(N) {                       # triangles à trois couleurs
+  k <- function(i, j) couleur(c(i, j, N - i - j) / N)
+  bons <- NULL
+  for (i in 0:(N - 1)) for (j in 0:(N - 1 - i)) {
+    pieces <- list(rbind(c(i, j), c(i + 1, j), c(i, j + 1)))
+    if (i + j <= N - 2) pieces[[2]] <-
+      rbind(c(i + 1, j), c(i, j + 1), c(i + 1, j + 1))
+    for (t in pieces) if (setequal(apply(t, 1, \(s) k(s[1], s[2])), 1:3))
+      bons <- rbind(bons, c(colMeans(t), N - sum(colMeans(t))) / N) }
+  bons }
+round(sperner(4), 3)                           # attendu : 0.417 0.417 0.167
+round(sperner(10), 3)                          # attendu : 0.433 0.333 0.233
+round(sperner(100), 3)                         # attendu : 0.493 0.303 0.203
+x <- c(1, 1, 1) / 3
+for (n in 1:8) x <- f(x)
+round(x, 3)                                    # attendu : 0.5 0.3 0.2
+```
+
+Le centre du triangle aux trois couleurs s'approche de $(0{,}5\,;0{,}3\,;0{,}2)$. Ici, l'itération simple va plus vite. Mais elle a de la chance ; le coloriage, lui, trouve toujours.
+
+```{python}
+#| label: pf-calculs-python
+import numpy as np
+
+def suite(regle, x, n):
+    """Les n premières étapes d'une règle répétée."""
+    for _ in range(n):
+        x = regle(x)
+    return x
+
+adoption = lambda x: 3 * x**2 - 2 * x**3
+attente = lambda x: max(0.0, 75 - 1.5 * x)
+print(round(suite(adoption, 0.4, 10), 3), round(suite(adoption, 0.6, 10), 3))
+# attendu : 0 1
+print(*[round(suite(attente, 31.0, n), 2) for n in (2, 4, 6, 8)])
+# attendu : 32.25 35.06 41.39 55.63
+
+S = np.array([[.6, .2, .2], [.2, .5, .3], [.7, .25, .05]])
+p = np.array([0.5, 0.3, 0.2])
+z = lambda p: 10 * (p @ S / p - 1)
+print(np.round(np.abs(z(p)), 6), np.round(z(np.ones(3) / 3), 2))
+# attendu : 0 0 0 5 -0.5 -4.5
+print(np.round(10 * p[:, None] * S / p, 2))
+# attendu : 6 3.33 5 1.2 5 4.5 2.8 1.67 0.5
+```
+
+Partie de $31$, l'attente s'éloigne de $30$ : chaque double étape multiplie l'écart par $2{,}25$.
+
+::: {.critique titre="Ce qu'un théorème d'existence ne dit pas"}
+Il ne dit pas que l'équilibre est **unique** : l'@exm-pf-adoption en a trois. Il ne dit pas qu'on y **arrive** : l'@exm-pf-anticipations s'en éloigne, et l'@exr-pf-24 tournera autour. Il ne dit pas qu'il est **juste** : une personne sans ressources peut y mourir de faim.
+
+Il dit une chose plus modeste, et utile : les hypothèses du modèle ne se contredisent pas. Avant de discuter des propriétés d'un équilibre, il faut savoir que l'on ne parle pas du vide. Mais l'existence dans un modèle n'est pas une preuve d'existence dans le monde.
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-pf-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- Un **point fixe** : $f(x) = x$, ou $x \in F(x)$. Un équilibre est le point fixe d'une règle bien choisie.
+- **Sperner** : un coloriage admissible d'un triangle découpé a un nombre impair de petits triangles aux trois couleurs.
+- **Brouwer** : une fonction **continue** d'un convexe **compact** dans lui-même a un point fixe. Démontré pour le segment et le plan, admis au-delà.
+- **Kakutani** : de même pour une correspondance à graphe fermé et à valeurs **convexes**.
+- **Deux joueurs** : gains continus et quasi-concaves dans son propre choix, donc un équilibre.
+- **Trois marchés** : demande excédentaire continue et loi de Walras, donc des prix d'équilibre.
+- **Exister** n'est ni être unique, ni être atteint, ni être juste.
+:::
+
+La @fig-pf-demonstrations montre l'ordre des démonstrations, et le @tbl-pf-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:--------------------------|:------------------------------------|:-----------------------|
+| Point fixe sur un segment ? | Valeurs intermédiaires (@prp-pf-segment) | |
+| Dans un triangle, un rectangle ? | Convexe, compact, continue (@thm-pf-brouwer-plan) | `sperner()` |
+| Réponse multiple ? | Graphe fermé, valeurs convexes (@thm-pf-kakutani) | |
+| Deux joueurs ? | Tracer les deux réponses (@thm-pf-jeu) | |
+| Trois marchés ? | Continuité et loi de Walras (@thm-pf-prix) | `z(p)` proche de 0 |
+| Y arrive-t-on ? | Pente ou rapport de contraction (chapitre 10) | `suite()` |
+
+: Méthodes du chapitre {#tbl-pf-methodes}
+
+::: {#fig-pf-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 13mm, font=\small]
+  \node[boite=bleuA, text width=35mm] (sp) {\textbf{Sperner}\\ portes et pièces};
+  \node[boite=orA, text width=35mm, right=of sp] (co) {Compacité\\ (ch. 4)};
+  \node[boite=orA, text width=35mm, right=of co] (gf) {Graphe fermé,\\ maximum (ch. 11)};
+  \node[boite=vertA, text width=35mm, below=of sp] (bt) {\textbf{Brouwer}\\ sur le triangle};
+  \node[boite=bleuA, text width=35mm, below=of co] (pr) {Projection\\ sur un convexe};
+  \node[boite=violetA, text width=35mm, below=of gf] (ka) {\textbf{Kakutani}\\ dans le plan};
+  \node[boite=orangeA, text width=35mm, below=of bt] (px) {Prix d'équilibre\\ (Walras)};
+  \node[boite=vertA, text width=35mm, below=of pr] (bp) {\textbf{Brouwer}\\ dans le plan};
+  \node[boite=violetA, text width=35mm, below=of ka] (je) {Deux joueurs};
+  \node[boite=orangeA, text width=35mm, below=of px] (ec) {\textbf{Économie d'échange}\\ \textbf{à trois biens}};
+  \draw[fleche] (sp) -- (bt); \draw[fleche] (co.south west) -- (bt.north east); \draw[fleche] (bt) -- (px); \draw[fleche] (px) -- (ec);
+  \draw[fleche] (pr) -- (bp); \draw[fleche] (bt.south east) -- (bp.north west); \draw[fleche] (bp.north east) -- (ka.south west); \draw[fleche] (gf) -- (ka); \draw[fleche] (ka) -- (je);
+  \draw[fleche] (gf.east) -- ++(5mm,0) |- (ec.east);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Tout part d'un comptage de portes.
+
+:::
+
+::: {.passerelles}
+- ***Mathématiques 3*.** Lemme de Sperner et théorème de Brouwer en dimension $n$ ; Kakutani en dimension $n$ en découle.
+- ***Microéconomie 1*.** L'équilibre d'échange à deux biens est le cas d'un segment (@exr-pf-23).
+- ***Microéconomie 2*.** Équilibre de Nash à plusieurs joueurs.
+- ***Théorie de l'équilibre général*.** Production, $n$ biens, stabilité, unicité.
+:::
+
+**Retour au problème.** *Peut-on démontrer qu'un équilibre existe sans savoir le calculer, et sans savoir si les prix y conduisent ?* Oui. On écrit une règle dont les points fixes sont les équilibres, sur un convexe compact, et l'on vérifie qu'elle est continue. Pour trois biens, tout le reste est un coloriage de triangle. Ce que l'on ne sait pas après la démonstration (combien, où, comment) demande d'autres outils.
+
+```{=latex}
+\needspace{13cm}
+```
+
+### Bilan du volume
+
+Le @tbl-pf-volume relie les douze chapitres. Chacun répond à une question que le précédent laissait ouverte ; ce chapitre se sert de presque tous.
+
+| Chapitre | Question | Ce qu'il en reste ici |
+|:-----------------------------|:-------------------------------------|:------------------------------|
+| 1. Réels et suites | La suite des prix a-t-elle une limite ? | passer à la limite |
+| 2. Fonctions d'une variable | Deux courbes se coupent-elles ? | point fixe sur un segment |
+| 3. Intégrale, ln, exp | Comment additionner des effets ? | — |
+| 4. Topologie | Où vivent les prix et les paniers ? | compacité du triangle des prix |
+| 5. Continuité | Y a-t-il un meilleur choix ? | Weierstrass |
+| 6. Différentiabilité | Que fait une petite variation ? | — |
+| 7. Fonctions implicites | Comment l'équilibre se déplace-t-il ? | la question d'après l'existence |
+| 8. Concavité | Un seul meilleur choix ? | choix unique ou convexe |
+| 9. Optimisation | Quel est ce choix ? | calculer les demandes |
+| 10. Banach | Une règle répétée converge-t-elle ? | unicité et calcul, quand il s'applique |
+| 11. Correspondances | Et si les choix sont multiples ? | graphe fermé, budget continu |
+| 12. Points fixes | Un équilibre existe-t-il ? | |
+
+: Les douze chapitres et l'équilibre {#tbl-pf-volume}
+
+## Questions de compréhension {#sec-pf-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si une règle continue de $[0, 1]$ dans lui-même est répétée, elle conduit à un point fixe. »
+
+*Réponse.* Faux. Le point fixe existe, mais $x \mapsto 1 - x$ fait alterner $x$ et $1 - x$ sans fin.
+
+**Question 2.** « Le théorème de Brouwer est faux sur un ensemble non convexe. »
+
+*Réponse.* Mal dit. Il n'est plus **garanti** (@exm-pf-hypotheses) ; il reste vrai pour certains ensembles non convexes (@exr-pf-12).
+
+**Question 3.** « Dans un coloriage admissible, il y a exactement un triangle aux trois couleurs. »
+
+*Réponse.* Faux : un nombre impair, donc $1$, $3$, $5$…
+
+**Question 4.** « Une correspondance hcs de $[0, 1]$ dans lui-même a un point fixe. »
+
+*Réponse.* Faux sans valeurs convexes (@exm-pf-seuil).
+
+**Question 5.** « Alourdir la sanction réduit la fraude. »
+
+*Réponse.* Pas dans le modèle de l'@exm-pf-controle : ce sont les contrôles qui diminuent (@exm-pf-sanction).
+
+**Question 6.** « À l'équilibre, chaque bien est entièrement consommé. »
+
+*Réponse.* Faux en général : un bien gratuit peut rester en partie (@exm-pf-gratuit). Vrai si chacun veut toujours plus de chaque bien (@thm-pf-echange).
+
+## Exercices corrigés {#sec-pf-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Sur un segment
+
+::: {#exr-pf-1}
+## Compter les points fixes
+
+Trouver tous les points fixes sur $[0, 1]$ de $x^2$, $1 - x$, $x$ et $\dfrac{1 + x^2}{2}$.
+:::
+
+**Solution.** $x^2 = x$ : $0$ et $1$. $1 - x = x$ : $\dfrac12$. $x = x$ : tous. $\dfrac{1 + x^2}{2} = x$ équivaut à $(x - 1)^2 = 0$ : $1$ seulement ; la courbe touche la diagonale sans la traverser.
+
+::: {#exr-pf-2}
+## Une adoption moins extrême
+
+Dans l'@exm-pf-adoption, $10\,\%$ des gens utilisent toujours la messagerie et $10\,\%$ jamais : $S(x) = 0{,}1 + 0{,}8\,(3x^2 - 2x^3)$. Vérifier que $0{,}5$ est un point fixe, puis trouver les autres.
+:::
+
+**Solution.** $S(0{,}5) = 0{,}1 + 0{,}8 \times 0{,}5 = 0{,}5$. L'équation $-1{,}6x^3 + 2{,}4x^2 - x + 0{,}1 = 0$ se divise par $x - 0{,}5$ : il reste $x^2 - x + 0{,}125 = 0$, soit $x = \dfrac{1 \pm \sqrt{0{,}5}}{2}$, environ $0{,}146$ et $0{,}854$. Toujours trois équilibres : un bas, un haut, et un seuil.
+
+::: {#exr-pf-3}
+## Toute équation est un point fixe
+
+Soit $Z$ continue sur $[a, b]$, avec $Z(a) \ge 0 \ge Z(b)$. Soit $T(p) = \min\big(b, \max(a, p + Z(p))\big)$. Montrer que $T$ a un point fixe, et que tout point fixe de $T$ est un zéro de $Z$. Interpréter.
+:::
+
+**Solution.** $T$ est continue de $[a, b]$ dans lui-même : point fixe $p$. Si $a \le p + Z(p) \le b$, alors $T(p) = p + Z(p) = p$ et $Z(p) = 0$. Si $p + Z(p) > b$, alors $p = b$ et $Z(b) > 0$ : exclu. Si $p + Z(p) < a$, alors $p = a$ et $Z(a) < 0$ : exclu. $Z$ est une demande excédentaire ; $T$ monte le prix en cas de pénurie, entre un plancher et un plafond.
+
+::: {#exr-pf-4}
+## Croissante, mais avec des sauts
+
+Soit $f : [0, 1] \to [0, 1]$ **croissante**, peut-être discontinue. Montrer que $s = \sup\{x \in [0, 1] : x \le f(x)\}$ est un point fixe. Quel comportement économique cela décrit-il ?
+:::
+
+**Solution.** L'ensemble $A = \{x : x \le f(x)\}$ contient $0$. Si $x \in A$, $x \le s$ et $x \le f(x) \le f(s)$ : $f(s)$ majore $A$, donc $s \le f(s)$. Comme $f$ croît, $f(s) \le f(f(s))$ : $f(s) \in A$, donc $f(s) \le s$. Ainsi $f(s) = s$. Une courbe croissante ne peut sauter que vers le **haut**, donc jamais par-dessus la diagonale en descendant. C'est le cas où chacun imite les autres : l'ordre remplace la continuité.
+
+### Colorier
+
+::: {#exr-pf-5}
+## Compter des portes
+
+Un segment est colorié $1, 2, 2, 1, 1, 2, 1, 2$. Combien de petits segments ont deux couleurs ? Peut-on prévoir la parité sans compter ?
+:::
+
+**Solution.** Les changements sont $12$, $21$, $12$, $21$, $12$ : cinq. Les extrémités sont de couleurs différentes : le nombre est impair (@lem-pf-segment).
+
+::: {#exr-pf-6}
+## Le plus petit découpage
+
+Dans le découpage d'ordre $2$, on choisit la couleur des trois milieux. Combien de coloriages admissibles y a-t-il ? Montrer que chacun a exactement **un** triangle aux trois couleurs.
+:::
+
+**Solution.** Chaque milieu a deux couleurs possibles : $2^3 = 8$. Il y a quatre petits triangles ; le nombre de triangles aux trois couleurs est impair, donc $1$ ou $3$. Le triangle du coin $A_1$ est tricolore si les milieux de $A_1A_2$ et $A_1A_3$ portent $2$ et $3$ ; celui du coin $A_2$ si les milieux de $A_1A_2$ et $A_2A_3$ portent $1$ et $3$ ; celui du coin $A_3$ si les milieux de $A_1A_3$ et $A_2A_3$ portent $1$ et $2$. Deux coins demandent toujours deux couleurs différentes au milieu qu'ils partagent : un coin tricolore au plus. Avec le triangle central, cela fait deux au plus. Donc un.
+
+::: {#exr-pf-7}
+## Tricher sur un bord
+
+Dans le découpage d'ordre $3$, on colorie les sommets $A_1, A_2, A_3$ avec $1, 2, 3$ et tous les autres points avec $1$. Y a-t-il un triangle aux trois couleurs ? Quelle règle est violée ?
+:::
+
+**Solution.** Les couleurs $2$ et $3$ n'apparaissent qu'en $A_2$ et $A_3$, qui ne sont pas dans un même petit triangle : aucun. Sur le côté $A_2A_3$, où $x_1 = 0$, la couleur $1$ est interdite.
+
+### Brouwer
+
+::: {#exr-pf-8}
+## Deux équations sans formule
+
+Montrer que le système $x = \dfrac{1 + y^2}{2}$, $y = \dfrac{x^2}{2}$ a une solution dans $[0, 1]^2$. L'approcher en partant de $(0{,}5\,;0{,}1)$. La règle est-elle une contraction du carré pour la norme du maximum ?
+:::
+
+**Solution.** $f(x, y) = \left(\dfrac{1 + y^2}{2}, \dfrac{x^2}{2}\right)$ est continue du carré dans lui-même : Brouwer. On trouve $(0{,}505\,;0{,}125)$, puis $(0{,}508\,;0{,}128)$, et la limite est $(0{,}508\,;0{,}129)$. Les dérivées sont $y$ et $x$, qui atteignent $1$ sur le carré : le critère du chapitre 10 ne donne pas de rapport $k < 1$ sur tout le carré.
+
+::: {#exr-pf-9}
+## Trois domaines
+
+Donner une fonction continue sans point fixe : (a) du disque **ouvert** de rayon $1$ dans lui-même ; (b) d'un cercle dans lui-même ; (c) d'une droite dans elle-même.
+:::
+
+**Solution.** (a) $(x, y) \mapsto \left(\dfrac{1 + x}{2}, \dfrac y2\right)$, milieu entre le point et $(1, 0)$ : elle reste dans le disque ouvert, et son seul point fixe possible, $(1, 0)$, n'y est pas. (b) Une rotation. (c) Une translation.
+
+::: {#exr-pf-10}
+## Des productions qui gardent leurs proportions
+
+Soit $A$ une matrice $3 \times 3$ à coefficients strictement positifs. Montrer qu'il existe $x \in \Delta$, à coordonnées strictement positives, et $\lambda > 0$ tels que $Ax = \lambda x$. Interpréter.
+:::
+
+**Solution.** Pour $x \in \Delta$, $Ax$ a des coordonnées strictement positives, de somme $\sigma(x) > 0$. $f(x) = \dfrac{Ax}{\sigma(x)}$ est continue de $\Delta$ dans $\Delta$ : point fixe $x$, d'où $Ax = \sigma(x)\,x$ et $\lambda = \sigma(x)$. Comme $Ax$ est strictement positif, $x$ l'est aussi. Si $A$ transforme les productions d'une année en celles de la suivante, il existe des proportions qui se conservent : tout croît au même taux $\lambda - 1$. Le théorème de Brouwer démontre ici un résultat d'algèbre.
+
+::: {#exr-pf-11}
+## Des forces qui ramènent vers l'intérieur
+
+Soit $D$ le disque de centre $0$ et de rayon $R$, et $g : D \to \mathbb{R}^2$ continue telle que $g(x) \cdot x \le 0$ sur le cercle. Montrer que $g$ s'annule dans $D$.
+:::
+
+**Solution.** Soit $P$ la projection sur $D$. $x \mapsto P(x + g(x))$ est continue de $D$ dans $D$ : point fixe $x$. Si $x + g(x) \in D$, alors $x + g(x) = x$ et $g(x) = 0$. Sinon, sa projection $x$ est sur le cercle et $x + g(x) = cx$ avec $c > 1$ ; donc $g(x) \cdot x = (c - 1)R^2 > 0$ : contradiction.
+
+::: {#exr-pf-12}
+## La convexité n'est pas nécessaire
+
+Soit $C$ un convexe compact du plan et $h : C \to E$ une bijection continue de réciproque continue. Montrer que toute fonction continue de $E$ dans $E$ a un point fixe. Donner un ensemble $E$ non convexe.
+:::
+
+**Solution.** Si $f : E \to E$ est continue, $h^{-1} \circ f \circ h$ l'est de $C$ dans $C$ : elle a un point fixe $x$, et $f(h(x)) = h(x)$. Un quart de cercle convient : c'est l'image d'un segment par $t \mapsto (\cos t, \sin t)$. Ce qui compte est de pouvoir déformer $E$ en un convexe ; une couronne, à cause de son trou, ne le peut pas.
+
+### Kakutani et jeux
+
+::: {#exr-pf-13}
+## Lire les points fixes
+
+Sur $[0, 1]$, trouver les points fixes de $F(x) = [x^2, \sqrt x]$, de $G(x) = [1 - x, 1]$ et de $H(x) = \left[0, \dfrac x2\right]$.
+:::
+
+**Solution.** $x^2 \le x \le \sqrt x$ : tout $[0, 1]$. $x \ge 1 - x$ : $\left[\dfrac12, 1\right]$. $x \le \dfrac x2$ : $0$ seulement.
+
+::: {#exr-pf-14}
+## Une hypothèse à la fois
+
+Aucune de ces correspondances n'a de point fixe. Quelle hypothèse du théorème de Kakutani manque ? (a) Sur $[0, 1]$ : $\{1\}$ si $x \le \dfrac12$, $\{0\}$ sinon. (b) Sur $[0, 1]$ : $\{0\,;1\}$ si $x = \dfrac12$, $\{1\}$ avant, $\{0\}$ après. (c) Sur $]0, 1]$ : $\left\{\dfrac x2\right\}$.
+:::
+
+**Solution.** (a) Le graphe n'est pas fermé : $\left(\dfrac12 + \dfrac1k, 0\right)$ tend vers $\left(\dfrac12, 0\right)$, qui n'y est pas. (b) Une valeur n'est pas convexe. (c) L'ensemble n'est pas compact.
+
+::: {#exr-pf-15}
+## Contrôle et fraude, en général
+
+Frauder rapporte $G$ sans contrôle et coûte $P$ avec ; contrôler coûte $c$ et rapporte $r > c$ en cas de fraude. Trouver l'équilibre. De quoi dépend la fraude ?
+:::
+
+**Solution.** Le fraudeur est indifférent si $G(1 - y) = Py$, soit $y = \dfrac{G}{G + P}$. Le service l'est si $rx = c$, soit $x = \dfrac cr$. La fraude dépend du coût et du rendement des **contrôles**, non du gain ni de la sanction. Chaque probabilité est réglée par les gains de l'**autre**. Avec $G = 40$, $P = 60$, $c = 10$, $r = 50$ : $0{,}4$ et $0{,}2$.
+
+::: {#exr-pf-16}
+## Un coût croissant
+
+Deux entreprises vendent au prix $100 - q_1 - q_2$, avec $q_i \in [0, 45]$ et un coût $\dfrac{q_i^2}{2}$. Montrer qu'un équilibre existe, puis le trouver.
+:::
+
+**Solution.** Le profit $(100 - q_1 - q_2)q_1 - \dfrac{q_1^2}{2}$ est concave en $q_1$ : le @thm-pf-jeu s'applique. La dérivée s'annule si $3q_1 + q_2 = 100$, et de même $q_1 + 3q_2 = 100$ : $q_1 = q_2 = 25$, au prix $50$.
+
+::: {#exr-pf-17}
+## Quand le théorème se tait
+
+Dans le duopole de coût unitaire $10$, chaque entreprise paie en plus $1\,000$ dès qu'elle produit. Montrer que $(30, 30)$ n'est plus un équilibre, et que $(45, 0)$ en est un. Le @thm-pf-jeu s'appliquait-il ?
+:::
+
+**Solution.** Face à $q_2$, produire rapporte au mieux $\dfrac{(90 - q_2)^2}{4} - 1\,000$. Face à $30$ : $900 - 1\,000 < 0$, on s'arrête : $(30, 30)$ n'est pas un équilibre. Face à $0$ : $2\,025 - 1\,000 > 0$, on produit $45$. Face à $45$ : $506{,}25 - 1\,000 < 0$, on ne produit rien. Donc $(45, 0)$ et $(0, 45)$ sont des équilibres. Le profit n'est ni continu en $0$ ni quasi-concave : le théorème ne s'applique pas. Ses hypothèses suffisent ; elles ne sont pas nécessaires.
+
+::: {#exr-pf-18}
+## Pourquoi des probabilités ?
+
+Dans l'@exm-pf-controle, on interdit les probabilités : on fraude ou non, on contrôle ou non. Montrer qu'il n'y a pas d'équilibre. Qu'apportent les probabilités au regard du théorème ?
+:::
+
+**Solution.** Fraude et contrôle : le fraudeur préfère s'abstenir. Pas de fraude et contrôle : le service préfère ne pas contrôler. Ni l'un ni l'autre : mieux vaut frauder. Fraude sans contrôle : mieux vaut contrôler. Personne n'est jamais satisfait. L'ensemble $\{0\,;1\}$ n'est pas convexe ; les probabilités le remplacent par $[0, 1]$, et les gains moyens sont linéaires.
+
+### Équilibre de plusieurs marchés
+
+::: {#exr-pf-19}
+## Un pas de la règle
+
+Dans l'@exm-pf-centre, appliquer aux prix égaux la règle de la démonstration du @thm-pf-prix. Le nouveau prix du bien 1 est-il plus proche de l'équilibre ?
+:::
+
+**Solution.** $z = (5\,;-0{,}5\,;-4{,}5)$ : seule pénurie, $5$ sur le bien 1. $f(p) = \left(\dfrac{1/3 + 5}{6}, \dfrac{1/3}{6}, \dfrac{1/3}{6}\right) \approx (0{,}889\,;0{,}056\,;0{,}056)$. Le prix d'équilibre est $0{,}5$ ; on est passé de $0{,}333$ à $0{,}889$, bien plus loin. La règle sert à **prouver**, non à calculer.
+
+::: {#exr-pf-20}
+## Une récolte double
+
+Dans l'@exm-pf-centre, la personne 3 possède $20$ unités de bien 3 au lieu de $10$. Trouver les nouveaux prix. Est-elle plus riche ?
+:::
+
+**Solution.** Soit $v_i$ la valeur totale du bien $i$ : $10p_1$, $10p_2$, $20p_3$. Les conditions d'équilibre portent sur les valeurs, et ce sont les mêmes : $v$ est proportionnel à $(5, 3, 2)$. Donc $p$ est proportionnel à $(5, 3, 1)$, soit $\left(\dfrac59, \dfrac13, \dfrac19\right)$. Son revenu relatif ne change pas : le prix de son bien a été divisé par deux par rapport aux autres. Elle achète autant de biens 1 et 2 qu'avant, et consomme seulement deux fois plus de bien 3, comme tout le monde.
+
+::: {#exr-pf-21}
+## Où est l'excédent ?
+
+Soit $z(p) = (1 - 2p_1,\ 1 - 2p_2,\ z_3(p))$ sur $\Delta$, avec $p \cdot z(p) = 0$. Pour $p_3 > 0$, calculer $z_3$ au centre. Vérifier que $\left(\dfrac12, \dfrac12, 0\right)$ est un équilibre si $z_3 \le 0$ en ce point.
+:::
+
+**Solution.** Au centre, $z_1 = z_2 = \dfrac13$ ; la loi de Walras donne $z_3 = -\dfrac23$. En $\left(\dfrac12, \dfrac12, 0\right)$, $z_1 = z_2 = 0$ et $p_3 = 0$ : la loi de Walras est vérifiée quel que soit $z_3$. Si $z_3 \le 0$, $z \le 0$ : équilibre, avec un bien 3 gratuit.
+
+::: {#exr-pf-22}
+## Se passer de la règle
+
+Redémontrer le @thm-pf-prix directement avec le lemme de Sperner, en donnant à $p$ une couleur $i$ telle que $p_i > 0$ et $z_i(p) \le 0$.
+:::
+
+**Solution.** *Une telle couleur existe* : sinon $z_i > 0$ pour tout $i$ avec $p_i > 0$, et $p \cdot z(p) > 0$. *Le coloriage est admissible*, puisque $p_i > 0$. Le @thm-pf-sperner donne, à chaque ordre $N$, trois sommets voisins $a^N, b^N, c^N$ avec $z_1(a^N) \le 0$, $z_2(b^N) \le 0$, $z_3(c^N) \le 0$. Une sous-suite les mène au même point $p^*$ ; par continuité, $z(p^*) \le 0$. Un triangle aux trois couleurs est un endroit où **aucun** bien ne manque beaucoup.
+
+::: {#exr-pf-23}
+## Retour à deux biens
+
+Avec deux biens, on pose $p = (t, 1 - t)$. Démontrer l'existence de prix d'équilibre quand $z$ est continue sur $[0, 1]$ et $p \cdot z(p) = 0$, sans théorème de point fixe à deux dimensions.
+:::
+
+**Solution.** En $t = 0$, la loi de Walras donne $z_2 = 0$ ; en $t = 1$, $z_1 = 0$. Si $z_1(0) \le 0$, $t = 0$ convient. Si $z_2(1) \le 0$, $t = 1$ convient. Sinon, $z_1 > 0$ près de $t = 0$ ; et $z_2 > 0$ près de $t = 1$, donc $z_1 = -\dfrac{1 - t}{t}\,z_2 < 0$ en un point $t$ proche de $1$. La continuité donne un $t \in {]0, 1[}$ où $z_1 = 0$ ; alors $z_2 = 0$. C'est l'argument de *Microéconomie 1* ; à trois biens, il a fallu Sperner.
+
+```{=latex}
+\needspace{13cm}
+```
+
+### Problème de synthèse
+
+::: {#exr-pf-24}
+## Des prix qui tournent
+
+Trois personnes possèdent chacune une unité d'un bien, la personne $i$ du bien $i$. Chacune consomme deux biens **en quantités égales** : la personne 1 les biens 1 et 2, la 2 les biens 2 et 3, la 3 les biens 3 et 1. Les prix sont strictement positifs.
+
+1. Montrer que la personne 1 demande $r_1 = \dfrac{p_1}{p_1 + p_2}$ de chacun de ses deux biens. Écrire la demande excédentaire $z$.
+2. Vérifier la loi de Walras.
+3. Trouver tous les prix d'équilibre de somme $1$.
+4. On corrige les prix : $p$ devient $p + 0{,}1\,z(p)$, ramené à la somme $1$. Partant de $(0{,}4\,;0{,}35\,;0{,}25)$, calculer une étape. L'écart maximal avec l'équilibre diminue-t-il ?
+5. Colorier le découpage d'ordre $2$ avec la règle de l'@exr-pf-22 et trouver le triangle aux trois couleurs. Conclure.
+:::
+
+**Solution.** *Question 1.* La personne 1 a le revenu $p_1$ ; un panier d'une unité de chacun de ses biens coûte $p_1 + p_2$. De même $r_2 = \dfrac{p_2}{p_2 + p_3}$ et $r_3 = \dfrac{p_3}{p_3 + p_1}$. Le bien 1 est demandé par les personnes 1 et 3 :
+$$z(p) = (r_1 + r_3 - 1,\ \ r_1 + r_2 - 1,\ \ r_2 + r_3 - 1).$$
+
+*Question 2.* $p \cdot z = r_1(p_1 + p_2) + r_2(p_2 + p_3) + r_3(p_3 + p_1) - (p_1 + p_2 + p_3) = p_1 + p_2 + p_3 - (p_1 + p_2 + p_3) = 0$.
+
+*Question 3.* $z = 0$ impose $r_1 + r_3 = r_1 + r_2 = r_2 + r_3 = 1$, donc $r_1 = r_2 = r_3 = \dfrac12$ et $p_1 = p_2 = p_3$. Un seul équilibre à prix strictement positifs : $\left(\dfrac13, \dfrac13, \dfrac13\right)$.
+
+*Question 4.* $r = (0{,}533\,;0{,}583\,;0{,}385)$ et $z = (-0{,}082\,;0{,}117\,;-0{,}032)$. La somme des nouveaux prix est $1{,}0003$, et l'on obtient $(0{,}392\,;0{,}362\,;0{,}247)$. L'écart maximal passe de $0{,}083$ à $0{,}087$ : on **s'éloigne**. En continuant, les prix tournent autour du centre (@fig-pf-tourne).
+
+*Question 5.* Aux sommets, la couleur est imposée. Au milieu de $A_1A_2$, $p = \left(\dfrac12, \dfrac12, 0\right)$ : $r = \left(\dfrac12, 1, 0\right)$ et $z = \left(-\dfrac12, \dfrac12, 0\right)$ ; le bien 1 est en excédent : couleur $1$. De même, couleur $2$ au milieu de $A_2A_3$ et $3$ au milieu de $A_3A_1$. Le triangle **central** porte les trois couleurs, et son centre est l'équilibre. Le coloriage trouve du premier coup ce que la correction des prix ne trouve jamais.
+
+**Interprétation.** L'exemple est dû à Scarf : quand on corrige les prix en continu, ils tournent sans se rapprocher de l'équilibre [@Scarf1960]. Avec des pas de taille finie, ils s'en écartent même peu à peu. L'équilibre existe, il est unique, et le marché tel qu'on l'a décrit ne le trouve pas. **Existence**, **unicité** et **stabilité** sont trois questions différentes.
+
+::: {#fig-pf-tourne}
+
+```{=latex}
+\begin{tikzpicture}[x={(0cm,0cm)},y={(7.4cm,0cm)},z={(3.7cm,6.2cm)}]
+  \draw[line width=0.9pt, draw=grisA] (0,0,0) -- (0,1,0) -- (0,0,1) -- cycle;
+  \fill[orB] (0,0.5,0) -- (0,0.5,0.5) -- (0,0,0.5) -- cycle; \draw[draw=grisA, line width=0.5pt] (0,0.5,0) -- (0,0.5,0.5) -- (0,0,0.5) -- cycle;
+  \draw[->, line width=1.1pt, draw=orangeA] plot[smooth] coordinates {(0,0.3500,0.2500) (0,0.3839,0.2442) (0,0.4123,0.2507) (0,0.4300,0.2695) (0,0.4327,0.2992) (0,0.4192,0.3364) (0,0.3913,0.3761) (0,0.3535,0.4121) (0,0.3116,0.4382) (0,0.2721,0.4486) (0,0.2408,0.4402) (0,0.2219,0.4139) (0,0.2179,0.3740) (0,0.2294,0.3269) (0,0.2566,0.2797) (0,0.2976,0.2397) (0,0.3477,0.2127) (0,0.3998,0.2016) (0,0.4457,0.2076) (0,0.4771,0.2313) (0,0.4859,0.2722) (0,0.4684,0.3263) (0,0.4277,0.3862) (0,0.3716,0.4431) (0,0.3086,0.4874) (0,0.2483,0.5089) (0,0.2006,0.4999) (0,0.1717,0.4614) (0,0.1633,0.4019) (0,0.1754,0.3312) (0,0.2100,0.2596) (0,0.2673,0.1989) (0,0.3412,0.1588) (0,0.4203,0.1417)};
+  \node[eq] at (0,0.3333,0.3333) {}; \node[pt=orangeA] at (0,0.35,0.25) {};
+  \node[etiq, anchor=east] at (0,-0.04,0) {$A_1$ : 1}; \node[etiq, anchor=west] at (0,1.04,0) {$A_2$ : 2}; \node[etiq, anchor=south] at (0,0,1.03) {$A_3$ : 3};
+  \node[etiq, anchor=north] at (0,0.5,-0.02) {1}; \node[etiq, anchor=west] at (0,0.52,0.5) {2}; \node[etiq, anchor=east] at (0,-0.02,0.5) {3};
+  \draw[->, draw=grisA] (0,0.98,0.22) -- (0,0.37,0.252); \node[etiq, text=orangeA, anchor=west] at (0,0.98,0.22) {départ $(0{,}4\,;0{,}35\,;0{,}25)$};
+  \draw[->, draw=grisA] (0,0.86,0.42) -- (0,0.355,0.337); \node[etiq, anchor=west] at (0,0.86,0.42) {équilibre};
+\end{tikzpicture}
+```
+
+Les prix corrigés pas à pas tournent autour de l'équilibre et s'en écartent. Le triangle jaune, aux trois couleurs, le contient.
+
+:::
+
+```{r}
+#| label: pf-synthese-r
+z <- function(p) { r <- p / (p + p[c(2, 3, 1)])   # r1, r2, r3
+  c(r[1] + r[3], r[1] + r[2], r[2] + r[3]) - 1 }
+p <- c(0.4, 0.35, 0.25)
+round(z(p), 3)                              # attendu : -0.082 0.117 -0.032
+abs(sum(p * z(p))) < 1e-12                  # attendu : TRUE
+ecart <- max(abs(p - 1/3))
+for (n in 1:120) { p <- p + 0.1 * z(p); p <- p / sum(p)
+  if (n %in% c(1, 40, 80, 120)) ecart <- c(ecart, max(abs(p - 1/3))) }
+round(ecart, 3)
+# attendu : 0.083 0.087 0.119 0.154 0.228
+```
+
+```{python}
+#| label: pf-synthese-python
+def z_scarf(p):
+    r = p / (p + np.roll(p, -1))
+    return r + np.roll(r, 1) - 1
+
+def couleur(t, N):
+    """Un bien au prix positif et sans pénurie."""
+    if max(t) == N:
+        return int(np.argmax(t))
+    p = np.array(t) / N
+    e = z_scarf(p)
+    return next(i for i in range(3) if p[i] > 0 and e[i] <= 1e-12)
+
+def triangle(N):
+    """Centre d'un petit triangle aux trois couleurs."""
+    for i in range(N):
+        for j in range(N - i):
+            k = N - i - j
+            pieces = [[(i, j, k), (i+1, j, k-1), (i, j+1, k-1)]]
+            if k >= 2:
+                pieces.append([(i+1, j, k-1), (i, j+1, k-1), (i+1, j+1, k-2)])
+            for t in pieces:
+                if {couleur(s, N) for s in t} == {0, 1, 2}:
+                    return np.round(np.mean(t, axis=0) / N, 3)
+
+print(*triangle(2), *triangle(100))
+# attendu : 0.333 0.333 0.333 0.343 0.323 0.333
+```
+
+Au centième près, le coloriage encadre l'équilibre $\left(\dfrac13, \dfrac13, \dfrac13\right)$, quel que soit le point d'où les prix seraient partis.
+
+## Exercices complémentaires {#sec-pf-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-pf-c1}
+## Trois points
+
+Trouver les points fixes de $x^3$ sur $[-1, 1]$. Lequel attire les suites voisines ?
+:::
+
+*Réponse.* $-1$, $0$, $1$ ; $0$.
+
+::: {#exr-pf-c2}
+## Compter
+
+Combien de sommets et de petits triangles le découpage régulier d'ordre $10$ a-t-il ?
+:::
+
+*Réponse.* $66$ et $100$.
+
+::: {#exr-pf-c3}
+## Un nombre célèbre
+
+Montrer que $\dfrac{1}{1 + x}$ a un seul point fixe sur $[0, 1]$ et le calculer.
+:::
+
+*Réponse.* $\dfrac{\sqrt 5 - 1}{2} \approx 0{,}618$.
+
+::: {#exr-pf-c4}
+## Tourner un disque
+
+Quels sont les points fixes de la rotation d'un quart de tour d'un disque ? Pourquoi n'est-ce pas contraire à l'exemple de la couronne ?
+:::
+
+*Réponse.* Le centre, qui appartient au disque et non à la couronne.
+
+::: {#exr-pf-c5}
+## Un minimum exigé
+
+Points fixes de $F(x) = \left[\dfrac{1 + x}{3}, 1\right]$ sur $[0, 1]$.
+:::
+
+*Réponse.* $\left[\dfrac12, 1\right]$.
+
+::: {#exr-pf-c6}
+## Un autre service de contrôle
+
+Reprendre l'exercice 15 avec $G = 30$, $P = 90$, $c = 12$ et $r = 60$.
+:::
+
+*Réponse.* On contrôle avec probabilité $0{,}25$ et l'on fraude avec probabilité $0{,}2$.
+
+::: {#exr-pf-c7}
+## Des goûts symétriques
+
+Dans l'@exm-pf-centre, chacun dépense la moitié de son revenu pour son propre bien et un quart pour chacun des autres. Trouver les prix d'équilibre.
+:::
+
+*Réponse.* Trois prix égaux.
+
+::: {#exr-pf-c8}
+## Suivre les portes
+
+Écrire en R ou en Python une fonction qui entre dans le triangle par une porte du côté $A_1A_2$ et passe de pièce en pièce par les portes $1$–$2$, jusqu'à une pièce aux trois couleurs ou à une sortie. Pourquoi l'une des portes du bord mène-t-elle forcément au but ?
+:::
+
+*Réponse.* Chaque pièce a zéro, une ou deux portes : on ne revient jamais en arrière. Les chemins qui ressortent utilisent deux portes du bord ; leur nombre est impair, donc l'une au moins mène à une pièce aux trois couleurs.

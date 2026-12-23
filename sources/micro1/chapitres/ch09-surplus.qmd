@@ -1,0 +1,1810 @@
+# Surplus et bien-être {#sec-su}
+
+```{r}
+#| label: su-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+::: {.epigraphe}
+« Ce que l'on paierait plutôt que de se priver d'une chose, moins ce que l'on paie vraiment : voilà la mesure de la satisfaction gagnée. »
+
+D'après A. Marshall, *Principles of Economics*, livre III, chap. VI, § 1 (huitième édition, 1920) ; reformulation libre
+:::
+
+## Le problème : juger un équilibre {#ouverture-su .unnumbered}
+
+Les trois premières parties ont **décrit** : comment un prix se forme, comment il réagit à une taxe, d'où viennent la demande et l'offre. Aucune n'a dit si le résultat était souhaitable. Cette quatrième partie pose la question :
+
+> **En quel sens l'équilibre concurrentiel est-il « bon » ?**
+
+On passe du positif au normatif (chapitre 1). Pour juger, il faut un **critère**, et un critère ne se démontre pas : il se choisit. Celui de ce chapitre est très utilisé en économie appliquée. Il procède en deux temps, qu'il faut garder séparés.
+
+- **Mesurer** en monnaie ce que chaque participant gagne à l'échange. C'est une question de calcul, qui a ses conditions.
+- **Additionner** ces gains sans regarder à qui ils vont. C'est un jugement de valeur.
+
+::: {.enonce titre="Fil rouge du chapitre"}
+Le **marché du pain** : $D(p) = 120 - 2p$, $S(p) = -30 + 3p$, équilibre au prix $30$ pour une quantité $60$. On montrera que l'échange y crée un gain total de $1\,500$ dinars, dont $900$ pour les acheteurs et $600$ pour les vendeurs, qu'aucune autre quantité ne fait mieux, et qu'une taxe de $10$ en fait disparaître $60$. Tous ces nombres sont **fictifs**.
+:::
+
+**Les moyens du chapitre.** L'aire d'un triangle et d'un trapèze suffit pour tous les calculs du fil rouge. Pour les démonstrations, on note une aire sous une courbe par une **intégrale** : $\displaystyle\int_0^{q} f(x)\,dx$ est l'aire comprise entre l'axe horizontal et le graphe de $f$, de $0$ à $q$.
+
+**Statut des résultats.** Tous les énoncés sont démontrés, à partir de deux résultats admis, qui relèvent de Mathématiques 2 (@sec-ax-admis) :
+
+- si $f$ est continue, la dérivée de $q \mapsto \displaystyle\int_0^{q} f(x)\,dx$ est $f(q)$ : une aire augmente au rythme de la hauteur de son bord. En conséquence, $\displaystyle\int_0^{q} g'(x)\,dx = g(q) - g(0)$ ;
+- $e^{x} > 1 + x$ pour tout $x \ne 0$ (utilisé dans la seule @prp-su-cd).
+
+Le choix du critère, lui, ne se démontre pas : il est discuté à la @sec-su-limites.
+
+La @fig-su-carte donne le plan.
+
+::: {#fig-su-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 5mm, font=\small]
+  \node[boite=bleuA, text width=24mm] (a) {\faUsers\\[2pt]
+        \textbf{\ref*{sec-su-conso} Acheteurs}\\ disposition\\ à payer, surplus};
+  \node[boite=violetA, text width=24mm, right=of a] (b) {\faBalanceScale\\[2pt]
+        \textbf{\ref*{sec-su-mesure} Mesure}\\ exacte ou\\ approchée ?};
+  \node[boite=rougeA, text width=24mm, right=of b] (c) {\faIndustry\\[2pt]
+        \textbf{\ref*{sec-su-prod} Vendeurs}\\ recette moins\\ coût variable};
+  \node[boite=vertA, text width=24mm, right=of c] (d) {\faChartLine\\[2pt]
+        \textbf{\ref*{sec-su-total} Total}\\ maximal\\ à l'équilibre};
+  \node[boite=orangeA, text width=24mm, below=of d] (e) {\faCoins\\[2pt]
+        \textbf{\ref*{sec-su-perte} Taxe}\\ perte sèche,\\ transfert};
+  \node[boite=tealA, text width=24mm, below=of c] (f) {\faHourglassHalf\\[2pt]
+        \textbf{\ref*{sec-su-plafond} Plafond}\\ qui est\\ servi ?};
+  \node[boite=grisA, text width=24mm, below=of b] (g) {\faQuestionCircle\\[2pt]
+        \textbf{\ref*{sec-su-limites} Limites}\\ additionner\\ des dinars};
+  \node[boite=orA, text width=24mm, below=of a] (h) {\faThumbtack\\[2pt]
+        \textbf{\ref*{sec-su-regards} Regards}\\ synthèse,\\ exercices};
+  \draw[fleche] (a) -- (b);
+  \draw[fleche] (b) -- (c);
+  \draw[fleche] (c) -- (d);
+  \draw[fleche] (d) -- (e);
+  \draw[fleche] (e) -- (f);
+  \draw[fleche] (f) -- (g);
+  \draw[fleche] (g) -- (h);
+\end{tikzpicture}
+```
+
+Carte du chapitre. Les sections [-@sec-su-conso] à [-@sec-su-total] construisent la mesure ; les sections [-@sec-su-perte] et [-@sec-su-plafond] s'en servent ; la @sec-su-limites dit ce qu'elle ne peut pas faire.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1844" lieu="Paris"}
+Dupuit, ingénieur des Ponts et Chaussées, cherche à mesurer l'utilité d'un ouvrage public et ce qu'un péage en fait perdre [@Dupuit1844].
+:::
+
+::: {.jalon an="1890" lieu="Londres"}
+Marshall consacre un chapitre des *Principles* au surplus du consommateur et en discute les limites [@Marshall1890].
+:::
+
+::: {.jalon an="1938" lieu="Econometrica"}
+Hotelling reprend et met à jour l'argument de Dupuit : le bien-être général demande que tout soit vendu au coût marginal [@Hotelling1938].
+:::
+
+::: {.jalon an="1939" lieu="Economic Journal"}
+Kaldor, puis Hicks, proposent de juger une mesure en demandant si les gagnants pourraient dédommager les perdants [@Kaldor1939 ; @Hicks1939Welfare].
+:::
+
+::: {.sources}
+@Dupuit1844, @Kaldor1939 et @Hicks1939Welfare, cités d'après la littérature secondaire ; @Marshall1890, livre III, chap. VI, lu dans la huitième édition ; @Hotelling1938, résumé seul. Ces textes sont étudiés dans les volumes A2 et A3.
+:::
+
+:::
+
+## Ce que gagne un acheteur {#sec-su-conso}
+
+### La disposition à payer
+
+::: {#def-su-dap}
+## Disposition à payer
+
+La **disposition à payer** d'un acheteur pour une unité d'un bien est le prix le plus élevé qu'il accepterait de payer pour l'obtenir.
+:::
+
+::: {#def-su-individuel}
+## Surplus d'un acheteur sur une unité
+
+Le **surplus** d'un acheteur sur une unité est la différence entre sa disposition à payer et le prix qu'il paie. S'il n'achète pas, son surplus est nul.
+:::
+
+**Lecture.** Quelqu'un était prêt à payer $50$ dinars et obtient le bien pour $25$ : l'échange lui laisse l'équivalent de $25$ dinars. Le surplus n'est ni la dépense ni la disposition à payer, mais **l'écart** entre les deux.
+
+::: {#exm-su-cinq}
+## Cinq acheteurs
+
+Cinq personnes veulent chacune un pain. Leurs dispositions à payer sont $50$, $40$, $30$, $20$ et $10$. Calculer le surplus de chacune au prix $25$, puis au prix $15$.
+:::
+
+**Résolution.** Achètent ceux dont la disposition à payer dépasse le prix.
+
+| Disposition à payer | $50$ | $40$ | $30$ | $20$ | $10$ | Total |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|
+| Surplus au prix $25$ | $25$ | $15$ | $5$ | $0$ | $0$ | $45$ |
+| Surplus au prix $15$ | $35$ | $25$ | $15$ | $5$ | $0$ | $80$ |
+
+: Le surplus de cinq acheteurs {#tbl-su-cinq}
+
+**Résultat.** La baisse du prix augmente le surplus total de $35$, pour deux raisons : les trois **anciens** acheteurs paient chacun $10$ de moins, soit $30$ ; un **nouvel** acheteur entre et gagne $5$ (@fig-su-escalier).
+
+::: {#fig-su-escalier}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \begin{scope}[x=0.92cm, y=0.075cm]
+    \fill[bleuA!22] (0,25) rectangle (1,50);
+    \fill[bleuA!22] (1,25) rectangle (2,40);
+    \fill[bleuA!22] (2,25) rectangle (3,30);
+    \draw[axe] (0,0) -- (5.6,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,58) node[above] {dinars};
+    \foreach \x in {1,2,3,4,5} \draw (\x,0) -- (\x,-1.2) node[below] {\x};
+    \foreach \y in {10,20,25,30,40,50} \draw (0,\y) -- (-0.08,\y);
+    \foreach \y in {10,20,30,40,50} \node[left] at (0,\y) {\y};
+    \draw[courbeD] (0,50) -- (1,50) -- (1,40) -- (2,40) -- (2,30) -- (3,30) -- (3,20) -- (4,20) -- (4,10) -- (5,10) -- (5,0);
+    \draw[line width=1.1pt, orA] (0,25) -- (5.3,25) node[right, etiq] {$25$};
+    \node at (0.5,36) {25}; \node at (1.5,32) {15}; \node at (2.5,27.4) {5};
+    \node at (2.7,-13) {(a) cinq acheteurs, prix $25$};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.046cm, y=0.0625cm]
+    \fill[bleuA!22] (0,30) -- (0,60) -- (60,30) -- cycle;
+    \draw[axe] (0,0) -- (132,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,70) node[above] {dinars};
+    \draw[courbeD] (0,60) -- (120,0);
+    \draw[line width=1.1pt, orA] (0,30) -- (118,30) node[right, etiq] {$30$};
+    \draw[repere] (60,30) -- (60,0);
+    \node[left] at (0,60) {60}; \node[left] at (0,30) {30};
+    \node[below] at (60,0) {60};
+    \node[pt=orA] at (60,30) {};
+    \node at (19,39) {900};
+    \node[etiq, right] at (92,17) {$P_D$};
+    \node at (62,-15.6) {(b) le marché du pain};
+  \end{scope}
+\end{tikzpicture}
+```
+
+De l'escalier à la courbe. (a) Les cinq acheteurs, rangés de la plus haute disposition à payer à la plus basse ; leur surplus est l'aire bleue au-dessus du prix. (b) Avec un grand nombre d'unités, l'escalier devient une courbe : la demande lue verticalement.
+
+:::
+
+### De la demande au surplus
+
+::: {#def-su-pd}
+## Prix de demande
+
+Le **prix de demande** $P_D(q)$ est le prix auquel la quantité demandée est exactement $q$ : $D\big(P_D(q)\big) = q$. C'est la demande inverse (@def-od-inverse), lue comme la disposition à payer pour la **dernière** des $q$ unités.
+:::
+
+Pour le fil rouge, $q = 120 - 2p$ donne $P_D(q) = 60 - \dfrac{q}{2}$. La première unité vaut presque $60$ pour celui qui y tient le plus ; la soixantième vaut $30$.
+
+::: {#def-su-sc}
+## Surplus du consommateur
+
+Le **surplus du consommateur**, pour une quantité $q$ achetée au prix $p$, est
+$$SC = \int_0^{q} \big(P_D(x) - p\big)\,dx.$$
+:::
+
+**Lecture, élément par élément.**
+
+- $x$ : le rang d'une unité, de la plus désirée ($x = 0$) à la moins désirée ($x = q$) ;
+- $P_D(x) - p$ : le surplus sur cette unité, ce qu'elle vaut moins ce qu'elle coûte ;
+- $\displaystyle\int_0^{q} \dots\,dx$ : la somme de ces surplus, sur toutes les unités achetées ;
+- en clair : l'**aire** comprise entre la courbe de demande et la droite horizontale de hauteur $p$.
+
+**Lecture horizontale.** La même aire se découpe aussi en bandes horizontales : à chaque prix $s$ supérieur à $p$, une bande de longueur $D(s)$. Comme la demande du marché est la somme des demandes individuelles (@def-od-agregee), le surplus calculé sur le marché est la **somme** des surplus des acheteurs.
+
+::: {#lem-su-triangle}
+## Demande linéaire : un triangle
+
+Si $D(p) = a - b\,p$, avec $b > 0$ et $0 \le p < \dfrac{a}{b}$, alors
+$$SC = \frac12\,D(p)\left(\frac{a}{b} - p\right) = \frac{D(p)^2}{2b}.$$
+:::
+
+::: {.proof}
+$P_D(x) = \dfrac{a - x}{b}$ est une droite qui part de $\dfrac{a}{b}$ et atteint $p$ en $x = D(p)$. L'aire est celle d'un triangle rectangle de base $D(p)$ et de hauteur $\dfrac{a}{b} - p$. Comme $D(p) = b\left(\dfrac{a}{b} - p\right)$, cette hauteur est $\dfrac{D(p)}{b}$.
+:::
+
+::: {#exm-su-fil}
+## Les acheteurs de pain
+
+Calculer le surplus des acheteurs à l'équilibre du fil rouge.
+:::
+
+**Résolution.** Base $60$ ; hauteur $60 - 30 = 30$. $SC = \dfrac12 \times 60 \times 30 = 900$. Par l'autre formule : $\dfrac{60^2}{2 \times 2} = 900$.
+
+**Résultat.** Les acheteurs dépensent $1\,800$ dinars pour des pains qui en valent $2\,700$ à leurs yeux. L'échange leur laisse $900$.
+
+::: {#exm-su-baisse}
+## Le pain baisse de 10 dinars
+
+Le prix passe de $30$ à $20$. Calculer le gain des acheteurs et le décomposer.
+:::
+
+**Résolution.** $D(20) = 80$ et $SC = \dfrac{80^2}{4} = 1\,600$. Le gain est $1\,600 - 900 = 700$.
+
+- **Anciennes unités** : les $60$ unités déjà achetées coûtent $10$ de moins, soit $600$. C'est un rectangle.
+- **Nouvelles unités** : $20$ unités de plus, sur lesquelles le gain va de $10$ à $0$, soit $\dfrac12 \times 20 \times 10 = 100$. C'est un triangle.
+
+**Résultat.** $600 + 100 = 700$ (@fig-su-baisse). L'essentiel du gain vient de ce que l'on achetait déjà. C'est ce qui permettra d'approcher un surplus sans connaître toute la courbe.
+
+::: {#fig-su-baisse}
+
+```{=latex}
+\begin{tikzpicture}[x=0.066cm, y=0.082cm, font=\small]
+  \fill[bleuA!18] (0,30) -- (0,60) -- (60,30) -- cycle;
+  \fill[vertA!22] (0,20) rectangle (60,30);
+  \fill[orA!35] (60,20) -- (60,30) -- (80,20) -- cycle;
+  \draw[axe] (0,0) -- (130,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {prix};
+  \draw[courbeD] (0,60) -- (120,0);
+  \draw[repere] (0,30) -- (60,30) -- (60,0);
+  \draw[repere] (0,20) -- (80,20) -- (80,0);
+  \foreach \y in {20,30,60} \node[left] at (0,\y) {\y};
+  \foreach \x in {60,80} \node[below] at (\x,0) {\x};
+  \node[pt=orA] at (60,30) {}; \node[pt=orA] at (80,20) {};
+  \node at (19,39) {900};
+  \node at (30,25) {600};
+  \draw[grisA, line width=0.4pt] (66,23.5) -- (84,34) node[right, black] {100};
+  \node[etiq, right] at (104,9.5) {$P_D$};
+\end{tikzpicture}
+```
+
+Le prix passe de $30$ à $20$. En bleu, le surplus de départ. En vert, ce que gagnent les anciennes unités ; en jaune, ce que rapportent les nouvelles.
+
+:::
+
+```{r}
+#| label: su-acheteurs-r
+sc_discret <- function(v, p) sum(pmax(0, v - p))
+v5 <- c(50, 40, 30, 20, 10)
+c(sc_discret(v5, 25), sc_discret(v5, 15))          # attendu : 45 80
+PD <- function(q) 60 - q / 2                       # fil rouge
+D  <- function(p) 120 - 2 * p
+SC <- function(q, p) integrate(function(x) PD(x) - p, 0, q)$value
+c(SC(60, 30), SC(80, 20), SC(80, 20) - SC(60, 30))  # attendu : 900 1600 700
+# lecture horizontale : la même aire, par bandes
+integrate(D, 30, 60)$value                         # attendu : 900
+```
+
+```{python}
+#| label: su-acheteurs-python
+import numpy as np
+from scipy.integrate import quad
+
+sc_discret = lambda v, p: sum(max(0, x - p) for x in v)
+v5 = [50, 40, 30, 20, 10]
+print(sc_discret(v5, 25), sc_discret(v5, 15))      # attendu : 45 80
+PD = lambda q: 60 - q / 2                          # fil rouge
+D = lambda p: 120 - 2 * p
+aire = lambda f, a, b: round(quad(f, a, b)[0], 2)
+SC = lambda q, p: aire(lambda x: PD(x) - p, 0, q)
+print(SC(60, 30), SC(80, 20), SC(80, 20) - SC(60, 30))
+# attendu : 900.0 1600.0 700.0
+print(aire(D, 30, 60))                             # attendu : 900.0
+```
+
+## Ce que l'aire mesure exactement {#sec-su-mesure}
+
+Le surplus est une aire sous une courbe de demande. Est-ce vraiment un gain de **satisfaction**, au sens des chapitres 4 à 6 ? Dans un cas, oui, et on le démontre.
+
+### Le cas exact
+
+::: {#thm-su-ql}
+## Surplus et utilité quasi-linéaire
+
+Soit un consommateur d'utilité $u(x_1, x_2) = x_2 + v(x_1)$, où $v$ est dérivable, $v'$ continue et strictement décroissante, $v(0) = 0$. Le bien 2 est le numéraire, le prix du bien 1 est $p$. On suppose qu'il existe $q > 0$ tel que $v'(q) = p$ et que le revenu $m$ dépasse $p\,q$. Alors :
+
+1. le prix de demande du bien 1 est $P_D(x) = v'(x)$ ;
+2. le surplus du consommateur est **égal au gain d'utilité** que lui procure la possibilité d'acheter le bien 1 au prix $p$ :
+$$SC = v(q) - p\,q.$$
+:::
+
+::: {.proof}
+*1.* D'après la @prp-ch-autres, la quantité demandée au prix $p$ est celle où $v'(x_1) = p$. Le prix auquel il demande exactement $x$ est donc $v'(x)$.
+
+*2.* Sans accès au bien 1, il consacre tout son revenu au bien 2 et son utilité est $m$. Avec accès, elle est $(m - p\,q) + v(q)$. Le gain est $v(q) - p\,q$. Par ailleurs, $v$ ayant pour dérivée $v'$ et $v(0) = 0$,
+$$SC = \int_0^{q} \big(v'(x) - p\big)\,dx = v(q) - v(0) - p\,q = v(q) - p\,q.$$
+Les deux quantités sont égales.
+:::
+
+**Pourquoi des dinars ?** L'utilité est ordinale, et les nombres qui la mesurent n'ont pas d'unité (chapitre 4). Mais ici une unité de bien 2, un dinar, ajoute toujours exactement $1$ à l'utilité. « Le gain d'utilité est $900$ » veut dire : il est aussi satisfait qu'avec $900$ dinars de plus et sans pain. C'est cette phrase, et non le nombre d'utilité, qui a un sens.
+
+::: {#exm-su-ql}
+## Le consommateur derrière la droite
+
+L'@exm-ch-lineaire a montré que $120 - 2p$ est la demande d'un consommateur d'utilité $x_2 + 60\,x_1 - \dfrac{x_1^2}{4}$. Vérifier que son gain d'utilité, au prix $30$, est l'aire du triangle.
+:::
+
+**Résolution.** $v(60) = 3\,600 - 900 = 2\,700$ ; dépense $30 \times 60 = 1\,800$. Gain : $2\,700 - 1\,800 = 900$.
+
+**Résultat.** C'est l'aire trouvée à l'@exm-su-fil.
+
+### Encadrer sans connaître la courbe
+
+Pour calculer un surplus, il faut la courbe de demande **entière**. On n'en connaît en général que deux points : ce que l'on achetait avant, ce que l'on achète après. C'est déjà beaucoup.
+
+::: {#thm-su-encadrement}
+## Encadrement d'un gain de surplus
+
+La demande est décroissante. Le prix baisse de $p$ à $p' < p$, et la quantité demandée passe de $q$ à $q'$. Le gain de surplus $\Delta SC$ vérifie
+$$(p - p')\,q \ \le\ \Delta SC \ \le\ (p - p')\,q'.$$
+:::
+
+::: {.proof}
+Lu horizontalement, le gain est l'aire de la région située entre les hauteurs $p'$ et $p$, à gauche de la courbe de demande : à chaque prix $s$ compris entre $p'$ et $p$, une bande de longueur $D(s)$. Comme la demande est décroissante, $q = D(p) \le D(s) \le D(p') = q'$. La région **contient** donc le rectangle de base $q$ et de hauteur $p - p'$, et elle est **contenue** dans le rectangle de base $q'$ et de même hauteur.
+:::
+
+**Lecture.** La borne inférieure est l'économie faite sur les anciennes quantités : c'est exactement la somme que retire la compensation de Slutsky (@def-ef-compense). La borne supérieure est l'économie calculée sur les nouvelles quantités. Le théorème ne suppose rien sur la forme de la courbe, seulement son sens.
+
+::: {#exm-su-encadrement}
+## Deux relevés suffisent
+
+Le ticket de bus passe de $10$ à $8$ dinars ; le nombre de voyages, de $100$ à $120$ milliers par jour. Que gagnent les voyageurs ?
+:::
+
+**Résolution.** Borne inférieure : $2 \times 100 = 200$. Borne supérieure : $2 \times 120 = 240$.
+
+**Résultat.** Entre $200$ et $240$ milliers de dinars par jour, quelle que soit la courbe. Si elle était une droite entre les deux points, ce serait la moyenne, $220$ (@fig-su-encadrement). Encore faut-il que rien d'autre n'ait changé entre les deux relevés.
+
+::: {#fig-su-encadrement}
+
+```{=latex}
+\begin{tikzpicture}[x=0.062cm, y=0.62cm, font=\small]
+  \fill[vertA!22] (0,8) rectangle (100,10);
+  \fill[orA!30] (100,8) rectangle (120,10);
+  \draw[axe] (0,5.6) -- (152,5.6) node[right] {$q$};
+  \draw[axe] (0,5.6) -- (0,12.6) node[above] {prix};
+  \draw[courbeD] plot[smooth] coordinates {(82,12) (89,11) (100,10) (107,9.1) (120,8) (138,6.8)};
+  \draw[line width=0.8pt, bleuA, dashed] plot[smooth] coordinates {(76,12.1) (92,10.6) (100,10) (115,9.2) (120,8) (128,6.4)};
+  \draw[repere] (0,10) -- (100,10) -- (100,5.6);
+  \draw[repere] (0,8) -- (120,8) -- (120,5.6);
+  \draw[repere] (100,10) -- (120,10) -- (120,8);
+  \node[left] at (0,10) {10}; \node[left] at (0,8) {8};
+  \node[below] at (100,5.6) {100}; \node[below] at (120,5.6) {120};
+  \node[pt=orA] at (100,10) {}; \node[pt=orA] at (120,8) {};
+  \node at (50,9) {certain : 200};
+  \draw[grisA, line width=0.4pt] (112,9.75) -- (126,10.8) node[right, black, align=left] {incertain :\\ 0 à 40};
+\end{tikzpicture}
+```
+
+On connaît deux points, pas la courbe : deux demandes possibles sont tracées. Le rectangle vert est gagné dans tous les cas ; du rectangle jaune, on gagne la part située à gauche de la courbe. (L'axe vertical ne part pas de zéro.)
+
+:::
+
+### Quand la mesure n'est qu'approchée
+
+Le @thm-su-ql suppose une demande qui ne dépend pas du revenu. Que devient l'aire quand elle en dépend ? On peut le calculer complètement sur un exemple, en revenant à la question : combien d'argent équivaut à la baisse du prix ?
+
+::: {#prp-su-cd}
+## Une demande de Cobb–Douglas
+
+Un consommateur d'utilité $u = x_1\,x_2$ a le revenu $m$ ; le bien 2 est le numéraire. Le prix du bien 1 baisse de $p$ à $p' < p$. Notons $r = \dfrac{p}{p'} > 1$, et :
+
+- $C$, la **variation compensatrice** : la somme qu'on peut lui retirer **après** la baisse en le laissant aussi satisfait qu'avant ;
+- $E$, la **variation équivalente** : la somme qu'il faudrait lui donner, **sans** la baisse, pour le rendre aussi satisfait qu'après.
+
+Alors
+$$C = m\left(1 - \frac{1}{\sqrt{r}}\right), \qquad \Delta SC = \frac{m}{2}\,\ln r, \qquad E = m\left(\sqrt{r} - 1\right), \qquad C < \Delta SC < E.$$
+:::
+
+::: {.proof}
+Sa demande est $x_1 = \dfrac{m}{2p_1}$ et son utilité indirecte $\dfrac{m^2}{4\,p_1}$ (@thm-ch-cd, @def-ch-indirecte).
+
+*Les deux sommes.* $\dfrac{(m - C)^2}{4p'} = \dfrac{m^2}{4p}$ donne $m - C = m\sqrt{\dfrac{p'}{p}}$. De même, $\dfrac{(m + E)^2}{4p} = \dfrac{m^2}{4p'}$ donne $m + E = m\sqrt{\dfrac{p}{p'}}$.
+
+*L'aire.* $\Delta SC = \displaystyle\int_{p'}^{p} \frac{m}{2s}\,ds = \frac{m}{2}\,(\ln p - \ln p') = \frac{m}{2}\,\ln r$.
+
+*L'ordre.* Posons $\tau = \dfrac12 \ln r > 0$, de sorte que $\sqrt{r} = e^{\tau}$. Les trois quantités sont $m\,(1 - e^{-\tau})$, $m\,\tau$ et $m\,(e^{\tau} - 1)$. L'inégalité $e^{x} > 1 + x$ (**admise**), prise en $x = \tau$ puis en $x = -\tau$, donne $e^{\tau} - 1 > \tau$ et $1 - e^{-\tau} < \tau$.
+:::
+
+::: {#exm-su-cd}
+## Trois réponses à la même question
+
+Ce consommateur a $m = 240$ ; le prix du bien 1 passe de $4$ à $3$. Calculer $C$, $\Delta SC$, $E$, et les bornes du @thm-su-encadrement.
+:::
+
+**Résolution.** Quantités : $\dfrac{240}{8} = 30$, puis $\dfrac{240}{6} = 40$. Bornes : $1 \times 30 = 30$ et $1 \times 40 = 40$. Avec $r = \dfrac43$ : $C = 240\,(1 - 0{,}8660) \approx 32{,}2$ ; $\Delta SC = 120 \times 0{,}2877 \approx 34{,}5$ ; $E = 240\,(1{,}1547 - 1) \approx 37{,}1$.
+
+**Résultat.** L'aire se trompe d'environ $7$ % dans un sens ou dans l'autre. C'est peu, alors que ce consommateur dépense la **moitié** de son revenu pour ce bien. Quand le bien pèse peu dans le budget, l'effet de revenu est faible (@prp-ef-revenu) et les trois nombres se rapprochent. Le surplus est donc une bonne approximation pour le pain, beaucoup moins sûre pour le logement ou pour le travail.
+
+::: {#fig-su-organigramme-mesure}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 10mm, font=\small]
+  \node[decision, text width=32mm] (a) {La demande dépend-elle\\ du revenu ?};
+  \node[boite=vertA, right=14mm of a, text width=48mm] (b) {\textbf{Aire exacte}\\ gain d'utilité en monnaie};
+  \node[decision, below=of a, text width=32mm] (c) {Le bien pèse-t-il\\ peu au budget ?};
+  \node[boite=orA, right=14mm of c, text width=48mm] (d) {\textbf{Aire approchée}\\ entre $C$ et $E$, qui sont proches};
+  \node[boite=rougeA, below=of c, text width=48mm] (e) {\textbf{Aire peu sûre}\\ calculer $C$ ou $E$\\ (Microéconomie 2)};
+  \draw[fleche] (a) -- node[above, etiq] {non} (b);
+  \draw[fleche] (a) -- node[right, etiq] {oui} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (d);
+  \draw[fleche] (c) -- node[right, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : que vaut l'aire sous la courbe de demande comme mesure d'un gain ?
+
+:::
+
+```{r}
+#| label: su-mesure-r
+v <- function(x) 60 * x - x^2 / 4                  # utilité quasi-linéaire
+v(60) - 30 * 60                                    # attendu : 900
+c(bas = 2 * 100, droite = 2 * 110, haut = 2 * 120)  # attendu : 200 220 240
+gains <- function(m, p, pn) c(bas = (p - pn) * m / (2 * p),
+  C = m * (1 - sqrt(pn / p)),
+  aire = integrate(function(s) m / (2 * s), pn, p)$value,
+  E = m * (sqrt(p / pn) - 1), haut = (p - pn) * m / (2 * pn))
+round(gains(240, 4, 3), 2)      # attendu : 30 32.15 34.52 37.13 40
+```
+
+```{python}
+#| label: su-mesure-python
+v = lambda x: 60 * x - x**2 / 4                    # utilité quasi-linéaire
+print(v(60) - 30 * 60)                             # attendu : 900.0
+print(2 * 100, 2 * 110, 2 * 120)                   # attendu : 200 220 240
+
+def gains(m, p, pn):
+    x, xn = m / (2 * p), m / (2 * pn)
+    C = m * (1 - np.sqrt(pn / p))
+    E = m * (np.sqrt(p / pn) - 1)
+    a = aire(lambda s: m / (2 * s), pn, p)
+    return [round(float(k), 2) for k in ((p-pn)*x, C, a, E, (p-pn)*xn)]
+
+print(gains(240, 4, 3))         # attendu : 30 32.15 34.52 37.13 40
+```
+
+## Ce que gagne un vendeur {#sec-su-prod}
+
+::: {#def-su-ps}
+## Prix d'offre
+
+Le **prix d'offre** $P_S(q)$ est le prix auquel la quantité offerte est exactement $q$ : $S\big(P_S(q)\big) = q$. C'est le prix le plus bas auquel la dernière des $q$ unités est mise en vente.
+:::
+
+Le chapitre 8 a donné son contenu à ce prix : une entreprise preneuse de prix offre la quantité pour laquelle le prix est égal à son coût marginal (@thm-of-ct). **Le prix d'offre est le coût marginal de la dernière unité.** Pour le fil rouge, $q = -30 + 3p$ donne $P_S(q) = 10 + \dfrac{q}{3}$.
+
+::: {#def-su-sp}
+## Surplus du producteur
+
+Le **surplus du producteur**, pour une quantité $q$ vendue au prix $p$, est
+$$SP = \int_0^{q} \big(p - P_S(x)\big)\,dx,$$
+l'aire comprise entre la droite horizontale de hauteur $p$ et la courbe d'offre.
+:::
+
+**Lecture.** $p - P_S(x)$ est ce que l'unité de rang $x$ rapporte **de plus** que le prix auquel on aurait déjà accepté de la vendre.
+
+::: {#prp-su-profit}
+## Surplus du producteur et profit
+
+Une entreprise preneuse de prix a un coût fixe $F$ et un coût marginal continu et strictement croissant, qui est son prix d'offre. Alors son surplus est la recette diminuée du coût variable :
+$$SP = p\,q - CV(q) = \pi + F.$$
+:::
+
+::: {.proof}
+Le coût variable est nul en $0$ et a pour dérivée le coût marginal : $\displaystyle\int_0^{q} Cm(x)\,dx = CV(q)$. Donc $SP = p\,q - CV(q)$. Comme $\pi = p\,q - CV(q) - F$, on a $SP = \pi + F$.
+:::
+
+Le surplus du producteur **n'est donc pas le profit**. C'est ce que l'entreprise gagne à produire plutôt qu'à fermer : le **gain à produire** du chapitre 8 (@def-of-gain).
+
+::: {#exm-su-boulangerie}
+## Une boulangerie, puis trente
+
+Au prix $30$, calculer le surplus d'une boulangerie du chapitre 8, puis celui de la branche, chacun de deux façons.
+:::
+
+**Résolution.** *Une boulangerie.* Elle produit $2$ : recette $60$, coût variable $10 \times 2 + 5 \times 4 = 40$, surplus $20$. Par l'aire : triangle de base $2$ et de hauteur $30 - 10 = 20$, soit $20$.
+
+*La branche.* $30 \times 20 = 600$. Par l'aire : triangle de base $60$ et de hauteur $20$, soit $600$.
+
+**Résultat.** Le profit de chacune est nul ; son surplus, $20$, est exactement son coût fixe (@fig-su-vendeur).
+
+::: {#fig-su-vendeur}
+
+```{=latex}
+\begin{tikzpicture}[font=\small, y=0.105cm]
+  \begin{scope}[x=1.9cm]
+    \fill[rougeA!20] (0,10) -- (0,30) -- (2,30) -- cycle;
+    \fill[grisA!18] (0,0) -- (0,10) -- (2,30) -- (2,0) -- cycle;
+    \draw[axe] (0,0) -- (3.0,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,45) node[above] {dinars};
+    \draw[courbeS] (0,10) -- (2.8,38) node[right, etiq] {$Cm$};
+    \draw[line width=1.1pt, orA] (0,30) -- (2.8,30) node[right, etiq] {$p$};
+    \draw[repere] (2,30) -- (2,0);
+    \node[left] at (0,30) {30}; \node[left] at (0,10) {10};
+    \node[below] at (2,0) {2};
+    \node[pt=orA] at (2,30) {};
+    \node at (0.62,23.5) {$SP = 20$};
+    \node at (1.15,8) {$CV = 40$};
+    \node at (1.4,-8) {(a) une boulangerie};
+  \end{scope}
+  \begin{scope}[xshift=8.0cm, x=1.45cm]
+    \fill[rougeA!20] (0,6) -- plot[domain=2:3, samples=30, variable=\t] ({\t},{3*\t*\t-8*\t+10}) -- (0,13) -- cycle;
+    \draw[axe] (0,0) -- (4.0,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,45) node[above] {dinars};
+    \draw[line width=1.6pt, rougeA] (0,0) -- (0,6);
+    \draw[line width=0.8pt, rougeA, dashed] (0,6) -- (2,6);
+    \draw[courbeS] plot[domain=2:4.0, samples=50, variable=\t] ({\t},{3*\t*\t-8*\t+10});
+    \draw[line width=1.1pt, orA] (0,13) -- (3.8,13) node[right, etiq] {$p$};
+    \draw[repere] (3,13) -- (3,0);
+    \draw[repere] (2,6) -- (2,0);
+    \node[left] at (0,13) {13}; \node[left] at (0,6) {6};
+    \node[below] at (3,0) {3}; \node[below] at (2,0) {2};
+    \node[pt=orA] at (3,13) {};
+    \node at (1.1,9.5) {$SP = 18$};
+    \node[etiq, left] at (3.75,28) {offre};
+    \node at (1.9,-8) {(b) une offre avec saut};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Surplus du producteur (en rose). (a) La recette est le rectangle de hauteur $30$ ; on en retire le coût variable, aire sous le coût marginal (en gris). (b) L'offre de l'@exm-of-saut saute de $0$ à $2$ au prix $6$ : les deux premières unités comptent au prix $6$.
+
+:::
+
+::: {#exm-su-saut}
+## Une offre avec saut
+
+Pour l'entreprise de coût variable $q^3 - 4\,q^2 + 10\,q$ (@exm-of-saut), au prix $13$, calculer le surplus par la recette, puis par l'aire.
+:::
+
+**Résolution.** Elle produit $3$. *Recette moins coût variable* : $39 - (27 - 36 + 30) = 39 - 21 = 18$.
+
+*Aire.* Au prix $6$, elle accepte de vendre d'emblée $2$ unités : le prix d'offre y est $6$, soit une aire de $12$ sous l'offre. De $2$ à $3$, c'est le coût marginal : $CV(3) - CV(2) = 21 - 12 = 9$. Donc $39 - 12 - 9 = 18$.
+
+**Résultat.** Les deux calculs concordent, à condition de compter la partie horizontale de l'offre. Le coût marginal des deux premières unités n'est pas leur prix d'offre : l'entreprise ne les vendrait pas séparément.
+
+::: {#cor-su-lt}
+## À long terme
+
+Si les entreprises sont identiques, l'entrée libre et les prix des facteurs constants, le surplus du producteur mesuré sur l'offre de **long terme** est nul.
+:::
+
+::: {.proof}
+L'offre de long terme est horizontale au niveau du prix (@cor-of-choc) : $P_S(x) = p$ pour tout $x$, et l'aire est nulle.
+:::
+
+Tout le gain de l'échange va alors aux acheteurs. Ce n'est plus le cas si certaines entreprises ont un avantage que l'entrée ne peut pas reproduire.
+
+::: {#exm-su-rente}
+## La rente est un surplus durable
+
+Dix boulangeries bien situées ont un coût fixe de $5$ au lieu de $20$ (@exm-of-rente). Le prix de long terme est $30$. Calculer le surplus du producteur sur l'offre de long terme.
+:::
+
+**Résolution.** Les dix entrent dès le prix $20$, où elles offrent ensemble $10$ ; puis $p - 10$ jusqu'à $20$ au prix $30$. Les autres offrent au prix $30$. L'aire à gauche de l'offre, entre les prix $20$ et $30$, est un trapèze : $\dfrac{10 + 20}{2} \times 10 = 150$.
+
+**Résultat.** $150 = 10 \times 15$ : c'est la somme des rentes. À long terme, le surplus du producteur **est** la rente.
+
+```{r}
+#| label: su-vendeurs-r
+PS <- function(q) 10 + q / 3
+SP <- function(q, p) integrate(function(x) p - PS(x), 0, q)$value
+c(une = 60 - (10 * 2 + 5 * 2^2), branche = SP(60, 30))    # attendu : 20 600
+CVs <- function(q) q^3 - 4 * q^2 + 10 * q                 # offre avec saut
+offre_inv <- function(x) ifelse(x < 2, 6, 3 * x^2 - 8 * x + 10)
+c(recette = 13 * 3 - CVs(3),
+  aire = 7 * 2 + integrate(function(x) 13 - offre_inv(x), 2, 3)$value)
+# attendu : 18 18
+integrate(function(p) p - 10, 20, 30)$value               # attendu : 150
+```
+
+```{python}
+#| label: su-vendeurs-python
+PS = lambda q: 10 + q / 3
+SP = lambda q, p: aire(lambda x: p - PS(x), 0, q)
+print(60 - (10 * 2 + 5 * 2**2), SP(60, 30))        # attendu : 20 600.0
+CVs = lambda q: q**3 - 4 * q**2 + 10 * q           # offre avec saut
+print(13 * 3 - CVs(3),
+      7 * 2 + aire(lambda x: 13 - (3 * x**2 - 8 * x + 10), 2, 3))
+# attendu : 18 18.0
+print(aire(lambda p: p - 10, 20, 30))              # attendu : 150.0
+```
+
+## La quantité d'équilibre et le surplus total {#sec-su-total}
+
+### Le prix partage, la quantité crée
+
+::: {#def-su-w}
+## Surplus total
+
+Le **surplus total** associé à une quantité $q$ est
+$$W(q) = \int_0^{q} \big(P_D(x) - P_S(x)\big)\,dx :$$
+la somme, sur les $q$ unités échangées, de ce que chacune vaut pour celui qui la reçoit, moins ce qu'elle coûte à produire.
+:::
+
+::: {#lem-su-partage}
+## Le prix n'est qu'un partage
+
+Si $q$ unités sont échangées à un même prix $p$, quel que soit ce prix, alors $SC + SP = W(q)$.
+:::
+
+::: {.proof}
+Sur l'unité de rang $x$, l'acheteur gagne $P_D(x) - p$ et le vendeur $p - P_S(x)$. La somme est $P_D(x) - P_S(x)$ : le prix a disparu. On ajoute sur toutes les unités.
+:::
+
+**Lecture.** Ce que l'acheteur paie, le vendeur le reçoit. Le prix décide **du partage** ; seule la quantité change **le montant** à partager.
+
+::: {#exm-su-w}
+## Le surplus total du pain
+
+Exprimer $W(q)$ pour le fil rouge, puis calculer $W(30)$, $W(60)$ et $W(72)$.
+:::
+
+**Résolution.** $P_D(x) - P_S(x) = 60 - \dfrac{x}{2} - 10 - \dfrac{x}{3} = 50 - \dfrac56\,x$. L'aire sous cette droite, de $0$ à $q$, est
+$$W(q) = 50\,q - \frac{5}{12}\,q^2.$$
+$W(30) = 1\,500 - 375 = 1\,125$ ; $W(60) = 3\,000 - 1\,500 = 1\,500$ ; $W(72) = 3\,600 - 2\,160 = 1\,440$.
+
+**Résultat.** $W(60) = 900 + 600$, conformément au @lem-su-partage. Échanger moins, ou plus, donne moins.
+
+### Le théorème
+
+::: {#thm-su-max}
+## La quantité d'équilibre maximise le surplus total
+
+On suppose $P_D$ continu et strictement décroissant, $P_S$ continu et croissant, et $P_D(q^*) = P_S(q^*)$ pour une quantité $q^* > 0$. Alors $q^*$ est la quantité d'équilibre, et
+$$W(q) < W(q^*) \quad \text{pour toute quantité } q \ne q^*.$$
+:::
+
+::: {.proof}
+Notons $p^*$ la valeur commune de $P_D(q^*)$ et $P_S(q^*)$. Au prix $p^*$, on demande $q^*$ et on offre $q^*$ : c'est l'équilibre.
+
+La dérivée d'une aire par rapport à son bord est la hauteur en ce point (résultat **admis**) : $W'(q) = P_D(q) - P_S(q)$. Cette différence est strictement décroissante et s'annule en $q^*$. Elle est donc strictement positive avant $q^*$ et strictement négative après : $W$ augmente strictement jusqu'à $q^*$, puis diminue strictement.
+:::
+
+**Lecture.** Avant $q^*$, il reste des unités que quelqu'un est prêt à payer **plus** qu'elles ne coûtent : les échanger crée du surplus. Après $q^*$, chaque unité coûte plus qu'elle ne vaut pour celui qui la reçoit : l'échanger en détruit. C'est le raisonnement à la marge, appliqué cette fois à l'ensemble du marché (@fig-su-triangles et @fig-su-w).
+
+::: {#fig-su-triangles}
+
+```{=latex}
+\begin{tikzpicture}[x=0.078cm, y=0.088cm, font=\small]
+  \fill[bleuA!20] (0,30) -- (0,60) -- (60,30) -- cycle;
+  \fill[rougeA!18] (0,10) -- (0,30) -- (60,30) -- cycle;
+  \draw[axe] (0,0) -- (130,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {prix};
+  \draw[courbeD] (0,60) -- (118,1);
+  \draw[courbeS] (0,10) -- (118,49.33);
+  \draw[repere] (0,30) -- (60,30) -- (60,0);
+  \foreach \y in {10,30,60} \node[left] at (0,\y) {\y};
+  \node[below] at (60,0) {60}; \node[below] at (30,0) {30}; \node[below] at (90,0) {90};
+  \draw[<->, line width=1pt, vertA] (30,20.6) -- (30,44.4);
+  \draw[<->, line width=1pt, grisA] (90,15.6) -- (90,39.4);
+  \node[pt=orA] at (60,30) {};
+  \node at (13,42) {$SC = 900$};
+  \node at (13,23) {$SP = 600$};
+  \node[etiq, right, text=vertA!60!black, align=left] at (62,55) {en $30$ : une unité vaut $45$,\\ coûte $20$, il faut l'échanger};
+  \draw[vertA, line width=0.3pt] (61,53) -- (31,40);
+  \node[etiq, right, align=left] at (96,27) {en $90$ : vaut $15$,\\ coûte $40$};
+  \node[etiq, right] at (118,50) {$P_S$};
+  \node[etiq, right] at (118,4) {$P_D$};
+\end{tikzpicture}
+```
+
+Le surplus à l'équilibre du fil rouge : $900$ pour les acheteurs, $600$ pour les vendeurs. L'écart vertical entre les deux courbes est ce qu'une unité de plus ajoute au surplus : positif avant $60$, négatif après.
+
+:::
+
+::: {#fig-su-w}
+
+```{=latex}
+\begin{tikzpicture}[x=0.085cm, y=0.0028cm, font=\small]
+  \draw[axe] (0,0) -- (127,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,1780) node[above] {$W$};
+  \foreach \x in {30,60,90,120} \draw (\x,0) -- (\x,-30) node[below] {\x};
+  \foreach \y in {1125,1500} \draw (0,\y) -- (-1,\y);
+  \node[left] at (0,1125) {1 125}; \node[left] at (0,1500) {1 500};
+  \draw[line width=1.3pt, vertA] plot[domain=0:120, samples=70, variable=\t] ({\t},{\t*(50-\t/2.4)});
+  \draw[repere] (0,1500) -- (60,1500) -- (60,0);
+  \draw[repere] (0,1125) -- (90,1125) -- (90,0);
+  \draw[repere] (30,1125) -- (30,0);
+  \node[pt=orA] at (60,1500) {};
+  \node[pt=vertA] at (30,1125) {}; \node[pt=vertA] at (90,1125) {};
+  \node[etiq, above] at (60,1530) {équilibre};
+\end{tikzpicture}
+```
+
+Le surplus total en fonction de la quantité échangée. La courbe est très plate près du sommet : s'écarter un peu de l'équilibre coûte peu ; s'en écarter deux fois plus coûte quatre fois plus.
+
+:::
+
+### Qui échange avec qui ?
+
+Le théorème dit que $60$ est la bonne **quantité**. Encore faut-il que ces $60$ unités aillent aux bonnes personnes et sortent des bons ateliers. C'est ce que fait un prix unique, et on le voit mieux sur un marché à quantités entières.
+
+::: {#prp-su-tri}
+## Un prix unique trie acheteurs et vendeurs
+
+Chaque acheteur $i$ veut une unité, de disposition à payer $v_i$ ; chaque vendeur $j$ peut en produire une, au coût $c_j$. Au prix $p$, on suppose qu'il y a autant d'acheteurs tels que $v_i \ge p$ que de vendeurs tels que $c_j \le p$, et que tous échangent. Alors aucune autre façon d'organiser les échanges, quels que soient leur nombre et les personnes choisies, ne donne un surplus total plus élevé.
+:::
+
+::: {.proof}
+Soit une organisation quelconque, où un ensemble $A$ d'acheteurs est servi par un ensemble $B$ de vendeurs, de même effectif. Comme les deux ensembles ont le même effectif, on peut retirer $p$ à chaque terme de la première somme et l'ajouter dans la seconde :
+$$\sum_{i \in A} v_i - \sum_{j \in B} c_j = \sum_{i \in A} (v_i - p) + \sum_{j \in B} (p - c_j).$$
+La première somme est au plus celle des termes $v_i - p$ **positifs** ; la seconde, au plus celle des termes $p - c_j$ positifs. Ces deux maximums sont atteints ensemble quand échangent exactement les acheteurs tels que $v_i \ge p$ et les vendeurs tels que $c_j \le p$.
+:::
+
+**Ce qui est remarquable.** Personne ne connaît les dispositions à payer ni les coûts des autres. Chacun compare **son** nombre au prix, et le tri se fait.
+
+::: {#exm-su-discret}
+## Six acheteurs, cinq vendeurs
+
+Les dispositions à payer sont $90$, $70$, $60$, $40$, $30$, $10$ ; les coûts, $10$, $25$, $40$, $55$, $70$. Vérifier que $45$ est un prix d'équilibre et calculer les surplus. Que vaudrait un quatrième échange ?
+:::
+
+**Résolution.** Au prix $45$ : trois acheteurs ($90$, $70$, $60$) et trois vendeurs ($10$, $25$, $40$). Surplus des acheteurs : $45 + 25 + 15 = 85$. Des vendeurs : $35 + 20 + 5 = 60$. Total : $145$.
+
+**Résultat.** Un quatrième échange réunirait $40$ et $55$ : il ajouterait $-15$ (@fig-su-discret). Tout prix entre $40$ et $55$ donne les mêmes échanges et le même total ; seul le partage change.
+
+::: {#fig-su-discret}
+
+```{=latex}
+\begin{tikzpicture}[x=1.45cm, y=0.055cm, font=\small]
+  \fill[bleuA!20] (0,45) rectangle (1,90);
+  \fill[bleuA!20] (1,45) rectangle (2,70);
+  \fill[bleuA!20] (2,45) rectangle (3,60);
+  \fill[rougeA!18] (0,10) rectangle (1,45);
+  \fill[rougeA!18] (1,25) rectangle (2,45);
+  \fill[rougeA!18] (2,40) rectangle (3,45);
+  \fill[grisA!35] (3,40) rectangle (4,55);
+  \draw[axe] (0,0) -- (6.6,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,101) node[above] {dinars};
+  \foreach \x in {1,2,3,4,5,6} \draw (\x,0) -- (\x,-1.6) node[below] {\x};
+  \foreach \y in {10,25,40,45,60,70,90} \draw (0,\y) -- (-0.05,\y);
+  \foreach \y in {10,25,45,60,90} \node[left] at (0,\y) {\y};
+  \draw[courbeD] (0,90) -- (1,90) -- (1,70) -- (2,70) -- (2,60) -- (3,60) -- (3,40) -- (4,40) -- (4,30) -- (5,30) -- (5,10) -- (6,10) -- (6,0);
+  \draw[courbeS] (0,10) -- (1,10) -- (1,25) -- (2,25) -- (2,40) -- (3,40) -- (3,55) -- (4,55) -- (4,70) -- (5,70);
+  \draw[line width=1.1pt, orA] (0,45) -- (6.2,45) node[right, etiq] {$p = 45$};
+  \node at (3.5,47.5) {$-15$};
+  \node[etiq, right] at (5,73) {coûts};
+  \node[etiq, right] at (1.05,84) {dispositions à payer};
+\end{tikzpicture}
+```
+
+Un marché à quantités entières. Trois échanges ont lieu ; leur surplus est l'aire entre les deux escaliers. Le quatrième (en gris) coûterait plus qu'il ne vaut.
+
+:::
+
+::: {#exm-su-mal}
+## Une unité mal attribuée
+
+Sur le même marché, trois échanges ont bien lieu, mais l'acheteur qui paierait $60$ n'est pas servi : celui qui paierait $40$ l'est à sa place. Que perd-on ? Et si, en plus, le vendeur de coût $55$ produit à la place de celui de coût $40$ ?
+:::
+
+**Résolution.** *Premier cas.* $(90 + 70 + 40) - (10 + 25 + 40) = 125$ : on perd $20 = 60 - 40$. *Second cas.* $200 - (10 + 25 + 55) = 110$ : on perd encore $15 = 55 - 40$.
+
+**Résultat.** La **quantité** est la bonne, trois, et pourtant $35$ sont perdus. Un surplus maximal demande la bonne quantité **et** le bon tri.
+
+::: {.attention titre="Trois conditions tacites"}
+Pour que le surplus du pain soit effectivement $1\,500$ :
+
+1. **les unités vont à ceux qui y tiennent le plus**, au sens de ce qu'ils peuvent payer ;
+2. **elles sont produites au moindre coût** ; un prix unique assure ces deux premières conditions (@prp-su-tri) ;
+3. **personne d'autre n'est concerné.** Si le four enfume le voisinage, ce coût n'est dans aucune des deux courbes. C'est une **hypothèse**, que le chapitre 12 lève.
+
+Le théorème porte donc sur un marché concurrentiel, sans effet sur des tiers, évalué par un critère particulier. Ce n'est pas un éloge général du marché.
+:::
+
+Tout se ramène à une question, posée pour chaque unité (@fig-su-organigramme-unite).
+
+::: {#fig-su-organigramme-unite}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 12mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (a) {Faut-il échanger une unité de plus ?\\ comparer $P_D(q)$ et $P_S(q)$};
+  \node[decision, below=of a, text width=26mm] (b) {$P_D > P_S$ ?};
+  \node[boite=rougeA, right=14mm of b, text width=44mm] (n) {\textbf{Non} : elle coûterait\\ plus qu'elle ne vaut};
+  \node[decision, below=of b, text width=26mm] (c) {Effet sur\\ des tiers ?};
+  \node[boite=grisA, right=14mm of c, text width=44mm] (t) {Compter aussi leurs\\ gains et leurs pertes\\ (chapitre 12)};
+  \node[boite=vertA, below=of c, text width=50mm] (o) {\textbf{Oui} : l'échange crée $P_D - P_S$,\\ quel que soit le prix};
+  \draw[fleche] (a) -- (b);
+  \draw[fleche] (b) -- node[above, etiq] {non} (n);
+  \draw[fleche] (b) -- node[right, etiq] {oui} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (t);
+  \draw[fleche] (c) -- node[right, etiq] {non} (o);
+\end{tikzpicture}
+```
+
+Organigramme : une unité de plus augmente-t-elle le surplus total ?
+
+:::
+
+```{r}
+#| label: su-total-r
+W <- function(q) integrate(function(x) PD(x) - PS(x), 0, q)$value
+c(W(30), W(60), W(72))                          # attendu : 1125 1500 1440
+round(optimize(W, c(0, 120), maximum = TRUE)$maximum, 2)     # attendu : 60
+v6 <- c(90, 70, 60, 40, 30, 10); c5 <- c(10, 25, 40, 55, 70)
+# toutes les organisations possibles : k acheteurs, k vendeurs
+meilleur_k <- function(k) if (k == 0) 0 else
+  max(outer(combn(v6, k, sum), combn(c5, k, sum), "-"))
+sapply(0:5, meilleur_k)  # attendu : 0 80 125 145 130 90
+c(sum(c(90, 70, 40)) - sum(c(10, 25, 40)),
+  sum(c(90, 70, 40)) - sum(c(10, 25, 55)))      # attendu : 125 110
+```
+
+```{python}
+#| label: su-total-python
+from itertools import combinations
+from scipy.optimize import minimize_scalar
+
+W = lambda q: aire(lambda x: PD(x) - PS(x), 0, q)
+print(W(30), W(60), W(72))                      # attendu : 1125 1500 1440
+o = minimize_scalar(lambda q: -(50*q - 5*q**2/12), bounds=(0, 120),
+                    method="bounded")
+print(round(float(o.x), 2))                     # attendu : 60.0
+v6, c5 = [90, 70, 60, 40, 30, 10], [10, 25, 40, 55, 70]
+# toutes les organisations possibles : k acheteurs, k vendeurs
+print([max(sum(A) - sum(B) for A in combinations(v6, k)
+           for B in combinations(c5, k)) for k in range(6)])
+# attendu : [0, 80, 125, 145, 130, 90]
+print(sum([90, 70, 40]) - sum([10, 25, 40]),
+      sum([90, 70, 40]) - sum([10, 25, 55]))    # attendu : 125 110
+```
+
+## La perte sèche d'une taxe ou d'une subvention {#sec-su-perte}
+
+::: {#def-su-perte}
+## Perte sèche
+
+La **perte sèche** d'une intervention est la diminution du surplus total par rapport à l'équilibre concurrentiel, une fois comptés **tous** les gains et toutes les pertes, y compris ceux de l'État.
+:::
+
+::: {#def-su-transfert}
+## Transfert
+
+Un **transfert** est une somme que l'un perd et qu'un autre reçoit. Il change la répartition du surplus, non son total.
+:::
+
+### Une taxe
+
+::: {#exm-su-taxe}
+## Dix dinars de taxe
+
+Une taxe de $10$ par unité porte le prix payé à $36$, le prix reçu à $26$ et réduit la quantité à $48$ (chapitre 3). Dresser le bilan de chacun.
+:::
+
+**Résolution.**
+
+- Acheteurs : $\dfrac12 \times 48 \times (60 - 36) = 576$. Ils perdent $324$.
+- Vendeurs : $\dfrac12 \times 48 \times (26 - 10) = 384$. Ils perdent $216$.
+- État : $10 \times 48 = 480$.
+- Total : $576 + 384 + 480 = 1\,440$.
+
+**Résultat.** La perte sèche est $1\,500 - 1\,440 = 60$. Acheteurs et vendeurs perdent ensemble $540$. L'État en reçoit $480$, qu'il peut dépenser ou redistribuer : c'est un **transfert**. Les $60$ restants ne vont à personne : ils correspondent aux $12$ unités qui ne sont plus échangées, alors qu'elles valaient plus qu'elles ne coûtaient (@fig-su-taxe).
+
+::: {#fig-su-taxe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.085cm, y=0.095cm, font=\small]
+  \fill[bleuA!20] (0,36) -- (0,60) -- (48,36) -- cycle;
+  \fill[orA!30] (0,26) rectangle (48,36);
+  \fill[rougeA!18] (0,10) -- (0,26) -- (48,26) -- cycle;
+  \fill[grisA!75] (48,36) -- (60,30) -- (48,26) -- cycle;
+  \draw[axe] (0,0) -- (122,0) node[right] {$q$};
+  \draw[axe] (0,0) -- (0,68) node[above] {prix};
+  \draw[courbeD] (0,60) -- (112,4);
+  \draw[courbeS] (0,10) -- (112,47.33);
+  \draw[repere] (48,26) -- (48,0);
+  \draw[repere] (60,30) -- (60,0);
+  \foreach \y in {10,26,36,60} \node[left] at (0,\y) {\y};
+  \node[below] at (47,0) {48}; \node[below] at (61,0) {60};
+  \node at (15,44) {acheteurs 576};
+  \node at (24,31) {État 480};
+  \node at (15,21) {vendeurs 384};
+  \draw[grisA, line width=0.4pt] (53,31.5) -- (66,55) node[above, black] {perte sèche 60};
+  \node[pt=orA] at (60,30) {};
+  \node[etiq, right] at (112,48.5) {$P_S$};
+  \node[etiq, right] at (112,6) {$P_D$};
+\end{tikzpicture}
+```
+
+La taxe de $10$ sur le marché du pain. Trois aires vont à quelqu'un ; la quatrième, en gris foncé, ne va à personne. Sa base est l'écart de prix, $10$ ; sa hauteur, la baisse de quantité, $12$.
+
+:::
+
+::: {#prp-su-taxe}
+## Perte sèche d'une taxe dans le modèle linéaire
+
+Soit $D(p) = a - b\,p$ et $S(p) = -c + d\,p$, avec $b > 0$, $d > 0$. Une taxe unitaire $t$, assez faible pour que le marché subsiste, réduit la quantité échangée de
+$$\Delta q = t\,\frac{b\,d}{b + d}$$
+et cause une perte sèche
+$$\frac12\,t\,\Delta q = \frac{t^2}{2} \cdot \frac{b\,d}{b + d}.$$
+:::
+
+::: {.proof}
+La baisse de quantité est donnée par la @prp-od-taxe. La recette étant comptée dans le surplus total, la perte est $W(q^*) - W(q_t)$ : l'aire sous $P_D - P_S$ entre $q_t$ et $q^*$. Cette différence est une fonction affine de la quantité ; elle vaut $t$ en $q_t$, l'écart entre prix payé et prix reçu, et $0$ en $q^*$. L'aire est celle d'un triangle de côtés $\Delta q$ et $t$.
+:::
+
+Sur le fil rouge, $\dfrac{b\,d}{b + d} = \dfrac{2 \times 3}{5} = 1{,}2$ : $\Delta q = 12$, et la perte vaut $\dfrac12 \times 10 \times 12 = 60$.
+
+::: {#cor-su-carre}
+## La perte croît comme le carré de la taxe
+
+Dans le modèle linéaire, multiplier la taxe par $\lambda$ multiplie la perte sèche par $\lambda^2$. La recette, $t\,(q^* - k\,t)$ avec $k = \dfrac{b\,d}{b + d}$, est maximale pour $t = \dfrac{q^*}{2k}$, puis diminue.
+:::
+
+::: {.proof}
+La perte est $\dfrac{k}{2}\,t^2$. La recette est $t\,q_t = q^*\,t - k\,t^2$, de dérivée $q^* - 2k\,t$, positive puis négative.
+:::
+
+La @fig-su-carre trace les deux grandeurs pour le marché du pain.
+
+::: {#fig-su-carre}
+
+```{=latex}
+\begin{tikzpicture}[x=0.19cm, y=0.0044cm, font=\small]
+  \draw[axe] (0,0) -- (54,0) node[right] {$t$};
+  \draw[axe] (0,0) -- (0,1120) node[above] {dinars};
+  \foreach \x in {5,10,20,25,30,40} \draw (\x,0) -- (\x,-18) node[below] {\x};
+  \foreach \y in {270,480,750} \draw (0,\y) -- (-0.5,\y) node[left] {\y};
+  \draw[line width=1.3pt, orA] plot[domain=0:50, samples=60, variable=\t] ({\t},{60*\t-1.2*\t*\t});
+  \draw[line width=1.3pt, grisA] plot[domain=0:41, samples=60, variable=\t] ({\t},{0.6*\t*\t});
+  \draw[repere] (0,750) -- (25,750) -- (25,0);
+  \draw[repere] (0,480) -- (10,480) -- (10,0);
+  \draw[repere] (0,270) -- (5,270) -- (5,0);
+  \node[pt=orA] at (25,750) {}; \node[pt=orA] at (10,480) {}; \node[pt=orA] at (5,270) {};
+  \node[pt=grisA] at (10,60) {}; \node[pt=grisA] at (20,240) {};
+  \node[etiq, right] at (44,375) {recette};
+  \node[etiq, right] at (41,1000) {perte sèche};
+  \node[etiq, right] at (11.6,40) {60}; \node[etiq, right] at (20.4,225) {240};
+\end{tikzpicture}
+```
+
+Recette et perte sèche selon la taxe, sur le marché du pain. La perte est négligeable pour une petite taxe, puis s'emballe : $60$ pour $t = 10$, $240$ pour $t = 20$. La recette plafonne à $750$ pour $t = 25$ ; au-delà, taxer davantage rapporte moins.
+
+:::
+
+::: {#exm-su-deux}
+## Une grosse taxe ou deux petites ?
+
+Il existe deux marchés identiques à celui du pain. Comparer une taxe de $10$ sur un seul et une taxe de $5$ sur chacun.
+:::
+
+**Résolution.** *Une taxe de $10$* : recette $480$, perte $60$. *Deux taxes de $5$* : sur chaque marché, $\Delta q = 6$, recette $5 \times 54 = 270$, perte $\dfrac12 \times 5 \times 6 = 15$ ; en tout, recette $540$ et perte $30$.
+
+**Résultat.** Deux petites taxes rapportent **plus** et coûtent **deux fois moins** en perte sèche. C'est l'argument usuel en faveur de taxes à base large et à taux faible. Il suppose des marchés sans lien entre eux et sans effet sur des tiers.
+
+::: {#prp-su-elasticites}
+## La perte sèche et les élasticités
+
+Dans le modèle linéaire, notons $\varepsilon < 0$ et $\eta > 0$ les élasticités de la demande et de l'offre à l'équilibre $(p^*, q^*)$. La perte sèche d'une taxe $t$ est
+$$\frac12 \left(\frac{t}{p^*}\right)^2 p^*\,q^* \cdot \frac{\eta\,|\varepsilon|}{\eta + |\varepsilon|}.$$
+:::
+
+::: {.proof}
+$|\varepsilon| = b\,\dfrac{p^*}{q^*}$ et $\eta = d\,\dfrac{p^*}{q^*}$, donc $b = |\varepsilon|\,\dfrac{q^*}{p^*}$, $d = \eta\,\dfrac{q^*}{p^*}$ et
+$$\frac{b\,d}{b + d} = \frac{q^*}{p^*} \cdot \frac{\eta\,|\varepsilon|}{\eta + |\varepsilon|}.$$
+On remplace dans la @prp-su-taxe, puis on multiplie et on divise par $p^*$.
+:::
+
+**Lecture.** Trois facteurs : le **taux** de la taxe, au carré ; la **dépense** sur ce marché ; et la façon dont acheteurs et vendeurs **réagissent**. Si l'une des deux élasticités est nulle, la quantité ne bouge pas et la perte est nulle. Sur le fil rouge, $|\varepsilon| = 1$ et $\eta = 1{,}5$ : $\dfrac12 \times \dfrac19 \times 1\,800 \times 0{,}6 = 60$.
+
+::: {#exm-su-lt}
+## La même taxe, à long terme
+
+À long terme, l'offre de pain est horizontale au prix $30$ (@cor-of-choc). Calculer la perte sèche de la taxe de $10$.
+:::
+
+**Résolution.** Les acheteurs paient $40$ et demandent $40$ (@exm-of-taxe). Leur surplus passe de $900$ à $\dfrac{40^2}{4} = 400$. Les vendeurs avaient un surplus nul sur l'offre de long terme ; il le reste. Recette : $400$.
+
+**Résultat.** Perte sèche : $900 - 400 - 400 = 100$, contre $60$ à court terme (@fig-su-clt). Avec le temps, l'offre devient plus élastique, la quantité baisse davantage et la perte augmente.
+
+::: {#fig-su-clt}
+
+```{=latex}
+\begin{tikzpicture}[y=0.082cm, font=\small]
+  \begin{scope}[x=0.058cm]
+    \fill[grisA!75] (48,36) -- (60,30) -- (48,26) -- cycle;
+    \fill[orA!30] (0,26) rectangle (48,36);
+    \draw[axe] (0,0) -- (108,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,66) node[above] {prix};
+    \draw[courbeD] (0,60) -- (100,10);
+    \draw[courbeS] (0,10) -- (100,43.33);
+    \draw[repere] (48,26) -- (48,0); \draw[repere] (60,30) -- (60,0);
+    \node[left] at (0,36) {36}; \node[left] at (0,26) {26};
+    \node[below] at (46,0) {48}; \node[below] at (62,0) {60};
+    \node at (24,31) {480};
+    \draw[grisA, line width=0.4pt] (53,31.5) -- (62,50) node[above, black] {60};
+    \node at (52,-10.5) {(a) court terme};
+  \end{scope}
+  \begin{scope}[xshift=7.9cm, x=0.058cm]
+    \fill[grisA!75] (40,40) -- (60,30) -- (40,30) -- cycle;
+    \fill[orA!30] (0,30) rectangle (40,40);
+    \draw[axe] (0,0) -- (108,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,66) node[above] {prix};
+    \draw[courbeD] (0,60) -- (100,10);
+    \draw[courbeS] (0,30) -- (100,30);
+    \draw[repere] (40,30) -- (40,0); \draw[repere] (60,30) -- (60,0);
+    \node[left] at (0,40) {40}; \node[left] at (0,30) {30};
+    \node[below] at (39,0) {40}; \node[below] at (61,0) {60};
+    \node at (20,35) {400};
+    \draw[grisA, line width=0.4pt] (46,33.5) -- (58,50) node[above, black] {100};
+    \node at (52,-10.5) {(b) long terme};
+  \end{scope}
+\end{tikzpicture}
+```
+
+La même taxe de $10$, à court et à long terme. En jaune la recette, en gris foncé la perte sèche. À long terme, la recette est plus faible et la perte plus forte.
+
+:::
+
+### Une subvention
+
+::: {#prp-su-subvention}
+## Une subvention détruit aussi du surplus
+
+Dans le modèle linéaire, une subvention unitaire $\sigma > 0$ augmente la quantité échangée de $\sigma\,\dfrac{b\,d}{b + d}$ et cause une perte sèche $\dfrac{\sigma^2}{2} \cdot \dfrac{b\,d}{b + d}$.
+:::
+
+::: {.proof}
+Une subvention est une taxe négative : la quantité s'obtient en remplaçant $t$ par $-\sigma$ dans le calcul de l'équilibre. Au-delà de $q^*$, le coût d'une unité dépasse sa valeur ; l'écart, nul en $q^*$, vaut $\sigma$ à la dernière unité. L'aire est de nouveau celle d'un triangle.
+:::
+
+::: {#exm-su-subvention}
+## Dix dinars versés aux boulangers
+
+L'État verse aux vendeurs $10$ par unité. Dresser le bilan.
+:::
+
+**Résolution.** $120 - 2p = -30 + 3\,(p + 10)$ : les acheteurs paient $24$, les vendeurs reçoivent $34$, $q = 72$. Acheteurs : $\dfrac12 \times 72 \times 36 = 1\,296$. Vendeurs : $\dfrac12 \times 72 \times 24 = 864$. Coût pour l'État : $720$. Total : $1\,440$.
+
+**Résultat.** Perte sèche : $60$, comme pour la taxe. Acheteurs et vendeurs gagnent ensemble $660$, mais il en coûte $720$. La perte vient cette fois d'unités échangées **en trop** : de la $61^{e}$ à la $72^{e}$, chacune coûte plus qu'elle ne vaut pour l'acheteur.
+
+```{r}
+#| label: su-taxe-r
+bilan <- function(t) {                          # t < 0 : subvention
+  q <- 60 - 1.2 * t
+  sc <- SC(q, PD(q)); sp <- SP(q, PS(q))
+  c(t = t, q = q, SC = sc, SP = sp, Etat = t * q,
+    total = sc + sp + t * q, perte = 1500 - (sc + sp + t * q))
+}
+round(t(sapply(c(5, 10, 20, -10), bilan)), 1)
+# attendu, perte : 15 60 240 60
+0.5 * (10 / 30)^2 * 30 * 60 * (1.5 * 1) / (1.5 + 1)           # attendu : 60
+optimize(function(t) t * (60 - 1.2 * t), c(0, 50), maximum = TRUE)$objective
+# attendu : 750
+c(long_terme = 900 - 40^2 / 4 - 10 * 40)  # attendu : 100
+```
+
+```{python}
+#| label: su-taxe-python
+def bilan(t):                                   # t < 0 : subvention
+    q = 60 - 1.2 * t
+    sc, sp = SC(q, PD(q)), SP(q, PS(q))
+    total = sc + sp + t * q
+    return [round(k, 1) for k in (t, q, sc, sp, t*q, total, 1500-total)]
+
+for t in (5, 10, 20, -10):
+    print(bilan(t))  # attendu, perte : 15 60 240 60
+print(round(0.5 * (10/30)**2 * 30 * 60 * 1.5 / 2.5, 2))  # attendu : 60.0
+print(25 * (60 - 1.2 * 25))                     # attendu : 750.0
+print(900 - 40**2 / 4 - 10 * 40)                # attendu : 100.0
+```
+
+## Prix plafond et quota : qui est servi ? {#sec-su-plafond}
+
+Sous une taxe, le prix continue à trier : achètent ceux qui acceptent de payer $36$. Sous un prix plafond, la demande dépasse l'offre, et ce n'est plus le prix qui décide **qui** est servi. Il faut une autre règle.
+
+::: {#def-su-rationnement}
+## Rationnement
+
+La quantité disponible est inférieure à la quantité demandée au prix plafond. Le rationnement est :
+
+- **efficace** si les unités vont à ceux qui ont les plus fortes dispositions à payer ;
+- **au hasard** si chaque unité demandée a la même probabilité d'être servie.
+:::
+
+::: {#thm-su-plafond}
+## Un plafond réduit le surplus total, quelle que soit la règle
+
+On garde les hypothèses du @thm-su-max. Un prix plafond $\bar p < p^*$ laisse échanger la quantité $\bar q = S(\bar p) < q^*$. Quelle que soit la façon dont ces unités sont réparties entre les acheteurs, le surplus total est au plus $W(\bar q)$, donc strictement inférieur à $W(q^*)$. La borne $W(\bar q)$ est atteinte par le rationnement efficace.
+:::
+
+::: {.proof}
+Les $\bar q$ unités sont celles que l'on offre au prix $\bar p$ : leur coût est $\displaystyle\int_0^{\bar q} P_S(x)\,dx$. Ce qu'elles valent pour ceux qui les reçoivent est au plus la somme des $\bar q$ plus fortes dispositions à payer, soit $\displaystyle\int_0^{\bar q} P_D(x)\,dx$, avec égalité si ce sont précisément celles qui sont servies. La différence est au plus $W(\bar q)$. Comme $\bar q < q^*$, le @thm-su-max donne $W(\bar q) < W(q^*)$.
+:::
+
+Le théorème porte sur le **total**. Il ne dit pas que les acheteurs y perdent.
+
+::: {#exm-su-plafond}
+## Le pain plafonné à 24, cas favorable
+
+Le prix du pain est plafonné à $24$. Calculer les surplus si le rationnement est efficace.
+:::
+
+**Résolution.** $S(24) = 42$, $D(24) = 72$ : on échange $42$ unités, et $30$ ne sont pas servies. Vendeurs : $\dfrac12 \times 42 \times 14 = 294$.
+
+Les unités vont à des acheteurs dont la disposition à payer va de $60$ à $P_D(42) = 39$. Leur surplus est l'aire d'un trapèze : $\dfrac{(60 - 24) + (39 - 24)}{2} \times 42 = 25{,}5 \times 42 = 1\,071$.
+
+**Résultat.** Total $1\,365$, perte sèche $135$. Dans ce cas, **les acheteurs gagnent** : $1\,071$ contre $900$. Le plafond leur transfère du surplus pris aux vendeurs. Ce n'est pas une illusion ; mais ce transfert a un coût.
+
+::: {#exm-su-hasard}
+## Le même plafond, sans tri
+
+Reprendre le calcul (a) si les $42$ unités sont tirées au hasard parmi les $72$ demandées ; (b) si elles vont, au pire, à ceux qui y tiennent le moins.
+:::
+
+**Résolution.** (a) Si les $72$ unités étaient servies, le surplus serait $\dfrac12 \times 72 \times 36 = 1\,296$. Chacune l'est avec la probabilité $\dfrac{42}{72} = \dfrac{7}{12}$ : en moyenne, $\dfrac{7}{12} \times 1\,296 = 756$.
+
+(b) Les $42$ dernières des $72$ unités ont des dispositions à payer allant de $P_D(30) = 45$ à $24$ : $\dfrac12 \times 42 \times 21 = 441$.
+
+**Résultat.**
+
+| | Acheteurs | Vendeurs | État | Total | Perte sèche |
+|:---------------------------|:---------:|:--------:|:-----:|:-------:|:-----------:|
+| Équilibre | $900$ | $600$ | $0$ | $1\,500$ | $0$ |
+| Taxe de $10$ | $576$ | $384$ | $480$ | $1\,440$ | $60$ |
+| Subvention de $10$ | $1\,296$ | $864$ | $-720$ | $1\,440$ | $60$ |
+| Plafond, tri efficace | $1\,071$ | $294$ | $0$ | $1\,365$ | $135$ |
+| Plafond, au hasard | $756$ | $294$ | $0$ | $1\,050$ | $450$ |
+| Plafond, au pire | $441$ | $294$ | $0$ | $735$ | $765$ |
+
+: Le marché du pain sous six régimes {#tbl-su-regimes}
+
+Au hasard, les acheteurs pris **ensemble** y perdent, bien que le prix ait baissé (@fig-su-plafond). La plus grande part de la perte ne vient pas des unités qui manquent, mais de celles qui vont à d'autres que ceux qui y tiennent le plus. Il faudrait encore retrancher le temps passé à faire la queue (@exr-su-21).
+
+::: {#fig-su-plafond}
+
+```{=latex}
+\begin{tikzpicture}[y=0.082cm, font=\small]
+  \begin{scope}[x=0.058cm]
+    \fill[bleuA!20] (0,24) -- (0,60) -- (42,39) -- (42,24) -- cycle;
+    \fill[rougeA!18] (0,10) -- (0,24) -- (42,24) -- cycle;
+    \fill[grisA!75] (42,39) -- (60,30) -- (42,24) -- cycle;
+    \draw[axe] (0,0) -- (108,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,66) node[above] {prix};
+    \draw[courbeD] (0,60) -- (100,10);
+    \draw[courbeS] (0,10) -- (100,43.33);
+    \draw[line width=1.1pt, orA] (0,24) -- (100,24);
+    \draw[repere] (42,24) -- (42,0);
+    \node[left] at (0,24) {24}; \node[left] at (0,60) {60}; \node[left] at (0,10) {10};
+    \node[below] at (42,0) {42};
+    \node at (18,35) {1 071}; \node at (13,19) {294};
+    \draw[grisA, line width=0.4pt] (48,32) -- (62,50) node[above, black] {135};
+    \node at (52,-10.5) {(a) tri efficace};
+  \end{scope}
+  \begin{scope}[xshift=7.9cm, x=0.058cm]
+    \fill[bleuA!20] (30,24) -- (30,45) -- (72,24) -- cycle;
+    \draw[axe] (0,0) -- (108,0) node[right] {$q$};
+    \draw[axe] (0,0) -- (0,66) node[above] {prix};
+    \draw[courbeD] (0,60) -- (100,10);
+    \draw[courbeS] (0,10) -- (100,43.33);
+    \draw[line width=1.1pt, orA] (0,24) -- (100,24);
+    \draw[repere] (30,45) -- (30,0); \draw[repere] (72,24) -- (72,0);
+    \node[left] at (0,24) {24}; \node[left] at (0,60) {60};
+    \node[below] at (30,0) {30}; \node[below] at (72,0) {72};
+    \node at (43,29.5) {441};
+    \node[etiq, align=center] at (15,41) {non\\ servis};
+    \node at (52,-10.5) {(b) au pire};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le plafond à $24$, deux règles extrêmes. (a) Les unités vont aux plus fortes dispositions à payer : les acheteurs gagnent, la perte sèche est $135$. (b) Elles vont aux plus faibles : les $30$ unités les plus désirées ne sont pas servies.
+
+:::
+
+::: {#prp-su-quota}
+## Taxe et quota : même perte, autre partage
+
+On limite à $q_t < q^*$ la quantité vendue, en distribuant gratuitement aux vendeurs les moins coûteux des droits de vendre. La quantité, le prix payé et la perte sèche sont ceux de la taxe qui conduit à $q_t$ ; mais ce que l'État percevait va aux détenteurs des droits.
+:::
+
+::: {.proof}
+La quantité est la même ; les acheteurs la paient $P_D(q_t)$ dans les deux cas ; le surplus total est $W(q_t)$ dans les deux cas. Sous la taxe, les vendeurs gardent $P_S(q_t)$ par unité et l'État $P_D(q_t) - P_S(q_t)$. Sous le quota, les vendeurs gardent tout.
+:::
+
+::: {#exm-su-quota}
+## Un quota de 48
+
+Comparer, pour le pain, la taxe de $10$ et un quota de $48$.
+:::
+
+**Résolution.** Prix payé $36$ ; acheteurs $576$ ; perte sèche $60$ dans les deux cas. Sous le quota, les vendeurs ont $384 + 480 = 864$.
+
+**Résultat.** Les vendeurs passent de $600$ à $864$ : ils **gagnent** à un quota et perdent à une taxe, pour la même quantité de pain. Le surplus total ne voit pas cette différence. Les intéressés, si.
+
+La @fig-su-organigramme-gagnants donne l'ordre des calculs qui évite cet oubli.
+
+::: {#fig-su-organigramme-gagnants}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=46mm] (a) {\textbf{Intervention} : quelle quantité\\ est échangée ? quel prix payé,\\ quel prix reçu ?};
+  \node[boite=vertA, below left=8mm and -10mm of a, text width=38mm] (b) {\textbf{Acheteurs}\\ aire sous $P_D$ des unités\\ servies, moins la dépense};
+  \node[boite=orA, below right=8mm and -10mm of a, text width=38mm] (c) {\textbf{Vendeurs}\\ recette, moins l'aire\\ sous $P_S$};
+  \node[boite=grisA, below=30mm of a, text width=38mm] (e) {\textbf{État}\\ recette ou dépense};
+  \node[decision, below=of e, text width=30mm] (d) {Total comparé\\ à $W(q^*)$};
+  \node[boite=rougeA, below=of d, text width=62mm] (f) {Différence : \textbf{perte sèche}. Le reste :\\ \textbf{transferts}. Dire qui gagne, qui perd.};
+  \draw[fleche] (a) -| (b);
+  \draw[fleche] (a) -| (c);
+  \draw[fleche] (a) -- (e);
+  \draw[fleche] (b) |- (d);
+  \draw[fleche] (c) |- (d);
+  \draw[fleche] (e) -- (d);
+  \draw[fleche] (d) -- (f);
+\end{tikzpicture}
+```
+
+Organigramme : dresser le bilan d'une intervention. Le total ne suffit pas ; il faut aussi dire à qui vont les gains et les pertes.
+
+:::
+
+```{r}
+#| label: su-plafond-r
+vaut <- function(a, b) integrate(PD, a, b)$value  # valeur des unités a à b
+q <- 42; p <- 24
+acheteurs <- c(efficace = vaut(0, q) - p * q,
+               hasard = q / 72 * (vaut(0, 72) - p * 72),
+               pire = vaut(72 - q, 72) - p * q)
+acheteurs                                    # attendu : 1071 756 441
+1500 - acheteurs - SP(q, p)                  # attendu : 135 450 765
+# simulation du tirage au hasard, unité par unité
+set.seed(1)
+rangs <- seq(0.5, 71.5)
+mean(replicate(20000, sum(PD(sample(rangs, q)) - p)))  # attendu : vers 756
+c(quota = 48 * 36 - integrate(PS, 0, 48)$value)        # attendu : 864
+```
+
+```{python}
+#| label: su-plafond-python
+vaut = lambda a, b: aire(PD, a, b)           # valeur des unités a à b
+q, p = 42, 24
+ach = [vaut(0, q) - p*q, q/72 * (vaut(0, 72) - p*72), vaut(72-q, 72) - p*q]
+print([round(a, 1) for a in ach])            # attendu : 1071 756 441
+print([round(1500 - a - SP(q, p), 1) for a in ach])  # attendu : 135 450 765
+# simulation du tirage au hasard, unité par unité
+rng = np.random.default_rng(1)
+rangs = np.arange(0.5, 72)
+tirages = [(PD(rng.choice(rangs, q, replace=False)) - p).sum()
+           for _ in range(20000)]
+print(round(float(np.mean(tirages)), 0))     # attendu : vers 756
+print(48 * 36 - aire(PS, 0, 48))             # attendu : 864.0
+```
+
+## Les limites du critère {#sec-su-limites}
+
+### Un surplus maximal, une répartition contestable
+
+::: {#exm-su-dose}
+## Une dose, deux personnes
+
+Il reste une dose d'un médicament, qui coûte $10$. Une personne aisée la paierait $100$ : elle lui éviterait quelques jours d'inconfort. Une personne pauvre ne peut en offrir que $20$ : elle en a un besoin vital. À qui le critère du surplus attribue-t-il la dose ?
+:::
+
+**Résolution.** Surplus total $90$ si la première l'obtient, $10$ si c'est la seconde.
+
+**Résultat.** Le critère l'attribue à la première ; un marché aussi. Il n'y a là aucun paradoxe : la disposition à payer mesure à la fois l'intensité d'un besoin et la **capacité** de payer. Un dinar de surplus compte autant, qu'il aille à un riche ou à un pauvre.
+
+C'est un **jugement de valeur**. On peut l'accepter pour un marché où les enjeux sont modestes et les acheteurs semblables ; on peut le refuser quand il s'agit de soins, de logement ou de nourriture. La théorie ne tranche pas ; elle oblige à dire ce que l'on suppose.
+
+### Les gagnants pourraient dédommager les perdants
+
+::: {#def-su-compensation}
+## Compensation potentielle
+
+Le passage d'une situation $A$ à une situation $B$ satisfait le critère de **compensation potentielle** s'il existe des transferts d'argent entre les participants, de somme nulle, qui, ajoutés à $B$, laisseraient **chacun** mieux qu'en $A$.
+:::
+
+::: {#prp-su-compensation}
+## Surplus total et compensation
+
+Les gains de $n$ participants se mesurent en monnaie, exactement (@thm-su-ql) : $s_i^{A}$ et $s_i^{B}$ sont les surplus du participant $i$ dans les deux situations. Le passage de $A$ à $B$ satisfait le critère de compensation potentielle si, et seulement si, le surplus total est strictement plus élevé en $B$.
+:::
+
+::: {.proof}
+*Si des transferts $\theta_i$ conviennent*, alors $s_i^{B} + \theta_i > s_i^{A}$ pour tout $i$. On ajoute ; comme $\sum \theta_i = 0$, $\sum s_i^{B} > \sum s_i^{A}$.
+
+*Réciproquement*, soit $\Delta = \sum s_i^{B} - \sum s_i^{A} > 0$. Posons $\theta_i = s_i^{A} - s_i^{B} + \dfrac{\Delta}{n}$. Leur somme est $-\Delta + \Delta = 0$, et $s_i^{B} + \theta_i = s_i^{A} + \dfrac{\Delta}{n} > s_i^{A}$.
+:::
+
+**Lecture.** Dire « le surplus total augmente », c'est dire « les gagnants **pourraient** dédommager les perdants, et y gagner encore ». Ce n'est pas dire qu'ils le font. Supprimer la taxe sur le pain ferait gagner $540$ aux acheteurs et aux vendeurs, et perdre $480$ à ceux que la recette finançait ; si personne ne les dédommage, ils ont perdu.
+
+### Et si l'on pesait autrement ?
+
+::: {#def-su-pondere}
+## Surplus pondéré
+
+Soit des poids $\alpha_i > 0$. Le **surplus pondéré** est $\alpha_1\,s_1 + \alpha_2\,s_2 + \dots + \alpha_n\,s_n$. Le surplus total est le cas où tous les poids sont égaux à $1$.
+:::
+
+::: {#prp-su-poids}
+## Les poids décident
+
+Entre deux situations $A$ et $B$, si au moins un participant préfère $A$ et au moins un autre préfère $B$, alors il existe des poids positifs pour lesquels $A$ est la meilleure, et d'autres pour lesquels c'est $B$.
+:::
+
+::: {.proof}
+Soit $j$ un participant tel que $s_j^{B} > s_j^{A}$. Donnons le poids $1$ aux autres et $\alpha$ à $j$. L'écart pondéré entre $B$ et $A$ est
+$$\alpha\,\big(s_j^{B} - s_j^{A}\big) + \sum_{i \ne j} \big(s_i^{B} - s_i^{A}\big),$$
+strictement positif dès que $\alpha$ est assez grand. On échange les rôles pour obtenir l'autre conclusion.
+:::
+
+**Sur le fil rouge.** Donnons le poids $\alpha$ à ceux que finance la recette de la taxe, et $1$ aux autres. La taxe de $10$ est préférée à l'équilibre dès que $576 + 384 + 480\,\alpha > 1\,500$, soit $\alpha > 1{,}125$. Il suffit d'estimer qu'un dinar vaut $12{,}5$ % de plus entre leurs mains pour changer d'avis.
+
+::: {#cor-su-poids}
+## Le seul cas sans arbitrage
+
+Si $B$ donne à chaque participant au moins autant que $A$, et davantage à l'un d'eux, alors $B$ est meilleure **quels que soient** les poids positifs.
+:::
+
+::: {.proof}
+Tous les termes $\alpha_i\,(s_i^{B} - s_i^{A})$ sont positifs ou nuls, et l'un est strictement positif.
+:::
+
+Donner le même poids à tous n'est donc pas une absence de choix : c'est **un** choix. Le chapitre 11 part du cas du corollaire, le seul qui ne demande aucune pesée, et en fait un critère à part entière.
+
+### Un seul marché
+
+Tout le chapitre raisonne comme si rien ne changeait ailleurs. Une taxe sur le pain modifie pourtant la demande de lait, l'emploi des boulangers et leur revenu, donc ce qu'ils achètent. L'analyse est dite d'**équilibre partiel**. Elle convient quand le marché est petit par rapport à l'économie ; elle trompe quand il ne l'est pas.
+
+```{r}
+#| label: su-limites-r
+A <- c(acheteurs = 900, vendeurs = 600, Etat = 0)       # équilibre
+B <- c(acheteurs = 576, vendeurs = 384, Etat = 480)     # taxe
+theta <- B - A + (sum(A) - sum(B)) / 3  # si l'on supprime la taxe
+theta; sum(theta)                          # attendu : -304 -196 500 ; 0
+A + theta - B                              # attendu : 20 20 20
+sum(A[1:2] - B[1:2]) / 480                 # poids limite, attendu : 1.125
+```
+
+```{python}
+#| label: su-limites-python
+A = np.array([900, 600, 0])                # équilibre
+B = np.array([576, 384, 480])              # taxe
+theta = B - A + (A.sum() - B.sum()) / 3    # si l'on supprime la taxe
+print(theta, theta.sum())                  # attendu : [-304 -196 500] 0
+print(A + theta - B)                       # attendu : [20 20 20]
+print((A[:2] - B[:2]).sum() / 480)         # poids limite, attendu : 1.125
+```
+
+## Regards et données {#sec-su-regards}
+
+::: {.critique titre="Regard historique : d'un pont à une théorie du bien-être"}
+L'idée de mesurer l'utilité d'un bien par ce que l'on serait prêt à payer en plus de son prix vient d'un ingénieur. Dupuit cherche en 1844 comment évaluer l'utilité d'un ouvrage public, et ce qu'un péage en fait perdre [@Dupuit1844].
+
+Marshall donne à cette idée sa place dans la théorie. Il appelle surplus du consommateur l'excédent de ce que l'on paierait, plutôt que de se passer du bien, sur ce que l'on paie, et l'illustre par des achats de thé (@exr-su-3). Il en marque aussitôt les limites : une livre sterling représente bien plus de satisfaction pour un pauvre que pour un riche, et la valeur de l'argent change pour l'acheteur à mesure qu'il dépense (Marshall, [-@Marshall1890], livre III, chap. VI, §§ 1 à 4, lu dans la huitième édition).
+
+En 1938, Hotelling présente son article comme une mise à jour de l'argument de Dupuit : le bien-être général est le plus élevé quand tout est vendu au coût marginal, les coûts fixes étant couverts par l'impôt [@Hotelling1938]. L'année suivante, Kaldor puis Hicks proposent le test de compensation, pour éviter de comparer les satisfactions de personnes différentes [@Kaldor1939 ; @Hicks1939Welfare]. La @prp-su-compensation a montré ce qu'il en est : le test revient à donner à chaque dinar le même poids.
+:::
+
+::: {.portrait nom="Jules Dupuit" dates="1804 – 1866" lieux="Fossano, Le Mans, Paris" initiales="JD" image="images/portraits/dupuit.jpg" index="Dupuit, Jules"}
+**Un ingénieur devant une question d'économiste.** Né à Fossano, dans le Piémont alors sous domination française, le 18 mai 1804, Dupuit passe par l'École polytechnique et l'École des ponts et chaussées. Il s'occupe de routes et de navigation dans la Sarthe, devient ingénieur en chef à Paris en 1850, puis inspecteur général en 1855. Il meurt à Paris le 5 septembre 1866.
+
+**Lien avec le chapitre.** Comment évaluer un pont gratuit, qui ne rapporte rien ? Par le surplus de ceux qui le traversent (@def-su-sc). Et un péage ? Par ce que perdent ceux qui renoncent à traverser : c'est la perte sèche.
+
+::: {.plusloin}
+@Dupuit1844 ; notices du *New Palgrave* [@PalgraveDupuit] et de la BnF ; le volume A2 de la collection.
+:::
+:::
+
+::: {.portrait nom="Harold Hotelling" dates="1895 – 1973" lieux="Fulda (Minnesota), New York, Chapel Hill" initiales="HH" image="images/portraits/hotelling.jpg" index="Hotelling, Harold"}
+**Un statisticien dans l'économie.** Né à Fulda, dans le Minnesota, le 29 septembre 1895, Hotelling soutient à Princeton une thèse de mathématiques. Il enseigne à Stanford, puis à partir de 1931 au département d'économie de Columbia, où il encourage le jeune Kenneth Arrow (chapitre 8) à se tourner vers la théorie économique. Il finit sa carrière à Chapel Hill, où il meurt le 26 décembre 1973. Les statisticiens connaissent son nom par le test $T^2$.
+
+**Lien avec le chapitre.** Le @thm-su-max, étendu à la politique des tarifs : tant qu'un usager est prêt à payer plus que le coût marginal, il faut le servir. Pour un pont, ce coût est presque nul.
+
+::: {.plusloin}
+@Hotelling1938 ; notice de MacTutor [@MacTutorHotelling] ; le volume A3 de la collection.
+:::
+:::
+
+::: {.critique titre="Regard critique : le passage de « ce qui est » à « ce qui est bien »"}
+Le @thm-su-max est une proposition mathématique : une fonction atteint son maximum en un point. On le lit souvent comme un éloge : « le marché est efficace ». Entre les deux, trois pas ont été franchis, dont aucun n'est démontré.
+
+1. **La mesure.** Le gain de chacun est identifié à une somme d'argent. C'est exact dans un cas, approché dans d'autres (@fig-su-organigramme-mesure).
+2. **L'addition.** Tous les dinars reçoivent le même poids. La @prp-su-poids montre que ce choix peut décider du classement.
+3. **L'équilibre lui-même.** Le résultat vaut **à** l'équilibre concurrentiel. Que le marché s'y trouve suppose l'organisation que les chapitres 2 et 8 n'ont pas su décrire : des prix connus de tous, que personne ne fixe. C'est l'objection de Guerrien, déjà rencontrée au chapitre 8 : on attribue au « marché » les mérites d'une situation dont le modèle n'explique pas la formation [@Guerrien2004].
+
+Un calcul de surplus reste utile, à condition d'annoncer ce qu'il contient. Il dit bien ce qu'une mesure transfère, à qui, et ce qu'elle fait perdre au total. Il ne dit pas s'il faut la prendre.
+:::
+
+::: {.donnees titre="Des données : une aire sous une courbe que l'on n'observe pas"}
+Calculer un **niveau** de surplus demande la courbe de demande entière, depuis le prix observé jusqu'au prix auquel plus personne n'achète. Les données ne renseignent que sur un intervalle étroit de prix ; le reste est extrapolé à partir d'une forme supposée, et le résultat en dépend beaucoup (@exr-su-c1).
+
+Une **variation** de surplus, entre deux prix observés, est bien plus sûre : le @thm-su-encadrement la borne sans rien supposer sur la forme. Il reste une condition : que la courbe n'ait pas bougé entre les deux relevés. C'est encore le problème d'identification de Working [@Working1927].
+
+Aucune estimation n'est citée ici ; les méthodes sont l'objet des volumes E1 et E2.
+:::
+
+::: {.vivante}
+**Attribuer sans prix.** Le prix de la Banque de Suède en sciences économiques a récompensé en 2012 Alvin Roth et Lloyd Shapley, « pour la théorie des allocations stables et la pratique de la conception des marchés ». Leur question : comment associer au mieux des élèves et des écoles, ou des donneurs d'organes et des patients ? Shapley a étudié des méthodes qui conduisent à un appariement **stable**, où aucune paire ne préférerait se former en dehors ; Roth a montré leur portée dans la pratique.
+
+**Lien avec le chapitre.** C'est une réponse à l'@exm-su-dose. Quand on refuse que la capacité de payer décide, il faut une autre règle, et le tirage au hasard en est une mauvaise (@exm-su-hasard). Les règles étudiées ici partent des **préférences** de chacun, non de l'argent qu'il peut offrir. Elles n'additionnent aucun surplus.
+
+::: {.plusloin couleur="vivA"}
+Communiqué de l'Académie royale des sciences de Suède, 15 octobre 2012 [@Nobel2012] ; le volume D8 de la collection.
+:::
+:::
+
+## Synthèse {#sec-su-retenir}
+
+::: {.retenir}
+- **Surplus du consommateur** : aire entre la demande et le prix. C'est exactement un gain d'utilité, en monnaie, si l'utilité est quasi-linéaire ; une approximation sinon.
+- Le gain dû à une baisse de prix est **encadré** par $(p - p')\,q$ et $(p - p')\,q'$, sans connaître la courbe.
+- **Surplus du producteur** : aire entre le prix et l'offre ; c'est la recette moins le coût variable, soit le profit **plus** le coût fixe. À long terme, c'est la rente.
+- Le **prix** partage le surplus ; la **quantité** en fixe le montant. La quantité d'équilibre le rend **maximal**, et un prix unique trie acheteurs et vendeurs.
+- **Perte sèche** d'une taxe ou d'une subvention, modèle linéaire : $\dfrac{t^2}{2}\,\dfrac{b\,d}{b + d}$. Elle croît comme le **carré**. La recette est un transfert, non une perte.
+- Un **plafond** réduit toujours le surplus total ; les acheteurs y gagnent ou y perdent selon la façon dont on choisit ceux qui sont servis.
+- Le critère **additionne des dinars sans regarder à qui ils vont**. Des poids égaux sont un choix, non une absence de choix.
+:::
+
+| Situation | Quantité | Prix payé | Prix reçu | Perte sèche | Qui y gagne ? |
+|:------------------|:---------:|:-----:|:-----:|:-----------:|:----------------------------|
+| Taxe de $10$ | $48$ | $36$ | $26$ | $60$ | l'État |
+| Quota de $48$ | $48$ | $36$ | $36$ | $60$ | les vendeurs |
+| Subvention de $10$ | $72$ | $24$ | $34$ | $60$ | acheteurs, vendeurs |
+| Plafond à $24$ | $42$ | $24$ | $24$ | au moins $135$ | acheteurs, si le tri est bon |
+
+: Quatre interventions sur le marché du pain {#tbl-su-interventions}
+
+| Question | Outil | Code |
+|:----------------------------|:---------------------------------------|:------------------|
+| Que gagnent les acheteurs ? | Aire sous $P_D$ (@lem-su-triangle) | `SC()` |
+| Une variation, sans la courbe ? | Encadrement (@thm-su-encadrement) | `gains()` |
+| Que gagnent les vendeurs ? | Recette moins $CV$ (@prp-su-profit) | `SP()` |
+| Combien échanger ? | $P_D = P_S$ (@thm-su-max) | `W()` |
+| Que coûte une taxe ? | Triangle (@prp-su-taxe) | `bilan()` |
+| Que fait un plafond ? | Règle de rationnement (@thm-su-plafond) | `vaut()` |
+| Le classement est-il robuste ? | Poids (@prp-su-poids) | |
+
+: Méthodes du chapitre {#tbl-su-methodes}
+
+::: {.passerelles}
+- **Chapitres 2 et 3.** Taxe, plafond, incidence : les quantités y étaient calculées ; on sait maintenant ce qu'elles coûtent.
+- **Chapitres 4 à 6.** L'utilité quasi-linéaire ; la compensation de Slutsky ; l'effet de revenu, qui limite la mesure.
+- **Chapitre 8.** Le gain à produire ; l'offre de long terme ; la rente.
+- **Chapitre 10.** Un vendeur seul choisit une autre quantité : sa perte sèche.
+- **Chapitre 11.** Un critère qui ne compare pas les personnes.
+- **Chapitre 12.** Des tiers sont concernés : la même taxe peut alors **augmenter** le surplus.
+- **Microéconomie 2.** Variations compensatrice et équivalente dans le cas général.
+- **Volumes A2, A3, D8, E1 et E2.** Dupuit, Marshall, Hotelling ; attribuer sans prix ; l'estimation.
+:::
+
+**Retour au problème.** *En quel sens l'équilibre concurrentiel est-il « bon » ?* En un sens précis et limité : sur un marché concurrentiel, sans effet sur des tiers, la quantité échangée est celle qui rend maximale la somme des gains mesurés en monnaie. Cela ne dit rien de la répartition de ces gains ; la mesure n'est exacte que dans un cas ; et l'addition est un choix. Le chapitre 10 examine ce que devient ce résultat quand le vendeur fixe le prix.
+
+## Questions de compréhension {#sec-su-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « La recette d'une taxe fait partie de la perte sèche. »
+
+*Réponse.* Faux. C'est un transfert vers l'État (@def-su-transfert). La perte sèche vient des unités qui ne sont plus échangées.
+
+**Question 2.** « Un prix plafond réduit toujours le surplus des acheteurs. »
+
+*Réponse.* Faux. Si les unités vont à ceux qui y tiennent le plus, il peut l'augmenter ($1\,071$ contre $900$ sur le fil rouge). Il réduit toujours le surplus **total** (@thm-su-plafond).
+
+**Question 3.** « Doubler une taxe double la perte sèche. »
+
+*Réponse.* Faux dans le modèle linéaire : elle est multipliée par quatre (@cor-su-carre).
+
+**Question 4.** « Le surplus du producteur est son profit. »
+
+*Réponse.* Faux. C'est le profit augmenté du coût fixe (@prp-su-profit).
+
+**Question 5.** « Puisque la quantité d'équilibre maximise le surplus total, tout le monde préfère l'équilibre à toute autre situation. »
+
+*Réponse.* Faux. Les vendeurs préfèrent un quota de $48$ ; les acheteurs servis peuvent préférer un plafond.
+
+**Question 6.** « Le critère du surplus est neutre, puisqu'il ne favorise personne. »
+
+*Réponse.* Faux. Donner le même poids à tous les dinars est un choix, qui peut décider du classement (@prp-su-poids) et qui favorise en fait ceux qui peuvent payer (@exm-su-dose).
+
+## Exercices corrigés {#sec-su-exercices}
+
+Sauf mention contraire, les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Surplus des acheteurs
+
+::: {#exr-su-1}
+## Des acheteurs un par un
+
+Six personnes veulent chacune une unité, avec des dispositions à payer de $90$, $70$, $60$, $40$, $30$ et $10$. Calculer le surplus total au prix $45$, puis au prix $35$, et décomposer le gain.
+:::
+
+**Solution.** Au prix $45$ : $45 + 25 + 15 = 85$. Au prix $35$ : $55 + 35 + 25 + 5 = 120$.
+
+Le gain, $35$, vient des trois anciens acheteurs ($3 \times 10 = 30$) et du nouveau ($5$).
+
+::: {#exr-su-2}
+## Une demande linéaire
+
+Pour $D(p) = 100 - p$, calculer le surplus aux prix $40$ et $30$. Décomposer le gain en un rectangle et un triangle.
+:::
+
+**Solution.** On applique le @lem-su-triangle avec $b = 1$ : $\dfrac{60^2}{2} = 1\,800$ ; $\dfrac{70^2}{2} = 2\,450$. Gain : $650$.
+
+**Vérification.** Rectangle $10 \times 60 = 600$ ; triangle $\dfrac12 \times 10 \times 10 = 50$.
+
+::: {#exr-su-3}
+## Le thé de Marshall
+
+Marshall imagine un acheteur qui prendrait une livre de thé par an au prix de $20$ shillings, deux au prix de $14$, trois à $10$, quatre à $6$, cinq à $4$, six à $3$ et sept à $2$ (*Principles*, livre III, chap. VI, § 2). Le prix est en fait $2$ shillings. Calculer la dépense et le surplus.
+:::
+
+**Solution.** Il achète sept livres et dépense $14$ shillings. Les dispositions à payer successives sont $20$, $14$, $10$, $6$, $4$, $3$ et $2$, de somme $59$. Surplus : $59 - 14 = 45$ shillings.
+
+**Commentaire.** C'est le résultat donné par Marshall. Le calcul est celui de l'@exm-su-cinq, avec un seul acheteur et plusieurs unités : on suppose que ce qu'il a payé pour les premières livres ne change pas ce qu'il est prêt à payer pour les suivantes.
+
+::: {#exr-su-4}
+## Un abonnement
+
+Chaque client d'une piscine a la demande mensuelle $q = 20 - 2p$. L'entrée coûte $4$. Quel est l'abonnement mensuel maximal qu'il accepterait de payer **en plus**, pour avoir le droit d'entrer à ce prix ? Et si l'entrée passe à $2$ ?
+:::
+
+**Solution.** L'abonnement maximal est son surplus. Au prix $4$ : $q = 12$, surplus $\dfrac{12^2}{4} = 36$. Au prix $2$ : $q = 16$, surplus $\dfrac{16^2}{4} = 64$.
+
+**Commentaire.** Un vendeur qui connaît la demande peut donc s'approprier tout le surplus par un abonnement. Le chapitre 10 y revient.
+
+### Mesure exacte et mesure approchée
+
+::: {#exr-su-5}
+## Surplus et utilité quasi-linéaire
+
+Un consommateur a pour utilité $u = x_2 + 40\,x_1 - x_1^2$ et un revenu suffisant. Déterminer sa demande de bien 1. Calculer son surplus au prix $10$, de deux façons. Que perd-il si le prix passe à $20$ ?
+:::
+
+**Solution.** $v'(x_1) = 40 - 2x_1 = p$ : $x_1 = \dfrac{40 - p}{2}$, et $P_D(x) = 40 - 2x$. Au prix $10$, $x_1 = 15$.
+
+*Aire* : $\dfrac12 \times 15 \times 30 = 225$. *Utilité* : $v(15) - 150 = 600 - 225 - 150 = 225$.
+
+Au prix $20$ : $x_1 = 10$, surplus $\dfrac12 \times 10 \times 20 = 100$. Il perd $125$.
+
+::: {#exr-su-6}
+## Deux relevés
+
+Le prix d'un abonnement passe de $50$ à $40$, et le nombre d'abonnés de $200$ à $260$. Encadrer le gain des abonnés. Quelle est la plus grande erreur possible si l'on retient le milieu de l'intervalle ?
+:::
+
+**Solution.** D'après le @thm-su-encadrement, le gain est compris entre $10 \times 200 = 2\,000$ et $10 \times 260 = 2\,600$. Milieu : $2\,300$ ; l'erreur est au plus $300$, soit environ $13$ %.
+
+**Commentaire.** Le milieu est la valeur exacte si la demande est linéaire entre les deux prix. L'encadrement suppose que les goûts et les revenus n'ont pas changé entre les relevés.
+
+::: {#exr-su-7}
+## Ce que coûte vraiment une taxe au consommateur
+
+Au chapitre 5 (@exm-ch-taxe), un consommateur d'utilité $x_1 x_2$, de revenu $1\,200$, paie les prix $30$ et $60$. Une taxe de $10$ sur le bien 1 rapporte $150$ à l'État et ramène son utilité de $200$ à $150$. Quel revenu, **aux prix sans taxe**, lui donnerait l'utilité $150$ ? En déduire ce que la taxe lui coûte de plus que ce qu'elle rapporte.
+:::
+
+**Solution.** Son utilité indirecte est $\dfrac{m^2}{4 \times 30 \times 60} = \dfrac{m^2}{7\,200}$. Elle vaut $150$ pour $m = \sqrt{1\,080\,000} \approx 1\,039{,}2$.
+
+La taxe équivaut donc pour lui à une perte de $1\,200 - 1\,039{,}2 = 160{,}8$ dinars. Elle en rapporte $150$. L'écart, $10{,}8$, est la charge excédentaire de la taxe.
+
+**Commentaire.** C'est la mesure annoncée au chapitre 5 : l'impôt forfaitaire était préféré ; on sait maintenant de combien, en dinars.
+
+### Surplus des vendeurs
+
+::: {#exr-su-8}
+## Surplus et profit
+
+Une entreprise de coût $18 + 2\,q^2$ vend au prix $16$. Calculer son surplus de deux façons, et le comparer à son profit.
+:::
+
+**Solution.** Elle produit $4$ (@exr-of-1). *Aire* : $P_S(q) = 4\,q$, triangle de base $4$ et de hauteur $16$, soit $32$. *Recette moins coût variable* : $64 - 32 = 32$. Profit : $32 - 18 = 14$. L'écart est le coût fixe.
+
+::: {#exr-su-9}
+## Une offre avec saut
+
+L'entreprise de l'@exr-of-6, de coût $32 + q^3 - 6\,q^2 + 15\,q$, vend au prix $15$. Calculer son surplus par la recette, puis par l'aire. Quel est son profit ?
+:::
+
+**Solution.** Elle produit $4$. *Recette* : $60$ ; coût variable : $64 - 96 + 60 = 28$ ; surplus $32$.
+
+*Aire.* L'offre saute de $0$ à $3$ au prix $6$ : $3$ unités à $6$, soit $18$. De $3$ à $4$ : $CV(4) - CV(3) = 28 - 18 = 10$. Surplus : $60 - 18 - 10 = 32$.
+
+Profit : $32 - 32 = 0$. Le prix est son seuil de rentabilité.
+
+::: {#exr-su-10}
+## Le gain d'une hausse de prix
+
+L'offre est $S(p) = -20 + 2p$. Le prix passe de $40$ à $50$. Calculer le gain des vendeurs et l'encadrer par des rectangles, sur le modèle du @thm-su-encadrement.
+:::
+
+**Solution.** $P_S(q) = 10 + \dfrac{q}{2}$. Quantités $60$ puis $80$. Surplus : $\dfrac12 \times 60 \times 30 = 900$, puis $\dfrac12 \times 80 \times 40 = 1\,600$. Gain : $700$.
+
+Bornes : $10 \times 60 = 600$ et $10 \times 80 = 800$. Le gain, égal au milieu puisque l'offre est linéaire, est bien compris entre les deux.
+
+### Surplus total
+
+::: {#exr-su-11}
+## Un marché linéaire
+
+Soit $D(p) = 100 - p$ et $S(p) = -20 + 2p$. Déterminer l'équilibre, les prix de demande et d'offre et les trois surplus. Que vaut le surplus total si l'on n'échange que $50$ unités ?
+:::
+
+**Solution.** $100 - p = -20 + 2p$ : $p = 40$, $q = 60$. $P_D(q) = 100 - q$ ; $P_S(q) = 10 + \dfrac{q}{2}$. $SC = 1\,800$ ; $SP = 900$ ; total $2\,700$.
+
+$W(q) = 90\,q - \dfrac34\,q^2$ : $W(50) = 4\,500 - 1\,875 = 2\,625$. On perd $75$.
+
+::: {#exr-su-12}
+## Cinq acheteurs, cinq vendeurs
+
+Les dispositions à payer sont $50$, $42$, $35$, $28$ et $15$ ; les coûts, $12$, $20$, $30$, $33$ et $45$. Trouver tous les prix d'équilibre, la quantité et le surplus total. Vérifier que le total ne dépend pas du prix choisi.
+:::
+
+**Solution.** On échange tant que la disposition à payer dépasse le coût : trois fois ($50/12$, $42/20$, $35/30$), mais pas quatre ($28 < 33$). Le prix doit être accepté par le troisième vendeur et le troisième acheteur, refusé par les quatrièmes : entre $30$ et $33$.
+
+Surplus total : $127 - 62 = 65$. Au prix $32$ : acheteurs $18 + 10 + 3 = 31$, vendeurs $20 + 12 + 2 = 34$. Au prix $30$ : $37$ et $28$. Le total est $65$ dans les deux cas (@lem-su-partage).
+
+::: {#exr-su-13}
+## Une production mal répartie
+
+Sur le marché de l'@exr-su-11, on échange bien $60$ unités, mais les unités de rang $50$ à $60$ sur la courbe d'offre sont remplacées par celles de rang $60$ à $70$, plus coûteuses. Que perd-on ?
+:::
+
+**Solution.** Coût moyen des premières : $P_S(55) = 37{,}5$, soit $375$ pour dix unités. Des secondes : $P_S(65) = 42{,}5$, soit $425$. On perd $50$ : le surplus total est $2\,650$.
+
+**Commentaire.** La quantité est optimale, la production ne l'est pas. Un prix unique l'aurait évité : au prix $40$, les vendeurs les plus coûteux ne produisent pas (@prp-su-tri).
+
+### Taxes et subventions
+
+::: {#exr-su-14}
+## Taxe et perte sèche
+
+Sur le marché de l'@exr-su-11, on instaure une taxe de $15$ par unité. Calculer les prix, la quantité, les surplus, la recette et la perte sèche. Vérifier la @prp-su-taxe.
+:::
+
+**Solution.** $b = 1$, $d = 2$ : $\Delta q = 15 \times \dfrac23 = 10$, donc $q = 50$. Prix payé $50$, prix reçu $35$. $SC = \dfrac12 \times 50 \times 50 = 1\,250$ ; $SP = \dfrac12 \times 50 \times 25 = 625$ ; recette $750$. Total $2\,625$ : perte $75$.
+
+**Vérification.** $\dfrac12 \times 15 \times 10 = 75$.
+
+::: {#exr-su-15}
+## Doubler la taxe
+
+Même marché. Que deviennent la perte sèche et la recette pour une taxe de $30$ ? Pour quelle taxe la recette est-elle maximale ?
+:::
+
+**Solution.** $\Delta q = 20$, $q = 40$ : perte $\dfrac12 \times 30 \times 20 = 300$, quatre fois $75$. Recette $1\,200$, moins que le double de $750$.
+
+On applique le @cor-su-carre avec $k = \dfrac23$ : la recette est maximale pour $t = \dfrac{60}{2 \times 2/3} = 45$, où elle vaut $45 \times 30 = 1\,350$. La perte sèche est alors $675$, la moitié de la recette.
+
+::: {#exr-su-16}
+## Avec des élasticités
+
+Sur un marché où $p^* = 100$ et $q^* = 1\,000$, l'élasticité de l'offre est $2$. Calculer la perte sèche d'une taxe de $10$ si l'élasticité de la demande est $-0{,}5$, puis $-2$.
+:::
+
+**Solution.** On applique la @prp-su-elasticites : $\dfrac12 \times 0{,}01 \times 100\,000 = 500$, que multiplie $\dfrac{\eta\,|\varepsilon|}{\eta + |\varepsilon|}$.
+
+Pour $|\varepsilon| = 0{,}5$ : $\dfrac{1}{2{,}5} = 0{,}4$, perte $200$. Pour $|\varepsilon| = 2$ : $\dfrac44 = 1$, perte $500$.
+
+**Commentaire.** À taxe égale, un bien dont on se passe difficilement cause moins de perte sèche. C'est souvent un bien de première nécessité : le critère du surplus conseille alors de taxer ceux qui ont le moins le choix. La @prp-su-poids rappelle que l'on peut en juger autrement.
+
+::: {#exr-su-17}
+## Une subvention
+
+Sur le marché de l'@exr-su-11, l'État verse $15$ par unité aux vendeurs. Dresser le bilan.
+:::
+
+**Solution.** $\Delta q = 10$ : $q = 70$. Les acheteurs paient $30$, les vendeurs reçoivent $45$. $SC = \dfrac12 \times 70 \times 70 = 2\,450$ ; $SP = \dfrac12 \times 70 \times 35 = 1\,225$ ; coût $1\,050$. Total $2\,625$ : perte $75$, la même que pour la taxe.
+
+::: {#exr-su-18}
+## Quel marché taxer ?
+
+Deux marchés ont la même quantité d'équilibre, $60$. Sur le premier, $b = 1$ et $d = 2$ ; sur le second, $b = 4$ et $d = 4$. Comparer la recette et la perte sèche d'une taxe de $9$ sur l'un ou sur l'autre.
+:::
+
+**Solution.** *Premier* : $k = \dfrac23$, $\Delta q = 6$, recette $9 \times 54 = 486$, perte $\dfrac12 \times 9 \times 6 = 27$. *Second* : $k = 2$, $\Delta q = 18$, recette $9 \times 42 = 378$, perte $81$.
+
+Taxer le premier rapporte plus et coûte trois fois moins : la quantité y réagit moins.
+
+### Plafonds et planchers
+
+::: {#exr-su-19}
+## Un prix plancher
+
+Sur le marché du pain, un prix plancher est fixé à $36$. Calculer la quantité échangée et les surplus, si les unités vendues sont celles qui coûtent le moins.
+:::
+
+**Solution.** $D(36) = 48$, $S(36) = 78$ : on échange $48$ unités ; $30$ ne trouvent pas preneur. $SC = 576$. Coût des $48$ unités les moins coûteuses : $10 \times 48 + \dfrac{48^2}{6} = 864$ ; $SP = 36 \times 48 - 864 = 864$. Total $1\,440$, perte $60$.
+
+**Commentaire.** C'est le bilan du quota (@exm-su-quota). Si les $30$ unités invendues sont effectivement produites, il faut encore retrancher leur coût.
+
+::: {#exr-su-20}
+## Un plafond
+
+Sur le marché de l'@exr-su-11, le prix est plafonné à $30$. Calculer les surplus et la perte sèche si le rationnement est efficace, puis s'il se fait au hasard.
+:::
+
+**Solution.** $S(30) = 40$, $D(30) = 70$. $SP = \dfrac12 \times 40 \times 20 = 400$.
+
+*Efficace.* $P_D(40) = 60$. $SC = \dfrac{(100 - 30) + (60 - 30)}{2} \times 40 = 2\,000$. Total $2\,400$, perte $300$. Les acheteurs gagnent $200$.
+
+*Au hasard.* $\dfrac{40}{70} \times \dfrac{70^2}{2} = 1\,400$. Total $1\,800$, perte $900$. Les acheteurs perdent $400$.
+
+::: {#exr-su-21}
+## La file d'attente
+
+Le pain est plafonné à $24$ et vendu aux premiers arrivés. Chacun peut arriver plus tôt, et le temps d'attente s'allonge jusqu'à ce qu'il n'y ait plus que $42$ demandeurs. On suppose que l'attente coûte à chacun la même somme par unité. Calculer cette somme et le surplus net des acheteurs.
+:::
+
+**Solution.** Il reste $42$ demandeurs quand le prix **total**, argent et temps, est $P_D(42) = 39$. L'attente coûte donc $39 - 24 = 15$ par unité, soit $630$ en tout. Surplus net : $1\,071 - 630 = 441$, contre $900$ sans plafond.
+
+**Commentaire.** Le tri est efficace, et pourtant les acheteurs y perdent la moitié de leur surplus : ils paient en temps ce qu'ils ne paient plus en argent. Et ce temps, contrairement à l'argent, ne va à personne. Le résultat change si l'attente coûte moins à certains, par exemple à ceux dont le temps est moins payé.
+
+### Limites
+
+::: {#exr-su-22}
+## Supprimer un plafond
+
+Le plafond à $24$, avec rationnement efficace, donne $1\,071$ aux acheteurs et $294$ aux vendeurs ; l'équilibre, $900$ et $600$. (a) Proposer un transfert qui ferait gagner tout le monde si l'on supprimait le plafond. (b) À partir de quel poids donné aux acheteurs le plafond est-il préféré ?
+:::
+
+**Solution.** (a) En supprimant le plafond, les vendeurs gagnent $306$ et les acheteurs perdent $171$. Tout transfert compris entre $171$ et $306$, versé par les vendeurs aux acheteurs, convient. Avec $200$ : les acheteurs gagnent $29$, les vendeurs $106$.
+
+(b) Il faut $1\,071\,\alpha + 294 > 900\,\alpha + 600$, soit $171\,\alpha > 306$, $\alpha > 1{,}79$.
+
+**Commentaire.** Sans le transfert, la suppression du plafond appauvrit les acheteurs. Dire que la mesure est « efficace » sans dire si la compensation aura lieu, c'est ne donner que la moitié du résultat.
+
+## Exercices complémentaires {#sec-su-complements}
+
+Les réponses sont données sans le détail des calculs.
+
+::: {#exr-su-c1}
+## La forme de la demande change tout
+
+Comparer le surplus des acheteurs pour $D(p) = \dfrac{100}{p^2}$ et pour $D(p) = \dfrac{100}{p}$, au prix $5$.
+:::
+
+*Réponse.* Première demande : $P_D(q) = \dfrac{10}{\sqrt q}$ ; $q = 4$, $SC = 40 - 20 = 20$. Seconde : l'aire sous $\dfrac{100}{q}$, à partir de $0$, est infinie. Deux demandes voisines autour du prix observé peuvent donner un surplus fini ou infini, selon ce que l'on suppose pour des prix jamais observés.
+
+::: {#exr-su-c2}
+## Un surplus à calculer vite
+
+Pour $D(p) = 80 - 4p$, donner le surplus des acheteurs au prix $5$ et le gain si le prix tombe à $3$.
+:::
+
+*Réponse.* $\dfrac{60^2}{8} = 450$ ; $\dfrac{68^2}{8} = 578$ ; gain $128$.
+
+::: {#exr-su-c3}
+## Une forte baisse de prix
+
+Pour le consommateur de la @prp-su-cd, avec $m = 400$, le prix passe de $4$ à $1$. Calculer $C$, $\Delta SC$, $E$ et les bornes du @thm-su-encadrement.
+:::
+
+*Réponse.* $r = 4$ : $C = 200$, $\Delta SC = 200 \ln 4 \approx 277$, $E = 400$ ; bornes $150$ et $600$. Pour une forte variation sur un bien important, les trois mesures s'écartent du simple au double.
+
+::: {#exr-su-c4}
+## Un quota
+
+Sur le marché de l'@exr-su-11, la quantité est limitée à $50$ par des droits de vendre distribués aux vendeurs les moins coûteux. Comparer avec la taxe de $15$. À quel prix un droit pourrait-il se revendre ?
+:::
+
+*Réponse.* Prix payé $50$, acheteurs $1\,250$, perte sèche $75$, comme pour la taxe. Mais les vendeurs ont $625 + 750 = 1\,375$, au lieu de $900$ sans intervention. Un droit vaut $50 - 35 = 15$ : le montant de la taxe.
+
+::: {#exr-su-c5}
+## Cinq bonnes terres
+
+Dans l'@exr-of-22, calculer le surplus du producteur sur l'offre de long terme, par l'aire puis par les rentes.
+:::
+
+*Réponse.* Les cinq exploitations offrent $\dfrac{5p}{4}$ entre les prix $8$ et $12$, soit de $10$ à $15$. Aire : $\dfrac{10 + 15}{2} \times 4 = 50 = 5 \times 10$.
+
+::: {#exr-su-c6}
+## S'écarter de l'équilibre
+
+Montrer que, dans le modèle linéaire, $W(q^*) - W(q)$ est proportionnel à $(q - q^*)^2$. Donner le coefficient pour le fil rouge.
+:::
+
+*Réponse.* $W'(q) = -\gamma\,(q - q^*)$ avec $\gamma = \dfrac1b + \dfrac1d$, donc $W(q^*) - W(q) = \dfrac{\gamma}{2}\,(q - q^*)^2$. Fil rouge : $\gamma = \dfrac56$, coefficient $\dfrac{5}{12}$ ; en $q = 48$, $\dfrac{5}{12} \times 144 = 60$.
+
+::: {#exr-su-c7}
+## Une subvention, à long terme
+
+Dans le fil rouge, à long terme (offre horizontale au prix $30$), l'État verse $6$ par unité. Calculer la perte sèche.
+:::
+
+*Réponse.* Prix payé $24$, $q = 72$ ; acheteurs $1\,296$, coût $432$ ; total $864$ contre $900$ : perte $36 = \dfrac12 \times 6 \times 12$.
+
+::: {#exr-su-c8}
+## Des poids pour une subvention
+
+La subvention de $10$ sur le pain (@exm-su-subvention) coûte $720$ à l'État. À partir de quel poids donné aux **acheteurs**, les autres ayant le poids $1$, est-elle préférée à l'équilibre ?
+:::
+
+*Réponse.* Gains : acheteurs $396$, vendeurs $264$, État $-720$. Il faut $396\,\alpha + 264 > 720$, soit $\alpha > 1{,}15$.

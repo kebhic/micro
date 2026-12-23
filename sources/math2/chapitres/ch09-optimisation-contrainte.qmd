@@ -1,0 +1,1328 @@
+# Optimisation sous contrainte {#sec-op}
+
+```{r}
+#| label: op-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Le consommateur du fil rouge dispose de $1\,200$ dinars. Les prix sont $30$ et $60$, et son utilité est $u = x_1 x_2$. Son meilleur panier est $(20, 10)$ : *Microéconomie 1* l'a trouvé en ramenant le problème à une variable.
+
+Calculons le gradient de l'utilité en ce point : $\nabla u = (10, 20)$. Il n'est pas nul. Le consommateur voudrait davantage des deux biens ; ce n'est pas la satisfaction qui l'arrête, c'est le budget. La condition $\nabla f = 0$ des chapitres 6 et 8 ne sert donc plus à rien.
+
+Mais ce gradient a une particularité : $(10, 20)$ est exactement le tiers de $(30, 60)$, la liste des prix. Et si l'on donne $60$ dinars de plus à ce consommateur, son utilité passe de $200$ à $220{,}5$, soit à peu près $60 \times \dfrac13$ de plus. Deux fois le même tiers.
+
+::: {.enonce titre="Le problème du chapitre"}
+On cherche le meilleur choix parmi ceux qu'une contrainte autorise. Par quoi remplacer la condition « toutes les dérivées sont nulles » ? Et combien vaudrait une contrainte un peu moins sévère ?
+:::
+
+Une même réponse règle les deux questions. Au meilleur choix, le gradient de l'objectif est **proportionnel** à celui de la contrainte. Le coefficient de proportionnalité, le **multiplicateur**, est le prix de la contrainte (@fig-op-carte).
+
+**Statut des résultats.** Le théorème de Lagrange est démontré pour une contrainte. Pour plusieurs contraintes, il est démontré **à partir** du théorème des fonctions implicites pour les systèmes, que le chapitre 10 établira. Pour des inégalités, les conditions suffisantes sont démontrées en général ; les conditions nécessaires le sont pour le consommateur à $n$ biens. Leur forme générale (@thm-op-kkt-necessaire) est **admise** : sa démonstration demande de séparer deux ensembles convexes, ce que fera *Mathématiques 3*.
+
+**Outils mathématiques.** Fonctions implicites et enveloppe (chapitre 7) ; fonctions concaves et quasi-concaves (chapitre 8) ; formule de Taylor (chapitre 6) ; suites extraites (chapitre 4).
+
+::: {#fig-op-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-op-lagrange} Une contrainte}\\ gradients\\ proportionnels};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-op-suffisante} Le bon}\\ \textbf{candidat ?}\\ concavité, second ordre};
+  \node[boite=violetA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-op-inegalites} Des inégalités}\\ biens non achetés,\\ rationnement};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-op-enveloppe} Le prix}\\ \textbf{d'une contrainte}\\ Roy, Shephard};
+  \node[boite=orA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-op-numerique} Sur ordinateur}\\ résoudre et contrôler};
+  \node[boite=orA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-op-synthese} Synthèse}\\ questions, exercices};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1788" lieu="Paris"}
+La *Mécanique analytique* de Lagrange paraît. Les multiplicateurs y servent à écrire l'équilibre d'un système soumis à des liaisons [@Bussotti2003].
+:::
+
+::: {.jalon an="1939" lieu="Chicago"}
+Dans un mémoire de maîtrise qui n'est pas publié, Karush établit des conditions nécessaires pour des contraintes en forme d'inégalités [@Karush1939 ; @Cottle2012].
+:::
+
+::: {.jalon an="1947" lieu="Paris"}
+Roy relie la demande aux dérivées de l'utilité maximale [@Roy1947].
+:::
+
+::: {.jalon an="1951" lieu="Berkeley"}
+Kuhn et Tucker publient « Nonlinear Programming », sans connaître le travail de Karush [@KuhnTucker1951 ; @Kjeldsen2000].
+:::
+
+::: {.jalon an="1953" lieu="Princeton"}
+Shephard publie *Cost and Production Functions*, sur les liens entre coût et production [@Shephard1953].
+:::
+
+::: {.jalon an="1975" lieu="Princeton"}
+Kuhn, qui vient de découvrir le mémoire de 1939, écrit à Karush pour reconnaître sa priorité [@Cottle2012].
+:::
+
+::: {.sources}
+@Bussotti2003 ; @Kjeldsen2000 ; @Cottle2012 ; @MacTutorTucker ; @Allais2018. La lecture repose sur les résumés, des extraits et les notices de ces travaux ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Une contrainte : le théorème de Lagrange {#sec-op-lagrange}
+
+### L'idée
+
+Suivons la droite de budget du consommateur. Tant que le gradient de l'utilité n'est pas perpendiculaire à la droite, un petit pas dans un sens augmente l'utilité : on n'est pas au meilleur point. Au meilleur point, le gradient est donc perpendiculaire à la contrainte, comme l'est le gradient de la contrainte elle-même (chapitre 6). Les deux vecteurs ont la même direction (@fig-op-tangence).
+
+::: {#def-op-contrainte}
+## Maximum sous contrainte
+
+Soit $f$ et $g$ deux fonctions définies sur un ouvert $U$ de $\mathbb{R}^n$, et $c \in \mathbb{R}$. Un point $a \in U$ est un **maximum de $f$ sous la contrainte $g(x) = c$** si $g(a) = c$ et si $f(x) \le f(a)$ pour tout $x \in U$ tel que $g(x) = c$. Il est **local** si cette inégalité n'est exigée que pour les $x$ proches de $a$.
+:::
+
+- $f$ : l'**objectif** ; $g(x) = c$ : la **contrainte** ; $c$ : son **niveau** ;
+- on ne compare $a$ qu'aux points **autorisés**. Il peut y avoir mieux ailleurs.
+
+::: {#fig-op-tangence}
+
+```{=latex}
+\begin{tikzpicture}[x=0.19cm,y=0.19cm]
+  \begin{scope} \clip (0,0) rectangle (45,24);
+    \draw[line width=0.9pt, draw=vertA!55, domain=3:45, samples=80] plot (\x,{100/\x});
+    \draw[line width=1.4pt, draw=vertA, domain=7:45, samples=80] plot (\x,{200/\x});
+    \draw[line width=0.9pt, draw=vertA!55, domain=12:45, samples=80] plot (\x,{300/\x});
+    \draw[line width=1.2pt, draw=bleuA] (0,20) -- (40,0);
+  \end{scope}
+  \draw[axe] (0,0) -- (48,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,25.5) node[left, etiq] {$x_2$};
+  \draw[->, line width=1.3pt, draw=orangeA] (20,10) -- (22.5,15) node[right, etiq, text=orangeA] {$\nabla u$};
+  \draw[->, line width=1.3pt, draw=bleuA] (20,10) -- (26,22) node[right, etiq, text=bleuA] {$(p_1, p_2)$ : prix};
+  \draw[->, line width=1.1pt, draw=orangeA] (6.0,17) -- (12,19.2) node[above, etiq, text=orangeA] {$\nabla u$}; \node[pt=grisA] at (6,17) {};
+  \draw[->, line width=1.1pt, draw=rougeA] (6,17) -- (10,15); 
+  \node[eq] at (20,10) {}; \draw[repere] (20,0) node[below, etiq] {$20$} -- (20,10) -- (0,10) node[left, etiq] {$10$};
+  \draw[->, draw=grisA] (5,5.4) -- (7.8,15.6); \node[etiq, text=rougeA, anchor=north west] at (0.8,5.4) {on peut mieux faire};
+  \node[etiq, text=vertA, anchor=west] at (45.3,4.4) {$u = 200$};
+\end{tikzpicture}
+```
+
+Au meilleur panier, le gradient de l'utilité a la direction des prix. En un autre point de la droite, il penche d'un côté : glisser de ce côté augmente l'utilité.
+
+:::
+
+### Le théorème
+
+::: {#thm-op-lagrange}
+## Théorème de Lagrange, une contrainte
+
+Soit $f$ et $g$ de classe $C^1$ sur un ouvert $U$ de $\mathbb{R}^n$, et $a$ un maximum ou un minimum **local** de $f$ sous la contrainte $g(x) = c$. Si $\nabla g(a) \ne 0$, il existe un nombre $\lambda$ et un seul tel que
+$$\nabla f(a) = \lambda\,\nabla g(a).$$
+:::
+
+::: {.proof}
+L'une des dérivées partielles de $g$ en $a$ n'est pas nulle ; quitte à changer l'ordre des variables, $\dfrac{\partial g}{\partial x_n}(a) \ne 0$. On note $x = (z, x_n)$ avec $z = (x_1, \dots, x_{n-1})$, et $a = (z_a, a_n)$.
+
+*Étape 1 : supprimer la contrainte.* Le @thm-im-implicite, appliqué à $g(z, x_n) - c = 0$, donne près de $a$ une fonction $x_n = \varphi(z)$ de classe $C^1$, avec
+$$\frac{\partial \varphi}{\partial x_i}(z_a) = -\frac{\partial g / \partial x_i\,(a)}{\partial g / \partial x_n\,(a)} \qquad (i < n).$$
+
+*Étape 2 : revenir au chapitre 6.* La fonction $F(z) = f(z, \varphi(z))$ a un extremum local en $z_a$, sans contrainte. Ses dérivées partielles y sont nulles (@thm-df-fermat). Par la règle de la chaîne,
+$$\frac{\partial f}{\partial x_i}(a) + \frac{\partial f}{\partial x_n}(a)\,\frac{\partial \varphi}{\partial x_i}(z_a) = 0 \qquad (i < n).$$
+
+*Étape 3.* On pose $\lambda = \dfrac{\partial f / \partial x_n\,(a)}{\partial g / \partial x_n\,(a)}$. L'égalité précédente devient $\dfrac{\partial f}{\partial x_i}(a) = \lambda\,\dfrac{\partial g}{\partial x_i}(a)$ pour $i < n$ ; pour $i = n$, c'est la définition de $\lambda$. Comme $\nabla g(a) \ne 0$, un seul nombre convient.
+:::
+
+::: {#def-op-lagrangien}
+## Lagrangien, multiplicateur
+
+Le **lagrangien** du problème est la fonction
+$$L(x, \lambda) = f(x) + \lambda\,\big(c - g(x)\big).$$
+Le nombre $\lambda$ du théorème est le **multiplicateur** de la contrainte.
+:::
+
+- $c - g(x)$ : ce qui **reste** de la ressource quand on choisit $x$ ;
+- $\lambda$ : le prix, en unités d'objectif, auquel on compte ce reste.
+
+La condition $\dfrac{\partial L}{\partial x_i} = 0$ est celle du théorème ; la condition $\dfrac{\partial L}{\partial \lambda} = 0$ est la contrainte. On a donc $n + 1$ équations pour $n + 1$ inconnues.
+
+::: {.attention titre="On n'optimise pas le lagrangien"}
+Le théorème dit que $a$ est un point **critique** de $L(\cdot, \lambda)$, non un maximum. Avec $u = x_1 x_2$, la fonction $L(\cdot, \lambda)$ a un col en $(20, 10)$, et non un sommet. C'est seulement si $L(\cdot, \lambda)$ est concave que « maximiser le lagrangien » a un sens.
+:::
+
+::: {#exm-op-fil}
+## Le fil rouge, par Lagrange
+
+Maximiser $x_1 x_2$ sous la contrainte $30x_1 + 60x_2 = 1\,200$, pour $x_1, x_2 > 0$.
+:::
+
+**Résolution.** $L = x_1 x_2 + \lambda\,(1\,200 - 30x_1 - 60x_2)$. Les conditions sont
+$$x_2 = 30\lambda, \qquad x_1 = 60\lambda, \qquad 30x_1 + 60x_2 = 1\,200.$$
+On reporte les deux premières dans la troisième : $1\,800\lambda + 1\,800\lambda = 1\,200$, donc $\lambda = \dfrac13$.
+
+**Résultat.** Un seul candidat : $(20, 10)$, avec $\lambda = \dfrac13$. *Microéconomie 1* (chapitre 5) annonçait cette méthode ; elle est maintenant démontrée. Il reste à prouver que ce candidat est bien un maximum (@sec-op-suffisante).
+
+::: {#exm-op-cout}
+## Produire au moindre coût
+
+Une entreprise doit produire $6$ unités avec la technologie $\sqrt{KL}$. Le capital coûte $4$ et le travail $9$. Quel est le coût minimal ?
+:::
+
+**Résolution.** On minimise $4K + 9L$ sous la contrainte $\sqrt{KL} = 6$. Le lagrangien $4K + 9L + \lambda\,(6 - \sqrt{KL})$ donne
+$$4 = \lambda\,\frac{\sqrt{KL}}{2K} = \frac{3\lambda}{K}, \qquad 9 = \frac{3\lambda}{L}.$$
+Donc $K = \dfrac{3\lambda}{4}$ et $L = \dfrac{\lambda}{3}$. La contrainte $KL = 36$ donne $\dfrac{\lambda^2}{4} = 36$, soit $\lambda = 12$.
+
+**Résultat.** $K = 9$, $L = 4$, coût $36 + 36 = 72$. Le multiplicateur $12$ est un nombre de dinars par unité produite. En général, pour une production $q$, le coût est $12q$ : le multiplicateur est le **coût marginal**. Ce n'est pas un hasard (@sec-op-enveloppe).
+
+::: {#exm-op-trois}
+## Trois biens
+
+Maximiser $\ln x_1 + 2\ln x_2 + \ln x_3$ aux prix $(2, 4, 1)$ avec $80$ dinars.
+:::
+
+**Résolution.** $\dfrac{1}{x_1} = 2\lambda$, $\dfrac{2}{x_2} = 4\lambda$, $\dfrac{1}{x_3} = \lambda$. Les dépenses sont donc $2x_1 = \dfrac1\lambda$, $4x_2 = \dfrac2\lambda$ et $x_3 = \dfrac1\lambda$. Leur somme est $80 = \dfrac4\lambda$ : $\lambda = 0{,}05$.
+
+**Résultat.** $(10, 10, 20)$ : chaque bien reçoit une part du budget proportionnelle à son coefficient. Ramener ce problème à une variable aurait été impossible, à deux variables, pénible.
+
+### L'hypothèse sur la contrainte
+
+::: {#exm-op-pointe}
+## Une contrainte en forme de pointe
+
+Minimiser $f(x, y) = x$ sous la contrainte $x^3 - y^2 = 0$. Chercher ensuite un multiplicateur.
+:::
+
+**Résolution.** $x^3 = y^2 \ge 0$ impose $x \ge 0$ : le minimum est atteint en $(0, 0)$. Or $\nabla f = (1, 0)$ et $\nabla g = (3x^2, -2y) = (0, 0)$ en ce point. L'égalité $(1, 0) = \lambda\,(0, 0)$ est impossible.
+
+**Résultat.** Le minimum existe et la méthode de Lagrange ne le trouve pas (@fig-op-pointe). L'hypothèse $\nabla g(a) \ne 0$ n'est pas une précaution de style : il faut examiner à part les points où elle manque.
+
+::: {#fig-op-pointe}
+
+```{=latex}
+\begin{tikzpicture}[x=2.3cm,y=1.15cm]
+  \draw[axe] (-0.7,0) -- (2.2,0) node[below, etiq] {$x$}; \draw[axe] (0,-2.1) -- (0,2.3) node[left, etiq] {$y$};
+  \draw[line width=1.4pt, draw=bleuA, domain=0:1.25, samples=60, variable=\t] plot ({\t*\t},{\t*\t*\t});
+  \draw[line width=1.4pt, draw=bleuA, domain=0:1.25, samples=60, variable=\t] plot ({\t*\t},{-\t*\t*\t});
+  \draw[->, line width=1.2pt, draw=orangeA] (0,0) -- (0.55,0); \node[etiq, text=orangeA, anchor=south] at (0.42,0.42) {$\nabla f$}; \draw[->, draw=grisA] (0.42,0.44) -- (0.42,0.07);
+  \node[eq] at (0,0) {}; \node[etiq, text=bleuA, anchor=west] at (1.45,1.45) {$x^3 = y^2$};
+  \draw[->, draw=grisA] (-0.25,-1.1) -- (-0.03,-0.1); \node[etiq, anchor=north] at (-0.35,-1.1) {$\nabla g = 0$};
+\end{tikzpicture}
+```
+
+La contrainte a une pointe à l'origine : elle n'y a pas de direction perpendiculaire bien définie, et le gradient de $g$ s'y annule.
+
+:::
+
+::: {.methode titre="Résoudre un problème avec une contrainte d'égalité"}
+1. Écrire l'objectif, la contrainte $g(x) = c$, l'ouvert $U$.
+2. Chercher les points autorisés où $\nabla g = 0$ : les garder comme candidats.
+3. Écrire les $n + 1$ équations de Lagrange et les résoudre. Diviser les équations deux à deux élimine souvent $\lambda$.
+4. Conclure : concavité ou quasi-concavité (global), second ordre (local), ou théorème de Weierstrass et comparaison des candidats.
+5. Interpréter $\lambda$.
+:::
+
+L'organigramme de la @fig-op-organigramme reprend cette méthode.
+
+::: {#fig-op-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=62mm] (z) {Écrire $f$, la contrainte $g = c$ et l'ouvert $U$};
+  \node[decision, below=of z, text width=38mm] (a) {$\nabla g \ne 0$ aux points autorisés ?};
+  \node[boite=rougeA, right=of a, text width=56mm] (a1) {Garder ces points comme candidats supplémentaires};
+  \node[boite=bleuA, below=of a, text width=62mm] (b) {Résoudre $\nabla f = \lambda \nabla g$ et $g = c$ : candidats};
+  \node[decision, below=of b, text width=38mm] (c) {$f$ concave ou quasi-concave,\\ contrainte affine ?};
+  \node[boite=vertA, right=of c, text width=56mm] (c1) {Le candidat (avec $\lambda > 0$) est un \textbf{maximum global}};
+  \node[decision, below=of c, text width=38mm] (d) {Ensemble autorisé compact ?};
+  \node[boite=vertA, right=of d, text width=56mm] (d1) {Le maximum existe : \textbf{comparer} les valeurs de tous les candidats};
+  \node[boite=orangeA, below=of d, text width=62mm] (e) {Condition du second ordre : conclusion \textbf{locale} seulement};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[right, etiq] {oui} (b);
+  \draw[fleche] (a1.south) |- (b.east); \draw[fleche] (b) -- (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+  \draw[fleche] (d) -- node[above, etiq] {oui} (d1); \draw[fleche] (d) -- node[right, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : un maximum sous une contrainte d'égalité.
+
+:::
+
+### Plusieurs contraintes
+
+::: {#thm-op-plusieurs}
+## Théorème de Lagrange, plusieurs contraintes
+
+Soit $f, g_1, \dots, g_m$ de classe $C^1$ sur un ouvert $U$ de $\mathbb{R}^n$, avec $m < n$, et $a$ un extremum local de $f$ sous les contraintes $g_1(x) = c_1, \dots, g_m(x) = c_m$. Si les vecteurs $\nabla g_1(a), \dots, \nabla g_m(a)$ sont **linéairement indépendants**, il existe des nombres $\lambda_1, \dots, \lambda_m$, et un seul choix, tels que
+$$\nabla f(a) = \lambda_1 \nabla g_1(a) + \dots + \lambda_m \nabla g_m(a).$$
+:::
+
+**Statut.** La démonstration utilise le @thm-im-systeme, admis au chapitre 7 et démontré au chapitre 10 (@thm-em-implicite).
+
+::: {.proof}
+Soit $J$ la matrice à $m$ lignes et $n$ colonnes dont les lignes sont les gradients $\nabla g_j(a)$. Elle est de rang $m$ : quitte à changer l'ordre des variables, ses $m$ dernières colonnes forment une matrice inversible. On note $x = (z, w)$, où $w$ contient les $m$ dernières variables, et $J = (J_z \mid J_w)$.
+
+Le @thm-im-systeme donne près de $a$ une fonction $w = \varphi(z)$ de classe $C^1$, de matrice jacobienne $J_\varphi = -J_w^{-1} J_z$. La fonction $F(z) = f(z, \varphi(z))$ a un extremum local sans contrainte. En notant $\nabla_z f$ et $\nabla_w f$ les deux morceaux du gradient, écrits en colonnes,
+$$\nabla_z f + J_\varphi^\top\,\nabla_w f = 0, \qquad \text{soit} \qquad \nabla_z f = J_z^\top \left(J_w^{-1}\right)^\top \nabla_w f.$$
+On pose $\lambda = \left(J_w^{-1}\right)^\top \nabla_w f$. Alors $\nabla_z f = J_z^\top \lambda$ et $\nabla_w f = J_w^\top \lambda$ : c'est l'égalité annoncée. L'unicité vient de l'indépendance linéaire.
+:::
+
+::: {#exm-op-deux}
+## Trois ateliers et un engagement
+
+Trois ateliers produisent $x$, $y$, $z$ aux coûts $x^2$, $y^2$, $z^2$. Il faut produire $6$ en tout, et l'on s'est engagé à ce que le premier dépasse le troisième de $2$. Trouver le coût minimal et les deux multiplicateurs.
+:::
+
+**Résolution.** Contraintes : $x + y + z = 6$ et $x - z = 2$, de gradients $(1, 1, 1)$ et $(1, 0, -1)$, indépendants. Conditions :
+$$2x = \lambda + \mu, \qquad 2y = \lambda, \qquad 2z = \lambda - \mu.$$
+On additionne : $12 = 3\lambda$, donc $\lambda = 4$. On soustrait la troisième de la première : $4 = 2\mu$, donc $\mu = 2$.
+
+**Résultat.** $(3, 2, 1)$, au coût $14$. Produire une unité de plus coûterait environ $4$ ; exiger un écart plus grand d'une unité, environ $2$. Sans l'engagement, on produirait $(2, 2, 2)$, au coût $12$. Le coût étant convexe et les contraintes affines, ce candidat est bien le minimum (@thm-op-kkt).
+
+## Le candidat est-il le bon ? {#sec-op-suffisante}
+
+### Un piège
+
+::: {#exm-op-pire}
+## Lagrange désigne le pire panier
+
+Un consommateur d'utilité $u = x_1^2 + x_2^2$ dispose de $100$ dinars ; les deux prix sont $10$. Appliquer la méthode, puis comparer avec $(10, 0)$ et $(0, 10)$.
+:::
+
+**Résolution.** $2x_1 = 10\lambda$ et $2x_2 = 10\lambda$ : $x_1 = x_2 = 5$, avec $\lambda = 1$. L'utilité vaut $50$. Aux deux bouts de la droite de budget, elle vaut $100$.
+
+**Résultat.** Le candidat est le **minimum** sur la droite de budget (@fig-op-pire). Les équations de Lagrange, comme $\nabla f = 0$, sont **nécessaires** : elles ne distinguent pas le meilleur du pire.
+
+::: {#fig-op-pire}
+
+```{=latex}
+\begin{tikzpicture}[x=0.44cm,y=0.44cm]
+  \draw[axe] (0,0) -- (12,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,11.6) node[left, etiq] {$x_2$};
+  \draw[line width=1pt, draw=vertA!70] (7.0711,0) arc (0:90:7.0711); \draw[line width=1.3pt, draw=vertA] (10,0) arc (0:90:10);
+  \draw[line width=1.2pt, draw=bleuA] (0,10) -- (10,0);
+  \node[pt=rougeA] at (5,5) {}; \node[eq] at (10,0) {}; \node[eq] at (0,10) {};
+  \node[below, etiq] at (10,0) {$10$}; \node[left, etiq] at (0,10) {$10$};
+  \draw[->, draw=grisA] (12.4,7.4) -- (5.25,5.1); \node[etiq, text=rougeA, anchor=west] at (12.5,7.5) {candidat de Lagrange : $u = 50$, le pire};
+  \draw[->, draw=grisA] (12.4,2.2) -- (10.2,0.2); \node[etiq, text=vertA, anchor=west] at (12.5,2.3) {$u = 100$ : ne consommer qu'un bien};
+\end{tikzpicture}
+```
+
+Une utilité qui n'est pas quasi-concave. La droite de budget est tangente à une courbe d'indifférence au plus mauvais de ses points.
+
+:::
+
+### Un candidat, donc un maximum global
+
+::: {#thm-op-suffisante}
+## Conditions suffisantes, contrainte affine
+
+Soit $C$ un ouvert convexe de $\mathbb{R}^n$, $f : C \to \mathbb{R}$ de classe $C^1$, $p \in \mathbb{R}^n$ non nul, et $a \in C$ tel que $p \cdot a = m$ et $\nabla f(a) = \lambda p$.
+
+1. Si $f$ est **concave**, $a$ est un maximum global de $f$ sous la contrainte $p \cdot x = m$.
+2. Si $f$ est **quasi-concave** et $\lambda > 0$, $a$ est un maximum global de $f$ sous la contrainte $p \cdot x \le m$.
+:::
+
+::: {.proof}
+*Point 1.* Si $p \cdot y = m$, le @thm-cc-tangent donne $f(y) \le f(a) + \lambda\,p \cdot (y - a) = f(a)$.
+
+*Point 2.* Supposons $f(y) > f(a)$ pour un $y \in C$ avec $p \cdot y \le m$. Retirons un peu à $y$ : $y' = y - \varepsilon p$. Pour $\varepsilon > 0$ assez petit, $y' \in C$ et, par continuité, on a encore $f(y') > f(a)$. Le critère du gradient (@thm-cc-gradient) donne $\nabla f(a) \cdot (y' - a) \ge 0$. Or
+$$\nabla f(a) \cdot (y' - a) = \lambda\,\big(p \cdot y - m - \varepsilon \lVert p \rVert^2\big) \le -\lambda \varepsilon \lVert p \rVert^2 < 0.$$
+Contradiction.
+:::
+
+En mots, pour le point 2 : si un panier meilleur était abordable, un panier meilleur et **strictement moins cher** existerait aussi ; le gradient l'interdit.
+
+::: {#exm-op-global}
+## Le fil rouge est terminé
+
+Montrer que $(20, 10)$ est le meilleur panier abordable. Est-il le seul ?
+:::
+
+**Résolution.** $x_1 x_2$ est strictement quasi-concave sur l'ouvert convexe $x_1, x_2 > 0$ (@exm-cc-tms), et $\lambda = \dfrac13 > 0$ : le @thm-op-suffisante donne le maximum parmi les paniers strictement positifs qui coûtent au plus $1\,200$. Les paniers où l'une des quantités est nulle ont une utilité nulle. L'unicité vient de la @prp-cc-strict-quasi.
+
+**Résultat.** Oui, et c'est le seul. Remarquer que $x_1 x_2$ n'est pas concave : c'est bien la quasi-concavité qui sert. L'interprétation du chapitre 8 est démontrée : un panier où le gradient est proportionnel aux prix est **le** bon.
+
+::: {.attention titre="Pourquoi un multiplicateur strictement positif ?"}
+Pour une fonction quasi-concave, $\nabla f(a) = 0$ ne prouve rien (@exm-cc-pieges). C'est le cas $\lambda = 0$, que l'hypothèse écarte (@exr-op-12).
+:::
+
+### La condition du second ordre
+
+Quand la quasi-concavité manque, ou qu'on ne sait pas l'établir, il reste une condition locale. Il ne faut pas tester **toutes** les directions, mais seulement celles que la contrainte permet : celles qui sont perpendiculaires à $\nabla g(a)$.
+
+::: {#thm-op-second}
+## Condition suffisante du second ordre
+
+Soit $f$ et $g$ de classe $C^2$ sur un ouvert $U$, $a \in U$ avec $g(a) = c$, $\nabla g(a) \ne 0$ et $\nabla f(a) = \lambda \nabla g(a)$. Soit $H = H_f(a) - \lambda H_g(a)$, la hessienne du lagrangien par rapport à $x$. Si
+$$h^\top H h < 0 \qquad \text{pour tout } h \ne 0 \text{ tel que } \nabla g(a) \cdot h = 0,$$
+alors $a$ est un maximum local strict de $f$ sous la contrainte $g(x) = c$.
+:::
+
+::: {.proof}
+Raisonnons par l'absurde. Il existe une suite $x_k \to a$, avec $x_k \ne a$, $g(x_k) = c$ et $f(x_k) \ge f(a)$. On pose $r_k = \lVert x_k - a \rVert$ et $h_k = \dfrac{x_k - a}{r_k}$, vecteur de norme $1$. La sphère unité est fermée et bornée : une suite extraite de $(h_k)$ converge vers un vecteur $h$ de norme $1$ (@thm-tp-bw). On ne garde que cette suite extraite.
+
+*La direction limite est permise.* Le @thm-df-taf donne un point $c_k$ entre $a$ et $x_k$ tel que $0 = g(x_k) - g(a) = r_k\,\nabla g(c_k) \cdot h_k$. On divise par $r_k$ et l'on passe à la limite : $\nabla g(a) \cdot h = 0$.
+
+*La valeur limite contredit l'hypothèse.* Soit $\Lambda(x) = f(x) - \lambda g(x)$. On a $\nabla \Lambda(a) = 0$, et $\Lambda(x_k) - \Lambda(a) = f(x_k) - f(a) \ge 0$ puisque $g(x_k) = g(a)$. La formule de Taylor (@thm-df-taylor) s'écrit
+$$0 \le \Lambda(x_k) - \Lambda(a) = \frac{r_k^2}{2}\,h_k^\top H_\Lambda(a + \theta_k r_k h_k)\,h_k.$$
+On divise par $r_k^2$ ; à la limite, $h^\top H h \ge 0$, avec $h \ne 0$ et $\nabla g(a) \cdot h = 0$. Contradiction.
+:::
+
+Pour un minimum, on demande $h^\top H h > 0$. À deux variables, il n'y a qu'une direction permise, et le test tient en un déterminant.
+
+::: {#prp-op-borde}
+## Déterminant bordé, deux variables
+
+Soit $n = 2$. On note $g_1, g_2$ les dérivées partielles de $g$ en $a$, $H_{11}, H_{12}, H_{22}$ les termes de $H$, et
+$$D = \det \begin{pmatrix} 0 & g_1 & g_2 \\ g_1 & H_{11} & H_{12} \\ g_2 & H_{12} & H_{22} \end{pmatrix} = 2g_1 g_2 H_{12} - g_1^2 H_{22} - g_2^2 H_{11}.$$
+Sous les autres hypothèses du @thm-op-second, si $D > 0$, $a$ est un maximum local strict ; si $D < 0$, un minimum local strict.
+:::
+
+::: {.proof}
+Les vecteurs $h$ tels que $g_1 h_1 + g_2 h_2 = 0$ sont les multiples de $(g_2, -g_1)$. Pour celui-ci, $h^\top H h = g_2^2 H_{11} - 2g_1 g_2 H_{12} + g_1^2 H_{22} = -D$. Pour ses multiples, on multiplie par un carré.
+:::
+
+::: {#exm-op-borde}
+## Distinguer les deux tangences
+
+Calculer $D$ pour le fil rouge, puis pour l'@exm-op-pire.
+:::
+
+**Résolution.** *Fil rouge.* $g_1 = 30$, $g_2 = 60$, $H = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ : $D = 2 \times 30 \times 60 = 3\,600$. *Second cas.* $g_1 = g_2 = 10$, $H = \begin{pmatrix} 2 & 0 \\ 0 & 2 \end{pmatrix}$ : $D = -200 - 200 = -400$.
+
+**Résultat.** Maximum local, puis minimum local. Dans le premier cas, $H$ n'est pas définie négative : $h^\top H h = 2h_1 h_2$ est positif dans la direction $(1, 1)$. Mais cette direction quitte la droite de budget ; elle ne compte pas.
+
+Pour $n$ variables, on borde de même la hessienne par le gradient de la contrainte. Le critère s'écrit : les mineurs dominants d'ordre $3, 4, \dots, n + 1$ de la matrice bordée ont les signes $+, -, +, \dots$ Ce critère est **admis** ; voir @Mann1943 et @SimonBlume1994. En pratique, on vérifie plutôt directement le signe de $h^\top H h$ sur les directions permises.
+
+::: {#prp-op-quasi}
+## Quasi-concavité à $n$ biens
+
+Soit $f$ de classe $C^2$ sur un ouvert convexe $C$ de $\mathbb{R}^n$, de gradient jamais nul.
+
+1. Si, en tout $x \in C$, $h^\top H_f(x)\,h < 0$ pour tout $h \ne 0$ tel que $\nabla f(x) \cdot h = 0$, alors $f$ est strictement quasi-concave.
+2. Si $f$ est quasi-concave, ces nombres sont tous négatifs ou nuls.
+:::
+
+::: {.proof}
+C'est la démonstration du @thm-cc-tms, où une seule direction était à examiner. *Point 1.* Soit $x \ne y$ et $\gamma(t) = f(x + t(y - x))$. Si $\gamma(t_0) \le \min\{\gamma(0), \gamma(1)\}$ avec $0 < t_0 < 1$, $\gamma$ atteint son minimum sur $[0, 1]$ en un point intérieur $t_1$, où $\gamma'(t_1) = \nabla f \cdot (y - x) = 0$. L'hypothèse donne $\gamma''(t_1) < 0$ : $t_1$ est un maximum local strict, contradiction. *Point 2.* Si $h^\top H_f(x)\,h > 0$ pour un $h$ tel que $\nabla f(x) \cdot h = 0$, alors $t \mapsto f(x + th)$ a un minimum local strict en $0$ : $f$ n'est pas quasi-concave.
+:::
+
+::: {#exm-op-trois-quasi}
+## Trois biens
+
+Vérifier le point 1 pour $f = x_1 x_2 x_3$ en $(1, 1, 1)$.
+:::
+
+**Résolution.** $\nabla f = (1, 1, 1)$ et $h^\top H h = 2(h_1 h_2 + h_1 h_3 + h_2 h_3)$. Si $h_1 + h_2 + h_3 = 0$, on développe $0 = (h_1 + h_2 + h_3)^2 = \lVert h \rVert^2 + 2(h_1 h_2 + h_1 h_3 + h_2 h_3)$.
+
+**Résultat.** $h^\top H h = -\lVert h \rVert^2 < 0$. Les directions permises forment ici un **plan**, et toutes conviennent.
+
+## Des inégalités : dépenser moins, ne pas acheter {#sec-op-inegalites}
+
+Rien n'oblige à dépenser tout son revenu, et l'on n'achète pas de tous les biens. Les vraies contraintes sont des inégalités : $p \cdot x \le m$ et $x_i \ge 0$. Chacune peut **mordre**, ou non.
+
+### Le consommateur qui n'achète pas de tout
+
+::: {#def-op-saturee}
+## Contrainte saturée
+
+Soit $a$ un point autorisé par la contrainte $g(x) \le c$. Elle est **saturée** en $a$ si $g(a) = c$, et **non saturée** si $g(a) < c$.
+:::
+
+::: {#thm-op-consommateur}
+## Le choix du consommateur à $n$ biens
+
+Soit $u$ de classe $C^1$ sur un ouvert contenant l'ensemble de budget $B = \{x : x_i \ge 0,\ p \cdot x \le m\}$, avec $p_i > 0$ et $m > 0$. Si $a$ est un maximum local de $u$ sur $B$, il existe un nombre $\lambda \ge 0$ tel que, pour chaque bien $i$,
+$$\frac{\partial u}{\partial x_i}(a) = \lambda p_i \ \text{ si } a_i > 0, \qquad \frac{\partial u}{\partial x_i}(a) \le \lambda p_i \ \text{ si } a_i = 0,$$
+et $\lambda = 0$ si le revenu n'est pas entièrement dépensé.
+:::
+
+::: {.proof}
+On note $u_i = \dfrac{\partial u}{\partial x_i}(a)$ ; $\dfrac{u_i}{p_i}$ est l'utilité marginale d'un **dinar** dépensé en bien $i$.
+
+*Premier cas : $p \cdot a < m$.* On peut augmenter un peu chaque $x_i$ : $u_i \le 0$. Si $a_i > 0$, on peut aussi le diminuer un peu : $u_i \ge 0$, donc $u_i = 0$. Le nombre $\lambda = 0$ convient.
+
+*Second cas : $p \cdot a = m$.* Comme $m > 0$, l'un au moins des $a_i$ est strictement positif. Soit $i$ un tel bien et $j$ un autre. Transférons un petit nombre $t > 0$ de dinars de $i$ vers $j$ : on retire $\dfrac{t}{p_i}$ à $x_i$ et l'on ajoute $\dfrac{t}{p_j}$ à $x_j$. Le panier reste dans $B$. La dérivée de l'utilité en $t = 0$ est donc négative ou nulle :
+$$\frac{u_j}{p_j} - \frac{u_i}{p_i} \le 0.$$
+Le rapport $\dfrac{u_i}{p_i}$ d'un bien **acheté** est donc le plus grand de tous. On note $\lambda$ cette valeur, commune à tous les biens achetés. Enfin, on peut dépenser un peu moins en bien $i$ : $-\dfrac{u_i}{p_i} \le 0$, donc $\lambda \ge 0$.
+:::
+
+En mots : **le dernier dinar rapporte autant dans tous les biens achetés, et ne rapporterait pas davantage dans les autres**. C'est la règle de Gossen (*Microéconomie 1*, chapitre 5), étendue aux biens que l'on n'achète pas.
+
+::: {#exm-op-coin}
+## Un bien que l'on possède déjà
+
+Un consommateur a pour utilité $u = x_1(x_2 + 15)$ : il dispose déjà de $15$ unités du bien 2, qu'il ne peut pas revendre. Les prix sont $30$ et $60$. Que choisit-il avec $1\,200$ dinars ? avec $600$ ?
+:::
+
+**Résolution.** $u_1 = x_2 + 15$ et $u_2 = x_1$. *S'il achète des deux biens*, $\dfrac{x_2 + 15}{30} = \dfrac{x_1}{60}$, soit $x_1 = 2x_2 + 30$. Avec le budget, $60x_2 + 900 + 60x_2 = m$, donc $x_2 = \dfrac{m - 900}{120}$.
+
+*Avec $1\,200$ dinars*, $x_2 = 2{,}5$ et $x_1 = 35$. *Avec $600$ dinars*, la formule donne $x_2 < 0$ : c'est impossible, et l'on essaie $x_2 = 0$, $x_1 = 20$. Alors $\dfrac{u_1}{p_1} = \dfrac{15}{30} = 0{,}5$ et $\dfrac{u_2}{p_2} = \dfrac{20}{60} \approx 0{,}33 \le 0{,}5$.
+
+**Résultat.** $(35 ; 2{,}5)$, puis $(20 ; 0)$ avec $\lambda = 0{,}5$. Dans le second cas, le taux marginal de substitution n'est **pas** égal au prix relatif, et c'est normal (@fig-op-coin). Le bien 2 n'est acheté qu'à partir d'un revenu de $900$ dinars.
+
+::: {#fig-op-coin}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.2cm,y=0.29cm]
+    \begin{scope} \clip (0,0) rectangle (30,13);
+      \fill[bleuB] (0,0) -- (20,0) -- (0,10) -- cycle;
+      \draw[line width=1.3pt, draw=vertA, domain=10:20, samples=60] plot (\x,{300/\x-15});
+      \draw[line width=0.8pt, draw=vertA!55, domain=8:24, samples=60] plot (\x,{360/\x-15});
+      \draw[line width=1.2pt, draw=bleuA] (0,10) -- (20,0);
+    \end{scope}
+    \draw[axe] (0,0) -- (31,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,14) node[left, etiq] {$x_2$};
+    \node[eq] at (20,0) {}; \node[below, etiq] at (20,0) {$20$}; \node[left, etiq] at (0,10) {$10$};
+    \node[etiq, text=bleuA] at (6,3) {abordable}; \node[etiq, text=vertA, anchor=west] at (20.5,9.4) {$u = 300$}; \draw[->, draw=grisA] (20.4,9.2) -- (14.8,5.5);
+    \node[font=\footnotesize\bfseries, text=encre] at (15,15.6) {Un choix en coin ($m = 600$)};
+  \end{scope}
+  \begin{scope}[xshift=8.3cm, x=0.0032cm,y=0.082cm]
+    \draw[axe] (0,0) -- (1900,0) node[below, etiq] {$m$}; \draw[axe] (0,0) -- (0,49) node[left, etiq] {quantités};
+    \draw[line width=1.4pt, draw=orangeA] (0,0) -- (900,30) -- (1700,43.33); \draw[line width=1.4pt, draw=violetA] (0,0) -- (900,0) -- (1700,6.667);
+    \draw[repere] (900,0) node[below, etiq] {$900$} -- (900,30) -- (0,30) node[left, etiq] {$30$};
+    \draw[repere] (1200,0) node[below, etiq, xshift=3pt] {$1\,200$} -- (1200,35); \node[eq] at (1200,35) {}; \node[eq] at (1200,2.5) {};
+    \node[etiq, text=orangeA, anchor=south] at (1500,41.5) {$x_1$}; \node[etiq, text=violetA, anchor=south] at (1600,6.8) {$x_2$};
+    \node[font=\footnotesize\bfseries, text=encre] at (950,55.2) {Les achats selon le revenu};
+  \end{scope}
+\end{tikzpicture}
+```
+
+L'exemple du bien déjà possédé. À gauche, la courbe d'indifférence coupe la droite de budget au coin, sans la toucher. À droite, le second bien n'apparaît qu'à $900$ dinars.
+
+:::
+
+::: {#exm-op-absent}
+## Trois biens, dont un absent
+
+L'utilité est $\ln x_1 + \ln x_2 + \ln(x_3 + 10)$, les prix sont $2$, $4$ et $10$. Que choisit le consommateur avec $80$ dinars ? À partir de quel revenu achète-t-il le bien 3 ?
+:::
+
+**Résolution.** *Essai sans le bien 3.* $\dfrac{1}{x_1} = 2\lambda$ et $\dfrac{1}{x_2} = 4\lambda$ : chaque bien reçoit $40$ dinars, $\lambda = \dfrac{1}{40}$. Contrôle : $\dfrac{u_3}{p_3} = \dfrac{1/10}{10} = 0{,}01 \le 0{,}025$. *Avec les trois biens*, $2x_1 = 4x_2 = 10(x_3 + 10) = \dfrac1\lambda$ ; en additionnant, $m + 100 = \dfrac3\lambda$, et $x_3 > 0$ demande $\dfrac1\lambda > 100$.
+
+**Résultat.** $(20, 10, 0)$ ; le bien 3 n'est acheté qu'au-delà de $200$ dinars. Pour contrôler un choix à $n$ biens, il suffit de comparer $n$ nombres.
+
+### Les conditions de Karush, Kuhn et Tucker
+
+Le cas général : maximiser $f(x)$ sous les contraintes $g_1(x) \le c_1, \dots, g_m(x) \le c_m$. Une contrainte $x_i \ge 0$ s'écrit $-x_i \le 0$.
+
+::: {#def-op-kkt}
+## Conditions KKT
+
+Un point $a$ vérifie les **conditions de Karush, Kuhn et Tucker** s'il existe des nombres $\lambda_1, \dots, \lambda_m$ tels que
+
+1. $g_j(a) \le c_j$ pour tout $j$ (le point est **autorisé**) ;
+2. $\nabla f(a) = \displaystyle\sum_j \lambda_j \nabla g_j(a)$ (**premier ordre**) ;
+3. $\lambda_j \ge 0$ pour tout $j$ (**signe**) ;
+4. $\lambda_j\,\big(c_j - g_j(a)\big) = 0$ pour tout $j$ (**écarts complémentaires**).
+:::
+
+- *Signe* : relâcher une contrainte ne peut pas nuire ; son prix n'est jamais négatif ;
+- *écarts complémentaires* : une contrainte qui ne mord pas ne vaut rien. Si $g_j(a) < c_j$, alors $\lambda_j = 0$.
+
+Pour le consommateur, le multiplicateur de $-x_j \le 0$ est $\nu_j = \lambda p_j - u_j \ge 0$ : ce qui **manque** au bien $j$ pour être acheté. Le @thm-op-consommateur est donc un cas particulier de ces conditions.
+
+::: {#thm-op-kkt}
+## Les conditions KKT sont suffisantes
+
+Soit $C$ un ouvert convexe, $f, g_1, \dots, g_m$ de classe $C^1$ sur $C$, les $g_j$ étant **convexes**. Soit $a$ un point qui vérifie les conditions KKT. Si $f$ est concave, ou bien si $f$ est quasi-concave et $\nabla f(a) \ne 0$, alors $a$ est un maximum **global** de $f$ sous les contraintes.
+:::
+
+::: {.proof}
+Soit $y \in C$ un point autorisé. *Étape commune.* Chaque $g_j$ est au-dessus de son plan tangent, et $\lambda_j \ge 0$ :
+$$\nabla f(a) \cdot (y - a) = \sum_j \lambda_j \nabla g_j(a) \cdot (y - a) \le \sum_j \lambda_j\,\big(g_j(y) - g_j(a)\big) \le \sum_j \lambda_j\,\big(c_j - g_j(a)\big) = 0.$$
+
+*Si $f$ est concave*, $f(y) \le f(a) + \nabla f(a) \cdot (y - a) \le f(a)$.
+
+*Si $f$ est quasi-concave*, supposons $f(y) > f(a)$ et posons $y' = y - \varepsilon \nabla f(a)$. Pour $\varepsilon > 0$ petit, $y' \in C$ et $f(y') > f(a)$, donc $\nabla f(a) \cdot (y' - a) \ge 0$ (@thm-cc-gradient). Or ce nombre vaut $\nabla f(a) \cdot (y - a) - \varepsilon \lVert \nabla f(a) \rVert^2 < 0$. Contradiction.
+:::
+
+Une contrainte d'**égalité** affine, $p \cdot x = c$, entre dans ce cadre : ce sont deux inégalités affines, $p \cdot x \le c$ et $-p \cdot x \le -c$. La différence de leurs multiplicateurs est un nombre de signe quelconque.
+
+::: {#thm-op-kkt-necessaire}
+## Les conditions KKT sont nécessaires (admis)
+
+Soit $a$ un maximum local de $f$ sous les contraintes $g_j(x) \le c_j$, toutes ces fonctions étant de classe $C^1$ sur un ouvert convexe. On suppose que toutes les $g_j$ sont affines ; ou bien qu'elles sont convexes et qu'il existe un point $\bar x$ tel que $g_j(\bar x) < c_j$ pour tout $j$ (**condition de Slater**). Alors $a$ vérifie les conditions KKT.
+:::
+
+**Statut.** Ce théorème est **admis** ; *Mathématiques 3* le démontrera. Les choix trouvés dans ce chapitre n'en dépendent pas : pour chacun, on exhibe des multiplicateurs, et le @thm-op-kkt conclut.
+
+::: {#exm-op-slater}
+## Une contrainte sans marge
+
+Maximiser $f(x) = x$ sous la contrainte $x^2 \le 0$. Les conditions KKT sont-elles vérifiées ?
+:::
+
+**Résolution.** Le seul point autorisé est $0$ : c'est le maximum. Le premier ordre demande $1 = \lambda \times 2 \times 0 = 0$.
+
+**Résultat.** Non. La contrainte est convexe, mais aucun point ne la vérifie strictement : la condition de Slater manque. Comme pour la pointe de l'@exm-op-pointe, le défaut est dans la contrainte, non dans l'objectif.
+
+### Deux exemples
+
+::: {#exm-op-ration}
+## Le bien rationné
+
+Le consommateur du fil rouge ne peut pas acheter plus de $15$ unités du bien 1. Que choisit-il ? Que vaut une unité de ration de plus ?
+:::
+
+**Résolution.** Contraintes : $30x_1 + 60x_2 \le 1\,200$, de multiplicateur $\lambda$, et $x_1 \le 15$, de multiplicateur $\mu$. Premier ordre :
+$$x_2 = 30\lambda + \mu, \qquad x_1 = 60\lambda.$$
+*Essai : la ration ne mord pas.* Alors $\mu = 0$ et l'on retrouve $(20, 10)$, interdit. *Essai : les deux contraintes sont saturées.* $x_1 = 15$ et $x_2 = \dfrac{1\,200 - 450}{60} = 12{,}5$. Donc $\lambda = 0{,}25$ et $\mu = 12{,}5 - 7{,}5 = 5$, tous deux positifs.
+
+**Résultat.** $(15 ; 12{,}5)$ est le maximum global (@thm-op-kkt), d'utilité $187{,}5$ (@fig-op-ration). Une unité de ration de plus vaut environ $5$ ; exactement, avec $x_1 = 16$, l'utilité serait $192$, soit $+4{,}5$. En dinars, elle vaut $\dfrac{\mu}{\lambda} = 20$ : ce que ce consommateur paierait, **en plus du prix**, pour un ticket de rationnement.
+
+::: {#fig-op-ration}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm,y=0.2cm]
+  \fill[bleuB] (0,0) -- (15,0) -- (15,12.5) -- (0,20) -- cycle;
+  \begin{scope} \clip (0,0) rectangle (42,25);
+    \draw[line width=1.3pt, draw=vertA, domain=7:42, samples=80] plot (\x,{187.5/\x});
+    \draw[line width=0.8pt, draw=vertA!55, domain=7:42, samples=80] plot (\x,{200/\x});
+    \draw[line width=1.2pt, draw=bleuA] (0,20) -- (40,0); \draw[line width=1.2pt, draw=violetA] (15,0) -- (15,24);
+  \end{scope}
+  \draw[axe] (0,0) -- (45,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,26) node[left, etiq] {$x_2$};
+  \node[eq] at (15,12.5) {}; \node[pt=grisA] at (20,10) {}; \draw[repere] (0,12.5) node[left, etiq] {$12{,}5$} -- (15,12.5); \node[below, etiq] at (15,0) {$15$};
+  \node[etiq, text=bleuA] at (7,7) {autorisé}; \node[etiq, text=violetA, anchor=west] at (15.6,22.5) {ration};
+  \draw[->, draw=grisA] (25.5,16) -- (20.6,10.6); \node[etiq, anchor=west] at (25.6,16.4) {choix sans ration : $u = 200$};
+  \node[etiq, text=vertA, anchor=west] at (31,8.4) {$u = 187{,}5$}; \draw[->, draw=grisA] (33,7.4) -- (32.2,6.1);
+\end{tikzpicture}
+```
+
+Un consommateur rationné. Il dépense tout son revenu, mais à un panier où le budget n'est pas tangent à la courbe d'indifférence.
+
+:::
+
+::: {#exm-op-capacite}
+## Une usine trop petite, ou trop grande
+
+Un monopole vend $q$ au prix $100 - q$ ; chaque unité coûte $20$. Sa capacité est $k$. Trouver son choix et le multiplicateur de la capacité pour $k = 30$, puis $k = 50$.
+:::
+
+**Résolution.** $f(q) = (100 - q)q - 20q = 80q - q^2$, concave, sous $q \le k$. Premier ordre : $80 - 2q = \mu$. *Si la capacité ne mord pas*, $\mu = 0$ et $q = 40$ : possible pour $k = 50$. *Si elle mord*, $q = 30$ et $\mu = 20$.
+
+**Résultat.** $q = 30$ avec $\mu = 20$ ; $q = 40$ avec $\mu = 0$. Une machine de plus augmente le profit d'environ $20$ dans la petite usine, et de rien dans la grande. Le multiplicateur dit **où investir**.
+
+::: {.methode titre="Résoudre un problème avec des inégalités"}
+1. Écrire toutes les contraintes sous la forme $g_j(x) \le c_j$, y compris $-x_i \le 0$.
+2. Deviner quelles contraintes sont saturées, en commençant par le cas le plus simple.
+3. Poser $\lambda_j = 0$ pour les autres ; résoudre le système d'égalités.
+4. **Contrôler** : le point est-il autorisé ? tous les $\lambda_j$ sont-ils positifs ou nuls ? Sinon, changer d'hypothèse (@fig-op-organigramme-kkt).
+5. Conclure par le @thm-op-kkt.
+:::
+
+::: {#fig-op-organigramme-kkt}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=62mm] (z) {Supposer une liste de contraintes saturées ; $\lambda_j = 0$ pour les autres};
+  \node[boite=bleuA, below=of z, text width=62mm] (a) {Résoudre les égalités et le premier ordre};
+  \node[decision, below=of a, text width=38mm] (b) {Toutes les contraintes respectées ?};
+  \node[boite=rougeA, right=of b, text width=54mm] (b1) {\textbf{Ajouter} à la liste une contrainte violée};
+  \node[decision, below=of b, text width=38mm] (c) {Tous les $\lambda_j \ge 0$ ?};
+  \node[boite=rougeA, right=of c, text width=54mm] (c1) {\textbf{Retirer} de la liste une contrainte dont le prix est négatif};
+  \node[boite=vertA, below=of c, text width=62mm] (d) {Conditions KKT vérifiées : maximum global si $f$ est concave et les $g_j$ convexes};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- (b);
+  \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c);
+  \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[right, etiq] {oui} (d);
+  \draw[fleche] (c1.east) -- ++(5mm,0) coordinate (kk) |- (z.east); \draw[line width=0.8pt, draw=grisA] (b1.east) -- (b1.east -| kk);
+\end{tikzpicture}
+```
+
+Organigramme : quelles contraintes sont saturées ?
+
+:::
+
+::: {.portrait nom="William Karush" dates="1917 – 1997" lieux="Chicago, Northridge" initiales="WK" image="images/portraits/karush.jpg" index="Karush, William"}
+**Un théorème resté dans un tiroir.** Fils d'immigrés venus de Białystok, Karush fait toutes ses études à Chicago. Son mémoire de maîtrise de 1939 contient les conditions qui portent aujourd'hui son nom ; il ne le publie pas. Physicien pendant la guerre, il signe en 1945 la pétition de Szilárd. Il enseigne ensuite à Chicago, puis à Northridge, en Californie.
+
+**Lien avec le chapitre.** Le théorème est connu dès 1951 sous le nom de Kuhn et Tucker. C'est la lecture d'un livre de Takayama qui conduit Kuhn au mémoire ; il écrit à Karush en 1975.
+
+::: {.plusloin}
+@Karush1939 ; @Cottle2012 ; @Kjeldsen2000.
+:::
+:::
+
+::: {.portrait nom="Albert Tucker" dates="1905 – 1995" lieux="Oshawa, Toronto, Princeton" initiales="AT" image="images/portraits/tucker.jpg" index="Tucker, Albert"}
+**Un topologue passé à l'optimisation.** Né au Canada, Tucker soutient sa thèse à Princeton en 1932 et y fait toute sa carrière. À partir de 1948, il dirige un projet sur la programmation linéaire, avec Harold Kuhn parmi ses étudiants. On lui doit le nom et l'histoire du « dilemme du prisonnier », et il dirige la thèse de John Nash.
+
+**Lien avec le chapitre.** L'article de 1951, signé avec Kuhn, donne son nom à la « programmation non linéaire » et fait connaître les conditions du chapitre.
+
+::: {.plusloin}
+@KuhnTucker1951 ; @Kjeldsen2000 ; notice de l'archive MacTutor [@MacTutorTucker].
+:::
+:::
+
+## Le prix d'une contrainte {#sec-op-enveloppe}
+
+### L'enveloppe, avec contrainte
+
+Au chapitre 7, on pouvait ignorer l'ajustement parce que la dérivée de l'objectif était nulle. Ici, elle ne l'est pas. Mais le lagrangien, lui, a des dérivées nulles.
+
+::: {#thm-op-enveloppe}
+## Théorème de l'enveloppe, avec contraintes
+
+Soit $f(x, \theta)$, $g_j(x, \theta)$ et $c_j(\theta)$ de classe $C^1$, $\theta$ étant un paramètre réel. On suppose que, pour $\theta$ dans un intervalle ouvert, un point $x(\theta)$ vérifie les contraintes $g_j(x, \theta) = c_j(\theta)$ et les conditions de Lagrange, avec les multiplicateurs $\lambda_j(\theta)$, et que $x(\theta)$ est **dérivable**. Soit $V(\theta) = f(x(\theta), \theta)$. Alors
+$$V'(\theta) = \frac{\partial L}{\partial \theta} = \frac{\partial f}{\partial \theta} + \sum_j \lambda_j \left(c_j'(\theta) - \frac{\partial g_j}{\partial \theta}\right),$$
+les dérivées partielles étant prises en $(x(\theta), \theta)$.
+:::
+
+::: {.proof}
+La règle de la chaîne et le premier ordre donnent
+$$V'(\theta) = \nabla_x f \cdot x'(\theta) + \frac{\partial f}{\partial \theta} = \sum_j \lambda_j\,\nabla_x g_j \cdot x'(\theta) + \frac{\partial f}{\partial \theta}.$$
+On dérive chaque contrainte : $\nabla_x g_j \cdot x'(\theta) + \dfrac{\partial g_j}{\partial \theta} = c_j'(\theta)$. On remplace.
+:::
+
+La dérivabilité de $x(\theta)$ s'obtient en appliquant le @thm-im-systeme aux équations de Lagrange ; dans les exemples, on la lit sur la formule.
+
+::: {#cor-op-multiplicateur}
+## Le sens du multiplicateur
+
+Si seul le niveau $c_j$ de la contrainte $j$ varie, $\dfrac{\partial V}{\partial c_j} = \lambda_j$.
+:::
+
+::: {.proof}
+On prend $\theta = c_j$ : $f$ et les $g$ ne dépendent pas de $\theta$, et $c_j' = 1$.
+:::
+
+::: {#exm-op-soixante}
+## Soixante dinars de plus
+
+Prévoir l'utilité du consommateur du fil rouge avec $1\,260$ dinars, puis avec $1\,800$. Comparer aux valeurs exactes.
+:::
+
+**Résolution.** $V(m) = \dfrac{m}{60} \times \dfrac{m}{120} = \dfrac{m^2}{7\,200}$, et $\lambda = \dfrac13$. *Prévisions* : $200 + \dfrac{60}{3} = 220$ et $200 + \dfrac{600}{3} = 400$. *Valeurs exactes* : $220{,}5$ et $450$.
+
+**Résultat.** La prévision est bonne pour un petit changement, médiocre pour un grand (@fig-op-valeur). On retrouve $V'(1\,200) = \dfrac{1\,200}{3\,600} = \dfrac13$.
+
+::: {#fig-op-valeur}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0046cm,y=0.0098cm]
+  \draw[axe] (0,0) -- (2150,0) node[below, etiq] {$m$}; \draw[axe] (0,0) -- (0,520) node[left, etiq] {utilité};
+  \draw[line width=1.4pt, draw=vertA, domain=0:1880, samples=80] plot (\x,{(\x/72)*(\x/100)});
+  \draw[line width=1pt, draw=orangeA, dashed] (600,0) -- (1950,450);
+  \node[eq] at (1200,200) {}; \draw[repere] (1200,0) node[below, etiq] {$1\,200$} -- (1200,200) -- (0,200) node[left, etiq] {$200$};
+  \draw[repere] (1800,0) node[below, etiq] {$1\,800$} -- (1800,450); \node[pt=vertA] at (1800,450) {}; \node[pt=orangeA] at (1800,400) {};
+  \node[etiq, anchor=east, text=vertA] at (1770,462) {$450$ : exact}; \draw[->, draw=grisA] (1960,330) -- (1818,392); \node[etiq, text=orangeA, anchor=west] at (1965,325) {$400$ : prévu};
+  \node[etiq, text=orangeA, anchor=west] at (1230,110) {pente $\lambda = \frac13$};
+\end{tikzpicture}
+```
+
+L'utilité maximale selon le revenu. Le multiplicateur est la pente de la tangente.
+
+:::
+
+::: {.attention titre="Un prix sans unité fixe"}
+Avec $\ln u$ au lieu de $u$, le même consommateur fait le même choix, mais son multiplicateur devient $\dfrac{1/3}{200} = \dfrac{1}{600}$. Un multiplicateur mesuré en **utilité** n'a pas de sens absolu ; on ne peut pas comparer celui de deux personnes. Le rapport de deux multiplicateurs du même problème, ou un multiplicateur mesuré en **dinars**, en a un.
+:::
+
+### Deux corollaires pour l'économie
+
+::: {#cor-op-roy}
+## Identité de Roy
+
+Soit $v(p, m)$ l'utilité maximale d'un consommateur qui dépense tout son revenu et achète de tous les biens, sous les hypothèses du @thm-op-enveloppe. Si $\dfrac{\partial v}{\partial m} \ne 0$, sa demande est
+$$x_i = -\,\frac{\partial v / \partial p_i}{\partial v / \partial m}.$$
+:::
+
+::: {.proof}
+$L = u(x) + \lambda\,(m - p \cdot x)$. On dérive : $\dfrac{\partial v}{\partial m} = \lambda$ et $\dfrac{\partial v}{\partial p_i} = -\lambda x_i$. On fait le quotient.
+:::
+
+::: {#cor-op-shephard}
+## Lemme de Shephard
+
+Soit $E(p, \bar u)$ la dépense minimale pour atteindre l'utilité $\bar u$, sous les mêmes hypothèses, et $\mu$ son multiplicateur. Alors
+$$\frac{\partial E}{\partial p_i} = x_i \qquad \text{et} \qquad \frac{\partial E}{\partial \bar u} = \mu.$$
+:::
+
+::: {.proof}
+$L = p \cdot x + \mu\,(\bar u - u(x))$. On dérive par rapport à $p_i$, puis à $\bar u$.
+:::
+
+Le même calcul vaut pour une entreprise : la dérivée de son coût par rapport au prix d'un facteur est la quantité de ce facteur, et la dérivée par rapport à la production, le multiplicateur, est le **coût marginal**.
+
+::: {#exm-op-roy}
+## Retrouver la demande
+
+Pour $v = \dfrac{m^2}{4p_1 p_2}$, retrouver la demande du bien 1 en $(30, 60 ; 1\,200)$ par l'identité de Roy.
+:::
+
+**Résolution.** $\dfrac{\partial v}{\partial p_1} = -\dfrac{v}{p_1} = -\dfrac{200}{30}$ et $\dfrac{\partial v}{\partial m} = \dfrac{2v}{m} = \dfrac13$.
+
+**Résultat.** $x_1 = \dfrac{200}{30} \times 3 = 20$. Un dinar de hausse du prix 1 fait perdre $\dfrac{20}{3}$ d'utilité, autant qu'une perte de $20$ dinars de revenu : c'est ce que coûte la hausse sur les $20$ unités achetées.
+
+::: {#exm-op-shephard}
+## Retrouver le panier et le coût d'une unité d'utilité
+
+Pour $E = 2\sqrt{p_1 p_2 \bar u}$, calculer $\dfrac{\partial E}{\partial p_2}$ et $\dfrac{\partial E}{\partial \bar u}$ en $(30, 60 ; 200)$.
+:::
+
+**Résolution.** $\dfrac{\partial E}{\partial p_2} = \sqrt{\dfrac{p_1 \bar u}{p_2}} = \sqrt{100} = 10$ et $\dfrac{\partial E}{\partial \bar u} = \sqrt{\dfrac{p_1 p_2}{\bar u}} = \sqrt 9 = 3$.
+
+**Résultat.** $x_2 = 10$, et une unité d'utilité de plus coûte $3$ dinars : c'est l'inverse de $\lambda = \dfrac13$, l'utilité d'un dinar. Maximiser l'utilité à revenu donné et minimiser la dépense à utilité donnée sont **deux faces du même problème**. *Microéconomie 2* en tirera la théorie de la dualité.
+
+::: {#exm-op-salaire}
+## Une hausse de salaire
+
+L'entreprise de l'@exm-op-cout produit toujours $6$ unités, avec $4$ unités de travail. Le salaire passe de $9$ à $10$. De combien le coût augmente-t-il ? Prévoir, puis calculer.
+:::
+
+**Résolution.** *Prévision.* $\dfrac{\partial C}{\partial w} = L = 4$ : le coût passe de $72$ à $76$ environ. *Calcul.* Aux prix $r$ et $w$, le coût minimal est $2q\sqrt{rw}$ : $12\sqrt{40} \approx 75{,}89$.
+
+**Résultat.** $+3{,}89$ au lieu de $+4$. L'entreprise remplace un peu de travail par du capital, et cette substitution ne lui fait gagner que $0{,}11$ : au premier ordre, on peut l'ignorer.
+
+::: {.portrait nom="René Roy" dates="1894 – 1977" lieux="Paris" initiales="RR" image="images/portraits/roy.jpg" index="Roy, René"}
+**Ingénieur et économètre.** Entré à l'École polytechnique en 1914, Roy est aussitôt mobilisé. Une blessure reçue au Chemin des Dames, en avril 1917, le rend aveugle à vingt-deux ans. Il mène pourtant une double carrière d'ingénieur des Ponts et Chaussées et d'économiste, enseigne l'économétrie à Paris et préside la Société d'économétrie en 1953.
+
+**Lien avec le chapitre.** L'identité qui porte son nom vient de son article de 1947 sur la répartition du revenu entre les biens. Elle permet de passer d'une utilité maximale à une demande par une simple division.
+
+::: {.plusloin}
+@Roy1947 ; notice de Maurice Allais dans le *New Palgrave* [@Allais2018].
+:::
+:::
+
+## Sur ordinateur {#sec-op-numerique}
+
+::: {#exm-op-systeme}
+## Lagrange, un système linéaire
+
+Écrire les conditions de l'@exm-op-fil sous forme matricielle et les résoudre à la main.
+:::
+
+**Résolution.** Les inconnues sont $x_1$, $x_2$ et $\lambda$ :
+$$\begin{pmatrix} 0 & 1 & -30 \\ 1 & 0 & -60 \\ 30 & 60 & 0 \end{pmatrix} \begin{pmatrix} x_1 \\ x_2 \\ \lambda \end{pmatrix} = \begin{pmatrix} 0 \\ 0 \\ 1\,200 \end{pmatrix}.$$
+Troisième ligne, moins $30$ fois la deuxième, moins $60$ fois la première : $1\,800\lambda + 1\,800\lambda = 1\,200$.
+
+**Résultat.** $\lambda = \dfrac13$, puis $x_2 = 10$ et $x_1 = 20$. Un objectif du second degré et une contrainte affine donnent toujours un système **linéaire**. Dans les autres cas, on emploie la méthode de Newton (@def-fv-newton) à plusieurs variables, ou un programme d'optimisation.
+
+::: {#exm-op-controle}
+## Contrôler une réponse d'ordinateur
+
+Un programme propose $(20{,}1 ; 9{,}95)$ pour le fil rouge. Vérifier le budget et les deux utilités marginales par dinar. Que conclure ?
+:::
+
+**Résolution.** $30 \times 20{,}1 + 60 \times 9{,}95 = 603 + 597 = 1\,200$. $\dfrac{u_1}{p_1} = \dfrac{9{,}95}{30} \approx 0{,}3317$ et $\dfrac{u_2}{p_2} = \dfrac{20{,}1}{60} = 0{,}3350$.
+
+**Résultat.** Le budget est respecté, mais les deux rapports diffèrent : le programme s'est arrêté trop tôt. L'utilité, $199{,}995$, semblait pourtant excellente. **Contrôler les conditions, et pas seulement la valeur.**
+
+```{r}
+#| label: op-calculs-r
+A <- matrix(c(0, 1, 30, 1, 0, 60, -30, -60, 0), 3)
+solve(A, c(0, 0, 1200))                         # attendu : 20 10 0.3333
+B <- matrix(c(0, 30, 60, 30, 0, 1, 60, 1, 0), 3)
+det(B)                                          # attendu : 3600
+# Bien rationné : ui %*% x >= ci
+u  <- function(x) x[1] * x[2]
+du <- function(x) c(x[2], x[1])
+ui <- rbind(c(-30, -60), c(-1, 0), c(1, 0), c(0, 1))
+r <- constrOptim(c(5, 5), u, du, ui, c(-1200, -15, 0, 0),
+                 control = list(fnscale = -1, reltol = 1e-14))
+round(c(r$par, r$value), 2)                     # attendu : 15 12.5 187.5
+# Multiplicateurs du budget et de la ration
+solve(cbind(c(30, 60), c(1, 0)), du(c(15, 12.5)))   # attendu : 0.25 5
+```
+
+```{python}
+#| label: op-calculs-python
+import numpy as np
+from scipy.optimize import minimize
+
+def choix(u, p, m, depart):
+    """Meilleur panier et utilité marginale par dinar de chaque bien."""
+    p = np.asarray(p, dtype=float)
+    r = minimize(lambda x: -u(x), depart, method="SLSQP",
+                 bounds=[(0, None)] * len(p), options={"ftol": 1e-13},
+                 constraints={"type": "ineq", "fun": lambda x: m - p @ x})
+    t = 1e-5
+    g = [(u(r.x + t * e) - u(r.x - t * e)) / (2 * t)
+         for e in np.eye(len(p))]
+    return np.round(r.x, 3) + 0.0, np.round(np.array(g) / p, 4)
+
+u = lambda x: x[0] * (x[1] + 15)
+print(*choix(u, (30, 60), 1200, (1, 1)))  # attendu : 35 2.5 0.5833 0.5833
+print(*choix(u, (30, 60), 600, (1, 1)))   # attendu : 20 0 0.5 0.3333
+
+v = lambda p1, p2, m: m**2 / (4 * p1 * p2)
+t = 1e-3
+vp = (v(30 + t, 60, 1200) - v(30 - t, 60, 1200)) / (2 * t)
+vm = (v(30, 60, 1200 + t) - v(30, 60, 1200 - t)) / (2 * t)
+print(vm, -vp / vm)                       # attendu : 0.3333 20
+```
+
+Le second programme affiche les conditions du @thm-op-consommateur : les deux rapports sont égaux quand les deux biens sont achetés ; sinon, celui du bien non acheté est plus petit.
+
+::: {.critique titre="Ce que le multiplicateur suppose"}
+Le multiplicateur est le prix d'une contrainte **pour quelqu'un qui optimise**. Si le ménage ou l'entreprise n'est pas à son meilleur choix, $\lambda$ ne mesure rien d'observable.
+
+Il suppose aussi des quantités **divisibles** : le dernier dinar n'achète pas un dixième de réfrigérateur. Et il ne vaut que pour un **petit** changement : la seconde usine ne rapporte pas autant que la première machine supplémentaire. Enfin, une contrainte oubliée fausse tout : un ménage qui « épargne trop peu » dans le modèle peut simplement ne pas avoir accès au crédit. C'est le sujet du problème de synthèse.
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-op-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Lagrange** : à un extremum sous la contrainte $g(x) = c$, si $\nabla g \ne 0$, $\nabla f = \lambda \nabla g$. C'est une condition **nécessaire**.
+- **Suffisant** : objectif concave et contrainte affine ; ou objectif quasi-concave, contrainte affine et $\lambda > 0$.
+- **Second ordre** : la hessienne du lagrangien, testée sur les seules directions permises. À deux variables, $D > 0$ : maximum local.
+- **Consommateur à $n$ biens** : même utilité marginale par dinar pour tous les biens achetés, pas plus grande pour les autres.
+- **KKT** : point autorisé, premier ordre, $\lambda_j \ge 0$, écarts complémentaires. Suffisantes si $f$ est concave (ou quasi-concave, de gradient non nul) et les $g_j$ convexes.
+- **Enveloppe** : $V'(\theta) = \partial L / \partial \theta$. Le multiplicateur est la valeur d'une unité de contrainte.
+- **Roy** : $x_i = -\dfrac{\partial v / \partial p_i}{\partial v / \partial m}$. **Shephard** : $x_i = \dfrac{\partial E}{\partial p_i}$.
+:::
+
+La @fig-op-demonstrations montre l'ordre des démonstrations, et le @tbl-op-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:-----------------------|
+| Candidat, une égalité ? | $\nabla f = \lambda \nabla g$ (@thm-op-lagrange) | `solve()` |
+| Maximum global ? | @thm-op-suffisante | plusieurs départs |
+| Maximum local ? | $D$ (@prp-op-borde) | `det()` |
+| Des biens non achetés ? | @thm-op-consommateur | `choix()` |
+| Plusieurs inégalités ? | KKT (@thm-op-kkt) | `constrOptim()`, `minimize()` |
+| Valeur d'une contrainte ? | $\lambda$ (@cor-op-multiplicateur) | recalculer le maximum |
+| Demande tirée de $v$ ? | Roy (@cor-op-roy) | quotients centrés |
+| Demande tirée de $E$ ? | Shephard (@cor-op-shephard) | quotients centrés |
+
+: Méthodes du chapitre {#tbl-op-methodes}
+
+::: {#fig-op-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=orA, text width=34mm] (im) {Fonctions implicites\\ (ch. 7)};
+  \node[boite=orA, text width=34mm, right=of im] (ta) {Formule de Taylor\\ (ch. 6)};
+  \node[boite=orA, text width=34mm, right=of ta] (qc) {Concavité,\\ quasi-concavité (ch. 8)};
+  \node[boite=bleuA, text width=34mm, below=of im] (la) {\textbf{Lagrange}};
+  \node[boite=vertA, text width=34mm, below=of ta] (so) {Second ordre,\\ déterminant bordé};
+  \node[boite=vertA, text width=34mm, below=of qc] (su) {\textbf{Conditions suffisantes}};
+  \node[boite=orangeA, text width=34mm, below=of la] (en) {\textbf{Enveloppe}};
+  \node[boite=orangeA, text width=34mm, below=of en] (ro) {Roy, Shephard,\\ sens de $\lambda$};
+  \node[boite=violetA, text width=34mm, below=of su] (kk) {\textbf{KKT suffisantes}};
+  \node[boite=violetA, text width=34mm, below=of so] (co) {Consommateur\\ à $n$ biens};
+  \draw[fleche] (im) -- (la); \draw[fleche] (ta) -- (so); \draw[fleche] (qc) -- (su); \draw[fleche] (la) -- (en); \draw[fleche] (en) -- (ro); \draw[fleche] (su) -- (kk);
+  \draw[fleche] (co) -- node[above, etiq] {exemple} (kk);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le théorème du consommateur se démontre directement, en transférant un dinar d'un bien à l'autre.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 10.** Fonctions implicites pour les systèmes : il complète le @thm-op-plusieurs.
+- **Chapitre 11.** Quand le choix n'est pas unique : correspondances et théorème du maximum.
+- ***Mathématiques 3*.** Séparation des convexes, et démonstration du @thm-op-kkt-necessaire.
+- ***Microéconomie 1*.** Chapitre 5 : choix du consommateur ; chapitre 7 : coût minimal.
+- ***Microéconomie 2*.** Identité de Roy, lemme de Shephard, équation de Slutsky, dualité.
+- **Dynamique.** Une contrainte à chaque période : épargne et investissement.
+:::
+
+**Retour au problème.** *Par quoi remplacer « toutes les dérivées sont nulles » ? Et combien vaut une contrainte un peu moins sévère ?* Le gradient de l'objectif est proportionnel à celui de la contrainte : $(10, 20) = \dfrac13\,(30, 60)$. Et ce tiers est la réponse à la seconde question : un dinar de plus vaut $\dfrac13$ d'utilité. Pour $60$ dinars, on prévoit $+20$ et l'on trouve $+20{,}5$.
+
+## Questions de compréhension {#sec-op-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une solution des équations de Lagrange est un maximum. »
+
+*Réponse.* Faux : ce peut être un minimum (@exm-op-pire). Il faut une condition de plus.
+
+**Question 2.** « Au meilleur choix, le taux marginal de substitution est égal au prix relatif. »
+
+*Réponse.* Vrai si les deux biens sont achetés, faux au coin (@exm-op-coin).
+
+**Question 3.** « Un multiplicateur nul signifie que la contrainte est inutile. »
+
+*Réponse.* Presque : au premier ordre, la relâcher un peu ne rapporte rien. Mais la durcir assez finirait par nuire (@exm-op-capacite, avec $k = 50$).
+
+**Question 4.** « Le multiplicateur d'une contrainte $g(x) \le c$, dans un problème de maximum, peut être négatif. »
+
+*Réponse.* Faux : relâcher une inégalité ne peut pas diminuer le maximum. Pour une **égalité**, il peut être négatif.
+
+**Question 5.** « Pour tester le second ordre, il faut que la hessienne du lagrangien soit définie négative. »
+
+*Réponse.* Faux : seulement sur les directions permises par la contrainte (@exm-op-borde).
+
+**Question 6.** « Si l'on remplace $u$ par $\ln u$, le choix ne change pas, mais le multiplicateur change. »
+
+*Réponse.* Vrai : il est divisé par $u$. Le choix ne dépend que de l'ordre des paniers.
+
+## Exercices corrigés {#sec-op-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### La méthode de Lagrange
+
+::: {#exr-op-1}
+## Sur un cercle
+
+Trouver le maximum et le minimum de $x + 2y$ sous la contrainte $x^2 + y^2 = 5$. Interpréter le multiplicateur du maximum.
+:::
+
+**Solution.** $1 = 2\lambda x$ et $2 = 2\lambda y$ : $y = 2x$, puis $5x^2 = 5$. Candidats : $(1, 2)$, de valeur $5$ et $\lambda = \dfrac12$ ; $(-1, -2)$, de valeur $-5$ et $\lambda = -\dfrac12$. Le cercle est compact et $\nabla g \ne 0$ sur le cercle : le maximum et le minimum existent et sont parmi eux. Si $5$ devient $5{,}1$, le maximum augmente d'environ $0{,}05$ ; exactement, il devient $\sqrt{5 \times 5{,}1} \approx 5{,}0498$.
+
+::: {#exr-op-2}
+## Un enclos
+
+On dispose de $40$ mètres de clôture pour un enclos rectangulaire. Quelle est la plus grande surface ? Que rapporte un mètre de plus ?
+:::
+
+**Solution.** Maximiser $xy$ sous $2x + 2y = 40$ : $y = 2\lambda = x$, donc $x = y = 10$ et $\lambda = 5$. $xy$ est quasi-concave et $\lambda > 0$ : maximum global, $100$ m². Un mètre de plus rapporte environ $5$ m² ; exactement, $10{,}25^2 - 100 = 5{,}06$.
+
+::: {#exr-op-3}
+## Des parts de budget constantes
+
+Maximiser $a_1 \ln x_1 + \dots + a_n \ln x_n$ aux prix $p_i$ avec un revenu $m$, les $a_i$ étant strictement positifs de somme $1$. Donner la demande et le multiplicateur.
+:::
+
+**Solution.** $\dfrac{a_i}{x_i} = \lambda p_i$, donc $p_i x_i = \dfrac{a_i}{\lambda}$. On additionne : $m = \dfrac1\lambda$. Donc $x_i = \dfrac{a_i m}{p_i}$ : la part du bien $i$ dans le budget est $a_i$, quels que soient les prix. L'objectif est concave : maximum global. $\lambda = \dfrac1m$ : l'utilité marginale du revenu décroît.
+
+::: {#exr-op-4}
+## Trois facteurs
+
+Produire $4$ unités avec la technologie $(KLM)^{1/3}$, aux prix $1$, $2$ et $4$, au moindre coût. Que vaut le multiplicateur ?
+:::
+
+**Solution.** Il est plus simple d'écrire la contrainte $\ln K + \ln L + \ln M = 3\ln 4$. Alors $1 = \dfrac{\nu}{K}$, $2 = \dfrac{\nu}{L}$, $4 = \dfrac{\nu}{M}$ : on dépense la même somme $\nu$ pour chaque facteur. $K = \nu$, $L = \dfrac\nu2$, $M = \dfrac\nu4$ et $\dfrac{\nu^3}{8} = 64$, donc $\nu = 8$ : $(8, 4, 2)$, coût $24$. Le coût est proportionnel à la production : le coût marginal est $\dfrac{24}{4} = 6$. C'est le multiplicateur de la contrainte écrite sous sa forme première, $(KLM)^{1/3} = 4$ ; celui de la forme en logarithmes, $8$, a une autre unité.
+
+::: {#exr-op-5}
+## Le point le plus proche
+
+Trouver le point de la droite $3x + 4y = 25$ le plus proche de l'origine. Relier le résultat au gradient de la contrainte.
+:::
+
+**Solution.** Minimiser $x^2 + y^2$ : $2x = 3\lambda$ et $2y = 4\lambda$. Dans la contrainte, $\dfrac{9\lambda + 16\lambda}{2} = 25$, donc $\lambda = 2$ et le point est $(3, 4)$, à la distance $5$. Le vecteur $(3, 4)$ est proportionnel au gradient $(3, 4)$ de la contrainte : le plus court chemin est perpendiculaire à la droite. L'objectif est convexe et la contrainte affine : c'est le minimum global.
+
+::: {#exr-op-6}
+## Le portefeuille le moins risqué
+
+Trois titres indépendants ont pour variances $1$, $2$, $2$ et pour rendements moyens $2$, $4$, $6$. On répartit une somme de $1$ entre eux, en parts $x_1, x_2, x_3$ ; le rendement moyen doit être $4$. Minimiser la variance $x_1^2 + 2x_2^2 + 2x_3^2$.
+:::
+
+**Solution.** Contraintes : $x_1 + x_2 + x_3 = 1$ et $2x_1 + 4x_2 + 6x_3 = 4$, de gradients indépendants. Premier ordre : $2x_1 = \lambda + 2\mu$, $4x_2 = \lambda + 4\mu$, $4x_3 = \lambda + 6\mu$. On reporte :
+$$\lambda + \frac72\,\mu = 1, \qquad \frac72\,\lambda + 15\mu = 4.$$
+Donc $\mu = \dfrac{2}{11}$ et $\lambda = \dfrac{4}{11}$. Les parts sont $\left(\dfrac{4}{11}, \dfrac{3}{11}, \dfrac{4}{11}\right)$ et la variance $\dfrac{6}{11} \approx 0{,}545$. L'objectif est convexe : minimum global. $\mu$ dit de combien la variance augmente si l'on exige un rendement plus élevé : environ $0{,}18$ par point.
+
+::: {#exr-op-7}
+## Une contrainte mal écrite
+
+On veut maximiser $xy$ sous la contrainte $x + y = 2$, mais on l'écrit $(x + y - 2)^2 = 0$. Que donne la méthode ? Pourquoi ?
+:::
+
+**Solution.** Avec la bonne écriture, $(1, 1)$ et $\lambda = 1$. Avec l'autre, $\nabla g = 2(x + y - 2)\,(1, 1) = 0$ en **tout** point autorisé : il faudrait $(y, x) = (0, 0)$, impossible sur la droite. Les points autorisés sont les mêmes, mais l'hypothèse $\nabla g \ne 0$ dépend de l'**écriture** de la contrainte, non de l'ensemble qu'elle décrit.
+
+### Le bon candidat
+
+::: {#exr-op-8}
+## Sur une hyperbole
+
+Minimiser $x + 4y$ sous la contrainte $xy = 4$, avec $x, y > 0$. Contrôler par $D$, puis par une seule variable.
+:::
+
+**Solution.** $1 = \lambda y$ et $4 = \lambda x$ : $x = 4y$, donc $4y^2 = 4$ : $(4, 1)$, de valeur $8$, avec $\lambda = 1$. $H = -\lambda \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ et $\nabla g = (1, 4)$ : $D = 2 \times 1 \times 4 \times (-1) = -8 < 0$, minimum local. *À une variable*, $x + \dfrac{16}{x}$ est convexe pour $x > 0$, minimale en $x = 4$ : le minimum est global.
+
+::: {#exr-op-9}
+## Quatre candidats
+
+Trouver les extremums de $xy$ sous la contrainte $x^2 + y^2 = 8$. Calculer $D$ en chacun.
+:::
+
+**Solution.** $y = 2\lambda x$ et $x = 2\lambda y$ donnent $y = 4\lambda^2 y$, donc $\lambda = \pm\dfrac12$. Pour $\lambda = \dfrac12$, $y = x$ : $(2, 2)$ et $(-2, -2)$, de valeur $4$. Pour $\lambda = -\dfrac12$, $y = -x$ : $(2, -2)$ et $(-2, 2)$, de valeur $-4$. En $(2, 2)$, $\nabla g = (4, 4)$ et $H = \begin{pmatrix} -1 & 1 \\ 1 & -1 \end{pmatrix}$ : $D = 32 + 16 + 16 = 64 > 0$, maximum. En $(2, -2)$, $\nabla g = (4, -4)$ et $H = \begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix}$ : $D = -32 - 16 - 16 = -64 < 0$, minimum. Par symétrie, de même pour les deux autres. Le cercle étant compact, ces extremums sont globaux.
+
+::: {#exr-op-10}
+## Trois biens, une mauvaise direction
+
+La fonction $f = x_1 x_2 + x_3$, pour $x_i > 0$, est-elle quasi-concave ?
+:::
+
+**Solution.** $\nabla f = (x_2, x_1, 1)$ et $h^\top H h = 2h_1 h_2$. En $(1, 1, 1)$, la direction $h = (1, 1, -2)$ vérifie $\nabla f \cdot h = 0$ et $h^\top H h = 2 > 0$. Par la @prp-op-quasi (point 2), $f$ n'est pas quasi-concave. Pourtant $x_1 x_2$ et $x_3$ le sont : c'est encore une somme qui détruit la quasi-concavité.
+
+::: {#exr-op-11}
+## Un maximum global sans calcul de hessienne
+
+Maximiser $\sqrt{x_1} + \sqrt{x_2}$ aux prix $1$ et $2$ avec $60$ dinars. Justifier que le maximum est global.
+:::
+
+**Solution.** $\dfrac{1}{2\sqrt{x_1}} = \lambda$ et $\dfrac{1}{2\sqrt{x_2}} = 2\lambda$ : $x_1 = 4x_2$. Budget : $6x_2 = 60$, donc $(40, 10)$ et $\lambda = \dfrac{1}{2\sqrt{40}} \approx 0{,}079$. L'objectif est une somme de fonctions concaves et la contrainte est affine : @thm-op-suffisante, point 1.
+
+::: {#exr-op-12}
+## Le piège du multiplicateur nul
+
+Soit $f(x, y) = (x + y - 2)^3$ et la contrainte $x - y = 0$. Montrer que $f$ est quasi-concave et que $(1, 1)$ vérifie les équations de Lagrange avec $\lambda = 0$. Est-ce un maximum ?
+:::
+
+**Solution.** $f$ est la transformée d'une fonction affine par $z \mapsto z^3$, croissante : quasi-concave (@thm-cc-transformation). $\nabla f(1, 1) = 3 \times 0^2 \times (1, 1) = (0, 0)$, donc $\lambda = 0$ convient. Mais sur la droite $x = y$, $f = (2x - 2)^3$ augmente sans limite : ce n'est pas un maximum. L'hypothèse $\lambda > 0$ du @thm-op-suffisante (point 2) ne peut pas être supprimée.
+
+### Des inégalités
+
+::: {#exr-op-13}
+## Une contrainte, deux situations
+
+Maximiser $-(x - 4)^2 - (y - 1)^2$ sous $x + y \le 3$, puis sous $x + y \le 6$. Donner à chaque fois le multiplicateur.
+:::
+
+**Solution.** L'objectif est concave, de sommet $(4, 1)$. *Sous $x + y \le 3$*, ce sommet est interdit ; la contrainte est saturée : $-2(x - 4) = \lambda = -2(y - 1)$, donc $x - 4 = y - 1$ et $x + y = 3$ : $(3, 0)$ avec $\lambda = 2$. *Sous $x + y \le 6$*, le sommet est autorisé : $(4, 1)$ avec $\lambda = 0$.
+
+::: {#exr-op-14}
+## Lequel acheter ?
+
+Un consommateur a pour utilité $3x_1 + 8x_2 + 2x_3$ ; les prix sont $30$, $60$ et $25$. Que fait-il de $1\,200$ dinars ? À partir de quel prix achèterait-il le bien 1 ?
+:::
+
+**Solution.** Utilités marginales par dinar : $0{,}1$ ; $0{,}133$ ; $0{,}08$. Il n'achète que le bien 2 : $20$ unités, $\lambda \approx 0{,}133$. Les conditions du @thm-op-consommateur sont vérifiées, et elles suffisent (@thm-op-kkt). Il achèterait le bien 1 si $\dfrac{3}{p_1} \ge \dfrac{8}{60}$, c'est-à-dire $p_1 \le 22{,}5$.
+
+::: {#exr-op-15}
+## Un besoin qui se sature
+
+L'utilité est $10\sqrt{x_1} + x_2$ et les prix sont $1$ et $1$. Trouver le choix selon le revenu $m$. Traiter $m = 16$ et $m = 40$.
+:::
+
+**Solution.** $\dfrac{u_1}{p_1} = \dfrac{5}{\sqrt{x_1}}$ et $\dfrac{u_2}{p_2} = 1$. *Si les deux biens sont achetés*, $\lambda = 1$ et $x_1 = 25$ ; il faut $m > 25$. *Si $m \le 25$*, $x_1 = m$, $x_2 = 0$ et $\lambda = \dfrac{5}{\sqrt m} \ge 1$. Pour $m = 16$ : $(16, 0)$, $\lambda = 1{,}25$. Pour $m = 40$ : $(25, 15)$, $\lambda = 1$. Une fois le besoin du bien 1 couvert, tout dinar supplémentaire va au bien 2.
+
+::: {#exr-op-16}
+## Le jour et la nuit
+
+Une centrale vend le jour $q_1$ au prix $100 - q_1$ et la nuit $q_2$ au prix $60 - q_2$. Chaque unité coûte $10$ ; la capacité, $40$, sert le jour et la nuit. Trouver la production et la valeur de la capacité.
+:::
+
+**Solution.** $f = 90q_1 - q_1^2 + 50q_2 - q_2^2$, concave, sous $q_1 \le 40$ et $q_2 \le 40$. *La nuit*, $50 - 2q_2 = 0$ : $q_2 = 25$, contrainte non saturée, $\mu_2 = 0$. *Le jour*, $q_1 = 45$ dépasserait la capacité : $q_1 = 40$ et $\mu_1 = 90 - 80 = 10$. Une unité de capacité vaut $\mu_1 + \mu_2 = 10$, entièrement due au jour : c'est l'argument en faveur d'un tarif plus élevé aux heures de pointe.
+
+::: {#exr-op-17}
+## Le temps et l'argent
+
+Un consommateur d'utilité $x_1 x_2$ a deux contraintes : $x_1 + 2x_2 \le 42$ (argent) et $2x_1 + x_2 \le 42$ (temps). Trouver son choix. Laquelle des deux ressources vaut le plus pour lui ?
+:::
+
+**Solution.** *Avec l'argent seul*, on aurait $x_1 = 21$ et $x_2 = 10{,}5$, qui demanderait $52{,}5$ de temps : interdit. *Avec les deux contraintes saturées*, $x_1 = x_2 = 14$. Premier ordre : $14 = \lambda + 2\mu$ et $14 = 2\lambda + \mu$, donc $\lambda = \mu = \dfrac{14}{3} \ge 0$. Le gradient n'est pas nul et l'objectif est quasi-concave : maximum global, $196$. Les deux ressources ont la même valeur, par symétrie.
+
+::: {#exr-op-18}
+## Pourquoi acheter de tout ?
+
+Montrer qu'un consommateur dont l'utilité est $x_1^a x_2^b$, avec $a, b > 0$, n'est jamais à un coin. Donner la raison en termes d'utilité marginale par dinar.
+:::
+
+**Solution.** Si l'une des quantités est nulle, l'utilité est nulle, alors que tout panier strictement positif a une utilité strictement positive et que l'un d'eux est abordable. En prenant $a \ln x_1 + b \ln x_2$, qui classe de même les paniers strictement positifs, l'utilité marginale $\dfrac{a}{x_1}$ tend vers l'infini quand $x_1$ tend vers $0$ : le premier dinar dépensé dans un bien absent rapporterait toujours plus que le dernier dépensé ailleurs. Dans l'@exm-op-coin, au contraire, $u_2$ reste finie.
+
+### Le prix d'une contrainte
+
+::: {#exr-op-19}
+## Coût marginal
+
+Une entreprise produit $q = K^{1/4}L^{1/4}$ ; chaque facteur coûte $1$. Trouver le coût minimal $C(q)$ et le multiplicateur. Retrouver la production qui maximise le profit au prix $16$.
+:::
+
+**Solution.** Par symétrie des conditions, $K = L$, puis $\sqrt K = q$ : $K = L = q^2$ et $C(q) = 2q^2$. Premier ordre : $1 = \mu\,\dfrac{q}{4K} = \dfrac{\mu}{4q}$, donc $\mu = 4q = C'(q)$. Prix égal au coût marginal : $16 = 4q$, $q = 4$, $K = L = 16$ et profit $64 - 32 = 32$. C'est le résultat du chapitre 8, obtenu en deux étapes.
+
+::: {#exr-op-20}
+## De l'utilité indirecte à la demande
+
+Soit $v(p_1, p_2, m) = m\left(\dfrac{1}{p_1} + \dfrac{1}{p_2}\right)$. Trouver la demande du bien 1. La calculer pour $(10, 20 ; 300)$.
+:::
+
+**Solution.** $\dfrac{\partial v}{\partial p_1} = -\dfrac{m}{p_1^2}$ et $\dfrac{\partial v}{\partial m} = \dfrac{p_1 + p_2}{p_1 p_2}$. Par l'identité de Roy, $x_1 = \dfrac{m}{p_1^2} \times \dfrac{p_1 p_2}{p_1 + p_2} = \dfrac{m\,p_2}{p_1(p_1 + p_2)}$. Aux valeurs données, $\dfrac{300 \times 20}{10 \times 30} = 20$. C'est la demande étudiée à l'@exm-im-demande0.
+
+::: {#exr-op-21}
+## De la dépense à la demande
+
+Pour le même consommateur, la dépense minimale est $E = \bar u\,\dfrac{p_1 p_2}{p_1 + p_2}$. Calculer la demande à utilité constante du bien 1 en $(10, 20)$ pour $\bar u = 45$. Comparer avec l'exercice précédent.
+:::
+
+**Solution.** $E = 45 \times \dfrac{200}{30} = 300$. Par le lemme de Shephard, $x_1 = \dfrac{\partial E}{\partial p_1} = \bar u\,\dfrac{p_2^2}{(p_1 + p_2)^2} = 45 \times \dfrac49 = 20$. C'est la même quantité : $v(10, 20 ; 300) = 300 \times 0{,}15 = 45$. Les deux problèmes désignent le même panier quand le revenu de l'un est la dépense de l'autre.
+
+::: {#exr-op-22}
+## La valeur d'un ticket
+
+Dans l'@exm-op-ration, exprimer l'utilité maximale $V(r)$ en fonction de la ration $r \le 20$. Retrouver le multiplicateur pour $r = 15$. Pour quelle ration s'annule-t-il ?
+:::
+
+**Solution.** $x_1 = r$ et $x_2 = \dfrac{1\,200 - 30r}{60} = 20 - \dfrac r2$ : $V(r) = 20r - \dfrac{r^2}{2}$ et $V'(r) = 20 - r$. Pour $r = 15$, $V' = 5 = \mu$. Il s'annule en $r = 20$ : au-delà, la ration ne mord plus et $V$ reste égale à $200$ (@fig-op-ticket).
+
+::: {#fig-op-ticket}
+
+```{=latex}
+\begin{tikzpicture}[x=0.3cm,y=0.0165cm]
+  \draw[axe] (0,0) -- (31,0) node[below, etiq] {ration $r$}; \draw[axe] (0,0) -- (0,235) node[left, etiq] {$V(r)$};
+  \draw[line width=1.4pt, draw=vertA, domain=0:20, samples=60] plot (\x,{20*\x-\x*\x/2}); \draw[line width=1.4pt, draw=vertA] (20,200) -- (29,200);
+  \draw[line width=1pt, draw=orangeA, dashed] (8,152.5) -- (22,222.5);
+  \draw[repere] (15,0) node[below, etiq] {$15$} -- (15,187.5) -- (0,187.5) node[left, etiq, yshift=-3pt] {$187{,}5$}; \draw[repere] (20,0) node[below, etiq] {$20$} -- (20,200) -- (0,200) node[left, etiq, yshift=3pt] {$200$};
+  \node[eq] at (15,187.5) {}; \node[pt=vertA] at (20,200) {};
+  \node[etiq, text=orangeA, anchor=west] at (22.2,223) {pente $\mu = 5$}; \node[etiq, text=vertA, anchor=north west] at (20.5,190) {la ration ne mord plus};
+\end{tikzpicture}
+```
+
+La valeur d'une ration. Le multiplicateur est la pente de la courbe ; il diminue, puis s'annule.
+
+:::
+
+::: {#exr-op-23}
+## Deux façons de prélever la même somme
+
+L'État prend $10$ dinars par unité de bien 1 au consommateur du fil rouge. Combien rapporte cette taxe ? Quelle utilité lui laisse-t-elle ? Comparer à un prélèvement fixe de même montant.
+:::
+
+**Solution.** *Taxe.* Le prix devient $40$ : $x_1 = \dfrac{600}{40} = 15$, $x_2 = 10$, recette $150$, utilité $150$. *Prélèvement fixe de $150$.* $m = 1\,050$ : $V = \dfrac{1\,050^2}{7\,200} \approx 153{,}1$. Le consommateur préfère le prélèvement fixe : il paie autant, mais les prix ne sont pas déformés. Au premier ordre, l'enveloppe donne une perte $\lambda x_1 \times 10 \approx 66{,}7$ pour la taxe, c'est-à-dire celle d'un prélèvement de $200$ dinars ; l'ajustement ramène la perte exacte à $50$.
+
+### Problème de synthèse
+
+::: {#exr-op-24}
+## Épargner, emprunter, ne pas pouvoir emprunter
+
+Un ménage gagne $y_1 = 100$ aujourd'hui et $y_2 = 220$ demain. Le taux d'intérêt est $r = 10\,\%$. Il maximise $\ln c_1 + \ln c_2$. Son budget sur les deux périodes est $c_1 + \dfrac{c_2}{1 + r} \le y_1 + \dfrac{y_2}{1 + r}$.
+
+1. Trouver son choix, le montant emprunté et le multiplicateur du budget.
+2. La banque ne lui prête pas plus de $b = 20$ : $c_1 \le y_1 + b$. Trouver son choix et les deux multiplicateurs. Pour quels $b$ cette contrainte cesse-t-elle de mordre ?
+3. Que vaudrait un dinar de crédit de plus ? À quel taux d'intérêt ce ménage accepterait-il d'emprunter un peu plus ?
+4. Le ménage reçoit un dinar de plus aujourd'hui. De combien sa consommation présente augmente-t-elle dans chaque cas ?
+5. Sans limite de crédit, le taux passe à $11\,\%$. Prévoir la variation de l'utilité par l'enveloppe et la comparer à la valeur exacte, $-0{,}00300$.
+:::
+
+**Solution.** *Question 1.* $W = 100 + \dfrac{220}{1{,}1} = 300$. Premier ordre : $\dfrac{1}{c_1} = \lambda$ et $\dfrac{1}{c_2} = \dfrac{\lambda}{1{,}1}$. Chaque période reçoit la moitié de la richesse : $c_1 = 150$, $c_2 = 1{,}1 \times 150 = 165$ et $\lambda = \dfrac{1}{150}$. Le ménage emprunte $50$ ; il rembourse $55$ demain, et $220 - 55 = 165$. L'objectif est concave et la contrainte affine : maximum global.
+
+*Question 2.* Le choix précédent demande $c_1 = 150 > 120$. Les deux contraintes sont donc saturées : $c_1 = 120$ et $c_2 = 220 - 1{,}1 \times 20 = 198$. Soit $\mu$ le multiplicateur du crédit :
+$$\frac{1}{c_1} = \lambda + \mu, \qquad \frac{1}{c_2} = \frac{\lambda}{1{,}1}, \qquad \text{donc} \qquad \lambda = \frac{1{,}1}{198} = \frac{1}{180}, \qquad \mu = \frac{1}{120} - \frac{1}{180} = \frac{1}{360}.$$
+Les deux sont positifs : conditions KKT vérifiées, maximum global (@thm-op-kkt). La limite cesse de mordre pour $b \ge 50$.
+
+*Question 3.* Un dinar de crédit de plus vaut $\mu = \dfrac{1}{360} \approx 0{,}0028$ d'utilité ; en dinars d'aujourd'hui, $\dfrac{\mu}{\lambda} = 0{,}5$. Le ménage renoncerait à $R$ dinars de demain pour un dinar d'aujourd'hui tant que $\dfrac{R}{c_2} \le \dfrac{1}{c_1}$, soit $R \le \dfrac{198}{120} = 1{,}65$ : il accepterait un taux allant jusqu'à $65\,\%$, quand la banque affiche $10\,\%$.
+
+*Question 4.* Sans limite, $c_1 = \dfrac W2$ : la consommation augmente de $0{,}5$. Avec la limite, $c_1 = y_1 + 20$ : elle augmente de $1$. Un ménage rationné dépense **tout** revenu supplémentaire.
+
+*Question 5.* $L = \ln c_1 + \ln c_2 + \lambda\left(y_1 + \dfrac{y_2}{1 + r} - c_1 - \dfrac{c_2}{1 + r}\right)$. Par le @thm-op-enveloppe,
+$$\frac{\partial V}{\partial r} = \lambda\,\frac{c_2 - y_2}{(1 + r)^2} = \frac{1}{150} \times \frac{-55}{1{,}21} \approx -0{,}3030.$$
+Pour un point de plus, $dr = 0{,}01$ : $-0{,}00303$, contre $-0{,}00300$ exactement. Une hausse du taux nuit à l'emprunteur, en proportion de sa dette.
+
+**Interprétation.** Le même ménage, avec les mêmes goûts, paraît « impatient » ou « raisonnable » selon le crédit auquel il a accès. Un observateur qui oublierait la contrainte conclurait à une très forte préférence pour le présent. C'est un avertissement pour l'économétrie : la réaction de la consommation au revenu dépend des contraintes autant que des goûts (@fig-op-synthese).
+
+::: {#fig-op-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0335cm,y=0.0205cm]
+  \begin{scope}[shift={(0,0)}]
+    \fill[bleuB] (0,0) -- (0,330) -- (120,198) -- (120,0) -- cycle;
+    \begin{scope} \clip (0,0) rectangle (320,345);
+      \draw[line width=1.2pt, draw=bleuA] (0,330) -- (300,0);
+      \draw[line width=1.3pt, draw=vertA, domain=70:320, samples=80] plot (\x,{(150/\x)*165});
+      \draw[line width=1.3pt, draw=orangeA, domain=68:320, samples=80] plot (\x,{(120/\x)*198});
+      \draw[line width=1.1pt, draw=violetA] (120,0) -- (120,340);
+    \end{scope}
+    \draw[axe] (0,0) -- (335,0) node[below, etiq] {$c_1$}; \draw[axe] (0,0) -- (0,360) node[left, etiq] {$c_2$};
+    \node[pt=grisA] at (100,220) {}; \node[eq] at (120,198) {}; \node[pt=vertA] at (150,165) {};
+    \draw[repere] (150,0) node[below, etiq] {$150$} -- (150,165); \node[below, etiq] at (118,0) {$120$}; \draw[repere] (0,198) node[left, etiq] {$198$} -- (120,198);
+    \draw[->, draw=grisA] (62,196) -- (96,217); \node[etiq, fill=bleuB, inner sep=1pt] at (48,180) {revenus};
+    \draw[->, draw=grisA] (205,250) -- (125,202); \node[etiq, text=orangeA, anchor=west] at (207,252) {choix avec limite};
+    \draw[->, draw=grisA] (235,190) -- (155,167); \node[etiq, text=vertA, anchor=west] at (237,192) {choix sans limite};
+    \node[etiq, text=violetA, anchor=west] at (124,328) {limite de crédit}; \node[etiq, text=bleuA] at (55,70) {autorisé};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le ménage et sa banque. La limite de crédit coupe la droite de budget avant le meilleur point.
+
+:::
+
+```{r}
+#| label: op-synthese-r
+menage <- function(y1, y2, r, b) {      # choix, puis multiplicateurs
+  W <- y1 + y2 / (1 + r)
+  c1 <- min(W / 2, y1 + b); c2 <- (W - c1) * (1 + r)
+  lambda <- (1 + r) / c2
+  c(c1 = c1, c2 = c2, lambda = lambda, mu = 1 / c1 - lambda) }
+round(menage(100, 220, 0.1, Inf), 4)   # attendu : 150 165 0.0067 0
+round(menage(100, 220, 0.1, 20), 4)    # attendu : 120 198 0.0056 0.0028
+V <- function(...) sum(log(menage(...)[1:2]))
+V(100, 220, 0.1, 21) - V(100, 220, 0.1, 20)      # attendu : 0.00273
+V(100, 220, 0.11, Inf) - V(100, 220, 0.1, Inf)   # attendu : -0.002998
+```
+
+```{python}
+#| label: op-synthese-python
+def credit(y1, y2, r, b):
+    """Le même ménage, sans formule : optimisation numérique."""
+    f = lambda c: -(np.log(c[0]) + np.log(c[1]))
+    budget = lambda c: y1 + y2 / (1 + r) - c[0] - c[1] / (1 + r)
+    s = minimize(f, (50, 50), method="SLSQP", options={"ftol": 1e-14},
+                 bounds=[(1, y1 + b), (1, None)],
+                 constraints={"type": "ineq", "fun": budget})
+    return s.x
+
+for b in (1000, 20):
+    c = credit(100, 220, 0.1, b)
+    print(np.round(c, 2), round(c[1] / c[0] - 1, 3))
+# attendu : 150 165 0.1 120 198 0.65
+d = [credit(y1, 220, 0.1, b)[0] for b in (1000, 20) for y1 in (100, 101)]
+print(round(d[1] - d[0], 2), round(d[3] - d[2], 2))     # attendu : 0.5 1
+```
+
+Le rapport $\dfrac{c_2}{c_1} - 1$ est le taux auquel le ménage accepterait d'emprunter un peu plus : $10\,\%$ sans limite, celui du marché ; $65\,\%$ avec la limite.
+
+## Exercices complémentaires {#sec-op-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-op-c1}
+## Un maximum sur un cercle
+
+Maximiser $x + y$ sous la contrainte $x^2 + y^2 = 2$. Donner le multiplicateur.
+:::
+
+*Réponse.* $(1, 1)$, valeur $2$, $\lambda = \dfrac12$.
+
+::: {#exr-op-c2}
+## Un autre coût minimal
+
+Produire $5$ unités avec la technologie $\sqrt{KL}$ quand le capital coûte $9$ et le travail $4$.
+:::
+
+*Réponse.* $K = \dfrac{10}{3}$, $L = \dfrac{15}{2}$, coût $60$, multiplicateur $12$.
+
+::: {#exr-op-c3}
+## Partager une somme
+
+Soit $V(c)$ le minimum de $x^2 + y^2$ sous $x + y = c$. Calculer $V(c)$ et vérifier que $V'(c)$ est le multiplicateur.
+:::
+
+*Réponse.* $V(c) = \dfrac{c^2}{2}$ ; $\lambda = c$.
+
+::: {#exr-op-c4}
+## Une capacité de production
+
+Un monopole vend $q$ au prix $80 - q$ ; chaque unité coûte $10$ et la capacité est $25$. Donner son choix et le multiplicateur.
+:::
+
+*Réponse.* $q = 25$, $\mu = 20$.
+
+::: {#exr-op-c5}
+## Un coin
+
+L'utilité est $x_1 + \ln x_2$, les prix sont $1$ et $1$, le revenu est $0{,}5$. Quel est le choix ? À partir de quel revenu le bien 1 est-il acheté ?
+:::
+
+*Réponse.* $(0 ; 0{,}5)$, avec $\lambda = 2$ ; au-delà de $1$.
+
+::: {#exr-op-c6}
+## Un gradient nul sur la contrainte
+
+Montrer que la méthode de Lagrange ne trouve pas le minimum de $y$ sous la contrainte $y^3 = x^2$.
+:::
+
+*Réponse.* Le minimum est en $(0, 0)$, où le gradient de la contrainte est nul et celui de l'objectif est $(0, 1)$.
+
+::: {#exr-op-c7}
+## Roy et l'échelle de l'utilité
+
+Montrer que l'identité de Roy donne la même demande si l'on remplace $v$ par $\ln v$.
+:::
+
+*Réponse.* Les deux dérivées partielles sont divisées par $v$ ; leur quotient ne change pas.
+
+::: {#exr-op-c8}
+## Programmer un contrôleur
+
+Écrire en R et en Python une fonction qui reçoit un panier, les prix, le revenu et les utilités marginales, et qui dit si les conditions du @thm-op-consommateur sont vérifiées à $10^{-4}$ près. La tester sur $(20, 10)$ et sur $(20{,}1 ; 9{,}95)$ dans le fil rouge.
+:::
+
+*Réponse.* Oui, puis non.

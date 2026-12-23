@@ -1,0 +1,1394 @@
+# Décrire un convexe {#sec-dc}
+
+```{r}
+#| label: dc-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Une comptable suit une usine depuis son bureau. Elle n'a jamais vu les machines. En revanche, pour chaque salaire et chaque prix de l'énergie, elle connaît le coût minimal de cent pièces. Que sait-elle de la **technique** ? Peut-elle dire combien d'heures et combien d'énergie il faut, et ce qui arriverait si l'on remplaçait l'une par l'autre ?
+
+Le chapitre 1 a donné un indice : un convexe fermé est entièrement décrit par ses inégalités $p \cdot x \le c$. Or une inégalité par jeu de prix, c'est exactement ce que contient un livre de comptes.
+
+::: {.enonce titre="Le problème du chapitre"}
+Le coût suffit-il à retrouver la technologie ? Sinon, que cache-t-il ?
+:::
+
+On apprend d'abord à décrire un convexe **de l'intérieur** : par des mélanges, puis par ses seuls sommets. On le décrit ensuite **de l'extérieur**, par une fonction qui donne la meilleure valeur à chaque système de prix. Passer d'une description à l'autre, c'est passer de la technique au coût, et du coût à la technique (@fig-dc-carte).
+
+**Statut des résultats.** Tout est démontré, à partir des chapitres 1 et 2.
+
+**Outils mathématiques.** Séparation et hyperplan d'appui (chapitre 1) ; combinaisons de vecteurs indépendants, élimination de Fourier (chapitre 2) ; ensembles compacts (*Mathématiques 2*, chapitres 4 et 5).
+
+::: {#fig-dc-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-dc-enveloppe} Mélanger}\\ enveloppe convexe,\\ Carathéodory};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-dc-sommets} Les sommets}\\ points extrêmes,\\ Minkowski};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-dc-support} Les prix}\\ fonction support};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-dc-cout} Le coût}\\ et la technologie :\\ dualité de Shephard};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-dc-efficacite} Mesurer}\\ une efficacité};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-dc-cones} Cônes}, \textbf{\ref*{sec-dc-sf} grands}\\ \textbf{nombres}, \textbf{\ref*{sec-dc-numerique} calcul}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1911" lieu="Palerme"}
+Carathéodory étudie des coefficients de Fourier et utilise pour cela des enveloppes convexes dans $\mathbb{R}^n$ [@Caratheodory1911].
+:::
+
+::: {.jalon an="1932" lieu="Chicago"}
+Hotelling retrouve l'offre et la demande d'une entreprise à partir de son profit [@Hotelling1932].
+:::
+
+::: {.jalon an="1934" lieu="Zurich"}
+Weyl expose une théorie élémentaire des polyèdres convexes [@Weyl1934].
+:::
+
+::: {.jalon an="1940" lieu="Lwów"}
+Krein et Milman étudient les points extrêmes en dimension infinie [@KreinMilman1940].
+:::
+
+::: {.jalon an="1953" lieu="Princeton"}
+Shephard relie fonction de coût et fonction de production [@Shephard1953]. Uzawa, puis Diewert, reprennent et étendent ce théorème [@Uzawa1964 ; @Diewert1971].
+:::
+
+::: {.jalon an="1969" lieu="États-Unis"}
+Starr étudie des marchés où les préférences ne sont pas convexes, à l'aide d'un théorème de Shapley et Folkman [@Starr1969].
+:::
+
+::: {.sources}
+@MacTutorCaratheodory ; @Diewert2018Shephard. La lecture repose sur les résumés et les notices ; les textes originaux n'ont pas été étudiés ici. Les lieux de 1911 à 1953 sont ceux de la publication.
+:::
+
+:::
+
+## Mélanger : l'enveloppe convexe {#sec-dc-enveloppe}
+
+### Tout ce que donnent les mélanges
+
+::: {#def-dc-enveloppe}
+## Enveloppe convexe
+
+L'**enveloppe convexe** d'une partie non vide $E$ de $\mathbb{R}^n$, notée $\operatorname{conv} E$, est l'ensemble des combinaisons convexes de ses points :
+$$t_1x^1 + \dots + t_kx^k, \qquad x^1, \dots, x^k \in E, \quad t_1, \dots, t_k \ge 0, \quad t_1 + \dots + t_k = 1,$$
+où le nombre $k$ de points est fini et quelconque.
+:::
+
+- $x^j$ est une façon de faire **disponible** ;
+- $t_j$ est la part du temps, ou des ateliers, qu'on lui consacre ;
+- $\operatorname{conv} E$ réunit tout ce que l'on obtient en **partageant** son activité.
+
+::: {#prp-dc-plus-petit}
+## Le plus petit convexe
+
+$\operatorname{conv} E$ est convexe, et tout convexe qui contient $E$ contient $\operatorname{conv} E$.
+:::
+
+::: {.proof}
+*Convexe.* Soit $x = \sum t_jx^j$, $z = \sum s_iz^i$ et $\theta \in [0, 1]$. Alors $(1 - \theta)x + \theta z$ est une combinaison des $x^j$ et des $z^i$, de coefficients positifs $(1 - \theta)t_j$ et $\theta s_i$, dont la somme est $(1 - \theta) + \theta = 1$.
+
+*Le plus petit.* Soit $C$ convexe contenant $E$. On montre par récurrence sur $k$ que $C$ contient les combinaisons de $k$ points de $E$. C'est vrai pour $k = 1$. Pour $k$ points, si $t_k < 1$,
+$$\sum_{j=1}^k t_jx^j = (1 - t_k)\sum_{j=1}^{k-1} \frac{t_j}{1 - t_k}\,x^j + t_kx^k,$$
+où la première somme est dans $C$ par hypothèse de récurrence, et le tout par convexité.
+:::
+
+::: {#exm-dc-techniques}
+## Deux techniques et leur mélange
+
+Pour cent pièces, une technique demande $1$ unité de travail et $4$ d'énergie ; une autre, $4$ et $1$. Que devient l'ensemble des possibilités si l'on peut partager la production ?
+:::
+
+**Résolution.** En produisant une part $t$ avec la première : $t(1, 4) + (1 - t)(4, 1) = (4 - 3t,\ 1 + 3t)$. C'est le segment qui joint les deux points. Pour $t = \dfrac12$ : $(2{,}5\,;2{,}5)$.
+
+**Résultat.** Partager remplit le segment. Si les techniques sont **indivisibles**, si l'usine doit en choisir une seule, il ne reste que les deux extrémités (@fig-dc-enveloppe, à gauche).
+
+### Peu de points suffisent
+
+::: {#thm-dc-caratheodory}
+## Théorème de Carathéodory
+
+Tout point de l'enveloppe convexe d'une partie $E$ de $\mathbb{R}^n$ est une combinaison convexe d'**au plus $n + 1$** points de $E$.
+:::
+
+::: {.proof}
+Soit $x = \sum_j t_jx^j$ une combinaison convexe de points de $E$. On ajoute à chaque point une coordonnée égale à $1$. Dans $\mathbb{R}^{n+1}$,
+$$(x, 1) = \sum_j t_j\,(x^j, 1) :$$
+$(x, 1)$ est dans le cône engendré par les $(x^j, 1)$. D'après le @lem-cf-independants, il s'écrit $\sum_{j \in J} s_j(x^j, 1)$ avec $s_j > 0$ et des vecteurs linéairement indépendants, donc au plus $n + 1$. La dernière coordonnée dit que $\sum_{j \in J} s_j = 1$ : c'est une combinaison convexe.
+:::
+
+L'astuce de la coordonnée $1$ transforme une question sur les **convexes** en une question sur les **cônes**. Elle resservira.
+
+::: {#fig-dc-enveloppe}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.05cm, y=1.05cm]
+    \draw[axe] (0,0) -- (5,0) node[right, etiq] {travail}; \draw[axe] (0,0) -- (0,5) node[above, etiq] {énergie};
+    \draw[line width=1.3pt, draw=bleuA] (1,4) -- (4,1); \node[eq] at (1,4) {}; \node[eq] at (4,1) {}; \node[pt=orangeA] at (2.5,2.5) {};
+    \node[etiq, anchor=west] at (1.1,4.15) {$(1, 4)$}; \node[etiq, anchor=west] at (4.1,1.15) {$(4, 1)$}; \node[etiq, text=orangeA, anchor=west] at (2.65,2.65) {moitié-moitié};
+    \node[font=\footnotesize\bfseries, text=encre] at (2.4,5.9) {Partager son activité};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.09cm, y=0.09cm]
+    \fill[bleuB] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle; \draw[line width=1pt, draw=bleuA] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle;
+    \draw[line width=0.9pt, draw=orangeA, fill=orangeB] (0,0) -- (50,0) -- (0,55) -- cycle;
+    \draw[repere] (20,25) -- (0,0) (20,25) -- (50,0) (20,25) -- (0,55);
+    \foreach \a/\b in {0/0,50/0,30/40,0/55} {\node[eq] at (\a,\b) {};} \node[pt=rougeA] at (20,25) {};
+    \node[etiq, text=rougeA, anchor=east] at (18.5,25) {$(20, 25)$}; \node[etiq, anchor=west] at (31,41) {$(30, 40)$}; \node[etiq, anchor=north] at (50,-1) {$(50, 0)$}; \node[etiq, anchor=south west] at (0,55.5) {$(0, 55)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (27,69) {Trois points suffisent};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, l'enveloppe convexe de deux techniques est un segment. À droite, un point du polygone est dans un triangle formé de trois sommets.
+
+:::
+
+::: {#exm-dc-trois}
+## Trois programmes suffisent
+
+Les quatre programmes extrêmes de l'atelier sont $(0, 0)$, $(50, 0)$, $(30, 40)$ et $(0, 55)$. Obtenir $(20, 25)$ en mélangeant trois d'entre eux au plus.
+:::
+
+**Résolution.** On essaie sans $(30, 40)$ : $50t_1 = 20$ et $55t_2 = 25$ donnent $t_1 = \dfrac25$ et $t_2 = \dfrac{5}{11}$. Il reste $1 - \dfrac25 - \dfrac{5}{11} = \dfrac{8}{55}$ pour $(0, 0)$.
+
+**Résultat.** Trois programmes, avec des parts d'environ $40\,\%$, $45{,}5\,\%$ et $14{,}5\,\%$ (@fig-dc-enveloppe, à droite). Avec deux produits, il est inutile d'en mélanger plus de trois.
+
+::: {#cor-dc-compact}
+## Enveloppe d'un compact
+
+L'enveloppe convexe d'une partie compacte non vide de $\mathbb{R}^n$ est compacte.
+:::
+
+::: {.proof}
+Soit $E$ compacte et $\Delta = \{t \in \mathbb{R}^{n+1} : t \ge 0,\ \sum t_j = 1\}$. D'après le théorème, $\operatorname{conv} E$ est l'image du compact $\Delta \times E \times \dots \times E$, avec $n + 1$ facteurs $E$, par l'application continue $(t, x^1, \dots, x^{n+1}) \mapsto \sum t_jx^j$. L'image continue d'un compact est compacte.
+:::
+
+Sans Carathéodory, on ne saurait pas combien de facteurs prendre, et l'argument s'effondrerait.
+
+::: {#exm-dc-non-ferme}
+## Un fermé dont l'enveloppe ne l'est pas
+
+Soit $E = \left\{(x_1, x_2) : x_2 \ge \dfrac{1}{1 + x_1^2}\right\}$. Calculer $\operatorname{conv} E$.
+:::
+
+**Résolution.** $E$ est fermé et contenu dans le demi-plan $x_2 > 0$, qui est convexe : $\operatorname{conv} E$ y est aussi. Réciproquement, soit $(z_1, z_2)$ avec $z_2 > 0$. Pour $t$ assez grand, $\dfrac{1}{1 + (z_1 \pm t)^2} \le z_2$ : les points $(z_1 - t, z_2)$ et $(z_1 + t, z_2)$ sont dans $E$, et leur milieu est $(z_1, z_2)$.
+
+**Résultat.** $\operatorname{conv} E$ est le demi-plan **ouvert** $x_2 > 0$. Fermé ne suffit pas : il faut aussi borné.
+
+## Les sommets suffisent {#sec-dc-sommets}
+
+### Points extrêmes
+
+::: {#def-dc-extreme}
+## Point extrême
+
+Soit $C$ un convexe. Un point $x \in C$ est **extrême** si l'on ne peut pas l'écrire $x = (1 - t)y + tz$ avec $y, z \in C$, $y \ne z$ et $0 < t < 1$. On note $\operatorname{ext} C$ l'ensemble des points extrêmes.
+:::
+
+Un point extrême ne s'obtient **pas** par mélange. Il faut donc qu'il soit fourni.
+
+::: {#exm-dc-extremes}
+## Trouver les points extrêmes
+
+Quels sont les points extrêmes d'un triangle, d'un disque, d'un demi-plan ?
+:::
+
+**Résolution.** *Triangle* : un point intérieur, ou à l'intérieur d'un côté, est au milieu d'un petit segment du triangle. Restent les trois sommets. *Disque* : tout point du cercle est extrême, car une corde a ses points intérieurs strictement dans le disque. *Demi-plan* : tout point est au milieu d'un segment parallèle au bord.
+
+**Résultat.** Trois, une infinité, aucun. Le demi-plan n'est pas borné : c'est ce qui le prive de points extrêmes.
+
+::: {#lem-dc-face}
+## Les faces gardent les points extrêmes
+
+Soit $C$ un convexe, $p \ne 0$, $M = \max_{x \in C} p \cdot x$ supposé atteint, et $F = \{x \in C : p \cdot x = M\}$. Tout point extrême de $F$ est un point extrême de $C$.
+:::
+
+::: {.proof}
+Soit $e$ extrême dans $F$ et $e = (1 - t)y + tz$ avec $y, z \in C$ et $0 < t < 1$. Alors $M = (1 - t)\,p \cdot y + t\,p \cdot z$, où $p \cdot y \le M$ et $p \cdot z \le M$ : ce sont des égalités. Donc $y, z \in F$, et $y = z$ puisque $e$ est extrême dans $F$.
+:::
+
+::: {#thm-dc-minkowski}
+## Théorème de Minkowski
+
+Tout convexe **compact** non vide de $\mathbb{R}^n$ est l'enveloppe convexe de ses points extrêmes.
+:::
+
+::: {.proof}
+On raisonne par récurrence sur la dimension $d$ de $C$, c'est-à-dire du plus petit sous-espace affine qui le contient. Si $d = 0$, $C$ est un point, qui est extrême.
+
+Supposons le théorème vrai en dimension inférieure à $d$. On se place dans le sous-espace affine de dimension $d$ qui contient $C$ ; il y possède $d + 1$ points qui forment un simplexe, donc un intérieur non vide. Soit $x \in C$.
+
+*Si $x$ n'est pas intérieur*, le @thm-ps-appui donne $p \ne 0$ avec $p \cdot y \le p \cdot x$ sur $C$. L'ensemble $F = \{y \in C : p \cdot y = p \cdot x\}$ est convexe, compact, et de dimension au plus $d - 1$, car il est dans un hyperplan. Par hypothèse, $x$ est combinaison convexe de points extrêmes de $F$, qui sont extrêmes dans $C$ (@lem-dc-face).
+
+*Si $x$ est intérieur*, une droite qui passe par $x$ coupe $C$ selon un segment $[y, z]$, car $C$ est convexe et compact. Ses extrémités ne sont pas intérieures à $C$ : elles sont, d'après le premier cas, combinaisons de points extrêmes. Donc $x$, qui est entre $y$ et $z$, l'est aussi.
+:::
+
+::: {#cor-dc-lineaire}
+## Un sommet est toujours parmi les meilleurs
+
+Soit $C$ convexe, compact, non vide et $p \in \mathbb{R}^n$. La fonction $x \mapsto p \cdot x$ atteint son maximum sur $C$ en au moins un point **extrême**.
+:::
+
+::: {.proof}
+Le maximum est atteint en un $x \in C$, par continuité. On écrit $x = \sum t_je^j$ avec des $e^j$ extrêmes. Alors $p \cdot x = \sum t_j\,p \cdot e^j \le \max_j p \cdot e^j$ : l'un des $e^j$ fait aussi bien.
+:::
+
+Ce corollaire règle une dette des *Compléments d'algèbre*, qui l'avaient énoncé pour les polygones. Pour chercher un maximum linéaire, on peut oublier tout sauf les sommets.
+
+### Les sommets d'un polyèdre
+
+::: {#def-dc-polyedre}
+## Polyèdre
+
+Un **polyèdre** est l'ensemble des solutions d'un nombre fini d'inégalités : $P = \{x \in \mathbb{R}^n : a_1 \cdot x \le b_1, \dots, a_m \cdot x \le b_m\}$. Ses points extrêmes s'appellent des **sommets**. Une contrainte est **saturée** en $x$ si $a_i \cdot x = b_i$.
+:::
+
+::: {#prp-dc-sommets}
+## Reconnaître un sommet
+
+Un point $x \in P$ est un sommet si et seulement si, parmi les vecteurs $a_i$ des contraintes saturées en $x$, on peut en trouver $n$ linéairement indépendants. Un polyèdre a donc un nombre fini de sommets.
+:::
+
+::: {.proof}
+*La condition suffit.* Soit $x = (1 - t)y + tz$ avec $y, z \in P$ et $0 < t < 1$. Pour chaque contrainte saturée, $b_i = (1 - t)\,a_i \cdot y + t\,a_i \cdot z$ avec deux termes au plus égaux à $b_i$ : $a_i \cdot y = b_i = a_i \cdot x$. Donc $a_i \cdot (y - x) = 0$ pour $n$ vecteurs indépendants, et $y = x$.
+
+*Elle est nécessaire.* Sinon, il existe $d \ne 0$ avec $a_i \cdot d = 0$ pour toute contrainte saturée. Pour $\varepsilon > 0$ petit, $x + \varepsilon d$ et $x - \varepsilon d$ sont dans $P$, et $x$ est leur milieu.
+
+*Nombre fini.* $n$ équations indépendantes ont une seule solution : il y a au plus autant de sommets que de façons de choisir $n$ contraintes parmi $m$.
+:::
+
+::: {.methode titre="Trouver tous les sommets"}
+1. Écrire toutes les contraintes, signes compris.
+2. Choisir $n$ contraintes et les résoudre comme des égalités.
+3. Garder la solution si elle respecte **toutes** les autres contraintes ; sinon, la rejeter.
+4. Recommencer avec tous les choix possibles.
+:::
+
+::: {#exm-dc-atelier}
+## Les sommets de l'atelier
+
+Appliquer la méthode à $2q_1 + q_2 \le 100$, $q_1 + 2q_2 \le 110$, $q_1 \ge 0$, $q_2 \ge 0$. Trouver la meilleure marge $5q_1 + 4q_2$.
+:::
+
+**Résolution.** Quatre contraintes, à prendre deux par deux : six choix (@tbl-dc-atelier).
+
+| Contraintes saturées | Solution | Respecte le reste ? | Marge |
+|:-------------------------|:-------------:|:---------------------|:------:|
+| machine, travail | $(30, 40)$ | oui | $310$ |
+| machine, $q_2 = 0$ | $(50, 0)$ | oui | $250$ |
+| machine, $q_1 = 0$ | $(0, 100)$ | non : travail $200 > 110$ | |
+| travail, $q_1 = 0$ | $(0, 55)$ | oui | $220$ |
+| travail, $q_2 = 0$ | $(110, 0)$ | non : machine $220 > 100$ | |
+| $q_1 = 0$, $q_2 = 0$ | $(0, 0)$ | oui | $0$ |
+
+: Les six intersections de l'atelier {#tbl-dc-atelier}
+
+**Résultat.** Quatre sommets, et un maximum de $310$ en $(30, 40)$. On a examiné une infinité de programmes en regardant quatre points.
+
+::: {#exm-dc-explosion}
+## Quand il y en a trop
+
+Combien de choix faudrait-il examiner avec $10$ produits et $20$ ressources ?
+:::
+
+**Résolution.** Il y a $30$ contraintes avec les signes, et l'on en choisit $10$ : $\dbinom{30}{10} = 30\,045\,015$.
+
+**Résultat.** Trente millions de systèmes à résoudre. La méthode est sûre, mais vite impraticable. Le chapitre 8 présentera le simplexe, qui va de sommet en sommet au lieu de tous les visiter.
+
+La @fig-dc-organigramme-sommets résume l'usage des sommets.
+
+::: {#fig-dc-organigramme-sommets}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 14mm, font=\small]
+  \node[boite=bleuA, text width=44mm] (d) {Maximiser $p \cdot x$ sur $C$ convexe};
+  \node[decision, below=of d, text width=25mm] (q0) {$C$ compact ?};
+  \node[boite=orA, text width=50mm, right=of q0] (r0) {Le maximum peut être infini,\\ ou $C$ sans point extrême};
+  \node[decision, below=of q0, text width=25mm] (q1) {polyèdre ?};
+  \node[boite=vertA, text width=50mm, right=of q1] (r1) {Comparer les sommets,\\ en nombre fini};
+  \node[boite=orangeA, text width=44mm, below=of q1] (e) {Un point extrême convient :\\ hyperplan d'appui, Cauchy-Schwarz};
+  \draw[fleche] (d) -- (q0); \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : maximiser une fonction linéaire.
+
+:::
+
+::: {.portrait nom="Constantin Carathéodory" dates="1873 – 1950" lieux="Bruxelles, Göttingen, Smyrne, Munich" initiales="CC" image="images/portraits/caratheodory.jpg" index="Carathéodory, Constantin"}
+**L'ingénieur et la bibliothèque.** Né à Berlin, Carathéodory devient ingénieur militaire en Belgique, puis travaille au barrage d'Assiout, en Égypte. Pendant les crues, le chantier s'arrête et il étudie les mathématiques. Il soutient sa thèse à Göttingen en 1904, sous la direction de Minkowski. En 1920, le gouvernement grec le charge de créer une université à Smyrne. La guerre l'en empêche en 1922 ; il sauve la bibliothèque avant de fuir. Il enseigne à Munich à partir de 1924.
+
+**Lien avec le chapitre.** Son théorème répond à une question d'analyse. Il sert ici à dire combien de techniques il est utile de mélanger.
+
+::: {.plusloin}
+@Caratheodory1911 ; notice de l'archive MacTutor [@MacTutorCaratheodory].
+:::
+:::
+
+## Une valeur par système de prix {#sec-dc-support}
+
+### La fonction support
+
+::: {#def-dc-support}
+## Fonction support
+
+La **fonction support** d'une partie non vide $C$ de $\mathbb{R}^n$ est
+$$\sigma_C(p) = \sup_{x \in C} p \cdot x, \qquad p \in \mathbb{R}^n.$$
+Elle peut valoir $+\infty$ si $C$ n'est pas borné.
+:::
+
+- $p$ est un système de prix ; $\sigma_C(p)$ est la **meilleure valeur** que $C$ permet à ces prix ;
+- si $C$ est un ensemble de productions, $\sigma_C$ est la fonction de **profit** ;
+- géométriquement, $\{x : p \cdot x = \sigma_C(p)\}$ est l'hyperplan de normale $p$ que l'on pousse jusqu'à toucher $C$.
+
+::: {#exm-dc-supports}
+## Trois fonctions support
+
+Calculer la fonction support du disque de centre $0$ et de rayon $5$, puis de l'atelier.
+:::
+
+**Résolution.** *Disque.* D'après Cauchy-Schwarz, $\sigma(p) = 5\lVert p \rVert$. *Atelier.* D'après le @cor-dc-lineaire, il suffit de comparer les sommets : $\sigma(p) = \max(0,\ 50p_1,\ 30p_1 + 40p_2,\ 55p_2)$.
+
+**Résultat.** Aux marges $(5, 4)$, l'atelier donne $\sigma = 310$. La fonction support d'un polyèdre compact est un maximum de fonctions linéaires, une par sommet.
+
+::: {#prp-dc-support}
+## Propriétés
+
+La fonction support est convexe, et homogène de degré $1$ : $\sigma_C(tp) = t\,\sigma_C(p)$ pour $t > 0$.
+:::
+
+::: {.proof}
+*Convexe.* Pour $x \in C$ et $t \in [0, 1]$, $\big((1 - t)p + tp'\big) \cdot x \le (1 - t)\,\sigma_C(p) + t\,\sigma_C(p')$. On prend la borne supérieure en $x$. *Homogène.* $\sup (tp) \cdot x = t \sup p \cdot x$.
+:::
+
+La convexité se lit ainsi : face à des prix **moyens**, on fait au plus aussi bien qu'en moyenne face à des prix qui varient, car on peut s'adapter à chacun.
+
+::: {#thm-dc-support}
+## Les prix disent tout d'un convexe fermé
+
+Soit $C$ convexe, fermé, non vide. Alors
+$$x \in C \iff p \cdot x \le \sigma_C(p) \ \text{ pour tout } p \in \mathbb{R}^n.$$
+Deux convexes fermés qui ont la même fonction support sont donc égaux.
+:::
+
+::: {.proof}
+Si $x \in C$, l'inégalité est la définition de $\sigma_C$. Si $x \notin C$, le @thm-ps-point donne $p$ tel que $p \cdot y \le p \cdot P_C(x) < p \cdot x$ pour tout $y \in C$ : $\sigma_C(p) < p \cdot x$, et l'inégalité est fausse pour ce $p$.
+:::
+
+::: {#prp-dc-enveloppe-support}
+## Les prix ne voient que l'enveloppe
+
+Pour toute partie non vide $E$, $\sigma_E = \sigma_{\operatorname{conv} E}$.
+:::
+
+::: {.proof}
+$E \subset \operatorname{conv} E$ donne $\sigma_E \le \sigma_{\operatorname{conv} E}$. Et si $x = \sum t_jx^j$ avec $x^j \in E$, $p \cdot x = \sum t_j\,p \cdot x^j \le \sigma_E(p)$.
+:::
+
+Voilà la réponse à la question du chapitre, en deux lignes. Pour un convexe, les prix disent tout. Pour un ensemble quelconque, ils ne montrent que son **enveloppe convexe** : les creux restent invisibles.
+
+::: {#prp-dc-somme}
+## Additionner
+
+$\sigma_{A+B} = \sigma_A + \sigma_B$.
+:::
+
+::: {.proof}
+$\sup_{a, b} p \cdot (a + b) = \sup_a p \cdot a + \sup_b p \cdot b$, car $a$ et $b$ se choisissent séparément.
+:::
+
+::: {#exm-dc-usines}
+## Deux usines, une ligne
+
+Retrouver la valeur maximale de l'@exr-ps-24, où les usines ont pour ensembles $q_1^2 + q_2^2 \le 2\,500$ et $q_1^2 + 4q_2^2 \le 1\,300$, aux prix $(3, 4)$.
+:::
+
+**Résolution.** $\sigma_1(p) = 50\sqrt{p_1^2 + p_2^2}$ et $\sigma_2(p) = \sqrt{1\,300}\,\sqrt{p_1^2 + \dfrac{p_2^2}{4}}$. En $(3, 4)$ : $250$ et $\sqrt{1\,300 \times 13} = 130$.
+
+**Résultat.** $380$, comme au chapitre 1. La décentralisation par les prix n'est rien d'autre que cette addition.
+
+### La dérivée est le choix
+
+::: {#thm-dc-derivee}
+## Dériver la valeur donne la quantité
+
+Soit $C$ une partie compacte non vide de $\mathbb{R}^n$ et $p$ tel que $p \cdot x$ ait un **unique** maximum sur $C$, en $x(p)$. Alors $\sigma_C$ est différentiable en $p$ et
+$$\nabla \sigma_C(p) = x(p).$$
+:::
+
+::: {.proof}
+Soit $h \in \mathbb{R}^n$ et $x_h$ un maximum aux prix $p + h$. Le choix $x(p)$ reste possible aux prix $p + h$ :
+$$\sigma_C(p + h) \ge (p + h) \cdot x(p) = \sigma_C(p) + h \cdot x(p).$$
+Le choix $x_h$ était possible aux prix $p$ : $\sigma_C(p + h) = p \cdot x_h + h \cdot x_h \le \sigma_C(p) + h \cdot x_h$. Donc
+$$0 \le \sigma_C(p + h) - \sigma_C(p) - h \cdot x(p) \le h \cdot \big(x_h - x(p)\big) \le \lVert h \rVert\,\lVert x_h - x(p) \rVert.$$
+
+Il reste à voir que $x_h \to x(p)$ quand $h \to 0$. Sinon, une suite $x_{h_k}$ reste loin de $x(p)$ ; par compacité, une sous-suite converge vers un $\bar x \in C$, $\bar x \ne x(p)$. À la limite, $p \cdot \bar x \ge p \cdot x(p)$ : $\bar x$ serait un second maximum. Contradiction.
+:::
+
+- on n'a supposé **ni** convexité, **ni** technique dérivable : l'unicité du choix suffit ;
+- lecture : si le prix du bien $i$ augmente d'un dinar, la valeur augmente de la quantité $x_i$ que l'on vend déjà. Le réajustement ne compte qu'au second ordre.
+
+::: {#exm-dc-coude}
+## Une hausse de prix, puis un coude
+
+Aux marges $(5, 4)$, l'atelier gagne $310$. Que gagne-t-il si la marge du produit 1 passe à $6$ ? à $9$ ? Où la fonction n'est-elle pas dérivable ?
+:::
+
+**Résolution.** Le choix unique est $(30, 40)$ : la dérivée par rapport à $p_1$ est $30$. À $6$ : $\max(300,\ 180 + 160,\ 220) = 340 = 310 + 30$. À $9$ : $\max(450,\ 430,\ 220) = 450$, plus que $310 + 4 \times 30 = 430$.
+
+**Résultat.** La règle est exacte tant que le programme ne change pas. À $p_1 = 8$, soit $p_1 = 2p_2$, les sommets $(30, 40)$ et $(50, 0)$ sont à égalité, et la pente saute de $30$ à $50$ (@fig-dc-coude). La valeur est toujours **au-dessus** de sa tangente : c'est la convexité.
+
+::: {#fig-dc-coude}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.5cm, y=0.0105cm]
+    \draw[axe] (0,0) -- (12.4,0) node[right, etiq] {marge $p_1$}; \draw[axe] (0,0) -- (0,640) node[above, etiq] {valeur, $p_2 = 4$};
+    \draw[line width=1.4pt, draw=bleuA] (0,220) -- (2,220) -- (8,400) -- (12,600);
+    \draw[dashed, line width=0.9pt, draw=orangeA] (0,160) -- (12,520);
+    \draw[repere] (5,0) node[below, etiq] {$5$} -- (5,310) -- (0,310) node[left, etiq] {$310$}; \draw[repere] (8,0) node[below, etiq] {$8$} -- (8,400); \draw[repere] (2,0) node[below, etiq] {$2$} -- (2,220);
+    \node[eq] at (5,310) {}; \node[pt=bleuA] at (8,400) {}; \node[pt=bleuA] at (2,220) {};
+    \node[etiq, text=orangeA, anchor=west] at (12.1,512) {tangente, pente $30$}; \node[etiq, text=bleuA, anchor=west] at (12.1,605) {pente $50$ : $(50, 0)$};
+    \node[etiq, anchor=south east] at (4.9,330) {$(30, 40)$}; \node[etiq, anchor=south] at (1.1,232) {$(0, 55)$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+La valeur de l'atelier quand la marge du produit 1 varie. Chaque pente est la quantité vendue ; chaque coude est un changement de programme.
+
+:::
+
+## Du coût à la technologie, et retour {#sec-dc-cout}
+
+### La fonction de coût
+
+::: {#def-dc-cout}
+## Facteurs suffisants, coût
+
+On fixe une production. L'ensemble $V \subset \mathbb{R}^n_+$ des **facteurs suffisants** réunit les quantités de facteurs avec lesquelles on peut l'obtenir. On le suppose fermé, non vide, et tel que **plus ne nuit pas** : si $x \in V$ et $x' \ge x$, alors $x' \in V$. La **fonction de coût** est
+$$c(w) = \inf_{x \in V} w \cdot x, \qquad w \in \mathbb{R}^n_+.$$
+:::
+
+- $x = (x_1, \dots, x_n)$ : heures de travail, énergie, machines ;
+- $w = (w_1, \dots, w_n)$ : leurs prix ;
+- $c(w) = -\sigma_V(-w)$ : le coût est une fonction support, au signe près. Tout ce qui précède s'applique.
+
+Si tous les prix sont strictement positifs, la borne est atteinte : pour $x^0 \in V$, les $x \in V$ tels que $w \cdot x \le w \cdot x^0$ forment un compact.
+
+::: {#prp-dc-cout}
+## Propriétés du coût
+
+La fonction de coût est positive, homogène de degré $1$, concave, et croissante au sens large en chaque prix.
+:::
+
+::: {.proof}
+Homogénéité et concavité : $c(w) = -\sigma_V(-w)$ et la @prp-dc-support. Croissance : si $w' \ge w$, alors $w' \cdot x \ge w \cdot x$ pour tout $x \ge 0$, et l'on prend la borne inférieure.
+:::
+
+::: {#exm-dc-cobb-aller}
+## De la technique au coût
+
+Il faut $\sqrt{LK} \ge 10$, où $L$ est le travail et $K$ l'énergie. Calculer le coût minimal aux prix $w$ et $r$.
+:::
+
+**Résolution.** La condition est $LK \ge 100$. L'inégalité entre moyennes donne
+$$wL + rK \ge 2\sqrt{wL \times rK} = 2\sqrt{wr}\,\sqrt{LK} \ge 20\sqrt{wr},$$
+avec égalité si $wL = rK$ et $LK = 100$, soit $L = 10\sqrt{\dfrac rw}$ et $K = 10\sqrt{\dfrac wr}$.
+
+**Résultat.** $c(w, r) = 20\sqrt{wr}$. Aux prix $(1, 4)$ : $40$, avec $L = 20$ et $K = 5$.
+
+### Le théorème de dualité
+
+::: {#thm-dc-shephard}
+## Dualité de Shephard
+
+Si $V$ est de plus **convexe**, le coût détermine la technologie :
+$$V = \{x \in \mathbb{R}^n : w \cdot x \ge c(w) \ \text{ pour tout } w \ge 0\}.$$
+:::
+
+::: {.proof}
+Tout $x \in V$ vérifie ces inégalités, par définition de $c$. Réciproquement, soit $x \notin V$. Le @thm-ps-point, appliqué au convexe fermé $V$, donne $p$ et $\beta$ tels que
+$$p \cdot x < \beta \le p \cdot y \qquad \text{pour tout } y \in V.$$
+*Les $p_i$ sont positifs.* Soit $y \in V$. Comme plus ne nuit pas, $y$ augmenté de $t$ unités du facteur $i$ est encore dans $V$ : $p \cdot y + tp_i \ge \beta$ pour tout $t \ge 0$. Donc $p_i \ge 0$.
+
+$p$ est ainsi un système de prix acceptable, et $c(p) \ge \beta > p \cdot x$ : $x$ viole l'inégalité $w = p$.
+:::
+
+- **Ce qui est connu** : un coût pour chaque système de prix ; **ce qui est retrouvé** : toutes les combinaisons de facteurs qui suffisent ;
+- chaque jeu de prix élimine un demi-espace ; ce qui survit à tous est $V$ (@fig-dc-cout).
+
+::: {#fig-dc-cout}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.2cm]
+  \begin{scope}\clip (0,0) rectangle (42,31); \fill[vertB] plot[domain=3.2:42, samples=90] (\x,{100/\x}) -- (42,31) -- (3.2,31) -- cycle;
+    \foreach \w/\k in {1/20,4/40,9/60,0.25/10,0.111/6.667,2/28.284,0.5/14.142} {\draw[draw=orangeA, line width=0.7pt] (0,\k) -- ({\k/\w},0);}
+  \end{scope}
+  \draw[line width=1.4pt, draw=vertA] plot[domain=3.2:42, samples=90] (\x,{100/\x});
+  \draw[axe] (0,0) -- (44,0) node[right, etiq] {$L$}; \draw[axe] (0,0) -- (0,33) node[above, etiq] {$K$};
+  \node[eq] at (10,10) {}; \node[eq] at (20,5) {}; \node[eq] at (5,20) {};
+  \node[etiq, text=vertA] at (29,20) {$V$ : $LK \ge 100$}; \draw[->, draw=grisA] (22,13.5) -- (10.6,10.3); \node[etiq, anchor=west] at (22,13.8) {prix $(1, 1)$, coût $20$};
+\end{tikzpicture}
+```
+
+Chaque droite est une facture : un jeu de prix et un coût. L'ensemble des factures dessine la technologie.
+
+:::
+
+::: {#exm-dc-cobb-retour}
+## Du coût à la technique
+
+La comptable connaît seulement $c(w, r) = 20\sqrt{wr}$. Que peut-elle dire de la technique, si elle est convexe ?
+:::
+
+**Résolution.** $V$ est l'ensemble des $(L, K)$ tels que $wL + rK \ge 20\sqrt{wr}$ pour tous $w, r \ge 0$. On divise par $\sqrt{wr}$ et l'on pose $s = \sqrt{\dfrac wr}$ : $sL + \dfrac Ks \ge 20$ pour tout $s > 0$. Le membre de gauche a pour minimum $2\sqrt{LK}$.
+
+**Résultat.** La condition est $2\sqrt{LK} \ge 20$, soit $LK \ge 100$. Elle a retrouvé la technique sans quitter son bureau.
+
+Toute fonction peut-elle être un coût ? Le théorème suivant donne la réponse, qui sert à contrôler une formule avant de l'estimer.
+
+::: {#thm-dc-reciproque}
+## Reconnaître une fonction de coût
+
+Soit $c : \mathbb{R}^n_+ \to \mathbb{R}_+$ une fonction continue, homogène de degré $1$ et concave. Alors $c$ est la fonction de coût de $V = \{x : w \cdot x \ge c(w) \text{ pour tout } w \ge 0\}$, pour tous les prix strictement positifs.
+:::
+
+::: {.proof}
+Soit $w^0$ un système de prix strictement positifs. Par définition de $V$, $w^0 \cdot x \ge c(w^0)$ sur $V$. Il suffit de trouver $x \in V$ avec $w^0 \cdot x = c(w^0)$.
+
+L'ensemble $K = \{(w, t) : w \ge 0,\ t \le c(w)\}$ est un cône convexe, car $c$ est concave et homogène, et il est fermé. Le point $(w^0, c(w^0))$ n'est pas intérieur à $K$. Le @thm-ps-appui donne $(a, s) \ne 0$ tel que $a \cdot w + st \le a \cdot w^0 + s\,c(w^0)$ sur $K$. Comme $K$ est un cône, le maximum de cette fonction linéaire est $0$ : le second membre est nul.
+
+*Signe de $s$.* $t$ peut tendre vers $-\infty$ : $s \ge 0$. Si $s = 0$, alors $a \cdot w \le 0$ pour tout $w \ge 0$ et $a \cdot w^0 = 0$ avec $w^0$ strictement positif : $a = 0$, ce qui est exclu. Donc $s > 0$.
+
+*Conclusion.* Posons $x = -\dfrac as$. Alors $c(w) \le x \cdot w$ pour tout $w \ge 0$, donc $x \in V$, et $c(w^0) = x \cdot w^0$.
+:::
+
+$V$ est contenu dans $\mathbb{R}^n_+$ : en prenant pour $w$ le prix $1$ sur le seul facteur $i$, on obtient $x_i \ge c(w) \ge 0$.
+
+### La dérivée du coût
+
+::: {#thm-dc-lemme-shephard}
+## Lemme de Shephard, sans dériver la technique
+
+Soit $w$ des prix strictement positifs pour lesquels le choix de coût minimal $x(w)$ est **unique**. Alors $c$ est différentiable en $w$ et $\dfrac{\partial c}{\partial w_i}(w) = x_i(w)$.
+:::
+
+::: {.proof}
+C'est le raisonnement du @thm-dc-derivee, avec un minimum au lieu d'un maximum. La compacité n'y servait qu'à extraire une suite convergente de choix $x_h$. Ici, pour $h$ petit, $w + h \ge \dfrac w2$, et tout choix optimal aux prix $w + h$ vérifie $\dfrac w2 \cdot x_h \le (w + h) \cdot x_h \le (w + h) \cdot x(w)$ : les $x_h$ restent dans un ensemble borné, et $V$ est fermé.
+:::
+
+*Mathématiques 2* avait démontré ce lemme avec le théorème de l'enveloppe, en supposant tout dérivable. Ici, la technique peut avoir des angles, ou n'être pas convexe : seul compte le fait que le choix soit unique.
+
+::: {#exm-dc-shephard}
+## Lire les heures dans les comptes
+
+À partir de $c(w, r) = 20\sqrt{wr}$, trouver le travail et l'énergie employés aux prix $(1, 4)$.
+:::
+
+**Résolution.** $\dfrac{\partial c}{\partial w} = 10\sqrt{\dfrac rw} = 20$ et $\dfrac{\partial c}{\partial r} = 10\sqrt{\dfrac wr} = 5$.
+
+**Résultat.** $L = 20$ et $K = 5$, comme dans l'@exm-dc-cobb-aller. On vérifie : $1 \times 20 + 4 \times 5 = 40$.
+
+::: {#exm-dc-hotelling}
+## La même lecture pour le profit
+
+Une entreprise produit $q = 2\sqrt L$. Calculer son profit maximal $\pi(p, w)$, puis retrouver son offre et sa demande de travail en dérivant. Vérifier pour $p = 6$ et $w = 2$.
+:::
+
+**Résolution.** $2p\sqrt L - wL$ est maximal pour $\sqrt L = \dfrac pw$ : $\pi(p, w) = \dfrac{p^2}{w}$. Alors $\dfrac{\partial \pi}{\partial p} = \dfrac{2p}{w}$ et $\dfrac{\partial \pi}{\partial w} = -\dfrac{p^2}{w^2}$.
+
+**Résultat.** Pour $p = 6$, $w = 2$ : $\pi = 18$, $q = 6$ et $L = 9$. On vérifie : $6 \times 6 - 2 \times 9 = 18$. Le profit est la fonction support de l'ensemble des $(q, -L)$ ; sa dérivée donne l'offre, et la demande de travail avec un signe moins [@Hotelling1932].
+
+### Ce que le coût cache
+
+::: {#exm-dc-cache}
+## Deux usines, un seul livre de comptes
+
+L'usine A choisit entre les techniques $(1, 4)$ et $(4, 1)$, sans pouvoir les mélanger. L'usine B peut les mélanger. Comparer leurs coûts. Que répondrait la comptable à la question « peut-on produire avec $(2{,}5\,;2{,}5)$ » ?
+:::
+
+**Résolution.** Dans les deux cas, $c(w) = \min(w_1 + 4w_2,\ 4w_1 + w_2)$ : le mélange coûte la moyenne des deux, jamais moins que la meilleure. À prix égaux à $1$, tout coûte $5$.
+
+**Résultat.** Les livres de comptes sont **identiques**. La comptable répondrait oui, et se tromperait pour l'usine A (@fig-dc-cache). Le coût ne révèle que l'enveloppe convexe de la technologie (@prp-dc-enveloppe-support).
+
+::: {#fig-dc-cache}
+
+```{=latex}
+\begin{tikzpicture}[x=0.95cm, y=0.95cm]
+  \begin{scope}
+    \fill[bleuB] (1,5.3) -- (1,4) -- (4,4) -- (4,1) -- (5.6,1) -- (5.6,5.3) -- cycle; \draw[line width=1.2pt, draw=bleuA] (1,5.3) -- (1,4) -- (4,4) -- (4,1) -- (5.6,1);
+    \draw[axe] (0,0) -- (6,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,5.6) node[above, etiq] {$x_2$};
+    \draw[line width=1.1pt, draw=orangeA] (0,5) -- (5,0); \node[eq] at (1,4) {}; \node[eq] at (4,1) {}; \draw[draw=rougeA, fill=white, line width=0.9pt] (2.5,2.5) circle (2.4pt);
+    \node[etiq, text=rougeA, anchor=north east] at (2.42,2.42) {impossible}; \node[etiq, text=bleuA] at (4.9,4.6) {usine A};
+    \node[font=\footnotesize\bfseries, text=encre] at (2.9,6.5) {La vérité};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm]
+    \fill[vertB] (1,5.3) -- (1,4) -- (4,1) -- (5.6,1) -- (5.6,5.3) -- cycle; \draw[line width=1.2pt, draw=vertA] (1,5.3) -- (1,4) -- (4,1) -- (5.6,1);
+    \draw[axe] (0,0) -- (6,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,5.6) node[above, etiq] {$x_2$};
+    \draw[line width=1.1pt, draw=orangeA] (0,5) -- (5,0); \node[eq] at (1,4) {}; \node[eq] at (4,1) {}; \node[pt=rougeA, inner sep=2pt] at (2.5,2.5) {};
+    \node[etiq, text=rougeA, anchor=west] at (2.7,2.8) {possible ?}; \node[etiq, text=vertA] at (4.7,4.6) {reconstruit};
+    \node[font=\footnotesize\bfseries, text=encre] at (2.9,6.5) {Ce que disent les comptes};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le coût comble les creux. À gauche, la technologie réelle de l'usine A ; à droite, celle que l'on reconstruit à partir de ses coûts.
+
+:::
+
+La @fig-dc-organigramme-cout guide la lecture d'une fonction de coût.
+
+::: {#fig-dc-organigramme-cout}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 14mm, font=\small]
+  \node[boite=bleuA, text width=44mm] (d) {Une formule $c(w)$ est proposée};
+  \node[decision, below=of d, text width=27mm] (q0) {homogène et concave ?};
+  \node[boite=rougeA, text width=50mm, right=of q0] (r0) {Ce n'est pas un coût minimal :\\ formule ou données à revoir};
+  \node[decision, below=of q0, text width=27mm] (q1) {mélanges possibles ?};
+  \node[boite=orA, text width=50mm, right=of q1] (r1) {On ne retrouve que\\ l'enveloppe convexe};
+  \node[boite=vertA, text width=44mm, below=of q1] (e) {On retrouve $V$, et les\\ quantités en dérivant};
+  \draw[fleche] (d) -- (q0); \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (e);
+\end{tikzpicture}
+```
+
+Organigramme : ce qu'une fonction de coût permet de dire.
+
+:::
+
+::: {.critique titre="Ce que la comptable ne voit pas"}
+Le théorème suppose que l'on connaisse le coût pour **tous** les jeux de prix. Dans la réalité, on observe quelques années, et souvent des prix qui bougent ensemble. On n'obtient alors qu'un encadrement de la technologie (@exr-dc-24).
+
+Il suppose aussi que l'entreprise **minimise** son coût. Si elle gaspille, ses factures décrivent ses habitudes, pas sa technique. Enfin, il ne dit rien de la qualité du travail, ni des conditions dans lesquelles il est fait : ce qui n'a pas de prix n'apparaît pas dans les comptes.
+:::
+
+::: {.portrait nom="Ronald W. Shephard" dates="1912 – 1982" lieux="Portland, Berkeley" initiales="RS" image="images/portraits/shephard.jpg" index="Shephard, Ronald W."}
+**Un économiste chez les ingénieurs.** Né à Portland, dans l'Oregon, Shephard soutient sa thèse à Berkeley en 1940 avec le mathématicien Griffith Evans. Il y enseigne ensuite les sciences de l'ingénieur.
+
+**Lien avec le chapitre.** Son livre de 1953 montre que fonction de coût et fonction de production contiennent la même information, si la technique est convexe. Depuis, on estime souvent la première, que l'on observe mieux, pour connaître la seconde.
+
+::: {.plusloin}
+@Shephard1953 ; @Diewert2018Shephard.
+:::
+:::
+
+## Mesurer une efficacité {#sec-dc-efficacite}
+
+Trois agences rendent le même service. L'une emploie $1$ unité de personnel et $4$ de matériel, une autre $4$ et $1$, la dernière $3$ et $3$. Laquelle travaille le mieux ? Sans prix, on ne peut pas additionner du personnel et du matériel. On peut pourtant répondre en partie.
+
+::: {#def-dc-efficacite}
+## Score d'efficacité
+
+Des unités $j = 1, \dots, J$ rendent le même service avec les moyens $x^j \in \mathbb{R}^n_+$. Le **score** d'une unité de moyens $x^0$, tous strictement positifs, est le plus petit nombre $\theta$ pour lequel il existe des parts $t_j \ge 0$ de somme $1$ telles que
+$$\theta x^0 \ge t_1x^1 + \dots + t_Jx^J.$$
+:::
+
+- $\sum t_jx^j$ est une unité **virtuelle**, un mélange d'unités réelles ;
+- $\theta = 0{,}8$ veut dire : un mélange des autres rendrait le même service avec $80\,\%$ de chacun de ses moyens, au plus.
+
+::: {#prp-dc-efficacite}
+## Des prix qui certifient le score
+
+Le score est aussi le maximum, sur les prix $w \ge 0$ tels que $w \cdot x^0 = 1$, du plus petit des coûts $w \cdot x^1, \dots, w \cdot x^J$.
+:::
+
+::: {.proof}
+Soit $\theta^*$ le score et $V$ l'ensemble des moyens au moins égaux à un mélange des $x^j$ : c'est un convexe fermé, somme d'un compact et de $\mathbb{R}^n_+$, et $\theta x^0 \in V$ équivaut à $\theta \ge \theta^*$. Son coût est $c(w) = \min_j w \cdot x^j$.
+
+*Au plus $\theta^*$.* Si $w \cdot x^0 = 1$, alors $\theta^* = w \cdot (\theta^*x^0) \ge c(w)$.
+
+*Atteint.* Pour $\theta < \theta^*$, $\theta x^0 \notin V$. Le @thm-dc-shephard donne $w \ge 0$ avec $\theta\,w \cdot x^0 < c(w)$. Ce $w$ n'est pas nul, donc $w \cdot x^0 > 0$, et l'on peut supposer $w \cdot x^0 = 1$ : $c(w) > \theta$. La borne supérieure des $c(w)$ est donc $\theta^*$. Elle est atteinte, car $c$ est continue et l'ensemble des $w \ge 0$ avec $w \cdot x^0 = 1$ est compact.
+:::
+
+En clair : chaque unité est jugée aux prix qui l'**avantagent** le plus. Si, même à ces prix, une autre coûte moins cher, elle est inefficace, et personne ne peut accuser le choix des prix.
+
+::: {#exm-dc-agences}
+## Le score de la troisième agence
+
+Calculer le score de l'agence $(3, 3)$, puis donner les prix qui le certifient.
+:::
+
+**Résolution.** Un mélange des deux premières est $(4 - 3t,\ 1 + 3t)$. Il faut $3\theta \ge 4 - 3t$ et $3\theta \ge 1 + 3t$. En additionnant, $6\theta \ge 5$, atteint pour $t = \dfrac12$. *Prix.* On essaie $w = \left(\dfrac16, \dfrac16\right)$ : $w \cdot (3, 3) = 1$, et les deux premières agences coûtent $\dfrac56$ chacune.
+
+**Résultat.** $\theta = \dfrac56 \approx 83\,\%$ (@fig-dc-efficacite). Un partage moitié-moitié entre les deux premières ferait le même travail avec $(2{,}5\,;2{,}5)$. Les deux calculs se contrôlent l'un l'autre : le premier montre que $83\,\%$ suffit, le second que moins est impossible.
+
+::: {#fig-dc-efficacite}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \fill[vertB] (1,5.2) -- (1,4) -- (4,1) -- (6,1) -- (6,5.2) -- cycle; \draw[line width=1.2pt, draw=vertA] (1,5.2) -- (1,4) -- (4,1) -- (6,1);
+  \draw[axe] (0,0) -- (6.5,0) node[right, etiq] {personnel}; \draw[axe] (0,0) -- (0,5.6) node[above, etiq] {matériel};
+  \draw[dashed, draw=grisA] (0,0) -- (3,3); \draw[->, line width=1.2pt, draw=rougeA] (3,3) -- (2.56,2.56);
+  \node[eq] at (1,4) {}; \node[eq] at (4,1) {}; \node[pt=rougeA, inner sep=2pt] at (3,3) {}; \node[pt=orangeA, inner sep=2pt] at (2.5,2.5) {};
+  \node[etiq, anchor=west] at (1.1,4.25) {agence 1}; \node[etiq, anchor=west] at (4.05,1.3) {agence 2}; \node[etiq, text=rougeA, anchor=west] at (3.1,3.15) {agence 3};
+  \draw[->, draw=grisA] (2.45,0.85) -- (2.49,2.36); \node[etiq, text=orangeA, anchor=west] at (1.3,0.55) {mélange : $\frac56$ des moyens};
+\end{tikzpicture}
+```
+
+Le score mesure de combien on peut se rapprocher de l'origine avant de sortir de ce que les autres savent faire.
+
+:::
+
+Cette idée vient de Farrell [@Farrell1957]. Charnes, Cooper et Rhodes l'ont écrite comme un programme linéaire [@CharnesCooperRhodes1978]. On l'appelle **analyse par enveloppement des données** (*data envelopment analysis*, DEA). On l'applique à des banques, des écoles, des hôpitaux, avec plusieurs moyens et plusieurs services.
+
+::: {.donnees titre="Ce qu'un score ne prouve pas"}
+Le score est **relatif** : être à $100\,\%$ veut dire que personne, dans l'échantillon, ne fait mieux, pas que l'on fait bien. Une seule donnée fausse, trop favorable, déplace toute la frontière et abaisse les autres scores.
+
+Le mélange suppose que l'on puisse partager l'activité entre des unités réelles. Une moitié d'hôpital de montagne et une moitié d'hôpital de ville ne font pas toujours un hôpital. Enfin, deux unités ne rendent « le même service » que si l'on a mesuré tout ce qui compte pour le public.
+:::
+
+## Deux descriptions d'un cône {#sec-dc-cones}
+
+Au chapitre 2, l'@exr-cf-2 a montré sur un exemple qu'un cône et son dual se décrivent l'un l'autre. Voici le cas général.
+
+::: {#thm-dc-bipolaire}
+## Le dual du dual
+
+Si $K$ est un cône convexe **fermé** de $\mathbb{R}^m$, alors $(K^*)^* = K$.
+:::
+
+::: {.proof}
+Si $z \in K$, alors $y \cdot z \ge 0$ pour tout $y \in K^*$ : $z \in (K^*)^*$. Si $z \notin K$, le @lem-cf-separer donne $y \in K^*$ avec $y \cdot z < 0$ : $z \notin (K^*)^*$.
+:::
+
+::: {#lem-dc-fourier}
+## Oublier une inconnue
+
+Soit $S$ l'ensemble des solutions $(z, x) \in \mathbb{R}^m \times \mathbb{R}$ d'un système fini d'inégalités homogènes, de la forme $\alpha \cdot z + \beta x \ge 0$. L'ensemble des $z$ pour lesquels il existe $x$ tel que $(z, x) \in S$ est défini, lui aussi, par un système fini d'inégalités homogènes.
+:::
+
+::: {.proof}
+C'est l'élimination de Fourier. On classe les inégalités selon le signe de $\beta$. Celles où $\beta > 0$ s'écrivent $x \ge \ell_i(z)$, celles où $\beta < 0$ s'écrivent $x \le u_j(z)$, avec $\ell_i$ et $u_j$ linéaires. Un tel $x$ existe si et seulement si $\ell_i(z) \le u_j(z)$ pour tous $i$ et $j$. On garde ces inégalités, et celles où $\beta = 0$ : elles sont en nombre fini. S'il n'y a que des bornes d'un seul côté, $x$ existe toujours, et l'on garde seulement les inégalités où $\beta = 0$.
+:::
+
+::: {#thm-dc-weyl}
+## Théorème de Minkowski et Weyl
+
+Un cône de $\mathbb{R}^m$ est engendré par un nombre fini de vecteurs si et seulement s'il est défini par un nombre fini d'inégalités homogènes $b_i \cdot z \ge 0$.
+:::
+
+::: {.proof}
+*Des vecteurs aux inégalités.* Soit $K = \{Ax : x \ge 0\}$. Dire que $z \in K$, c'est dire qu'il existe $x_1, \dots, x_k$ tels que $z - Ax \ge 0$, $Ax - z \ge 0$ et $x \ge 0$ : un système fini et homogène en $(z, x)$. On élimine $x_1$, puis $x_2$, jusqu'à $x_k$ (@lem-dc-fourier).
+
+*Des inégalités aux vecteurs.* Soit $L = \{z : b_1 \cdot z \ge 0, \dots, b_r \cdot z \ge 0\}$, et $K$ le cône engendré par $b_1, \dots, b_r$ : $L = K^*$. D'après la première partie, $K = \{y : c_1 \cdot y \ge 0, \dots, c_s \cdot y \ge 0\} = M^*$, où $M$ est le cône engendré par $c_1, \dots, c_s$. Donc $L = K^* = (M^*)^* = M$, car $M$ est fermé (@thm-cf-ferme et @thm-dc-bipolaire).
+:::
+
+::: {#exm-dc-cone}
+## Passer d'une description à l'autre
+
+Décrire par des inégalités le cône engendré par $(1, 0, 1)$, $(0, 1, 1)$ et $(0, 0, 1)$.
+:::
+
+**Résolution.** $z = x_1(1, 0, 1) + x_2(0, 1, 1) + x_3(0, 0, 1)$ donne $z_1 = x_1$, $z_2 = x_2$ et $z_3 = x_1 + x_2 + x_3$. On élimine : $x_3 = z_3 - z_1 - z_2$.
+
+**Résultat.** $z_1 \ge 0$, $z_2 \ge 0$, $z_3 \ge z_1 + z_2$. Selon la question, l'une des descriptions est meilleure : les vecteurs pour **fabriquer** un élément, les inégalités pour **contrôler** qu'un point en est un.
+
+## Quand l'économie est grande {#sec-dc-sf}
+
+Les coûts fixes et les biens indivisibles détruisent la convexité, et avec elle les prix du chapitre 1. Mais une économie compte beaucoup d'entreprises. Que devient le défaut quand on les additionne ?
+
+::: {#lem-dc-somme}
+## L'enveloppe d'une somme
+
+$\operatorname{conv}(A + B) = \operatorname{conv} A + \operatorname{conv} B$.
+:::
+
+::: {.proof}
+Le membre de droite est convexe et contient $A + B$ : il contient $\operatorname{conv}(A + B)$. Réciproquement, soit $\sum_i s_ia^i \in \operatorname{conv} A$ et $\sum_j t_jb^j \in \operatorname{conv} B$. Alors $\sum_{i,j} s_it_j\,(a^i + b^j)$ est une combinaison convexe de points de $A + B$, et elle vaut $\sum_i s_ia^i + \sum_j t_jb^j$.
+:::
+
+::: {#thm-dc-sf}
+## Théorème de Shapley et Folkman
+
+Soit $A_1, \dots, A_N$ des parties non vides de $\mathbb{R}^n$ et $x \in \operatorname{conv}(A_1 + \dots + A_N)$. On peut écrire $x = x^1 + \dots + x^N$ avec $x^i \in \operatorname{conv} A_i$ pour tout $i$, et $x^i \in A_i$ pour tous les $i$ **sauf $n$ au plus**.
+:::
+
+::: {.proof}
+D'après le @lem-dc-somme, $x = \sum_i \sum_j t_{ij}a^{ij}$ avec $a^{ij} \in A_i$, $t_{ij} \ge 0$ et $\sum_j t_{ij} = 1$ pour chaque $i$. Soit $e^i$ le $i$-ième vecteur de la base de $\mathbb{R}^N$. Dans $\mathbb{R}^{n+N}$,
+$$(x,\ 1, \dots, 1) = \sum_i \sum_j t_{ij}\,(a^{ij}, e^i).$$
+D'après le @lem-cf-independants, on peut choisir une écriture où **au plus $n + N$** coefficients sont strictement positifs. Les $N$ dernières coordonnées disent encore que $\sum_j t_{ij} = 1$ : chaque $i$ a donc au moins un coefficient positif. Il en reste au plus $n$ à répartir : au plus $n$ indices $i$ en ont deux ou davantage. Pour les autres, l'unique coefficient vaut $1$ et $x^i = a^{ij} \in A_i$.
+:::
+
+- $n$ est le nombre de **biens**, $N$ le nombre d'**entreprises** ;
+- le nombre d'entreprises à qui l'on demande un mélange impossible ne dépend **pas** de $N$ ;
+- avec $3$ biens et $10\,000$ entreprises, trois au plus posent problème.
+
+::: {#exm-dc-dix-usines}
+## Dix usines tout ou rien
+
+Dix usines produisent chacune $0$ ou $10$. On veut un total de $37$. Appliquer le théorème.
+:::
+
+**Résolution.** $\operatorname{conv}\{0, 10\} = [0, 10]$, et $37 \in [0, 100]$. Ici $n = 1$ : une seule usine peut avoir besoin d'un mélange. Trois usines à $10$, une à $7$, six à $0$.
+
+**Résultat.** Le total exact est impossible, mais on s'en approche à $3$ près avec quatre usines à $10$. Par usine, l'erreur est de $0{,}3$. Avec mille usines et un total de $3\,704$, elle serait au plus de $5$, soit $0{,}005$ par usine (@fig-dc-sf).
+
+::: {#cor-dc-moyenne}
+## Le défaut s'efface en moyenne
+
+Si tous les $A_i$ sont contenus dans une boule de rayon $R$, alors, pour tout $x \in \operatorname{conv}(A_1 + \dots + A_N)$, il existe $y \in A_1 + \dots + A_N$ tel que $\left\lVert \dfrac xN - \dfrac yN \right\rVert \le \dfrac{2nR}{N}$.
+:::
+
+::: {.proof}
+On garde $y^i = x^i$ quand $x^i \in A_i$, et l'on prend un $y^i \in A_i$ quelconque pour les $n$ autres au plus. Deux points d'une boule de rayon $R$ sont à une distance d'au plus $2R$ : $\lVert x - y \rVert \le 2nR$.
+:::
+
+::: {#fig-dc-sf}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \foreach \N/\y in {1/3.6,2/2.4,5/1.2,20/0} {
+    \draw[line width=0.8pt, draw=grisA] (0,\y) -- (9,\y);
+    \foreach \k in {0,...,\N} {\node[pt=bleuA] at ({9*\k/\N},\y) {};}
+    \node[etiq, anchor=east] at (-0.3,\y) {$N = \N$}; }
+  \node[etiq, anchor=north] at (0,-0.15) {$0$}; \node[etiq, anchor=north] at (9,-0.15) {$10$}; \node[etiq, anchor=north] at (4.5,-0.35) {production moyenne par usine};
+  \draw[dashed, draw=rougeA, line width=0.9pt] (3.33,-0.1) -- (3.33,4.1); \node[etiq, text=rougeA, anchor=south] at (3.33,4.1) {moyenne voulue : $3{,}7$};
+\end{tikzpicture}
+```
+
+Productions moyennes possibles avec $1$, $2$, $5$ et $20$ usines tout ou rien. Les trous se comblent quand le nombre d'usines augmente.
+
+:::
+
+::: {#exm-dc-specialises}
+## Deux ateliers spécialisés
+
+L'atelier de l'@exm-ps-specialisation, $\sqrt{q_1} + \sqrt{q_2} \le 10$, ne produit que $25$ de chaque bien s'il les fabrique ensemble. Que peuvent faire deux ateliers identiques ? Des prix soutiennent-ils ce plan ?
+:::
+
+**Résolution.** L'un fabrique $100$ du bien 1, l'autre $100$ du bien 2 : en moyenne $(50, 50)$ par atelier, le double de $(25, 25)$. Aux prix $(1, 1)$, chaque atelier gagne $100$, le maximum possible.
+
+**Résultat.** Ce plan a des prix, alors que le choix efficace $(25, 25)$ d'un atelier isolé n'en avait pas. À plusieurs, on peut se spécialiser ; ce qui était un creux devient un partage des tâches.
+
+::: {.interpretation titre="Pourquoi la concurrence tolère les coûts fixes"}
+Le théorème explique pourquoi le modèle convexe reste utile dans un monde qui ne l'est pas. Ce qui compte n'est pas que chaque entreprise ait une technique convexe, mais que chacune soit **petite** devant l'ensemble. Quand une seule entreprise a la taille du marché, $N$ vaut $1$, et rien ne s'efface : c'est le cas du monopole naturel.
+:::
+
+## Sur ordinateur {#sec-dc-numerique}
+
+La méthode des sommets se programme en quelques lignes : on essaie tous les choix de $n$ contraintes et l'on garde les points permis.
+
+```{r}
+#| label: dc-sommets-r
+sommets <- function(A, b) {                  # points extrêmes de {A x <= b}
+  S <- NULL
+  for (I in combn(nrow(A), ncol(A), simplify = FALSE)) {
+    if (abs(det(A[I, , drop = FALSE])) < 1e-9) next
+    x <- solve(A[I, ], b[I])
+    if (all(A %*% x <= b + 1e-9)) S <- rbind(S, x) }
+  unique(round(S, 6)) }
+A <- rbind(c(2, 1), c(1, 2), c(-1, 0), c(0, -1)); b <- c(100, 110, 0, 0)
+S <- sommets(A, b); rownames(S) <- NULL
+cbind(S, marge = S %*% c(5, 4))
+# attendu : 30 40 310 0 55 220 50 0 250 0 0 0
+sigma <- function(p) max(S %*% p)            # fonction support de l'atelier
+c(sigma(c(5, 4)), sigma(c(6, 4)), sigma(c(9, 4)))   # attendu : 310 340 450
+(sigma(c(5.001, 4)) - sigma(c(5, 4))) / 0.001       # attendu : 30
+choose(30, 10)                               # attendu : 30045015
+```
+
+La dérivée numérique de la valeur redonne la production du bien 1.
+
+```{python}
+#| label: dc-efficacite-python
+import numpy as np
+from scipy.optimize import linprog
+
+def score(X, x0):
+    """Score d'efficacité, et prix qui le certifient."""
+    X, x0 = np.array(X, float), np.array(x0, float); J, n = X.shape
+    r = linprog([1] + [0] * J, A_ub=np.c_[-x0, X.T], b_ub=np.zeros(n),
+                A_eq=[[0] + [1] * J], b_eq=[1])
+    # prix : maximiser u avec u <= w.x^j, w.x0 = 1, w >= 0
+    q = linprog([-1] + [0] * n, A_ub=np.c_[np.ones(J), -X], b_ub=np.zeros(J),
+                A_eq=[[0, *x0]], b_eq=[1],
+                bounds=[(None, None)] + [(0, None)] * n)
+    return r.fun, -q.fun, q.x[1:]
+
+agences = [(1, 4), (4, 1), (3, 3)]
+t, u, w = score(agences, (3, 3))
+print(round(t, 4), round(u, 4), np.round(w, 4))
+# attendu : 0.8333 0.8333 0.1667 0.1667
+print(round(score(agences, (2, 5))[0], 4))
+# attendu : 0.7143
+```
+
+Les deux programmes, celui des mélanges et celui des prix, donnent le même nombre. Le chapitre 8 en fera un théorème général.
+
+## Synthèse {#sec-dc-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Enveloppe convexe** : tout ce que donnent les mélanges. Dans $\mathbb{R}^n$, $n + 1$ points suffisent (Carathéodory).
+- **Sommets** : un convexe compact est l'enveloppe de ses points extrêmes (Minkowski). Une fonction linéaire atteint son maximum en l'un d'eux.
+- **Fonction support** : la meilleure valeur à chaque système de prix. Elle détermine un convexe fermé, et sa dérivée est le choix, s'il est unique.
+- **Dualité de Shephard** : si la technologie est convexe, le coût permet de la retrouver. Sinon, on ne retrouve que son enveloppe convexe.
+- **Fonction de coût** : toute fonction positive, continue, homogène de degré $1$ et concave en est une.
+- **Efficacité** : un score se calcule par des mélanges et se certifie par des prix.
+- **Shapley-Folkman** : dans une somme, le nombre de mélanges impossibles ne dépasse pas le nombre de biens.
+:::
+
+La @fig-dc-demonstrations montre l'ordre des démonstrations, et le @tbl-dc-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:--------------------------|:-------------------------------------|:-----------------------|
+| Un point est-il un mélange ? | Résoudre avec $n + 1$ points (@thm-dc-caratheodory) | |
+| Quels sont les sommets ? | $n$ contraintes saturées (@prp-dc-sommets) | `sommets()` |
+| Meilleure valeur ? | Comparer les sommets (@cor-dc-lineaire) | `sigma()` |
+| Quelle quantité ? | Dériver la valeur (@thm-dc-derivee) | dérivée numérique |
+| Est-ce un coût ? | Homogène, concave (@thm-dc-reciproque) | |
+| Quelle technique ? | $w \cdot x \ge c(w)$ pour tout $w$ (@thm-dc-shephard) | `sommets()` |
+| Quelle efficacité ? | Un mélange et des prix (@prp-dc-efficacite) | `score()` |
+
+: Méthodes du chapitre {#tbl-dc-methodes}
+
+::: {#fig-dc-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (in) {Vecteurs indépendants\\ (chapitre 2)};
+  \node[boite=orA, text width=37mm, right=of in] (ap) {Hyperplan d'appui\\ (chapitre 1)};
+  \node[boite=orA, text width=37mm, right=of ap] (sp) {Séparer un point\\ (chapitre 1)};
+  \node[boite=bleuA, text width=37mm, below=of in] (ca) {\textbf{Carathéodory}};
+  \node[boite=bleuA, text width=37mm, below=of ap] (mi) {\textbf{Minkowski}\\ points extrêmes};
+  \node[boite=vertA, text width=37mm, below=of sp] (su) {\textbf{Fonction support}};
+  \node[boite=violetA, text width=37mm, below=of ca] (sf) {\textbf{Shapley-Folkman}};
+  \node[boite=bleuA, text width=37mm, below=of mi] (so) {Maximum en un sommet};
+  \node[boite=orangeA, text width=37mm, below=of su] (sh) {\textbf{Dualité de Shephard}};
+  \node[boite=orangeA, text width=37mm, below=of so] (re) {Reconnaître un coût};
+  \node[boite=orangeA, text width=37mm, below=of sh] (ef) {Prix d'un score};
+  \draw[fleche] (in) -- (ca); \draw[fleche] (ap) -- (mi); \draw[fleche] (sp) -- (su); \draw[fleche] (mi) -- (so); \draw[fleche] (su) -- (sh); \draw[fleche] (sh) -- (ef);
+  \draw[fleche] (in.west) -- ++(-4mm,0) |- (sf.west); \draw[fleche] (ap.south west) -- ++(-5.5mm,-5mm) |- (re.west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les trois outils du haut viennent des chapitres 1 et 2.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 4.** Une fonction concave est une borne inférieure de fonctions affines : la même idée, pour les fonctions.
+- **Chapitre 8.** Programmation linéaire : chercher le meilleur sommet, et son certificat.
+- **Chapitre 9.** Enveloppes convexes et points fixes.
+- ***Microéconomie avancée*.** Retrouver des préférences à partir de la dépense ; équilibre avec biens indivisibles.
+- ***Microéconométrie*.** Estimer une fonction de coût qui respecte homogénéité et concavité.
+:::
+
+**Retour au problème.** *Le coût suffit-il à retrouver la technologie ? Sinon, que cache-t-il ?* Il suffit si la technologie est convexe et si l'on connaît le coût pour tous les prix. Sinon, il cache les creux : il présente comme possibles des mélanges qui ne le sont pas toujours. Quand beaucoup de petites entreprises s'additionnent, ces creux comptent de moins en moins.
+
+## Questions de compréhension {#sec-dc-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Avec cinq biens et cent techniques, il peut être utile d'en mélanger vingt. »
+
+*Réponse.* Faux. Six suffisent toujours (@thm-dc-caratheodory).
+
+**Question 2.** « Le maximum d'une fonction linéaire sur un polygone n'est atteint qu'en un sommet. »
+
+*Réponse.* Faux. Il est atteint en au moins un sommet, mais parfois sur tout un côté.
+
+**Question 3.** « Deux technologies qui ont le même coût pour tous les prix sont identiques. »
+
+*Réponse.* Faux en général (@exm-dc-cache). Vrai si elles sont toutes deux convexes.
+
+**Question 4.** « Si un prix augmente de $10\,\%$, le coût augmente de $10\,\%$. »
+
+*Réponse.* Faux. Il augmente au plus de $10\,\%$ de la dépense pour ce facteur. Le coût n'augmente de $10\,\%$ que si **tous** les prix augmentent de $10\,\%$.
+
+**Question 5.** « Une unité dont le score est $100\,\%$ ne gaspille rien. »
+
+*Réponse.* Faux. Elle peut employer trop d'un seul facteur (@exr-dc-19), et le score ne la compare qu'à l'échantillon.
+
+**Question 6.** « Dans une grande économie, les coûts fixes n'ont plus d'importance. »
+
+*Réponse.* Faux si une entreprise est grande. Le @cor-dc-moyenne suppose des ensembles bornés, de taille fixe, quand $N$ augmente.
+
+## Exercices corrigés {#sec-dc-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Mélanger
+
+::: {#exr-dc-1}
+## Dedans ou dehors
+
+Les points $(1, 2)$ et $(3, 2)$ sont-ils dans l'enveloppe convexe de $(0, 0)$, $(4, 0)$ et $(0, 4)$ ?
+:::
+
+**Solution.** $t_2(4, 0) + t_3(0, 4) = (1, 2)$ donne $t_2 = \dfrac14$, $t_3 = \dfrac12$, et il reste $t_1 = \dfrac14 \ge 0$ : oui. Pour $(3, 2)$ : $t_2 = \dfrac34$, $t_3 = \dfrac12$, dont la somme dépasse $1$ : non. L'inégalité $x_1 + x_2 \le 4$, vraie aux trois sommets, le montre aussi.
+
+::: {#exr-dc-2}
+## Économiser des points
+
+Écrire $(1{,}5\,;0{,}5)$ comme mélange de trois sommets au plus du carré $[0, 2] \times [0, 2]$.
+:::
+
+**Solution.** Le point est sous la diagonale : on essaie $(0, 0)$, $(2, 0)$ et $(2, 2)$. La seconde coordonnée donne $2t_3 = 0{,}5$, soit $t_3 = 0{,}25$ ; la première, $2t_2 + 0{,}5 = 1{,}5$, soit $t_2 = 0{,}5$. Il reste $t_1 = 0{,}25$.
+
+::: {#exr-dc-3}
+## Ouvert deux jours sur trois
+
+Un atelier produit entre $0$ et $1$ tonne par jour à la main, ou entre $3$ et $4$ avec la machine. Quelles productions quotidiennes sont possibles ? Et en moyenne sur un mois ?
+:::
+
+**Solution.** Un jour donné : $[0, 1] \cup [3, 4]$, qui n'est pas convexe. En moyenne sur beaucoup de jours, on s'approche de tout point de l'enveloppe convexe, $[0, 4]$. Pour $2$ tonnes en moyenne : un jour sur deux à $4$, l'autre à $0$, ou un jour sur deux à $3$, l'autre à $1$.
+
+**Interprétation.** Le temps rend convexe ce qui ne l'est pas un jour donné, à condition de pouvoir **stocker**.
+
+::: {#exr-dc-4}
+## Deux tarifs
+
+Un client a $400$ dinars. Il peut acheter un bien $20$ l'unité, ou payer un abonnement de $100$ puis $10$ l'unité. On note $q$ la quantité et $y$ l'argent restant. Décrire la frontière des couples possibles, puis celle de l'enveloppe convexe.
+:::
+
+**Solution.** Sans abonnement : $y = 400 - 20q$. Avec : $y = 300 - 10q$. Les deux droites se coupent en $q = 10$, $y = 200$ : on prend la première avant, la seconde après, jusqu'à $q = 30$. La frontière est brisée vers le bas en $(10, 200)$ : l'ensemble n'est pas convexe.
+
+L'enveloppe convexe a pour frontière le segment de $(0, 400)$ à $(30, 0)$, soit $y = 400 - \dfrac{40}{3}q$. En $q = 10$, elle permettrait $y \approx 266{,}7$ au lieu de $200$.
+
+**Interprétation.** Deux voisins qui partagent un abonnement s'approchent de ce segment : l'un achète pour les deux.
+
+### Sommets
+
+::: {#exr-dc-5}
+## Un budget rationné
+
+Trouver les sommets de $\{x \ge 0 : 30x_1 + 60x_2 \le 1\,200,\ x_1 \le 25\}$, puis le maximum de $x_1 + 3x_2$.
+:::
+
+**Solution.** On prend les contraintes deux par deux. Points permis : $(0, 0)$, $(25, 0)$, $(25\,;7{,}5)$ et $(0, 20)$. Rejetés : $(40, 0)$, qui viole le rationnement ; $x_1 = 0$ et $x_1 = 25$ sont incompatibles. Les valeurs sont $0$, $25$, $47{,}5$ et $60$ : le maximum est $60$, en $(0, 20)$.
+
+::: {#exr-dc-6}
+## Le simplexe
+
+Trouver les points extrêmes de $\Delta = \{x \in \mathbb{R}^3 : x \ge 0,\ x_1 + x_2 + x_3 = 1\}$. En déduire $\max_{x \in \Delta} p \cdot x$.
+:::
+
+**Solution.** L'égalité est toujours saturée ; il faut deux autres contraintes saturées et indépendantes, donc deux coordonnées nulles : $(1, 0, 0)$, $(0, 1, 0)$, $(0, 0, 1)$. Le maximum est $\max(p_1, p_2, p_3)$.
+
+**Interprétation.** Celui qui répartit un dinar entre trois placements de rendements connus met tout sur le meilleur. C'est le risque, absent ici, qui pousse à répartir.
+
+::: {#exr-dc-7}
+## Un losange
+
+Trouver les points extrêmes de $\{x \in \mathbb{R}^2 : \lvert x_1 \rvert + \lvert x_2 \rvert \le 1\}$ et sa fonction support.
+:::
+
+**Solution.** L'ensemble est défini par $\pm x_1 \pm x_2 \le 1$. Ses sommets sont $(1, 0)$, $(-1, 0)$, $(0, 1)$, $(0, -1)$. La fonction support est $\max(\lvert p_1 \rvert, \lvert p_2 \rvert)$.
+
+::: {#exr-dc-8}
+## Trois produits
+
+Trouver les six sommets de $\{x \in \mathbb{R}^3 : x \ge 0,\ x_1 + x_2 + x_3 \le 10,\ x_1 \le 4\}$ et le maximum de $3x_1 + 2x_2 + x_3$.
+:::
+
+**Solution.** Trois contraintes saturées à chaque fois. Avec $x_1 = 0$ : $(0, 0, 0)$, $(0, 10, 0)$, $(0, 0, 10)$. Avec $x_1 = 4$ : $(4, 0, 0)$, $(4, 6, 0)$, $(4, 0, 6)$. Les valeurs sont $0$, $20$, $10$, $12$, $24$ et $18$ : le maximum est $24$ en $(4, 6, 0)$.
+
+::: {#exr-dc-9}
+## Maximiser une fonction convexe
+
+Soit $f$ une fonction convexe et continue sur un convexe compact $C$. Montrer que $f$ atteint son maximum en un point extrême. Est-ce vrai du minimum ? Essayer $f(x) = x^2$ sur $[-1, 2]$.
+:::
+
+**Solution.** Soit $x$ un maximum, écrit $x = \sum t_je^j$ avec des points extrêmes. Alors $f(x) \le \sum t_jf(e^j) \le \max_j f(e^j)$ : l'un des $e^j$ est un maximum. Sur $[-1, 2]$, le maximum de $x^2$ est $4$, en $2$. Le minimum est $0$, en $0$, qui n'est pas extrême : la propriété est fausse pour le minimum.
+
+**Interprétation.** Celui qui aime le risque choisit les extrêmes ; celui qui le craint, l'intérieur.
+
+### Fonction support
+
+::: {#exr-dc-10}
+## Un rectangle
+
+Calculer la fonction support de $[0, 4] \times [0, 3]$, puis sa valeur en $p = (2, -1)$.
+:::
+
+**Solution.** Chaque coordonnée se choisit à part : $\sigma(p) = 4\max(p_1, 0) + 3\max(p_2, 0)$. En $(2, -1)$ : $8$, avec $x = (4, 0)$.
+
+::: {#exr-dc-11}
+## Une ellipse
+
+Calculer la fonction support de $\{x : x_1^2 + 4x_2^2 \le 100\}$ et retrouver le résultat de l'@exr-ps-13.
+:::
+
+**Solution.** $p \cdot x = p_1x_1 + \dfrac{p_2}{2}(2x_2) \le \sqrt{p_1^2 + \dfrac{p_2^2}{4}} \times 10$. En $(3, 8)$ : $10\sqrt{9 + 16} = 50$, comme au chapitre 1.
+
+::: {#exr-dc-12}
+## Retrouver l'ensemble
+
+Quel convexe fermé a pour fonction support $\max(p_1, p_2, 0)$ ? Et $\lvert p_1 \rvert + \lvert p_2 \rvert$ ?
+:::
+
+**Solution.** Un maximum de trois fonctions linéaires : le triangle de sommets $(1, 0)$, $(0, 1)$, $(0, 0)$. La seconde est $\max(\pm p_1 \pm p_2)$ : le carré de sommets $(\pm1, \pm1)$. Le @thm-dc-support garantit qu'il n'y a pas d'autre réponse.
+
+::: {#exr-dc-13}
+## Comparer deux technologies
+
+Soit $A$ et $B$ deux convexes fermés non vides. Montrer que $A \subset B$ si et seulement si $\sigma_A \le \sigma_B$. Que dit ce résultat de deux techniques, à partir de leurs profits ?
+:::
+
+**Solution.** Si $A \subset B$, la borne supérieure sur $A$ est au plus celle sur $B$. Réciproquement, si $x \in A$, alors $p \cdot x \le \sigma_A(p) \le \sigma_B(p)$ pour tout $p$, donc $x \in B$ (@thm-dc-support).
+
+**Interprétation.** Une technique qui rapporte au moins autant à **tous** les prix permet tout ce que permettait l'autre. Rapporter plus aux prix d'aujourd'hui ne suffit pas à le dire.
+
+::: {#exr-dc-14}
+## Trop optimiste, ou pas assez ?
+
+L'atelier gagne $310$ aux marges $(5, 4)$ et vend $30$ unités du produit 1. Un conseiller estime qu'à la marge $(9, 4)$ il gagnerait $310 + 4 \times 30 = 430$. A-t-il raison ? Peut-il surestimer ?
+:::
+
+**Solution.** Le vrai gain est $450$ : l'atelier passe au programme $(50, 0)$. L'estimation garde l'ancien programme, qui reste possible : elle est toujours **au plus** égale à la vraie valeur, car $\sigma$ est convexe et au-dessus de ses tangentes.
+
+### Coût et technologie
+
+::: {#exr-dc-15}
+## Des proportions fixes
+
+Il faut au moins $2$ heures et $3$ kilowattheures. Calculer le coût, puis retrouver la technologie à partir de lui.
+:::
+
+**Solution.** $V = \{L \ge 2,\ K \ge 3\}$, donc $c(w, r) = 2w + 3r$. Réciproquement, $wL + rK \ge 2w + 3r$ pour tous $w, r \ge 0$ : avec $(w, r) = (1, 0)$, $L \ge 2$ ; avec $(0, 1)$, $K \ge 3$ ; et ces deux conditions suffisent.
+
+**Interprétation.** Un coût **linéaire** en prix signale l'absence de toute substitution : les quantités, qui sont les dérivées, ne dépendent pas des prix.
+
+::: {#exr-dc-16}
+## Des facteurs interchangeables
+
+Il faut $L + 2K \ge 10$, avec $L, K \ge 0$. Calculer le coût. Quelles quantités emploie-t-on aux prix $(1, 1)$ ? aux prix $(1, 3)$ ? Où le coût n'est-il pas dérivable ?
+:::
+
+**Solution.** Les sommets sont $(10, 0)$ et $(0, 5)$ : $c(w, r) = \min(10w,\ 5r)$. Aux prix $(1, 1)$ : coût $5$, avec $K = 5$. Aux prix $(1, 3)$ : coût $10$, avec $L = 10$. Quand $r = 2w$, les deux solutions se valent, le choix n'est plus unique, et le coût a un coude.
+
+::: {#exr-dc-17}
+## Lire une technique dans une formule
+
+On estime $c(w, r) = w + r + 2\sqrt{wr}$. Vérifier que c'est une fonction de coût. Trouver les quantités, puis une relation entre $L$ et $K$ qui ne dépend plus des prix.
+:::
+
+**Solution.** Elle est positive, continue, homogène de degré $1$. $w + r$ est linéaire et $\sqrt{wr}$ concave : elle est concave, et le @thm-dc-reciproque s'applique. Le lemme de Shephard donne $L = 1 + \sqrt{\dfrac rw}$ et $K = 1 + \sqrt{\dfrac wr}$. Donc $(L - 1)(K - 1) = 1$.
+
+**Interprétation.** Il faut au moins une unité de chaque facteur ; au-delà, ils se remplacent. Ce type de formule, linéaire en les racines des prix, a été proposé par Diewert pour l'estimation [@Diewert1971].
+
+::: {#exr-dc-18}
+## Vraies et fausses fonctions de coût
+
+Lesquelles de ces formules peuvent être des coûts : $\sqrt{w^2 + r^2}$ ; $\dfrac{wr}{w + r}$ ; $w + r^2$ ?
+:::
+
+**Solution.** *$\sqrt{w^2 + r^2}$* est homogène, mais convexe : en $(1, 0)$ et $(0, 1)$ elle vaut $1$, et au milieu $\dfrac{1}{\sqrt2} \approx 0{,}71 < 1$. Non.
+
+*$\dfrac{wr}{w + r}$* est homogène. Pour $\sqrt L + \sqrt K \ge 1$, le minimum de $wL + rK$ s'obtient avec $\sqrt L = \dfrac{r}{w + r}$ et vaut $\dfrac{wr^2 + rw^2}{(w + r)^2} = \dfrac{wr}{w + r}$ : c'est un coût. Oui.
+
+*$w + r^2$* n'est pas homogène : doubler les prix ne double pas le coût. Non.
+
+::: {#exr-dc-19}
+## Deux scores
+
+Face aux agences $(1, 4)$ et $(4, 1)$, calculer les scores de $(2, 5)$ et de $(5, 1)$. Commenter le second.
+:::
+
+**Solution.** *$(2, 5)$.* Il faut $2\theta \ge 4 - 3t$ et $5\theta \ge 1 + 3t$. En additionnant, $7\theta \ge 5$. Pour $\theta = \dfrac57$, $3t = 4 - \dfrac{10}{7} = \dfrac{18}{7}$ et $t = \dfrac67$, qui est entre $0$ et $1$ : le score est $\dfrac57 \approx 71\,\%$.
+
+*$(5, 1)$.* Tout mélange demande au moins $1$ de matériel : $\theta \ge 1$. Le score est $100\,\%$. Pourtant, l'agence $(4, 1)$ fait le même travail avec une unité de personnel de moins.
+
+**Interprétation.** Le score réduit **tous** les moyens à la fois. Il ne voit pas le gaspillage d'un seul facteur ; il faut regarder aussi ce qui reste en trop.
+
+### Cônes et grands nombres
+
+::: {#exr-dc-20}
+## Vérifier le bipolaire
+
+Soit $K = \operatorname{cone}\big((1, 0), (1, 1)\big)$. L'@exr-cf-4 a trouvé $K^* = \operatorname{cone}\big((1, -1), (0, 1)\big)$. Calculer $(K^*)^*$ et vérifier que c'est $K$.
+:::
+
+**Solution.** $(K^*)^* = \{z : z_1 - z_2 \ge 0,\ z_2 \ge 0\}$. Un tel $z$ s'écrit $(z_1 - z_2)(1, 0) + z_2(1, 1)$, avec des coefficients positifs ou nuls : c'est $K$.
+
+::: {#exr-dc-21}
+## Oublier une inconnue
+
+Trouver tous les $(z_1, z_2)$ pour lesquels il existe $x$ tel que $x \ge 0$, $x \le z_1$ et $z_2 - z_1 \le x$.
+:::
+
+**Solution.** Bornes inférieures : $0$ et $z_2 - z_1$. Borne supérieure : $z_1$. Il faut $0 \le z_1$ et $z_2 - z_1 \le z_1$, soit $z_1 \ge 0$ et $z_2 \le 2z_1$.
+
+::: {#exr-dc-22}
+## Des voitures par dizaines
+
+Un organisme veut $374$ véhicules en service parmi $100$ régions qui en ont chacune $0$ ou $10$. À combien peut-il s'approcher ? Comparer à la borne du @cor-dc-moyenne, avec des ensembles contenus dans un intervalle de demi-longueur $5$.
+:::
+
+**Solution.** Les totaux possibles sont les multiples de $10$ : $370$, à $4$ près. Rapporté aux régions, l'écart est $0{,}04$. La borne est $\dfrac{2nR}{N} = \dfrac{2 \times 1 \times 5}{100} = 0{,}1$ : elle est respectée.
+
+::: {#exr-dc-23}
+## Combien d'entreprises à convaincre ?
+
+Une économie a $4$ biens et $5\,000$ entreprises, dont beaucoup ont des coûts fixes. Un plan $x$ est dans l'enveloppe convexe de l'ensemble des productions totales. À combien d'entreprises, au plus, demanderait-on une production impossible ? Est-ce que ce sont toujours les mêmes ?
+:::
+
+**Solution.** Au plus $4$, d'après le @thm-dc-sf. Le théorème dit qu'une **telle** répartition existe ; il ne désigne pas les entreprises. Elles peuvent changer d'un plan à l'autre, et plusieurs choix sont souvent possibles.
+
+### Problème de synthèse
+
+::: {#exr-dc-24}
+## Une usine et quatre factures
+
+Une usine produit chaque mois la même quantité avec du travail $L$ et de l'énergie $K$. On a quatre factures, supposées de coût minimal :
+
+| Mois | Prix $(w, r)$ | Quantités $(L, K)$ | Coût |
+|:----:|:------:|:-----------:|:----:|
+| 1 | $(1, 1)$ | $(10, 10)$ | $20$ |
+| 2 | $(1, 4)$ | $(20, 5)$ | $40$ |
+| 3 | $(4, 1)$ | $(5, 20)$ | $40$ |
+| 4 | $(9, 1)$ | $\left(\frac{10}{3}, 30\right)$ | $60$ |
+
+1. Vérifier que les factures sont cohérentes : aucun mois, un autre choix observé n'aurait coûté moins cher.
+2. Écrire les inégalités que toute combinaison suffisante doit respecter. Trouver les sommets de ce polyèdre.
+3. Si la technique est convexe, quelles combinaisons sont sûrement suffisantes ?
+4. Encadrer le coût aux prix $(1, 2)$.
+5. Un cinquième mois, aux prix $(4, 1)$, la facture indique $(8, 8)$ et un coût de $40$. Est-ce compatible ?
+6. La technique est-elle $LK \ge 100$ ?
+:::
+
+**Solution.** *Question 1.* Au mois 1, les autres choix coûteraient $25$, $25$ et $33{,}3$. Au mois 2 : $50$, $85$ et $123{,}3$. Au mois 3 : $50$, $85$ et $43{,}3$. Au mois 4 : $100$, $185$ et $65$. Chaque facture est bien la moins chère de son mois.
+
+*Question 2.* $L + K \ge 20$, $L + 4K \ge 40$, $4L + K \ge 40$, $9L + K \ge 60$, $L \ge 0$, $K \ge 0$. En résolvant deux à deux et en gardant les points permis : $(0, 60)$, $(4, 24)$, $\left(\dfrac{20}{3}, \dfrac{40}{3}\right)$, $\left(\dfrac{40}{3}, \dfrac{20}{3}\right)$ et $(40, 0)$.
+
+*Question 3.* L'enveloppe convexe des quatre choix observés, et tout ce qui emploie davantage. La vraie technologie est entre les deux polyèdres (@fig-dc-synthese).
+
+*Question 4.* *Au moins* le minimum de $L + 2K$ sur les sommets de la question 2 : $120$, $52$, $33{,}3$, $26{,}7$ et $40$, donc $26{,}7$. *Au plus* le meilleur choix observé : $30$, $30$, $45$ et $63{,}3$, donc $30$. Le coût est entre $26{,}7$ et $30$.
+
+*Question 5.* $4 \times 8 + 8 = 40$ : le coût est celui du mois 3. Mais avec $(8, 8)$, on aurait payé $16$ au mois 1, au lieu de $20$ : l'usine n'aurait pas minimisé son coût. Les cinq factures sont **incompatibles** : erreur de saisie, changement de technique, ou gaspillage au mois 1.
+
+*Question 6.* C'est possible : les quatre choix sont sur la courbe $LK = 100$, et le coût aux prix $(1, 2)$ serait $20\sqrt2 \approx 28{,}3$, dans l'encadrement. Mais la technologie dont la frontière est la ligne brisée de la question 3 donne exactement les mêmes factures. Quatre mois ne permettent pas de trancher.
+
+**Interprétation.** Des données de coût donnent un **encadrement** de la technique, pas une formule. Choisir une formule, c'est ajouter une hypothèse ; elle peut être utile, à condition de le dire.
+
+::: {#fig-dc-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.16cm]
+  \begin{scope}\clip (0,0) rectangle (44,42);
+    \fill[orB] (0,60) -- (4,24) -- (6.667,13.333) -- (13.333,6.667) -- (40,0) -- (60,0) -- (60,60) -- cycle;
+    \fill[vertB] (3.333,60) -- (3.333,30) -- (5,20) -- (10,10) -- (20,5) -- (60,5) -- (60,60) -- cycle;
+    \draw[line width=1.1pt, draw=orangeA] (0,60) -- (4,24) -- (6.667,13.333) -- (13.333,6.667) -- (40,0);
+    \draw[line width=1.2pt, draw=vertA] (3.333,60) -- (3.333,30) -- (5,20) -- (10,10) -- (20,5) -- (60,5);
+    \draw[dashed, line width=0.9pt, draw=bleuA] plot[domain=2.3:44, samples=90] (\x,{100/\x});
+  \end{scope}
+  \draw[axe] (0,0) -- (46,0) node[right, etiq] {$L$}; \draw[axe] (0,0) -- (0,44) node[above, etiq] {$K$};
+  \foreach \a/\b in {3.333/30,5/20,10/10,20/5} {\node[eq] at (\a,\b) {};}
+  \node[etiq, text=vertA] at (28,25) {sûrement suffisant}; \draw[->, draw=grisA] (22,-4.2) -- (17,5.75); \node[etiq, text=orangeA, anchor=north] at (24,-4) {entre les deux : on ne sait pas};
+  \draw[->, draw=grisA] (15,36) -- (3.1,33.5); \node[etiq, text=bleuA, anchor=west] at (15,36) {$LK = 100$, une possibilité};
+\end{tikzpicture}
+```
+
+Quatre factures encadrent la technologie : à l'extérieur, les inégalités de coût ; à l'intérieur, l'enveloppe des choix observés.
+
+:::
+
+```{r}
+#| label: dc-synthese-r
+W <- rbind(c(1, 1), c(1, 4), c(4, 1), c(9, 1))
+X <- rbind(c(10, 10), c(20, 5), c(5, 20), c(10 / 3, 30))
+cout <- rowSums(W * X); cout                       # attendu : 20 40 40 60
+all(W %*% t(X) >= cout - 1e-9)                     # attendu : TRUE
+E <- sommets(rbind(-W, c(-1, 0), c(0, -1)), c(-cout, 0, 0))
+rownames(E) <- NULL; E[order(E[, 1]), ]
+# attendu : 0 4 6.6667 13.3333 40 60 24 13.3333 6.6667 0
+round(c(min(E %*% c(1, 2)), min(X %*% c(1, 2)), 20 * sqrt(2)), 2)
+# attendu : 26.67 30 28.28
+sum(c(1, 1) * c(8, 8)) >= 20                       # attendu : FALSE
+```
+
+```{python}
+#| label: dc-synthese-python
+W = np.array([[1, 1], [1, 4], [4, 1], [9, 1]])
+X = np.array([[10, 10], [20, 5], [5, 20], [10/3, 30]])
+c = (W * X).sum(axis=1)
+# Fourchette du coût quand le prix de l'énergie varie, salaire égal à 1
+for r in (0.5, 1, 2, 3):
+    p = [1, r]
+    bas = linprog(p, A_ub=-W, b_ub=-c).fun
+    haut, vrai = (X @ p).min(), 20 * np.sqrt(r)
+    print(r, round(bas, 2), round(haut, 2), round(vrai, 2))
+# attendu : 0.5 13.33 15 14.14 1 20 20 20
+# 2 26.67 30 28.28 3 33.33 35 34.64
+```
+
+La fourchette est la plus étroite aux prix déjà observés, et s'élargit entre deux. Chaque nouvelle facture la resserre.
+
+## Exercices complémentaires {#sec-dc-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-dc-c1}
+## Un cercle
+
+Quelle est l'enveloppe convexe d'un cercle ? Combien de points faut-il pour obtenir le centre ?
+:::
+
+*Réponse.* Le disque ; deux, diamétralement opposés.
+
+::: {#exr-dc-c2}
+## Un cube
+
+Combien de sommets a le cube $[0, 1]^n$ ?
+:::
+
+*Réponse.* $2^n$.
+
+::: {#exr-dc-c3}
+## Déplacer, agrandir
+
+Exprimer la fonction support de $C + \{a\}$ et de $tC$, pour $t > 0$, en fonction de $\sigma_C$.
+:::
+
+*Réponse.* $\sigma_C(p) + p \cdot a$ ; $t\,\sigma_C(p)$.
+
+::: {#exr-dc-c4}
+## La distance entre deux ensembles
+
+Soit $a \notin C$, avec $C$ convexe fermé. Montrer que la distance de $a$ à $C$ est le maximum de $p \cdot a - \sigma_C(p)$ sur les $p$ de norme au plus $1$.
+:::
+
+*Réponse.* Pour $y = P_C(a)$, $p \cdot a - \sigma_C(p) \le p \cdot (a - y) \le \lVert a - y \rVert$, avec égalité pour $p = \dfrac{a - y}{\lVert a - y \rVert}$.
+
+::: {#exr-dc-c5}
+## Le coût de deux ateliers
+
+Deux ateliers ont pour coûts $c_1$ et $c_2$, pour des tâches fixées. Quel est le coût de l'ensemble si l'on additionne les facteurs ? si l'on peut choisir lequel des deux travaille, quand ils savent faire la même tâche ?
+:::
+
+*Réponse.* $c_1 + c_2$ ; $\min(c_1, c_2)$.
+
+::: {#exr-dc-c6}
+## Affecter deux personnes
+
+Une matrice $2 \times 2$ à coefficients positifs, dont chaque ligne et chaque colonne a pour somme $1$, représente le temps que deux personnes consacrent à deux tâches. Trouver les points extrêmes de cet ensemble.
+:::
+
+*Réponse.* $\begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}$ et $\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ : une tâche par personne. Une valeur linéaire est donc maximale sans partage.
+
+::: {#exr-dc-c7}
+## Un coût à trois facteurs
+
+Trouver les quantités employées si $c(w) = 3\,(w_1w_2w_3)^{1/3}$, puis la technologie, supposée convexe.
+:::
+
+*Réponse.* $x_i = \dfrac{(w_1w_2w_3)^{1/3}}{w_i}$ ; $x_1x_2x_3 \ge 1$.
+
+::: {#exr-dc-c8}
+## Programmer une enveloppe
+
+Écrire en R et en Python une fonction qui dit si un point est dans l'enveloppe convexe d'une liste de points, en cherchant des poids. La tester avec l'@exr-dc-1.
+:::
+
+*Réponse.* En Python, `linprog` avec les contraintes $\sum t_jx^j = x$, $\sum t_j = 1$, $t \ge 0$ ; en R, la fonction `farkas()` du chapitre 2, appliquée aux points complétés par une coordonnée $1$. Oui pour $(1, 2)$, non pour $(3, 2)$.

@@ -1,0 +1,2086 @@
+# Effets de prix et de revenu {#sec-ef}
+
+```{r}
+#| label: ef-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+::: {.epigraphe}
+« Quand le pain renchérit, les familles les plus pauvres, contraintes de renoncer à la viande, en mangent davantage et non moins. »
+
+D'après A. Marshall, *Principles of Economics*, 3^e^ éd. (1895), livre III ; reformulation libre
+:::
+
+## Le problème : deux raisons d'acheter plus {#ouverture-ef .unnumbered}
+
+Le prix du pain baisse. Le chapitre 2 supposait que la quantité demandée augmente : c'était la « loi de la demande ». Le chapitre 5 a montré comment la demande se déduit des préférences. Il reste à savoir si cette déduction **justifie** la loi de la demande.
+
+Quand le prix du pain baisse, deux choses changent à la fois pour le consommateur.
+
+- Le pain devient moins cher **par rapport au lait**. Le consommateur est incité à remplacer du lait par du pain.
+- Il devient **plus riche**. Avec le même revenu, il peut acheter davantage de tout : son ancien panier lui coûte moins, et il lui reste de l'argent.
+
+Ces deux changements n'ont aucune raison d'agir dans le même sens. Le chapitre les sépare, étudie le signe de chacun, et en tire la réponse à la question :
+
+> **Que se passe-t-il exactement quand un prix baisse ? La demande augmente-t-elle nécessairement ?**
+
+::: {.enonce titre="Fil rouge du chapitre"}
+Le consommateur des chapitres 4 et 5 : utilité $u = x_1 x_2$, revenu $m = 1\,200$ dinars, lait à $p_2 = 60$. Le prix du pain **baisse de $30$ à $20$ dinars**. Sa demande de pain est $x_1 = \dfrac{600}{p_1}$, sa demande de lait $x_2 = 10$ (@thm-ch-cd) : son choix passe de $(20, 10)$ à $(30, 10)$. Il achète dix pains de plus. Combien par substitution, combien par enrichissement ? Tous ces nombres sont **fictifs**.
+:::
+
+**Conventions.** Dans tout le chapitre, on suppose que, pour chaque budget, le meilleur choix est **unique** et situé **sur la droite de budget**. C'est le cas dès que la préférence est fortement monotone et strictement convexe (@prp-ch-walras, @prp-ch-unique) ; c'est aussi le cas des exemples du chapitre qui ne remplissent pas ces deux conditions, où on le vérifie directement. On note
+$$p \cdot x = p_1 x_1 + p_2 x_2$$
+la dépense du panier $x = (x_1, x_2)$ aux prix $p = (p_1, p_2)$. Les prix et le revenu après changement sont notés avec un prime : $p'$, $m'$.
+
+**Les moyens du chapitre.** Ceux du chapitre 5, plus un raisonnement nouveau, sans calcul : comparer deux paniers par ce qu'ils **coûtent** dans deux systèmes de prix. La forme différentielle de la décomposition, dite équation de Slutsky, demande des dérivées partielles : elle relève de Microéconomie 2.
+
+**Statut des résultats.** Les énoncés du chapitre sont démontrés, sauf deux points admis et signalés : l'existence, en général, du revenu qui ramène le consommateur à son ancienne utilité (@def-ef-hicks), calculé explicitement dans les exemples ; la coïncidence des décompositions de Slutsky et de Hicks pour de petites variations de prix (@sec-ef-hicks).
+
+La @fig-ef-carte donne le plan.
+
+::: {#fig-ef-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 5mm, font=\small]
+  \node[boite=bleuA, text width=24mm] (rev) {\faChartLine\\[2pt]
+        \textbf{\ref*{sec-ef-revenu} Revenu}\\ courbes\\ d'Engel};
+  \node[boite=vertA, text width=24mm, right=of rev] (prix) {\faExchangeAlt\\[2pt]
+        \textbf{\ref*{sec-ef-prix} Prix}\\ courbe de\\ demande};
+  \node[boite=violetA, text width=24mm, right=of prix] (slu) {\faCogs\\[2pt]
+        \textbf{\ref*{sec-ef-slutsky} Slutsky}\\ deux effets,\\ une méthode};
+  \node[boite=orangeA, text width=24mm, right=of slu] (sig) {\faBalanceScale\\[2pt]
+        \textbf{\ref*{sec-ef-signe}}\\ \textbf{Substitution}\\ signe démontré};
+  \node[boite=rougeA, text width=24mm, below=of sig] (tot) {\faSearch\\[2pt]
+        \textbf{\ref*{sec-ef-total} Effet total}\\ normal, inférieur,\\ Giffen};
+  \node[boite=tealA, text width=24mm, below=of slu] (gif) {\faShoppingBasket\\[2pt]
+        \textbf{\ref*{sec-ef-giffen} Giffen}\\ une\\ construction};
+  \node[boite=grisA, text width=24mm, below=of prix] (hic) {\faProjectDiagram\\[2pt]
+        \textbf{\ref*{sec-ef-hicks} Hicks}\\ utilité\\ constante};
+  \node[boite=orA, text width=24mm, below=of rev] (app) {\faIndustry\\[2pt]
+        \textbf{\ref*{sec-ef-travail} à \ref*{sec-ef-marche}}\\ travail, indice,\\ marché};
+  \draw[fleche] (rev) -- (prix);
+  \draw[fleche] (prix) -- (slu);
+  \draw[fleche] (slu) -- (sig);
+  \draw[fleche] (sig) -- (tot);
+  \draw[fleche] (tot) -- (gif);
+  \draw[fleche] (gif) -- (hic);
+  \draw[fleche] (hic) -- (app);
+\end{tikzpicture}
+```
+
+Carte du chapitre. Les sections [-@sec-ef-revenu] et [-@sec-ef-prix] décrivent ce qui se passe quand le revenu ou un prix change ; les sections [-@sec-ef-slutsky] à [-@sec-ef-hicks] l'expliquent ; les sections [-@sec-ef-travail] à [-@sec-ef-marche] s'en servent.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1895" lieu="Londres"}
+Marshall, dans la troisième édition de ses *Principles*, mentionne une exception à la loi de la demande : le pain des familles pauvres. Il l'attribue à Giffen [@Marshall1890 ; @PalgraveGiffen].
+:::
+
+::: {.jalon an="1915" lieu="Kiev"}
+Slutsky envoie de Kiev au *Giornale degli Economisti* un article sur le budget du consommateur, où la variation de la demande est décomposée en deux termes [@Slutsky1915]. Il reste presque inconnu pendant vingt ans.
+:::
+
+::: {.jalon an="1934" lieu="Londres"}
+Hicks et Allen retrouvent la décomposition et lui donnent sa forme actuelle : effet de substitution, effet de revenu [@Hicks1934].
+:::
+
+::: {.jalon an="1938" lieu="Londres"}
+Samuelson propose de fonder la théorie du consommateur sur la seule cohérence des choix observés : c'est le point de départ de la « préférence révélée » [@Samuelson1938].
+:::
+
+::: {.jalon an="1939" lieu="Oxford"}
+Hicks publie *Value and Capital*, qui fait de la distinction entre les deux effets un outil courant [@Hicks1939].
+:::
+
+::: {.jalon an="2008" lieu="Nashville"}
+Jensen et Miller publient une expérience menée auprès de ménages très pauvres de deux provinces chinoises, où ils observent un comportement de Giffen [@JensenMiller2008].
+:::
+
+::: {.sources}
+@Marshall1890 ; @Slutsky1915 ; @Hicks1934 ; @Samuelson1938 ; @Hicks1939 ; @JensenMiller2008. Sur la redécouverte de l'article de Slutsky : @ChipmanLenfant2002. Pour Slutsky, Samuelson et Hicks (1939), la lecture donnée ici repose sur des sources secondaires ; les textes sont étudiés dans le volume A3.
+:::
+
+:::
+
+## Quand le revenu change {#sec-ef-revenu}
+
+On tient d'abord les prix fixes et on fait varier le revenu.
+
+### Chemin d'expansion et courbe d'Engel
+
+::: {#def-ef-expansion}
+## Chemin d'expansion du revenu
+
+Les prix $p_1$ et $p_2$ étant fixés, le **chemin d'expansion du revenu** est l'ensemble des paniers choisis quand le revenu $m$ varie : l'ensemble des points $\big(x_1(p_1, p_2, m),\ x_2(p_1, p_2, m)\big)$, pour $m > 0$.
+:::
+
+::: {#def-ef-engel}
+## Courbe d'Engel
+
+Les prix étant fixés, la **courbe d'Engel** du bien 1 est le graphe de la fonction $m \mapsto x_1(p_1, p_2, m)$ : la quantité demandée en fonction du revenu.
+:::
+
+**Lecture, élément par élément.**
+
+- le chemin d'expansion se trace dans le plan des paniers, $(x_1, x_2)$ : chaque point est un panier choisi ;
+- la courbe d'Engel se trace dans le plan $(m, x_1)$ : en abscisse le revenu, en ordonnée la quantité. Ce n'est pas le même dessin ;
+- dans les deux cas, les prix ne bougent pas : les droites de budget se déplacent parallèlement (@prp-co-deplacement).
+
+On rappelle le vocabulaire du chapitre 3 (@def-el-revenu) : un bien est **normal** si sa demande augmente avec le revenu, **inférieur** si elle diminue. Dans ce chapitre, on dira qu'un bien est normal **sur un intervalle de revenus** si, sur cet intervalle, un revenu plus élevé n'entraîne jamais une demande plus faible ; inférieur, s'il n'entraîne jamais une demande plus forte.
+
+::: {#exm-ef-engel}
+## Le chemin d'expansion et la courbe d'Engel du fil rouge
+
+Aux prix $30$ et $60$, tracer le chemin d'expansion du revenu et la courbe d'Engel du pain pour $u = x_1 x_2$.
+:::
+
+**Résolution.** Les demandes sont $x_1 = \dfrac{m}{60}$ et $x_2 = \dfrac{m}{120}$ (@thm-ch-cd).
+
+| Revenu $m$ | $600$ | $1\,200$ | $1\,800$ |
+|:--|:-:|:-:|:-:|
+| Panier choisi | $(10, 5)$ | $(20, 10)$ | $(30, 15)$ |
+
+: Choix du fil rouge pour trois revenus {#tbl-ef-engel}
+
+Tous ces paniers vérifient $x_2 = \dfrac{x_1}{2}$.
+
+**Résultat.** Le chemin d'expansion est la demi-droite $x_2 = \dfrac{x_1}{2}$ ; la courbe d'Engel du pain est la droite $x_1 = \dfrac{m}{60}$, qui passe par l'origine (@fig-ef-expansion). Le pain est un bien normal.
+
+::: {#fig-ef-expansion}
+
+```{=latex}
+\begin{tikzpicture}[font=\footnotesize]
+  \begin{scope}[x=0.1cm, y=0.14cm]
+    \draw[axe] (0,0) -- (68,0) node[right] {$x_1$};
+    \draw[axe] (0,0) -- (0,34) node[above] {$x_2$};
+    \draw[courbeD] (0,10) -- (20,0);
+    \draw[courbeD] (0,20) -- (40,0);
+    \draw[courbeD] (0,30) -- (60,0);
+    \draw[courbeS] (0,0) -- (44,22);
+    \node[pt=orA] at (10,5) {};
+    \node[pt=orA] at (20,10) {};
+    \node[pt=orA] at (30,15) {};
+    \node[below] at (20,0) {20}; \node[below] at (40,0) {40};
+    \node[below] at (60,0) {60};
+    \node[left] at (0,10) {10}; \node[left] at (0,20) {20};
+    \node[left] at (0,30) {30};
+    \node at (32,-8) {(a) chemin d'expansion};
+  \end{scope}
+  \begin{scope}[xshift=8.0cm, x=0.0024cm, y=0.11cm]
+    \draw[axe] (0,0) -- (2150,0) node[right] {$m$};
+    \draw[axe] (0,0) -- (0,40) node[above] {$x_1$};
+    \draw[courbeS] (0,0) -- (2040,34);
+    \draw[repere] (600,0) -- (600,10) -- (0,10);
+    \draw[repere] (1200,0) -- (1200,20) -- (0,20);
+    \draw[repere] (1800,0) -- (1800,30) -- (0,30);
+    \node[pt=orA] at (600,10) {};
+    \node[pt=orA] at (1200,20) {};
+    \node[pt=orA] at (1800,30) {};
+    \node[below] at (600,0) {600}; \node[below] at (1200,0) {1\,200};
+    \node[below] at (1800,0) {1\,800};
+    \node[left] at (0,10) {10}; \node[left] at (0,20) {20};
+    \node[left] at (0,30) {30};
+    \node at (1075,-10.2) {(b) courbe d'Engel du pain};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le fil rouge quand le revenu varie, aux prix $30$ et $60$. (a) Trois droites de budget parallèles, pour les revenus $600$, $1\,200$ et $1\,800$ ; les paniers choisis sont alignés sur le chemin d'expansion, en rouge. (b) Les mêmes choix dans le plan du revenu et de la quantité de pain : la courbe d'Engel.
+
+:::
+
+### Les courbes d'Engel des familles usuelles
+
+::: {#prp-ef-engel}
+## Courbes d'Engel des quatre familles
+
+Les prix étant fixés, la courbe d'Engel du bien 1 est :
+
+1. pour une utilité de Cobb–Douglas $x_1^{a} x_2^{b}$ : la droite $x_1 = \dfrac{a}{a+b} \cdot \dfrac{m}{p_1}$, par l'origine ;
+2. pour des compléments parfaits $\min\{a\,x_1, b\,x_2\}$ : la droite $x_1 = \dfrac{b\,m}{b\,p_1 + a\,p_2}$, par l'origine ;
+3. pour des substituts parfaits $a\,x_1 + b\,x_2$ : la droite $x_1 = \dfrac{m}{p_1}$ si $\dfrac{a}{b} > \dfrac{p_1}{p_2}$, la droite $x_1 = 0$ si $\dfrac{a}{b} < \dfrac{p_1}{p_2}$ ;
+4. pour une utilité quasi-linéaire $x_2 + v(x_1)$ : $x_1 = \dfrac{m}{p_1}$ tant que $m \le p_1 x_1^{\circ}$, puis $x_1 = x_1^{\circ}$, constante.
+
+Dans les quatre cas, le bien 1 est normal.
+:::
+
+::: {.proof}
+Ce sont les demandes du chapitre 5 (@thm-ch-cd, @prp-ch-autres), lues comme fonctions de $m$ à prix fixés. Dans chaque cas, la fonction est croissante au sens large.
+:::
+
+**Lecture.** Dans les trois premiers cas, la quantité est **proportionnelle** au revenu : l'élasticité-revenu vaut $1$. Dans le quatrième, la courbe est **coudée** : au-delà d'un seuil, le revenu supplémentaire va tout entier à l'autre bien (@lem-ch-ql).
+
+::: {#exm-ef-engel-ql}
+## Une courbe d'Engel coudée
+
+Aux prix du fil rouge, donner la courbe d'Engel du pain pour $u = x_2 + 4\sqrt{x_1}$.
+:::
+
+**Résolution.** $\mathrm{TMS} = v'(x_1) = \dfrac{2}{\sqrt{x_1}}$. La tangence, $\dfrac{2}{\sqrt{x_1}} = \dfrac{30}{60}$, donne $x_1^{\circ} = 16$, qui coûte $480$ dinars.
+
+**Résultat.** $x_1 = \dfrac{m}{30}$ si $m \le 480$ ; $x_1 = 16$ si $m \ge 480$ (@fig-ef-engel, panneau a). Le pain est normal au sens large : jamais moins de pain quand le revenu augmente, mais plus aucun pain supplémentaire au-delà de $480$ dinars.
+
+### Biens inférieurs
+
+Aucune des quatre familles ne donne un bien inférieur. Il en existe pourtant.
+
+::: {#exm-ef-inferieur}
+## Un bien inférieur
+
+Un consommateur se nourrit de pain (bien 1), à $1$ dinar, et de viande (bien 2), à $3$ dinars. Avec un revenu $m$ compris entre $20$ et $60$, il achète
+$$x_1 = 30 - \frac{m}{2}, \qquad x_2 = \frac{m}{2} - 10.$$
+Vérifier l'identité budgétaire et tracer la courbe d'Engel du pain. (La @sec-ef-giffen montrera de quelles préférences viennent ces demandes.)
+:::
+
+**Résolution.** $1 \times \left(30 - \dfrac{m}{2}\right) + 3 \times \left(\dfrac{m}{2} - 10\right) = 30 - \dfrac{m}{2} + \dfrac{3m}{2} - 30 = m$.
+
+| Revenu $m$ | $20$ | $30$ | $40$ | $60$ |
+|:--|:-:|:-:|:-:|:-:|
+| Pain $x_1$ | $20$ | $15$ | $10$ | $0$ |
+| Viande $x_2$ | $0$ | $5$ | $10$ | $20$ |
+
+: Un consommateur pour qui le pain est un bien inférieur {#tbl-ef-inferieur}
+
+**Résultat.** La courbe d'Engel du pain est la droite décroissante $x_1 = 30 - \dfrac{m}{2}$ (@fig-ef-engel, panneau c). Plus ce consommateur est riche, moins il mange de pain : il le remplace par de la viande. On remarque que $x_1 + x_2 = 20$ pour tous ces revenus.
+
+::: {#fig-ef-engel}
+
+```{=latex}
+\begin{tikzpicture}[font=\footnotesize]
+  \begin{scope}[x=0.0026cm, y=0.12cm]
+    \draw[axe] (0,0) -- (1380,0) node[right] {$m$};
+    \draw[axe] (0,0) -- (0,27) node[above] {$x_1$};
+    \draw[courbeS] (0,0) -- (480,16) -- (1300,16);
+    \draw[repere] (480,0) -- (480,16) -- (0,16);
+    \node[below] at (480,0) {480}; \node[left] at (0,16) {16};
+    \node at (690,-7.5) {(a) quasi-linéaire : coudée};
+  \end{scope}
+  \begin{scope}[xshift=4.9cm, x=0.0026cm, y=0.068cm]
+    \draw[axe] (0,0) -- (1380,0) node[right] {$m$};
+    \draw[axe] (0,0) -- (0,48) node[above] {$x_1$};
+    \draw[courbeS] (0,0) -- (1290,43);
+    \draw[courbeD] (0,0) -- (1290,21.5);
+    \draw[line width=1.2pt, vertA] (0,0) -- (1290,14.33);
+    \draw[repere] (1200,0) -- (1200,40) -- (0,40);
+    \node[below] at (1200,0) {1\,200};
+    \node[left] at (0,40) {40}; \node[left] at (0,20) {20};
+    \draw (0,20) -- (-20,20);
+    \node at (690,-13.2) {(b) droites par l'origine};
+  \end{scope}
+  \begin{scope}[xshift=9.8cm, x=0.054cm, y=0.12cm]
+    \draw[axe] (0,0) -- (68,0) node[right] {$m$};
+    \draw[axe] (0,0) -- (0,27) node[above] {$x_1$};
+    \draw[courbeS] (20,20) -- (60,0);
+    \draw[repere] (20,0) -- (20,20) -- (0,20);
+    \draw[repere] (30,0) -- (30,15) -- (0,15);
+    \node[pt=orA] at (30,15) {};
+    \node[below] at (20,0) {20}; \node[below] at (30,0) {30};
+    \node[below] at (60,0) {60};
+    \node[left] at (0,20) {20}; \node[left] at (0,15) {15};
+    \node at (34,-7.5) {(c) bien inférieur};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Trois formes de courbes d'Engel du bien 1. (a) $u = x_2 + 4\sqrt{x_1}$ aux prix du fil rouge : coude au revenu $480$. (b) Aux prix du fil rouge, de haut en bas : substituts $2x_1 + x_2$ (rouge), Cobb–Douglas $x_1 x_2$ (bleu), compléments $\min\{x_1, x_2\}$ (vert) ; pour $m = 1\,200$, les quantités sont $40$, $20$ et $13{,}3$. (c) Le consommateur de l'@exm-ef-inferieur : la courbe descend.
+
+:::
+
+::: {#prp-ef-inferieurs}
+## Tous les biens ne peuvent pas être inférieurs
+
+Si le revenu augmente à prix fixés, la demande d'au moins un des deux biens augmente strictement.
+:::
+
+::: {.proof}
+Soient $x$ le choix au revenu $m$ et $x'$ le choix au revenu $m' > m$, aux mêmes prix. Les deux paniers sont sur leur droite de budget : $p \cdot x = m$ et $p \cdot x' = m'$. En retranchant,
+$$p_1\,(x_1' - x_1) + p_2\,(x_2' - x_2) = m' - m > 0.$$
+Les prix étant positifs, l'une au moins des deux différences est strictement positive.
+:::
+
+C'est la forme la plus simple de l'agrégation d'Engel du chapitre 3 (@thm-el-engel) : le revenu supplémentaire est dépensé, il faut bien qu'il aille quelque part. Dans l'@exm-ef-inferieur, il va à la viande.
+
+```{r}
+#| label: ef-engel-r
+# demandes : chacune renvoie le panier (x1, x2) choisi
+d_cd <- function(p1, p2, m, s = 0.5) c(s * m / p1, (1 - s) * m / p2)
+d_comp <- function(p1, p2, m) rep(m / (p1 + p2), 2)
+d_ql <- function(p1, p2, m) {            # u = x2 + 4 sqrt(x1)
+  x1 <- min((2 * p2 / p1)^2, m / p1)
+  c(x1, (m - p1 * x1) / p2)
+}
+d_besoin <- function(p1, p2, m) {        # besoin de 20 unités
+  x2 <- (m - 20 * p1) / (p2 - p1)
+  c(20 - x2, x2)
+}
+revenus <- c(300, 480, 600, 1200, 1800)
+rbind(cd = sapply(revenus, function(m) d_cd(30, 60, m)[1]),
+      ql = sapply(revenus, function(m) d_ql(30, 60, m)[1]))
+# attendu : 5 8 10 20 30 ; 10 16 16 16 16
+sapply(c(20, 30, 40, 60), function(m) d_besoin(1, 3, m)[1])
+# attendu : 20 15 10 0
+```
+
+```{python}
+#| label: ef-engel-python
+import numpy as np
+
+# demandes : chacune renvoie le panier (x1, x2) choisi
+def d_cd(p1, p2, m, s=0.5):
+    return s * m / p1, (1 - s) * m / p2
+
+def d_comp(p1, p2, m):
+    return m / (p1 + p2), m / (p1 + p2)
+
+def d_ql(p1, p2, m):                     # u = x2 + 4 sqrt(x1)
+    x1 = min((2 * p2 / p1) ** 2, m / p1)
+    return x1, (m - p1 * x1) / p2
+
+def d_besoin(p1, p2, m):                 # besoin de 20 unités
+    x2 = (m - 20 * p1) / (p2 - p1)
+    return 20 - x2, x2
+
+revenus = [300, 480, 600, 1200, 1800]
+print([d_cd(30, 60, m)[0] for m in revenus])
+# attendu : [5.0, 8.0, 10.0, 20.0, 30.0]
+print([d_ql(30, 60, m)[0] for m in revenus])
+# attendu : [10.0, 16.0, 16.0, 16.0, 16.0]
+print([d_besoin(1, 3, m)[0] for m in (20, 30, 40, 60)])
+# attendu : [20.0, 15.0, 10.0, 0.0]
+```
+
+Ces quatre fonctions de demande serviront dans tout le chapitre.
+
+## Quand un prix change {#sec-ef-prix}
+
+On tient maintenant le revenu et le prix du bien 2 fixes, et on fait varier le prix du bien 1.
+
+::: {#def-ef-prixconso}
+## Courbe prix-consommation, courbe de demande
+
+Le revenu $m$ et le prix $p_2$ étant fixés :
+
+- la **courbe prix-consommation** est l'ensemble des paniers choisis quand $p_1$ varie ; elle se trace dans le plan des paniers ;
+- la **courbe de demande** du bien 1 est le graphe de $p_1 \mapsto x_1(p_1, p_2, m)$ ; on la trace, comme au chapitre 2, avec la quantité en abscisse et le prix en ordonnée.
+:::
+
+Quand $p_1$ varie, la droite de budget **pivote** autour du point $\left(0, \dfrac{m}{p_2}\right)$ (@prp-co-deplacement). Chaque position de la droite donne un choix ; l'abscisse de ce choix, reportée en face du prix, donne un point de la courbe de demande. La courbe de demande du chapitre 2 n'est rien d'autre que ce report.
+
+::: {#def-ef-giffen}
+## Bien ordinaire, bien de Giffen
+
+Le revenu et l'autre prix étant fixés, le bien 1 est **ordinaire** sur un intervalle de prix si sa demande y diminue, au sens large, quand son prix augmente. C'est un **bien de Giffen** sur cet intervalle si sa demande y augmente strictement quand son prix augmente.
+:::
+
+« Ordinaire » veut dire : la loi de la demande est respectée. Les deux mots qualifient la demande d'**un consommateur**, sur **un intervalle** de prix ; un même bien peut être ordinaire pour l'un et de Giffen pour un autre.
+
+::: {#exm-ef-prix}
+## Du choix à la courbe de demande
+
+Dans le fil rouge, calculer le choix pour $p_1 = 60$, $30$ et $20$. En déduire la courbe prix-consommation et trois points de la courbe de demande.
+:::
+
+**Résolution.** $x_1 = \dfrac{600}{p_1}$ et $x_2 = 10$.
+
+| Prix du pain $p_1$ | $60$ | $30$ | $20$ |
+|:--|:-:|:-:|:-:|
+| Panier choisi | $(10, 10)$ | $(20, 10)$ | $(30, 10)$ |
+
+: Le fil rouge pour trois prix du pain {#tbl-ef-prix}
+
+**Résultat.** La courbe prix-consommation est la droite horizontale $x_2 = 10$ : la quantité de lait ne dépend pas du prix du pain. La courbe de demande passe par $(10\ ;\ 60)$, $(20\ ;\ 30)$ et $(30\ ;\ 20)$ : c'est l'hyperbole $x_1 = \dfrac{600}{p_1}$ (@fig-ef-prix). Le pain est un bien ordinaire.
+
+::: {#fig-ef-prix}
+
+```{=latex}
+\begin{tikzpicture}[font=\footnotesize, x=0.15cm]
+  \begin{scope}[yshift=5.4cm, y=0.14cm]
+    \draw[axe] (0,0) -- (68,0) node[right] {$x_1$};
+    \draw[axe] (0,0) -- (0,25) node[above] {$x_2$};
+    \draw[courbeD] (0,20) -- (20,0);
+    \draw[courbeD] (0,20) -- (40,0);
+    \draw[courbeD] (0,20) -- (60,0);
+    \draw[courbeS, dashed] (4,10) -- (50,10);
+    \node[pt=orA] at (10,10) {};
+    \node[pt=orA] at (20,10) {};
+    \node[pt=orA] at (30,10) {};
+    \node[left] at (0,20) {20}; \node[left] at (0,10) {10};
+    \node[below] at (20,0) {20}; \node[below] at (40,0) {40};
+    \node[below] at (60,0) {60};
+    \node[right] at (51,10) {prix-consommation};
+  \end{scope}
+  \begin{scope}[y=0.052cm]
+    \draw[axe] (0,0) -- (68,0) node[right] {$x_1$};
+    \draw[axe] (0,0) -- (0,74) node[above] {$p_1$};
+    \draw[courbeS] plot[domain=8.6:62, samples=70, variable=\t] ({\t},{600/\t});
+    \draw[repere] (10,0) -- (10,60) -- (0,60);
+    \draw[repere] (20,0) -- (20,30) -- (0,30);
+    \draw[repere] (30,0) -- (30,20) -- (0,20);
+    \node[pt=orA] at (10,60) {};
+    \node[pt=orA] at (20,30) {};
+    \node[pt=orA] at (30,20) {};
+    \node[left] at (0,60) {60}; \node[left] at (0,30) {30};
+    \node[left] at (0,20) {20};
+    \node[below] at (10,0) {10}; \node[below] at (20,0) {20};
+    \node[below] at (30,0) {30};
+    \node[right] at (40,22) {demande};
+  \end{scope}
+  \draw[repere] (10,5.4cm) -- (10,3.2cm);
+  \draw[repere] (20,5.4cm) -- (20,1.7cm);
+  \draw[repere] (30,5.4cm) -- (30,1.2cm);
+\end{tikzpicture}
+```
+
+Du choix à la courbe de demande, pour le fil rouge. En haut : la droite de budget pivote quand le prix du pain passe de $60$ à $30$ puis à $20$ ; les paniers choisis sont sur la courbe prix-consommation. En bas : chaque quantité de pain choisie est reportée en face de son prix ; on obtient la courbe de demande.
+
+:::
+
+::: {#exm-ef-prix-autres}
+## Deux autres courbes prix-consommation
+
+Avec le revenu $1\,200$ et le lait à $60$, calculer le choix pour $p_1 = 60$, $30$ et $20$ : (a) pour $u = \min\{x_1, x_2\}$ ; (b) pour $u = x_2 + 4\sqrt{x_1}$.
+:::
+
+**Résolution.** (a) $x_1 = x_2 = \dfrac{1\,200}{p_1 + 60}$ (@prp-ch-complements) : $10$, puis $13{,}3$, puis $15$.
+
+(b) $x_1^{\circ} = \left(\dfrac{2 \times 60}{p_1}\right)^2$ : $4$, puis $16$, puis $36$. Dépense en pain : $240$, $480$, $720$, toujours inférieure au revenu. Lait : $x_2 = \dfrac{1\,200 - p_1 x_1}{60}$, soit $16$, puis $12$, puis $8$.
+
+**Résultat.**
+
+| Prix du pain | $60$ | $30$ | $20$ |
+|:--|:-:|:-:|:-:|
+| Compléments | $(10, 10)$ | $(13{,}3\ ;\ 13{,}3)$ | $(15, 15)$ |
+| Quasi-linéaire | $(4, 16)$ | $(16, 12)$ | $(36, 8)$ |
+
+: Choix de deux autres consommateurs pour trois prix du pain {#tbl-ef-prix-autres}
+
+Dans le cas (a), la courbe prix-consommation est la diagonale : quand le pain baisse, le consommateur achète plus des **deux** biens. Dans le cas (b), elle descend : il achète plus de pain et **moins** de lait. Dans le fil rouge, elle est horizontale. Trois consommateurs, trois réactions du lait à une baisse du prix du pain ; et pourtant, dans les trois cas, la demande de pain augmente. Pourquoi ? C'est ce que la décomposition va expliquer.
+
+## La décomposition de Slutsky {#sec-ef-slutsky}
+
+### L'idée : neutraliser l'enrichissement
+
+Quand le prix du pain baisse, le consommateur fait face à un nouveau prix relatif **et** dispose d'un pouvoir d'achat plus grand. Pour séparer les deux, on imagine une situation intermédiaire, qui n'a jamais lieu : les **nouveaux prix**, avec un revenu réduit de façon à effacer l'enrichissement.
+
+Effacer l'enrichissement, mais par rapport à quoi ? Slutsky retient le repère le plus simple : on laisse au consommateur **exactement de quoi racheter son ancien panier** aux nouveaux prix.
+
+::: {#def-ef-compense}
+## Revenu compensé
+
+Le consommateur choisit le panier $x$ aux prix $p$ avec le revenu $m$. Les prix deviennent $p'$. Le **revenu compensé** est le coût de l'ancien panier aux nouveaux prix :
+$$m^{c} = p' \cdot x = p_1'\,x_1 + p_2'\,x_2.$$
+Le **budget compensé** est le budget de prix $p'$ et de revenu $m^{c}$.
+:::
+
+**Lecture, élément par élément.**
+
+- $x$ : l'ancien choix. Il est sur l'ancienne droite de budget : $p \cdot x = m$ ;
+- $p'$ : les nouveaux prix. Ici, seul le prix du bien 1 change : $p' = (p_1', p_2)$ ;
+- $m^{c}$ : ce qu'il faut de revenu, aux nouveaux prix, pour pouvoir **tout juste** racheter $x$. La droite du budget compensé passe par $x$ et elle est parallèle à la nouvelle droite de budget ;
+- si seul $p_1$ change, $m^{c} - m = (p_1' - p_1)\,x_1$ : après une baisse de prix, le revenu compensé est **inférieur** au revenu réel, de l'économie réalisée sur l'ancien panier.
+
+::: {#def-ef-slutsky}
+## Décomposition de Slutsky
+
+Soient $x$ l'ancien choix, $x'$ le nouveau choix (prix $p'$, revenu $m$) et $y$ le **panier compensé**, c'est-à-dire le choix dans le budget compensé (prix $p'$, revenu $m^{c}$). Pour le bien 1 :
+
+- l'**effet de substitution** est $ES = y_1 - x_1$ ;
+- l'**effet de revenu** est $ER = x_1' - y_1$ ;
+- l'**effet total** est $ET = x_1' - x_1$.
+:::
+
+**Lecture.** De $x$ à $y$, le pouvoir d'achat est maintenu au niveau de l'ancien panier et seul le prix relatif a changé : c'est la substitution. De $y$ à $x'$, les prix ne changent plus et le revenu passe de $m^{c}$ à $m$ : c'est l'effet du seul enrichissement.
+
+::: {#lem-ef-somme}
+## Les deux effets s'ajoutent
+
+$ET = ES + ER$.
+:::
+
+::: {.proof}
+$(y_1 - x_1) + (x_1' - y_1) = x_1' - x_1$.
+:::
+
+L'identité est évidente ; ce qui ne l'est pas, c'est que chacun des deux termes ait un **signe** que l'on puisse prévoir. C'est l'objet des deux sections suivantes.
+
+::: {.methode titre="Décomposer l'effet d'une variation de prix"}
+1. Calculer l'**ancien choix** $x$, aux prix $p$ avec le revenu $m$.
+2. Calculer le **revenu compensé** $m^{c} = p' \cdot x$.
+3. Calculer le **panier compensé** $y$ : le choix aux prix $p'$ avec le revenu $m^{c}$.
+4. Calculer le **nouveau choix** $x'$ : aux prix $p'$ avec le revenu $m$.
+5. Conclure : $ES = y_1 - x_1$, $ER = x_1' - y_1$.
+
+Contrôle : $ES + ER = x_1' - x_1$ (@fig-ef-organigramme-slutsky).
+:::
+
+::: {#fig-ef-organigramme-slutsky}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 9mm, font=\small]
+  \node[boite=bleuA, text width=37mm] (x) {Ancien choix $x$\\ prix $p$, revenu $m$};
+  \node[boite=orangeA, text width=37mm, right=of x] (y) {Panier compensé $y$\\ prix $p'$, revenu $m^{c}$};
+  \node[boite=vertA, text width=37mm, right=of y] (xn) {Nouveau choix $x'$\\ prix $p'$, revenu $m$};
+  \draw[fleche] (x) -- node[above, etiq] {$ES$} (y);
+  \draw[fleche] (y) -- node[above, etiq] {$ER$} (xn);
+  \node[etiq, text width=40mm, align=center, below=8mm of $(x)!0.5!(y)$] {le prix relatif change,\\ le pouvoir d'achat non};
+  \node[etiq, text width=40mm, align=center, below=8mm of $(y)!0.5!(xn)$] {le revenu change,\\ les prix non};
+\end{tikzpicture}
+```
+
+Organigramme : les trois paniers de la décomposition de Slutsky et ce qui change de l'un à l'autre.
+
+:::
+
+### Sur le fil rouge
+
+::: {#exm-ef-fil}
+## La décomposition du fil rouge
+
+Le pain passe de $30$ à $20$ dinars. Décomposer la variation de la demande de pain.
+:::
+
+**Résolution.** *Étape 1.* $x = (20, 10)$.
+
+*Étape 2.* $m^{c} = 20 \times 20 + 60 \times 10 = 1\,000$. La baisse du prix a enrichi le consommateur de $200$ dinars, l'économie réalisée sur ses vingt pains.
+
+*Étape 3.* Avec $1\,000$ dinars aux prix $(20, 60)$, il consacre $500$ à chaque bien : $y = \left(\dfrac{500}{20},\ \dfrac{500}{60}\right) = (25\ ;\ 8{,}33)$.
+
+*Étape 4.* $x' = \left(\dfrac{600}{20},\ \dfrac{600}{60}\right) = (30, 10)$.
+
+**Résultat.**
+
+| Étape | Prix du pain | Revenu | Pain | Lait |
+|:--|:-:|:-:|:-:|:-:|
+| Ancien choix $x$ | $30$ | $1\,200$ | $20$ | $10$ |
+| Panier compensé $y$ | $20$ | $1\,000$ | $25$ | $8{,}33$ |
+| Nouveau choix $x'$ | $20$ | $1\,200$ | $30$ | $10$ |
+
+: Décomposition de Slutsky sur le fil rouge {#tbl-ef-slutsky}
+
+- **Effet de substitution** : $25 - 20 = +5$ pains. Le pain étant relativement moins cher, le consommateur en prend davantage et réduit le lait.
+- **Effet de revenu** : $30 - 25 = +5$ pains. Les $200$ dinars rendus sont partagés par moitié entre les deux biens.
+- **Effet total** : $+10$ pains (@fig-ef-slutsky).
+
+::: {#fig-ef-slutsky}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.24cm, font=\small]
+  \draw[axe] (0,0) -- (68,0) node[right] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,25) node[above] {$x_2$ (lait)};
+  \foreach \x in {20,25,30,40,50,60} \draw (\x,0) -- (\x,-0.4) node[below] {\x};
+  \foreach \y in {10,20} \draw (0,\y) -- (-0.5,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (40,0);
+  \draw[courbeS] (0,20) -- (60,0);
+  \draw[line width=1.2pt, vertA, dashed] (0,16.67) -- (50,0);
+  \draw[thick, grisA] plot[domain=8.6:64, samples=70, variable=\t] ({\t},{200/\t});
+  \draw[thick, grisA] plot[domain=12.8:64, samples=70, variable=\t] ({\t},{300/\t});
+  \draw[repere] (20,0) -- (20,10);
+  \draw[repere] (25,0) -- (25,8.33);
+  \draw[repere] (30,0) -- (30,10);
+  \node[pt=bleuA] at (20,10) {};
+  \node[pt=vertA] at (25,8.33) {};
+  \node[pt=rougeA] at (30,10) {};
+  \node[etiq, above] at (19.4,10.4) {$x$};
+  \node[etiq, below left] at (25,8.2) {$y$};
+  \node[etiq, above right] at (30,10.1) {$x'$};
+  \draw[->, line width=1pt, vertA] (20,-3.6) -- node[below] {\footnotesize $ES$} (25,-3.6);
+  \draw[->, line width=1pt, rougeA] (25,-3.6) -- node[below] {\footnotesize $ER$} (30,-3.6);
+  \node[etiq, right] at (64,3.1) {$200$};
+  \node[etiq, right] at (64,4.9) {$300$};
+\end{tikzpicture}
+```
+
+Décomposition de Slutsky sur le fil rouge. En bleu, l'ancienne droite de budget ; en rouge, la nouvelle. En vert pointillé, la droite du budget compensé : parallèle à la nouvelle, elle passe par l'ancien choix $x$. De $x$ à $y$, effet de substitution ; de $y$ à $x'$, effet de revenu. Le panier compensé $y$ est au-dessus de la courbe d'indifférence de $x$.
+
+:::
+
+::: {#exm-ef-hausse}
+## Une hausse de prix
+
+Dans le fil rouge, le pain passe de $30$ à $40$ dinars. Décomposer.
+:::
+
+**Résolution.** $x = (20, 10)$. $m^{c} = 40 \times 20 + 600 = 1\,400$ : il faudrait $200$ dinars de plus pour racheter l'ancien panier. Avec $1\,400$ aux prix $(40, 60)$ : $y = \left(\dfrac{700}{40}, \dfrac{700}{60}\right) = (17{,}5\ ;\ 11{,}67)$. Nouveau choix : $x' = (15, 10)$.
+
+**Résultat.** $ES = 17{,}5 - 20 = -2{,}5$ ; $ER = 15 - 17{,}5 = -2{,}5$ ; $ET = -5$. Les deux effets sont négatifs : le pain est relativement plus cher, et le consommateur est appauvri.
+
+::: {#exm-ef-lait}
+## L'autre bien
+
+Dans l'@exm-ef-fil, décomposer la variation de la demande de **lait**.
+:::
+
+**Résolution.** On lit la colonne du lait dans le @tbl-ef-slutsky : $10$, puis $8{,}33$, puis $10$.
+
+**Résultat.** Effet de substitution : $-1{,}67$ ; effet de revenu : $+1{,}67$ ; effet total : $0$. Le pain moins cher détourne du lait ; l'enrichissement y ramène. Pour ce consommateur, les deux effets se compensent exactement : voilà pourquoi sa courbe prix-consommation est horizontale (@exm-ef-prix).
+
+### Le cas de Cobb–Douglas
+
+::: {#prp-ef-cd}
+## Les deux effets pour une demande de Cobb–Douglas
+
+Soit un consommateur qui consacre au bien 1 la part $s$ de son revenu, avec $0 < s < 1$ : $x_1 = \dfrac{s\,m}{p_1}$. Quand le prix passe de $p_1$ à $p_1'$ :
+$$ES = (1 - s)\,\frac{p_1 - p_1'}{p_1'}\,x_1, \qquad ER = s\,\frac{p_1 - p_1'}{p_1'}\,x_1, \qquad ET = \frac{p_1 - p_1'}{p_1'}\,x_1.$$
+:::
+
+::: {.proof}
+*Revenu compensé.* $m^{c} = m + (p_1' - p_1)\,x_1$.
+
+*Effet de revenu.* À prix fixés, la demande est $\dfrac{s}{p_1'}$ fois le revenu, donc
+$$ER = \frac{s\,m}{p_1'} - \frac{s\,m^{c}}{p_1'} = \frac{s\,(m - m^{c})}{p_1'} = s\,\frac{p_1 - p_1'}{p_1'}\,x_1.$$
+*Effet total.* $ET = \dfrac{s\,m}{p_1'} - \dfrac{s\,m}{p_1} = \dfrac{s\,m}{p_1} \cdot \dfrac{p_1 - p_1'}{p_1'} = \dfrac{p_1 - p_1'}{p_1'}\,x_1$.
+
+*Effet de substitution.* $ES = ET - ER$ (@lem-ef-somme).
+:::
+
+**Lecture.** L'effet de revenu représente la fraction $s$ de l'effet total, et l'effet de substitution la fraction $1 - s$. **Plus un bien pèse dans le budget, plus l'effet de revenu compte** : une variation de son prix enrichit ou appauvrit davantage. Dans le fil rouge, $s = \dfrac12$ : $5$ et $5$. Pour un bien qui ne représente que $2\,\%$ du budget, l'effet de revenu ne serait que $2\,\%$ de l'effet total.
+
+```{r}
+#| label: ef-slutsky-r
+slutsky <- function(d, p1, p1n, p2, m) {
+  x  <- d(p1, p2, m)                  # ancien choix
+  mc <- p1n * x[1] + p2 * x[2]        # revenu compensé
+  y  <- d(p1n, p2, mc)                # panier compensé
+  xn <- d(p1n, p2, m)                 # nouveau choix
+  round(c(x1 = x[1], y1 = y[1], x1n = xn[1], mc = mc,
+          ES = y[1] - x[1], ER = xn[1] - y[1]), 3)
+}
+rbind(baisse = slutsky(d_cd, 30, 20, 60, 1200),
+      hausse = slutsky(d_cd, 30, 40, 60, 1200))
+# attendu : 20 25 30 1000 5 5 ; 20 17.5 15 1400 -2.5 -2.5
+# un bien qui pèse 2 % du budget : s = 0.02
+slutsky(function(p1, p2, m) d_cd(p1, p2, m, s = 0.02), 30, 20, 60, 1200)
+# attendu : 0.8 1.192 1.2 1192 0.392 0.008
+```
+
+```{python}
+#| label: ef-slutsky-python
+def slutsky(d, p1, p1n, p2, m):
+    x = d(p1, p2, m)                     # ancien choix
+    mc = p1n * x[0] + p2 * x[1]          # revenu compensé
+    y = d(p1n, p2, mc)                   # panier compensé
+    xn = d(p1n, p2, m)                   # nouveau choix
+    return [round(float(v), 3) for v in
+            (x[0], y[0], xn[0], mc, y[0] - x[0], xn[0] - y[0])]
+
+print(slutsky(d_cd, 30, 20, 60, 1200))
+# attendu : [20.0, 25.0, 30.0, 1000.0, 5.0, 5.0]
+print(slutsky(d_cd, 30, 40, 60, 1200))
+# attendu : [20.0, 17.5, 15.0, 1400.0, -2.5, -2.5]
+# un bien qui pèse 2 % du budget : s = 0.02
+print(slutsky(lambda p1, p2, m: d_cd(p1, p2, m, s=0.02), 30, 20, 60, 1200))
+# attendu : [0.8, 1.192, 1.2, 1192.0, 0.392, 0.008]
+```
+
+La fonction `slutsky()` applique la méthode à n'importe quelle fonction de demande : elle sera réutilisée telle quelle pour les autres familles.
+
+## Le signe de l'effet de substitution {#sec-ef-signe}
+
+Sur le fil rouge, l'effet de substitution va dans le sens attendu : le prix baisse, la quantité augmente. C'est un fait général, et c'est le résultat le plus solide de la théorie du consommateur.
+
+### La cohérence des choix
+
+::: {#lem-ef-coherence}
+## Cohérence des choix
+
+Soit $x$ l'unique meilleur choix dans un budget où un autre panier $z \ne x$ est accessible. Alors $x \succ z$. En conséquence, $z$ n'est le meilleur choix dans **aucun** budget où $x$ est accessible.
+:::
+
+::: {.proof}
+$x$ est un meilleur choix et $z$ est accessible : $x \succsim z$. Si l'on avait aussi $z \succsim x$, alors $z$ serait au moins aussi bon que $x$, donc au moins aussi bon que tout panier accessible : $z$ serait un second meilleur choix, ce que l'unicité interdit. Donc $x \succ z$.
+
+Dans un budget où $x$ est accessible, un meilleur choix doit être au moins aussi bon que $x$ ; or $z$ ne l'est pas.
+:::
+
+**Lecture.** Quand un consommateur achète $x$ alors qu'il pouvait acheter $z$, il **révèle** qu'il préfère $x$ à $z$. S'il achetait ensuite $z$ alors qu'il pouvait acheter $x$, il se contredirait. Le lemme ne parle ni de dérivée, ni de courbe d'indifférence : seulement de ce qui est choisi et de ce qui était accessible. Ces deux choses s'observent.
+
+::: {.methode titre="Tester la cohérence de deux choix observés"}
+On observe $x$ choisi aux prix $p$, et $z \ne x$ choisi aux prix $p'$.
+
+1. Calculer $p \cdot z$ et le comparer à $p \cdot x$ : si $p \cdot z \le p \cdot x$, alors $z$ était accessible quand $x$ a été choisi.
+2. Calculer $p' \cdot x$ et le comparer à $p' \cdot z$ : si $p' \cdot x \le p' \cdot z$, alors $x$ était accessible quand $z$ a été choisi.
+3. Si les **deux** inégalités sont vraies, les choix sont incohérents : aucune préférence à choix unique ne les explique (@fig-ef-organigramme-coherence).
+:::
+
+::: {#fig-ef-organigramme-coherence}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 9mm, font=\small]
+  \node[boite=bleuA, text width=62mm] (a) {$x$ choisi aux prix $p$ ; $z \neq x$ choisi aux prix $p'$};
+  \node[decision, below=of a, text width=36mm] (b) {$p \cdot z \le p \cdot x$ ?\\ ($z$ était accessible)};
+  \node[decision, below=of b, text width=36mm] (c) {$p' \cdot x \le p' \cdot z$ ?\\ ($x$ était accessible)};
+  \node[boite=rougeA, below=of c, text width=62mm] (d) {Choix \textbf{incohérents} : $x$ préféré à $z$,\\ puis $z$ préféré à $x$};
+  \node[boite=vertA, right=of b, text width=42mm] (e) {Choix \textbf{cohérents} :\\ rien à signaler};
+  \draw[fleche] (a) -- (b);
+  \draw[fleche] (b) -- node[right, etiq] {oui} (c);
+  \draw[fleche] (c) -- node[right, etiq] {oui} (d);
+  \draw[fleche] (b) -- node[above, etiq] {non} (e);
+  \draw[fleche] (c) -| node[near start, above, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : deux choix observés sont-ils cohérents ?
+
+:::
+
+::: {#exm-ef-incoherent}
+## Des choix incohérents
+
+On observe un consommateur dans deux situations. Aux prix $(30, 60)$, il choisit $x = (20, 10)$. Aux prix $(20, 60)$, il choisit $z = (14, 12)$. Ces choix sont-ils cohérents ?
+:::
+
+**Résolution.** *Étape 1.* $p \cdot z = 30 \times 14 + 60 \times 12 = 1\,140$ et $p \cdot x = 1\,200$ : $z$ était accessible quand $x$ a été choisi.
+
+*Étape 2.* $p' \cdot x = 20 \times 20 + 60 \times 10 = 1\,000$ et $p' \cdot z = 20 \times 14 + 60 \times 12 = 1\,000$ : $x$ était accessible quand $z$ a été choisi.
+
+**Résultat.** Les deux choix sont incohérents : le consommateur a préféré $x$ à $z$, puis $z$ à $x$. Aucune préférence rationnelle à choix unique n'explique ces deux achats. On remarque que la seconde situation est le budget compensé de la première : le consommateur achète **moins** de pain alors que le pain a baissé et que son pouvoir d'achat est maintenu. C'est exactement ce que le théorème suivant interdit.
+
+### Le théorème
+
+::: {#thm-ef-substitution}
+## Signe de l'effet de substitution
+
+Si seul le prix du bien 1 change, l'effet de substitution de Slutsky vérifie
+$$(p_1' - p_1)\,(y_1 - x_1) \le 0,$$
+avec une inégalité stricte dès que $y \ne x$. Autrement dit : l'effet de substitution sur un bien est **de sens contraire** à la variation de son prix, ou nul.
+:::
+
+::: {.proof}
+Si $y = x$, le produit est nul. Supposons $y \ne x$.
+
+*Première étape : $x$ est accessible dans le budget compensé.* Par définition, $p' \cdot x = m^{c}$. Le panier $y$ est le choix dans ce budget.
+
+*Deuxième étape : $y$ n'était pas accessible dans l'ancien budget.* Sinon, $x$ serait choisi dans un budget où $y$ est accessible, et $y$ serait choisi dans un budget où $x$ est accessible : le @lem-ef-coherence l'interdit. Donc $p \cdot y > m = p \cdot x$.
+
+*Troisième étape : conclusion.* Les deux paniers sont sur la droite du budget compensé : $p' \cdot y = m^{c} = p' \cdot x$. On a donc
+$$p' \cdot (y - x) = 0 \qquad\text{et}\qquad p \cdot (y - x) > 0.$$
+En retranchant, $(p' - p) \cdot (y - x) < 0$. Comme seul le premier prix a changé, $p' - p = (p_1' - p_1,\ 0)$, et il reste $(p_1' - p_1)(y_1 - x_1) < 0$.
+:::
+
+Il faut mesurer ce que cette démonstration utilise, et ce dont elle se passe. Elle n'emploie ni dérivée, ni courbe d'indifférence, ni convexité, ni même fonction d'utilité. Elle repose sur une seule idée : **un consommateur cohérent ne choisit pas $y$ quand $x$ est accessible, puis $x$ quand $y$ est accessible**. L'effet de substitution a le bon signe parce que le choix est cohérent, non parce que les goûts ont telle ou telle forme.
+
+**Vérification.** Sur le fil rouge : $(20 - 30)(25 - 20) = -50 < 0$. Dans l'@exm-ef-hausse : $(40 - 30)(17{,}5 - 20) = -25 < 0$. Dans l'@exm-ef-incoherent : $(20 - 30)(14 - 20) = +60 > 0$, le théorème est violé.
+
+La @fig-ef-zone en donne la lecture géométrique.
+
+::: {#fig-ef-zone}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.24cm, font=\small]
+  \fill[bleuA!8] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \draw[axe] (0,0) -- (62,0) node[right] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,25) node[above] {$x_2$ (lait)};
+  \foreach \x in {20,40,50} \draw (\x,0) -- (\x,-0.4) node[below] {\x};
+  \foreach \y in {10,20} \draw (0,\y) -- (-0.5,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (40,0);
+  \draw[line width=1.6pt, rougeA, dashed] (0,16.67) -- (20,10);
+  \draw[line width=1.6pt, vertA] (20,10) -- (50,0);
+  \node[pt=bleuA] at (20,10) {};
+  \node[pt=rougeA] at (14,12) {};
+  \node[pt=vertA] at (25,8.33) {};
+  \node[etiq, above right] at (20,10.2) {$x$};
+  \node[etiq, below left] at (14,11.8) {$z$};
+  \node[etiq, below left] at (25,8.2) {$y$};
+  \node[etiq, right] at (30,7.6) {permis};
+  \node[etiq, left] at (-3,14.6) {interdit};
+  \draw[->, grisA] (-3,14.6) -- (5.4,14.9);
+\end{tikzpicture}
+```
+
+Lecture géométrique du théorème, pour une baisse du prix du pain. La zone bleutée est l'ancien ensemble budgétaire, où $x$ a été choisi. La droite du budget compensé passe par $x$. Sa partie gauche, en rouge pointillé, est dans l'ancien ensemble : tout panier y est moins bon que $x$, et ne peut pas être le choix compensé. Le panier compensé est donc sur la partie droite, en vert : il contient au moins autant de pain que $x$. Le panier $z$ de l'@exm-ef-incoherent est dans la zone interdite.
+
+:::
+
+### Trois cas particuliers
+
+::: {#prp-ef-complements}
+## Compléments parfaits : pas d'effet de substitution
+
+Pour $u = \min\{a\,x_1, b\,x_2\}$, le panier compensé est l'ancien panier : $ES = 0$, et $ET = ER$.
+:::
+
+::: {.proof}
+Le choix, dans un budget quelconque, est le panier de la droite de budget qui vérifie $a\,x_1 = b\,x_2$ (@prp-ch-complements). L'ancien choix $x$ vérifie cette égalité, et il est sur la droite du budget compensé. C'est donc le choix dans le budget compensé : $y = x$.
+:::
+
+::: {#prp-ef-ql}
+## Quasi-linéaire : pas d'effet de revenu
+
+Pour $u = x_2 + v(x_1)$, si le panier compensé et le nouveau choix sont tous deux intérieurs, alors $ER = 0$ pour le bien 1, et $ET = ES$.
+:::
+
+::: {.proof}
+Pour un choix intérieur, la quantité de bien 1 est $x_1^{\circ}$, qui ne dépend que des prix (@lem-ch-ql). Le panier compensé et le nouveau choix sont calculés aux mêmes prix $p'$, avec deux revenus différents : ils contiennent la même quantité de bien 1.
+:::
+
+::: {#exm-ef-trois}
+## Trois consommateurs, trois décompositions
+
+Le revenu est $1\,200$, le lait à $60$, et le pain passe de $30$ à $20$. Décomposer la variation de la demande de pain : (a) pour $u = \min\{x_1, x_2\}$ ; (b) pour $u = x_2 + 4\sqrt{x_1}$.
+:::
+
+**Résolution.** (a) $x = \left(\dfrac{1\,200}{90}, \dfrac{1\,200}{90}\right) = (13{,}33\ ;\ 13{,}33)$. $m^{c} = (20 + 60) \times 13{,}33 = 1\,066{,}7$. $y = \left(\dfrac{1\,066{,}7}{80}, \dfrac{1\,066{,}7}{80}\right) = (13{,}33\ ;\ 13{,}33) = x$. $x' = \left(\dfrac{1\,200}{80}, \dfrac{1\,200}{80}\right) = (15, 15)$.
+
+(b) $x = (16, 12)$ (@exm-ef-prix-autres). $m^{c} = 20 \times 16 + 60 \times 12 = 1\,040$. Aux prix $(20, 60)$, $x_1^{\circ} = 36$, qui coûte $720 \le 1\,040$ : $y = \left(36,\ \dfrac{1\,040 - 720}{60}\right) = (36\ ;\ 5{,}33)$. $x' = (36, 8)$.
+
+**Résultat.**
+
+| Consommateur | $x_1$ | $y_1$ | $x_1'$ | $ES$ | $ER$ | $ET$ |
+|:------------------|:--------:|:--------:|:------:|:------:|:--------:|:--------:|
+| Compléments | $13{,}33$ | $13{,}33$ | $15$ | $0$ | $+1{,}67$ | $+1{,}67$ |
+| Cobb–Douglas | $20$ | $25$ | $30$ | $+5$ | $+5$ | $+10$ |
+| Quasi-linéaire | $16$ | $36$ | $36$ | $+20$ | $0$ | $+20$ |
+
+: Trois décompositions pour la même baisse de prix : $\min\{x_1, x_2\}$, $x_1 x_2$ et $x_2 + 4\sqrt{x_1}$ {#tbl-ef-trois}
+
+Dans les trois cas, la demande de pain augmente, mais pour des raisons différentes : par le seul enrichissement, par les deux effets, par la seule substitution. Voilà ce que cachaient les trois courbes prix-consommation de la @sec-ef-prix.
+
+::: {#exm-ef-substituts}
+## Substituts parfaits : tout par substitution
+
+Un consommateur a l'utilité $u = 2x_1 + x_2$, un revenu de $1\,200$, et le lait est à $60$. Le pain passe de $150$ à $100$ dinars. Décomposer.
+:::
+
+**Résolution.** Le seuil est $\dfrac{a}{b}\,p_2 = 120$ (@prp-ch-substituts). À $150$, le pain est trop cher : $x = (0, 20)$. Ce panier ne contient pas de pain : $m^{c} = 60 \times 20 = 1\,200 = m$. Le budget compensé est donc le nouveau budget, et $y = x'$. À $100$, le pain est sous le seuil : $x' = \left(\dfrac{1\,200}{100}, 0\right) = (12, 0)$.
+
+**Résultat.** $ES = +12$, $ER = 0$. Le consommateur n'achetait pas de pain : la baisse de son prix ne l'a pas enrichi. Tout le changement est de la substitution, et elle est brutale.
+
+```{r}
+#| label: ef-trois-r
+d_sub <- function(p1, p2, m)             # u = 2 x1 + x2
+  if (2 > p1 / p2) c(m / p1, 0) else c(0, m / p2)
+rbind(complements = slutsky(d_comp, 30, 20, 60, 1200),
+      cobb_douglas = slutsky(d_cd, 30, 20, 60, 1200),
+      quasi_lin = slutsky(d_ql, 30, 20, 60, 1200),
+      substituts = slutsky(d_sub, 150, 100, 60, 1200))
+# attendu (x1, y1, x1n, mc, ES, ER) :
+# 13.333 13.333 15 1066.667 0 1.667 ; 20 25 30 1000 5 5 ;
+# 16 36 36 1040 20 0 ; 0 12 12 1200 12 0
+# test de cohérence de deux choix observés
+coherent <- function(p, x, pn, z)
+  !(sum(p * z) <= sum(p * x) && sum(pn * x) <= sum(pn * z))
+c(coherent(c(30, 60), c(20, 10), c(20, 60), c(14, 12)),
+  coherent(c(30, 60), c(20, 10), c(20, 60), c(25, 25 / 3)))
+# attendu : FALSE TRUE
+```
+
+```{python}
+#| label: ef-trois-python
+def d_sub(p1, p2, m):                    # u = 2 x1 + x2
+    return (m / p1, 0.0) if 2 > p1 / p2 else (0.0, m / p2)
+
+for d, p1, p1n in ((d_comp, 30, 20), (d_cd, 30, 20), (d_ql, 30, 20),
+                   (d_sub, 150, 100)):
+    print(slutsky(d, p1, p1n, 60, 1200))
+# attendu (x1, y1, x1n, mc, ES, ER) :
+# [13.333, 13.333, 15.0, 1066.667, 0.0, 1.667]
+# [20.0, 25.0, 30.0, 1000.0, 5.0, 5.0]
+# [16.0, 36.0, 36.0, 1040.0, 20.0, 0.0]
+# [0.0, 12.0, 12.0, 1200.0, 12.0, 0.0]
+
+def coherent(p, x, pn, z):
+    """Faux si z était accessible avec x, et x accessible avec z."""
+    p, x, pn, z = map(np.array, (p, x, pn, z))
+    return not (p @ z <= p @ x and pn @ x <= pn @ z)
+
+print(coherent((30, 60), (20, 10), (20, 60), (14, 12)),
+      coherent((30, 60), (20, 10), (20, 60), (25, 25 / 3)))
+# attendu : False True
+```
+
+## L'effet de revenu et le signe de l'effet total {#sec-ef-total}
+
+### Le signe de l'effet de revenu
+
+L'effet de revenu compare deux choix faits aux **mêmes** prix $p'$, avec les revenus $m^{c}$ et $m$. Son signe dépend donc de deux choses : le sens dans lequel le revenu varie, et la réaction du bien à cette variation.
+
+::: {#prp-ef-revenu}
+## Signe de l'effet de revenu
+
+On suppose $x_1 > 0$ et que seul le prix du bien 1 change.
+
+1. Le passage du revenu compensé au revenu réel est un **enrichissement** si le prix baisse, un **appauvrissement** s'il monte : $m - m^{c} = (p_1 - p_1')\,x_1$.
+2. Si le bien 1 est **normal** entre $m^{c}$ et $m$, l'effet de revenu est de sens contraire à la variation du prix : $(p_1' - p_1)\,ER \le 0$.
+3. S'il est **inférieur** entre $m^{c}$ et $m$, l'effet de revenu est de même sens que la variation du prix : $(p_1' - p_1)\,ER \ge 0$.
+:::
+
+::: {.proof}
+*1.* $m^{c} = p_1' x_1 + p_2 x_2$ et $m = p_1 x_1 + p_2 x_2$ : la différence est $(p_1 - p_1')\,x_1$.
+
+*2 et 3.* $ER = x_1(p', m) - x_1(p', m^{c})$. Si le prix baisse, $m > m^{c}$ : pour un bien normal, la demande au revenu $m$ est au moins égale à la demande au revenu $m^{c}$, donc $ER \ge 0$ ; pour un bien inférieur, $ER \le 0$. Si le prix monte, $m < m^{c}$ et les signes s'inversent. Dans chaque cas, on multiplie par $p_1' - p_1$, qui a le signe de la variation du prix.
+:::
+
+### La loi de la demande, là où elle est démontrée
+
+::: {#thm-ef-normal}
+## Loi de la demande pour un bien normal
+
+Si le bien 1 est normal entre le revenu compensé et le revenu réel, sa demande varie en sens contraire de son prix, ou ne varie pas :
+$$(p_1' - p_1)\,(x_1' - x_1) \le 0.$$
+:::
+
+::: {.proof}
+$x_1' - x_1 = ES + ER$ (@lem-ef-somme). Donc
+$$(p_1' - p_1)\,(x_1' - x_1) = (p_1' - p_1)\,ES + (p_1' - p_1)\,ER.$$
+Le premier terme est négatif ou nul (@thm-ef-substitution) ; le second aussi, pour un bien normal (@prp-ef-revenu). Leur somme l'est donc.
+:::
+
+Pour un bien normal, les deux effets **poussent dans le même sens**. C'est le cas dans tous les exemples vus jusqu'ici.
+
+::: {#cor-ef-giffen}
+## Un bien de Giffen est inférieur
+
+Si la demande du bien 1 augmente strictement quand son prix augmente, alors le bien 1 n'est pas normal entre le revenu compensé et le revenu réel : sa demande y diminue quand le revenu augmente.
+:::
+
+::: {.proof}
+C'est la contraposée du @thm-ef-normal. Plus précisément : $ET$ a le signe de la variation du prix, alors que $ES$ a le signe contraire ou est nul ; donc $ER = ET - ES$ a strictement le signe de la variation du prix, ce qui est le cas 3 de la @prp-ef-revenu avec une inégalité stricte.
+:::
+
+::: {#cor-ef-inferieur}
+## Un bien inférieur n'est pas forcément de Giffen
+
+Pour un bien inférieur, les deux effets sont de sens contraires. Le bien est de Giffen si et seulement si l'effet de revenu l'emporte : $\lvert ER \rvert > \lvert ES \rvert$.
+:::
+
+::: {.proof}
+Pour une hausse de prix : $ES \le 0$ et $ER \ge 0$, donc $ET = ER - \lvert ES \rvert$, strictement positif si et seulement si $ER > \lvert ES \rvert$. Le cas d'une baisse est symétrique.
+:::
+
+Le @tbl-ef-cas et la @fig-ef-organigramme-giffen résument la situation.
+
+| Le bien est… | $ES$ | $ER$ | Effet total | La demande… |
+|:------------------|:-----------:|:-----------:|:------------------|:----------------------|
+| normal | $-$ | $-$ | $-$ | diminue : bien **ordinaire** |
+| inférieur, effet de revenu faible | $-$ | $+$ | $-$ | diminue : bien **ordinaire** |
+| inférieur, effet de revenu fort | $-$ | $+$ | $+$ | augmente : bien de **Giffen** |
+
+: Signe des effets d'une **hausse** du prix du bien {#tbl-ef-cas}
+
+::: {#fig-ef-organigramme-giffen}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 9mm, font=\small]
+  \node[decision, text width=36mm] (a) {Le bien est-il\\ inférieur ?};
+  \node[decision, below=of a, text width=36mm] (b) {L'effet de revenu\\ dépasse-t-il l'effet\\ de substitution ?};
+  \node[boite=rougeA, below=of b, text width=52mm] (c) {Bien de \textbf{Giffen} :\\ la demande monte avec le prix};
+  \node[boite=vertA, right=of a, text width=50mm] (d) {Bien \textbf{ordinaire} : les deux effets\\ vont dans le même sens};
+  \node[boite=vertA, right=of b, text width=50mm] (e) {Bien \textbf{ordinaire} : la substitution\\ l'emporte};
+  \draw[fleche] (a) -- node[right, etiq] {oui} (b);
+  \draw[fleche] (b) -- node[right, etiq] {oui} (c);
+  \draw[fleche] (a) -- node[above, etiq] {non} (d);
+  \draw[fleche] (b) -- node[above, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : bien ordinaire ou bien de Giffen ?
+
+:::
+
+::: {#exm-ef-lire}
+## Lire une décomposition
+
+Le prix d'un bien monte de $10$ à $12$. Pour trois consommateurs, on a calculé les effets suivants sur la quantité demandée : A : $ES = -3$, $ER = -2$ ; B : $ES = -3$, $ER = +1$ ; C : $ES = -1$, $ER = +2{,}5$. Qualifier le bien pour chacun.
+:::
+
+**Résolution.** Le prix monte, donc le revenu réel est inférieur au revenu compensé : le consommateur est appauvri. Un effet de revenu négatif signifie que l'appauvrissement réduit la demande : bien normal. Un effet de revenu positif : bien inférieur.
+
+**Résultat.**
+
+| Consommateur | $ES$ | $ER$ | $ET$ | Le bien est… |
+|:--|:-:|:-:|:-:|:--|
+| A | $-3$ | $-2$ | $-5$ | normal, ordinaire |
+| B | $-3$ | $+1$ | $-2$ | inférieur, ordinaire |
+| C | $-1$ | $+2{,}5$ | $+1{,}5$ | inférieur, de Giffen |
+
+: Trois décompositions à qualifier {#tbl-ef-lire}
+
+Ces nombres sont donnés pour s'exercer à la lecture ; le consommateur C est construit pour de bon à la section suivante.
+
+::: {.attention titre="La « loi de la demande » n'est pas un théorème"}
+Ce que la théorie du consommateur démontre, c'est le signe de l'**effet de substitution** (@thm-ef-substitution). La décroissance de la demande n'en découle que sous une hypothèse supplémentaire : que le bien soit normal, ou que l'effet de revenu soit assez faible. La théorie n'exclut pas une demande croissante.
+
+Elle n'est pas muette pour autant. Elle dit **quand** la loi de la demande est sûre : pour les biens normaux, et pour les biens qui pèsent peu dans le budget, où l'effet de revenu est petit (@prp-ef-cd). Elle dit aussi **où** chercher les exceptions : parmi les biens inférieurs qui absorbent une grande part du revenu.
+:::
+
+## Construire un bien de Giffen {#sec-ef-giffen}
+
+Le @cor-ef-giffen dit ce qu'un bien de Giffen doit être. Il ne dit pas qu'il en existe. Voici une construction entièrement calculée. Elle ne prétend pas décrire un consommateur réel ; elle prouve que le cas est **compatible** avec une préférence rationnelle.
+
+### Le consommateur
+
+Un consommateur pauvre se nourrit de pain (bien 1) et de viande (bien 2). Il lui faut au moins $20$ unités de nourriture, chaque unité de pain ou de viande en apportant une. Tant que ce besoin n'est pas couvert, il ne cherche qu'à s'en rapprocher. Une fois couvert, il veut le plus de viande possible. On décrit ces goûts par
+$$u(x_1, x_2) = \begin{cases} x_2 & \text{si } x_1 + x_2 \ge 20, \\ x_1 + x_2 - 20 & \text{si } x_1 + x_2 < 20. \end{cases}$$
+C'est une fonction : elle définit donc une préférence rationnelle (@prp-co-rationnelle). Tout panier qui couvre le besoin a une utilité positive ou nulle ; tout panier qui ne le couvre pas, une utilité strictement négative.
+
+### Son choix
+
+::: {#thm-ef-giffen}
+## Il existe un bien de Giffen
+
+Soit le consommateur ci-dessus, avec $p_1 < p_2$ et $20\,p_1 \le m < 20\,p_2$. Son meilleur choix est unique, situé sur la droite de budget, et vaut
+$$x_2^* = \frac{m - 20\,p_1}{p_2 - p_1}, \qquad x_1^* = 20 - x_2^*.$$
+La demande de pain $x_1^*$ est une fonction **strictement croissante** du prix du pain $p_1$, et strictement décroissante du revenu $m$.
+:::
+
+::: {.proof}
+*Le besoin peut être couvert.* Le panier $(20, 0)$ coûte $20\,p_1 \le m$. Le meilleur choix a donc une utilité positive ou nulle : il couvre le besoin, et, parmi les paniers accessibles qui le couvrent, il contient le plus de viande possible.
+
+*Quelles quantités de viande sont possibles ?* Pour une quantité $x_2$ donnée, il faut une quantité de pain $x_1$ telle que
+$$x_1 \ge 20 - x_2 \ \ \text{(besoin)} \qquad \text{et} \qquad x_1 \le \frac{m - p_2 x_2}{p_1} \ \ \text{(budget)}.$$
+Un tel $x_1$ existe si et seulement si $20 - x_2 \le \dfrac{m - p_2 x_2}{p_1}$, soit $x_2\,(p_2 - p_1) \le m - 20\,p_1$, soit
+$$x_2 \le \frac{m - 20\,p_1}{p_2 - p_1}.$$
+*Le choix.* La plus grande quantité de viande possible est donc $x_2^*$. Pour cette valeur, les deux conditions sur $x_1$ se rejoignent : $x_1 = 20 - x_2^*$ est la seule quantité de pain possible. Le choix est unique ; il vérifie le budget avec égalité. Comme $m < 20\,p_2$, on a $x_2^* < 20$, donc $x_1^* > 0$.
+
+*Sens de variation.* À $p_1$ et $p_2$ fixés, $x_2^*$ croît avec $m$ : $x_1^*$ décroît. À $m$ et $p_2$ fixés, dérivons $x_2^*$ par rapport à $p_1$ :
+$$\frac{-20\,(p_2 - p_1) + (m - 20\,p_1)}{(p_2 - p_1)^2} = \frac{m - 20\,p_2}{(p_2 - p_1)^2} < 0.$$
+Donc $x_2^*$ décroît quand $p_1$ augmente, et $x_1^* = 20 - x_2^*$ croît.
+:::
+
+Le consommateur achète exactement $20$ unités de nourriture et dépense tout son revenu. Sa préférence n'est pas fortement monotone, puisqu'un pain de plus ne lui apporte rien une fois le besoin couvert ; mais les deux conventions du chapitre, choix unique et situé sur la droite de budget, sont vérifiées, et tous les résultats des sections précédentes s'appliquent.
+
+::: {#exm-ef-giffen}
+## Trois calculs
+
+Au départ, le pain est à $1$ dinar, la viande à $3$, le revenu de $30$. Calculer le choix. Que devient-il si le pain passe à $1{,}2$ dinar ? si, aux prix de départ, le revenu passe à $33$ ?
+:::
+
+**Résolution.** *Départ.* $x_2^* = \dfrac{30 - 20}{3 - 1} = 5$, $x_1^* = 15$.
+
+*Pain à $1{,}2$.* $x_2^* = \dfrac{30 - 24}{1{,}8} = 3{,}33$, $x_1^* = 16{,}67$.
+
+*Revenu $33$.* $x_2^* = \dfrac{33 - 20}{2} = 6{,}5$, $x_1^* = 13{,}5$.
+
+**Résultat.**
+
+| Situation | $p_1$ | $p_2$ | $m$ | Pain $x_1^*$ | Viande $x_2^*$ |
+|:--|:-:|:-:|:-:|:-:|:-:|
+| Départ | $1$ | $3$ | $30$ | $15$ | $5$ |
+| Le pain renchérit | $1{,}2$ | $3$ | $30$ | $16{,}67$ | $3{,}33$ |
+| Le revenu augmente | $1$ | $3$ | $33$ | $13{,}5$ | $6{,}5$ |
+
+: Le consommateur de Giffen {#tbl-ef-giffen}
+
+Le prix du pain monte, et la quantité de pain passe de $15$ à $16{,}67$ : le pain est un bien de Giffen pour ce consommateur. Le revenu monte, et la quantité de pain passe de $15$ à $13{,}5$ : le pain est un bien inférieur, comme l'exige le @cor-ef-giffen. Ce sont les demandes de l'@exm-ef-inferieur (@fig-ef-giffen).
+
+::: {#fig-ef-giffen}
+
+```{=latex}
+\begin{tikzpicture}[x=0.32cm, y=0.4cm, font=\small]
+  \fill[vertA!10] (20,0) -- (33,0) -- (33,12.5) -- (7.5,12.5) -- cycle;
+  \draw[axe] (0,0) -- (35,0) node[right] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,13.5) node[above] {$x_2$ (viande)};
+  \foreach \x in {15,20,25,30} \draw (\x,0) -- (\x,-0.25) node[below] {\x};
+  \foreach \y in {5,10} \draw (0,\y) -- (-0.3,\y) node[left] {\y};
+  \draw[line width=1pt, vertA] (20,0) -- (7.5,12.5);
+  \draw[courbeD] (0,10) -- (30,0);
+  \draw[courbeS] (0,10) -- (25,0);
+  \draw[repere] (15,0) -- (15,5) -- (0,5);
+  \draw[repere] (16.67,0) -- (16.67,3.33) -- (0,3.33);
+  \node[pt=bleuA] at (15,5) {};
+  \node[pt=rougeA] at (16.67,3.33) {};
+  \node[etiq, above right] at (15.1,5.1) {$x$};
+  \node[etiq, right] at (17,3.6) {$x'$};
+  \node[etiq] at (26,9) {besoin couvert};
+  \node[etiq, left] at (-0.3,3.33) {3,3};
+\end{tikzpicture}
+```
+
+Le consommateur de Giffen. La zone verte réunit les paniers qui couvrent le besoin de $20$ unités. En bleu, la droite de budget de départ ; en rouge, celle où le pain coûte $1{,}2$ dinar. Dans les deux cas, le choix est le point de la droite de budget situé sur le bord de la zone verte : c'est là que la viande est la plus abondante. Quand la droite pivote vers l'intérieur, ce point **descend** le long du bord : moins de viande, plus de pain.
+
+:::
+
+::: {#exm-ef-giffen-decomp}
+## La décomposition pour le consommateur de Giffen
+
+Appliquer la décomposition de Slutsky à la hausse du prix du pain de $1$ à $1{,}2$.
+:::
+
+**Résolution.** $x = (15, 5)$. $m^{c} = 1{,}2 \times 15 + 3 \times 5 = 33$. Avec ce revenu et les nouveaux prix : $y_2 = \dfrac{33 - 24}{1{,}8} = 5$ et $y_1 = 15$ : le panier compensé est l'ancien panier. $x' = (16{,}67\ ;\ 3{,}33)$.
+
+**Résultat.** $ES = 15 - 15 = 0$ ; $ER = 16{,}67 - 15 = +1{,}67$. Ce consommateur ne substitue pas : son besoin fixe la quantité totale de nourriture. Le revenu passe de $33$ à $30$ : appauvri, il achète plus de pain. Le @thm-ef-substitution est respecté, avec un effet de substitution nul, et l'effet de revenu décide de tout.
+
+### Ce que l'exemple enseigne
+
+Le mécanisme est simple. La hausse du prix du pain appauvrit le consommateur. Il ne peut plus s'offrir autant de viande. Pour couvrir quand même son besoin, il remplace la viande perdue par l'aliment le moins cher, qui reste le pain, bien qu'il ait renchéri.
+
+Trois conditions se sont trouvées réunies :
+
+- le bien est **inférieur** ;
+- il pèse **lourd** dans le budget, la moitié ici, de sorte que sa hausse appauvrit sensiblement ;
+- il n'a **pas de substitut** moins cher.
+
+Dès que le revenu atteint $20\,p_2$, le consommateur peut couvrir son besoin avec de la viande seule, et il cesse d'acheter du pain : le phénomène n'existe que dans une plage de revenus, celle de la pauvreté sans dénuement complet.
+
+```{r}
+#| label: ef-giffen-r
+rbind(depart = d_besoin(1, 3, 30), pain_cher = d_besoin(1.2, 3, 30),
+      plus_riche = d_besoin(1, 3, 33))
+# attendu : 15 5 ; 16.667 3.333 ; 13.5 6.5
+slutsky(d_besoin, 1, 1.2, 3, 30)
+# attendu : 15 15 16.667 33 0 1.667
+# la demande de pain en fonction de son prix
+prix <- c(1, 1.1, 1.2, 1.3, 1.4)
+round(sapply(prix, function(p) d_besoin(p, 3, 30)[1]), 2)
+# attendu : 15 15.79 16.67 17.65 18.75
+```
+
+```{python}
+#| label: ef-giffen-python
+for args in ((1, 3, 30), (1.2, 3, 30), (1, 3, 33)):
+    print([round(v, 3) for v in d_besoin(*args)])
+# attendu : [15.0, 5.0] ; [16.667, 3.333] ; [13.5, 6.5]
+print(slutsky(d_besoin, 1, 1.2, 3, 30))
+# attendu : [15.0, 15.0, 16.667, 33.0, 0.0, 1.667]
+# la demande de pain en fonction de son prix
+prix = [1, 1.1, 1.2, 1.3, 1.4]
+print([round(d_besoin(p, 3, 30)[0], 2) for p in prix])
+# attendu : [15.0, 15.79, 16.67, 17.65, 18.75]
+```
+
+## La décomposition de Hicks {#sec-ef-hicks}
+
+Il existe une autre manière de neutraliser l'enrichissement. Au lieu de ramener le consommateur à son ancien **panier**, on le ramène à son ancienne **satisfaction** : on lui laisse juste de quoi rester aussi satisfait qu'avant.
+
+### Définition
+
+::: {#def-ef-hicks}
+## Compensation de Hicks
+
+Le consommateur choisit $x$ aux prix $p$. Les prix deviennent $p'$. Le **revenu compensé de Hicks** est le revenu $r$ pour lequel le choix aux prix $p'$, noté $h$, est indifférent à l'ancien choix : $h \sim x$. Pour le bien 1 :
+
+- l'effet de substitution de Hicks est $ES^{H} = h_1 - x_1$ ;
+- l'effet de revenu de Hicks est $ER^{H} = x_1' - h_1$.
+:::
+
+**Lecture.** $h$ est sur la **même courbe d'indifférence** que $x$, mais choisi aux nouveaux prix : de $x$ à $h$, le consommateur glisse le long de sa courbe d'indifférence. L'existence d'un tel revenu $r$ est **admise** en général ; dans les exemples, on le calcule avec l'utilité indirecte (@def-ch-indirecte).
+
+::: {#exm-ef-hicks}
+## La décomposition de Hicks sur le fil rouge
+
+Le pain passe de $30$ à $20$. Calculer le revenu compensé de Hicks, le panier $h$ et les deux effets.
+:::
+
+**Résolution.** L'ancienne utilité est $200$. Aux prix $(20, 60)$, avec un revenu $r$, le consommateur choisit $\left(\dfrac{r}{40}, \dfrac{r}{120}\right)$, d'utilité $\dfrac{r^2}{4\,800}$. Pour qu'elle vaille $200$, il faut $r^2 = 960\,000$, soit $r \approx 979{,}8$. Alors $h = \left(\dfrac{979{,}8}{40}, \dfrac{979{,}8}{120}\right) = (24{,}49\ ;\ 8{,}16)$.
+
+**Résultat.** $ES^{H} = 24{,}49 - 20 = +4{,}49$ ; $ER^{H} = 30 - 24{,}49 = +5{,}51$.
+
+| Méthode | Revenu fictif | Panier | Utilité | $ES$ | $ER$ |
+|:--------|:----------:|:----------------:|:-------:|:-------:|:-------:|
+| Slutsky | $1\,000$ | $(25\ ;\ 8{,}33)$ | $208{,}3$ | $+5$ | $+5$ |
+| Hicks | $979{,}8$ | $(24{,}49\ ;\ 8{,}16)$ | $200$ | $+4{,}49$ | $+5{,}51$ |
+
+: Les deux décompositions sur le fil rouge {#tbl-ef-hicks}
+
+Les deux décompositions répondent à la même question par deux conventions. Celle de Slutsky rend un peu trop : avec $1\,000$ dinars, le consommateur peut s'offrir son ancien panier, mais il en choisit un autre qu'il préfère, d'utilité $208{,}3$ (@fig-ef-hicks).
+
+::: {#fig-ef-hicks}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.24cm, font=\small]
+  \draw[axe] (0,0) -- (68,0) node[right] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,25) node[above] {$x_2$ (lait)};
+  \foreach \x in {20,30,40,60} \draw (\x,0) -- (\x,-0.4) node[below] {\x};
+  \foreach \y in {10,20} \draw (0,\y) -- (-0.5,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (40,0);
+  \draw[courbeS] (0,20) -- (60,0);
+  \draw[line width=1.2pt, vertA, dashed] (0,16.33) -- (48.99,0);
+  \draw[very thick, orA] plot[domain=8.6:64, samples=70, variable=\t] ({\t},{200/\t});
+  \draw[repere] (20,0) -- (20,10);
+  \draw[repere] (24.49,0) -- (24.49,8.16);
+  \draw[repere] (30,0) -- (30,10);
+  \node[pt=bleuA] at (20,10) {};
+  \node[pt=vertA] at (24.49,8.16) {};
+  \node[pt=rougeA] at (30,10) {};
+  \node[etiq, above] at (19.4,10.4) {$x$};
+  \node[etiq, below left] at (24.4,8.1) {$h$};
+  \node[etiq, above right] at (30,10.1) {$x'$};
+  \draw[->, line width=1pt, vertA] (20,-3.6) -- node[below] {\footnotesize $ES^{H}$} (24.49,-3.6);
+  \draw[->, line width=1pt, rougeA] (24.49,-3.6) -- node[below] {\footnotesize $ER^{H}$} (30,-3.6);
+  \node[etiq, right] at (64,3.1) {$200$};
+\end{tikzpicture}
+```
+
+Décomposition de Hicks sur le fil rouge. La droite verte pointillée est parallèle à la nouvelle droite de budget et **tangente** à l'ancienne courbe d'indifférence, de niveau $200$, au panier $h$. Elle passe un peu en dessous de l'ancien choix $x$ : la compensation de Hicks est plus faible que celle de Slutsky.
+
+:::
+
+### Le signe de l'effet de substitution de Hicks
+
+::: {#lem-ef-depense}
+## Un meilleur choix est aussi le panier le moins cher
+
+Soit une préférence fortement monotone, et $x$ un meilleur choix aux prix $p$ avec le revenu $m$. Tout panier $z$ au moins aussi bon que $x$ coûte au moins $m$ : si $z \succsim x$, alors $p \cdot z \ge m$.
+:::
+
+::: {.proof}
+Par l'absurde : supposons $z \succsim x$ et $p \cdot z < m$. Il reste une somme $s = m - p \cdot z > 0$. Le panier $z' = \left(z_1 + \dfrac{s}{p_1},\ z_2\right)$ coûte $m$ : il est accessible. Il contient plus de bien 1 que $z$ et autant de bien 2 : par forte monotonie, $z' \succ z \succsim x$. Un panier accessible est strictement meilleur que $x$ : contradiction.
+:::
+
+**Lecture.** Le consommateur qui tire le meilleur parti de son revenu est aussi celui qui atteint sa satisfaction **au moindre coût**. Ce sont deux descriptions du même choix.
+
+::: {#thm-ef-hicks}
+## Signe de l'effet de substitution de Hicks
+
+Pour une préférence fortement monotone, si seul le prix du bien 1 change,
+$$(p_1' - p_1)\,(h_1 - x_1) \le 0.$$
+:::
+
+::: {.proof}
+$h \sim x$, donc $h \succsim x$ et $x \succsim h$.
+
+*Aux anciens prix.* $x$ est le meilleur choix au revenu $m$, et $h \succsim x$ : d'après le @lem-ef-depense, $p \cdot h \ge m = p \cdot x$.
+
+*Aux nouveaux prix.* $h$ est le meilleur choix au revenu $r$, et $x \succsim h$ : d'après le même lemme, $p' \cdot x \ge r = p' \cdot h$.
+
+On a donc $p \cdot (h - x) \ge 0$ et $p' \cdot (h - x) \le 0$. En retranchant : $(p' - p) \cdot (h - x) \le 0$, soit $(p_1' - p_1)(h_1 - x_1) \le 0$.
+:::
+
+::: {#cor-ef-surcompense}
+## La compensation de Slutsky est la plus généreuse
+
+Le revenu compensé de Hicks ne dépasse jamais celui de Slutsky : $r \le m^{c}$.
+:::
+
+::: {.proof}
+C'est la seconde inégalité de la démonstration précédente : $r \le p' \cdot x = m^{c}$.
+:::
+
+Sur le fil rouge : $979{,}8 \le 1\,000$. L'écart, $20{,}2$ dinars, est ce que la compensation de Slutsky donne en trop.
+
+**Laquelle choisir ?** La décomposition de Hicks est celle que dessinent la plupart des manuels, parce qu'elle se lit sur les courbes d'indifférence. Celle de Slutsky a l'avantage de ne dépendre que de grandeurs **observables** : les prix et les quantités achetées. On **admet** que les deux effets de substitution coïncident pour de petites variations de prix (Microéconomie 2). Le revenu $r$ sert, au chapitre 9, à mesurer en dinars ce qu'un changement de prix fait gagner ou perdre au consommateur.
+
+```{r}
+#| label: ef-hicks-r
+hicks <- function(p1, p1n, p2, m) {     # pour u = x1 x2
+  x  <- d_cd(p1, p2, m)
+  u0 <- prod(x)
+  r  <- 2 * sqrt(u0 * p1n * p2)         # v(p1n, p2, r) = u0
+  h  <- d_cd(p1n, p2, r)
+  xn <- d_cd(p1n, p2, m)
+  round(c(r = r, h1 = h[1], h2 = h[2], ES = h[1] - x[1],
+          ER = xn[1] - h[1]), 2)
+}
+rbind(baisse = hicks(30, 20, 60, 1200), hausse = hicks(30, 40, 60, 1200))
+# attendu : 979.8 24.49 8.16 4.49 5.51 ; 1385.64 17.32 11.55 -2.68 -2.32
+```
+
+```{python}
+#| label: ef-hicks-python
+def hicks(p1, p1n, p2, m):               # pour u = x1 x2
+    x = d_cd(p1, p2, m)
+    u0 = x[0] * x[1]
+    r = 2 * (u0 * p1n * p2) ** 0.5       # v(p1n, p2, r) = u0
+    h = d_cd(p1n, p2, r)
+    xn = d_cd(p1n, p2, m)
+    return [round(v, 2) for v in (r, h[0], h[1], h[0] - x[0], xn[0] - h[0])]
+
+print(hicks(30, 20, 60, 1200))
+# attendu : [979.8, 24.49, 8.16, 4.49, 5.51]
+print(hicks(30, 40, 60, 1200))
+# attendu : [1385.64, 17.32, 11.55, -2.68, -2.32]
+```
+
+## Une application : l'offre de travail {#sec-ef-travail}
+
+Le chapitre 2 a évoqué une offre de travail qui diminue quand le salaire augmente. Les deux effets en donnent l'explication.
+
+### Le modèle
+
+::: {#def-ef-travail}
+## Loisir, travail, contrainte de temps
+
+Un consommateur dispose de $T$ heures. Il en garde $\ell$ pour lui, le **loisir**, et travaille $T - \ell$ heures au salaire horaire $w$. Il dépense son salaire en un bien de consommation dont on prend le prix pour unité. Sa consommation $c$ vérifie $c = w\,(T - \ell)$, soit
+$$c + w\,\ell = w\,T.$$
+:::
+
+**Lecture, élément par élément.**
+
+- $c + w\,\ell$ : la « dépense » du consommateur, en consommation et en loisir ;
+- $w$ : le **prix du loisir**. Une heure de loisir coûte ce qu'elle aurait rapporté : c'est un coût d'opportunité (@def-m-cout) ;
+- $w\,T$ : la valeur de la **dotation** en temps. Le consommateur ne reçoit pas un revenu : il détient $T$ heures, qu'il peut « vendre » au prix $w$ (@exr-co-4) ;
+- quand $w$ augmente, le prix du loisir augmente **et** la valeur de la dotation augmente : la droite de budget pivote autour du point $(\ell, c) = (T, 0)$.
+
+::: {#prp-ef-travail}
+## Deux effets de sens contraires
+
+Le salaire augmente de $w$ à $w' > w$, et le consommateur travaillait $T - \ell > 0$ heures.
+
+1. L'effet de substitution sur le loisir est négatif ou nul : par substitution, le consommateur travaille **plus**.
+2. Le passage du revenu compensé au revenu réel est un **enrichissement**, égal à $(w' - w)(T - \ell)$. Si le loisir est un bien normal, l'effet de revenu sur le loisir est positif ou nul : par l'effet de revenu, le consommateur travaille **moins**.
+:::
+
+::: {.proof}
+*1.* C'est le @thm-ef-substitution, appliqué au loisir dont le prix augmente.
+
+*2.* Le revenu compensé est le coût de l'ancien panier aux nouveaux prix : $m^{c} = c + w'\,\ell$. La valeur réelle de la dotation est $w'\,T$. La différence est $w'\,T - c - w'\,\ell = w'\,(T - \ell) - w\,(T - \ell) = (w' - w)(T - \ell) > 0$. Le consommateur est plus riche que dans le budget compensé ; si le loisir est normal, il en demande au moins autant.
+:::
+
+Pour un bien **acheté**, une hausse de son prix appauvrit, et les deux effets vont dans le même sens quand le bien est normal (@thm-ef-normal). Pour un bien que l'on **détient et vend**, la hausse de son prix enrichit le vendeur : les deux effets s'opposent, même si le bien est normal. L'effet du salaire sur les heures travaillées est donc **indéterminé** par la théorie.
+
+### Deux exemples calculés
+
+::: {#exm-ef-travail}
+## Des heures qui ne dépendent pas du salaire
+
+Un consommateur dispose de $T = 16$ heures et a l'utilité $u = c\,\ell$. Calculer ses heures de travail en fonction du salaire. Décomposer l'effet d'une hausse du salaire de $6$ à $12$ sur son loisir.
+:::
+
+**Résolution.** Par substitution, $\varphi(\ell) = w\,(16 - \ell)\,\ell$, maximale en $\ell = 8$ quel que soit $w$ : il travaille $8$ heures. Plus généralement, avec une ressource $M$ et un prix du loisir $w$, la demande de Cobb–Douglas est $\ell = \dfrac{M}{2w}$.
+
+*Ancien choix* ($w = 6$) : $\ell = 8$, $c = 48$. *Revenu compensé* : $m^{c} = 48 + 12 \times 8 = 144$. *Panier compensé* : $\ell = \dfrac{144}{24} = 6$, $c = 72$. *Nouveau choix* ($w = 12$, ressource $192$) : $\ell = \dfrac{192}{24} = 8$, $c = 96$.
+
+**Résultat.** $ES = 6 - 8 = -2$ heures de loisir ; $ER = 8 - 6 = +2$ ; effet total nul. Les deux effets se compensent exactement (@fig-ef-travail).
+
+::: {#fig-ef-travail}
+
+```{=latex}
+\begin{tikzpicture}[x=0.5cm, y=0.022cm, font=\small]
+  \draw[axe] (0,0) -- (18,0) node[right] {$\ell$ (loisir)};
+  \draw[axe] (0,0) -- (0,212) node[above] {$c$ (consommation)};
+  \foreach \x in {6,8,12,16} \draw (\x,0) -- (\x,-4) node[below] {\x};
+  \foreach \y in {48,96,144,192} \draw (0,\y) -- (-0.15,\y) node[left] {\y};
+  \draw[courbeD] (0,96) -- (16,0);
+  \draw[courbeS] (0,192) -- (16,0);
+  \draw[line width=1.2pt, vertA, dashed] (0,144) -- (12,0);
+  \draw[repere] (8,0) -- (8,96);
+  \draw[repere] (6,0) -- (6,72) -- (0,72);
+  \draw[repere] (8,48) -- (0,48);
+  \draw[repere] (8,96) -- (0,96);
+  \node[pt=bleuA] at (8,48) {};
+  \node[pt=vertA] at (6,72) {};
+  \node[pt=rougeA] at (8,96) {};
+  \node[etiq, below left] at (8,47) {$x$};
+  \node[etiq, above right] at (6.1,73) {$y$};
+  \node[etiq, above right] at (8.1,97) {$x'$};
+\end{tikzpicture}
+```
+
+Hausse du salaire de $6$ (droite bleue) à $12$ (droite rouge) pour $u = c\,\ell$. La droite de budget pivote autour du point $(16, 0)$ : aucun travail, aucune consommation. En vert pointillé, la droite du budget compensé, qui passe par l'ancien choix $x$. De $x$ à $y$, le loisir recule de deux heures ; de $y$ à $x'$, il les regagne.
+
+:::
+
+::: {#exm-ef-travail-decroissant}
+## Une offre de travail décroissante
+
+Même consommateur, mais il lui faut une consommation minimale de $24$ : $u = (c - 24)\,\ell$. Calculer ses heures de travail en fonction du salaire, puis décomposer la hausse du salaire de $6$ à $12$.
+:::
+
+**Résolution.**
+$$\varphi(\ell) = \big(w\,(16 - \ell) - 24\big)\,\ell = (16w - 24)\,\ell - w\,\ell^2, \qquad \varphi'(\ell) = 16w - 24 - 2w\,\ell,$$
+qui s'annule en $\ell = 8 - \dfrac{12}{w}$, où $\varphi$ est maximale. Les heures travaillées sont $16 - \ell = 8 + \dfrac{12}{w}$. Avec une ressource $M$, le même calcul donne $\ell = \dfrac{M - 24}{2w}$.
+
+| Salaire horaire $w$ | $4$ | $6$ | $12$ |
+|:--|:-:|:-:|:-:|
+| Heures travaillées | $11$ | $10$ | $9$ |
+| Consommation | $44$ | $60$ | $108$ |
+
+: Une offre de travail décroissante {#tbl-ef-travail}
+
+*Décomposition.* Ancien choix : $\ell = 6$, $c = 60$. $m^{c} = 60 + 12 \times 6 = 132$. Panier compensé : $\ell = \dfrac{132 - 24}{24} = 4{,}5$. Nouveau choix : $\ell = \dfrac{192 - 24}{24} = 7$.
+
+**Résultat.** $ES = -1{,}5$ heure de loisir ; $ER = +2{,}5$ ; effet total $+1$ : le consommateur travaille une heure de **moins**. L'effet de revenu l'emporte. Plus le salaire est élevé, moins il lui faut d'heures pour atteindre son minimum, et il partage le surplus entre consommation et loisir. C'est une origine possible de l'offre « qui se retourne » du chapitre 2.
+
+```{r}
+#| label: ef-travail-r
+# loisir demandé : ressource M, salaire w, consommation minimale cmin
+loisir <- function(M, w, cmin = 0) (M - cmin) / (2 * w)
+travail <- function(w, wn, cmin = 0, Tt = 16) {
+  l  <- loisir(w * Tt, w, cmin)
+  mc <- w * (Tt - l) + wn * l           # coût de l'ancien panier
+  ly <- loisir(mc, wn, cmin)
+  ln <- loisir(wn * Tt, wn, cmin)
+  c(loisir = l, compense = ly, nouveau = ln, ES = ly - l, ER = ln - ly)
+}
+rbind(sans_minimum = travail(6, 12), minimum_24 = travail(6, 12, 24))
+# attendu : 8 6 8 -2 2 ; 6 4.5 7 -1.5 2.5
+16 - loisir(c(4, 6, 12) * 16, c(4, 6, 12), 24)     # attendu : 11 10 9
+```
+
+```{python}
+#| label: ef-travail-python
+def loisir(M, w, cmin=0):
+    """Loisir demandé : ressource M, salaire w, minimum cmin."""
+    return (M - cmin) / (2 * w)
+
+def travail(w, wn, cmin=0, T=16):
+    l = loisir(w * T, w, cmin)
+    mc = w * (T - l) + wn * l            # coût de l'ancien panier
+    ly = loisir(mc, wn, cmin)
+    ln = loisir(wn * T, wn, cmin)
+    return l, ly, ln, ly - l, ln - ly
+
+print(travail(6, 12), travail(6, 12, 24))
+# attendu : (8.0, 6.0, 8.0, -2.0, 2.0) (6.0, 4.5, 7.0, -1.5, 2.5)
+print([16 - loisir(w * 16, w, 24) for w in (4, 6, 12)])
+# attendu : [11.0, 10.0, 9.0]
+```
+
+Ces exemples montrent ce que la théorie **autorise** ; ils ne disent rien de l'offre de travail observée, qui relève de l'économie du travail et de la microéconométrie sur données individuelles (volumes E4 et E5).
+
+## Une application : indexer un revenu sur les prix {#sec-ef-indice}
+
+Les prix montent. De combien faut-il augmenter un salaire, une pension, une bourse, pour que son titulaire n'y perde pas ? La pratique la plus répandue consiste à suivre le coût d'un **panier fixe**.
+
+::: {#def-ef-laspeyres}
+## Indexation sur le panier ancien
+
+Un consommateur choisit $x$ aux prix $p$ avec le revenu $m$. Les prix deviennent $p'$. L'**indexation sur le panier ancien** lui donne le revenu $p' \cdot x$, coût de son ancien panier aux nouveaux prix. Le rapport
+$$L = \frac{p' \cdot x}{p \cdot x}$$
+est l'**indice de prix de Laspeyres**.
+:::
+
+**Lecture.** $L = 1{,}25$ signifie : le panier d'hier coûte $25\,\%$ de plus aujourd'hui. Le revenu indexé, $L \times m = p' \cdot x$, est exactement le **revenu compensé de Slutsky** (@def-ef-compense). Ce chapitre a donc déjà étudié l'indexation, sous un autre nom.
+
+::: {#prp-ef-indexation}
+## L'indexation sur le panier ancien fait plus que compenser
+
+Avec le revenu indexé $p' \cdot x$ aux prix $p'$, le consommateur choisit un panier $y$ au moins aussi bon que $x$, et strictement meilleur si $y \ne x$. De plus, le revenu qui suffirait à maintenir sa satisfaction est inférieur ou égal au revenu indexé : $r \le p' \cdot x$.
+:::
+
+::: {.proof}
+L'ancien panier $x$ est accessible dans le budget indexé. Le choix $y$ dans ce budget est donc au moins aussi bon que $x$ ; si $y \ne x$, il est strictement meilleur (@lem-ef-coherence). La seconde affirmation est le @cor-ef-surcompense.
+:::
+
+L'argument est le même que pour la taxe du chapitre 5 (@prp-ch-forfait) : ce que le consommateur achetait, il peut encore l'acheter ; s'il change de panier, c'est qu'il y gagne. Et il change de panier dès que les prix **relatifs** ont changé, en délaissant ce qui a le plus renchéri.
+
+::: {#exm-ef-indexation}
+## Le pain renchérit de moitié
+
+Dans le fil rouge, le pain passe de $30$ à $45$ dinars ; le lait reste à $60$. Calculer l'indice de Laspeyres, le revenu indexé, le choix du consommateur indexé, et le revenu qui aurait suffi à maintenir sa satisfaction.
+:::
+
+**Résolution.** $x = (20, 10)$. Coût aux nouveaux prix : $45 \times 20 + 60 \times 10 = 1\,500$. $L = \dfrac{1\,500}{1\,200} = 1{,}25$.
+
+Avec $1\,500$ dinars aux prix $(45, 60)$ : $y = \left(\dfrac{750}{45}, \dfrac{750}{60}\right) = (16{,}67\ ;\ 12{,}5)$, d'utilité $208{,}3 > 200$.
+
+Revenu de Hicks : l'utilité indirecte $\dfrac{r^2}{4 \times 45 \times 60}$ vaut $200$ pour $r^2 = 2\,160\,000$, soit $r \approx 1\,469{,}7$.
+
+**Résultat.**
+
+| | Revenu | Hausse | Panier choisi | Utilité |
+|:--|:-:|:-:|:-:|:-:|
+| Avant | $1\,200$ | | $(20\ ;\ 10)$ | $200$ |
+| Sans indexation | $1\,200$ | $0\,\%$ | $(13{,}33\ ;\ 10)$ | $133{,}3$ |
+| Indexation sur le panier ancien | $1\,500$ | $25\,\%$ | $(16{,}67\ ;\ 12{,}5)$ | $208{,}3$ |
+| Compensation exacte | $1\,469{,}7$ | $22{,}5\,\%$ | $(16{,}33\ ;\ 12{,}25)$ | $200$ |
+
+: Quatre revenus après la hausse du prix du pain {#tbl-ef-indexation}
+
+Une hausse de $22{,}5\,\%$ aurait suffi ; l'indexation accorde $25\,\%$. L'écart, $30$ dinars, vient de ce que l'indice suppose un panier inchangé, alors que le consommateur remplace du pain par du lait (@fig-ef-indexation).
+
+::: {#fig-ef-indexation}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.2cm, font=\small]
+  \draw[axe] (0,0) -- (52,0) node[right] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,29) node[above] {$x_2$ (lait)};
+  \foreach \x in {20,40} \draw (\x,0) -- (\x,-0.5) node[below] {\x};
+  \foreach \y in {10,20,25} \draw (0,\y) -- (-0.5,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (40,0);
+  \draw[courbeS] (0,20) -- (26.67,0);
+  \draw[line width=1.2pt, vertA, dashed] (0,25) -- (33.33,0);
+  \draw[very thick, orA] plot[domain=7.2:48, samples=70, variable=\t] ({\t},{200/\t});
+  \node[pt=bleuA] at (20,10) {};
+  \node[pt=vertA] at (16.67,12.5) {};
+  \node[pt=rougeA] at (13.33,10) {};
+  \node[etiq, above right] at (20.2,10.2) {$x$};
+  \node[etiq, above right] at (16.8,12.7) {$y$};
+  \node[etiq, below left] at (13.2,9.8) {$x'$};
+  \node[etiq, right] at (48,4.2) {$200$};
+\end{tikzpicture}
+```
+
+L'indexation dans l'@exm-ef-indexation. En bleu, la droite de budget initiale et le choix $x$. En rouge, la droite après la hausse du prix du pain, sans indexation : choix $x'$. En vert pointillé, la droite du revenu indexé : elle passe par $x$, mais le consommateur choisit $y$, au-dessus de la courbe d'indifférence de $x$.
+
+:::
+
+```{r}
+#| label: ef-indice-r
+p <- c(30, 60); pn <- c(45, 60); x <- d_cd(30, 60, 1200)
+L <- sum(pn * x) / sum(p * x)
+r <- 2 * sqrt(prod(x) * prod(pn))       # revenu qui maintient l'utilité
+y <- d_cd(45, 60, L * 1200)
+round(c(L = L, indexe = L * 1200, exact = r, hausse_exacte = r / 1200 - 1,
+        u_indexe = prod(y)), 3)
+# attendu : 1.25 1500 1469.694 0.225 208.333
+```
+
+```{python}
+#| label: ef-indice-python
+p, pn = np.array([30, 60]), np.array([45, 60])
+x = np.array(d_cd(30, 60, 1200))
+L = (pn @ x) / (p @ x)
+r = 2 * (x.prod() * pn.prod()) ** 0.5    # revenu qui maintient l'utilité
+y = d_cd(45, 60, L * 1200)
+print([round(float(v), 3) for v in
+       (L, L * 1200, r, r / 1200 - 1, y[0] * y[1])])
+# attendu : [1.25, 1500.0, 1469.694, 0.225, 208.333]
+```
+
+::: {.critique titre="Regard critique : ce que le résultat suppose"}
+Que l'indexation sur un panier fixe surestime la hausse du coût de la vie est un résultat de théorie pure. Sa portée pratique dépend de points que le modèle laisse de côté.
+
+- **Le panier de qui ?** Un indice suit un panier moyen. Un ménage dont le budget est dominé par ce qui renchérit le plus peut être sous-compensé par l'indice général, même si la proposition est vraie pour chaque panier pris un à un.
+- **Des possibilités de substitution.** L'écart naît de la substitution. Pour un consommateur qui ne substitue pas (@prp-ef-complements), l'indexation sur le panier ancien compense exactement.
+- **Des biens qui ne changent pas.** Le modèle ignore les changements de qualité et les biens nouveaux, qui posent aux statisticiens des problèmes d'une autre nature.
+
+La mesure effective de ces écarts relève des volumes de statistique économique de la collection ; aucun ordre de grandeur n'est avancé ici.
+:::
+
+## De l'individu au marché {#sec-ef-marche}
+
+La demande du marché est la somme des demandes individuelles (@def-od-agregee). Que devient, dans cette somme, ce que l'on a établi pour un consommateur ?
+
+::: {#prp-ef-somme}
+## Ce qui se transmet à la demande du marché
+
+La demande du marché hérite de deux propriétés des demandes individuelles.
+
+1. Si la demande de chaque consommateur est homogène de degré zéro, la demande du marché est inchangée quand tous les prix et tous les revenus sont multipliés par un même nombre.
+2. Si le bien est ordinaire pour chaque consommateur, la demande du marché diminue, au sens large, quand son prix augmente.
+:::
+
+::: {.proof}
+Une somme de fonctions inchangées est inchangée ; une somme de fonctions décroissantes est décroissante.
+:::
+
+Le second point est une condition **suffisante**. Elle n'est pas nécessaire, et la réciproque du raisonnement est fausse : la demande du marché peut croître avec le prix dès que les consommateurs pour qui le bien est de Giffen sont assez nombreux.
+
+::: {#exm-ef-marche}
+## Un marché du pain
+
+La viande est à $3$ dinars. Le marché du pain réunit des consommateurs de deux types, tous dotés d'un revenu de $30$ : le type A consacre la moitié de son revenu au pain ; le type B est le consommateur de la @sec-ef-giffen. Calculer la demande de pain du marché aux prix $1$ et $1{,}2$ : (a) avec un consommateur de chaque type ; (b) avec un A et trois B.
+:::
+
+**Résolution.** Type A : $\dfrac{15}{p_1}$, soit $15$ puis $12{,}5$. Type B : $15$ puis $16{,}67$ (@exm-ef-giffen).
+
+**Résultat.**
+
+| Marché | Demande à $p_1 = 1$ | Demande à $p_1 = 1{,}2$ | Variation |
+|:--|:-:|:-:|:-:|
+| (a) un A, un B | $30$ | $29{,}17$ | $-0{,}83$ |
+| (b) un A, trois B | $60$ | $62{,}5$ | $+2{,}5$ |
+
+: La demande du marché selon sa composition {#tbl-ef-marche}
+
+Dans le marché (a), le bien est de Giffen pour un consommateur sur deux, et la demande du marché décroît quand même. Dans le marché (b), elle croît. **La forme de la demande du marché dépend de qui le compose.**
+
+```{r}
+#| label: ef-marche-r
+marche <- function(p1, nA, nB)
+  nA * d_cd(p1, 3, 30)[1] + nB * d_besoin(p1, 3, 30)[1]
+round(rbind(a = c(marche(1, 1, 1), marche(1.2, 1, 1)),
+            b = c(marche(1, 1, 3), marche(1.2, 1, 3))), 2)
+# attendu : 30 29.17 ; 60 62.5
+```
+
+```{python}
+#| label: ef-marche-python
+def marche(p1, nA, nB):
+    return round(nA * d_cd(p1, 3, 30)[0] + nB * d_besoin(p1, 3, 30)[0], 2)
+
+print(marche(1, 1, 1), marche(1.2, 1, 1), marche(1, 1, 3),
+      marche(1.2, 1, 3))
+# attendu : 30.0 29.17 60.0 62.5
+```
+
+**Ce qui ne se transmet pas.** Le chapitre 5 a montré que la demande du marché dépend de la **répartition** des revenus, et pas seulement de leur somme (@exm-ch-marche). Il y a plus grave. Le signe de l'effet de substitution, démontré pour un individu, ne donne pas à la demande du marché une propriété analogue : quand un prix change, les revenus réels de tous changent, de façon différente pour chacun, et rien n'oblige ces effets de revenu à se compenser. On ne peut donc pas, en général, traiter la demande d'un marché comme celle d'un consommateur unique qui disposerait du revenu total.
+
+La théorie a établi, dans les années 1970, que cette difficulté est sans remède : les hypothèses faites sur les individus n'imposent presque rien à la forme de la demande agrégée. Ce résultat n'est qu'**annoncé** ici ; il est énoncé, démontré et discuté dans *Théorie de l'équilibre général* et dans le volume A5.
+
+## Regards et données {#sec-ef-regards}
+
+::: {.critique titre="Regard historique : une décomposition trouvée deux fois"}
+En 1915, le statisticien Eugen Slutsky envoie de Kiev au *Giornale degli Economisti* un article sur le budget du consommateur, qui paraît dans le numéro de juillet [@Slutsky1915 ; @ChipmanLenfant2002]. Il y prolonge les travaux de Pareto sur l'utilité et la demande, parus dans la même revue. L'article reste longtemps ignoré.
+
+Hicks et Allen retrouvent la décomposition en 1934, dans le cadre ordinal [@Hicks1934], et *Value and Capital* la diffuse [@Hicks1939]. La dette envers Slutsky est reconnue ensuite : on parle aujourd'hui d'« équation de Slutsky » pour la forme différentielle du résultat, et de « compensation de Hicks » pour la variante à utilité constante.
+
+L'argument de cohérence des choix employé dans ce chapitre est d'une autre origine : Samuelson propose en 1938 de reconstruire la théorie du consommateur à partir des seuls choix observés, sans passer par l'utilité [@Samuelson1938]. On parlera ensuite de préférence révélée.
+
+Ce paragraphe repose sur la littérature secondaire ; les textes sont étudiés dans le volume A3.
+:::
+
+::: {.portrait nom="Eugen Slutsky" dates="1880 – 1948" lieux="Kiev, Moscou" initiales="ES" image="images/portraits/slutsky.jpg" index="Slutsky, Eugen"}
+**Un seul article d'économie, et il suffit.** Statisticien et mathématicien, Slutsky enseigne à Kiev lorsqu'il rédige, en 1915, son article sur le budget du consommateur. Il se consacre ensuite à la statistique et au calcul des probabilités, et travaille jusqu'à sa mort à l'Institut de mathématiques de l'Académie des sciences de l'URSS.
+
+**Lien avec le chapitre.** Le revenu compensé de la @def-ef-compense est le sien : donner au consommateur de quoi racheter son ancien panier. Tout le chapitre en découle.
+
+::: {.plusloin}
+@Slutsky1915 ; sur l'histoire de l'article, @ChipmanLenfant2002 ; le volume A3 de la collection.
+:::
+:::
+
+::: {.critique titre="Regard critique : ce que la théorie démontre, et ce qu'on lui fait dire"}
+Les manuels énoncent volontiers la « loi de la demande » comme un résultat de la théorie du consommateur. Ce chapitre a montré ce qu'il en est.
+
+- Ce qui est **démontré** : l'effet de substitution est de sens contraire au prix. C'est une conséquence de la seule cohérence des choix.
+- Ce qui est démontré **sous condition** : la demande d'un bien normal décroît avec son prix.
+- Ce qui n'est **pas** démontré : que la demande d'un bien quelconque décroît ; que la demande d'un marché décroît.
+
+Guerrien fait de cet écart, entre ce que la théorie établit et ce qu'on lui attribue, l'un des fils de sa critique de la microéconomie [@Guerrien2004]. Il ne s'ensuit pas que les demandes observées sont croissantes : la plupart ne le sont pas. Il s'ensuit que leur décroissance est un fait d'**observation**, que la théorie éclaire sans le garantir, et qu'une courbe de demande décroissante tracée au tableau est une hypothèse, non un théorème.
+:::
+
+::: {.donnees titre="Des données : Giffen a-t-il vu un bien de Giffen ?"}
+Le nom vient de Marshall, qui associe le résultat à Robert Giffen dans la troisième édition de ses *Principles*, en 1895. Les historiens n'ont trouvé, dans les écrits de Giffen, aucun passage qui le contienne [@PalgraveGiffen].
+
+Observer un comportement de Giffen est difficile, pour une raison de méthode. Il faut voir la consommation d'un ménage augmenter quand le prix monte, **toutes choses égales par ailleurs** : même revenu, mêmes autres prix. Or les prix des aliments de base montent rarement seuls, et souvent dans des périodes où les revenus changent aussi. Une quantité et un prix qui montent ensemble, dans des données de marché, peuvent venir d'un déplacement de la demande (chapitre 2), non de sa pente.
+:::
+
+::: {.portrait nom="Robert Giffen" dates="1837 – 1910" lieux="Strathaven, Fort Augustus" initiales="RG" image="images/portraits/giffen.jpg" index="Giffen, Robert"}
+**Un nom donné par un autre.** Statisticien et économiste écossais, né à Strathaven en 1837, Giffen fait carrière dans la statistique officielle britannique. Il meurt à Fort Augustus en 1910. Sa réputation de son vivant tient à ses travaux statistiques ; sa postérité, à une remarque que Marshall lui attribue et dont on n'a pas retrouvé la trace dans ses écrits.
+
+**Lien avec le chapitre.** La @def-ef-giffen porte son nom. Le @thm-ef-giffen montre que le cas est possible ; l'encadré ci-dessous, qu'il a été observé.
+
+::: {.plusloin}
+Notice du *New Palgrave Dictionary of Economics* [@PalgraveGiffen] ; @Marshall1890 ; le volume A3 de la collection.
+:::
+:::
+
+::: {.vivante}
+**Un comportement de Giffen observé.** Pour contourner la difficulté de méthode, Jensen et Miller ont procédé par expérience : ils ont subventionné le prix de l'aliment de base de ménages très pauvres dans deux provinces de Chine, et mesuré la réaction de leur consommation. Ils concluent à un comportement de Giffen net pour le riz dans le Hunan, et moins net pour le blé dans le Gansu [@JensenMiller2008]. Les auteurs insistent sur deux points : ce n'est pas le bien qui est « de Giffen », c'est le comportement de certains ménages ; et la réaction au prix dépend fortement, de façon non linéaire, du degré de pauvreté.
+
+**Lien avec le chapitre.** C'est la situation de la @sec-ef-giffen : un aliment de base qui pèse lourd dans le budget, un besoin de subsistance, un aliment préféré trop cher pour couvrir ce besoin à lui seul. Le phénomène n'apparaît que dans une plage de revenus, comme dans la construction.
+
+::: {.plusloin couleur="vivA"}
+@JensenMiller2008 ; résumé de l'article consulté, corps de l'article non lu.
+:::
+:::
+
+## Synthèse {#sec-ef-retenir}
+
+::: {.retenir}
+- À prix fixés, la **courbe d'Engel** donne la demande en fonction du revenu : croissante pour un bien normal, décroissante pour un bien inférieur. Tous les biens ne peuvent pas être inférieurs.
+- La **décomposition de Slutsky** sépare l'effet d'un changement de prix en deux : **substitution** (nouveaux prix, revenu qui permet tout juste de racheter l'ancien panier) et **revenu**.
+- L'effet de **substitution** est toujours de sens contraire au prix. C'est une conséquence de la cohérence des choix, sans aucune hypothèse sur la forme des goûts.
+- L'effet de **revenu** va dans le même sens pour un bien normal, en sens contraire pour un bien inférieur.
+- La demande d'un bien **normal** décroît avec son prix. Un bien de **Giffen** est un bien inférieur dont l'effet de revenu l'emporte ; il en existe.
+- La compensation de **Hicks** maintient l'utilité ; elle est toujours inférieure ou égale à celle de Slutsky.
+- Pour un bien que l'on **vend**, comme le temps de travail, les deux effets s'opposent même s'il est normal.
+- **Indexer** un revenu sur le coût du panier ancien fait plus que compenser.
+:::
+
+| Consommateur | $ES$ | $ER$ | Demande |
+|:----------------------|:---------------:|:---------------:|:----------------------|
+| Compléments parfaits | nul | sens contraire au prix | ordinaire |
+| Cobb–Douglas | sens contraire au prix | sens contraire au prix | ordinaire |
+| Quasi-linéaire (choix intérieur) | sens contraire au prix | nul | ordinaire |
+| Besoin minimal (@sec-ef-giffen) | nul | même sens que le prix | de Giffen |
+
+: Les effets d'un changement de prix pour quatre consommateurs {#tbl-ef-signes}
+
+| Question | Outil | Code |
+|:----------------------------|:---------------------------------------|:------------------|
+| Bien normal ou inférieur ? | Courbe d'Engel (@def-ef-engel) | `d_cd()`, `d_ql()`, `d_besoin()` |
+| Combien par substitution ? | Panier compensé (@def-ef-slutsky) | `slutsky()` |
+| Ces choix sont-ils cohérents ? | Deux coûts à comparer (@lem-ef-coherence) | `coherent()` |
+| Ordinaire ou Giffen ? | Signes de $ES$ et $ER$ (@tbl-ef-cas) | `slutsky()` |
+| Et à utilité constante ? | Revenu de Hicks (@def-ef-hicks) | `hicks()` |
+| Le salaire monte : plus de travail ? | Dotation en temps (@prp-ef-travail) | `travail()` |
+| De combien indexer ? | Indice de Laspeyres (@def-ef-laspeyres) | `sum(pn * x) / sum(p * x)` |
+
+: Méthodes du chapitre {#tbl-ef-methodes}
+
+::: {.passerelles}
+- **Chapitre 2.** La « loi de la demande » y était supposée ; l'offre de travail qui se retourne y était évoquée.
+- **Chapitre 3.** Bien normal, bien inférieur, élasticité-revenu, agrégation d'Engel.
+- **Chapitres 4 et 5.** Dotation, déplacements de la droite de budget ; demandes des quatre familles ; taxe et impôt forfaitaire.
+- **Chapitre 9.** Le revenu compensé de Hicks sert à mesurer, en dinars, le gain ou la perte du consommateur.
+- **Chapitre 11.** L'échange à partir de dotations : chaque consommateur est à la fois acheteur et vendeur.
+- **Microéconomie 2.** L'équation de Slutsky sous forme différentielle ; les préférences révélées ; la dualité.
+- **Volumes A3 et A5, *Théorie de l'équilibre général*.** Slutsky, Hicks, Samuelson ; ce que la théorie n'impose pas à la demande agrégée.
+- **Volumes E4 et E5.** L'offre de travail observée ; l'estimation des effets de revenu.
+:::
+
+**Retour au problème.** *Que se passe-t-il exactement quand un prix baisse ? La demande augmente-t-elle nécessairement ?* Deux choses se passent : le bien devient relativement moins cher, et le consommateur plus riche. La première pousse toujours la demande vers le haut ; c'est démontré. La seconde aussi si le bien est normal, mais non s'il est inférieur. La demande n'augmente donc pas **nécessairement** : elle augmente pour tout bien normal, et pour tout bien inférieur dont l'effet de revenu reste faible. La « loi de la demande » du chapitre 2 est une régularité que la théorie explique dans la plupart des cas, et dont elle décrit exactement les exceptions.
+
+## Questions de compréhension {#sec-ef-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Quand le prix d'un bien baisse, le consommateur en achète toujours davantage. »
+
+*Réponse.* Faux. C'est vrai si le bien est normal (@thm-ef-normal) ; un bien de Giffen fait exception (@thm-ef-giffen).
+
+**Question 2.** « L'effet de substitution peut être de même sens que la variation du prix si les goûts sont inhabituels. »
+
+*Réponse.* Faux. Il est de sens contraire ou nul pour tout consommateur dont les choix sont cohérents (@thm-ef-substitution), quelle que soit la forme de ses goûts.
+
+**Question 3.** « Un bien inférieur est un bien de Giffen. »
+
+*Réponse.* Faux. Il faut en plus que l'effet de revenu l'emporte sur l'effet de substitution (@cor-ef-inferieur). La réciproque, elle, est vraie (@cor-ef-giffen).
+
+**Question 4.** « Si le loisir est un bien normal, une hausse du salaire fait travailler davantage. »
+
+*Réponse.* Faux. Le travailleur vend son temps : la hausse du salaire l'enrichit, et l'effet de revenu s'oppose à l'effet de substitution (@prp-ef-travail). Le résultat est indéterminé.
+
+**Question 5.** « Un consommateur dont le revenu suit exactement le coût de son ancien panier ne gagne ni ne perd. »
+
+*Réponse.* Faux. Il peut racheter son ancien panier, et en choisit un autre qu'il préfère dès que les prix relatifs ont changé (@prp-ef-indexation).
+
+**Question 6.** « Pour un bien qui représente une très petite part du budget, on peut négliger l'effet de revenu. »
+
+*Réponse.* Vrai en première approximation : l'enrichissement dû à la baisse de son prix est faible. Pour une demande de Cobb–Douglas, l'effet de revenu est la fraction $s$ de l'effet total (@prp-ef-cd).
+
+## Exercices corrigés {#sec-ef-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Quand le revenu change
+
+::: {#exr-ef-1}
+## Trois courbes d'Engel
+
+Aux prix $p_1 = 30$ et $p_2 = 60$, donner la courbe d'Engel du bien 1 pour : (a) $u = x_1 x_2^2$ ; (b) $u = \min\{x_1, 2x_2\}$ ; (c) $u = x_2 + 6 \ln x_1$.
+:::
+
+**Solution.** (a) Part du bien 1 : $\dfrac13$. $x_1 = \dfrac{m}{3 \times 30} = \dfrac{m}{90}$.
+
+(b) $a = 1$, $b = 2$ : $x_1 = \dfrac{2m}{2 \times 30 + 60} = \dfrac{m}{60}$ (@prp-ef-engel).
+
+(c) $\mathrm{TMS} = \dfrac{6}{x_1} = \dfrac12$ donne $x_1^{\circ} = 12$, qui coûte $360$. Donc $x_1 = \dfrac{m}{30}$ si $m \le 360$, et $x_1 = 12$ au-delà.
+
+**Commentaire.** Deux droites par l'origine et une courbe coudée. Dans les trois cas le bien est normal.
+
+::: {#exr-ef-2}
+## Un chemin d'expansion
+
+Pour $u = x_1 x_2^2$ aux prix $30$ et $60$, calculer le choix pour $m = 900$ et $m = 1\,800$, et donner l'équation du chemin d'expansion du revenu.
+:::
+
+**Solution.** $x_1 = \dfrac{m}{90}$ et $x_2 = \dfrac{2m}{3 \times 60} = \dfrac{m}{90}$. Pour $m = 900$ : $(10, 10)$ ; pour $m = 1\,800$ : $(20, 20)$. Le chemin d'expansion est la demi-droite $x_2 = x_1$.
+
+**Vérification.** $30 \times 10 + 60 \times 10 = 900$. Le long du chemin, $\mathrm{TMS} = \dfrac{x_2}{2x_1} = \dfrac12$, égal au prix relatif.
+
+::: {#exr-ef-3}
+## Un bien inférieur et l'agrégation d'Engel
+
+Le consommateur de la @sec-ef-giffen fait face aux prix $p_1 = 2$ et $p_2 = 5$. (a) Pour quels revenus la formule du @thm-ef-giffen s'applique-t-elle ? (b) Calculer son choix pour $m = 70$ et $m = 85$. (c) Calculer les élasticités-revenu des deux biens en $m = 70$ et vérifier l'agrégation d'Engel.
+:::
+
+**Solution.** (a) Il faut $20 \times 2 \le m < 20 \times 5$ : $40 \le m < 100$.
+
+(b) $x_2 = \dfrac{m - 40}{3}$ et $x_1 = 20 - x_2$. Pour $m = 70$ : $(10, 10)$. Pour $m = 85$ : $(5, 15)$.
+
+(c) La dérivée de $x_1$ par rapport à $m$ est $-\dfrac13$, celle de $x_2$ est $+\dfrac13$. En $m = 70$ : $\varepsilon_1 = -\dfrac13 \times \dfrac{70}{10} = -\dfrac73$ et $\varepsilon_2 = +\dfrac73$. Parts de budget : $s_1 = \dfrac{20}{70} = \dfrac27$, $s_2 = \dfrac57$.
+$$s_1 \varepsilon_1 + s_2 \varepsilon_2 = -\frac27 \times \frac73 + \frac57 \times \frac73 = -\frac23 + \frac53 = 1.$$
+
+**Commentaire.** Le pain est inférieur ; la viande est un bien de luxe, d'élasticité-revenu supérieure à $1$ (@thm-el-engel).
+
+::: {#exr-ef-4}
+## Un seul bien peut être inférieur
+
+Aux prix $30$ et $60$, un consommateur passe d'un revenu de $1\,200$ à $1\,500$. Sa consommation de bien 1 passe de $20$ à $18$. Que devient sa consommation de bien 2 ?
+:::
+
+**Solution.** Avant : $x_2 = \dfrac{1\,200 - 600}{60} = 10$. Après : $x_2 = \dfrac{1\,500 - 540}{60} = 16$.
+
+**Vérification.** $30 \times (-2) + 60 \times 6 = 300$, l'augmentation du revenu (@prp-ef-inferieurs). Le bien 1 est inférieur ; le bien 2 ne peut pas l'être.
+
+### Décomposition de Slutsky
+
+::: {#exr-ef-5}
+## Une forte hausse
+
+Dans le fil rouge, le pain passe de $30$ à $60$. Décomposer la variation de la demande de pain.
+:::
+
+**Solution.** $x = (20, 10)$. $m^{c} = 60 \times 20 + 60 \times 10 = 1\,800$. $y = \left(\dfrac{900}{60}, \dfrac{900}{60}\right) = (15, 15)$. $x' = (10, 10)$.
+
+$ES = 15 - 20 = -5$ ; $ER = 10 - 15 = -5$ ; $ET = -10$.
+
+**Vérification.** On applique la @prp-ef-cd avec $s = \dfrac12$ : $ET = \dfrac{30 - 60}{60} \times 20 = -10$, partagé par moitié.
+
+::: {#exr-ef-6}
+## Un bien qui pèse un tiers du budget
+
+Un consommateur a l'utilité $u = x_1 x_2^2$ et un revenu de $900$ ; le bien 2 est à $60$. Le prix du bien 1 baisse de $30$ à $15$. Décomposer.
+:::
+
+**Solution.** Parts : $\dfrac13$ et $\dfrac23$. $x = \left(\dfrac{300}{30}, \dfrac{600}{60}\right) = (10, 10)$. $m^{c} = 15 \times 10 + 60 \times 10 = 750$. $y_1 = \dfrac{250}{15} = 16{,}67$. $x_1' = \dfrac{300}{15} = 20$.
+
+$ES = +6{,}67$ ; $ER = +3{,}33$ ; $ET = +10$.
+
+**Vérification.** L'effet de revenu est le tiers de l'effet total : c'est la part de budget du bien (@prp-ef-cd).
+
+::: {#exr-ef-7}
+## Sans effet de revenu
+
+Un consommateur a l'utilité $u = x_2 + 6 \ln x_1$ et un revenu de $1\,200$ ; le bien 2 est à $60$. Le prix du bien 1 baisse de $30$ à $20$. Décomposer.
+:::
+
+**Solution.** $x_1^{\circ} = \dfrac{6 \times 60}{p_1}$ : $12$ au prix $30$, $18$ au prix $20$. $x = \left(12,\ \dfrac{1\,200 - 360}{60}\right) = (12, 14)$. $m^{c} = 20 \times 12 + 60 \times 14 = 1\,080$. Aux nouveaux prix, $18$ unités coûtent $360 \le 1\,080$ : $y_1 = 18$. $x_1' = 18$.
+
+$ES = +6$ ; $ER = 0$.
+
+**Commentaire.** C'est la @prp-ef-ql. Les $120$ dinars d'enrichissement vont au bien 2 : $y_2 = 12$, $x_2' = 14$.
+
+::: {#exr-ef-8}
+## Sans effet de substitution
+
+Un consommateur a l'utilité $u = \min\{x_1, 2x_2\}$ et un revenu de $1\,200$ ; le bien 2 est à $60$. Le prix du bien 1 baisse de $30$ à $20$. Décomposer.
+:::
+
+**Solution.** Au choix, $x_1 = 2x_2$. $x_1 = \dfrac{2 \times 1\,200}{2 \times 30 + 60} = 20$, $x_2 = 10$. $m^{c} = 400 + 600 = 1\,000$. $y_1 = \dfrac{2 \times 1\,000}{2 \times 20 + 60} = 20$. $x_1' = \dfrac{2\,400}{100} = 24$.
+
+$ES = 0$ ; $ER = +4$.
+
+**Commentaire.** C'est la @prp-ef-complements : le panier compensé est l'ancien panier.
+
+::: {#exr-ef-9}
+## L'autre bien
+
+Dans l'@exr-ef-6, décomposer la variation de la demande du bien 2.
+:::
+
+**Solution.** $x_2 = 10$. $y_2 = \dfrac{2 \times 750}{3 \times 60} = 8{,}33$. $x_2' = \dfrac{600}{60} = 10$.
+
+Effet de substitution : $-1{,}67$ ; effet de revenu : $+1{,}67$ ; effet total nul.
+
+**Commentaire.** Pour une demande de Cobb–Douglas, les deux effets sur l'autre bien se compensent toujours : sa demande ne dépend pas du prix du premier (@cor-ch-elasticites).
+
+::: {#exr-ef-10}
+## Un bien qui pèse peu
+
+Un consommateur consacre $5\,\%$ d'un revenu de $2\,000$ à un bien dont le prix baisse de $10$ à $8$. Calculer l'effet total, puis les deux effets.
+:::
+
+**Solution.** $x_1 = \dfrac{100}{10} = 10$. D'après la @prp-ef-cd : $ET = \dfrac{10 - 8}{8} \times 10 = 2{,}5$ ; $ER = 0{,}05 \times 2{,}5 = 0{,}125$ ; $ES = 2{,}375$.
+
+**Vérification.** Directement : $m^{c} = 2\,000 - 2 \times 10 = 1\,980$ ; $y_1 = \dfrac{99}{8} = 12{,}375$ ; $x_1' = \dfrac{100}{8} = 12{,}5$.
+
+**Commentaire.** L'effet de revenu ne représente que $5\,\%$ de l'effet total. Pour un tel bien, la loi de la demande est sûre en pratique.
+
+### Cohérence des choix
+
+::: {#exr-ef-11}
+## Des choix incohérents
+
+Aux prix $(2, 1)$ avec un revenu de $10$, un consommateur choisit $x = (3, 4)$. Aux prix $(1, 1)$ avec un revenu de $7$, il choisit $z = (2, 5)$. (a) Vérifier que la seconde situation est le budget compensé de la première. (b) Le @thm-ef-substitution est-il respecté ? Conclure.
+:::
+
+**Solution.** (a) Aux prix $(1, 1)$, l'ancien panier coûte $3 + 4 = 7$.
+
+(b) $(p_1' - p_1)(z_1 - x_1) = (1 - 2)(2 - 3) = +1 > 0$ : le théorème est violé. En effet, $z$ coûtait $2 \times 2 + 5 = 9 \le 10$ aux anciens prix : il était accessible quand $x$ a été choisi ; et $x$ est accessible dans le second budget, où $z$ est choisi.
+
+**Commentaire.** Le consommateur a préféré $x$ à $z$, puis $z$ à $x$ (@lem-ef-coherence). Aucune préférence à choix unique n'explique ces deux achats.
+
+::: {#exr-ef-12}
+## Des choix cohérents
+
+Aux prix $(10, 20)$, un consommateur choisit $x = (6, 2)$. Aux prix $(20, 10)$, il choisit $z = (2, 6)$. Ces choix sont-ils cohérents ?
+:::
+
+**Solution.** Dépenses : $p \cdot x = 60 + 40 = 100$ et $p' \cdot z = 40 + 60 = 100$.
+
+*Étape 1.* $p \cdot z = 20 + 120 = 140 > 100$ : $z$ n'était pas accessible quand $x$ a été choisi.
+
+Cela suffit : les choix sont cohérents.
+
+**Commentaire.** On vérifie aussi que $p' \cdot x = 120 + 20 = 140 > 100$. Aucun des deux paniers n'était accessible quand l'autre a été choisi : ces observations ne disent rien du classement de $x$ et $z$.
+
+::: {#exr-ef-13}
+## Ce que deux choix révèlent
+
+Aux prix $(4, 2)$, un consommateur choisit $x = (5, 5)$. Aux prix $(2, 4)$, il choisit $z = (8\ ;\ 3{,}5)$. Les choix sont-ils cohérents ? Que révèlent-ils ?
+:::
+
+**Solution.** $p \cdot x = 30$ ; $p \cdot z = 32 + 7 = 39 > 30$ : $z$ n'était pas accessible dans le premier budget. Les choix sont cohérents.
+
+$p' \cdot z = 16 + 14 = 30$ ; $p' \cdot x = 10 + 20 = 30 \le 30$ : $x$ était accessible quand $z$ a été choisi.
+
+Le consommateur révèle qu'il préfère strictement $z$ à $x$ (@lem-ef-coherence).
+
+**Commentaire.** La seconde situation est le budget compensé de la première, pour une baisse de $p_1$ et une hausse de $p_2$ ; le consommateur achète plus du bien devenu relativement moins cher.
+
+::: {#exr-ef-14}
+## Où peut être le panier compensé ?
+
+Dans le fil rouge, le pain passe de $30$ à $20$ ; le revenu compensé est $1\,000$. Sans rien savoir des préférences, dire lesquels de ces paniers peuvent être le choix compensé : $A = (10\ ;\ 13{,}33)$, $B = (25\ ;\ 8{,}33)$, $C = (35, 5)$.
+:::
+
+**Solution.** Les trois coûtent $1\,000$ aux nouveaux prix. Coût aux anciens prix $(30, 60)$ : $A$ : $300 + 800 = 1\,100$ ; $B$ : $750 + 500 = 1\,250$ ; $C$ : $1\,050 + 300 = 1\,350$.
+
+$A$ était accessible quand $x = (20, 10)$ a été choisi : il est moins bon que $x$, qui est accessible dans le budget compensé. $A$ est exclu. $B$ et $C$ ne l'étaient pas : ils sont possibles.
+
+**Commentaire.** C'est la @fig-ef-zone : le choix compensé contient au moins $20$ pains.
+
+### Biens de Giffen
+
+::: {#exr-ef-15}
+## Le consommateur de Giffen à d'autres prix
+
+Le consommateur de la @sec-ef-giffen a un revenu de $70$ ; la viande est à $5$. Le pain passe de $2$ à $2{,}5$. Calculer les deux choix, puis décomposer.
+:::
+
+**Solution.** Au prix $2$ : $x_2 = \dfrac{70 - 40}{3} = 10$, $x_1 = 10$. Au prix $2{,}5$ : $x_2 = \dfrac{70 - 50}{2{,}5} = 8$, $x_1 = 12$. La demande de pain augmente de $2$.
+
+$m^{c} = 2{,}5 \times 10 + 5 \times 10 = 75$. $y_2 = \dfrac{75 - 50}{2{,}5} = 10$, $y_1 = 10$ : $y = x$.
+
+$ES = 0$ ; $ER = +2$.
+
+**Vérification.** Coûts : $20 + 50 = 70$ et $30 + 40 = 70$.
+
+::: {#exr-ef-16}
+## La courbe d'Engel complète
+
+Pour le consommateur de la @sec-ef-giffen, aux prix $p_1 = 1$ et $p_2 = 3$, déterminer la demande de pain pour tout revenu $m > 0$.
+:::
+
+**Solution.** *Si $m < 20$.* Le besoin ne peut pas être couvert. Le consommateur maximise $x_1 + x_2$ : il n'achète que l'aliment le moins cher, $x_1 = m$.
+
+*Si $20 \le m < 60$.* @thm-ef-giffen : $x_1 = 20 - \dfrac{m - 20}{2} = 30 - \dfrac{m}{2}$.
+
+*Si $m \ge 60$.* Il peut couvrir le besoin avec de la viande seule ; il veut le plus de viande possible : $x_2 = \dfrac{m}{3}$, $x_1 = 0$.
+
+**Commentaire.** La courbe d'Engel du pain monte jusqu'à $20$, redescend jusqu'à $0$, puis reste nulle. Le pain est normal pour les revenus les plus bas, inférieur entre $20$ et $60$ : « inférieur » n'est pas une propriété du bien, mais d'un bien pour un consommateur dans une plage de revenus.
+
+::: {#exr-ef-17}
+## Lire deux décompositions
+
+Le prix d'un bien **baisse**. Pour un premier consommateur, $ES = +4$ et $ER = -1$ ; pour un second, $ES = +2$ et $ER = -3$. Qualifier le bien pour chacun.
+:::
+
+**Solution.** Le prix baisse : le consommateur est enrichi. Un effet de revenu négatif signifie que l'enrichissement réduit la demande : le bien est inférieur pour les deux.
+
+Premier consommateur : $ET = +3$. La demande augmente quand le prix baisse : bien ordinaire.
+
+Second consommateur : $ET = -1$. La demande diminue quand le prix baisse : bien de Giffen.
+
+**Commentaire.** C'est le @cor-ef-inferieur : tout dépend de la comparaison de $\lvert ER \rvert$ et $\lvert ES \rvert$.
+
+### Décomposition de Hicks
+
+::: {#exr-ef-18}
+## Hicks et Slutsky pour une forte hausse
+
+Dans le fil rouge, le pain passe de $30$ à $60$. Calculer la décomposition de Hicks et la comparer à celle de l'@exr-ef-5.
+:::
+
+**Solution.** Utilité de départ : $200$. Aux prix $(60, 60)$, l'utilité indirecte est $\dfrac{r^2}{4 \times 60 \times 60}$ ; elle vaut $200$ pour $r^2 = 2\,880\,000$, soit $r \approx 1\,697{,}1$. $h = \left(\dfrac{r}{120}, \dfrac{r}{120}\right) = (14{,}14\ ;\ 14{,}14)$.
+
+$ES^{H} = 14{,}14 - 20 = -5{,}86$ ; $ER^{H} = 10 - 14{,}14 = -4{,}14$.
+
+**Commentaire.** Slutsky : revenu compensé $1\,800$, $ES = -5$. La compensation de Hicks est plus faible, $1\,697{,}1 \le 1\,800$ (@cor-ef-surcompense). Pour une variation de prix aussi forte, les deux décompositions diffèrent sensiblement.
+
+::: {#exr-ef-19}
+## Quand les deux décompositions coïncident
+
+Pour $u = \min\{x_1, x_2\}$, un revenu de $1\,200$ et le lait à $60$, le pain passe de $30$ à $20$. Montrer que la compensation de Hicks est égale à celle de Slutsky.
+:::
+
+**Solution.** $x = (13{,}33\ ;\ 13{,}33)$, d'utilité $13{,}33$. Aux nouveaux prix, avec un revenu $r$, le choix est $\left(\dfrac{r}{80}, \dfrac{r}{80}\right)$, d'utilité $\dfrac{r}{80}$. Elle vaut $13{,}33$ pour $r = 1\,066{,}7$.
+
+Or $m^{c} = (20 + 60) \times 13{,}33 = 1\,066{,}7$. Les deux revenus compensés sont égaux, et $h = y = x$.
+
+**Commentaire.** Sans substitution possible, racheter l'ancien panier est le seul moyen de retrouver l'ancienne satisfaction.
+
+::: {#exr-ef-20}
+## Le panier le moins cher
+
+Aux prix du fil rouge, trouver, parmi les paniers d'utilité $200$ pour $u = x_1 x_2$, celui qui coûte le moins cher.
+:::
+
+**Solution.** Sur la courbe de niveau $200$, $x_2 = \dfrac{200}{x_1}$. Le coût est $C(x_1) = 30\,x_1 + \dfrac{12\,000}{x_1}$, de dérivée $30 - \dfrac{12\,000}{x_1^2}$, négative avant $x_1 = 20$, positive après. Le coût est minimal en $x_1 = 20$, $x_2 = 10$, et vaut $1\,200$.
+
+**Commentaire.** C'est le @lem-ef-depense : le panier qui maximise l'utilité avec $1\,200$ dinars est aussi celui qui atteint l'utilité $200$ au moindre coût.
+
+### Applications
+
+::: {#exr-ef-21}
+## Une baisse de salaire
+
+Le consommateur de l'@exm-ef-travail-decroissant, d'utilité $u = (c - 24)\,\ell$ avec $T = 16$, voit son salaire baisser de $12$ à $6$. Décomposer l'effet sur son loisir.
+:::
+
+**Solution.** $\ell = \dfrac{M - 24}{2w}$. Ancien choix : $\ell = \dfrac{192 - 24}{24} = 7$, $c = 12 \times 9 = 108$. $m^{c} = 108 + 6 \times 7 = 150$. Loisir compensé : $\dfrac{150 - 24}{12} = 10{,}5$. Nouveau choix : $\ell = \dfrac{96 - 24}{12} = 6$.
+
+$ES = +3{,}5$ ; $ER = -4{,}5$ ; effet total $-1$ : il travaille une heure de **plus**.
+
+**Commentaire.** Le loisir est moins cher : par substitution, il en prendrait davantage. Mais la baisse du salaire l'appauvrit, et cet effet l'emporte.
+
+::: {#exr-ef-22}
+## Indexer quand deux prix changent
+
+Dans le fil rouge, le pain passe de $30$ à $36$ et le lait de $60$ à $90$. Calculer l'indice de Laspeyres, le choix avec le revenu indexé, et la hausse de revenu qui aurait suffi.
+:::
+
+**Solution.** $x = (20, 10)$. Coût aux nouveaux prix : $720 + 900 = 1\,620$. $L = \dfrac{1\,620}{1\,200} = 1{,}35$.
+
+Avec $1\,620$ : $y = \left(\dfrac{810}{36}, \dfrac{810}{90}\right) = (22{,}5\ ;\ 9)$, d'utilité $202{,}5 > 200$.
+
+Compensation exacte : $\dfrac{r^2}{4 \times 36 \times 90} = 200$ donne $r^2 = 2\,592\,000$, $r \approx 1\,610$ : une hausse de $34{,}2\,\%$.
+
+**Commentaire.** L'indexation accorde $35\,\%$ ; $34{,}2\,\%$ suffisaient (@prp-ef-indexation). L'écart est faible ici, parce que les deux prix ont monté dans des proportions voisines : le prix relatif a peu changé, et la substitution aussi.
+
+## Exercices complémentaires {#sec-ef-complements}
+
+Les réponses sont données sans le détail des calculs.
+
+::: {#exr-ef-c1}
+## Le revenu de Hicks, cas général
+
+Pour $u = x_1 x_2$, montrer que, si le prix du bien 1 passe de $p_1$ à $p_1'$, le revenu compensé de Hicks est $r = m\,\sqrt{\dfrac{p_1'}{p_1}}$.
+:::
+
+*Réponse.* L'utilité indirecte est $\dfrac{m^2}{4\,p_1 p_2}$ avant, $\dfrac{r^2}{4\,p_1' p_2}$ après ; l'égalité donne $r^2 = m^2\,\dfrac{p_1'}{p_1}$. Fil rouge : $1\,200 \times \sqrt{\dfrac{2}{3}} \approx 979{,}8$.
+
+::: {#exr-ef-c2}
+## Un revenu hors travail
+
+Un consommateur d'utilité $u = c\,\ell$, avec $T = 16$, reçoit en plus de son salaire un revenu fixe de $48$. Calculer ses heures de travail pour $w = 6$, puis $w = 12$.
+:::
+
+*Réponse.* Ressource $M = 16w + 48$, loisir $\ell = \dfrac{M}{2w} = 8 + \dfrac{24}{w}$. Pour $w = 6$ : $\ell = 12$, quatre heures de travail. Pour $w = 12$ : $\ell = 10$, six heures. L'offre de travail est ici croissante : le revenu fixe réduit le poids de l'enrichissement dû au salaire.
+
+::: {#exr-ef-c3}
+## Impôt sur le salaire
+
+Le consommateur de l'@exm-ef-travail-decroissant gagne $12$ de l'heure. L'État prélève la moitié de son salaire. Travaille-t-il plus ou moins ?
+:::
+
+*Réponse.* Son salaire net passe à $6$ : il travaille $10$ heures au lieu de $9$. L'impôt réduit le prix du loisir, mais il appauvrit, et pour ce consommateur l'effet de revenu l'emporte.
+
+::: {#exr-ef-c4}
+## La viande du consommateur de Giffen
+
+Dans l'@exm-ef-giffen, que devient la demande de viande quand le prix du pain augmente ? Quel est le signe de l'élasticité croisée ?
+:::
+
+*Réponse.* Elle passe de $5$ à $3{,}33$ : l'élasticité croisée est négative. Au sens du chapitre 3, la viande serait « complémentaire » du pain ; en réalité, c'est l'appauvrissement qui réduit la viande.
+
+::: {#exr-ef-c5}
+## La plage de prix du comportement de Giffen
+
+Pour le consommateur de la @sec-ef-giffen, avec $m = 30$ et $p_2 = 3$, déterminer la demande de pain pour tout prix $p_1$ entre $0$ et $3$.
+:::
+
+*Réponse.* Si $p_1 \le 1{,}5$ : $x_1 = 20 - \dfrac{30 - 20\,p_1}{3 - p_1}$, croissante de $10$ à $20$. Si $1{,}5 < p_1 < 3$ : le besoin ne peut plus être couvert, il n'achète que du pain, $x_1 = \dfrac{30}{p_1}$, décroissante. Le pain n'est de Giffen que pour $p_1 \le 1{,}5$.
+
+::: {#exr-ef-c6}
+## Substituts parfaits
+
+Un consommateur a l'utilité $u = x_1 + x_2$ et un revenu de $120$ ; le bien 2 est à $10$. Le prix du bien 1 baisse de $12$ à $8$. Décomposer.
+:::
+
+*Réponse.* $x = (0, 12)$ ; $m^{c} = 120$ ; $y = x' = (15, 0)$. $ES = +15$, $ER = 0$.
+
+::: {#exr-ef-c7}
+## Quand tous les prix doublent
+
+Dans le fil rouge, les deux prix doublent. Décomposer la variation de la demande de pain.
+:::
+
+*Réponse.* $m^{c} = 2\,400$ ; aux prix doublés avec un revenu doublé, le choix est l'ancien (@prp-ch-homogene) : $y = x$, $ES = 0$. Nouveau choix : $(10, 5)$. $ER = -10$. Le prix relatif n'a pas changé : il n'y a qu'un effet de revenu.
+
+::: {#exr-ef-c8}
+## Une demande de marché plate
+
+Dans l'@exm-ef-marche, combien de consommateurs de type B faut-il par consommateur de type A pour que la demande du marché soit la même aux prix $1$ et $1{,}2$ ?
+:::
+
+*Réponse.* Chaque A réduit sa demande de $2{,}5$, chaque B l'augmente de $1{,}67$ : il faut $1{,}5$ B par A. Avec deux A et trois B, la demande vaut $75$ aux deux prix.

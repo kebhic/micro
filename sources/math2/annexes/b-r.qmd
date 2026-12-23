@@ -1,0 +1,233 @@
+# R pour l'analyse {#sec-ax-r}
+
+R sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-python fait la même chose avec Python : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe B de *Microéconomie 1*. Il suffit ici de R de base, version 4.1 ou plus récente ; `\(x)` y abrège `function(x)`.
+
+## La boîte à outils {#sec-ra-outils}
+
+Neuf fonctions suffisent aux calculs de ce volume. Elles sont dans le fichier `code/math2.R`, livré avec les sources ; `test_math2.R` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------------|:-----------------------------------------|:------------------------|
+| `dichotomie` | coupe un intervalle en deux jusqu'à la précision voulue | @cor-rs-dichotomie |
+| `newton` | suit la tangente | @thm-fv-newton |
+| `gradient`, `hessienne` | dérivées par différences centrées | — |
+| `trapezes` | aire sous une ligne brisée | @prp-in-erreurs |
+| `newton_systeme` | méthode de Newton pour plusieurs équations | — |
+| `point_fixe` | répète une règle, s'arrête quand l'erreur est garantie | @thm-em-banach |
+| `iterer_valeur` | résout l'équation de Bellman | @thm-em-bellman |
+| `tous_max` | rend **tous** les maximums sur une grille | @prp-cn-grille |
+
+: Les fonctions de la boîte à outils {#tbl-ra-outils}
+
+Le @tbl-ra-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier. Une fonction rend un nombre même si ses hypothèses sont fausses.
+
+```{r}
+#| label: ra-outils
+#| file: ../code/math2.R
+```
+
+Pour les employer ailleurs, écrire en tête du script `source("math2.R", encoding = "UTF-8")`.
+
+## Trouver un zéro {#sec-ra-zero}
+
+**À la main.** Le prix du fil rouge vérifie $p^3 + 10p^2 = 1\,000$. Il est entre $7$ et $8$, car la fonction change de signe ; une étape de Newton depuis $8$ donne $8 - \dfrac{152}{352} \approx 7{,}568$.
+
+```{r}
+#| label: ra-zero
+F  <- function(p) p^3 + 10 * p^2 - 1000
+dF <- function(p) 3 * p^2 + 20 * p
+dichotomie(F, 7, 8)                        # attendu : 7.548777 34
+newton(F, dF, 8)                           # attendu : 7.548777 5
+uniroot(F, c(7, 8), tol = 1e-10)$root      # attendu : 7.548777
+```
+
+Trente-quatre étapes contre cinq. La dichotomie demande seulement un changement de signe ; Newton demande une dérivée et un bon départ.
+
+## Dériver {#sec-ra-deriver}
+
+**À la main.** Pour $f(K, L) = \sqrt{KL}$ en $(100, 64)$ : $\nabla f = \left(\dfrac{80}{200}, \dfrac{80}{128}\right) = (0{,}4\,;0{,}625)$, et la hessienne a pour termes $-0{,}002$, $0{,}003125$ et $-0{,}00488$.
+
+```{r}
+#| label: ra-deriver
+f <- function(x) sqrt(x[1] * x[2])
+gradient(f, c(100, 64))                    # attendu : 0.4 0.625
+round(hessienne(f, c(100, 64)), 5)
+# attendu : -0.002 0.00312 -0.00488
+err <- function(h) abs((100 / (5 + h) - 100 / (5 - h)) / (2 * h) + 4)
+signif(sapply(c(1e-2, 1e-5, 1e-12), err), 1)   # attendu : 2e-05
+```
+
+La dernière ligne calcule l'erreur sur la dérivée de $100/p$ en $5$, qui vaut $-4$. Le pas $10^{-2}$ est un peu grand, $10^{-5}$ est bon, $10^{-12}$ est **désastreux** : on soustrait deux nombres presque égaux, et il ne reste que des erreurs d'arrondi.
+
+## Calculer une aire {#sec-ra-aire}
+
+**À la main.** $\displaystyle\int_1^2 \dfrac{dx}{x} = \ln 2 \approx 0{,}693147$. Avec dix trapèzes, l'erreur est au plus $\dfrac{2}{12 \times 100} \approx 0{,}0017$ (@prp-in-erreurs). Et $\displaystyle\int_4^{+\infty} 400\,p^{-1{,}5}\,dp = 400$.
+
+```{r}
+#| label: ra-aire
+inv <- function(x) 1 / x
+c(trapezes(inv, 1, 2, 10), trapezes(inv, 1, 2, 100))
+# attendu : 0.693771 0.693153
+integrate(inv, 1, 2)$value  # attendu : 0.693147
+integrate(function(p) 400 * p^-1.5, 4, Inf)$value  # attendu : 400
+```
+
+Dix fois plus de trapèzes, cent fois moins d'erreur : c'est le $n^2$ de l'énoncé.
+
+## Optimiser {#sec-ra-optimiser}
+
+**À la main.** Produire $6$ unités avec $\sqrt{KL}$, aux prix $4$ et $9$ : les conditions de Lagrange donnent $K = 9$, $L = 4$ et $\lambda = 12$ (@exm-op-cout). On les écrit comme un système de trois équations.
+
+```{r}
+#| label: ra-lagrange
+cond <- function(v) { q <- sqrt(v[1] * v[2])       # v = (K, L, lambda)
+  c(4 - v[3] * v[2] / (2 * q), 9 - v[3] * v[1] / (2 * q), 6 - q) }
+newton_systeme(cond, c(8, 5, 10))  # attendu : 9 4 12
+```
+
+La machine trouve un **candidat**. Que ce soit un minimum vient de la convexité, non du calcul.
+
+**Avec des inégalités.** Le consommateur du fil rouge ne peut pas acheter plus de $15$ unités de bien 1. À la main : $(15\,;12{,}5)$, utilité $187{,}5$ (@exm-op-ration).
+
+```{r}
+#| label: ra-kkt
+u  <- function(x) x[1] * x[2]
+du <- function(x) c(x[2], x[1])
+ui <- rbind(c(-30, -60), c(-1, 0), c(1, 0), c(0, 1))      # ui x >= ci
+r <- constrOptim(c(5, 5), u, du, ui, c(-1200, -15, 0, 0),
+                 control = list(fnscale = -1, reltol = 1e-14))
+round(c(r$par, r$value), 2)  # attendu : 15 12.5 187.5
+```
+
+`constrOptim` veut un départ **strictement** à l'intérieur des contraintes, et **minimise** par défaut : `fnscale = -1` renverse le signe.
+
+## Répéter une règle {#sec-ra-iterer}
+
+**À la main.** La règle $g(p) = \sqrt{1\,000/(p + 10)}$ a pour rapport $k = 0{,}2722$ sur $[5, 10]$ (@exm-em-fil). La machine de l'@exm-em-valeur vaut $516{,}84$ neuve, $463{,}16$ usée et $436{,}84$ vieille ; on ne remplace que la vieille.
+
+```{r}
+#| label: ra-iterer
+point_fixe(function(p) sqrt(1000 / (p + 10)), 5, 0.2722)
+# attendu : 7.548777 11
+gain    <- cbind(garder = c(100, 70, 30), remplacer = 20)
+suivant <- cbind(c(2, 3, 3), 2)            # état après chaque action
+r <- iterer_valeur(gain, suivant, 0.9)
+round(r$valeur, 2)  # attendu : 516.84 463.16 436.84
+r$action                                   # attendu : 1 1 2
+```
+
+Les états et les actions sont numérotés à partir de $1$.
+
+Il faut fournir le rapport $k$ : la machine ne le devine pas. S'il est faux, la garantie l'est aussi.
+
+## Trouver tous les maximums {#sec-ra-tous}
+
+**À la main.** Au prix $p_1 = 30$, le consommateur de l'@exm-co-substituts est indifférent entre tous les $x_1$ de $0$ à $40$.
+
+```{r}
+#| label: ra-tous
+u <- function(x1) 2 * x1 + (1200 - 30 * x1) / 15
+x <- tous_max(u, seq(0, 40, by = 0.5))
+c(length(x), range(x))                     # attendu : 81 0 40
+optimize(u, c(0, 40), maximum = TRUE)$objective     # attendu : 80
+```
+
+Un optimiseur rend un point ; ici, la réponse est un ensemble. Seule la grille le montre.
+
+## Calculer exactement {#sec-ra-exact}
+
+R de base sait dériver une formule avec `D`. **À la main**, la dérivée de $p + \dfrac{p^2}{10}$ est $1 + \dfrac p5$, et la dérivée seconde de $\ln x$ est $-\dfrac{1}{x^2}$.
+
+```{r}
+#| label: ra-exact
+dS <- D(quote(p + p^2 / 10), "p"); dS
+eval(dS, list(p = 5))                      # attendu : 2
+d2 <- D(D(quote(log(x)), "x"), "x"); d2
+eval(d2, list(x = 2))                      # attendu : -0.25
+```
+
+`D` dérive, mais ne simplifie pas et ne résout pas. Pour le calcul formel, l'@sec-ax-python emploie SymPy.
+
+## Quand cela échoue {#sec-ra-erreurs}
+
+Les messages sont donnés en anglais ; R peut les écrire en français.
+
+| Message | Cause | Remède |
+|:----------------------------------------|:--------------------------------|:------------------------------|
+| `f() values at end points not of opposite sign` | aucun zéro garanti dans l'intervalle | chercher un changement de signe |
+| `maximum number of subdivisions reached` | intégrale peut-être divergente | étudier la convergence (@prp-in-puissances) |
+| `system is exactly singular` | matrice non inversible : deux équations n'en font qu'une | vérifier $\det J \ne 0$ (@thm-em-implicite) |
+| `initial value is not in the interior…` | départ sur une contrainte | partir de l'intérieur |
+| `missing value where TRUE/FALSE needed` | une étape a donné `NaN`, souvent $\ln$ ou $\sqrt{\phantom{x}}$ d'un nombre négatif | changer de départ |
+
+: Cinq échecs courants {#tbl-ra-erreurs}
+
+Derrière chaque ligne du @tbl-ra-erreurs, il y a une hypothèse d'un théorème qui n'est pas remplie. Le plus dangereux est l'échec **sans** message : un maximum local, une règle qui ne contracte pas, une intégrale infinie à laquelle la machine donne une valeur.
+
+## Exercices {#sec-ra-exercices}
+
+Résoudre chaque exercice **à la main**, puis vérifier avec R.
+
+::: {#exr-ra-1}
+## Un zéro
+
+Résoudre $p^3 + p = 10$.
+:::
+
+::: {#exr-ra-2}
+## Un gradient
+
+Pour $f(x_1, x_2) = x_1^2 x_2$, calculer le gradient et la hessienne en $(3, 2)$.
+:::
+
+::: {#exr-ra-3}
+## Quatre trapèzes
+
+Approcher $\displaystyle\int_0^1 x^2\,dx$ avec quatre trapèzes. Comparer à la valeur exacte.
+:::
+
+::: {#exr-ra-4}
+## Un choix
+
+Maximiser $\ln x_1 + 2\ln x_2$ sous la contrainte $10x_1 + 20x_2 = 900$.
+:::
+
+::: {#exr-ra-5}
+## Un arrêt garanti
+
+La règle $x \mapsto 10 + 0{,}4x$ part de $0$. Trouver le point fixe, puis le nombre d'étapes que donne la règle d'arrêt pour une erreur de $0{,}01$.
+:::
+
+::: {#exr-ra-6}
+## Une machine trop chère
+
+Dans l'@exm-em-valeur, le remplacement coûte $110$ au lieu de $80$. Trouver le plan et les valeurs.
+:::
+
+**Solutions, à la main.**
+
+1. $8 + 2 = 10$ : $p = 2$. La fonction $p^3 + p$ est croissante : c'est la seule solution.
+2. $\nabla f = (2x_1x_2, x_1^2) = (12, 9)$ ; la hessienne est $\begin{pmatrix} 2x_2 & 2x_1 \\ 2x_1 & 0 \end{pmatrix} = \begin{pmatrix} 4 & 6 \\ 6 & 0 \end{pmatrix}$.
+3. $\tfrac14\left(\tfrac{0 + 1}{2} + \tfrac{1}{16} + \tfrac14 + \tfrac{9}{16}\right) = 0{,}34375$, contre $\tfrac13$. L'erreur, $0{,}0104$, est exactement la borne $\tfrac{2}{12 \times 16}$ : ici, $f''$ est constante.
+4. $\tfrac{1}{x_1} = 10\lambda$ et $\tfrac{2}{x_2} = 20\lambda$ : un tiers du revenu pour le bien 1, deux tiers pour le bien 2. $x = (30, 30)$ et $\lambda = \tfrac{1}{300}$.
+5. $x = \tfrac{10}{0{,}6} \approx 16{,}667$. On s'arrête quand $\lvert x_n - x_{n-1} \rvert = 10 \times 0{,}4^{n-1} \le \tfrac{0{,}6}{0{,}4} \times 0{,}01$ : $n = 9$.
+6. Garder toujours donne $300$, $340$, $406$. Remplacer vaudrait $100 - 110 + 0{,}9 \times 340 = 296$, moins que $300$ : on garde.
+
+**Vérification.**
+
+```{r}
+#| label: ra-solutions
+newton(\(p) p^3 + p - 10, \(p) 3 * p^2 + 1, 3)[1]  # attendu : 2
+f2 <- function(x) x[1]^2 * x[2]
+gradient(f2, c(3, 2))  # attendu : 12 9
+round(hessienne(f2, c(3, 2)), 4)  # attendu : 4 6 0
+trapezes(\(x) x^2, 0, 1, 4)  # attendu : 0.34375
+newton_systeme(\(v) c(1 / v[1] - 10 * v[3], 2 / v[2] - 20 * v[3],
+                      900 - 10 * v[1] - 20 * v[2]), c(20, 20, 0.01))
+# attendu : 30 30 0.00333
+point_fixe(\(x) 10 + 0.4 * x, 0, 0.4, 0.01)  # attendu : 16.662 9
+r <- iterer_valeur(cbind(c(100, 70, 30), -10), suivant, 0.9)
+round(r$valeur, 2); r$action  # attendu : 406 340 300 1
+```

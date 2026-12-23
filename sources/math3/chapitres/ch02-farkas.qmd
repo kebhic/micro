@@ -1,0 +1,1403 @@
+# Cônes et lemme de Farkas {#sec-cf}
+
+```{r}
+#| label: cf-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un éleveur mélange deux aliments. Un kilogramme du premier apporte $2$ unités d'énergie et $1$ de protéines ; un kilogramme du second, $1$ et $3$. Peut-il obtenir exactement $4$ unités d'énergie et $7$ de protéines ? Oui : $1$ kilogramme du premier et $2$ du second. Il suffit de montrer le mélange, et chacun peut vérifier.
+
+Peut-il obtenir $1$ unité d'énergie et $4$ de protéines ? On essaie, on échoue. Mais échouer mille fois ne prouve rien : la mille et unième tentative réussirait peut-être.
+
+::: {.enonce titre="Le problème du chapitre"}
+Montrer une solution prouve qu'il y en a une. Comment prouver qu'il n'y en a **pas** ?
+:::
+
+Le lemme de Farkas répond : il existe toujours une preuve courte. C'est une liste de nombres, un **certificat**, que l'on vérifie avec quelques multiplications. Ces nombres se lisent comme des prix : à ces prix, chaque aliment a une valeur positive ou nulle, et la cible une valeur négative. Aucun mélange d'aliments ne peut donc l'atteindre. Le même raisonnement dira à quel prix se vend une option, et préparera les conditions KKT (@fig-cf-carte).
+
+**Statut des résultats.** Tout est démontré. Le point de départ est la séparation d'un point et d'un convexe fermé (@thm-ps-point).
+
+**Outils mathématiques.** Projection et séparation (chapitre 1) ; vecteurs linéairement indépendants, produit d'une matrice et d'un vecteur (*Algèbre I*) ; suites d'un compact (*Mathématiques 2*, chapitre 4).
+
+::: {#fig-cf-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-cf-cones}} et \textbf{\ref*{sec-cf-ferme} Cônes}\\ mélanger, produire ;\\ un cône est fermé};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-cf-farkas} Farkas}\\ une solution ou\\ un certificat};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-cf-consequence} Conséquences}\\ toute conséquence est\\ une combinaison};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-cf-alternatives} Gordan, Stiemke}\\ deux autres\\ alternatives};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-cf-arbitrage} Arbitrage}\\ des prix sans\\ argent gratuit};
+  \node[boite=orA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-cf-kkt}} et \textbf{\ref*{sec-cf-numerique}}\\ vers KKT ; calcul};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1202" lieu="Pise"}
+Fibonacci explique dans le *Liber abaci* comment mélanger des métaux pour obtenir un titre voulu [@Biggs2021].
+:::
+
+::: {.jalon an="1826" lieu="Paris"}
+Fourier donne un exemple de système d'inégalités dont il dessine les solutions [@Fourier1826]. Il y était venu par la mécanique.
+:::
+
+::: {.jalon an="1873" lieu="Leipzig"}
+Gordan publie son étude des équations linéaires à coefficients réels [@Gordan1873].
+:::
+
+::: {.jalon an="1894–1902" lieu="Kolozsvár"}
+Farkas travaille sur l'équilibre des systèmes mécaniques soumis à des inégalités. Son théorème est annoncé en 1894 ; selon Biggs, la première preuve complète date de 1898, en hongrois. La version que l'on cite est l'article allemand de 1902 [@Farkas1902 ; @Biggs2021].
+:::
+
+::: {.jalon an="1915" lieu="Leipzig"}
+Stiemke traite le cas des solutions strictement positives [@Stiemke1915].
+:::
+
+::: {.jalon an="1978–1979" lieu="États-Unis"}
+Ross, puis Harrison et Kreps, relient l'absence d'arbitrage à l'existence d'une règle d'évaluation des actifs [@Ross1978 ; @HarrisonKreps1979].
+:::
+
+::: {.sources}
+@Biggs2021 ; @Kjeldsen2002 ; @MacTutorFarkas ; @MacTutorGordan. La lecture repose sur les résumés, les notices et les études d'historiens ; les textes originaux n'ont pas été étudiés ici. Les lieux de 1873 et 1915 sont ceux de l'éditeur de la revue.
+:::
+
+:::
+
+## Mélanger, produire : des cônes {#sec-cf-cones}
+
+### Doubler et additionner
+
+::: {#def-cf-cone}
+## Cône convexe
+
+Une partie non vide $K$ de $\mathbb{R}^m$ est un **cône convexe** si, pour tous $z, z' \in K$ et tout $t \ge 0$,
+$$z + z' \in K \qquad \text{et} \qquad tz \in K.$$
+:::
+
+- $z + z' \in K$ : deux activités possibles peuvent être menées **ensemble** ;
+- $tz \in K$ : une activité peut être menée à n'importe quelle **échelle**, y compris nulle, donc $0 \in K$ ;
+- en économie, ce sont les **rendements constants** : pas de coût fixe, pas d'encombrement.
+
+Un cône convexe est bien convexe : $(1 - t)z + tz'$ est la somme de deux éléments de $K$.
+
+::: {#def-cf-engendre}
+## Cône engendré
+
+Soit $a^1, \dots, a^k$ des vecteurs de $\mathbb{R}^m$, et $A$ la matrice dont ils sont les colonnes. Le **cône engendré** par ces vecteurs est
+$$\operatorname{cone}(a^1, \dots, a^k) = \{x_1 a^1 + \dots + x_k a^k : x_1, \dots, x_k \ge 0\} = \{Ax : x \in \mathbb{R}^k,\ x \ge 0\}.$$
+:::
+
+- $m$ est le nombre de **nutriments** (ou de biens), $k$ le nombre d'**aliments** (ou d'activités) ;
+- $a^j$ est ce qu'apporte une unité de l'aliment $j$ ; $a_{ij}$ est ce qu'elle apporte en nutriment $i$ ;
+- $x_j$ est la quantité d'aliment $j$, qui ne peut pas être négative ;
+- $Ax$ est l'apport total. Le cône réunit **tout ce que l'on peut atteindre**.
+
+::: {#exm-cf-melange}
+## Deux aliments
+
+Avec $a^1 = (2, 1)$ et $a^2 = (1, 3)$, peut-on atteindre $(4, 7)$ ? $(1, 4)$ ?
+:::
+
+**Résolution.** On résout $2x_1 + x_2 = 4$ et $x_1 + 3x_2 = 7$ : $x_1 = 1$, $x_2 = 2$. Pour $(1, 4)$ : $2x_1 + x_2 = 1$ et $x_1 + 3x_2 = 4$ donnent $x_1 = -\dfrac15$, $x_2 = \dfrac75$.
+
+**Résultat.** $(4, 7)$ est dans le cône. $(1, 4)$ n'y est pas : l'unique combinaison demande une quantité négative (@fig-cf-cone, à gauche). Avec deux aliments, on peut conclure ainsi, car la solution est unique. Avec dix, il faudra un autre argument.
+
+::: {#prp-cf-plus-petit}
+## Le plus petit cône
+
+$\operatorname{cone}(a^1, \dots, a^k)$ est un cône convexe. Tout cône convexe qui contient $a^1, \dots, a^k$ le contient tout entier.
+:::
+
+::: {.proof}
+$Ax + Ax' = A(x + x')$ avec $x + x' \ge 0$, et $t(Ax) = A(tx)$ avec $tx \ge 0$. Si $K$ est un cône convexe qui contient les $a^j$, il contient chaque $x_ja^j$, puis leur somme.
+:::
+
+### Les prix qui ne font rien perdre
+
+::: {#def-cf-dual}
+## Cône dual
+
+Le **cône dual** d'un cône convexe $K$ est $K^* = \{y \in \mathbb{R}^m : y \cdot z \ge 0 \text{ pour tout } z \in K\}$.
+:::
+
+- $y$ est un vecteur de prix, un par nutriment, de signe quelconque ;
+- $K^*$ réunit les prix pour lesquels **rien** de ce que l'on peut atteindre n'a une valeur négative ;
+- pour un cône engendré, il suffit de contrôler les générateurs : $y \in K^*$ si et seulement si $y \cdot a^j \ge 0$ pour chaque $j$, ce qui s'écrit $A^\top y \ge 0$.
+
+::: {#exm-cf-dual}
+## Les prix des deux aliments
+
+Décrire le cône dual de $\operatorname{cone}\big((2, 1), (1, 3)\big)$.
+:::
+
+**Résolution.** On demande $2y_1 + y_2 \ge 0$ et $y_1 + 3y_2 \ge 0$. Les deux droites limites portent $(-1, 2)$, qui donne $0$ et $5$, et $(3, -1)$, qui donne $5$ et $0$.
+
+**Résultat.** $K^* = \operatorname{cone}\big((3, -1), (-1, 2)\big)$. Il est plus ouvert que $K$ (@fig-cf-cone, à droite) : moins on peut atteindre de choses, plus il y a de prix qui ne font rien perdre.
+
+::: {#fig-cf-cone}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.62cm, y=0.62cm]
+    \begin{scope}\clip (0,0) rectangle (7,7.6); \fill[vertB] (0,0) -- (16,8) -- (8,24) -- cycle; \end{scope}
+    \draw[axe] (0,0) -- (7.4,0) node[right, etiq] {énergie}; \draw[axe] (0,0) -- (0,8) node[above, etiq] {protéines};
+    \draw[draw=vertA, line width=0.8pt] (0,0) -- (7,3.5) (0,0) -- (2.533,7.6);
+    \draw[->, line width=1.2pt, draw=bleuA] (0,0) -- (2,1) node[below right, etiq, text=bleuA] {$a^1$}; \draw[->, line width=1.2pt, draw=bleuA] (0,0) -- (1,3) node[right, etiq, text=bleuA] {$a^2$};
+    \draw[repere] (2,6) -- (4,7) (2,1) -- (4,7);
+    \node[eq] at (4,7) {}; \node[etiq, anchor=west] at (4.15,7) {$(4, 7)$}; \node[pt=rougeA] at (1,4) {}; \draw[draw=rougeA, line width=0.4pt] (0.9,4) -- (-0.2,4); \node[etiq, text=rougeA, anchor=east] at (-0.2,4) {$(1, 4)$};
+    \node[etiq, text=vertA] at (4.6,4) {$K$ : atteint};
+  \end{scope}
+  \begin{scope}[xshift=8.4cm, yshift=1.1cm, x=0.62cm, y=0.62cm]
+    \begin{scope}\clip (-2.6,-1.8) rectangle (5.2,6); \fill[orangeB] (0,0) -- (15,-5) -- (15,10) -- (-5,10) -- cycle; \fill[vertB] (0,0) -- (16,8) -- (8,24) -- cycle; \end{scope}
+    \draw[axe] (-2.6,0) -- (5.6,0) node[right, etiq] {$y_1$}; \draw[axe] (0,-1.8) -- (0,6.4) node[above, etiq] {$y_2$};
+    \draw[->, line width=1.2pt, draw=orangeA] (0,0) -- (3,-1) node[below, etiq, text=orangeA] {$(3, -1)$}; \draw[->, line width=1.2pt, draw=orangeA] (0,0) -- (-1,2) node[left, etiq, text=orangeA] {$(-1, 2)$};
+    \draw[draw=orangeA, line width=0.6pt] (3,-1) -- (5.2,-1.733) (-1,2) -- (-2.6,5.2);
+    \node[etiq, text=vertA] at (2.9,3.3) {$K$}; \node[etiq, text=orangeA] at (-0.9,4.9) {$K^*$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, les mélanges possibles forment un cône. À droite, le même cône et, plus large, le cône des prix qui ne font rien perdre.
+
+:::
+
+## Un cône engendré est fermé {#sec-cf-ferme}
+
+Pour séparer un point d'un convexe, le chapitre 1 demande que ce convexe soit **fermé**. C'est vrai des cônes engendrés par un nombre fini de vecteurs, mais il faut le démontrer.
+
+::: {#lem-cf-independants}
+## Des vecteurs indépendants suffisent
+
+Tout élément non nul de $\operatorname{cone}(a^1, \dots, a^k)$ est une combinaison à coefficients strictement positifs de vecteurs $a^j$ **linéairement indépendants**.
+:::
+
+::: {.proof}
+Soit $b \ne 0$ dans le cône. Parmi toutes les écritures $b = \sum_{j \in J} x_j a^j$ avec $x_j > 0$, choisissons-en une où $J$ a le moins d'éléments possible. Supposons les $a^j$, $j \in J$, dépendants : il existe des $c_j$ non tous nuls tels que $\sum_{j \in J} c_j a^j = 0$. Quitte à changer tous les signes, l'un des $c_j$ est strictement positif. Pour tout $t$,
+$$b = \sum_{j \in J} (x_j - t c_j)\,a^j.$$
+Prenons $t = \min\left\{\dfrac{x_j}{c_j} : c_j > 0\right\}$. Tous les coefficients restent positifs ou nuls, et l'un au moins devient nul. On a écrit $b$ avec moins de vecteurs : contradiction.
+:::
+
+**Conséquence pratique.** Avec $m$ nutriments, $m$ aliments au plus suffisent, quel que soit le nombre d'aliments sur le marché.
+
+::: {#exm-cf-reduire}
+## Se passer d'un aliment
+
+Un troisième aliment apporte $(1, 1)$. On a mélangé un kilogramme de chacun, soit $(4, 5)$. Obtenir le même apport avec les deux premiers seulement.
+:::
+
+**Résolution.** On écrit $(1, 1) = c_1(2, 1) + c_2(1, 3)$ : $2c_1 + c_2 = 1$ et $c_1 + 3c_2 = 1$, soit $c_1 = \dfrac25$ et $c_2 = \dfrac15$. On remplace le troisième aliment par ce mélange.
+
+**Résultat.** $(4, 5) = 1{,}4\,(2, 1) + 1{,}2\,(1, 3)$. On vérifie : $2{,}8 + 1{,}2 = 4$ et $1{,}4 + 3{,}6 = 5$.
+
+::: {#thm-cf-ferme}
+## Un cône engendré est fermé
+
+Le cône engendré par un nombre **fini** de vecteurs est fermé.
+:::
+
+::: {.proof}
+*Cas de vecteurs indépendants.* Soit $a^1, \dots, a^k$ indépendants, donc $Ax \ne 0$ dès que $x \ne 0$. Sur la sphère $\lVert x \rVert = 1$, qui est compacte, la fonction continue $\lVert Ax \rVert$ atteint un minimum $\delta$, et $\delta > 0$. Donc $\lVert Ax \rVert \ge \delta \lVert x \rVert$ pour tout $x$.
+
+Soit $Ax^{(n)} \to z$ avec $x^{(n)} \ge 0$. La suite $Ax^{(n)}$ est bornée, donc $x^{(n)}$ aussi. Une sous-suite converge vers un $x \ge 0$, et $z = Ax$ : $z$ est dans le cône.
+
+*Cas général.* D'après le @lem-cf-independants, le cône est la réunion des cônes engendrés par les familles indépendantes extraites de $a^1, \dots, a^k$, et de $\{0\}$. Il y en a un nombre fini, chacun est fermé, et une réunion **finie** de fermés est fermée.
+:::
+
+::: {#exm-cf-disque}
+## Une infinité de générateurs
+
+Soit $D$ le disque de centre $(0, 1)$ et de rayon $1$. Montrer que le cône engendré par **tous** les points de $D$ n'est pas fermé.
+:::
+
+**Résolution.** Un point $(z_1, z_2)$ avec $z_2 > 0$ est dans le cône : $tz \in D$ si $t^2z_1^2 + (tz_2 - 1)^2 \le 1$, c'est-à-dire $t\lVert z \rVert^2 \le 2z_2$, ce qui est vrai pour $t > 0$ assez petit. Un point de $D$ autre que $0$ vérifie $z_2 > 0$.
+
+**Résultat.** Le cône est le demi-plan **ouvert** $z_2 > 0$, plus le point $0$. Les points $\left(1, \dfrac1n\right)$ y sont, leur limite $(1, 0)$ n'y est pas (@fig-cf-ferme). Le mot « fini » du théorème est nécessaire.
+
+::: {#fig-cf-ferme}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm, y=1.15cm]
+  \fill[vertB] (-3.6,0) rectangle (3.6,2.6);
+  \draw[line width=1.1pt, draw=bleuA, fill=bleuB] (0,1) circle (1); \node[etiq, text=bleuA] at (0,1.25) {$D$};
+  \draw[dashed, line width=1pt, draw=rougeA] (-3.6,0) -- (3.6,0);
+  \foreach \h in {1,0.5,0.25,0.125} {\draw[draw=vertA, line width=0.7pt] (0,0) -- (3.4,3.4*\h*0.72); \node[pt=vertA] at (2.3,2.3*\h*0.72) {};}
+  \draw[draw=rougeA, fill=white, line width=0.9pt] (2.3,0) circle (2.2pt); \node[etiq, text=rougeA, anchor=north] at (2.3,-0.08) {limite, hors du cône};
+  \node[eq] at (0,0) {}; \node[etiq, anchor=north] at (0,-0.08) {$0$}; \node[etiq, text=vertA] at (-2.5,2.1) {cône : $z_2 > 0$, et $0$};
+\end{tikzpicture}
+```
+
+Un cône engendré par un disque. Les demi-droites s'approchent de l'axe sans jamais l'atteindre.
+
+:::
+
+## Le lemme de Farkas {#sec-cf-farkas}
+
+### Une solution ou un certificat
+
+::: {#lem-cf-separer}
+## Séparer un point d'un cône
+
+Soit $K$ un cône convexe **fermé** de $\mathbb{R}^m$ et $b \notin K$. Il existe $y$ tel que $y \cdot z \ge 0$ pour tout $z \in K$, et $y \cdot b < 0$.
+:::
+
+::: {.proof}
+Soit $q = P_K(b)$ et $p = b - q$. D'après le @thm-ps-point, $p \cdot z \le p \cdot q < p \cdot b$ pour tout $z \in K$.
+
+*Le niveau est nul.* En prenant $z = 0$, puis $z = 2q$ : $0 \le p \cdot q$ et $2\,p \cdot q \le p \cdot q$. Donc $p \cdot q = 0$.
+
+Ainsi $p \cdot z \le 0$ sur $K$ et $p \cdot b > 0$. On pose $y = -p$.
+:::
+
+Pour un convexe quelconque, l'hyperplan séparateur a un niveau $c$. Pour un cône, on peut prendre $c = 0$ : l'hyperplan passe par l'origine, et **un seul vecteur** suffit à le décrire.
+
+::: {#thm-cf-farkas}
+## Lemme de Farkas
+
+Soit $A$ une matrice à $m$ lignes et $k$ colonnes, et $b \in \mathbb{R}^m$. Un et un seul des deux énoncés est vrai :
+
+1. il existe $x \in \mathbb{R}^k$ tel que $Ax = b$ et $x \ge 0$ ;
+2. il existe $y \in \mathbb{R}^m$ tel que $A^\top y \ge 0$ et $b \cdot y < 0$.
+:::
+
+::: {.proof}
+*Pas les deux.* Si $x$ et $y$ existaient, $b \cdot y = (Ax) \cdot y = x \cdot (A^\top y) \ge 0$, comme somme de produits de nombres positifs ou nuls. C'est contraire à $b \cdot y < 0$.
+
+*Au moins un.* Si (1) est faux, $b$ n'est pas dans le cône $K$ engendré par les colonnes de $A$. Ce cône est fermé (@thm-cf-ferme). Le @lem-cf-separer donne $y$ avec $y \cdot a^j \ge 0$ pour chaque colonne, c'est-à-dire $A^\top y \ge 0$, et $b \cdot y < 0$.
+:::
+
+::: {#def-cf-certificat}
+## Certificat
+
+Un vecteur $y$ qui vérifie (2) s'appelle un **certificat** d'impossibilité du système $Ax = b$, $x \ge 0$.
+:::
+
+- $A^\top y \ge 0$ : aux prix $y$, **chaque** aliment vaut au moins $0$ ;
+- $b \cdot y < 0$ : aux mêmes prix, la cible vaut **moins** que $0$ ;
+- aucun mélange d'objets de valeur positive n'a une valeur négative : la cible est hors d'atteinte.
+
+La première moitié de la preuve, trois lignes, est ce que l'on **utilise** : elle montre qu'un certificat convainc. La seconde, qui demande tout le chapitre 1, est ce que l'on **admire** : quand il n'y a pas de solution, un certificat existe toujours.
+
+::: {#exm-cf-certificat}
+## Le certificat de l'éleveur
+
+Prouver que $(1, 4)$ est impossible avec les aliments $(2, 1)$ et $(1, 3)$.
+:::
+
+**Résolution.** On cherche un vecteur perpendiculaire à l'aliment qui borde le cône du côté de la cible, $(1, 3)$ : ce sera $y = (3, -1)$ ou son opposé. Alors
+$$y \cdot a^1 = 6 - 1 = 5 \ge 0, \qquad y \cdot a^2 = 3 - 3 = 0 \ge 0, \qquad y \cdot b = 3 - 4 = -1 < 0.$$
+
+**Résultat.** Trois multiplications suffisent à convaincre (@fig-cf-farkas). Et la preuve se dit en français : chaque aliment apporte au plus trois fois plus de protéines que d'énergie, or la cible en demande quatre fois plus.
+
+::: {#fig-cf-farkas}
+
+```{=latex}
+\begin{tikzpicture}[x=0.95cm, y=0.95cm]
+  \begin{scope}\clip (-2.2,-1.4) rectangle (6,5.4); \fill[vertB] (0,0) -- (16,8) -- (8,24) -- cycle; \fill[rougeB] (0,0) -- (3,9) -- (-6,9) -- (-6,-18) -- cycle; \end{scope}
+  \draw[axe] (-2.2,0) -- (6.4,0) node[right, etiq] {énergie}; \draw[axe] (0,-1.4) -- (0,5.8) node[above, etiq] {protéines};
+  \draw[line width=1.2pt, draw=orangeA] (-0.4667,-1.4) -- (1.8,5.4) node[above, etiq, text=orangeA] {$3z_1 - z_2 = 0$};
+  \draw[draw=vertA, line width=0.8pt] (0,0) -- (6,3);
+  \draw[->, line width=1.2pt, draw=bleuA] (0,0) -- (2,1) node[below right, etiq, text=bleuA] {$a^1 = (2, 1)$}; \draw[->, line width=1.2pt, draw=bleuA] (0,0) -- (1,3) node[right, etiq, text=bleuA] {$a^2 = (1, 3)$};
+  \draw[->, line width=1.2pt, draw=rougeA] (0,0) -- (3,-1) node[right, etiq, text=rougeA] {$y = (3, -1)$};
+  \node[pt=rougeA, inner sep=2pt] at (1,4) {}; \draw[draw=rougeA, line width=0.4pt] (0.9,4) -- (-0.25,4); \node[etiq, text=rougeA, anchor=east] at (-0.25,4) {$b = (1, 4)$};
+  \node[etiq, text=vertA] at (4.05,4.5) {valeur positive ou nulle}; \node[etiq, text=rougeA] at (-1.2,2.2) {valeur $< 0$};
+\end{tikzpicture}
+```
+
+Le certificat $y$ partage le plan. Tous les mélanges sont d'un côté, la cible est de l'autre.
+
+:::
+
+::: {#exm-cf-moments}
+## Une enquête impossible
+
+Une enquête sur le nombre de voitures par ménage ne connaît que les réponses $0$, $1$ et $2$. Elle annonce une moyenne de $1{,}5$ et une moyenne des carrés de $2{,}4$. Est-ce possible ?
+:::
+
+**Résolution.** On cherche des parts $x_0, x_1, x_2 \ge 0$ telles que
+$$\begin{pmatrix} 1 & 1 & 1 \\ 0 & 1 & 2 \\ 0 & 1 & 4 \end{pmatrix} \begin{pmatrix} x_0 \\ x_1 \\ x_2 \end{pmatrix} = \begin{pmatrix} 1 \\ 1{,}5 \\ 2{,}4 \end{pmatrix}.$$
+Un certificat $y = (y_0, y_1, y_2)$ doit vérifier $y_0 + y_1 k + y_2 k^2 \ge 0$ pour $k = 0, 1, 2$ : c'est un polynôme positif aux trois valeurs possibles. Essayons $(k - 1)(k - 2) = k^2 - 3k + 2$, qui vaut $2$, $0$ et $0$. Sa moyenne serait $2{,}4 - 3 \times 1{,}5 + 2 = -0{,}1$.
+
+**Résultat.** $y = (2, -3, 1)$ est un certificat : la moyenne d'une quantité positive ou nulle ne peut pas valoir $-0{,}1$. Les chiffres sont faux, bien que la variance, $2{,}4 - 2{,}25 = 0{,}15$, soit positive. Un contrôle de la seule variance n'aurait rien vu.
+
+### Deux autres versions
+
+Dans beaucoup de problèmes, les contraintes sont des inégalités.
+
+::: {#cor-cf-inegalites}
+## Farkas avec des inégalités
+
+Un et un seul des deux énoncés est vrai :
+
+1. il existe $x \ge 0$ tel que $Ax \le b$ ;
+2. il existe $y \ge 0$ tel que $A^\top y \ge 0$ et $b \cdot y < 0$.
+:::
+
+::: {.proof}
+$Ax \le b$ équivaut à $Ax + s = b$ avec $s \ge 0$ : $s$ est ce qui reste. On applique le @thm-cf-farkas à la matrice $\begin{pmatrix} A & I \end{pmatrix}$ et à l'inconnue $(x, s)$. L'énoncé (2) devient $A^\top y \ge 0$ **et** $I\,y \ge 0$.
+:::
+
+::: {#cor-cf-libre}
+## Farkas sans condition de signe
+
+Un et un seul des deux énoncés est vrai :
+
+1. il existe $x \in \mathbb{R}^k$, de signe quelconque, tel que $Ax \le b$ ;
+2. il existe $y \ge 0$ tel que $A^\top y = 0$ et $b \cdot y < 0$.
+:::
+
+::: {.proof}
+Tout $x$ s'écrit $u - v$ avec $u, v \ge 0$. On applique le @cor-cf-inegalites à $\begin{pmatrix} A & -A \end{pmatrix}$ : l'énoncé (2) devient $A^\top y \ge 0$ et $-A^\top y \ge 0$, donc $A^\top y = 0$.
+:::
+
+Dans cette dernière version, les poids $y$ ont un sens simple. On multiplie chaque inégalité par $y_i \ge 0$ et l'on additionne : les inconnues **disparaissent**, et il reste $0 \le b \cdot y$, qui est faux.
+
+::: {#exm-cf-calendrier}
+## Un calendrier qui se mord la queue
+
+Trois étapes d'un chantier commencent aux dates $x_1, x_2, x_3$. La deuxième commence au moins un mois après la première, la troisième au moins un mois après la deuxième, et la troisième au plus un mois après la première. Est-ce possible ?
+:::
+
+**Résolution.** On écrit $x_1 - x_2 \le -1$, $x_2 - x_3 \le -1$ et $x_3 - x_1 \le 1$. On additionne les trois lignes : $0 \le -1$.
+
+**Résultat.** Impossible, avec le certificat $y = (1, 1, 1)$. Il désigne les contraintes **responsables** : pour débloquer le calendrier, il faut en changer une des trois.
+
+::: {.portrait nom="Gyula Farkas" dates="1847 – 1930" lieux="Sárosd, Kolozsvár, Budapest" initiales="GF" image="images/portraits/farkas.jpg" index="Farkas, Gyula"}
+**Un physicien et ses inégalités.** Né en Hongrie, Farkas étudie un temps le droit et la musique, puis la physique et la chimie. Il est précepteur chez un comte, où il dispose d'un laboratoire. Professeur à Kolozsvár à partir de 1887, il y devient doyen et recteur. Sa vue baisse ; il se retire à Budapest en 1915.
+
+**Lien avec le chapitre.** Il cherche les conditions d'équilibre d'un système mécanique dont les liaisons sont des inégalités : une bille posée sur une table peut monter, pas descendre. Les optimiseurs ont repris son théorème un demi-siècle plus tard.
+
+::: {.plusloin}
+@Farkas1902 ; @Kjeldsen2002 ; notice de l'archive MacTutor [@MacTutorFarkas].
+:::
+:::
+
+Le @tbl-cf-versions et la @fig-cf-versions aident à choisir.
+
+::: {#fig-cf-versions}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 14mm, font=\small]
+  \node[decision, text width=27mm] (q0) {une solution\\ trouvée ?};
+  \node[boite=vertA, text width=48mm, right=of q0] (r0) {La montrer : c'est fini};
+  \node[decision, below=of q0, text width=27mm] (q1) {des égalités\\ seules ?};
+  \node[boite=orA, text width=48mm, right=of q1] (r1) {Poids de signe libre\\ théorème \ref*{thm-cf-farkas}};
+  \node[decision, below=of q1, text width=27mm] (q2) {inconnues\\ positives ?};
+  \node[boite=orA, text width=48mm, right=of q2] (r2) {Poids positifs, $A^\top y \ge 0$\\ corollaire \ref*{cor-cf-inegalites}};
+  \node[boite=orA, text width=46mm, below=of q2] (e) {Poids positifs, $A^\top y = 0$\\ corollaire \ref*{cor-cf-libre}};
+  \draw[fleche] (q0) -- node[above, font=\scriptsize] {oui} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {non} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : chercher une solution, ou le bon certificat. La branche des égalités suppose des inconnues positives ou nulles.
+
+:::
+
+| Système | Certificat $y$ | Condition sur $A^\top y$ | Référence |
+|:---------------------|:-------------------|:-------------------|:-------------------|
+| $Ax = b$, $x \ge 0$ | signe libre | $A^\top y \ge 0$ | @thm-cf-farkas |
+| $Ax \le b$, $x \ge 0$ | $y \ge 0$ | $A^\top y \ge 0$ | @cor-cf-inegalites |
+| $Ax \le b$, $x$ libre | $y \ge 0$ | $A^\top y = 0$ | @cor-cf-libre |
+
+: Trois versions du lemme de Farkas. Dans les trois, $b \cdot y < 0$ {#tbl-cf-versions}
+
+Deux règles résument le tableau : une **inégalité** dans le système impose un signe au poids correspondant ; une **inconnue** sans condition de signe impose une égalité.
+
+## Toute conséquence est une combinaison {#sec-cf-consequence}
+
+On a prouvé des impossibilités. On va prouver des **affirmations** : « avec ces ressources, la marge ne dépassera jamais $310$ ».
+
+::: {#cor-cf-homogene}
+## La forme historique
+
+Soit $a_1, \dots, a_m$ et $c$ des vecteurs de $\mathbb{R}^n$. L'inégalité $c \cdot z \ge 0$ est vraie pour **tout** $z$ tel que $a_1 \cdot z \ge 0, \dots, a_m \cdot z \ge 0$ si et seulement si
+$$c = y_1 a_1 + \dots + y_m a_m \qquad \text{avec } y_1, \dots, y_m \ge 0.$$
+:::
+
+::: {.proof}
+C'est le @thm-cf-farkas pour la matrice dont les **colonnes** sont $a_1, \dots, a_m$, avec $b = c$. L'énoncé (1) dit que $c$ est dans leur cône ; l'énoncé (2) dit qu'il existe $z$ avec $a_i \cdot z \ge 0$ pour tout $i$ et $c \cdot z < 0$. L'un est vrai exactement quand l'autre est faux.
+:::
+
+::: {#thm-cf-consequence}
+## Conséquences d'un système d'inégalités
+
+Soit $Ax \le b$ un système qui a **au moins une solution**, $c \in \mathbb{R}^n$ et $d \in \mathbb{R}$. L'inégalité $c \cdot x \le d$ est vraie pour toute solution du système si et seulement s'il existe $y \ge 0$ tel que
+$$A^\top y = c \qquad \text{et} \qquad b \cdot y \le d.$$
+:::
+
+::: {.proof}
+*Si un tel $y$ existe*, toute solution vérifie $c \cdot x = (A^\top y) \cdot x = y \cdot (Ax) \le y \cdot b \le d$.
+
+*Réciproquement*, supposons qu'aucun $y$ ne convienne. Alors il n'existe pas de $(y, s) \ge 0$ avec $A^\top y = c$ et $b \cdot y + s = d$. Le @thm-cf-farkas donne un vecteur $z \in \mathbb{R}^n$ et un nombre $\tau$ tels que
+$$Az + \tau b \ge 0, \qquad \tau \ge 0, \qquad c \cdot z + \tau d < 0.$$
+
+*Si $\tau > 0$*, posons $x = -\dfrac{z}{\tau}$. Alors $Ax \le b$ et $c \cdot x > d$ : l'inégalité n'est pas une conséquence.
+
+*Si $\tau = 0$*, alors $Az \ge 0$ et $c \cdot z < 0$. Soit $x^0$ une solution. Pour tout $t \ge 0$, $A(x^0 - tz) \le b$, et $c \cdot (x^0 - tz) = c \cdot x^0 - t\,c \cdot z$ dépasse $d$ pour $t$ assez grand : même conclusion.
+:::
+
+- $y_i$ est le **poids** donné à la contrainte $i$ ;
+- $A^\top y = c$ : la somme pondérée des membres de gauche donne exactement ce que l'on veut borner ;
+- $b \cdot y \le d$ : la somme pondérée des membres de droite donne une borne au moins aussi bonne.
+
+En une phrase : **additionner des inégalités est la seule façon d'en déduire d'autres**. Rien n'échappe à cette méthode.
+
+::: {#exm-cf-atelier}
+## L'atelier : une preuve en une ligne
+
+L'atelier dispose de $100$ heures de machine et de $110$ heures de travail : $2q_1 + q_2 \le 100$ et $q_1 + 2q_2 \le 110$, $q \ge 0$. Sa marge est $5q_1 + 4q_2$. Prouver qu'elle ne dépasse jamais $310$. Un responsable en demande $320$ : que lui répondre ?
+:::
+
+**Résolution.** On cherche des poids tels que $y_1(2, 1) + y_2(1, 2) = (5, 4)$ : $2y_1 + y_2 = 5$ et $y_1 + 2y_2 = 4$, donc $y = (2, 1)$. On calcule
+$$2 \times (2q_1 + q_2 \le 100) \quad + \quad 1 \times (q_1 + 2q_2 \le 110) \qquad \text{donne} \qquad 5q_1 + 4q_2 \le 310.$$
+
+**Résultat.** Au responsable, on montre cette ligne : aucun plan n'atteindra $320$, y compris ceux que personne n'a essayés (@fig-cf-atelier). Et la borne est la meilleure : $(30, 40)$ donne $310$.
+
+::: {.interpretation titre="Les poids sont des prix"}
+Une heure de machine a le poids $2$, une heure de travail le poids $1$. Une unité du produit 1 utilise $2$ heures de machine et $1$ de travail : à ces prix, elle coûte $2 \times 2 + 1 = 5$, exactement sa marge. Une unité du produit 2 coûte $2 + 2 = 4$, exactement la sienne. Toutes les heures valent ensemble $200 + 110 = 310$. La preuve d'impossibilité est une **comptabilité** : on ne peut pas tirer des heures plus que ce qu'elles valent.
+:::
+
+::: {#fig-cf-atelier}
+
+```{=latex}
+\begin{tikzpicture}[x=0.105cm, y=0.105cm]
+  \fill[bleuB] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle;
+  \draw[axe] (0,0) -- (78,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,84) node[above, etiq] {$q_2$};
+  \draw[line width=1.1pt, draw=bleuA] (12,76) -- (50,0); \draw[line width=1.1pt, draw=vertA] (0,55) -- (72,19);
+  \draw[line width=1.3pt, draw=orangeA] (0,77.5) -- (62,0); \draw[line width=1.1pt, draw=rougeA, dashed] (2,77.5) -- (64,0);
+  \node[eq] at (30,40) {}; \node[etiq, anchor=north east] at (29.5,39) {$(30, 40)$};
+  \node[etiq, text=bleuA, anchor=west] at (15,79) {machine : $2q_1 + q_2 = 100$}; \node[etiq, text=vertA, anchor=west] at (58,28.5) {travail : $q_1 + 2q_2 = 110$};
+  \draw[->, draw=grisA] (56,48) -- (31,39.6); \node[etiq, text=orangeA, anchor=west] at (56,49) {marge $310$}; \node[etiq, text=rougeA, anchor=west] at (65,6) {marge $320$ : hors d'atteinte};
+  \node[below, etiq] at (50,0) {$50$}; \node[left, etiq] at (0,55) {$55$}; \node[etiq, text=bleuA] at (14,20) {plans possibles};
+\end{tikzpicture}
+```
+
+La droite de marge $310$ est une combinaison des deux contraintes : elle passe par leur point commun, et sa pente est entre les leurs.
+
+:::
+
+::: {#exm-cf-budget}
+## Un budget borne le total
+
+Aux prix $30$ et $60$, avec $1\,200$ dinars, montrer que $x_1 + x_2 \le 40$. Quels sont les poids ?
+:::
+
+**Résolution.** Le système est $30x_1 + 60x_2 \le 1\,200$, $-x_1 \le 0$, $-x_2 \le 0$. On veut $(1, 1)$. Avec le poids $\dfrac{1}{30}$ sur le budget, on obtient $x_1 + 2x_2 \le 40$. On ajoute $-x_2 \le 0$ avec le poids $1$.
+
+**Résultat.** $y = \left(\dfrac{1}{30}, 0, 1\right)$ donne $x_1 + x_2 \le 40$. Une contrainte de signe a servi : sans elle, on pourrait acheter $-100$ unités de bien 2, et la conclusion serait fausse.
+
+::: {#exm-cf-hypothese}
+## Pourquoi « au moins une solution »
+
+Dans $\mathbb{R}^2$, le système $x_1 \le 0$, $-x_1 \le -1$ n'a pas de solution. L'inégalité $x_2 \le 0$ en est-elle une conséquence ? une combinaison ?
+:::
+
+**Résolution.** Il n'y a pas de solution : tout énoncé sur « toute solution » est vrai. Mais $y_1(1, 0) + y_2(-1, 0)$ a toujours une seconde coordonnée nulle, et ne vaut jamais $(0, 1)$.
+
+**Résultat.** Conséquence, mais pas combinaison. L'hypothèse du théorème sert. D'un système impossible, la logique tire n'importe quoi ; l'addition d'inégalités, non.
+
+::: {.methode titre="Prouver qu'un objectif est hors d'atteinte"}
+1. Écrire toutes les contraintes dans le même sens, $\le$, y compris les contraintes de signe.
+2. Chercher des poids positifs ou nuls dont la combinaison donne l'objectif : c'est un système d'équations.
+3. Calculer la même combinaison des seconds membres : c'est la borne.
+4. Vérifier qu'un plan possible atteint cette borne. Sinon, chercher d'autres poids.
+:::
+
+## Deux autres théorèmes de l'alternative {#sec-cf-alternatives}
+
+Le lemme de Farkas traite des inégalités larges. Deux variantes concernent les inégalités **strictes**. La première servira au chapitre 5, la seconde dès la section suivante.
+
+::: {#thm-cf-gordan}
+## Théorème de Gordan
+
+Soit $a_1, \dots, a_m$ des vecteurs de $\mathbb{R}^n$. Un et un seul des deux énoncés est vrai :
+
+1. il existe $x$ tel que $a_i \cdot x < 0$ pour **tout** $i$ ;
+2. il existe des poids $y_1, \dots, y_m \ge 0$, **non tous nuls**, tels que $y_1a_1 + \dots + y_ma_m = 0$.
+:::
+
+::: {.proof}
+*Pas les deux.* On aurait $0 = \left(\sum y_ia_i\right) \cdot x = \sum y_i\,(a_i \cdot x) < 0$, car l'un des $y_i$ au moins est strictement positif.
+
+*Au moins un.* L'énoncé (1) équivaut à : il existe $x$ tel que $a_i \cdot x \le -1$ pour tout $i$ (multiplier $x$ par un nombre assez grand). S'il est faux, le @cor-cf-libre, avec $b = (-1, \dots, -1)$, donne $y \ge 0$ tel que $\sum y_ia_i = 0$ et $-\sum y_i < 0$. Les $y_i$ ne sont donc pas tous nuls.
+:::
+
+- $x$ est une **direction de réforme**, $a_i \cdot x$ son effet sur le coût du groupe $i$ ;
+- énoncé (1) : une réforme fait baisser les coûts de tout le monde ;
+- énoncé (2) : les intérêts, pondérés, s'annulent. Toute baisse pour les uns est une hausse pour d'autres.
+
+::: {#exm-cf-reforme}
+## Une réforme pour tous ?
+
+Deux tarifs peuvent changer. Une variation $(x_1, x_2)$ modifie le coût de trois groupes de $x_1 + x_2$, $-2x_1 + x_2$ et $x_1 - 2x_2$. Une réforme peut-elle faire baisser les trois ? Et les deux premiers seulement ?
+:::
+
+**Résolution.** Les vecteurs sont $(1, 1)$, $(-2, 1)$ et $(1, -2)$. Leur somme est $(0, 0)$ : les poids $(1, 1, 1)$ conviennent à l'énoncé (2). Sans le troisième groupe, $x = (0, -1)$ donne $-1$ et $-1$.
+
+**Résultat.** Aucune réforme ne profite aux trois groupes ; baisser le second tarif profite aux deux premiers. Le troisième paie : $x_1 - 2x_2 = +2$ (@fig-cf-gordan).
+
+::: {#fig-cf-gordan}
+
+```{=latex}
+\begin{tikzpicture}[x=0.85cm, y=0.85cm]
+  \begin{scope}
+    \draw[axe] (-2.6,0) -- (2.6,0); \draw[axe] (0,-2.6) -- (0,2.6);
+    \draw[->, line width=1.2pt, draw=bleuA] (0,0) -- (1,1) node[right, etiq, text=bleuA] {$a_1$}; \draw[->, line width=1.2pt, draw=vertA] (0,0) -- (-2,1) node[left, etiq, text=vertA] {$a_2$}; \draw[->, line width=1.2pt, draw=orangeA] (0,0) -- (1,-2) node[right, etiq, text=orangeA] {$a_3$};
+    \draw[draw=grisA, line width=0.5pt, rotate=45] (0.5,0) arc (0:108.4:0.5); \draw[draw=grisA, line width=0.5pt, rotate=153.4] (0.62,0) arc (0:143.1:0.62);
+    \draw[draw=grisA, line width=0.5pt, rotate=-63.4] (0.74,0) arc (0:108.4:0.74);
+    \node[font=\footnotesize\bfseries, text=encre] at (0,3.5) {Trois groupes : intérêts opposés};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm]
+    \begin{scope}\clip (-2.6,-2.6) rectangle (2.6,2.6); \fill[orB] (0,0) -- (4,-4) -- (-2,-4) -- cycle; \end{scope}
+    \draw[axe] (-2.6,0) -- (2.6,0) node[right, etiq] {$x_1$}; \draw[axe] (0,-2.6) -- (0,2.6) node[above, etiq] {$x_2$};
+    \draw[->, line width=1.2pt, draw=bleuA] (0,0) -- (1,1) node[right, etiq, text=bleuA] {$a_1$}; \draw[->, line width=1.2pt, draw=vertA] (0,0) -- (-2,1) node[left, etiq, text=vertA] {$a_2$};
+    \draw[dashed, draw=bleuA, line width=0.7pt] (-2,2) -- (2.5,-2.5); \draw[dashed, draw=vertA, line width=0.7pt] (1.25,2.5) -- (-1.25,-2.5);
+    \draw[->, line width=1.3pt, draw=rougeA] (0,0) -- (0,-1.5); \node[etiq, text=rougeA, anchor=west] at (0.05,-1.7) {$x$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,3.5) {Deux groupes : une réforme};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, les trois vecteurs entourent l'origine : aucune direction ne s'oppose à tous. À droite, toute direction de la zone jaune fait baisser les deux coûts.
+
+:::
+
+::: {#thm-cf-stiemke}
+## Théorème de Stiemke
+
+Soit $a_1, \dots, a_m$ des vecteurs de $\mathbb{R}^n$. Un et un seul des deux énoncés est vrai :
+
+1. il existe $x$ tel que $a_i \cdot x \ge 0$ pour tout $i$, avec **au moins une** inégalité stricte ;
+2. il existe des poids $y_1, \dots, y_m$, **tous strictement positifs**, tels que $y_1a_1 + \dots + y_ma_m = 0$.
+:::
+
+::: {.proof}
+*Pas les deux.* On aurait $0 = \sum y_i\,(a_i \cdot x) > 0$.
+
+*Au moins un.* Supposons (1) faux. Fixons $i$. Pour tout $x$ tel que $a_1 \cdot x \ge 0, \dots, a_m \cdot x \ge 0$, on a $a_i \cdot x = 0$, donc $-a_i \cdot x \ge 0$. Le @cor-cf-homogene donne des nombres $w^i_1, \dots, w^i_m \ge 0$ tels que $-a_i = \sum_k w^i_k a_k$, soit
+$$a_i + \sum_k w^i_k a_k = 0.$$
+Dans cette relation, le poids de $a_i$ est au moins $1$. On écrit une telle relation pour chaque $i$, et on les additionne : tous les poids sont au moins $1$, donc strictement positifs.
+:::
+
+Comparons. Gordan : *tout le monde* gagne strictement, ou des poids *non tous nuls*. Stiemke : *personne ne perd et quelqu'un gagne*, ou des poids *tous positifs*. Plus l'énoncé (1) est facile à satisfaire, plus l'énoncé (2) est exigeant.
+
+::: {#exm-cf-stiemke}
+## Une différence qui compte
+
+Soit $a_1 = (1, 0)$, $a_2 = (-1, 0)$ et $a_3 = (0, 1)$. Appliquer les deux théorèmes.
+:::
+
+**Résolution.** *Gordan.* $a_1 + a_2 = 0$ : les poids $(1, 1, 0)$ satisfont (2). Aucun $x$ ne rend les trois produits strictement négatifs. *Stiemke.* $x = (0, 1)$ donne $0$, $0$ et $1$ : (1) est vrai. Aucun poids strictement positif ne convient, car le troisième doit être nul.
+
+**Résultat.** Les deux premiers groupes s'opposent, ce qui interdit de contenter **strictement** les trois. Mais on peut aider le troisième sans nuire à personne.
+
+::: {.portrait nom="Paul Gordan" dates="1837 – 1912" lieux="Breslau, Giessen, Erlangen" initiales="PG" image="images/portraits/gordan.jpg" index="Gordan, Paul"}
+**De la banque aux invariants.** Né à Breslau, Gordan travaille plusieurs années dans des banques avant de se consacrer aux mathématiques. Il enseigne à Giessen, puis à Erlangen à partir de 1874. L'essentiel de son œuvre porte sur la théorie des invariants. Il démontre par des calculs explicites un théorème que Hilbert étend ensuite par un argument d'existence, qu'il accepte mal. Emmy Noether est sa seule doctorante.
+
+**Lien avec le chapitre.** L'article de 1873 est à la marge de son œuvre ; c'est par lui que les économistes le connaissent.
+
+::: {.plusloin}
+@Gordan1873 ; notice de l'archive MacTutor [@MacTutorGordan].
+:::
+:::
+
+## Des prix sans arbitrage {#sec-cf-arbitrage}
+
+### Un marché, deux dates
+
+::: {#def-cf-marche}
+## Marché à une période
+
+On considère $N$ actifs et $S$ **états** possibles demain. Le prix de l'actif $j$ aujourd'hui est $\pi_j$ ; il rapporte $R_{sj}$ demain dans l'état $s$. Un **portefeuille** est un vecteur $\theta \in \mathbb{R}^N$ : $\theta_j$ est la quantité détenue de l'actif $j$, négative en cas de vente à découvert ou d'emprunt.
+:::
+
+- $\pi \cdot \theta$ est le **coût** du portefeuille aujourd'hui ;
+- $R\theta \in \mathbb{R}^S$ est ce qu'il rapporte demain, état par état ;
+- un état est une description complète de demain : « l'action monte », « l'action baisse ». On sait lesquels sont possibles, pas lequel viendra.
+
+::: {#def-cf-arbitrage}
+## Arbitrage
+
+Un **arbitrage** est un portefeuille $\theta$ tel que $\pi \cdot \theta \le 0$ et $R\theta \ge 0$, l'une au moins de ces $S + 1$ inégalités étant stricte.
+:::
+
+C'est de l'argent gratuit : on ne paie rien, on ne risque rien, et l'on gagne aujourd'hui ou dans l'un des états de demain. Si un arbitrage existait durablement, chacun voudrait en acheter une quantité illimitée. On étudie donc les prix qui n'en permettent pas.
+
+::: {#def-cf-etat}
+## Prix d'état
+
+Des **prix d'état** sont des nombres $\psi_1, \dots, \psi_S$, tous strictement positifs, tels que, pour chaque actif $j$,
+$$\pi_j = \psi_1 R_{1j} + \dots + \psi_S R_{Sj}, \qquad \text{soit} \qquad \pi = R^\top \psi.$$
+:::
+
+$\psi_s$ se lit comme le prix, aujourd'hui, d'un dinar qui ne sera versé que si l'état $s$ se réalise.
+
+::: {#thm-cf-arbitrage}
+## Absence d'arbitrage et prix d'état
+
+Un marché à une période n'offre aucun arbitrage si et seulement s'il admet des prix d'état.
+:::
+
+::: {.proof}
+Soit $R_s$ la ligne $s$ de $R$. On applique le @thm-cf-stiemke aux $S + 1$ vecteurs $-\pi, R_1, \dots, R_S$ de $\mathbb{R}^N$. L'énoncé (1) dit : il existe $\theta$ avec $-\pi \cdot \theta \ge 0$ et $R_s \cdot \theta \ge 0$ pour tout $s$, l'une des inégalités étant stricte. C'est un arbitrage.
+
+L'énoncé (2) dit : il existe $y_0, y_1, \dots, y_S > 0$ tels que $-y_0\pi + \sum_s y_sR_s = 0$. En divisant par $y_0$ et en posant $\psi_s = \dfrac{y_s}{y_0} > 0$, on obtient $\pi = \sum_s \psi_sR_s$ : ce sont des prix d'état. Réciproquement, des prix d'état donnent (2) avec $y_0 = 1$.
+:::
+
+Remarquons ce que le théorème **ne** suppose **pas** : aucune probabilité, aucune utilité, aucune hypothèse sur les goûts.
+
+### Évaluer une option
+
+::: {#exm-cf-prix-etat}
+## Une action et un placement
+
+Une action vaut $100$ ; demain, elle vaudra $120$ ou $90$. Un placement sûr de $100$ rapporte $105$. Y a-t-il un arbitrage ?
+:::
+
+**Résolution.** On cherche $\psi_1, \psi_2$ tels que
+$$120\psi_1 + 90\psi_2 = 100, \qquad 105\psi_1 + 105\psi_2 = 100.$$
+La seconde donne $\psi_1 + \psi_2 = \dfrac{20}{21}$. On reporte dans la première : $30\psi_1 = 100 - \dfrac{1\,800}{21} = \dfrac{100}{7}$, donc $\psi_1 = \dfrac{10}{21}$ et $\psi_2 = \dfrac{10}{21}$.
+
+**Résultat.** Les prix d'état existent et sont strictement positifs : pas d'arbitrage. Géométriquement, le vecteur des prix $(100, 100)$ est à l'**intérieur** du cône engendré par $(120, 105)$ et $(90, 105)$ (@fig-cf-arbitrage).
+
+::: {#exm-cf-dominee}
+## Un prix qui offre un arbitrage
+
+Même placement, mais l'action, à $100$, vaudra $120$ ou $105$. Trouver un arbitrage, puis montrer qu'il n'y a pas de prix d'état.
+:::
+
+**Résolution.** L'action rapporte toujours au moins autant que le placement. On emprunte $100$ et l'on achète l'action : coût $0$, gain $15$ ou $0$. Du côté des prix, $120\psi_1 + 105\psi_2 = 100$ et $105\psi_1 + 105\psi_2 = 100$ donnent $\psi_1 = 0$.
+
+**Résultat.** Arbitrage. La solution $\psi_1 = 0$ est positive ou nulle, mais pas **strictement** positive : un dinar dans l'état de hausse serait gratuit. C'est pourquoi il fallait Stiemke, et non Farkas.
+
+::: {#prp-cf-replication}
+## Reproduire, donc évaluer
+
+On suppose le marché sans arbitrage. Soit $X \in \mathbb{R}^S$ un gain futur reproduit par un portefeuille : $X = R\theta$. Alors, pour **tous** les prix d'état $\psi$ du marché, $\psi \cdot X = \pi \cdot \theta$. C'est le seul prix de $X$ qui ne crée pas d'arbitrage.
+:::
+
+::: {.proof}
+$\psi \cdot X = \psi \cdot (R\theta) = (R^\top\psi) \cdot \theta = \pi \cdot \theta$. Si l'on ajoute au marché l'actif $X$ au prix $\pi_X$ et qu'il n'y a pas d'arbitrage, le @thm-cf-arbitrage donne des prix d'état du marché élargi. Ce sont aussi des prix d'état du marché initial, et $\pi_X = \psi \cdot X = \pi \cdot \theta$. Avec ce prix, tout prix d'état initial convient encore : pas d'arbitrage.
+:::
+
+::: {#fig-cf-arbitrage}
+
+```{=latex}
+\begin{tikzpicture}[x=0.052cm, y=0.047cm]
+  \begin{scope}\clip (0,0) rectangle (150,126); \fill[vertB] (0,0) -- (240,210) -- (180,210) -- cycle; \end{scope}
+  \draw[axe] (0,0) -- (158,0) node[right, etiq] {action}; \draw[axe] (0,0) -- (0,133) node[above, etiq] {placement};
+  \draw[draw=vertA, line width=0.8pt] (0,0) -- (144,126) (0,0) -- (108,126);
+  \draw[->, line width=1.2pt, draw=bleuA] (0,0) -- (120,105); \draw[->, line width=1.2pt, draw=bleuA] (0,0) -- (90,105);
+  \node[etiq, text=bleuA, anchor=west] at (122,103) {hausse : $(120, 105)$}; \node[etiq, text=bleuA, anchor=east] at (87,106) {baisse : $(90, 105)$};
+  \draw[line width=1.3pt, draw=orangeA] (85.71,100) -- (114.29,100); \node[eq] at (100,100) {};
+  \draw[->, draw=grisA] (122,62) -- (101,98); \node[etiq, anchor=west] at (118,57) {prix du jour : $(100, 100)$};
+  \draw[repere] (85.71,0) node[below, etiq] {$85{,}7$} -- (85.71,100); \draw[repere] (114.29,0) node[below, etiq] {$114{,}3$} -- (114.29,100); \draw[repere] (0,100) node[left, etiq] {$100$} -- (85.71,100);
+\end{tikzpicture}
+```
+
+Le placement valant $100$, l'action n'offre pas d'arbitrage si son prix est strictement entre $85{,}7$ et $114{,}3$ : le vecteur des prix est alors à l'intérieur du cône.
+
+:::
+
+::: {#exm-cf-option}
+## Le prix d'une option, deux fois
+
+Une option donne le droit d'acheter demain l'action de l'@exm-cf-prix-etat au prix de $105$. Quel est son prix aujourd'hui ?
+:::
+
+**Résolution.** Elle rapporte $15$ en cas de hausse, $0$ sinon.
+
+*Par les prix d'état.* $15 \times \dfrac{10}{21} + 0 = \dfrac{150}{21} = \dfrac{50}{7} \approx 7{,}14$.
+
+*En la reproduisant.* On cherche $\theta_1$ actions et $\theta_2$ placements : $120\theta_1 + 105\theta_2 = 15$ et $90\theta_1 + 105\theta_2 = 0$. Par différence, $\theta_1 = \dfrac12$, puis $\theta_2 = -\dfrac37$. Coût : $50 - \dfrac{300}{7} = \dfrac{50}{7}$.
+
+**Résultat.** Les deux méthodes donnent $7{,}14$. L'option équivaut à une demi-action achetée en partie à crédit. Cette idée est à la base du modèle de Cox, Ross et Rubinstein, qui l'enchaîne sur un grand nombre de périodes [@CoxRossRubinstein1979].
+
+::: {#prp-cf-probabilite}
+## Une probabilité pour évaluer
+
+On suppose qu'un actif sûr, de prix $1$, rapporte $1 + r$ dans tous les états. Soit $\psi$ des prix d'état. Les nombres $q_s = (1 + r)\psi_s$ sont strictement positifs et leur somme est $1$. Pour tout actif,
+$$\pi_j = \frac{1}{1 + r}\,\big(q_1R_{1j} + \dots + q_SR_{Sj}\big).$$
+:::
+
+::: {.proof}
+L'actif sûr donne $1 = (1 + r)\sum_s \psi_s = \sum_s q_s$. La formule est $\pi_j = \sum_s \psi_sR_{sj}$ avec $\psi_s = \dfrac{q_s}{1 + r}$.
+:::
+
+Chaque prix est donc une moyenne actualisée. On appelle $q$ la **probabilité ajustée**, ou probabilité neutre au risque.
+
+::: {#exm-cf-frequence}
+## Une probabilité qui n'en est pas une
+
+Calculer $q$ dans l'@exm-cf-prix-etat. Un analyste estime que la hausse a $80\,\%$ de chances. Cela change-t-il le prix de l'option ?
+:::
+
+**Résolution.** $q_1 = 1{,}05 \times \dfrac{10}{21} = \dfrac12$ et $q_2 = \dfrac12$. Avec l'estimation de l'analyste, le gain moyen de l'action serait $0{,}8 \times 120 + 0{,}2 \times 90 = 114$, bien plus que $105$.
+
+**Résultat.** Le prix de l'option reste $7{,}14$. L'analyste a peut-être raison sur les fréquences, mais son avis est déjà, ou n'est pas, dans le prix de l'**action**. Le nombre $\dfrac12$ n'est pas une prévision : c'est un prix, à un facteur près.
+
+### Quand il manque des actifs
+
+::: {#exm-cf-incomplet}
+## Trois états, deux actifs
+
+L'action de $100$ peut maintenant valoir $120$, $105$ ou $90$. Le placement rapporte toujours $105$ pour $100$. Que sait-on du prix de l'option de l'@exm-cf-option ?
+:::
+
+**Résolution.** On cherche $\psi_1, \psi_2, \psi_3 > 0$ avec $120\psi_1 + 105\psi_2 + 90\psi_3 = 100$ et $105(\psi_1 + \psi_2 + \psi_3) = 100$. Par différence, $15\psi_1 - 15\psi_3 = 0$ : $\psi_3 = \psi_1$, et $\psi_2 = \dfrac{20}{21} - 2\psi_1$. La contrainte $\psi_2 > 0$ donne $0 < \psi_1 < \dfrac{10}{21}$.
+
+**Résultat.** Il y a une infinité de prix d'état. L'option vaut $15\psi_1$ : **n'importe quel** prix strictement entre $0$ et $7{,}14$ est compatible avec l'absence d'arbitrage. Deux actifs ne suffisent pas à couvrir trois risques.
+
+La @fig-cf-evaluer rassemble les cas.
+
+::: {#fig-cf-evaluer}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 14mm, font=\small]
+  \node[boite=bleuA, text width=46mm] (d) {Évaluer un gain futur $X$};
+  \node[decision, below=of d, text width=27mm] (q0) {prix d'état $> 0$ ?};
+  \node[boite=rougeA, text width=48mm, right=of q0] (r0) {Arbitrage dans le marché :\\ aucun prix n'a de sens};
+  \node[decision, below=of q0, text width=27mm] (q1) {$X = R\theta$ ?};
+  \node[boite=vertA, text width=48mm, right=of q1] (r1) {Un seul prix :\\ $\pi \cdot \theta = \psi \cdot X$};
+  \node[boite=orangeA, text width=46mm, below=of q1] (e) {Un intervalle de prix :\\ $\psi \cdot X$ pour tous les $\psi$};
+  \draw[fleche] (d) -- (q0); \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : évaluer un gain futur sans hypothèse sur les probabilités.
+
+:::
+
+::: {.critique titre="Ce que l'absence d'arbitrage ne dit pas"}
+Elle ne dit pas qu'un prix est **juste**, ni qu'il reflète la valeur d'une entreprise. Elle dit seulement que les prix sont **cohérents entre eux**. Une action surévaluée et une option calculée sur elle peuvent être parfaitement cohérentes.
+
+Elle suppose que l'on puisse acheter et vendre sans frais, emprunter et prêter au même taux, vendre à découvert, et que la liste des états soit complète. Le dernier point est le plus fragile. Si l'état qui survient n'était pas dans la liste, le portefeuille qui « reproduit » l'option ne la reproduit plus.
+:::
+
+## Vers les conditions KKT {#sec-cf-kkt}
+
+*Mathématiques 2* a admis que les conditions KKT sont nécessaires dans deux cas : contraintes affines, ou condition de Slater. Le premier cas est maintenant à portée de main.
+
+::: {#thm-cf-kkt}
+## Conditions KKT, contraintes affines
+
+Soit $f$ une fonction de classe $C^1$ sur un ouvert de $\mathbb{R}^n$, et $a$ un maximum local de $f$ sous les contraintes $a_1 \cdot x \le b_1, \dots, a_m \cdot x \le b_m$. Il existe $\lambda_1, \dots, \lambda_m \ge 0$ tels que
+$$\nabla f(a) = \lambda_1a_1 + \dots + \lambda_ma_m, \qquad \text{et } \lambda_i = 0 \text{ dès que } a_i \cdot a < b_i.$$
+:::
+
+::: {.proof}
+Soit $I$ l'ensemble des contraintes **saturées** en $a$, celles où $a_i \cdot a = b_i$.
+
+*Directions permises.* Soit $z$ tel que $a_i \cdot z \le 0$ pour tout $i \in I$. Pour $t > 0$ assez petit, $a + tz$ respecte toutes les contraintes : les saturées par le signe de $a_i \cdot z$, les autres par continuité. Comme $a$ est un maximum local, $f(a + tz) \le f(a)$. On divise par $t$ et l'on fait tendre $t$ vers $0$ : $\nabla f(a) \cdot z \le 0$.
+
+*Farkas.* En posant $z' = -z$ : pour tout $z'$ tel que $a_i \cdot z' \ge 0$ pour $i \in I$, on a $\nabla f(a) \cdot z' \ge 0$. Le @cor-cf-homogene donne $\nabla f(a) = \sum_{i \in I} \lambda_ia_i$ avec $\lambda_i \ge 0$. On pose $\lambda_i = 0$ pour $i \notin I$.
+:::
+
+En image : au maximum, le gradient de l'objectif est dans le **cône** des gradients des contraintes saturées (@fig-cf-kkt). S'il en sortait, une direction permise améliorerait l'objectif : ce serait le certificat.
+
+::: {#exm-cf-kkt-atelier}
+## Les multiplicateurs de l'atelier
+
+Vérifier le théorème pour l'atelier au point $(30, 40)$.
+:::
+
+**Résolution.** Les deux contraintes de ressources sont saturées, les contraintes de signe ne le sont pas. On retrouve $(5, 4) = 2\,(2, 1) + 1\,(1, 2)$.
+
+**Résultat.** $\lambda = (2, 1)$ : les poids de la preuve d'impossibilité (@exm-cf-atelier) sont les multiplicateurs.
+
+::: {#exm-cf-kkt-coin}
+## Un consommateur qui n'achète qu'un bien
+
+Utilité $3x_1 + x_2$, prix $30$ et $60$, revenu $1\,200$. Trouver les multiplicateurs au point $(40, 0)$.
+:::
+
+**Résolution.** Deux contraintes sont saturées : le budget, de gradient $(30, 60)$, et $-x_2 \le 0$, de gradient $(0, -1)$. On résout $(3, 1) = \lambda(30, 60) + \mu(0, -1)$ : $\lambda = 0{,}1$ et $\mu = 6 - 1 = 5$.
+
+**Résultat.** Les deux sont positifs. $\mu$ mesure ce qu'il manque au bien 2 pour être acheté : il apporte $1$ par unité, il devrait apporter $6$ pour valoir son prix.
+
+::: {#fig-cf-kkt}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.085cm, y=0.085cm]
+    \fill[bleuB] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle; \draw[line width=1pt, draw=bleuA] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle;
+    \fill[orangeB] (30,40) -- (66,58) -- (48,76) -- cycle;
+    \draw[->, line width=1.1pt, draw=vertA] (30,40) -- (58,54) node[right, etiq, text=vertA] {$(2, 1)$}; \draw[->, line width=1.1pt, draw=vertA] (30,40) -- (44,68) node[above, etiq, text=vertA] {$(1, 2)$};
+    \draw[->, line width=1.4pt, draw=rougeA] (30,40) -- (55,60); \node[etiq, text=rougeA, anchor=west] at (55,64) {$\nabla f = (5, 4)$};
+    \node[eq] at (30,40) {}; \node[etiq, anchor=north east] at (29,39) {$(30, 40)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (32,86) {L'atelier};
+  \end{scope}
+  \begin{scope}[xshift=7.8cm, x=0.085cm, y=0.085cm]
+    \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle; \draw[line width=1pt, draw=bleuA] (0,0) -- (40,0) -- (0,20) -- cycle;
+    \fill[orangeB] (40,0) -- (55,30) -- (66,14) -- (62,-14) -- (40,-20) -- cycle;
+    \draw[->, line width=1.1pt, draw=vertA] (40,0) -- (52,24); \node[etiq, text=vertA, anchor=south] at (50,25) {budget : $(30, 60)$}; \draw[->, line width=1.1pt, draw=vertA] (40,0) -- (40,-17) node[left, etiq, text=vertA] {$(0, -1)$};
+    \draw[->, line width=1.4pt, draw=rougeA] (40,0) -- (64,8) node[right, etiq, text=rougeA] {$\nabla f$};
+    \node[eq] at (40,0) {}; \node[etiq, anchor=north east] at (39,-1) {$(40, 0)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (32,86) {Un choix en coin};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Au maximum, le gradient est dans le cône des contraintes saturées. Les longueurs des flèches sont ajustées pour la lecture ; seules les directions comptent.
+
+:::
+
+Pour des contraintes courbes, la première étape de la preuve échoue : une direction tangente peut sortir aussitôt de l'ensemble. Le chapitre 5 dira quand on peut la réparer.
+
+## Sur ordinateur {#sec-cf-numerique}
+
+### Trouver, puis vérifier
+
+Le @lem-cf-independants donne un algorithme simple : essayer les familles de $m$ aliments au plus. S'il n'y a pas de solution, la projection de la cible sur le cône donne le certificat, comme dans le @lem-cf-separer.
+
+::: {#exm-cf-projection}
+## Le certificat par la projection
+
+Projeter $(1, 4)$ sur le cône des deux aliments, et retrouver $(3, -1)$.
+:::
+
+**Résolution.** Le point le plus proche est sur le bord porté par $(1, 3)$ : $q = \dfrac{1 + 12}{10}(1, 3) = (1{,}3\,;3{,}9)$. Alors $y = q - b = (0{,}3\,;-0{,}1)$.
+
+**Résultat.** C'est $0{,}1 \times (3, -1)$. Un certificat reste un certificat quand on le multiplie par un nombre strictement positif.
+
+```{r}
+#| label: cf-farkas-r
+# Projection de b sur le cône des colonnes de A : on essaie toutes les
+# familles de colonnes et l'on garde la meilleure à coefficients >= 0
+farkas <- function(A, b) {
+  mieux <- rep(0, ncol(A)); d <- sum(b^2)
+  for (k in 1:min(dim(A))) for (J in combn(ncol(A), k, simplify = FALSE)) {
+    M <- A[, J, drop = FALSE]
+    if (qr(M)$rank < k) next
+    x <- qr.solve(M, b); r <- sum((b - M %*% x)^2)
+    if (all(x > -1e-12) && r < d - 1e-12) {
+      mieux <- replace(rep(0, ncol(A)), J, x); d <- r } }
+  if (d < 1e-10) list(solution = mieux)
+  else list(certificat = as.vector(A %*% mieux - b)) }
+
+A <- cbind(c(2, 1), c(1, 3))
+farkas(A, c(4, 7))$solution                    # attendu : 1 2
+y <- farkas(A, c(1, 4))$certificat; y          # attendu : 0.3 -0.1
+round(c(t(A) %*% y, sum(y * c(1, 4))), 6)      # attendu : 0.5 0 -0.1
+E <- rbind(1, 0:2, (0:2)^2)                    # l'enquête sur les voitures
+y <- farkas(E, c(1, 1.5, 2.4))$certificat
+round(y / y[3], 3)                             # attendu : 2 -3 1
+```
+
+L'ordinateur retrouve le polynôme $k^2 - 3k + 2$ de l'enquête sans qu'on le lui ait soufflé.
+
+### Un certificat se vérifie avec des fractions
+
+Un solveur calcule avec des nombres arrondis. Quand il répond « impossible », faut-il le croire ? Mieux vaut lui demander un certificat, l'arrondir en fractions simples, et le vérifier exactement.
+
+```{python}
+#| label: cf-certificat-python
+from fractions import Fraction as F
+import numpy as np
+from scipy.optimize import linprog
+
+# L'atelier : une marge d'au moins 320 est-elle possible ?
+A = np.array([[2, 1], [1, 2], [-5, -4]]); b = np.array([100, 110, -320])
+r = linprog([0, 0], A_ub=A, b_ub=b)
+print(r.status)                                # 2 veut dire : impossible
+# attendu : 2
+
+# Certificat : y >= 0, A'y >= 0, y1 + y2 + y3 = 4, et b.y minimal
+c = linprog(b, A_ub=-A.T, b_ub=[0, 0], A_eq=[[1, 1, 1]], b_eq=[4])
+y = [F(v).limit_denominator(100) for v in c.x]
+print(*y)
+# attendu : 2 1 1
+print(*[sum(int(A[i, j]) * y[i] for i in range(3)) for j in range(2)],
+      sum(int(b[i]) * y[i] for i in range(3)))
+# attendu : 0 0 -10
+
+# Prix d'état, puis fourchette de prix de l'option à trois états
+R = np.array([[120, 105], [90, 105]]); pi = np.array([100, 100])
+psi = np.linalg.solve(R.T, pi)
+print(np.round(psi, 4), round(psi @ [15, 0], 4))
+# attendu : 0.4762 0.4762 7.1429
+R3 = np.array([[120, 105], [105, 105], [90, 105]])
+print(*[round(s * linprog([15 * s, 0, 0], A_eq=R3.T, b_eq=pi).fun, 4) + 0.0
+        for s in (1, -1)])
+# attendu : 0 7.1429
+```
+
+La dernière vérification, en fractions, ne contient aucune erreur d'arrondi : $0$, $0$ et $-10$. Elle ne dépend plus du solveur, et un lecteur peut la refaire à la main.
+
+::: {.donnees titre="Des prix réels ne sont pas des points"}
+Sur un marché, on n'observe pas *un* prix mais un prix d'achat et un prix de vente, à des instants un peu différents. Un petit écart avec la théorie n'est donc pas un arbitrage. Chercher des prix d'état dans des données demande de remplacer les égalités $\pi = R^\top\psi$ par des fourchettes, donc par des inégalités : c'est encore un problème de Farkas.
+:::
+
+## Synthèse {#sec-cf-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- Un **cône engendré** réunit tout ce que l'on obtient en mélangeant des activités à l'échelle voulue. Il est **fermé** s'il a un nombre fini de générateurs.
+- **Farkas** : ou bien $Ax = b$ a une solution $x \ge 0$, ou bien il existe un certificat $y$ avec $A^\top y \ge 0$ et $b \cdot y < 0$. Jamais les deux, jamais aucun.
+- Un certificat se lit comme des **prix** et se vérifie en quelques multiplications.
+- **Conséquences** : si un système a une solution, toute inégalité qui en découle est une somme pondérée de ses inégalités.
+- **Gordan** : toutes les inégalités strictes, ou des poids non tous nuls. **Stiemke** : une amélioration sans perte, ou des poids tous positifs.
+- **Pas d'arbitrage** si et seulement s'il existe des prix d'état strictement positifs.
+- **KKT, contraintes affines** : au maximum, le gradient est dans le cône des gradients des contraintes saturées.
+:::
+
+La @fig-cf-demonstrations montre l'ordre des démonstrations, et le @tbl-cf-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:------------------------|
+| Peut-on atteindre $b$ ? | Résoudre avec $m$ vecteurs indépendants (@lem-cf-independants) | `farkas()` |
+| Prouver que non ? | Vecteur perpendiculaire au bord du cône (@exm-cf-certificat) | `farkas()`, `linprog()` |
+| Un système d'inégalités impossible ? | Additionner jusqu'à faire disparaître les inconnues (@cor-cf-libre) | `linprog()` |
+| Borner un objectif ? | Poids sur les contraintes (@thm-cf-consequence) | `linprog()` |
+| Améliorer sans perdant ? | Poids tous positifs ? (@thm-cf-stiemke) | |
+| Prix sans arbitrage ? | Prix d'état (@thm-cf-arbitrage) | `np.linalg.solve()` |
+
+: Méthodes du chapitre {#tbl-cf-methodes}
+
+::: {#fig-cf-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (sp) {Séparer un point\\ (chapitre 1)};
+  \node[boite=bleuA, text width=37mm, right=of sp] (fe) {\textbf{Cône fermé}\\ vecteurs indépendants};
+  \node[boite=vertA, text width=37mm, right=of fe] (fa) {\textbf{Lemme de Farkas}};
+  \node[boite=vertA, text width=37mm, below=of fa] (in) {Versions avec\\ inégalités};
+  \node[boite=vertA, text width=37mm, below=of fe] (ho) {Forme historique};
+  \node[boite=vertA, text width=37mm, below=of sp] (co) {\textbf{Conséquences}\\ d'un système};
+  \node[boite=violetA, text width=37mm, below=of in] (go) {Gordan};
+  \node[boite=violetA, text width=37mm, below=of ho] (st) {Stiemke};
+  \node[boite=orangeA, text width=37mm, below=of co] (kk) {\textbf{KKT}\\ contraintes affines};
+  \node[boite=orangeA, text width=37mm, below=of st] (ar) {\textbf{Prix d'état},\\ pas d'arbitrage};
+  \draw[fleche] (sp) -- (fe); \draw[fleche] (fe) -- (fa); \draw[fleche] (fa) -- (in); \draw[fleche] (fa.south west) -- (ho.north east); \draw[fleche] (fe.south west) -- (co.north east);
+  \draw[fleche] (in) -- (go); \draw[fleche] (ho) -- (st); \draw[fleche] (ho.south west) -- (kk.north east); \draw[fleche] (st) -- (ar);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le lemme de Farkas est au centre ; il repose sur la fermeture du cône.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 3.** Décrire un cône et un convexe par leurs inégalités.
+- **Chapitre 5.** Gordan donnera le théorème de Fritz John ; la forme historique, le théorème KKT général.
+- **Chapitre 8.** Chercher le certificat de valeur minimale : c'est le programme dual.
+- ***Mathématiques 2*.** Chapitre 9 : le théorème KKT admis y est maintenant démontré pour des contraintes affines.
+- ***Mathématiques 4*.** Probabilités et espérance ; la probabilité ajustée en est un cas particulier.
+:::
+
+**Retour au problème.** *Montrer une solution prouve qu'il y en a une. Comment prouver qu'il n'y en a pas ?* En montrant un certificat : des poids qui, appliqués au système, produisent une absurdité. Le lemme de Farkas garantit qu'il en existe un chaque fois qu'il n'y a pas de solution. Il ne reste jamais de cas douteux.
+
+## Questions de compréhension {#sec-cf-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si un ordinateur a essayé un million de mélanges sans succès, la cible est impossible. »
+
+*Réponse.* Faux. Il y a une infinité de mélanges. Seul un certificat prouve l'impossibilité.
+
+**Question 2.** « Un système peut avoir à la fois une solution et un certificat. »
+
+*Réponse.* Faux. On aurait $b \cdot y \ge 0$ et $b \cdot y < 0$ (@thm-cf-farkas).
+
+**Question 3.** « Un certificat est unique. »
+
+*Réponse.* Faux. On peut le multiplier par tout nombre strictement positif, et il peut y en avoir de directions différentes.
+
+**Question 4.** « Tout cône convexe est fermé. »
+
+*Réponse.* Faux. Celui de l'@exm-cf-disque ne l'est pas. C'est vrai si le nombre de générateurs est fini.
+
+**Question 5.** « S'il n'y a pas d'arbitrage, chaque actif a un seul prix possible. »
+
+*Réponse.* Faux si le marché ne permet pas de le reproduire (@exm-cf-incomplet).
+
+**Question 6.** « La probabilité ajustée est la probabilité que l'état se réalise. »
+
+*Réponse.* Faux. C'est un prix d'état, multiplié par $1 + r$ (@exm-cf-frequence).
+
+## Exercices corrigés {#sec-cf-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Cônes
+
+::: {#exr-cf-1}
+## Un mélange à trouver
+
+Avec les aliments $(2, 1)$ et $(1, 3)$, peut-on obtenir $(5, 5)$ ?
+:::
+
+**Solution.** $2x_1 + x_2 = 5$ et $x_1 + 3x_2 = 5$ : $x_1 = 2$, $x_2 = 1$. Oui : $(4, 2) + (1, 3) = (5, 5)$.
+
+::: {#exr-cf-2}
+## Toutes les cibles possibles
+
+Décrire par deux inégalités l'ensemble des cibles $(b_1, b_2)$ que ces deux aliments permettent d'atteindre.
+:::
+
+**Solution.** En résolvant, $x_1 = \dfrac{3b_1 - b_2}{5}$ et $x_2 = \dfrac{2b_2 - b_1}{5}$. Il faut $3b_1 - b_2 \ge 0$ et $-b_1 + 2b_2 \ge 0$.
+
+**Interprétation.** Les coefficients, $(3, -1)$ et $(-1, 2)$, sont les générateurs du cône dual (@exm-cf-dual). Un cône et son dual se décrivent l'un l'autre : le chapitre 3 le démontrera en général.
+
+::: {#exr-cf-3}
+## Deux façons de simplifier
+
+On mélange $1$ kilogramme de $(2, 1)$, $1$ de $(1, 3)$ et $3$ de $(1, 1)$. Obtenir le même apport avec deux aliments seulement, de deux façons.
+:::
+
+**Solution.** L'apport est $(6, 7)$.
+
+*Sans le troisième.* $(1, 1) = 0{,}4\,(2, 1) + 0{,}2\,(1, 3)$ (@exm-cf-reduire). On obtient $1 + 1{,}2 = 2{,}2$ et $1 + 0{,}6 = 1{,}6$ : $(4{,}4 + 1{,}6,\ 2{,}2 + 4{,}8) = (6, 7)$.
+
+*Sans le premier.* $x_2 + x_3 = 6$ et $3x_2 + x_3 = 7$ : $x_2 = 0{,}5$ et $x_3 = 5{,}5$.
+
+**Interprétation.** Le choix entre les deux recettes n'est plus une question de possibilité mais de coût.
+
+::: {#exr-cf-4}
+## Un cône et son dual
+
+Trouver le cône dual de $K = \operatorname{cone}\big((1, 0), (1, 1)\big)$ et l'écrire comme un cône engendré.
+:::
+
+**Solution.** $y \in K^*$ si $y_1 \ge 0$ et $y_1 + y_2 \ge 0$. Les directions limites sont $(0, 1)$, qui donne $0$ et $1$, et $(1, -1)$, qui donne $1$ et $0$. Et $y = y_1(1, -1) + (y_1 + y_2)(0, 1)$, avec deux coefficients positifs ou nuls. Donc $K^* = \operatorname{cone}\big((1, -1), (0, 1)\big)$.
+
+::: {#exr-cf-5}
+## Rendements constants
+
+Une entreprise produit au plus $2$ unités par heure de travail. On note $(-L, q)$ ses productions, avec $L \ge 0$ et $0 \le q \le 2L$. Montrer que cet ensemble est un cône engendré par deux vecteurs. Reste-t-il un cône si les dix premières heures ne produisent rien ?
+:::
+
+**Solution.** $(-L, q) = \dfrac q2(-1, 2) + \left(L - \dfrac q2\right)(-1, 0)$, et les deux coefficients sont positifs ou nuls. Réciproquement, toute combinaison positive de $(-1, 2)$ et $(-1, 0)$ respecte les conditions. Avec un coût fixe, $(-20, 20)$ est possible et sa moitié $(-10, 10)$ ne l'est pas (@exr-ps-21) : ce n'est plus un cône.
+
+### Solutions et certificats
+
+::: {#exr-cf-6}
+## L'un ou l'autre
+
+Avec les vecteurs $(1, 2)$ et $(3, 1)$, donner une solution ou un certificat pour $b = (5, 5)$, puis pour $b = (1, 3)$.
+:::
+
+**Solution.** *$(5, 5)$.* $x_1 + 3x_2 = 5$ et $2x_1 + x_2 = 5$ : $x = (2, 1)$. Solution.
+
+*$(1, 3)$.* La cible est du côté de $(1, 2)$. On prend $y$ perpendiculaire à $(1, 2)$ : $y = (2, -1)$. Alors $y \cdot (1, 2) = 0$, $y \cdot (3, 1) = 5$ et $y \cdot b = 2 - 3 = -1$. Certificat.
+
+::: {#exr-cf-7}
+## Une autre enquête
+
+Le nombre d'enfants vaut $0$, $1$, $2$ ou $3$. On annonce une moyenne de $2{,}5$ et une moyenne des carrés de $6{,}4$. Trouver un certificat d'impossibilité.
+:::
+
+**Solution.** La moyenne est entre $2$ et $3$ : on essaie $(k - 2)(k - 3) = k^2 - 5k + 6$, qui vaut $6$, $2$, $0$, $0$. Sa moyenne serait $6{,}4 - 12{,}5 + 6 = -0{,}1 < 0$. Le certificat est $y = (6, -5, 1)$.
+
+**Interprétation.** Avec une moyenne de $2{,}5$, la moyenne des carrés est au moins $6{,}5$ : des nombres entiers ne peuvent pas être trop groupés autour d'une valeur non entière.
+
+::: {#exr-cf-8}
+## Un sac trop petit
+
+Deux aliments apportent $2$ et $1$ unités de vitamine par kilogramme. Peut-on obtenir $9$ unités avec au plus $4$ kilogrammes ? Écrire le système, puis le certificat du @cor-cf-inegalites.
+:::
+
+**Solution.** $x_1 + x_2 \le 4$ et $-2x_1 - x_2 \le -9$, $x \ge 0$. Avec $y = (2, 1)$ : $A^\top y = 2\,(1, 1) + (-2, -1) = (0, 1) \ge 0$ et $b \cdot y = 8 - 9 = -1$. Impossible.
+
+**Interprétation.** Même le meilleur aliment n'apporte que $2$ par kilogramme, donc $8$ pour $4$ kilogrammes.
+
+::: {#exr-cf-9}
+## Un planning
+
+La tâche 2 commence au moins $3$ jours après la tâche 1, la tâche 3 au moins $2$ jours après la tâche 2. On veut commencer la tâche 3 au plus $4$ jours après la tâche 1. Prouver que c'est impossible. De combien faut-il assouplir ?
+:::
+
+**Solution.** $x_1 - x_2 \le -3$, $x_2 - x_3 \le -2$, $x_3 - x_1 \le 4$. La somme donne $0 \le -1$ : certificat $(1, 1, 1)$. Il manque **un** jour en tout, à gagner sur n'importe laquelle des trois contraintes : avec $5$ jours au lieu de $4$, les dates $0$, $3$, $5$ conviennent.
+
+::: {#exr-cf-10}
+## Deux entrepôts, deux villes
+
+Deux entrepôts ont $30$ et $20$ tonnes, deux villes en demandent au moins $25$ et $30$. Écrire le système des quatre quantités transportées et donner un certificat.
+:::
+
+**Solution.** On note $x_{ij} \ge 0$ la quantité envoyée de l'entrepôt $i$ à la ville $j$ :
+$$x_{11} + x_{12} \le 30, \quad x_{21} + x_{22} \le 20, \quad -x_{11} - x_{21} \le -25, \quad -x_{12} - x_{22} \le -30.$$
+Avec les poids $(1, 1, 1, 1)$, chaque $x_{ij}$ apparaît une fois avec $+1$, une fois avec $-1$ : il reste $0 \le 50 - 55 = -5$.
+
+**Interprétation.** Le certificat dit simplement : il y a $50$ tonnes pour $55$ demandées. Si certaines routes étaient fermées, l'impossibilité pourrait être locale, et les poids désigneraient le groupe de villes en cause.
+
+::: {#exr-cf-11}
+## L'élimination de Fourier
+
+Résoudre le système $x + y \le 4$, $-x + y \le 0$, $-y \le -3$ en éliminant $x$. Retrouver un certificat.
+:::
+
+**Solution.** Les deux premières lignes disent $y \le x \le 4 - y$. Un tel $x$ existe si et seulement si $y \le 4 - y$, soit $2y \le 4$ : c'est la **somme** des deux lignes. Il reste $2y \le 4$ et $-y \le -3$. On ajoute deux fois la seconde : $0 \le -2$. Impossible.
+
+En remontant, on a utilisé la première ligne une fois, la deuxième une fois, la troisième deux fois : $y = (1, 1, 2)$, et $b \cdot y = 4 + 0 - 6 = -2$.
+
+**Interprétation.** Éliminer une inconnue, c'est additionner des inégalités deux à deux. Cette méthode, qui remonte à Fourier, donne une autre démonstration du lemme de Farkas, sans géométrie. Elle devient vite lourde : le nombre d'inégalités peut croître très rapidement.
+
+### Conséquences
+
+::: {#exr-cf-12}
+## D'autres marges
+
+Dans l'atelier de l'@exm-cf-atelier, chaque produit rapporte maintenant $3$. Prouver en une ligne que la marge ne dépasse pas $210$, et que cette borne est atteinte.
+:::
+
+**Solution.** $2y_1 + y_2 = 3$ et $y_1 + 2y_2 = 3$ donnent $y = (1, 1)$. On additionne les deux contraintes : $3q_1 + 3q_2 \le 210$. En $(30, 40)$ : $3 \times 70 = 210$.
+
+::: {#exr-cf-13}
+## Les productions maximales
+
+Déduire des contraintes de l'atelier, signes compris, que $q_1 \le 50$ et $q_2 \le 55$.
+:::
+
+**Solution.** $\dfrac12 \times (2q_1 + q_2 \le 100)$ donne $q_1 + \dfrac12 q_2 \le 50$ ; on ajoute $\dfrac12 \times (-q_2 \le 0)$. De même, $\dfrac12 \times (q_1 + 2q_2 \le 110)$ plus $\dfrac12 \times (-q_1 \le 0)$ donne $q_2 \le 55$.
+
+::: {#exr-cf-14}
+## Une contrainte inutile
+
+L'atelier a aussi un entrepôt de $75$ places : $q_1 + q_2 \le 75$. Montrer que cette contrainte ne sert à rien. À partir de quelle capacité servirait-elle ?
+:::
+
+**Solution.** $2y_1 + y_2 = 1$ et $y_1 + 2y_2 = 1$ donnent $y = \left(\dfrac13, \dfrac13\right)$ : les deux premières contraintes entraînent $q_1 + q_2 \le \dfrac{210}{3} = 70$. La troisième en est une conséquence. Elle ne compterait qu'en dessous de $70$, valeur atteinte en $(30, 40)$.
+
+::: {#exr-cf-15}
+## Une borne fausse
+
+Est-il vrai que $q_1 + 3q_2 \le 160$ pour tous les plans de l'atelier ? Quelle est la meilleure borne ?
+:::
+
+**Solution.** Non : $(0, 55)$ donne $165$. La meilleure borne est $165$ : $\dfrac32 \times (q_1 + 2q_2 \le 110)$ donne $\dfrac32 q_1 + 3q_2 \le 165$, et l'on ajoute $\dfrac12 \times (-q_1 \le 0)$.
+
+**Interprétation.** Le poids de la machine est nul : quand on ne fabrique que le produit 2, il reste des heures de machine, et une heure de plus ne vaudrait rien.
+
+### Trois alternatives
+
+::: {#exr-cf-16}
+## Gordan, deux fois
+
+Pour chaque famille, trouver une direction $x$ ou des poids : $(1, 2)$ et $(2, -1)$ ; puis $(1, 0)$, $(0, 1)$ et $(-1, -1)$.
+:::
+
+**Solution.** *Première famille.* $x = (-1, 0)$ donne $-1$ et $-2$ : une direction. *Seconde.* La somme des trois vecteurs est nulle : les poids $(1, 1, 1)$.
+
+::: {#exr-cf-17}
+## Stiemke, deux fois
+
+Même question avec le @thm-cf-stiemke : $(1, -1)$ et $(-1, 1)$ ; puis $(1, 0)$, $(-1, 0)$ et $(0, 1)$.
+:::
+
+**Solution.** *Première famille.* La somme est nulle : poids $(1, 1)$. Ce que l'un gagne, l'autre le perd. *Seconde.* $x = (0, 1)$ donne $0$, $0$, $1$ : personne ne perd, le troisième gagne.
+
+::: {#exr-cf-18}
+## Les poids d'une société bloquée
+
+Une réforme $(x_1, x_2)$ change la satisfaction de trois groupes de $2x_1 + x_2$, $-x_1 + x_2$ et $-x_1 - 3x_2$. Montrer qu'aucune réforme n'améliore strictement la situation des trois. Trouver les poids. Que disent-ils ?
+:::
+
+**Solution.** On veut $a_i \cdot x > 0$ pour les trois ; en changeant $x$ en $-x$, c'est la question de Gordan. On cherche $y$ avec $2y_1 - y_2 - y_3 = 0$ et $y_1 + y_2 - 3y_3 = 0$. En additionnant : $3y_1 = 4y_3$. Avec $y_3 = 3$ : $y_1 = 4$ et $y_2 = 5$. On vérifie : $8 - 5 - 3 = 0$ et $4 + 5 - 9 = 0$.
+
+**Interprétation.** La situation actuelle maximise, au premier ordre, la somme des satisfactions pondérée par $(4, 5, 3)$. Une situation où aucune réforme ne profite à tous se comporte comme si quelqu'un avait choisi ces poids ; cela ne prouve pas que ce soient les bons.
+
+### Arbitrage
+
+::: {#exr-cf-19}
+## Une autre action
+
+Une action de $50$ vaudra $60$ ou $45$ ; un placement de $50$ rapporte $52$. Trouver les prix d'état, la probabilité ajustée, et le prix d'une option qui donne le droit de **vendre** l'action à $52$.
+:::
+
+**Solution.** $60\psi_1 + 45\psi_2 = 50$ et $52(\psi_1 + \psi_2) = 50$. De la seconde, $\psi_1 + \psi_2 = \dfrac{25}{26}$ ; on reporte : $15\psi_1 = 50 - \dfrac{45 \times 25}{26} = \dfrac{175}{26}$, donc $\psi_1 = \dfrac{35}{78}$ et $\psi_2 = \dfrac{40}{78}$. En multipliant par $1{,}04$ : $q = \left(\dfrac{7}{15}, \dfrac{8}{15}\right)$.
+
+L'option de vente rapporte $0$ ou $52 - 45 = 7$. Son prix est $7 \times \dfrac{40}{78} = \dfrac{140}{39} \approx 3{,}59$.
+
+::: {#exr-cf-20}
+## Une option trop chère
+
+Sur le marché de l'@exm-cf-prix-etat, l'option de l'@exm-cf-option est cotée $9$. Construire un arbitrage et chiffrer le gain.
+:::
+
+**Solution.** On vend l'option, $+9$, et l'on achète le portefeuille qui la reproduit, $-\dfrac{50}{7}$ : une demi-action, et un emprunt de $\dfrac{300}{7} \approx 42{,}86$. On encaisse aujourd'hui $9 - \dfrac{50}{7} = \dfrac{13}{7} \approx 1{,}86$. Demain, le portefeuille rapporte exactement ce que l'on doit à l'acheteur de l'option, dans les deux états.
+
+::: {#exr-cf-21}
+## Acheter ou vendre : une égalité
+
+Une option d'achat et une option de vente portent sur la même action, au même prix d'exercice $k$. Montrer que, sans arbitrage, (prix de l'achat) $-$ (prix de la vente) $=$ (prix de l'action) $- \dfrac{k}{1 + r}$. Vérifier avec $k = 105$ sur le marché de l'@exm-cf-prix-etat.
+:::
+
+**Solution.** Si l'action vaut $s$ demain, l'option d'achat rapporte $\max(s - k, 0)$, celle de vente $\max(k - s, 0)$. Leur différence est $s - k$ dans tous les cas. C'est le gain d'un portefeuille : une action, moins un placement qui rapportera $k$. D'après la @prp-cf-replication, les prix sont égaux.
+
+*Vérification.* Achat : $\dfrac{50}{7}$. Vente : $15 \times \dfrac{10}{21} = \dfrac{50}{7}$. Différence $0$, et $100 - \dfrac{105}{1{,}05} = 0$.
+
+::: {#exr-cf-22}
+## Trois monnaies
+
+Un euro s'échange contre $150$ dinars, un dollar contre $140$ dinars, et un euro contre $1{,}10$ dollar. Y a-t-il un arbitrage ? Quel cours de l'euro en dollars le ferait disparaître ? On néglige les frais.
+:::
+
+**Solution.** Un euro donne $1{,}10$ dollar, donc $154$ dinars, donc $\dfrac{154}{150} \approx 1{,}027$ euro. On gagne $2{,}7\,\%$ à chaque tour : arbitrage. Il disparaît si un euro vaut $\dfrac{150}{140} \approx 1{,}071$ dollar.
+
+**Interprétation.** Sans arbitrage, trois monnaies n'ont que deux cours indépendants : il existe un prix pour chacune, et les cours sont leurs rapports.
+
+::: {#exr-cf-23}
+## Une fourchette
+
+Une action de $100$ vaudra $130$, $100$ ou $80$ ; un placement sans intérêt rend $100$ pour $100$. Entre quelles bornes se trouve le prix d'une option d'achat de prix d'exercice $100$ ?
+:::
+
+**Solution.** Avec un placement de $1$ : $\psi_1 + \psi_2 + \psi_3 = 1$ et $130\psi_1 + 100\psi_2 + 80\psi_3 = 100$. En retranchant $100$ fois la première : $30\psi_1 = 20\psi_3$. Donc $\psi_3 = 1{,}5\,\psi_1$ et $\psi_2 = 1 - 2{,}5\,\psi_1 > 0$, soit $0 < \psi_1 < 0{,}4$. L'option rapporte $30$ dans le premier état : son prix $30\psi_1$ est strictement entre $0$ et $12$.
+
+### Problème de synthèse
+
+::: {#exr-cf-24}
+## Trois actifs, un prix faux
+
+Sur le marché de l'@exr-cf-23, on cote aussi l'option d'achat de prix d'exercice $100$, au prix de $13$.
+
+1. Écrire le système des prix d'état pour les trois actifs, et montrer qu'il n'a pas de solution strictement positive.
+2. Montrer que le portefeuille « $0{,}6$ action et un emprunt de $48$ » rapporte au moins autant que l'option dans tous les états. En déduire un arbitrage.
+3. Le prix de l'option est corrigé à $9$. Trouver les prix d'état. Sont-ils uniques ?
+4. Évaluer l'option de vente de prix d'exercice $100$ de deux façons.
+5. Un nouvel actif rapporte $10$ si l'action bouge, $0$ si elle reste à $100$. Trouver son prix et le portefeuille qui le reproduit.
+6. Qu'a apporté l'option au marché ?
+:::
+
+**Solution.** *Question 1.*
+$$\begin{pmatrix} 1 & 1 & 1 \\ 130 & 100 & 80 \\ 30 & 0 & 0 \end{pmatrix} \begin{pmatrix} \psi_1 \\ \psi_2 \\ \psi_3 \end{pmatrix} = \begin{pmatrix} 1 \\ 100 \\ 13 \end{pmatrix}.$$
+$\psi_1 = \dfrac{13}{30}$, $\psi_3 = 1{,}5\,\psi_1 = \dfrac{13}{20}$ et $\psi_2 = 1 - \dfrac{13}{12} = -\dfrac{1}{12} < 0$. La solution est unique et n'est pas positive : il y a un arbitrage (@thm-cf-arbitrage).
+
+*Question 2.* Le portefeuille rapporte $0{,}6s - 48$ : $30$, $12$ et $0$. L'option rapporte $30$, $0$ et $0$. Il coûte $60 - 48 = 12$. On vend donc l'option $13$ et l'on achète le portefeuille $12$ : on encaisse $1$ aujourd'hui, et demain il reste $0$, $12$ ou $0$ (@fig-cf-synthese).
+
+*Question 3.* $\psi_1 = \dfrac{9}{30} = 0{,}3$, $\psi_3 = 0{,}45$, $\psi_2 = 0{,}25$. Ils sont strictement positifs : pas d'arbitrage. Ils sont uniques, car la matrice est inversible.
+
+*Question 4.* L'option de vente rapporte $0$, $0$ et $20$. Par les prix d'état : $20 \times 0{,}45 = 9$. Par l'@exr-cf-21 avec $r = 0$ : achat $-$ vente $= 100 - 100 = 0$, donc $9$.
+
+*Question 5.* $10 \times 0{,}3 + 10 \times 0{,}45 = 7{,}5$. On cherche $m$ dinars placés, $\theta$ actions et $\kappa$ options. Dans l'état du milieu : $m + 100\theta = 0$. Dans l'état bas : $m + 80\theta = 10$, donc $\theta = -\dfrac12$ et $m = 50$. Dans l'état haut : $50 - 65 + 30\kappa = 10$, donc $\kappa = \dfrac56$. Coût : $50 - 50 + 9 \times \dfrac56 = 7{,}5$.
+
+*Question 6.* Avant l'option, deux actifs pour trois états : beaucoup de gains ne pouvaient être ni reproduits ni évalués exactement. Avec elle, il y a autant d'actifs indépendants que d'états : tout gain futur a un portefeuille et un prix. On dit que le marché est **complet**.
+
+**Interprétation.** Une option cotée transporte de l'information : son prix fixe le prix d'état que l'action et le placement laissaient indéterminé.
+
+::: {#fig-cf-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.15cm, y=0.12cm]
+  \begin{scope}[shift={(-70,0)}]
+    \fill[orB] (80,0) -- (100,12) -- (130,30) -- (100,0) -- cycle;
+    \draw[axe] (72,0) -- (139,0) node[right, etiq] {action}; \draw[axe] (72,0) -- (72,37) node[above, etiq] {gain demain};
+    \draw[line width=1.3pt, draw=bleuA] (75,0) -- (100,0) -- (135,35); \draw[line width=1.3pt, draw=orangeA] (76,-2.4) -- (136,33.6);
+    \foreach \s/\g in {80/0,100/12,130/30} {\node[eq] at (\s,\g) {};} \node[pt=bleuA] at (100,0) {};
+    \draw[<->, draw=rougeA, line width=0.9pt] (100,0.8) -- (100,11.2); \node[etiq, text=rougeA, anchor=west] at (106,3) {écart : $12$};
+    \foreach \s in {80,100,130} {\node[etiq, anchor=north] at (\s,-1.2) {$\s$};}
+    \node[etiq, text=orangeA, anchor=east] at (108,20.5) {$0{,}6$ action $-\ 48$}; \node[etiq, text=bleuA, anchor=west] at (119,15) {option};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le portefeuille rapporte toujours au moins autant que l'option, et coûte $12$. À $13$, l'option est trop chère.
+
+:::
+
+```{r}
+#| label: cf-synthese-r
+R <- cbind(placement = 1, action = c(130, 100, 80), option = c(30, 0, 0))
+etat <- function(prix) solve(t(R), prix)
+round(etat(c(1, 100, 13)), 4)               # attendu : 0.4333 -0.0833 0.65
+psi <- etat(c(1, 100, 9)); psi              # attendu : 0.3 0.25 0.45
+theta <- c(-48, 0.6, -1)                    # emprunt, action, option vendue
+c(sum(theta * c(1, 100, 13)), R %*% theta)  # attendu : -1 0 12 0
+round(solve(R, c(10, 0, 10)), 4)            # attendu : 50 -0.5 0.8333
+sum(psi * c(10, 0, 10))                     # attendu : 7.5
+```
+
+```{python}
+#| label: cf-synthese-python
+# Chercher un arbitrage : portefeuille borné, gain total maximal
+R = np.array([[1, 130, 30], [1, 100, 0], [1, 80, 0]])
+G = lambda pi: np.vstack([-pi, R])
+for prix in (13, 9):
+    pi = np.array([1, 100, prix])
+    r = linprog(-G(pi).sum(axis=0), A_ub=-G(pi), b_ub=np.zeros(4),
+                bounds=[(-100, 100), (-1, 1), (-1, 1)])
+    print(prix, "arbitrage" if -r.fun > 1e-7 else "pas d'arbitrage")
+# attendu : 13 9
+# Prix d'état exacts, en fractions
+p1 = F(9, 30); p3 = F(3, 2) * p1; p2 = 1 - p1 - p3
+print(p1, p2, p3, 130 * p1 + 100 * p2 + 80 * p3)
+# attendu : 3/10 1/4 9/20 100
+```
+
+## Exercices complémentaires {#sec-cf-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-cf-c1}
+## Sur le bord
+
+Avec les aliments $(2, 1)$ et $(1, 3)$, peut-on obtenir $(2, 6)$ ? Combien d'aliments faut-il ?
+:::
+
+*Réponse.* Oui, avec $2$ kilogrammes du second seulement : la cible est sur le bord du cône.
+
+::: {#exr-cf-c2}
+## De l'autre côté
+
+Donner un certificat pour la cible $(3, 1)$ avec les mêmes aliments.
+:::
+
+*Réponse.* $y = (-1, 2)$ : $0$ et $5$ sur les aliments, $-1$ sur la cible.
+
+::: {#exr-cf-c3}
+## Un cône égal à son dual
+
+Trouver le cône dual de $\mathbb{R}^n_+$.
+:::
+
+*Réponse.* $\mathbb{R}^n_+$ lui-même.
+
+::: {#exr-cf-c4}
+## Une conséquence par addition
+
+De $x_1 + 2x_2 \le 8$ et $3x_1 + x_2 \le 9$, déduire une borne pour $4x_1 + 3x_2$. Est-elle atteinte ?
+:::
+
+*Réponse.* $17$, avec les poids $(1, 1)$ ; oui, en $(2, 3)$.
+
+::: {#exr-cf-c5}
+## Le prix de l'action
+
+Un placement de $100$ rapporte $105$. Une action vaudra $120$ ou $90$. Entre quelles bornes son prix ne crée-t-il pas d'arbitrage ?
+:::
+
+*Réponse.* Strictement entre $\dfrac{90}{1{,}05} \approx 85{,}7$ et $\dfrac{120}{1{,}05} \approx 114{,}3$.
+
+::: {#exr-cf-c6}
+## La somme des prix d'état
+
+Un actif rapporte $1$ dans tous les états. Quel est son prix en fonction de $\psi$ ? Et dans l'@exm-cf-prix-etat ?
+:::
+
+*Réponse.* $\sum_s \psi_s = \dfrac{1}{1 + r}$ ; $\dfrac{20}{21} \approx 0{,}952$.
+
+::: {#exr-cf-c7}
+## Farkas pour les probabilités
+
+Soit $P$ une matrice carrée à coefficients positifs ou nuls dont chaque ligne a pour somme $1$. Montrer, avec le lemme de Farkas, qu'il existe des parts $x \ge 0$, de somme $1$, telles que $P^\top x = x$.
+:::
+
+*Réponse.* Un certificat serait $(z, \tau)$ avec $Pz - z + \tau\mathbf{1} \ge 0$ et $\tau < 0$. À la ligne où $z_i$ est le plus grand, $(Pz)_i \le z_i$, donc le membre de gauche est au plus $\tau < 0$ : contradiction.
+
+::: {#exr-cf-c8}
+## Programmer l'élimination
+
+Écrire en R ou en Python une fonction qui élimine une inconnue d'un système $Ax \le b$ par la méthode de Fourier. L'appliquer deux fois au système de l'@exr-cf-11.
+:::
+
+*Réponse.* Garder les lignes où le coefficient est nul ; pour chaque couple d'une ligne à coefficient positif $\alpha$ et d'une ligne à coefficient négatif $-\beta$, ajouter $\dfrac1\alpha$ fois la première et $\dfrac1\beta$ fois la seconde. À la fin, il reste $0 \le -1$, à un facteur positif près.

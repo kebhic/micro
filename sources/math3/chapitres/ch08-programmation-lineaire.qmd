@@ -1,0 +1,1421 @@
+# Programmation linéaire {#sec-pl}
+
+```{r}
+#| label: pl-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+L'atelier connaît ses marges et ses heures. Un voisin lui propose une heure de machine de plus. Combien peut-il la payer ?
+
+La réponse, $2$, est apparue quatre fois : comme poids d'une preuve (chapitre 2), comme pente (chapitre 4), comme multiplicateur (chapitre 5), comme prix (chapitre 7). Ici, l'objectif et toutes les contraintes sont **linéaires**. Ce cas est plus simple que les autres, et bien plus riche : le prix se calcule en même temps que le programme, par une méthode que l'on peut faire à la main, et qui s'arrête toujours.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que vaut une heure de machine ?
+:::
+
+Un programme linéaire a toujours un compagnon, le programme des prix. L'un cherche le meilleur plan, l'autre la meilleure preuve que l'on ne peut pas faire mieux. On démontre que les deux se rejoignent, puis on les résout ensemble (@fig-pl-carte).
+
+**Statut des résultats.** Tout est démontré. Deux résultats sur la durée des calculs sont seulement cités à la @sec-pl-simplexe. La démonstration de la règle de Bland peut être laissée de côté en première lecture.
+
+**Outils mathématiques.** Conséquences d'un système d'inégalités (chapitre 2, @thm-cf-consequence) ; sommets d'un polyèdre (chapitre 3) ; prix et valeur (chapitre 7) ; résolution d'un système linéaire (*Algèbre I*).
+
+::: {#fig-pl-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-pl-ecrire} Écrire}\\ un programme,\\ un sommet};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-pl-dual} Les prix}\\ dualité forte};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-pl-ecarts} Les écarts}\\ ce qui reste\\ est gratuit};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-pl-simplexe} Le simplexe}\\ de sommet\\ en sommet};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-pl-changer} Changer}\\ les données};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-pl-applications} Jeux, transport},\\ \textbf{\ref*{sec-pl-numerique} calcul}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1939" lieu="Leningrad"}
+Kantorovitch publie une méthode pour organiser la production, née d'une question d'une entreprise de contreplaqué [@Kantorovich1960].
+:::
+
+::: {.jalon an="1941" lieu="États-Unis"}
+Hitchcock pose et résout le problème du transport d'un produit entre plusieurs lieux [@Hitchcock1941].
+:::
+
+::: {.jalon an="1945" lieu="États-Unis"}
+Stigler cherche le régime le moins cher qui couvre les besoins d'une personne [@Stigler1945].
+:::
+
+::: {.jalon an="1947" lieu="Washington"}
+Dantzig invente la méthode du simplexe, publiée en 1951 [@Dantzig1951]. Dans le même recueil, Gale, Kuhn et Tucker publient le théorème de dualité et son lien avec les jeux [@GaleKuhnTucker1951].
+:::
+
+::: {.jalon an="1972" lieu="États-Unis"}
+Klee et Minty construisent des programmes où le simplexe visite tous les sommets [@KleeMinty1972].
+:::
+
+::: {.jalon an="1977" lieu="États-Unis"}
+Bland donne une règle très simple qui empêche le simplexe de tourner en rond [@Bland1977].
+:::
+
+::: {.sources}
+@NobelKantorovich ; @MacTutorDantzig ; notices et résumés des articles cités. Les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Écrire un programme linéaire {#sec-pl-ecrire}
+
+### Deux formes, un même problème
+
+::: {#def-pl-formes}
+## Programme linéaire
+
+Soit $A$ une matrice $m \times n$, $b \in \mathbb{R}^m$ et $c \in \mathbb{R}^n$. Un programme linéaire est sous **forme canonique** s'il s'écrit
+$$(P) \qquad \text{maximiser } c \cdot x \quad \text{sous } Ax \le b, \quad x \ge 0,$$
+et sous **forme standard** s'il s'écrit : maximiser $c \cdot z$ sous $Az = b$, $z \ge 0$.
+:::
+
+- $x_j$ : le niveau de l'activité $j$ ; $c_j$ : ce que rapporte une unité ;
+- $a_{ij}$ : la quantité de ressource $i$ utilisée par une unité de l'activité $j$ ;
+- $b_i$ : la quantité de ressource $i$ disponible.
+
+On passe d'une forme à l'autre par des règles simples.
+
+::: {.methode titre="Mettre un programme en forme"}
+1. **Minimiser** $c \cdot x$, c'est maximiser $-c \cdot x$, puis changer le signe du résultat.
+2. $a \cdot x \ge \beta$ devient $-a \cdot x \le -\beta$.
+3. Une **égalité** devient deux inégalités.
+4. Une variable **libre**, de signe quelconque, devient une différence : $x = u - v$, avec $u, v \ge 0$.
+5. Pour passer d'une inégalité à une égalité, on ajoute une **variable d'écart** $s \ge 0$ : $a \cdot x \le \beta$ devient $a \cdot x + s = \beta$.
+:::
+
+::: {#exm-pl-atelier}
+## L'atelier et ses heures perdues
+
+Écrire l'atelier sous forme standard. Que signifient les variables d'écart ?
+:::
+
+**Résolution.** On maximise $5q_1 + 4q_2$ sous
+$$\begin{pmatrix} 2 & 1 & 1 & 0 \\ 1 & 2 & 0 & 1 \end{pmatrix}\begin{pmatrix} q_1 \\ q_2 \\ s_1 \\ s_2 \end{pmatrix} = \begin{pmatrix} 100 \\ 110 \end{pmatrix}, \qquad q_1, q_2, s_1, s_2 \ge 0.$$
+
+**Résultat.** $s_1$ et $s_2$ sont les heures de machine et de travail **non utilisées**. En $(50, 0)$, $s = (0, 60)$ : la machine est pleine, et $60$ heures de travail sont perdues.
+
+::: {#exm-pl-regime}
+## Le régime le moins cher
+
+Il faut au moins $8$ unités d'énergie et $9$ de protéines. Un kilo de céréales apporte $2$ et $1$, pour $2$ dinars ; un kilo de légumes secs apporte $1$ et $3$, pour $3$ dinars. Écrire le programme, puis le résoudre par les sommets.
+:::
+
+**Résolution.** Minimiser $2x_1 + 3x_2$ sous $2x_1 + x_2 \ge 8$, $x_1 + 3x_2 \ge 9$ et $x \ge 0$. Les sommets sont $(9, 0)$, de coût $18$ ; $(3, 2)$, de coût $12$ ; $(0, 8)$, de coût $24$.
+
+**Résultat.** $3$ kilos de céréales et $2$ de légumes secs, pour $12$ dinars. Stigler posait en 1945 ce problème avec bien plus d'aliments et de besoins. Il ne disposait d'aucune méthode générale.
+
+Des problèmes qui ne semblent pas linéaires le deviennent parfois, avec quelques variables de plus.
+
+::: {#exm-pl-mediane}
+## La médiane est un programme linéaire
+
+Trouver $\mu$ qui minimise $\lvert 2 - \mu \rvert + \lvert 5 - \mu \rvert + \lvert 11 - \mu \rvert$. L'écrire comme un programme linéaire.
+:::
+
+**Résolution.** On écrit chaque écart comme une différence : $y_i - \mu = u_i - v_i$, avec $u_i, v_i \ge 0$. On minimise $\sum_i (u_i + v_i)$, avec $\mu$ libre. Si $u_i$ et $v_i$ étaient tous deux positifs, on les diminuerait ensemble : à l'optimum, l'un est nul, et $u_i + v_i = \lvert y_i - \mu \rvert$.
+
+**Résultat.** $\mu = 5$, la médiane, avec une somme de $3 + 0 + 6 = 9$. La même écriture, avec $\mu$ remplacé par $\beta \cdot x_i$, donne la régression médiane.
+
+### Trois cas, et pas un de plus
+
+::: {#exm-pl-trois-cas}
+## Impossible, sans limite, ou résolu
+
+On maximise $x_1 + x_2$, avec $x \ge 0$. Que se passe-t-il sous les contraintes : (a) $x_1 + x_2 \le -1$ ; (b) $x_1 - x_2 \le 1$ ; (c) $x_1 + x_2 \le 4$ ?
+:::
+
+**Résultat.** *(a)* Aucun choix n'est permis : le programme est **impossible**. *(b)* On peut prendre $x_1 = x_2 = t$ aussi grand que l'on veut : il est **non borné**. *(c)* Le maximum est $4$, atteint sur tout un segment (@fig-pl-trois-cas). On montrera à la @sec-pl-dual qu'il n'y a pas de quatrième cas : une borne supérieure finie est toujours atteinte.
+
+::: {#fig-pl-trois-cas}
+
+```{=latex}
+\begin{tikzpicture}[x=0.55cm, y=0.55cm]
+  \begin{scope}
+    \fill[rougeB] (-1.8,0.8) -- (0.8,-1.8) -- (-1.8,-1.8) -- cycle; \draw[line width=1.2pt, draw=rougeA] (-1.8,0.8) -- (0.8,-1.8);
+    \fill[bleuA!10] (0,0) rectangle (4.6,4.6); \draw[axe] (-1.8,0) -- (5,0); \draw[axe] (0,-1.8) -- (0,5);
+    \node[etiq, text=bleuA] at (2.4,2.4) {$x \ge 0$}; \node[font=\footnotesize\bfseries, text=encre] at (1.7,5.7) {Impossible};
+  \end{scope}
+  \begin{scope}[xshift=4.7cm]
+    \fill[vertB] (0,0) -- (1,0) -- (4.8,3.8) -- (4.8,4.6) -- (0,4.6) -- cycle; \draw[line width=1.2pt, draw=vertA] (0,4.6) -- (0,0) -- (1,0) -- (4.8,3.8);
+    \draw[axe] (-0.5,0) -- (5,0); \draw[axe] (0,-0.5) -- (0,5); \draw[->, line width=1.3pt, draw=orangeA] (1,1) -- (3.5,3.5);
+    \node[font=\footnotesize\bfseries, text=encre] at (2.3,5.7) {Non borné};
+  \end{scope}
+  \begin{scope}[xshift=9.2cm]
+    \fill[vertB] (0,0) -- (4,0) -- (0,4) -- cycle; \draw[line width=1.2pt, draw=vertA] (0,0) -- (4,0) -- (0,4) -- cycle; \draw[line width=2.2pt, draw=orangeA] (4,0) -- (0,4);
+    \draw[axe] (-0.5,0) -- (5,0); \draw[axe] (0,-0.5) -- (0,5); \node[eq] at (4,0) {}; \node[eq] at (0,4) {};
+    \node[font=\footnotesize\bfseries, text=encre] at (2.3,5.7) {Résolu}; \node[etiq, text=orangeA, anchor=west] at (2.1,2.5) {maximum : $4$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les trois cas. Dans le troisième, tout un segment est solution, mais deux sommets suffisent à le connaître.
+
+:::
+
+::: {#thm-pl-sommet}
+## Une solution, donc un sommet solution
+
+Si $(P)$ a une solution, l'une au moins de ses solutions est un sommet de $\{x \ge 0 : Ax \le b\}$. De même, si cet ensemble n'est pas vide, il a au moins un sommet.
+:::
+
+::: {.proof}
+Parmi les solutions, choisissons $x$ avec le plus grand nombre $r$ de contraintes saturées **linéairement indépendantes**, signes $x_j \ge 0$ compris. Si $r = n$, $x$ est un sommet (@prp-dc-sommets).
+
+Supposons $r < n$. Il existe $d \ne 0$ orthogonal aux vecteurs de toutes les contraintes saturées. Pour $\varepsilon > 0$ petit, $x + \varepsilon d$ et $x - \varepsilon d$ sont permis. Comme $x$ est une solution, $c \cdot d = 0$. Quitte à changer $d$ en $-d$, une de ses composantes est strictement négative. Avançons dans la direction $d$ : l'objectif ne change pas, et l'on finit par rencontrer une nouvelle contrainte, au plus tard un signe $x_j \ge 0$. Son vecteur $a$ vérifie $a \cdot d \ne 0$ : il n'est donc pas combinaison des précédents, qui sont orthogonaux à $d$. On a trouvé une solution avec $r + 1$ contraintes saturées indépendantes : contradiction.
+
+La seconde affirmation est le cas $c = 0$, où tout choix permis est une solution.
+:::
+
+Au chapitre 3, on supposait l'ensemble **borné** (@cor-dc-lineaire). Ce n'est plus nécessaire. Les conditions $x \ge 0$ jouent un rôle : un demi-plan n'a pas de sommet.
+
+## Le programme des prix {#sec-pl-dual}
+
+### Définition et lecture
+
+::: {#def-pl-dual}
+## Programme dual
+
+Le **dual** de $(P)$ est le programme
+$$(D) \qquad \text{minimiser } b \cdot y \quad \text{sous } A^\top y \ge c, \quad y \ge 0.$$
+:::
+
+- $y_i$ : le prix d'une unité de ressource $i$ ; il y a un prix par **contrainte** ;
+- $b \cdot y$ : ce que valent toutes les ressources ;
+- $(A^\top y)_j = \sum_i a_{ij}y_i \ge c_j$ : les ressources d'une unité de l'activité $j$ valent au moins ce qu'elle rapporte. Il y a une contrainte par **activité**.
+
+C'est le problème dual du chapitre 7 : si une parenthèse $c_j - (A^\top y)_j$ était strictement positive, le lagrangien ne serait pas borné (@exm-dl-deux-prix).
+
+::: {#exm-pl-acheteur}
+## Un acheteur pour toutes les heures
+
+Un voisin veut racheter toutes les heures de l'atelier, à des prix $y_1$ et $y_2$. Quelles offres l'atelier peut-il accepter ? Quelle est la moins chère ?
+:::
+
+**Résolution.** L'atelier accepte si les heures d'une unité de chaque produit lui rapportent au moins sa marge : $2y_1 + y_2 \ge 5$ et $y_1 + 2y_2 \ge 4$. Le voisin minimise $100y_1 + 110y_2$. Les sommets sont $(4, 0)$, de coût $400$ ; $(2, 1)$, de coût $310$ ; $(0, 5)$, de coût $550$.
+
+**Résultat.** L'offre la moins chère est $(2, 1)$, pour $310$ : exactement la meilleure marge de l'atelier (@fig-pl-prix). À ce prix, il lui est égal de produire ou de vendre ses heures.
+
+::: {#fig-pl-prix}
+
+```{=latex}
+\begin{tikzpicture}[x=1.25cm, y=0.78cm]
+  \begin{scope}\clip (0,0) rectangle (5.4,6);
+    \fill[vertB] (0,6) -- (0,5) -- (2,1) -- (4,0) -- (5.4,0) -- (5.4,6) -- cycle; \draw[line width=1.4pt, draw=vertA] (0,6) -- (0,5) -- (2,1) -- (4,0) -- (5.4,0);
+    \draw[dashed, draw=orangeA, line width=1pt] (0,2.818) -- (3.1,0); \draw[dashed, draw=orangeA!55, line width=0.9pt] (0,3.636) -- (4,0); \draw[dashed, draw=orangeA!55, line width=0.9pt] (0,5) -- (5.5,0);
+  \end{scope}
+  \draw[axe] (0,0) -- (5.8,0) node[below, etiq] {machine $y_1$}; \draw[axe] (0,0) -- (0,6.3) node[left, etiq] {travail $y_2$};
+  \node[eq] at (2,1) {}; \node[pt=vertA] at (4,0) {}; \node[pt=vertA] at (0,5) {};
+  \node[etiq, anchor=south west, fill=vertB, inner sep=1.5pt] at (2.1,1.12) {$(2, 1)$ : $310$}; \node[etiq, anchor=south west] at (4,0.05) {$400$}; \node[etiq, anchor=west] at (0.1,5.15) {$550$}; \node[etiq, text=vertA] at (3.9,3.8) {offres acceptées};
+  \node[below, etiq] at (2,0) {$2$}; \node[below, etiq] at (4,0) {$4$}; \draw[repere] (2,0) -- (2,1); \node[left, etiq] at (0,1) {$1$}; \draw[repere] (0,1) -- (2,1); \node[left, etiq] at (0,5) {$5$};
+\end{tikzpicture}
+```
+
+Le programme des prix de l'atelier. Les lignes pointillées relient les offres de même coût.
+
+:::
+
+::: {#exm-pl-pilules}
+## Le vendeur de compléments
+
+Un vendeur propose des pilules d'énergie au prix $y_1$ l'unité et de protéines au prix $y_2$. Pour l'@exm-pl-regime, quels prix peut-il fixer sans être battu par les aliments ? Que gagne-t-il au plus ?
+:::
+
+**Résolution.** Un kilo de céréales, remplacé par des pilules, ne doit pas coûter plus de $2$ : $2y_1 + y_2 \le 2$. De même, $y_1 + 3y_2 \le 3$. Il maximise $8y_1 + 9y_2$. Les deux contraintes saturées donnent $y = (0{,}6\,;0{,}8)$.
+
+**Résultat.** $4{,}8 + 7{,}2 = 12$ : le coût du régime. Le dual d'un minimum est un maximum. L'unité de protéines vaut $0{,}8$ dinar, même si personne n'en vend séparément.
+
+::: {#prp-pl-bidual}
+## Le dual du dual
+
+Le dual de $(D)$ est $(P)$.
+:::
+
+::: {.proof}
+$(D)$ s'écrit sous forme canonique : maximiser $-b \cdot y$ sous $-A^\top y \le -c$, $y \ge 0$. Son dual est : minimiser $-c \cdot x$ sous $-Ax \ge -b$, $x \ge 0$. C'est $(P)$, au signe près.
+:::
+
+Il n'y a donc pas un « vrai » programme et un programme auxiliaire. Les deux sont à égalité.
+
+### Le théorème de dualité
+
+::: {#thm-pl-dualite}
+## Dualité en programmation linéaire
+
+1. *Dualité faible.* Si $x$ est permis dans $(P)$ et $y$ dans $(D)$, alors $c \cdot x \le b \cdot y$.
+2. *Dualité forte.* Si $(P)$ a des choix permis et si $c \cdot x$ y est majoré, alors $(P)$ et $(D)$ ont chacun une solution, et leurs valeurs sont égales.
+:::
+
+::: {.proof}
+*Faible.* $c \cdot x \le (A^\top y) \cdot x = y \cdot (Ax) \le y \cdot b$ : la première inégalité utilise $x \ge 0$, la seconde $y \ge 0$.
+
+*Forte, le dual a une solution.* Soit $v$ la borne supérieure de $c \cdot x$. L'inégalité $c \cdot x \le v$ est vraie pour toutes les solutions du système $Ax \le b$, $-x \le 0$, qui en a au moins une. D'après le @thm-cf-consequence, il existe des poids $y \ge 0$ et $s \ge 0$ tels que $A^\top y - s = c$ et $b \cdot y \le v$. Donc $A^\top y \ge c$ : $y$ est permis dans $(D)$. Par dualité faible, tout choix permis de $(D)$ coûte au moins $v$. Donc $y$ est une solution de $(D)$, et sa valeur est $v$.
+
+*Forte, $(P)$ a une solution.* $(D)$ a des choix permis, et sa valeur est bornée. On lui applique ce qui précède : son dual, qui est $(P)$ d'après la @prp-pl-bidual, a une solution de valeur $v$.
+:::
+
+- La preuve n'utilise aucune **marge** : la condition de Slater du chapitre 7 a disparu ;
+- elle montre l'**existence** d'une solution, sans supposer que les choix forment un compact ;
+- tout vient du lemme de Farkas : si un plan ne peut pas dépasser $v$, il y a une comptabilité qui le prouve.
+
+::: {#cor-pl-cas}
+## Le tableau des cas
+
+Seuls quatre cas sont possibles : les deux programmes ont une solution ; $(P)$ est non borné et $(D)$ impossible ; $(P)$ est impossible et $(D)$ non borné ; les deux sont impossibles.
+:::
+
+::: {.proof}
+Si $(P)$ est non borné, un $y$ permis dans $(D)$ donnerait un majorant : $(D)$ est impossible. Si $(P)$ a des choix permis et est majoré, les deux ont une solution. Reste $(P)$ impossible : si $(D)$ a des choix permis, sa valeur n'est pas minorée, sinon le théorème, appliqué à $(D)$, donnerait une solution à $(P)$.
+:::
+
+::: {#exm-pl-impossibles}
+## Tous les deux impossibles
+
+Maximiser $x_1 + x_2$ sous $x_1 - x_2 \le -1$, $-x_1 + x_2 \le 0$, $x \ge 0$. Étudier les deux programmes.
+:::
+
+**Résolution.** En additionnant les contraintes : $0 \le -1$. $(P)$ est impossible. Dans $(D)$, on demande $y_1 - y_2 \ge 1$ et $-y_1 + y_2 \ge 1$ : en additionnant, $0 \ge 2$.
+
+**Résultat.** Les deux sont impossibles. Une erreur dans les données d'un programme se cache parfois ainsi : un logiciel qui répond « dual impossible » ne prouve pas que le programme est non borné.
+
+### Dualiser sans passer par la forme canonique
+
+On peut écrire le dual directement, avec les règles du @tbl-pl-regles. Elles s'obtiennent en appliquant la @def-pl-dual aux formes de la méthode précédente.
+
+| Dans le maximum | Dans le minimum |
+|:-----------------------------------|:-----------------------------------|
+| contrainte $\le$ | prix $\ge 0$ |
+| contrainte $\ge$ | prix $\le 0$ |
+| contrainte $=$ | prix **libre** |
+| variable $\ge 0$ | contrainte $\ge$ |
+| variable **libre** | contrainte $=$ |
+
+: Le dual, ligne par ligne {#tbl-pl-regles}
+
+::: {#exm-pl-egalite}
+## Une égalité, une variable libre
+
+Maximiser $3x_1 + 2x_2$ sous $x_1 + x_2 = 10$, $x_1 \le 6$, avec $x_1$ libre et $x_2 \ge 0$. Écrire le dual et résoudre.
+:::
+
+**Résolution.** $y_1$ est libre, $y_2 \ge 0$. La variable libre $x_1$ donne $y_1 + y_2 = 3$ ; $x_2 \ge 0$ donne $y_1 \ge 2$. On minimise $10y_1 + 6y_2 = 18 + 4y_1$ : $y = (2, 1)$, de valeur $26$.
+
+**Résultat.** $x = (6, 4)$ donne $18 + 8 = 26$ : les deux sont des solutions. Il a suffi de deux calculs de tête, et leur égalité est une preuve.
+
+::: {.portrait nom="Leonid Kantorovitch" dates="1912 – 1986" lieux="Saint-Pétersbourg, Novossibirsk, Moscou" initiales="LK" image="images/portraits/kantorovitch.jpg" index="Kantorovitch, Leonid"}
+**Une question sur du contreplaqué.** Mathématicien précoce, Kantorovitch est professeur à Leningrad quand, en 1938, le laboratoire d'une entreprise de contreplaqué lui demande comment répartir le travail entre ses machines. Il voit que beaucoup de problèmes ont cette forme. Il publie sa méthode en 1939, avec des « multiplicateurs résolvants » qui sont nos prix. Elle reste longtemps inconnue à l'Ouest, où Koopmans et Dantzig arrivent à des résultats semblables. Il partage avec Tjalling Koopmans le prix d'économie en mémoire d'Alfred Nobel en 1975.
+
+**Lien avec le chapitre.** Il a compris que ces nombres mesurent ce que vaut chaque ressource, même sans marché.
+
+::: {.plusloin}
+@Kantorovich1960 ; autobiographie sur le site de la fondation Nobel [@NobelKantorovich].
+:::
+:::
+
+## Ce qui reste est gratuit {#sec-pl-ecarts}
+
+### Les écarts complémentaires
+
+::: {#thm-pl-ecarts}
+## Écarts complémentaires
+
+Soit $x$ permis dans $(P)$ et $y$ permis dans $(D)$. Ils sont tous deux des solutions si et seulement si
+$$y_i\,\big(b_i - (Ax)_i\big) = 0 \ \text{ pour tout } i, \qquad x_j\,\big((A^\top y)_j - c_j\big) = 0 \ \text{ pour tout } j.$$
+:::
+
+::: {.proof}
+On calcule l'écart entre les deux valeurs :
+$$b \cdot y - c \cdot x = y \cdot (b - Ax) + x \cdot (A^\top y - c).$$
+Tous les termes sont positifs ou nuls. La somme est nulle si et seulement si chacun l'est. Et, d'après le @thm-pl-dualite, $x$ et $y$ sont des solutions si et seulement si $b \cdot y = c \cdot x$.
+:::
+
+- Première ligne : une ressource qui n'est pas épuisée a un prix nul. **Ce qui reste est gratuit.**
+- Seconde ligne : une activité dont les ressources valent plus qu'elle ne rapporte n'est pas exercée. **Ce qui coûte trop cher n'est pas produit.**
+
+::: {#exm-pl-controle}
+## Contrôler une réponse
+
+Maximiser $4x_1 + 3x_2 + 4x_3$ sous $x_1 + x_2 + 2x_3 \le 10$ et $2x_1 + x_2 + x_3 \le 12$, $x \ge 0$. On propose $(2, 8, 0)$. Est-ce la solution ?
+:::
+
+**Résolution.** Les deux contraintes sont saturées : $10$ et $12$. Comme $x_1$ et $x_2$ sont strictement positifs, leurs contraintes de prix doivent être saturées : $y_1 + 2y_2 = 4$ et $y_1 + y_2 = 3$, donc $y = (2, 1)$. On vérifie la troisième : $2 \times 2 + 1 = 5 \ge 4$.
+
+**Résultat.** Oui : $x$ et $y$ sont permis et vérifient les écarts complémentaires. Valeur commune : $32$. L'activité 3 coûterait $5$ et ne rapporte que $4$ : elle reste à l'arrêt.
+
+::: {#exm-pl-troisieme}
+## Faut-il lancer un troisième produit ?
+
+L'atelier étudie un produit qui demande une heure de machine et une heure de travail. À partir de quelle marge vaut-il la peine ? Que se passe-t-il si sa marge est $4$ ?
+:::
+
+**Résolution.** Aux prix $(2, 1)$, ses heures valent $3$. *Si la marge est au plus $3$*, $(30, 40, 0)$ et $(2, 1)$ restent permis et vérifient les écarts complémentaires : rien ne change. *Si la marge est $4$*, le prix $(2, 1)$ n'est plus permis. Essayons $y = (4, 0)$ : $8 \ge 5$, $4 \ge 4$, $4 \ge 4$. La valeur est $400$, atteinte par $q = (0, 10, 90)$.
+
+**Résultat.** Le produit est lancé dès que sa marge dépasse $3$. Avec $4$, le produit 1 disparaît, et l'heure de travail ne vaut plus rien : on a trouvé une activité qui l'économise.
+
+**Interprétation.** Sans refaire le programme, les prix trient les projets. C'est leur usage le plus courant. Ils ne disent pas, en revanche, **combien** produire.
+
+### Le score d'efficacité, enfin expliqué
+
+::: {#exm-pl-score}
+## Deux programmes pour une agence
+
+Au chapitre 3, le score de l'agence $(3, 3)$ était calculé par deux programmes, et l'on trouvait $\dfrac56$ les deux fois. Pourquoi ?
+:::
+
+**Résolution.** Avec les agences $x^1 = (1, 4)$, $x^2 = (4, 1)$ et $x^0 = (3, 3)$, le score est le **minimum** de $\theta$ sous $\theta x^0 - \sum_j t_jx^j \ge 0$, $\sum_j t_j = 1$ et $t \ge 0$. On donne des prix $w \ge 0$ aux moyens et $u$, libre, à la condition de somme. La variable libre $\theta$ donne $w \cdot x^0 = 1$ ; chaque $t_j \ge 0$ donne $u - w \cdot x^j \le 0$.
+
+**Résultat.** Le dual est : maximiser $u$ sous $u \le w \cdot x^j$ pour tout $j$, $w \cdot x^0 = 1$, $w \ge 0$. C'est le second calcul du chapitre 3 (@prp-dc-efficacite). L'égalité des deux nombres n'était pas un hasard, mais le @thm-pl-dualite.
+
+### Une version stricte
+
+Les écarts complémentaires laissent un doute : un prix nul **et** une ressource épuisée, est-ce possible ? Oui, mais on peut toujours l'éviter. Le résultat est de Goldman et Tucker [@GoldmanTucker1956].
+
+::: {#thm-pl-stricte}
+## Théorème de Goldman et Tucker
+
+Si $(P)$ et $(D)$ ont des solutions, il existe une solution $x$ de $(P)$ et une solution $y$ de $(D)$ telles que, pour chaque ressource $i$, **un seul** des nombres $y_i$ et $b_i - (Ax)_i$ soit nul, et, pour chaque activité $j$, un seul des nombres $x_j$ et $(A^\top y)_j - c_j$ soit nul.
+:::
+
+::: {.proof}
+Soit $v$ la valeur commune et $j$ une activité. Montrons qu'il existe une solution de $(P)$ avec $x_j > 0$, ou une solution de $(D)$ avec $(A^\top y)_j > c_j$.
+
+S'il n'existe pas de solution de $(P)$ avec $x_j > 0$, l'inégalité $x_j \le 0$ est vraie pour toutes les solutions du système $Ax \le b$, $-c \cdot x \le -v$, $-x \le 0$. Ce système en a au moins une. D'après le @thm-cf-consequence, il existe $y \ge 0$, $t \ge 0$ et $s \ge 0$ avec, si $e^j$ est le $j$-ième vecteur de base,
+$$A^\top y - tc - s = e^j, \qquad b \cdot y - tv \le 0.$$
+*Si $t > 0$*, on divise par $t$ : $\bar y = \dfrac yt$ vérifie $A^\top\bar y = c + \dfrac{s + e^j}{t} \ge c$, strictement pour l'activité $j$, et $b \cdot \bar y \le v$. C'est une solution de $(D)$ qui convient. *Si $t = 0$*, $A^\top y \ge e^j$ et $b \cdot y \le 0$ : on ajoute $y$ à une solution quelconque de $(D)$, et le résultat convient.
+
+En échangeant les rôles des deux programmes, on obtient la même chose pour chaque ressource. On a ainsi, pour chaque ressource et chaque activité, une solution où l'un des deux nombres est strictement positif. La **moyenne** des solutions de $(P)$ trouvées, complétée au besoin par une solution quelconque, est une solution de $(P)$ ; de même pour $(D)$. Dans cette paire, l'un des deux nombres est strictement positif partout, et l'autre est nul d'après le @thm-pl-ecarts.
+:::
+
+::: {#exm-pl-stricte}
+## Choisir la bonne solution
+
+Maximiser $x_1 + x_2$ sous $x_1 + x_2 \le 10$. Étudier les solutions $(10, 0)$ et $(5, 5)$.
+:::
+
+**Résolution.** Le prix est $y = 1$, et les ressources de chaque activité valent $1$, exactement ce qu'elle rapporte. En $(10, 0)$, $x_2 = 0$ **et** l'écart de prix est nul : les deux à la fois. En $(5, 5)$, les deux activités sont exercées.
+
+**Résultat.** $(5, 5)$ est strictement complémentaire, $(10, 0)$ non. Un zéro peut donc vouloir dire « cette activité ne vaut pas la peine » ou « elle vaut autant qu'une autre ». Une seule solution, lue dans un logiciel, ne permet pas de choisir.
+
+## Le simplexe {#sec-pl-simplexe}
+
+Le @thm-pl-sommet dit où chercher. Il reste à le faire vite. L'idée de Dantzig : partir d'un sommet, regarder si un sommet voisin est meilleur, y aller, recommencer.
+
+### Bases et sommets
+
+On travaille sous forme standard. On note $z = (x, s) \in \mathbb{R}^{n+m}$, $\bar A = (A \ \ I)$, $\bar c = (c, 0)$ : les choix permis sont les $z \ge 0$ tels que $\bar Az = b$.
+
+::: {#def-pl-base}
+## Base et solution de base
+
+Une **base** est un ensemble $B$ de $m$ indices tels que les colonnes correspondantes de $\bar A$ soient linéairement indépendantes. On note $\bar A_B$ la matrice qu'elles forment. La **solution de base** associée a $z_B = \bar A_B^{-1}b$ et ses autres composantes nulles. Elle est **permise** si $z_B \ge 0$, et **dégénérée** si l'une des composantes de $z_B$ est nulle.
+:::
+
+- $m$ variables « en activité », calculées ; les $n$ autres sont à zéro ;
+- une solution de base dégénérée peut venir de plusieurs bases.
+
+::: {#prp-pl-bases}
+## Les solutions de base permises sont les sommets
+
+Un choix permis $x$, d'écarts $s = b - Ax$, est un sommet si et seulement si $z = (x, s)$ est une solution de base.
+:::
+
+::: {.proof}
+Montrons que $x$ est un sommet si et seulement si les colonnes de $\bar A$ d'indices $J = \{k : z_k > 0\}$ sont indépendantes.
+
+*Si elles sont dépendantes*, il existe $d \ne 0$, nul hors de $J$, avec $\bar Ad = 0$. Pour $\varepsilon > 0$ petit, $z \pm \varepsilon d$ est permis. Les composantes de $d$ sur $x$ ne sont pas toutes nulles, car $\bar Ad = 0$ donnerait alors $d = 0$. Donc $x$ est le milieu de deux choix permis distincts.
+
+*Si elles sont indépendantes*, soit $x = (1 - t)x' + tx''$, avec $x'$ et $x''$ permis et $0 < t < 1$. Les écarts se mélangent de même : $z = (1 - t)z' + tz''$. Où $z$ est nul, $z'$ et $z''$ le sont aussi. Donc $z' - z''$ est nul hors de $J$, et $\bar A(z' - z'') = 0$ : par indépendance, $z' = z''$.
+
+Des colonnes indépendantes se complètent en une base, car $\bar A$ contient $I$ et a pour rang $m$. Réciproquement, les composantes strictement positives d'une solution de base ont leurs indices dans $B$.
+:::
+
+### Une étape
+
+Soit $B$ une base permise. On pose
+$$y = (\bar A_B^\top)^{-1}\bar c_B, \qquad r = \bar A^\top y - \bar c.$$
+
+- $y$ : les prix pour lesquels chaque activité **de la base** rapporte exactement ce que valent ses ressources ;
+- $r_k$ : pour l'activité $k$, valeur des ressources moins ce qu'elle rapporte. Pour un indice de base, $r_k = 0$.
+
+::: {#lem-pl-etape}
+## Ce que change une activité
+
+Pour tout $z$ tel que $\bar Az = b$, $\ \bar c \cdot z = b \cdot y - r \cdot z$, et $r \cdot z$ ne dépend que des variables **hors base**.
+:::
+
+::: {.proof}
+$b \cdot y = (\bar Az) \cdot y = z \cdot (\bar A^\top y) = z \cdot (\bar c + r)$, et $r_k = 0$ pour $k \in B$.
+:::
+
+::: {#thm-pl-simplexe}
+## Que faire à partir d'une base permise ?
+
+1. Si $r \ge 0$, la solution de base est une solution de $(P)$, et $y$ une solution de $(D)$.
+2. Si $r_k < 0$ et si $d = \bar A_B^{-1}\bar a^k \le 0$, où $\bar a^k$ est la colonne $k$, alors $(P)$ est non borné.
+3. Si $r_k < 0$ et si $d$ a une composante strictement positive, soit $\tau = \min\left\{\dfrac{z_i}{d_i} : i \in B,\ d_i > 0\right\}$. En faisant **entrer** $k$ au niveau $\tau$ et **sortir** un indice qui réalise ce minimum, on obtient une base permise dont la valeur a augmenté de $-r_k\tau \ge 0$.
+:::
+
+::: {.proof}
+*1.* $r \ge 0$ contient $A^\top y \ge c$, pour les activités, et $y \ge 0$, pour les écarts : $y$ est permis dans $(D)$. D'après le lemme, la solution de base a pour valeur $b \cdot y$. Le @thm-pl-dualite conclut.
+
+*2 et 3.* On donne à $z_k$ une valeur $\tau \ge 0$, en gardant les autres variables hors base nulles. Pour que $\bar Az = b$, il faut $z_B(\tau) = z_B - \tau d$. La valeur devient $b \cdot y - r_k\tau$. Si $d \le 0$, ce choix est permis pour tout $\tau$, et la valeur n'est pas bornée. Sinon, le plus grand $\tau$ possible est celui de l'énoncé, et une variable $z_\ell$ de la base s'annule. Le nouvel ensemble est une base : $\bar a^k = \bar A_Bd$ avec $d_\ell \ne 0$, donc on peut remplacer la colonne $\ell$ par la colonne $k$ sans perdre l'indépendance.
+:::
+
+En répétant, on passe d'un sommet à un autre qui rapporte au moins autant (@fig-pl-organigramme-etape). Dantzig propose de faire entrer l'activité dont $r_k$ est le plus négatif.
+
+::: {#fig-pl-organigramme-etape}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 13mm, font=\small, scale=0.9, transform shape]
+  \node[boite=bleuA, text width=46mm] (d) {Une base permise ; calculer les prix $y$ et les écarts $r$};
+  \node[decision, text width=30mm, below=of d] (q1) {Tous les $r_k \ge 0$ ?};
+  \node[boite=vertA, text width=50mm, right=of q1] (r1) {Terminé : le plan est le meilleur, et $y$ en est la preuve};
+  \node[boite=violetA, text width=46mm, below=of q1] (e) {Faire entrer une activité\\ avec $r_k < 0$};
+  \node[decision, text width=30mm, below=of e] (q2) {Une ressource\\ la limite-t-elle ?};
+  \node[boite=rougeA, text width=50mm, right=of q2] (r2) {Programme non borné :\\ revoir les données};
+  \node[boite=violetA, text width=46mm, below=of q2] (s) {Faire sortir la première variable\\ qui s'annule};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (e);
+  \draw[fleche] (e) -- (q2); \draw[fleche] (q2) -- node[above, font=\scriptsize] {non} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {oui} (s);
+  \draw[fleche] (s.west) -- ++(-9mm,0) |- (d.west);
+\end{tikzpicture}
+```
+
+Organigramme : une étape du simplexe.
+
+:::
+
+### À la main : le tableau
+
+On range les calculs dans un tableau. Chaque ligne exprime une variable de la base ; la dernière contient les écarts $r$ et la valeur. Une étape est un pivot, comme dans la méthode de Gauss.
+
+::: {#exm-pl-simplexe}
+## L'atelier en deux étapes
+
+Résoudre l'atelier par le simplexe, à partir de « ne rien produire ».
+:::
+
+**Résolution.** *Départ.* Base $\{s_1, s_2\}$.
+
+| Base | $q_1$ | $q_2$ | $s_1$ | $s_2$ | Niveau | Rapport |
+|:-----|:----:|:----:|:----:|:----:|:----:|:-----|
+| $s_1$ | $\mathbf{2}$ | $1$ | $1$ | $0$ | $100$ | $100/2 = 50$ |
+| $s_2$ | $1$ | $2$ | $0$ | $1$ | $110$ | $110/1 = 110$ |
+| $r$ | $-5$ | $-4$ | $0$ | $0$ | $0$ | |
+
+Les heures ne valent encore rien. $q_1$ entre : c'est l'écart le plus négatif. La machine le limite à $50$ : $s_1$ sort. On divise la première ligne par $2$, puis on annule le reste de la colonne.
+
+| Base | $q_1$ | $q_2$ | $s_1$ | $s_2$ | Niveau | Rapport |
+|:-----|:----:|:----:|:----:|:----:|:----:|:-----|
+| $q_1$ | $1$ | $1/2$ | $1/2$ | $0$ | $50$ | $100$ |
+| $s_2$ | $0$ | $\mathbf{3/2}$ | $-1/2$ | $1$ | $60$ | $40$ |
+| $r$ | $0$ | $-3/2$ | $5/2$ | $0$ | $250$ | |
+
+L'heure de machine vaut $2{,}5$, l'heure de travail rien. Le produit 2 coûte donc $2{,}5$ et rapporte $4$ : $q_2$ entre. Le travail le limite à $40$ : $s_2$ sort.
+
+| Base | $q_1$ | $q_2$ | $s_1$ | $s_2$ | Niveau |
+|:-----|:----:|:----:|:----:|:----:|:----:|
+| $q_1$ | $1$ | $0$ | $2/3$ | $-1/3$ | $30$ |
+| $q_2$ | $0$ | $1$ | $-1/3$ | $2/3$ | $40$ |
+| $r$ | $0$ | $0$ | $\mathbf{2}$ | $\mathbf{1}$ | $\mathbf{310}$ |
+
+**Résultat.** Plus aucun écart négatif : $(30, 40)$, marge $310$. Les prix $2$ et $1$ se lisent sous les variables d'écart. Le plan et sa preuve arrivent ensemble (@fig-pl-chemin).
+
+::: {#fig-pl-chemin}
+
+```{=latex}
+\begin{tikzpicture}[x=0.095cm, y=0.075cm]
+  \fill[vertB] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle; \draw[line width=1.2pt, draw=vertA] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle;
+  \draw[axe] (0,0) -- (68,0) node[below, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,68) node[left, etiq] {$q_2$};
+  \draw[dashed, draw=grisA, line width=0.8pt] (10,65) -- (62,0);
+  \draw[->, line width=2pt, draw=orangeA] (2,0) -- (48,0); \draw[->, line width=2pt, draw=orangeA] (49.2,1.6) -- (31,38);
+  \node[pt=bleuA] at (0,0) {}; \node[pt=bleuA] at (50,0) {}; \node[eq] at (30,40) {}; \node[pt=grisA] at (0,55) {}; \draw[->, draw=grisA] (6,40) -- (0.8,53);
+  \node[etiq, anchor=west] at (72,52) {marge $0$, prix $(0 ; 0)$}; \node[etiq, anchor=west] at (72,34) {marge $250$, prix $(2{,}5 ; 0)$}; \node[etiq, anchor=west] at (72,16) {marge $310$, prix $(2 ; 1)$};
+  \node[etiq, text=bleuA, font=\footnotesize\bfseries] at (69,52) {1}; \node[etiq, text=bleuA, font=\footnotesize\bfseries] at (69,34) {2}; \node[etiq, text=bleuA, font=\footnotesize\bfseries] at (69,16) {3};
+  \node[etiq, text=bleuA, font=\footnotesize\bfseries, anchor=south west] at (1,1) {1}; \node[etiq, text=bleuA, font=\footnotesize\bfseries, anchor=south west] at (51,1) {2}; \node[etiq, text=bleuA, font=\footnotesize\bfseries, anchor=south west] at (31,41) {3};
+  \node[etiq, anchor=west] at (1.5,36) {jamais visité};
+\end{tikzpicture}
+```
+
+Le chemin du simplexe. Il visite trois sommets sur quatre ; à chacun, un système de prix.
+
+:::
+
+::: {#exm-pl-rayon}
+## Reconnaître un programme non borné
+
+Maximiser $x_1 + x_2$ sous $x_1 - 2x_2 \le 2$ et $-x_1 + x_2 \le 1$. Appliquer le simplexe.
+:::
+
+**Résolution.** $x_1$ entre ; seule la première contrainte le limite : $x_1 = 2$. On exprime tout avec $x_2$ et $s_1$ : $x_1 = 2 + 2x_2 - s_1$ et $s_2 = 3 + x_2 - s_1$ ; la valeur est $2 + 3x_2 - s_1$. L'activité 2 doit entrer, mais aucune variable de la base ne diminue quand $x_2$ augmente.
+
+**Résultat.** Non borné. Le simplexe donne même la direction qui le prouve : $(2 + 2t, t)$, de gain $2 + 3t$. En pratique, c'est presque toujours le signe d'une contrainte oubliée.
+
+### Tourner en rond, et comment l'éviter
+
+Si aucune base rencontrée n'est dégénérée, chaque étape augmente strictement la valeur. On ne revient jamais à une base déjà vue, et les bases sont en nombre fini : le calcul s'arrête. Si une base est dégénérée, $\tau$ peut être nul : on change de base sans bouger.
+
+::: {#exm-pl-beale}
+## L'exemple de Beale
+
+Maximiser $\dfrac34x_1 - 150x_2 + \dfrac{1}{50}x_3 - 6x_4$ sous
+$$\frac14x_1 - 60x_2 - \frac{1}{25}x_3 + 9x_4 \le 0, \qquad \frac12x_1 - 90x_2 - \frac{1}{50}x_3 + 3x_4 \le 0, \qquad x_3 \le 1.$$
+Appliquer la règle de Dantzig ; en cas d'égalité des rapports, faire sortir la variable de la première ligne.
+:::
+
+**Résolution.** On note $5, 6, 7$ les indices des écarts. Les bases successives sont
+$$\{5, 6, 7\} \to \{1, 6, 7\} \to \{1, 2, 7\} \to \{3, 2, 7\} \to \{3, 4, 7\} \to \{5, 4, 7\} \to \{5, 6, 7\}.$$
+
+**Résultat.** Après six étapes, on est revenu au départ, sans avoir quitté l'origine : le calcul ne finira jamais (@fig-pl-cycle). Pourtant, $\left(\dfrac{1}{25}, 0, 1, 0\right)$ rapporte $\dfrac{1}{20}$. Ce contre-exemple est attribué à Beale [@Beale1955].
+
+::: {#thm-pl-bland}
+## Règle de Bland
+
+On fait toujours entrer l'activité de **plus petit indice** parmi celles où $r_k < 0$, et, en cas d'égalité des rapports, sortir la variable de plus petit indice. Alors le simplexe s'arrête, quelles que soient les données.
+:::
+
+::: {.proof}
+Supposons que le calcul ne s'arrête pas. Les bases étant en nombre fini, il parcourt un **cycle**. La valeur ne diminue jamais ; elle est donc constante sur le cycle, tous les $\tau$ sont nuls, et la solution de base $z$ ne change pas.
+
+Appelons *mobiles* les indices qui entrent et sortent pendant le cycle. Pour eux, $z = 0$. Soit $q$ le plus grand. À une certaine base $B$ du cycle, $q$ sort et un indice $k$ entre ; à une autre base $B'$, $q$ entre. On note $r$ et $r'$ les écarts à ces deux bases.
+
+*Une direction.* À la base $B$, soit $D$ le vecteur avec $D_k = 1$, $D_B = -d$ et des zéros ailleurs. On a $\bar AD = 0$ et, par le @lem-pl-etape appliqué à $z$ et à $z + D$, $\bar c \cdot D = -r_k > 0$. Le même lemme, à la base $B'$, donne $\bar c \cdot D = -r' \cdot D$. Donc $r' \cdot D = r_k < 0$ : il existe un indice $h$ avec $r'_hD_h < 0$.
+
+*Cet indice est mobile.* $r'_h \ne 0$, donc $h \notin B'$. $D_h \ne 0$, donc $h \in B$ ou $h = k$. Un indice qui est dans une base du cycle et pas dans une autre est mobile. Donc $h \le q$.
+
+*Ce n'est pas $q$.* $r'_q < 0$, car $q$ entre en $B'$. En $B$, $q$ sort, donc $d_q > 0$ et $D_q < 0$. Le produit $r'_qD_q$ est strictement positif.
+
+*Contradiction.* Donc $h < q$. En $B'$, la règle a choisi $q$ : aucun indice plus petit n'avait un écart négatif, et $r'_h > 0$. Il reste $D_h < 0$. Donc $h \ne k$, $h \in B$ et $d_h > 0$. Comme $z_h = 0$, son rapport est nul, le plus petit possible. En $B$, la règle aurait dû faire sortir $h$, plus petit que $q$.
+:::
+
+Sur l'exemple de Beale, la règle de Bland arrive en six étapes à $\left(\dfrac{1}{25}, 0, 1, 0\right)$. En pratique, elle est souvent plus lente que celle de Dantzig ; les logiciels combinent plusieurs règles.
+
+::: {#fig-pl-cycle}
+
+```{=latex}
+\begin{tikzpicture}[font=\small, x=1cm, y=1cm]
+  \foreach \a/\n/\t in {150/a/{5, 6, 7},90/b/{1, 6, 7},30/c/{1, 2, 7},-30/d/{3, 2, 7},-90/e/{3, 4, 7},210/f/{5, 4, 7}} {\node[boite=rougeA, text width=15mm] (\n) at ({2.9*cos(\a)},{1.75*sin(\a)}) {${\t}$};}
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (a);
+  \node[etiq, text=rougeA, align=center] at (0,0) {règle habituelle :\\ sans fin};
+  \node[boite=vertA, text width=15mm] (g) at (6.1,-1.75) {${3, 4, 1}$}; \node[boite=vertA, text width=15mm] (h) at (9.1,-1.75) {${3, 5, 1}$};
+  \draw[fleche, draw=vertA] (e) -- (g); \draw[fleche, draw=vertA] (g) -- (h); \node[etiq, text=vertA, anchor=south] at (7.6,-1.2) {règle de Bland}; \node[etiq, text=vertA, anchor=north] at (9.1,-2.2) {valeur $\frac{1}{20}$};
+\end{tikzpicture}
+```
+
+Les bases de l'exemple de Beale. La règle de Bland suit le même chemin, puis choisit une autre sortie.
+
+:::
+
+### Trouver un premier sommet
+
+Si $b \ge 0$, « ne rien faire » est un premier sommet. Sinon, on ajoute une variable $x_0 \ge 0$ qui relâche **toutes** les contraintes.
+
+::: {#prp-pl-phase}
+## Phase I
+
+Le programme $(P)$ a un choix permis si et seulement si la valeur du programme
+$$\text{maximiser } -x_0 \quad \text{sous } Ax - x_0\mathbf 1 \le b, \quad x \ge 0,\ x_0 \ge 0$$
+est nulle, où $\mathbf 1 = (1, \dots, 1)$. Si un $b_i$ est strictement négatif, on obtient une base permise de ce programme en faisant entrer $x_0$ et sortir l'écart de la ligne où $b_i$ est le plus petit.
+:::
+
+::: {.proof}
+Un choix permis de $(P)$ est un choix avec $x_0 = 0$, et la valeur est au plus $0$. Avec $x = 0$ et $x_0 = -\min_i b_i$, les écarts $b_i + x_0$ sont positifs ou nuls, et celui de la ligne choisie est nul.
+:::
+
+On applique le simplexe à ce programme. S'il se termine avec $x_0 = 0$, on oublie $x_0$ et l'on a un sommet de $(P)$. Sinon, le dual fournit le certificat d'impossibilité de Farkas.
+
+::: {#exm-pl-phase}
+## Une commande minimale
+
+Maximiser $x_1 + 3x_2$ sous $x_1 + x_2 \le 5$ et $x_1 \ge 2$. Trouver un premier sommet, puis la solution.
+:::
+
+**Résolution.** La seconde contrainte s'écrit $-x_1 \le -2$. Avec $x_0$ : $x_1 + x_2 - x_0 \le 5$ et $-x_1 - x_0 \le -2$. $x_0$ entre à $2$, et $s_2$ sort. Ensuite $x_0 = 2 - x_1 + s_2$ : on fait entrer $x_1$, et $x_0$ sort quand $x_1 = 2$. Premier sommet : $(2, 0)$. Puis $x_2$ entre, limité par la première contrainte à $3$.
+
+**Résultat.** $(2, 3)$, de valeur $11$. Les prix sont $3$ pour la ressource et $-2$ pour la commande minimale : exiger une unité de plus de $x_1$ coûte $2$.
+
+### Combien d'étapes ?
+
+::: {#exm-pl-klee}
+## Tous les sommets, un par un
+
+Maximiser $100x_1 + 10x_2 + x_3$ sous $x_1 \le 1$, $20x_1 + x_2 \le 100$ et $200x_1 + 20x_2 + x_3 \le 10\,000$. Suivre la règle de Dantzig.
+:::
+
+**Résolution.** Les sommets visités sont $(0, 0, 0)$, $(1, 0, 0)$, $(1, 80, 0)$, $(0, 100, 0)$, $(0, 100, 8\,000)$, $(1, 80, 8\,200)$, $(1, 0, 9\,800)$ et $(0, 0, 10\,000)$, de valeurs $0$, $100$, $900$, $1\,000$, $9\,000$, $9\,100$, $9\,900$ et $10\,000$.
+
+**Résultat.** Sept étapes : les huit sommets sont visités (@fig-pl-klee). En faisant entrer $x_3$ d'abord, une seule étape suffisait. Avec $n$ variables, le même modèle demande $2^n - 1$ étapes.
+
+::: {#fig-pl-klee}
+
+```{=latex}
+\begin{tikzpicture}[x={(1.15cm,0cm)}, y={(0.8cm,0.5cm)}, z={(0cm,1cm)}]
+  \coordinate (A) at (0,0,0); \coordinate (B) at (3.6,0,0); \coordinate (C) at (3.6,2.2,0); \coordinate (D) at (0,3,0); \coordinate (E) at (0,3,2.7); \coordinate (F) at (3.6,2.2,2.9); \coordinate (G) at (3.6,0,2.7); \coordinate (H) at (0,0,3.2);
+  \draw[draw=grisA!60, dashed] (A) -- (D); \draw[draw=grisA!60] (A) -- (H); \draw[draw=grisA!60] (B) -- (G); \draw[draw=grisA!60, dashed] (E) -- (H); \draw[draw=grisA!60] (C) -- (F);
+  \draw[->, line width=1.7pt, draw=orangeA] (A) -- (B); \draw[->, line width=1.7pt, draw=orangeA] (B) -- (C); \draw[->, line width=1.7pt, draw=orangeA] (C) -- (D); \draw[->, line width=1.7pt, draw=orangeA] (D) -- (E); \draw[->, line width=1.7pt, draw=orangeA] (E) -- (F); \draw[->, line width=1.7pt, draw=orangeA] (F) -- (G); \draw[->, line width=1.7pt, draw=orangeA] (G) -- (H);
+  \node[etiq, anchor=north east] at (A) {1. valeur $0$}; \node[etiq, anchor=north west] at (B) {2. $100$}; \node[etiq, anchor=west] at ([xshift=3pt]C) {3. $900$}; \node[etiq, anchor=south east, fill=white, inner sep=1pt] at ([xshift=-3pt, yshift=2pt]D) {4. $1\,000$}; \node[etiq, anchor=south] at ([yshift=2pt]E) {5. $9\,000$}; \node[etiq, anchor=west] at ([xshift=3pt]F) {6. $9\,100$}; \node[etiq, anchor=north east, fill=white, inner sep=1pt] at ([xshift=-3pt, yshift=-3pt]G) {7. $9\,900$}; \node[eq] at (H) {}; \node[etiq, anchor=east] at ([xshift=-4pt]H) {8. $10\,000$};
+\end{tikzpicture}
+```
+
+Le parcours de Klee et Minty, sur un cube déformé (les longueurs ne sont pas à l'échelle). La solution est voisine du départ.
+
+:::
+
+::: {.critique titre="Une méthode lente en théorie, rapide en pratique"}
+Le nombre d'étapes peut donc doubler à chaque variable ajoutée [@KleeMinty1972]. Mais ces programmes sont construits pour cela. Sur des problèmes réels, on observe un nombre d'étapes modéré, de l'ordre de quelques fois le nombre de contraintes.
+
+D'autres méthodes ont une garantie : le nombre d'opérations y est majoré par un polynôme en la taille des données. Khachiyan l'a montré le premier [@Khachiyan1980], puis Karmarkar avec une méthode qui passe par l'**intérieur** [@Karmarkar1984]. On les cite sans les démontrer. Les logiciels actuels proposent les deux familles.
+:::
+
+::: {.portrait nom="George B. Dantzig" dates="1914 – 2005" lieux="Portland, Berkeley, Washington, Stanford" initiales="GD" image="images/portraits/dantzig.jpg" index="Dantzig, George B."}
+**Des plans d'une armée à tous les plans.** Fils d'un mathématicien, Dantzig travaille pour l'armée de l'air américaine, où il devient expert en planification. Il soutient sa thèse à Berkeley en 1946. En 1947, conseiller mathématique du ministère de la Défense, il met au point le simplexe. L'un des premiers essais reprend le régime de Stigler : la solution que Stigler avait trouvée par tâtonnement ne coûtait que $24$ cents de plus par an que la meilleure. Il enseigne ensuite à Berkeley, puis à Stanford à partir de 1966.
+
+**Lien avec le chapitre.** Le simplexe, son livre de 1963, et, avec Philip Wolfe, la décomposition du chapitre 7.
+
+::: {.plusloin}
+@Dantzig1963 ; @Dantzig1982 ; notice de l'université de St Andrews [@MacTutorDantzig].
+:::
+:::
+
+## Quand les données changent {#sec-pl-changer}
+
+### Changer les ressources
+
+::: {#thm-pl-valeur}
+## La valeur est affine par morceaux
+
+On suppose que $(D)$ a des choix permis. Soit $y^1, \dots, y^K$ les sommets de $\{y \ge 0 : A^\top y \ge c\}$. Pour tout $b$ tel que $(P)$ ait un choix permis, la valeur est
+$$V(b) = \min_{k = 1, \dots, K}\, b \cdot y^k.$$
+Elle est donc concave et affine par morceaux, et $\partial V(b)$ est l'ensemble des solutions de $(D)$.
+:::
+
+::: {.proof}
+$(P)$ a un choix permis et $(D)$ aussi : les deux ont des solutions, de même valeur (@thm-pl-dualite). $(D)$ est, au signe près, un programme canonique : l'une de ses solutions est un sommet (@thm-pl-sommet). Donc $V(b)$ est le plus petit des $b \cdot y^k$. L'ensemble des choix permis de $(D)$ ne dépend pas de $b$ : ce sont toujours les mêmes sommets. La dernière affirmation est le @cor-dl-prix.
+:::
+
+- $y^k$ : un système de prix possible ; il y en a un nombre fini ;
+- $b \cdot y^k$ : ce que valent les ressources à ces prix ;
+- quand $b$ change, les prix restent les mêmes, puis **sautent** au système suivant.
+
+::: {#exm-pl-valeur}
+## Trois systèmes de prix pour un atelier
+
+Retrouver $V(h)$, la marge maximale avec $h$ heures de machine et $110$ de travail.
+:::
+
+**Résolution.** Les sommets du programme des prix sont ceux de la @fig-pl-prix : $(4, 0)$, $(2, 1)$ et $(0, 5)$. Donc $V(h) = \min(4h,\ 2h + 110,\ 550)$.
+
+**Résultat.** C'est la formule trouvée au chapitre 4 (@exm-cs-atelier), avec trois bornes devinées une à une. Ces bornes étaient les sommets du dual. L'heure de machine vaut $4$, puis $2$, puis rien.
+
+::: {#prp-pl-plage}
+## Jusqu'où un prix est-il valable ?
+
+Soit $B$ une base permise avec $r \ge 0$. Tant que $\bar A_B^{-1}b \ge 0$, la même base reste optimale quand $b$ change, avec les **mêmes prix** $y$. Tant que $r \ge 0$, le même plan reste optimal quand $c$ change.
+:::
+
+::: {.proof}
+$r$ ne dépend pas de $b$, et $z_B = \bar A_B^{-1}b$ ne dépend pas de $c$. Il suffit que les deux conditions du @thm-pl-simplexe, $z_B \ge 0$ et $r \ge 0$, restent vraies.
+:::
+
+::: {#exm-pl-plages}
+## Les plages de l'atelier
+
+Pour quels nombres d'heures de machine l'heure vaut-elle $2$ ? Pour quelles marges du produit 1 le plan $(30, 40)$ reste-t-il le meilleur ?
+:::
+
+**Résolution.** *Heures.* Le dernier tableau donne $q_1 = \dfrac{2h - 110}{3}$ et $q_2 = \dfrac{220 - h}{3}$ : il faut $55 \le h \le 220$. *Marge.* Si le produit 1 rapporte $c_1$, les prix vérifient $2y_1 + y_2 = c_1$ et $y_1 + 2y_2 = 4$ : $y_1 = \dfrac{2c_1 - 4}{3}$ et $y_2 = \dfrac{8 - c_1}{3}$. Il faut $2 \le c_1 \le 8$.
+
+**Résultat.** Le prix de $2$ est valable de $55$ à $220$ heures. Le plan, lui, résiste à une marge comprise entre $2$ et $8$ : une erreur de $30\,\%$ sur la marge ne changerait rien (@fig-pl-marges).
+
+::: {#fig-pl-marges}
+
+```{=latex}
+\begin{tikzpicture}[x=0.85cm, y=0.0085cm]
+  \draw[axe] (0,0) -- (11.6,0) node[below, etiq] {marge $c_1$}; \draw[axe] (0,0) -- (0,590) node[left, etiq] {valeur};
+  \draw[line width=1.6pt, draw=bleuA] (0,220) -- (2,220) -- (8,400) -- (11,550);
+  \draw[repere] (2,0) node[below, etiq] {$2$} -- (2,220); \draw[repere] (8,0) node[below, etiq] {$8$} -- (8,400); \draw[repere] (5,0) node[below, etiq] {$5$} -- (5,310) -- (0,310) node[left, etiq] {$310$}; \node[left, etiq] at (0,220) {$220$};
+  \node[eq] at (5,310) {}; \node[pt=bleuA] at (2,220) {}; \node[pt=bleuA] at (8,400) {};
+  \node[etiq, text=bleuA] at (1,275) {$(0, 55)$}; \node[etiq, text=bleuA, anchor=north west] at (5.6,325) {$(30, 40)$}; \node[etiq, text=bleuA, anchor=north west] at (9.6,470) {$(50, 0)$};
+\end{tikzpicture}
+```
+
+La valeur selon la marge du produit 1. La pente est la quantité produite : $0$, $30$, puis $50$. Le plan ne change qu'aux coins.
+
+:::
+
+::: {#exm-pl-deux-prix}
+## Un logiciel ne donne qu'un prix
+
+Avec $55$ heures de machine, terminer le simplexe de l'atelier. Quel prix trouve-t-on ?
+:::
+
+**Résolution.** $q_1$ entre à $27{,}5$. Puis $q_2$ entre, limité par les deux lignes **au même niveau** : $\dfrac{27{,}5}{1/2} = 55$ et $\dfrac{82{,}5}{3/2} = 55$. *Si $q_1$ sort*, les prix sont $(4, 0)$. *Si $s_2$ sort*, ils sont $(2, 1)$. Dans les deux cas, tous les écarts sont positifs : c'est terminé.
+
+**Résultat.** Le plan est $(0, 55)$, de valeur $220$, mais il y a deux tableaux finaux, et tous les prix entre les deux conviennent. Une heure **de plus** vaut $2$ ; une heure **de moins** coûte $4$.
+
+::: {.attention titre="Lire un prix dans un logiciel"}
+À un sommet dégénéré, un logiciel affiche **un** prix, sans prévenir qu'il y en a d'autres. Avant de l'utiliser, on demande la plage de validité, ou l'on résout à nouveau avec une unité de plus et une unité de moins.
+
+Attention aussi aux **signes** : beaucoup de logiciels minimisent, et donnent la dérivée du **coût** par rapport à $b$. Pour un maximum transformé en minimum, le prix sort négatif.
+:::
+
+## Deux applications {#sec-pl-applications}
+
+### Les jeux à somme nulle
+
+Deux joueurs s'affrontent : ce que l'un gagne, l'autre le perd. Le premier choisit une ligne $i$, le second une colonne $j$ ; le second paie $M_{ij}$ au premier. Au chapitre 7, l'@exm-dl-jeu montrait que parler en second peut être un avantage. Le hasard va le supprimer.
+
+::: {#def-pl-mixte}
+## Stratégie mixte
+
+Une **stratégie mixte** du premier joueur est un vecteur de probabilités $p \in \mathbb{R}^m$, $p \ge 0$, $\sum_i p_i = 1$ ; de même $q \in \mathbb{R}^n$ pour le second. Le gain moyen est $p \cdot Mq = \sum_{i,j} p_iM_{ij}q_j$.
+:::
+
+::: {#thm-pl-minimax}
+## Théorème du minimax
+
+$$\max_p\, \min_q\, p \cdot Mq \ =\ \min_q\, \max_p\, p \cdot Mq.$$
+Ce nombre est la **valeur** du jeu.
+:::
+
+::: {.proof}
+Ajouter une même constante à tous les gains l'ajoute aux deux membres : on peut supposer tous les $M_{ij} > 0$. Notons $\mathbf 1$ un vecteur dont toutes les composantes valent $1$, et considérons
+$$\text{maximiser } \mathbf 1 \cdot x \ \text{ sous } Mx \le \mathbf 1,\ x \ge 0, \qquad \text{minimiser } \mathbf 1 \cdot y \ \text{ sous } M^\top y \ge \mathbf 1,\ y \ge 0.$$
+Ces programmes sont duaux. Le premier a des choix permis, $x = 0$, et il est borné, car $M > 0$. Les deux ont donc des solutions $x$ et $y$, de même valeur $\sigma$, qui est strictement positive.
+
+Soit $q = \dfrac x\sigma$ et $p = \dfrac y\sigma$ : ce sont des stratégies mixtes. $Mq \le \dfrac1\sigma\mathbf 1$ : face à $q$, le premier joueur gagne en moyenne au plus $\dfrac1\sigma$. $M^\top p \ge \dfrac1\sigma\mathbf 1$ : avec $p$, il gagne au moins $\dfrac1\sigma$. Donc
+$$\min_q\max_p\, p \cdot Mq \ \le\ \frac1\sigma \ \le\ \max_p\min_q\, p \cdot Mq,$$
+et l'inégalité inverse est le @lem-dl-minmax. Les minimums et maximums sont atteints par continuité, sur des ensembles compacts.
+:::
+
+- $p$ : une façon de jouer que l'adversaire ne peut pas exploiter, **même s'il la connaît** ;
+- les deux joueurs résolvent deux programmes duaux : la meilleure défense de l'un est la preuve que l'autre ne peut pas faire mieux.
+
+::: {#exm-pl-controleur}
+## Le contrôleur et le fraudeur
+
+Une administration choisit de contrôler ou non ; un contribuable, de frauder ou non. Les gains de l'administration sont $\begin{pmatrix} 3 & -1 \\ -2 & 1 \end{pmatrix}$ : lignes « contrôler », « ne pas contrôler » ; colonnes « frauder », « déclarer ». On suppose que le contribuable perd ce qu'elle gagne. Trouver les stratégies et la valeur.
+:::
+
+**Résolution.** Soit $p$ la probabilité de contrôler. L'administration gagne $3p - 2(1 - p) = 5p - 2$ face à une fraude, et $-p + (1 - p) = 1 - 2p$ face à une déclaration. Le plus petit des deux est maximal quand ils sont égaux : $p = \dfrac37$ (@fig-pl-jeu). De même, si $q$ est la probabilité de frauder, $4q - 1 = 1 - 3q$ : $q = \dfrac27$.
+
+**Résultat.** On contrôle avec la probabilité $\dfrac37$, on fraude avec la probabilité $\dfrac27$ ; la valeur est $\dfrac17$. Contrôler toujours, ou jamais, serait exploité.
+
+::: {#fig-pl-jeu}
+
+```{=latex}
+\begin{tikzpicture}[x=6.8cm, y=0.82cm]
+  \draw[axe] (0,0) -- (1.1,0) node[below right, etiq] {$p$}; \draw[axe] (0,-2.3) -- (0,3.4) node[left, etiq] {gain moyen}; \draw[draw=grisA!50] (1,-2.2) -- (1,3.2);
+  \draw[line width=1.1pt, draw=rougeA] (0,-2) -- (1,3); \draw[line width=1.1pt, draw=bleuA] (0,1) -- (1,-1); \draw[line width=2.4pt, draw=vertA] (0,-2) -- (0.42857,0.142857) -- (1,-1);
+  \node[eq] at (0.42857,0.142857) {}; \node[etiq, anchor=south] at (0.42857,0.42) {$\left(\frac37, \frac17\right)$};
+  \node[etiq, text=rougeA, anchor=south east] at (0.86,2.25) {s'il fraude}; \node[etiq, text=bleuA, anchor=south west] at (0.03,0.98) {s'il déclare}; \node[etiq, text=vertA, anchor=north] at (0.62,-1.05) {ce qui est garanti};
+  \node[below, etiq] at (1,-2.2) {$1$}; \foreach \v in {-2,1,3} {\node[left, etiq] at (0,\v) {$\v$};}
+\end{tikzpicture}
+```
+
+Ce que l'administration s'assure selon la fréquence des contrôles. Le sommet de la ligne verte est la valeur du jeu.
+
+:::
+
+::: {.critique titre="Un modèle de fraude ?"}
+Ce jeu suppose que les intérêts sont exactement opposés, ce qui est rarement vrai : une fraude coûte aussi à l'administration le temps du contrôle, et la plupart des contribuables ne raisonnent pas ainsi. Il illustre une seule idée, solide : un contrôle **prévisible** perd son effet. Les jeux où les intérêts ne sont pas opposés demandent un point fixe (chapitre 9).
+:::
+
+### Le transport
+
+Un produit est disponible en quantités $a_1, \dots, a_m$ dans des dépôts, et demandé en quantités $d_1, \dots, d_n$ dans des villes, avec $\sum_i a_i = \sum_j d_j$. Transporter une unité du dépôt $i$ à la ville $j$ coûte $c_{ij}$. On minimise $\sum_{i,j} c_{ij}x_{ij}$ sous
+$$\sum_j x_{ij} = a_i, \qquad \sum_i x_{ij} = d_j, \qquad x_{ij} \ge 0.$$
+
+Le dual a un prix par lieu. On note $u_i$ le prix au dépôt $i$ et $v_j$ le prix à la ville $j$ :
+$$\text{maximiser } \sum_j d_jv_j - \sum_i a_iu_i \quad \text{sous } v_j - u_i \le c_{ij} \text{ pour tous } i, j.$$
+
+- $v_j - u_i$ : ce que gagnerait un commerçant en achetant en $i$ pour vendre en $j$ ;
+- la contrainte : ce commerce ne rapporte jamais plus que le transport ne coûte ;
+- écarts complémentaires : une route n'est **utilisée** que si $v_j - u_i = c_{ij}$.
+
+Seules les **différences** de prix comptent : ajouter un même nombre à tous ne change rien.
+
+::: {#thm-pl-entier}
+## Des solutions entières
+
+Si les $a_i$ et les $d_j$ sont des entiers positifs ou nuls, le problème de transport a une solution entière.
+:::
+
+::: {.proof}
+L'ensemble des plans permis est compact, car $0 \le x_{ij} \le a_i$, et non vide : si le total $T$ est strictement positif, $x_{ij} = \dfrac{a_id_j}{T}$ convient. D'après le @cor-dc-lineaire, un sommet $x$ est solution.
+
+*Les routes utilisées ne forment pas de circuit.* Supposons un circuit de routes avec $x_{ij} > 0$, qui alterne dépôts et villes. On ajoute $\varepsilon$ sur une route, on retire $\varepsilon$ sur la suivante, et ainsi de suite. Tous les totaux sont conservés. Pour $\varepsilon > 0$ petit, on obtient un plan permis, et de même avec $-\varepsilon$ : $x$ serait leur milieu, et non un sommet.
+
+*Conclusion.* S'il reste des routes utilisées, un réseau sans circuit a un lieu relié à une **seule** route. Elle porte alors toute la quantité de ce lieu, qui est entière. On supprime ce lieu et cette route, et l'on retranche cette quantité à l'autre bout : les quantités restantes sont encore entières. On recommence jusqu'à la dernière route.
+:::
+
+Ce résultat est remarquable. Avec des quantités entières, on peut oublier la contrainte « nombre entier », en général très difficile : la solution la respecte d'elle-même.
+
+::: {#exm-pl-transport}
+## Deux moulins, deux villes
+
+Deux moulins ont $20$ et $30$ tonnes de farine, deux villes en demandent $25$ chacune. Les coûts sont $\begin{pmatrix} 3 & 5 \\ 2 & 6 \end{pmatrix}$. Trouver le plan et les prix.
+:::
+
+**Résolution.** Si $t$ tonnes vont du moulin 1 à la ville 1, les autres quantités s'en déduisent : le coût est $3t + 5(20 - t) + 2(25 - t) + 6(5 + t) = 180 + 2t$. Donc $t = 0$ : $x_{12} = 20$, $x_{21} = 25$, $x_{22} = 5$. *Prix.* On pose $u_2 = 0$. Les routes utilisées donnent $v_1 = 2$, $v_2 = 6$ et $u_1 = 6 - 5 = 1$.
+
+**Résultat.** Coût $180$. La route inutilisée vérifie $v_1 - u_1 = 1 \le 3$ : le plan est prouvé optimal. Contrôle : $25 \times 2 + 25 \times 6 - 20 \times 1 = 180$. La farine vaut $1$ de plus au moulin 1, mieux placé pour la ville 2.
+
+La @fig-pl-organigramme-outil aide à choisir une méthode.
+
+::: {#fig-pl-organigramme-outil}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 13mm, font=\small, scale=0.8, transform shape]
+  \node[decision, text width=33mm] (q0) {Peut-on tout écrire\\ de façon linéaire ?};
+  \node[boite=grisA, text width=54mm, right=of q0] (r0) {Chapitres 5 et 7 : KKT, dualité};
+  \node[decision, text width=33mm, below=of q0] (q1) {Des quantités\\ indivisibles ?};
+  \node[boite=orangeA, text width=54mm, right=of q1] (r1) {Transport, affectation : rien à faire.\\ Sinon, le programme linéaire donne une borne};
+  \node[decision, text width=33mm, below=of q1] (q2) {Deux variables,\\ ou deux prix ?};
+  \node[boite=vertA, text width=54mm, right=of q2] (r2) {Les sommets, sur un dessin};
+  \node[decision, text width=33mm, below=of q2] (q3) {Une réponse\\ est proposée ?};
+  \node[boite=vertA, text width=54mm, right=of q3] (r3) {Écarts complémentaires : trouver\\ les prix, et vérifier};
+  \node[boite=violetA, text width=46mm, below=of q3] (e) {Simplexe : tableau, ou logiciel};
+  \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (q3);
+  \draw[fleche] (q3) -- node[above, font=\scriptsize] {oui} (r3); \draw[fleche] (q3) -- node[right, font=\scriptsize] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : quel outil pour quel programme ?
+
+:::
+
+::: {.donnees titre="Vers l'économétrie : la régression quantile"}
+**Une droite par la médiane.** La régression ordinaire minimise la somme des carrés des erreurs. La régression **médiane** minimise la somme de leurs valeurs absolues : d'après l'@exm-pl-mediane, c'est un programme linéaire, avec deux variables par observation. Elle est peu sensible à une valeur aberrante (@exr-pl-23).
+
+**Tous les quantiles.** En pesant différemment les erreurs positives et négatives, $\tau u_i + (1 - \tau)v_i$, on obtient la régression quantile de Koenker et Bassett [@KoenkerBassett1978]. C'est encore un programme linéaire : le vendeur du chapitre 4 (@prp-cs-quantile), avec des variables explicatives.
+
+**Une conséquence visible.** Une solution est un sommet. Avec $k$ coefficients, on peut donc trouver une droite qui passe **exactement** par $k$ observations au moins, si les variables explicatives ne sont pas liées entre elles.
+:::
+
+## Sur ordinateur {#sec-pl-numerique}
+
+*À la main d'abord.* L'atelier demande deux étapes : marges $0$, $250$, $310$, prix finals $(2, 1)$. L'exemple de Beale tourne en rond avec la règle habituelle, et s'arrête à $\dfrac{1}{20}$ avec celle de Bland. On programme le tableau, sans aucune bibliothèque.
+
+```{r}
+#| label: pl-simplexe-r
+simplexe <- function(A, b, c, bland = FALSE, max_etapes = 50) {
+  m <- nrow(A); n <- ncol(A)
+  T <- rbind(cbind(A, diag(m), b), c(-c, rep(0, m + 1)))
+  base <- n + 1:m; valeurs <- 0
+  for (e in 1:max_etapes) {
+    r <- T[m + 1, 1:(n + m)]
+    if (all(r > -1e-9)) {                          # terminé
+      z <- rep(0, n + m); z[base] <- T[1:m, n + m + 1]
+      return(list(x = z[1:n], prix = unname(r[n + 1:m]),
+                  valeurs = unname(valeurs))) }
+    k <- if (bland) which(r < -1e-9)[1] else which.min(r)
+    d <- T[1:m, k]
+    if (all(d < 1e-9)) stop("programme non borné")
+    rapport <- ifelse(d > 1e-9, T[1:m, n + m + 1] / d, Inf)
+    ex <- which(rapport < min(rapport) + 1e-12)
+    l <- if (bland) ex[which.min(base[ex])] else ex[1]
+    T[l, ] <- T[l, ] / T[l, k]                     # pivot
+    for (i in setdiff(1:(m + 1), l)) T[i, ] <- T[i, ] - T[i, k] * T[l, ]
+    base[l] <- k; valeurs <- c(valeurs, T[m + 1, n + m + 1]) }
+  "arrêt : trop d'étapes" }
+
+atelier <- rbind(c(2, 1), c(1, 2))
+s <- simplexe(atelier, c(100, 110), c(5, 4))
+s$valeurs; s$x; s$prix         # attendu : 0 250 310 30 40 2 1
+
+beale <- rbind(c(1/4, -60, -1/25, 9), c(1/2, -90, -1/50, 3), c(0, 0, 1, 0))
+gain <- c(3/4, -150, 1/50, -6)
+simplexe(beale, c(0, 0, 1), gain)
+simplexe(beale, c(0, 0, 1), gain, bland = TRUE)$x
+# attendu : 0.04 0 1 0
+
+klee <- rbind(c(1, 0, 0), c(20, 1, 0), c(200, 20, 1))
+simplexe(klee, c(1, 100, 10000), c(100, 10, 1))$valeurs
+# attendu : 0 100 900 1000 9000 9100 9900 10000
+```
+
+En Python, `linprog` **minimise**. On change donc le signe des marges, et celui des prix qu'il renvoie.
+
+```{python}
+#| label: pl-linprog-python
+import numpy as np
+from scipy.optimize import linprog
+
+A = np.array([[2, 1], [1, 2]])
+r = linprog([-5, -4], A_ub=A, b_ub=[100, 110])
+print(np.round(r.x, 6), round(-r.fun, 6), np.round(-r.ineqlin.marginals, 6))
+# attendu : 30 40 310 2 1
+
+# Prix à gauche et à droite de 55 heures (exemple du prix double)
+V = lambda h: -linprog([-5, -4], A_ub=A, b_ub=[h, 110]).fun
+print(round(V(55) - V(54), 6), round(V(56) - V(55), 6))
+# attendu : 4 2
+
+def jeu(M):
+    """Valeur et stratégies d'un jeu à somme nulle."""
+    M = np.array(M, float); k = 1 - M.min(); M = M + k
+    m, n = M.shape
+    r = linprog(-np.ones(n), A_ub=M, b_ub=np.ones(m))
+    sigma = -r.fun
+    return 1/sigma - k, -r.ineqlin.marginals / sigma, r.x / sigma
+
+v, p, q = jeu([[3, -1], [-2, 1]])
+print(round(v, 4), np.round(p, 4), np.round(q, 4))
+# attendu : 0.1429 0.4286 0.5714 0.2857 0.7143
+```
+
+La stratégie du premier joueur n'a demandé aucun calcul de plus : ce sont les prix du programme du second.
+
+## Synthèse {#sec-pl-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Trois cas** : impossible, non borné, ou une solution, que l'on peut chercher parmi les sommets.
+- **Le dual** a un prix par contrainte et une contrainte par activité. Le dual du dual est le programme de départ.
+- **Dualité forte** : dès que l'une des valeurs est finie, les deux programmes ont des solutions et la même valeur. Aucune marge n'est exigée.
+- **Écarts complémentaires** : ce qui reste est gratuit ; ce qui coûte trop cher n'est pas produit.
+- **Simplexe** : de sommet en sommet ; le dernier tableau donne le plan **et** les prix. La règle de Bland évite les cycles.
+- **Valeur** : concave, affine par morceaux ; un prix n'est valable que sur une plage.
+- **Applications** : minimax, transport à solutions entières, régression médiane et quantile.
+:::
+
+La @fig-pl-demonstrations montre l'ordre des démonstrations, et le @tbl-pl-methodes rassemble les méthodes.
+
+::: {#fig-pl-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (so) {Sommets d'un polyèdre\\ (chapitre 3)};
+  \node[boite=orA, text width=37mm, right=of so] (fa) {Conséquences, Farkas\\ (chapitre 2)};
+  \node[boite=orA, text width=37mm, right=of fa] (mm) {Jouer en second\\ (chapitre 7)};
+  \node[boite=bleuA, text width=37mm, below=of so] (ss) {\textbf{Un sommet solution}};
+  \node[boite=bleuA, text width=37mm, below=of fa] (du) {\textbf{Dualité forte}};
+  \node[boite=orangeA, text width=37mm, below=of mm] (mi) {\textbf{Minimax}};
+  \node[boite=violetA, text width=37mm, below=of ss] (va) {\textbf{Valeur affine}\\ par morceaux};
+  \node[boite=vertA, text width=37mm, below=of du] (ec) {\textbf{Écarts}\\ \textbf{complémentaires}};
+  \node[boite=violetA, text width=37mm, below=of mi] (si) {\textbf{Simplexe}, Bland};
+  \draw[fleche] (so) -- (ss); \draw[fleche] (fa) -- (du); \draw[fleche] (mm) -- (mi); \draw[fleche] (du) -- (mi); \draw[fleche] (ss) -- (va); \draw[fleche] (du) -- (va); \draw[fleche] (du) -- (ec); \draw[fleche] (du) -- (si);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Tout part du lemme de Farkas, démontré au chapitre 2.
+
+:::
+
+| Question | Méthode à la main | R / Python |
+|:----------------------------|:---------------------------------------|:-----------------|
+| Mettre en forme ? | Écarts, différences (@def-pl-formes) | |
+| Écrire le dual ? | Règles du @tbl-pl-regles | |
+| Ce plan est-il le meilleur ? | Écarts complémentaires (@thm-pl-ecarts) | |
+| Trouver le plan et les prix ? | Tableau (@thm-pl-simplexe) | `simplexe()` |
+| Jusqu'où un prix vaut-il ? | Plages (@prp-pl-plage) | |
+| Comment jouer ? | Égaliser les gains (@thm-pl-minimax) | `jeu()` |
+
+: Méthodes du chapitre {#tbl-pl-methodes}
+
+::: {.passerelles}
+- **Chapitre 9.** Jeux où les intérêts ne sont pas opposés : le minimax ne suffit plus, il faut un point fixe.
+- **Chapitre 10.** Le tâtonnement sur les prix du dual, en temps continu.
+- ***Microéconomie avancée*.** Production à coefficients fixes ; appariement et enchères.
+- ***Économétrie*.** Régression quantile ; mesure d'efficacité.
+:::
+
+**Retour au problème.** *Que vaut une heure de machine ?* Elle vaut $2$ : c'est ce que l'atelier gagnerait avec une heure de plus, ce qu'un acheteur devrait lui offrir, et le poids de cette contrainte dans la preuve qu'il ne peut pas dépasser $310$. Ces trois nombres sont égaux, et le simplexe les donne avec le plan. Mais ce prix n'est valable qu'entre $55$ et $220$ heures : au-delà, une heure de plus ne vaut rien.
+
+## Questions de compréhension {#sec-pl-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « La solution d'un programme linéaire est toujours un sommet. »
+
+*Réponse.* Faux : il peut y avoir tout un segment de solutions (@exm-pl-trois-cas). Mais l'une d'elles est un sommet.
+
+**Question 2.** « Si le dual est impossible, le programme de départ est non borné. »
+
+*Réponse.* Faux : il peut être impossible lui aussi (@exm-pl-impossibles).
+
+**Question 3.** « Une ressource entièrement utilisée a un prix strictement positif. »
+
+*Réponse.* Faux. L'inverse est vrai : un prix strictement positif impose que la ressource soit épuisée.
+
+**Question 4.** « Le simplexe améliore strictement la valeur à chaque étape. »
+
+*Réponse.* Faux à un sommet dégénéré : l'étape peut changer de base sans changer de sommet.
+
+**Question 5.** « Dans un jeu à somme nulle, annoncer sa stratégie mixte optimale fait perdre. »
+
+*Réponse.* Faux : elle garantit la valeur du jeu quoi que fasse l'adversaire. Il ne faut pas annoncer le **résultat** du tirage.
+
+**Question 6.** « Doubler toutes les ressources double la marge maximale. »
+
+*Réponse.* Vrai : $V(2b) = \min_k 2b \cdot y^k = 2V(b)$. Doubler une seule ressource ne le fait pas en général.
+
+## Exercices corrigés {#sec-pl-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Écrire et dualiser
+
+::: {#exr-pl-1}
+## Un minimum avec une variable libre
+
+Minimiser $3x_1 + 4x_2$ sous $x_1 + x_2 \ge 2$, avec $x_1$ libre et $x_2 \ge 0$. Écrire le dual et résoudre.
+:::
+
+**Solution.** Maximiser $2y$ sous $y = 3$, car $x_1$ est libre, $y \le 4$ et $y \ge 0$. Donc $y = 3$, de valeur $6$. $x = (2, 0)$ coûte $6$ : les deux sont des solutions.
+
+::: {#exr-pl-2}
+## Une troisième ressource
+
+L'atelier n'a que $60$ places de stockage : $q_1 + q_2 \le 60$. Écrire le nouveau dual. Trouver le plan et les prix.
+:::
+
+**Solution.** Minimiser $100y_1 + 110y_2 + 60y_3$ sous $2y_1 + y_2 + y_3 \ge 5$ et $y_1 + 2y_2 + y_3 \ge 4$. Les sommets à comparer sont $(50, 0)$, $(40, 20)$, $(10, 50)$ et $(0, 55)$, de marges $250$, $280$, $250$ et $220$. En $(40, 20)$, il reste $30$ heures de travail : $y_2 = 0$. Alors $2y_1 + y_3 = 5$ et $y_1 + y_3 = 4$ : $y = (1, 0, 3)$, de valeur $100 + 180 = 280$.
+
+**Interprétation.** Le stockage est devenu la ressource la plus précieuse, et le travail est gratuit. Une ressource ne vaut pas par elle-même, mais par ce qui manque.
+
+::: {#exr-pl-3}
+## Le mélange d'une fonderie
+
+Une tonne d'alliage doit contenir au moins $40\,\%$ de cuivre. Deux matières en contiennent $30\,\%$ et $60\,\%$, et coûtent $100$ et $160$ la tonne. Trouver le mélange, puis le prix d'un point de cuivre supplémentaire.
+:::
+
+**Solution.** $x_1 + x_2 = 1$ et $0{,}3x_1 + 0{,}6x_2 \ge 0{,}4$ : $x = \left(\frac23, \frac13\right)$, de coût $120$. Dual : maximiser $y_1 + 0{,}4y_2$ sous $y_1 + 0{,}3y_2 \le 100$ et $y_1 + 0{,}6y_2 \le 160$ : $y_2 = 200$ et $y_1 = 40$, de valeur $120$. Un point de plus, soit $0{,}01$, coûte $2$.
+
+::: {#exr-pl-4}
+## Le plus petit des plus grands écarts
+
+Trouver $\mu$ qui minimise le plus grand des nombres $\lvert 2 - \mu \rvert$, $\lvert 5 - \mu \rvert$ et $\lvert 11 - \mu \rvert$. L'écrire comme un programme linéaire. Comparer avec la médiane.
+:::
+
+**Solution.** Minimiser $t$ sous $-t \le y_i - \mu \le t$ pour chaque $i$. Les deux valeurs extrêmes décident : $\mu = 6{,}5$ et $t = 4{,}5$. La médiane, $5$, ne dépend pas de la valeur extrême $11$ ; ce nouveau critère ne dépend que des extrêmes.
+
+::: {#exr-pl-5}
+## Un atelier a toujours un meilleur plan
+
+Montrer que si $A \ge 0$, si aucune colonne de $A$ n'est nulle et si $b \ge 0$, $(P)$ a une solution pour tout $c$.
+:::
+
+**Solution.** $x = 0$ est permis. Pour chaque activité $j$, il y a une ressource $i$ avec $a_{ij} > 0$, donc $x_j \le \dfrac{b_i}{a_{ij}}$ : les choix permis sont bornés, et $c \cdot x$ aussi. Le @thm-pl-dualite conclut.
+
+### Écarts complémentaires
+
+::: {#exr-pl-6}
+## Réfuter une réponse
+
+Pour l'@exm-pl-controle, on propose $(6, 0, 0)$, de valeur $24$. Montrer par les écarts complémentaires que ce n'est pas la solution.
+:::
+
+**Solution.** La première contrainte n'est pas saturée : $6 < 10$, donc $y_1 = 0$. $x_1 > 0$ donne $2y_2 = 4$, $y_2 = 2$. La deuxième activité demande $y_1 + y_2 \ge 3$ : $2 \ge 3$ est faux. Aucun prix ne soutient ce plan.
+
+::: {#exr-pl-7}
+## Un calcul de comptable
+
+Un comptable annonce que l'atelier laisse $5$ heures de machine inutilisées, et que l'heure de machine vaut $2$. Que lui répondre ?
+:::
+
+**Solution.** Si le plan est le meilleur, les deux affirmations se contredisent : une heure inutilisée a un prix nul. Si le plan n'est pas le meilleur, la première peut être vraie, et la seconde mesure ce qu'il perd : au moins $5 \times 2 = 10$, d'après le calcul de la preuve.
+
+::: {#exr-pl-8}
+## Trouver une paire stricte
+
+Maximiser $2x_1 + 2x_2$ sous $x_1 + x_2 \le 4$ et $x_1 \le 4$. Montrer que $(4, 0)$ et $y = (2, 0)$ sont des solutions, mais pas strictement complémentaires. En trouver qui le soient.
+:::
+
+**Solution.** Les valeurs sont égales à $8$. En $(4, 0)$, la seconde contrainte est saturée **et** son prix est nul ; $x_2 = 0$ et son écart de prix, $2 - 2$, est nul. Avec $x = (2, 2)$, il reste $2$ sur la seconde contrainte, et les deux activités sont exercées : tous les couples ont un seul zéro.
+
+::: {#exr-pl-9}
+## Le score d'une autre agence
+
+Au chapitre 3, l'ordinateur donne un score de $0{,}7143$ à l'agence $(2, 5)$, comparée à $(1, 4)$ et $(4, 1)$. Le certifier à la main.
+:::
+
+**Solution.** *Mélange.* Avec une part $t$ de la première, il faut $2\theta \ge 4 - 3t$ et $5\theta \ge 1 + 3t$. En additionnant, $7\theta \ge 5$ : $\theta = \dfrac57$, atteint pour $t = \dfrac67$. *Prix.* $w = \left(\frac17, \frac17\right)$ : l'agence coûte $1$, les deux autres $\dfrac57$. Les deux nombres sont égaux.
+
+::: {#exr-pl-10}
+## Un sous-traitant
+
+Un sous-traitant propose de fabriquer le produit 2 de l'atelier contre $3{,}5$ par unité. L'atelier garde donc $0{,}5$ de marge sur chaque unité achetée, sans utiliser d'heures. Combien peut-il en tirer si l'offre est limitée à $20$ unités ?
+:::
+
+**Solution.** C'est une activité de marge $0{,}5$ qui n'utilise que l'offre du sous-traitant. Aux prix $(2, 1)$, ses heures valent $0$ : $0 < 0{,}5$, elle est intéressante. On en achète $20$, pour un gain de $10$, en plus du plan $(30, 40)$, si tout se vend. Le prix de l'offre est $0{,}5$ par unité.
+
+**Interprétation.** Pour juger une activité nouvelle, on n'a comparé que deux nombres : ce qu'elle rapporte, et ce que valent les ressources qu'elle prend. Ici, elle n'en prend aucune à l'atelier.
+
+### Le simplexe
+
+::: {#exr-pl-11}
+## Trois contraintes
+
+Maximiser $3x_1 + 2x_2$ sous $x_1 + x_2 \le 4$, $x_1 + 3x_2 \le 9$ et $x_1 \le 3$, par le simplexe.
+:::
+
+**Solution.** $x_1$ entre ; rapports $4$, $9$, $3$ : la troisième contrainte le limite à $3$. Valeur $9$. Il reste $1$ et $6$ sur les deux premières. $x_2$ entre ; rapports $1$ et $2$ : $x_2 = 1$. Valeur $11$, en $(3, 1)$. Prix : $y_2 = 0$, car il reste $3$ ; $y_1 = 2$ et $y_1 + y_3 = 3$ donnent $y = (2, 0, 1)$. Contrôle : $8 + 3 = 11$.
+
+::: {#exr-pl-12}
+## Klee et Minty à deux variables
+
+Maximiser $10x_1 + x_2$ sous $x_1 \le 1$ et $20x_1 + x_2 \le 100$. Compter les étapes selon l'activité que l'on fait entrer d'abord.
+:::
+
+**Solution.** Avec la règle de Dantzig, $x_1$ entre : $(0, 0)$, $(1, 0)$, $(1, 80)$, $(0, 100)$, de valeurs $0$, $10$, $90$, $100$ : trois étapes. En commençant par $x_2$, on arrive à $(0, 100)$ en une étape. Regarder le gain **par unité**, comme la règle, dépend des unités choisies.
+
+::: {#exr-pl-13}
+## Prouver que c'est impossible
+
+Appliquer la phase I à $x_1 + 2x_2 \le 2$, $x_1 + x_2 \ge 3$, $x \ge 0$. En déduire un certificat.
+:::
+
+**Solution.** On minimise $x_0$ sous $x_1 + 2x_2 - x_0 \le 2$ et $-x_1 - x_2 - x_0 \le -3$. En additionnant, $x_2 - 2x_0 \le -1$, donc $x_0 \ge \dfrac12$ ; c'est atteint en $x = (2{,}5\,;0)$. La valeur n'est pas nulle : le système est impossible. Certificat : les poids $(1, 1)$ donnent $x_2 \le -1$.
+
+::: {#exr-pl-14}
+## Compter les bases
+
+Combien de choix de base, au plus, avec $10$ activités et $20$ ressources ? Pourquoi le simplexe n'en visite-t-il qu'une petite partie ?
+:::
+
+**Solution.** On choisit $20$ indices parmi $30$ : $30\,045\,015$, comme au chapitre 3. À chaque étape, la valeur augmente : tous les sommets moins bons que le sommet actuel sont écartés d'un coup, sans être regardés.
+
+::: {#exr-pl-15}
+## Un tableau à compléter
+
+Dans un tableau final de l'atelier, on lit $q_1 = 30$, $q_2 = 40$, et la colonne de $s_1$ est $\left(\frac23, -\frac13, 2\right)$. Que se passe-t-il si l'on **perd** $3$ heures de machine ? Le lire sans calcul.
+:::
+
+**Solution.** Perdre $3$ heures revient à imposer $s_1 = 3$ : $q_1$ diminue de $3 \times \dfrac23 = 2$, $q_2$ augmente de $3 \times \dfrac13 = 1$, et la marge baisse de $3 \times 2 = 6$. Le nouveau plan est $(28, 41)$, de marge $304$. Contrôle : $140 + 164 = 304$.
+
+### Quand les données changent
+
+::: {#exr-pl-16}
+## Le prix du travail
+
+Pour quels nombres $w$ d'heures de travail, avec $100$ heures de machine, l'heure de travail vaut-elle $1$ ? Que vaut-elle ensuite ?
+:::
+
+**Solution.** $q_1 = \dfrac{200 - w}{3}$ et $q_2 = \dfrac{2w - 100}{3}$ : il faut $50 \le w \le 200$. Au-delà, l'atelier ne fait que le produit 2, limité par la machine : l'heure de travail ne vaut plus rien. En dessous, il ne fait que le produit 1, et elle vaut $5$.
+
+::: {#exr-pl-17}
+## Le prix des céréales
+
+Dans l'@exm-pl-regime, pour quels prix des céréales le régime $(3, 2)$ reste-t-il le moins cher ? Combien coûte une unité de protéines de plus ?
+:::
+
+**Solution.** Avec un prix $c_1$ : $2y_1 + y_2 = c_1$ et $y_1 + 3y_2 = 3$ donnent $y_1 = \dfrac{3c_1 - 3}{5}$ et $y_2 = \dfrac{6 - c_1}{5}$. Il faut $1 \le c_1 \le 6$. Au prix $2$, une unité de protéines de plus coûte $0{,}8$.
+
+::: {#exr-pl-18}
+## La fonction de coût du régime
+
+Exprimer le coût minimal $C(b_1, b_2)$ du régime en fonction des besoins. Est-il concave ou convexe ?
+:::
+
+**Solution.** Les sommets du dual, $2y_1 + y_2 \le 2$ et $y_1 + 3y_2 \le 3$, sont $(0, 0)$, $(1, 0)$, $(0, 1)$ et $(0{,}6\,;0{,}8)$. Pour des besoins positifs, $C = \max(b_1,\ b_2,\ 0{,}6b_1 + 0{,}8b_2)$ : convexe, comme maximum de fonctions linéaires. $C(8, 9) = \max(8, 9, 12) = 12$.
+
+### Jeux et transport
+
+::: {#exr-pl-19}
+## Un jeu équitable
+
+Dans le jeu $\begin{pmatrix} 0 & 2 & -1 \\ -2 & 0 & 3 \\ 1 & -3 & 0 \end{pmatrix}$, les deux joueurs ont le même rôle. Montrer que la valeur est $0$, et trouver une stratégie optimale.
+:::
+
+**Solution.** $M^\top = -M$. Si $p$ garantit $v$ au premier, le second, avec la même stratégie, garantit que le premier ne gagne pas plus que $-v$. Donc $v = -v = 0$. On cherche $p$ avec un gain nul contre chaque colonne : $-2p_2 + p_3 = 0$, $2p_1 - 3p_3 = 0$, $-p_1 + 3p_2 = 0$ : $p = \left(\frac12, \frac16, \frac13\right)$.
+
+::: {#exr-pl-20}
+## Servir à droite ou à gauche
+
+Une joueuse de tennis gagne le point avec la probabilité, en pour cent, donnée par $\begin{pmatrix} 60 & 90 \\ 80 & 50 \end{pmatrix}$ : lignes, son service, à droite ou à gauche ; colonnes, le côté que l'adversaire anticipe. Trouver les stratégies et la valeur.
+:::
+
+**Solution.** $60p + 80(1 - p) = 90p + 50(1 - p)$ : $80 - 20p = 50 + 40p$, donc $p = \dfrac12$ et la valeur est $70$. Pour l'adversaire, $60q + 90(1 - q) = 80q + 50(1 - q)$ : $q = \dfrac23$.
+
+**Interprétation.** À l'équilibre, ses deux services gagnent aussi souvent l'un que l'autre. C'est une prédiction que des données de matchs permettent de tester.
+
+::: {#exr-pl-21}
+## Alourdir l'amende
+
+Dans l'@exm-pl-controleur, remplacer le gain $3$ par un gain $k > 0$, qui augmente avec l'amende. Comment les deux probabilités changent-elles ?
+:::
+
+**Solution.** $kp - 2(1 - p) = 1 - 2p$ : $p = \dfrac{3}{k + 4}$. $kq - (1 - q) = -2q + (1 - q)$ : $q = \dfrac{2}{k + 4}$. Les deux baissent. Pour $k = 16$ : $15\,\%$ de contrôles et $10\,\%$ de fraudes.
+
+**Interprétation.** Dans ce modèle, une amende plus lourde fait moins frauder **et** permet de moins contrôler. Il suppose que l'amende est toujours payée, et jamais infligée à tort.
+
+::: {#exr-pl-22}
+## Affecter trois personnes à trois tâches
+
+Les temps, en heures, sont $\begin{pmatrix} 1 & 3 & 4 \\ 2 & 9 & 6 \\ 5 & 8 & 6 \end{pmatrix}$ (lignes : personnes). Chacune fait une tâche. Trouver la meilleure affectation, et la prouver par des prix. Que donne la méthode « prendre chaque fois le plus petit temps restant » ?
+:::
+
+**Solution.** C'est un transport avec des quantités égales à $1$ : il a une solution entière. On essaie $1 \to 2$, $2 \to 1$, $3 \to 3$ : $3 + 2 + 6 = 11$. *Prix* : $u = (2, 1, 0)$ et $v = (3, 5, 6)$. On vérifie $v_j - u_i \le c_{ij}$ partout : les différences sont $\begin{pmatrix} 1 & 3 & 4 \\ 2 & 4 & 5 \\ 3 & 5 & 6 \end{pmatrix}$. Et $14 - 3 = 11$. La méthode gloutonne prend $1$, puis $6$, puis $8$ : $15$.
+
+::: {#exr-pl-23}
+## Une droite et une valeur aberrante
+
+On observe $(1, 1)$, $(2, 2)$, $(3, 3)$ et $(1, 9)$. Trouver la pente $\beta$ de la droite $y = \beta x$ qui minimise la somme des valeurs absolues des erreurs, puis celle des moindres carrés. Écrire le premier problème comme un programme linéaire.
+:::
+
+**Solution.** Minimiser $\sum_i (u_i + v_i)$ sous $\beta x_i + u_i - v_i = y_i$, $u, v \ge 0$, $\beta$ libre. La fonction $\sum_i \lvert y_i - \beta x_i \rvert$ a pour pente, entre $1$ et $9$, $1 + 2 + 3 - 1 = 5 > 0$, et pour pente $-7$ avant $1$ : le minimum est en $\beta = 1$, de valeur $8$. Moindres carrés : $\dfrac{1 + 4 + 9 + 9}{1 + 4 + 9 + 1} = \dfrac{23}{15} \approx 1{,}53$. La première droite passe exactement par trois points et ignore le quatrième.
+
+### Problème de synthèse
+
+::: {#exr-pl-24}
+## Deux dépôts, trois villes
+
+Deux dépôts ont $60$ et $50$ tonnes de ciment. Trois villes en demandent $30$, $45$ et $35$. Les coûts par tonne sont $\begin{pmatrix} 4 & 6 & 9 \\ 5 & 3 & 8 \end{pmatrix}$.
+
+1. Écrire le programme et son dual. Combien de routes utilise un sommet, au plus ?
+2. On propose : dépôt 1, $30$ vers la ville 1 et $30$ vers la ville 3 ; dépôt 2, $45$ vers la ville 2 et $5$ vers la ville 3. Trouver des prix qui prouvent que c'est le meilleur plan.
+3. Interpréter les prix. Un camion peut-il gagner de l'argent en déplaçant du ciment d'une ville à une autre ?
+4. La route du dépôt 1 à la ville 3 est coupée. Trouver le nouveau plan et le coût de la coupure.
+5. On peut déplacer du stock du dépôt 1 au dépôt 2 avant la livraison. Combien vaut une tonne déplacée ? Jusqu'à quelle quantité ?
+6. Un troisième dépôt aurait pour coûts $(3, 5, 7)$. Que ferait gagner une tonne stockée là plutôt qu'au dépôt 1 ? Le vérifier pour $10$ tonnes.
+:::
+
+**Solution.** *Question 1.* Minimiser $\sum c_{ij}x_{ij}$ avec deux égalités pour les dépôts et trois pour les villes. Dual : maximiser $30v_1 + 45v_2 + 35v_3 - 60u_1 - 50u_2$ sous $v_j - u_i \le c_{ij}$. Les routes d'un sommet ne forment pas de circuit : un réseau sans circuit entre $5$ lieux a au plus $4$ routes.
+
+*Question 2.* On pose $u_1 = 0$. Les routes utilisées donnent $v_1 = 4$, $v_3 = 9$, puis $u_2 = 9 - 8 = 1$ et $v_2 = 1 + 3 = 4$. Routes inutilisées : $v_2 - u_1 = 4 \le 6$ et $v_1 - u_2 = 3 \le 5$. Les prix sont permis. Coût : $120 + 270 + 135 + 40 = 565$. Valeur du dual : $120 + 180 + 315 - 50 = 565$.
+
+*Question 3.* Le ciment vaut $4$, $4$ et $9$ dans les villes, et $1$ de plus au dépôt 2 qu'au dépôt 1. Entre les villes 1 et 3, l'écart est $5$ : un transport direct qui coûterait moins de $5$ par tonne serait rentable, et le plan devrait en tenir compte. Le modèle ne prévoit pas ces routes.
+
+*Question 4.* La ville 3 est servie par le dépôt 2 : $35$, et il reste $15$ pour la ville 2. Le dépôt 1 livre $30$ à la ville 1 et $30$ à la ville 2. Coût : $120 + 180 + 45 + 280 = 625$, soit $60$ de plus. C'est imposé : aucun autre choix ne sert la ville 3, et le reste est réparti au mieux, puisque $v = (4, 6, 11)$ et $u = (0, 3)$ sont des prix permis hors de la route coupée.
+
+*Question 5.* $u_2 - u_1 = 1$ : une tonne déplacée fait gagner $1$. Elle remplace la route de coût $9$ par la route de coût $8$ vers la ville 3. C'est possible jusqu'à $30$ tonnes, quand le dépôt 1 n'envoie plus rien à la ville 3 : coût $535$. Ensuite, une tonne de plus **coûte** $1$, car la ville 1 passe de $4$ à $5$.
+
+*Question 6.* À ces prix, une tonne au troisième dépôt vaut le plus grand des nombres $4 - 3$, $4 - 5$ et $9 - 7$, soit $2$. Au dépôt 1, elle vaut $0$ : on gagne $2$ par tonne. Pour $10$ tonnes déplacées, le coût passe à $545$ : elles vont à la ville 3, à $7$ au lieu de $9$.
+
+**Interprétation.** Les prix disent **où** investir, sans refaire tous les calculs (@fig-pl-synthese). Ils ne disent pas si l'entrepôt vaut sa construction : pour cela, il faut multiplier ce gain par les quantités, sur plusieurs années, et vérifier qu'il reste valable.
+
+::: {#fig-pl-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=1cm, font=\small]
+  \node[boite=bleuA, text width=30mm] (a) at (0,1.7) {\textbf{Dépôt 1} : $60$\\ prix $0$}; \node[boite=bleuA, text width=30mm] (b) at (0,-1.7) {\textbf{Dépôt 2} : $50$\\ prix $1$};
+  \node[boite=vertA, text width=30mm] (c) at (9.2,2.9) {\textbf{Ville 1} : $30$\\ prix $4$}; \node[boite=vertA, text width=30mm] (e) at (9.2,0) {\textbf{Ville 3} : $35$\\ prix $9$}; \node[boite=vertA, text width=30mm] (d) at (9.2,-2.9) {\textbf{Ville 2} : $45$\\ prix $4$};
+  \draw[dashed, draw=grisA!70] (a.east) -- (d.west); \draw[dashed, draw=grisA!70] (b.east) -- (c.west);
+  \draw[->, line width=2.2pt, draw=orangeA] (a.east) -- node[above, sloped, etiq] {$30$ t, coût $4$} (c.west); \draw[->, line width=2.2pt, draw=orangeA] (a.east) -- node[above, sloped, etiq, pos=0.72, fill=white, inner sep=1pt, yshift=1pt] {$30$ t, coût $9$} (e.west);
+  \draw[->, line width=2.8pt, draw=orangeA] (b.east) -- node[below, sloped, etiq] {$45$ t, coût $3$} (d.west); \draw[->, line width=1pt, draw=orangeA] (b.east) -- node[below, sloped, etiq, pos=0.72, fill=white, inner sep=1pt, yshift=-1pt] {$5$ t, coût $8$} (e.west);
+\end{tikzpicture}
+```
+
+Le meilleur plan et ses prix. Sur chaque route utilisée, l'écart des prix est exactement le coût du transport. En pointillé, les routes inutilisées.
+
+:::
+
+```{r}
+#| label: pl-synthese-r
+cout <- rbind(c(4, 6, 9), c(5, 3, 8)); stock <- c(60, 50)
+besoin <- c(30, 45, 35)
+plan <- rbind(c(30, 0, 30), c(0, 45, 5))
+u <- c(0, 1); v <- c(4, 4, 9)
+ecart <- cout - (outer(rep(1, 2), v) - u)      # coût - (v_j - u_i)
+all(rowSums(plan) == stock, colSums(plan) == besoin, ecart >= 0)
+c(sum(cout * plan), sum(besoin * v) - sum(stock * u))
+# attendu : 565 565
+sum(plan * ecart)                              # attendu : 0
+```
+
+Trois lignes suffisent pour **vérifier** : le plan est permis, les prix aussi, et les valeurs sont égales. Pour **trouver** les autres plans, on résout.
+
+```{python}
+#| label: pl-synthese-python
+def transport(C, a, d):
+    """Coût minimal et plan ; les routes coupées ont un coût infini."""
+    C = np.array(C, float); m, n = C.shape
+    E = np.vstack([np.kron(np.eye(m), np.ones(n)),
+                   np.kron(np.ones(m), np.eye(n))])
+    ouvert = np.isfinite(C).ravel()
+    r = linprog(np.where(ouvert, C.ravel(), 0), A_eq=E, b_eq=[*a, *d],
+                bounds=[(0, None if o else 0) for o in ouvert])
+    return round(r.fun, 6), r.x.reshape(m, n)
+
+C, d = [[4, 6, 9], [5, 3, 8]], [30, 45, 35]
+print(transport(C, [60, 50], d)[0])
+print(transport([[4, 6, np.inf], [5, 3, 8]], [60, 50], d)[0])
+# attendu : 565 625
+print([transport(C, [60 - t, 50 + t], d)[0] for t in (10, 30, 31)])
+# attendu : 555 535 536
+print(transport(C + [[3, 5, 7]], [50, 50, 10], d)[0])
+# attendu : 545
+```
+
+## Exercices complémentaires {#sec-pl-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-pl-c1}
+## Un ou une infinité
+
+Montrer qu'un programme linéaire a zéro, une ou une infinité de solutions.
+:::
+
+*Réponse.* Si $x$ et $x'$ sont deux solutions, tout le segment entre elles est formé de solutions.
+
+::: {#exr-pl-c2}
+## Toutes les variables libres
+
+Écrire le dual de : maximiser $c \cdot x$ sous $Ax \le b$, $x$ libre. Quel énoncé du chapitre 2 retrouve-t-on ?
+:::
+
+*Réponse.* Minimiser $b \cdot y$ sous $A^\top y = c$, $y \ge 0$. C'est le @thm-cf-consequence.
+
+::: {#exr-pl-c3}
+## Des marges proportionnelles à une contrainte
+
+Les marges de l'atelier deviennent $4$ et $2$. Trouver toutes les solutions et les prix.
+:::
+
+*Réponse.* Tout le segment de $(50, 0)$ à $(30, 40)$, de marge $200$. Prix $(2, 0)$.
+
+::: {#exr-pl-c4}
+## Une contrainte de plus
+
+Comment la valeur d'un maximum change-t-elle si l'on ajoute une contrainte ? Une activité ? Que se passe-t-il dans le dual ?
+:::
+
+*Réponse.* Elle baisse ou reste égale avec une contrainte, qui donne une variable de plus au dual ; elle augmente ou reste égale avec une activité, qui donne une contrainte de plus au dual.
+
+::: {#exr-pl-c5}
+## Un droit d'entrée
+
+On ajoute $5$ à tous les gains d'un jeu à somme nulle. Que deviennent la valeur et les stratégies ?
+:::
+
+*Réponse.* La valeur augmente de $5$ ; les stratégies optimales ne changent pas.
+
+::: {#exr-pl-c6}
+## Trop de stock
+
+Les stocks dépassent les besoins de $10$ tonnes. Comment se ramener au problème de transport du cours ? Que devient le prix dans un dépôt qui garde du stock ?
+:::
+
+*Réponse.* On ajoute une ville fictive qui demande $10$, avec des coûts nuls. Avec un prix nul dans cette ville, le prix d'un dépôt qui garde du stock est nul.
+
+::: {#exr-pl-c7}
+## Jouer contre un mauvais joueur
+
+Dans l'@exm-pl-controleur, le contribuable fraude une fois sur deux. Que doit faire l'administration ? Que gagne-t-elle ? Quel risque prend-elle ?
+:::
+
+*Réponse.* Toujours contrôler : gain moyen $1$, au lieu de $\frac17$. S'il s'en aperçoit et déclare toujours, elle perd $1$.
+
+::: {#exr-pl-c8}
+## Programmer un contrôle
+
+Écrire en R et en Python une fonction qui reçoit $A$, $b$, $c$, un plan $x$ et des prix $y$, et dit s'ils sont permis et vérifient les écarts complémentaires. L'essayer sur l'@exm-pl-controle, avec $(2, 8, 0)$ puis $(6, 0, 0)$, et $y = (2, 1)$.
+:::
+
+*Réponse.* Vrai, puis faux : pour $(6, 0, 0)$, il reste $4$ sur la première contrainte, dont le prix est $2$.

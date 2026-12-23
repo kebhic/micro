@@ -1,0 +1,1479 @@
+# Dualité lagrangienne {#sec-dl}
+
+```{r}
+#| label: dl-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un ministère doit limiter à $60$ tonnes les rejets de deux entreprises. Il peut donner un **ordre** : tant de tonnes pour l'une, tant pour l'autre. Pour bien partager, il lui faut connaître leurs coûts. Il peut aussi annoncer un **prix** par tonne, et laisser chacune choisir.
+
+Existe-t-il un prix qui conduit au même résultat que le meilleur ordre ? Comment le trouver sans rien savoir des entreprises ? Et que perd-on s'il n'existe pas ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Peut-on remplacer un ordre par un prix ?
+:::
+
+Aux chapitres 5 et 6, les prix venaient **après** la solution, par des dérivées. On inverse ici la démarche : on cherche d'abord les prix, et aucune dérivée n'est nécessaire. Chaque prix donnera une garantie ; le meilleur prix donnera la meilleure garantie ; et l'on saura quand elle est exacte (@fig-dl-carte).
+
+**Statut des résultats.** Tout est démontré.
+
+**Outils mathématiques.** Sur-gradients et conjuguée (chapitre 4) ; théorème de Shapley et Folkman (chapitre 3) ; condition de Slater et conditions KKT (chapitre 5).
+
+::: {#fig-dl-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-dl-prix} Du plafond}\\ \textbf{au prix}\\ une garantie};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-dl-valeur} La valeur}\\ prix et sur-gradients};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-dl-forte} Dualité forte}\\ la garantie\\ est exacte};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-dl-selle} Points selles}\\ certifier un choix};
+  \node[boite=rougeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-dl-saut} Le saut}\\ quand la garantie\\ est trop large};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-dl-decentraliser} Décentraliser},\\ \textbf{\ref*{sec-dl-numerique} calcul}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1928" lieu="Allemagne"}
+John von Neumann démontre le théorème du minimax pour les jeux à deux joueurs [@vonNeumann1928].
+:::
+
+::: {.jalon an="1951" lieu="Berkeley"}
+Kuhn et Tucker relient l'optimum d'un problème concave aux points selles du lagrangien [@KuhnTucker1951].
+:::
+
+::: {.jalon an="1958" lieu="Stanford"}
+Arrow, Hurwicz et Uzawa réunissent leurs études ; Uzawa y donne des méthodes itératives pour trouver les prix [@ArrowHurwiczUzawa1958 ; @Uzawa1958].
+:::
+
+::: {.jalon an="1960" lieu="États-Unis"}
+Dantzig et Wolfe décomposent un grand programme linéaire en petits problèmes coordonnés par des prix [@DantzigWolfe1960].
+:::
+
+::: {.jalon an="1963" lieu="Washington"}
+Hugh Everett montre que les multiplicateurs restent utiles sans aucune hypothèse de concavité [@Everett1963].
+:::
+
+::: {.jalon an="1976" lieu="Paris"}
+Aubin et Ekeland mesurent l'écart entre un problème non concave et son dual [@AubinEkeland1976].
+:::
+
+::: {.sources}
+Notices et résumés des articles cités ; @NobelHurwicz ; @HETUzawa. Seul un extrait de @Uzawa1958 a été lu dans le texte ; les autres originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Du plafond au prix {#sec-dl-prix}
+
+### Permettre de dépasser, mais faire payer
+
+On étudie le problème
+$$(P) \qquad \text{maximiser } f(x) \quad \text{pour } x \in X, \quad g_1(x) \le c_1, \dots, g_m(x) \le c_m.$$
+
+- $x$ : le choix ; $X \subset \mathbb{R}^n$ : les contraintes que l'on **garde** telles quelles, par exemple $x \ge 0$ ;
+- $f(x)$ : ce que l'on gagne ;
+- $g_j(x)$ : la quantité de ressource $j$ utilisée ; $c_j$ : le **plafond**.
+
+On écrit $g(x) = (g_1(x), \dots, g_m(x))$ et $c = (c_1, \dots, c_m)$. Un choix $x \in X$ est **permis** si $g(x) \le c$, composante par composante. On note $V(c)$ la borne supérieure de $f$ sur les choix permis : c'est la **valeur** du problème.
+
+::: {#def-dl-lagrangien}
+## Lagrangien
+
+Pour $x \in X$ et $\lambda \in \mathbb{R}^m$, $\lambda \ge 0$, le **lagrangien** est
+$$L(x, \lambda) = f(x) + \lambda \cdot \big(c - g(x)\big).$$
+:::
+
+- $\lambda_j$ : le **prix** d'une unité de ressource $j$ ;
+- $c_j - g_j(x)$ : ce qui reste, ou ce qui manque si le nombre est négatif ;
+- $\lambda \cdot (c - g(x))$ : on **vend** ce qui reste, on **achète** ce qui manque.
+
+Le plafond n'est plus un interdit. C'est une dotation que l'on peut compléter ou revendre.
+
+::: {#def-dl-duale}
+## Fonction duale, problème dual
+
+La **fonction duale** donne le meilleur gain possible aux prix $\lambda \ge 0$ :
+$$\theta(\lambda) = \sup_{x \in X} L(x, \lambda).$$
+Elle peut valoir $+\infty$. Le **problème dual** consiste à la rendre la plus petite possible :
+$$(D) \qquad d = \inf_{\lambda \ge 0} \theta(\lambda).$$
+:::
+
+::: {#thm-dl-faible}
+## Dualité faible
+
+Pour tout choix permis $x$ et tout $\lambda \ge 0$, $f(x) \le \theta(\lambda)$. Donc $V(c) \le d$.
+:::
+
+::: {.proof}
+Si $x$ est permis, $c - g(x) \ge 0$ et $\lambda \ge 0$ : $f(x) \le f(x) + \lambda \cdot (c - g(x)) = L(x, \lambda) \le \theta(\lambda)$. On prend la borne supérieure sur $x$, puis la borne inférieure sur $\lambda$.
+:::
+
+Aucune hypothèse n'est faite sur $f$, $g$ ou $X$. **Tout prix donne donc une garantie** : on ne pourra pas gagner plus que $\theta(\lambda)$. Chercher le dual, c'est chercher la meilleure garantie.
+
+::: {#exm-dl-amende}
+## Une entreprise et son plafond
+
+Une entreprise gagne $60q - \dfrac{q^2}{2}$ en produisant $q \ge 0$, et rejette $q$ tonnes. Le plafond est de $30$ tonnes. Calculer $\theta(\lambda)$, puis la meilleure garantie.
+:::
+
+**Résolution.** $L(q, \lambda) = 60q - \dfrac{q^2}{2} + \lambda(30 - q)$. Pour $0 \le \lambda \le 60$, elle est maximale en $q = 60 - \lambda$, donc
+$$\theta(\lambda) = 30\lambda + \frac{(60 - \lambda)^2}{2}.$$
+On cherche le minimum : $30 - (60 - \lambda) = 0$ donne $\lambda = 30$.
+
+**Résultat.** $\theta(30) = 900 + 450 = 1\,350$. Directement, le mieux est $q = 30$, qui rapporte $1\,800 - 450 = 1\,350$. La garantie est exacte. À un autre prix, elle est trop large : $\theta(45) = 1\,462{,}5$ et $\theta(10) = 1\,550$ (@fig-dl-geometrie).
+
+::: {#fig-dl-geometrie}
+
+```{=latex}
+\begin{tikzpicture}[x=0.15cm, y=0.0027cm]
+  \draw[axe] (0,0) -- (68,0) node[right, etiq] {rejets $g$}; \draw[axe] (0,0) -- (0,2050) node[above, etiq] {gain};
+  \fill[bleuA!10] (0,0) plot[domain=0:60, samples=60] (\x,{60*\x-\x*\x/2}) -- (66,1800) -- (66,0) -- cycle;
+  \draw[line width=1.5pt, draw=bleuA] plot[domain=0:60, samples=60] (\x,{60*\x-\x*\x/2}) -- (66,1800);
+  \draw[line width=1.1pt, draw=orangeA] (0,1250) -- (62,1870); \draw[line width=1.1pt, draw=violetA] (0,112.5) -- (41,1957.5);
+  \draw[line width=1.4pt, draw=vertA] (0,450) -- (50,1950);
+  \draw[repere] (30,0) node[below, etiq] {$c = 30$} -- (30,1550);
+  \node[eq] at (30,1350) {}; \node[pt=orangeA] at (30,1550) {}; \node[pt=violetA] at (30,1462.5) {};
+  \node[etiq, text=orangeA, anchor=south] at (8,1370) {pente $10$}; \node[etiq, text=vertA, anchor=south] at (4.6,760) {pente $30$}; \node[etiq, text=violetA, anchor=east] at (39,2010) {pente $45$};
+  \node[etiq, text=bleuA] at (47,850) {réalisable};
+  \node[etiq, anchor=west] at (33,1330) {$V(30) = 1\,350$};
+\end{tikzpicture}
+```
+
+Trois prix, trois droites au-dessus de ce qui est réalisable. Leur hauteur au-dessus de $c = 30$ est la garantie $\theta(\lambda)$. La plus basse touche la courbe.
+
+:::
+
+### Choisir ce que l'on tarife
+
+On n'est pas obligé de donner un prix à toutes les contraintes. Celles que l'on garde dans $X$ restent des ordres.
+
+::: {#exm-dl-atelier}
+## L'atelier et ses heures de machine
+
+L'atelier maximise $5q_1 + 4q_2$ sous $2q_1 + q_2 \le 100$ (machine) et $q_1 + 2q_2 \le 110$ (travail). On ne donne un prix qu'aux heures de machine. Calculer $\theta$.
+:::
+
+**Résolution.** $X = \{q \ge 0 : q_1 + 2q_2 \le 110\}$ est un triangle, de sommets $(0, 0)$, $(110, 0)$ et $(0, 55)$. Le lagrangien, $100\lambda + (5 - 2\lambda)q_1 + (4 - \lambda)q_2$, est affine en $q$ : son maximum est atteint en un sommet. Donc
+$$\theta(\lambda) = 100\lambda + \max\big(0,\ 110(5 - 2\lambda),\ 55(4 - \lambda)\big).$$
+
+| $\lambda$ | $0$ | $1$ | $2$ | $3$ | $4$ | $5$ |
+|:-------------|:---:|:---:|:---:|:---:|:---:|:---:|
+| $\theta(\lambda)$ | $550$ | $430$ | $\mathbf{310}$ | $355$ | $400$ | $500$ |
+
+**Résultat.** La meilleure garantie est $310$, au prix $2$. C'est exactement la marge maximale (@fig-dl-duale). On a trouvé la valeur sans chercher le programme $(30, 40)$.
+
+::: {#fig-dl-duale}
+
+```{=latex}
+\begin{tikzpicture}[x=1.75cm, y=0.0135cm]
+  \draw[axe] (0,240) -- (5.5,240) node[right, etiq] {prix $\lambda$}; \draw[axe] (0,240) -- (0,590) node[above, etiq] {garantie};
+  \draw[line width=1.5pt, draw=bleuA] (0,550) -- (2,310) -- (4,400) -- (5,500);
+  \draw[line width=1.2pt, draw=vertA] (0,310) -- (5.2,310); \node[left, etiq] at (0,310) {$310$}; \node[left, etiq] at (0,550) {$550$};
+  \foreach \l/\v in {0/550,1/430,3/355,4/400,5/500} {\node[pt=bleuA] at (\l,\v) {};}
+  \node[eq] at (2,310) {}; \foreach \l in {1,2,3,4,5} {\node[below, etiq] at (\l,240) {$\l$};}
+  \draw[repere] (2,240) -- (2,310);
+  \node[etiq, text=bleuA, anchor=west] at (0.75,480) {$\theta(\lambda)$, convexe}; \node[etiq, text=vertA, anchor=south] at (4.65,312) {valeur $V(100)$};
+\end{tikzpicture}
+```
+
+La fonction duale de l'atelier. Elle ne descend jamais sous la valeur, et la touche au prix $2$.
+
+:::
+
+::: {#exm-dl-deux-prix}
+## Donner un prix aux deux ressources
+
+Reprendre l'atelier avec un prix $\lambda_1$ pour la machine, un prix $\lambda_2$ pour le travail, et $X = \{q \ge 0\}$.
+:::
+
+**Résolution.** $L = 100\lambda_1 + 110\lambda_2 + (5 - 2\lambda_1 - \lambda_2)q_1 + (4 - \lambda_1 - 2\lambda_2)q_2$. Si l'une des parenthèses est strictement positive, on augmente la production sans fin : $\theta = +\infty$. Sinon, le mieux est $q = 0$.
+
+**Résultat.** Le problème dual devient : minimiser $100\lambda_1 + 110\lambda_2$ sous $2\lambda_1 + \lambda_2 \ge 5$, $\lambda_1 + 2\lambda_2 \ge 4$ et $\lambda \ge 0$. En $(2, 1)$, le coût est $310$ : la meilleure garantie, puisqu'aucune ne peut être au-dessous de la valeur.
+
+**Interprétation.** Le dual est un autre programme linéaire. On y cherche les prix les plus bas qui n'incitent pas à produire sans fin. Le chapitre 8 en fait une théorie.
+
+::: {#exm-dl-consommateur}
+## Le consommateur, sans chercher son panier
+
+Maximiser $\ln x_1 + \ln x_2$ sous $30x_1 + 60x_2 \le 1\,200$, avec $x_1, x_2 > 0$. Calculer $\theta$ et son minimum.
+:::
+
+**Résolution.** $L = \ln x_1 - 30\lambda x_1 + \ln x_2 - 60\lambda x_2 + 1\,200\lambda$. Pour $\lambda > 0$, chaque bien se choisit **séparément** : $x_1 = \dfrac{1}{30\lambda}$ et $x_2 = \dfrac{1}{60\lambda}$. Donc $\theta(\lambda) = -\ln(1\,800\lambda^2) - 2 + 1\,200\lambda$. La dérivée, $-\dfrac2\lambda + 1\,200$, s'annule en $\lambda = \dfrac{1}{600}$.
+
+**Résultat.** $x = (20, 10)$, et $\theta = -\ln\dfrac{1}{200} - 2 + 2 = \ln 200$ : exactement l'utilité du panier. Le revenu était le seul lien entre les deux biens ; son prix les sépare.
+
+::: {#exm-dl-produit}
+## Une autre écriture, une garantie inutile
+
+Remplacer $\ln x_1 + \ln x_2$ par $x_1x_2$, qui représente les **mêmes** préférences. Que devient $\theta$ ?
+:::
+
+**Résolution.** Pour $x_1 = x_2 = t$, $L = t^2 - 90\lambda t + 1\,200\lambda \to +\infty$ quand $t \to +\infty$, quel que soit $\lambda$.
+
+**Résultat.** $\theta(\lambda) = +\infty$ pour tout $\lambda$ : aucun prix ne garantit quoi que ce soit, alors que la valeur est $200$.
+
+::: {.attention titre="La dualité dépend de l'écriture du problème"}
+Les conditions KKT donnaient le même panier avec $x_1x_2$ et avec $\ln x_1 + \ln x_2$. La dualité, non : elle compare des **niveaux** d'utilité à des dépenses, partout et non seulement près de la solution. Avant de former un lagrangien, on cherche une écriture où l'objectif est concave et les contraintes convexes.
+:::
+
+### La forme de la fonction duale
+
+::: {#prp-dl-convexe}
+## Le dual est toujours convexe
+
+La fonction $\theta$ est convexe. De plus, si $\hat x$ maximise $L(\cdot, \lambda)$ sur $X$, alors, pour tout $\mu \ge 0$,
+$$\theta(\mu) \ge \theta(\lambda) + (\mu - \lambda) \cdot \big(c - g(\hat x)\big).$$
+:::
+
+::: {.proof}
+Pour chaque $x$ fixé, $L(x, \lambda)$ est affine en $\lambda$. Une borne supérieure de fonctions affines est convexe (@prp-cs-min, au signe près). Ensuite, $\theta(\mu) \ge L(\hat x, \mu) = L(\hat x, \lambda) + (\mu - \lambda) \cdot (c - g(\hat x))$, et $L(\hat x, \lambda) = \theta(\lambda)$.
+:::
+
+- le dual est un problème convexe, **même si** le problème de départ ne l'est pas ;
+- $c - g(\hat x)$, ce qui reste après le choix fait au prix $\lambda$, est un sous-gradient de $\theta$. S'il reste de la ressource, le prix est trop haut ; s'il en manque, il est trop bas.
+
+## La valeur comme fonction des plafonds {#sec-dl-valeur}
+
+### Un marché des plafonds
+
+::: {#def-dl-valeur}
+## Fonction valeur
+
+Soit $D = \{b \in \mathbb{R}^m : \text{il existe } x \in X \text{ avec } g(x) \le b\}$. La **fonction valeur** est
+$$V(b) = \sup\,\{f(x) : x \in X,\ g(x) \le b\}, \qquad b \in D.$$
+:::
+
+$V$ est croissante : relever un plafond ne retire aucun choix.
+
+::: {#prp-dl-concave}
+## Des rendements décroissants
+
+Si $X$ est convexe, $f$ concave et chaque $g_j$ convexe, alors $D$ est convexe. Si, de plus, $V$ est finie, elle est concave.
+:::
+
+::: {.proof}
+Soit $b, b' \in D$, $0 \le t \le 1$ et $\varepsilon > 0$. On choisit $x$ et $x'$ permis pour $b$ et $b'$, avec $f(x) \ge V(b) - \varepsilon$ et $f(x') \ge V(b') - \varepsilon$. Soit $z = tx + (1 - t)x' \in X$. Par convexité, $g_j(z) \le tg_j(x) + (1 - t)g_j(x') \le tb_j + (1 - t)b'_j$ : $z$ est permis pour $tb + (1 - t)b'$, qui est donc dans $D$. Enfin, $f(z) \ge tf(x) + (1 - t)f(x') \ge tV(b) + (1 - t)V(b') - \varepsilon$. On fait tendre $\varepsilon$ vers $0$.
+:::
+
+On imagine maintenant que les plafonds s'achètent. Au prix $\lambda$, un acheteur choisit $b$ pour rendre $V(b) - \lambda \cdot b$ maximal. Son profit est la **conjuguée** de $V$ (@def-cs-conjuguee).
+
+::: {#thm-dl-conjuguee}
+## La fonction duale est la conjuguée de la valeur
+
+Pour tout $\lambda \ge 0$,
+$$\theta(\lambda) = V^*(\lambda) + \lambda \cdot c, \qquad \text{où } V^*(\lambda) = \sup_{b \in D}\,\big(V(b) - \lambda \cdot b\big).$$
+:::
+
+::: {.proof}
+Il suffit de montrer que $\sup_{x \in X}\,\big(f(x) - \lambda \cdot g(x)\big) = V^*(\lambda)$.
+
+*Au plus.* Soit $x \in X$ et $b = g(x)$ : $x$ est permis pour $b$, donc $f(x) - \lambda \cdot g(x) \le V(b) - \lambda \cdot b \le V^*(\lambda)$.
+
+*Au moins.* Soit $b \in D$ et $x \in X$ avec $g(x) \le b$. Comme $\lambda \ge 0$, $f(x) - \lambda \cdot b \le f(x) - \lambda \cdot g(x)$. On prend la borne supérieure sur $x$ : $V(b) - \lambda \cdot b$ est au plus égal au premier membre.
+:::
+
+- $V^*(\lambda)$ : le profit de celui qui **achète** les ressources ;
+- $\lambda \cdot c$ : la recette de celui qui les **possède** ;
+- $\theta(\lambda)$ : la somme des deux. Le théorème ne suppose aucune concavité.
+
+::: {#cor-dl-prix}
+## Les bons prix sont les sur-gradients de la valeur
+
+On suppose $V(c)$ finie. Un prix $\lambda \ge 0$ donne une garantie **exacte**, $\theta(\lambda) = V(c)$, si et seulement si
+$$V(b) \le V(c) + \lambda \cdot (b - c) \qquad \text{pour tout } b \in D.$$
+Autrement dit, $\lambda \in \partial V(c)$. S'il existe de tels prix, ce sont toutes les solutions du dual.
+:::
+
+::: {.proof}
+On a toujours $V^*(\lambda) + \lambda \cdot c \ge V(c)$. L'égalité signifie que $V(b) - \lambda \cdot b \le V(c) - \lambda \cdot c$ pour tout $b \in D$ : c'est l'inégalité annoncée. S'il existe un tel $\lambda$, $d = V(c)$ par dualité faible, et les solutions du dual sont les $\lambda \ge 0$ avec $\theta(\lambda) = V(c)$.
+:::
+
+La condition $\lambda \ge 0$ va de soi : comme $V$ est croissante, l'inégalité avec $b = c + te^j$, $t > 0$, donne $0 \le \lambda_jt$. On écrit $\partial V(c)$ même si $V$ n'est pas concave ; l'ensemble peut alors être vide.
+
+Le chapitre 5 observait qu'un coin de la valeur correspond à plusieurs multiplicateurs. Le corollaire le démontre, sans dérivée et sans condition de qualification.
+
+::: {#exm-dl-coin}
+## Un intervalle de bons prix
+
+L'atelier n'a que $55$ heures de machine. Calculer $\theta$ et trouver tous les prix exacts.
+:::
+
+**Résolution.** D'après l'@exm-cs-conjuguee-atelier, $V^*(\lambda) = \max(0,\ 220 - 55\lambda,\ 550 - 220\lambda)$. Avec $c = 55$ :
+$$\theta(\lambda) = \begin{cases} 550 - 165\lambda & \text{si } 0 \le \lambda \le 2, \\ 220 & \text{si } 2 \le \lambda \le 4, \\ 55\lambda & \text{si } \lambda \ge 4. \end{cases}$$
+
+**Résultat.** La garantie est exacte pour tout $\lambda \in [2, 4]$, qui est $\partial V(55)$. Un **coin** de la valeur est un **plateau** du dual, et réciproquement (@fig-dl-plateau).
+
+::: {#fig-dl-plateau}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.0215cm, y=0.0085cm]
+    \draw[axe] (0,0) -- (262,0) node[below, etiq] {heures $b$}; \draw[axe] (0,0) -- (0,610) node[above, etiq] {marge $V(b)$};
+    \draw[line width=1.5pt, draw=bleuA] (0,0) -- (55,220) -- (220,550) -- (250,550);
+    \draw[draw=orangeA, line width=1pt] (15,60) -- (125,500); \draw[draw=orangeA, line width=1pt] (0,110) -- (110,330);
+    \node[eq] at (55,220) {}; \draw[repere] (55,0) node[below, etiq] {$55$} -- (55,220);
+    \node[pt=vertA] at (100,310) {}; \draw[repere] (100,0) node[below, etiq] {$100$} -- (100,310);
+    \node[etiq, text=orangeA, anchor=east] at (116,505) {pente $4$}; \node[etiq, text=orangeA, anchor=west] at (106,262) {pente $2$};
+  \end{scope}
+  \begin{scope}[xshift=7.4cm, x=1.02cm, y=0.0135cm]
+    \begin{scope}[yshift=-2.3cm]
+    \draw[axe] (0,170) -- (5.6,170) node[below, etiq] {prix $\lambda$}; \draw[axe] (0,170) -- (0,595) node[above, etiq] {garantie $\theta(\lambda)$};
+    \draw[line width=1.5pt, draw=vertA] (0,550) -- (2,310) -- (4,400) -- (5,500); \draw[line width=1.5pt, draw=bleuA] (0,550) -- (2,220) -- (4,220) -- (5.2,286);
+    \node[pt=vertA] at (2,310) {}; \draw[repere] (2,170) node[below, etiq] {$2$} -- (2,310); \draw[repere] (4,170) node[below, etiq] {$4$} -- (4,220);
+    \node[eq] at (2,220) {}; \node[eq] at (4,220) {}; \node[left, etiq] at (0,220) {$220$}; \node[left, etiq] at (0,310) {$310$};
+    \node[etiq, text=vertA, anchor=west] at (4.55,440) {$c = 100$}; \node[etiq, text=bleuA, anchor=west] at (4.75,235) {$c = 55$};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, le coin de la valeur en $55$ : toutes les pentes de $2$ à $4$ conviennent. À droite, la fonction duale a un plateau pour $c = 55$, une pointe pour $c = 100$.
+
+:::
+
+::: {#exm-dl-pollution}
+## Le plafond de pollution, par la conjuguée
+
+Pour la première entreprise de l'@exr-kk-24, $V(E) = 1\,800 - \dfrac{(60 - E)^2}{3}$ si $0 \le E \le 60$. Calculer $V^*$, puis le prix exact quand le plafond est $30$.
+:::
+
+**Résolution.** Au prix $\lambda \le 40$, on maximise $V(E) - \lambda E$ : $\dfrac23(60 - E) = \lambda$, donc $E = 60 - \dfrac32\lambda$ et
+$$V^*(\lambda) = 1\,800 - \frac34\lambda^2 - 60\lambda + \frac32\lambda^2 = 1\,800 - 60\lambda + \frac34\lambda^2.$$
+Alors $\theta(\lambda) = 1\,800 - 30\lambda + \dfrac34\lambda^2$, minimale en $\lambda = 20$.
+
+**Résultat.** $\theta(20) = 1\,500 = V(30)$. On retrouve le multiplicateur du chapitre 5. Dans $\theta$, on lit séparément le profit de l'entreprise au prix $20$, soit $900$, et la valeur de ses droits, $600$.
+
+## Quand la garantie est exacte {#sec-dl-forte}
+
+### Dualité forte
+
+::: {#thm-dl-forte}
+## Dualité forte
+
+On suppose $X$ convexe, $f$ concave, chaque $g_j$ convexe, et $V(c)$ finie. On suppose aussi la **condition de Slater** : il existe $\bar x \in X$ tel que $g_j(\bar x) < c_j$ pour tout $j$. Alors :
+
+1. $V(c) = \min_{\lambda \ge 0} \theta(\lambda)$ : il n'y a pas d'écart, et le dual a une solution ;
+2. l'ensemble des solutions du dual est $\partial V(c)$ ; il est convexe et compact.
+:::
+
+::: {.proof}
+*$c$ est intérieur à $D$.* Tout $b$ assez proche de $c$ vérifie $g(\bar x) \le b$.
+
+*$V$ est finie sur $D$.* Supposons $V(b) = +\infty$ pour un $b \in D$. Comme $c$ est intérieur, $b' = c + t(c - b)$ est dans $D$ pour $t > 0$ petit, et $c = \dfrac{1}{1 + t}\,b' + \dfrac{t}{1 + t}\,b$. Le raisonnement de la @prp-dl-concave, avec des choix de gain aussi grand que l'on veut pour $b$, donnerait $V(c) = +\infty$ : exclu.
+
+*Conclusion.* $V$ est donc concave sur $D$ (@prp-dl-concave), et $c$ est intérieur à $D$. D'après le @thm-cs-existence, $\partial V(c)$ est non vide, convexe et compact. Le @cor-dl-prix termine.
+:::
+
+La preuve est courte, car le travail est déjà fait. L'existence d'un sur-gradient venait au chapitre 4 du théorème de séparation de Minkowski, démontré au chapitre 1. **Un prix est un hyperplan** qui touche le graphe de la valeur.
+
+- *$f$ concave, $g_j$ convexes* : la valeur est concave ; sans cela, on peut avoir un écart (@sec-dl-saut) ;
+- *Slater* : il reste un peu de marge ; $c$ n'est pas au bord de ce qui est réalisable.
+
+Le théorème ne dit pas que le **problème de départ** a une solution. Il parle de sa valeur.
+
+::: {#cor-dl-ferme}
+## Sans marge, mais sans saut au bord
+
+On suppose $X$ convexe, $f$ concave, $g_j$ convexes et $V$ finie sur $D$. Si l'ensemble $\{(b, t) : b \in D,\ t \le V(b)\}$ est fermé, alors $V(c) = \inf_{\lambda \ge 0} \theta(\lambda)$ pour tout $c \in D$.
+:::
+
+::: {.proof}
+Le @thm-cs-fenchel-moreau, appliqué à $V$, donne $V(c) = \inf_p\,(V^*(p) + p \cdot c)$. Si une composante $p_j$ est strictement négative, $V(b + te^j) - p \cdot (b + te^j) \ge V(b) - p \cdot b - tp_j \to +\infty$ quand $t \to +\infty$ : $V^*(p) = +\infty$. On peut donc se limiter à $p \ge 0$, et utiliser le @thm-dl-conjuguee.
+:::
+
+Sans Slater, deux accidents restent possibles, même dans un problème concave.
+
+::: {#exm-dl-atteint}
+## Pas d'écart, mais pas de prix
+
+Maximiser $x$ sous $x^2 \le 0$. Calculer $V$, $\theta$ et le dual.
+:::
+
+**Résolution.** Le seul choix permis est $0$ : $V(0) = 0$. Pour $b \ge 0$, $V(b) = \sqrt b$. Pour $\lambda > 0$, $L = x - \lambda x^2$ est maximale en $x = \dfrac{1}{2\lambda}$, donc $\theta(\lambda) = \dfrac{1}{4\lambda}$ ; et $\theta(0) = +\infty$.
+
+**Résultat.** $\inf \theta = 0 = V(0)$ : aucun écart. Mais aucun prix ne l'atteint : la pente de $\sqrt b$ est infinie en $0$. Plus le prix est élevé, meilleure est la garantie, sans jamais être exacte.
+
+::: {#exm-dl-saut-convexe}
+## Un écart dans un problème concave
+
+Maximiser $-e^{-x}$ sous $\dfrac{x^2}{y} \le 0$, avec $X = \{(x, y) : y > 0\}$. Comparer la valeur et le dual.
+:::
+
+**Résolution.** La fonction $\dfrac{x^2}{y}$ est convexe pour $y > 0$ : $v^\top Hv = \dfrac{2}{y^3}(yv_1 - xv_2)^2 \ge 0$. La contrainte impose $x = 0$ : $V(0) = -1$. Mais dès que $b > 0$, on peut prendre $x$ aussi grand que l'on veut, avec $y \ge \dfrac{x^2}{b}$ : $V(b) = 0$. Pour tout $\lambda \ge 0$, avec $y = x^3$, $L = -e^{-x} - \dfrac\lambda x \to 0$ quand $x \to +\infty$. Donc $\theta(\lambda) = 0$.
+
+**Résultat.** La valeur est $-1$, la meilleure garantie $0$. La valeur **saute** au bord de $D$ : le moindre assouplissement change tout, et aucun prix fini ne peut le représenter (@fig-dl-accidents).
+
+::: {#fig-dl-accidents}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=2.1cm, y=1.9cm]
+    \draw[axe] (-0.25,0) -- (2.35,0) node[below, etiq] {$b$}; \draw[axe] (0,-0.25) -- (0,1.75) node[left, etiq] {$V(b)$};
+    \draw[line width=1.5pt, draw=bleuA] plot[domain=0:1.45, samples=60, variable=\t] ({\t*\t},{\t});
+    \draw[draw=orangeA, line width=0.9pt] (0,0.125) -- (0.75,1.625); \draw[draw=orangeA, line width=0.9pt] (0,0.25) -- (1.35,1.6); \draw[draw=orangeA, line width=0.9pt] (0,0.5) -- (2.1,1.55);
+    \node[eq] at (0,0) {}; \node[font=\footnotesize\bfseries, text=encre] at (1.05,2.05) {Pas de prix exact}; \node[etiq, text=bleuA, anchor=west] at (1.3,1.02) {$\sqrt b$};
+    \node[etiq, text=orangeA, anchor=west] at (0.85,0.45) {$\theta = 0{,}125 ;\ 0{,}25 ;\ 0{,}5$};
+  \end{scope}
+  \begin{scope}[xshift=7.2cm, yshift=2.2cm, x=2.1cm, y=1.9cm]
+    \draw[axe] (-0.25,0) -- (2.35,0) node[below, etiq] {$b$}; \draw[axe] (0,-1.35) -- (0,0.55) node[left, etiq] {$V(b)$};
+    \draw[line width=1.8pt, draw=bleuA] (0.04,0) -- (2.1,0); \draw[draw=bleuA, fill=white, line width=1pt] (0,0) circle (2.2pt); \node[pt=bleuA] at (0,-1) {};
+    \draw[<->, draw=rougeA, line width=1pt] (0.18,-0.05) -- (0.18,-0.97); \node[etiq, text=rougeA, anchor=west] at (0.25,-0.5) {écart $1$}; \node[left, etiq] at (0,-1) {$-1$};
+    \node[font=\footnotesize\bfseries, text=encre] at (1.05,0.89) {Un écart};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux accidents au bord de $D$. À gauche, la pente devient infinie ; à droite, la valeur saute.
+
+:::
+
+### Borner les prix avant de les connaître
+
+::: {#prp-dl-borne}
+## Un choix prudent borne les prix
+
+Soit $\bar x$ un point qui vérifie la condition de Slater, et $\lambda$ une solution du dual, sans écart. Alors
+$$\lambda_j \le \frac{V(c) - f(\bar x)}{c_j - g_j(\bar x)} \qquad \text{pour tout } j.$$
+:::
+
+::: {.proof}
+$V(c) = \theta(\lambda) \ge L(\bar x, \lambda) = f(\bar x) + \sum_k \lambda_k\big(c_k - g_k(\bar x)\big) \ge f(\bar x) + \lambda_j\big(c_j - g_j(\bar x)\big)$.
+:::
+
+- le numérateur : ce que l'on perd en étant prudent ;
+- le dénominateur : ce que cette prudence laisse disponible.
+
+::: {#exm-dl-borne}
+## Jusqu'où peut monter le prix des rejets ?
+
+Pour l'@exm-dl-pollution, borner le prix à l'aide du choix « aucun rejet », qui rapporte $V(0) = 600$. Et avec $\bar E = 15$ ?
+:::
+
+**Résolution.** $\lambda \le \dfrac{1\,500 - 600}{30} = 30$. Avec $\bar E = 15$ : $V(15) = 1\,800 - 675 = 1\,125$, et $\lambda \le \dfrac{1\,500 - 1\,125}{15} = 25$.
+
+**Résultat.** Le prix exact, $20$, respecte les deux bornes. Un régulateur qui ne connaît que ces deux profits sait déjà où chercher.
+
+## Points selles {#sec-dl-selle}
+
+### Deux joueurs
+
+Imaginons deux personnes. La première choisit $x \in X$ et veut $L(x, \lambda)$ **grand**. La seconde fixe les prix $\lambda \ge 0$ et veut $L(x, \lambda)$ **petit**. Laquelle a intérêt à parler en second ?
+
+::: {#lem-dl-minmax}
+## Mieux vaut jouer en second
+
+Pour toute fonction $L$ de deux variables, $\ \sup_x \inf_\lambda L(x, \lambda) \ \le\ \inf_\lambda \sup_x L(x, \lambda)$.
+:::
+
+::: {.proof}
+Pour tous $x$ et $\lambda$, $\inf_\mu L(x, \mu) \le L(x, \lambda) \le \sup_y L(y, \lambda)$. Le premier membre ne dépend pas de $\lambda$, le dernier ne dépend pas de $x$ : on prend la borne inférieure sur $\lambda$, puis la borne supérieure sur $x$.
+:::
+
+Pour un lagrangien, les deux membres ont un sens connu. À droite, c'est $d$. À gauche, si $x$ est permis, le vendeur de ressources ne peut rien faire de mieux que $\lambda = 0$, et $\inf_\lambda L = f(x)$ ; si $x$ dépasse un plafond, il fait monter ce prix sans fin, et $\inf_\lambda L = -\infty$. Le membre de gauche est donc $V(c)$ : le lemme redonne la dualité faible.
+
+::: {#exm-dl-jeu}
+## Un jeu sans accord
+
+Le premier joueur choisit une ligne, le second une colonne, dans $\begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}$. Le second paie au premier le nombre obtenu. Comparer les deux membres du lemme.
+:::
+
+**Résolution.** Si le premier annonce sa ligne, le second choisit le $0$ : le membre de gauche vaut $0$. Si le second annonce sa colonne, le premier choisit le $1$ : le membre de droite vaut $1$.
+
+**Résultat.** L'écart est $1$. Il disparaît si chacun peut tirer son choix au hasard : c'est le théorème de von Neumann, démontré au chapitre 8.
+
+::: {#def-dl-selle}
+## Point selle
+
+Un couple $(\hat x, \hat\lambda)$, avec $\hat x \in X$ et $\hat\lambda \ge 0$, est un **point selle** de $L$ si
+$$L(x, \hat\lambda) \ \le\ L(\hat x, \hat\lambda) \ \le\ L(\hat x, \lambda) \qquad \text{pour tous } x \in X,\ \lambda \ge 0.$$
+:::
+
+- à gauche : aux prix $\hat\lambda$, le choix $\hat x$ est le meilleur ;
+- à droite : face à $\hat x$, le vendeur n'a pas intérêt à changer ses prix ;
+- aucun des deux ne regrette son choix quand il découvre celui de l'autre.
+
+::: {#thm-dl-selle}
+## Théorème du point selle
+
+Soit $\hat x \in X$ et $\hat\lambda \ge 0$. Les trois énoncés suivants sont équivalents, **sans aucune hypothèse** sur $f$, $g$ et $X$ :
+
+1. $(\hat x, \hat\lambda)$ est un point selle du lagrangien ;
+2. $\hat x$ est permis, $\hat x$ maximise $L(\cdot, \hat\lambda)$ sur $X$, et $\hat\lambda_j\big(c_j - g_j(\hat x)\big) = 0$ pour tout $j$ ;
+3. $\hat x$ est une solution de $(P)$, $\hat\lambda$ une solution de $(D)$, et $V(c) = d$.
+:::
+
+::: {.proof}
+On note $s = c - g(\hat x)$.
+
+*1 donne 2.* L'inégalité de droite s'écrit $\hat\lambda \cdot s \le \lambda \cdot s$ pour tout $\lambda \ge 0$. Si l'on avait $s_j < 0$, on ferait tendre $\lambda_j$ vers $+\infty$ : contradiction. Donc $s \ge 0$, et $\hat x$ est permis. Avec $\lambda = 0$, $\hat\lambda \cdot s \le 0$ ; c'est une somme de termes positifs ou nuls : ils sont tous nuls.
+
+*2 donne 3.* $\theta(\hat\lambda) = L(\hat x, \hat\lambda) = f(\hat x) + \hat\lambda \cdot s = f(\hat x)$. Par dualité faible, tout choix permis rapporte au plus $\theta(\hat\lambda) = f(\hat x)$, et toute garantie vaut au moins $f(\hat x) = \theta(\hat\lambda)$.
+
+*3 donne 1.* $f(\hat x) = \theta(\hat\lambda) \ge L(\hat x, \hat\lambda) = f(\hat x) + \hat\lambda \cdot s \ge f(\hat x)$ : tout est égal, et $L(\hat x, \hat\lambda) = \theta(\hat\lambda) \ge L(x, \hat\lambda)$. Enfin, $L(\hat x, \lambda) = f(\hat x) + \lambda \cdot s \ge f(\hat x) = L(\hat x, \hat\lambda)$.
+:::
+
+L'énoncé 2 est un **certificat**. On peut vérifier qu'un choix est le meilleur sans savoir comment il a été trouvé.
+
+::: {#exm-dl-carte-selle}
+## La forme d'une selle
+
+Dans l'@exm-dl-amende, vérifier que $(\hat q, \hat\lambda) = (30, 30)$ est un point selle. Décrire $L$ autour de ce point.
+:::
+
+**Résolution.** Avec $u = q - 30$ et $w = \lambda - 30$, on développe : $L = 1\,350 - \dfrac{u^2}{2} - uw$.
+
+**Résultat.** Si $w = 0$, $L$ est maximale en $u = 0$. Si $u = 0$, $L$ ne dépend pas de $w$. C'est bien un point selle (@fig-dl-selle). Ce n'est pas un maximum en $(q, \lambda)$ : pour $w = -10$ et $u = 5$, $L$ augmente de $37{,}5$.
+
+::: {#fig-dl-selle}
+
+```{=latex}
+\begin{tikzpicture}[x=0.13cm, y=0.1cm]
+  \begin{scope}\clip (-28,-24) rectangle (28,24);
+    \foreach \k in {40,120,220} {
+      \draw[draw=vertA, line width=0.9pt, domain=1:28, samples=90] plot (\x,{-\x/2-\k/\x}); \draw[draw=vertA, line width=0.9pt, domain=-28:-1, samples=90] plot (\x,{-\x/2-\k/\x});
+      \draw[draw=rougeA!75, line width=0.9pt, domain=1:28, samples=90] plot (\x,{-\x/2+\k/\x}); \draw[draw=rougeA!75, line width=0.9pt, domain=-28:-1, samples=90] plot (\x,{-\x/2+\k/\x}); }
+    \draw[draw=grisA, line width=0.9pt, dashed] (-28,14) -- (28,-14); \draw[draw=grisA, line width=0.9pt, dashed] (0,-24) -- (0,24);
+  \end{scope}
+  \draw[axe] (-29,-25) -- (31,-25) node[right, etiq] {$q$}; \draw[axe] (-29,-25) -- (-29,27) node[above, etiq] {$\lambda$};
+  \draw[repere] (0,-25) node[below, etiq] {$30$} -- (0,-24); \draw[repere] (-29,0) node[left, etiq] {$30$} -- (-28,0);
+  \draw[->, draw=bleuA, line width=1.3pt] (-13,0) -- (-1.5,0); \draw[->, draw=bleuA, line width=1.3pt] (13,0) -- (1.5,0); \node[eq] at (0,0) {};
+  \node[etiq, text=vertA, fill=white, inner sep=1.5pt] at (17,-18) {$L > 1\,350$}; \node[etiq, text=vertA, fill=white, inner sep=1.5pt] at (-17,18) {$L > 1\,350$};
+  \node[etiq, text=rougeA, fill=white, inner sep=1.5pt] at (17,13) {$L < 1\,350$}; \node[etiq, text=rougeA, fill=white, inner sep=1.5pt] at (-17,-13) {$L < 1\,350$};
+\end{tikzpicture}
+```
+
+Courbes de niveau du lagrangien. En suivant l'horizontale, au prix $30$, on monte vers le point selle ; en suivant la verticale, à la quantité $30$, rien ne change.
+
+:::
+
+::: {#exm-dl-certifier}
+## Contrôler la réponse d'un logiciel
+
+Pour maximiser $\ln x + \ln y + \ln z$ sous $x + 2y + 3z \le 18$, un logiciel répond $(6, 3, 2)$ et $\lambda = \dfrac16$. Faut-il le croire ?
+:::
+
+**Résolution.** On vérifie l'énoncé 2. *Permis :* $6 + 6 + 6 = 18$. *Écart nul :* oui. *Meilleur choix au prix $\frac16$ :* $\ln x - \dfrac x6$ est concave, maximale quand $\dfrac1x = \dfrac16$, soit $x = 6$ ; de même $\dfrac1y = \dfrac26$ et $\dfrac1z = \dfrac36$ donnent $y = 3$ et $z = 2$.
+
+**Résultat.** La réponse est exacte, et c'est un maximum **global**. Trois lignes suffisent ; aucun calcul du logiciel n'a été refait.
+
+::: {#exm-dl-muet}
+## Un prix exact, mais muet
+
+Pour l'atelier de l'@exm-dl-deux-prix, quels programmes $q \ge 0$ maximisent $L(q, \hat\lambda)$ aux prix $\hat\lambda = (2, 1)$ ? Lesquels sont des solutions ?
+:::
+
+**Résolution.** $5 - 2 \times 2 - 1 = 0$ et $4 - 2 - 2 \times 1 = 0$ : $L(q, \hat\lambda) = 310$ pour **tout** $q \ge 0$. L'énoncé 2 demande en plus que les deux contraintes soient saturées : $2q_1 + q_2 = 100$ et $q_1 + 2q_2 = 110$.
+
+**Résultat.** Seul $(30, 40)$ est une solution. Les prix rendent l'atelier **indifférent** : ils confirment le bon programme, mais ne le désignent pas. On y revient à la @sec-dl-decentraliser.
+
+### Le lien avec KKT
+
+::: {#cor-dl-kkt}
+## Point selle et conditions KKT
+
+On suppose $X$ convexe et ouvert, $f$ concave et différentiable, chaque $g_j$ convexe et différentiable. Alors $(\hat x, \hat\lambda)$ est un point selle si et seulement si $\hat x$ est permis et vérifie les conditions KKT avec les multiplicateurs $\hat\lambda$.
+:::
+
+::: {.proof}
+$L(\cdot, \hat\lambda)$ est concave et différentiable sur un ouvert convexe : $\hat x$ la maximise si et seulement si $\nabla f(\hat x) = \sum_j \hat\lambda_j\nabla g_j(\hat x)$. L'énoncé 2 du @thm-dl-selle est alors exactement KKT.
+:::
+
+::: {#cor-dl-slater}
+## Une caractérisation complète
+
+Sous les hypothèses du @thm-dl-forte, un choix permis $\hat x$ est une solution de $(P)$ si et seulement s'il existe $\hat\lambda \ge 0$ tel que $(\hat x, \hat\lambda)$ soit un point selle.
+:::
+
+::: {.proof}
+Si $\hat x$ est une solution, le dual a une solution $\hat\lambda$ et $V(c) = d$ : énoncé 3. La réciproque est contenue dans le @thm-dl-selle.
+:::
+
+Le premier corollaire suppose des dérivées, le second non. La @fig-dl-organigramme-prix résume ce que l'on peut conclure d'un prix.
+
+::: {#fig-dl-organigramme-prix}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small, scale=0.86, transform shape]
+  \node[boite=bleuA, text width=40mm] (d) {On choisit un prix $\lambda \ge 0$ et l'on calcule $\theta(\lambda)$};
+  \node[boite=vertA, text width=56mm, right=of d] (r) {Garantie : $V(c) \le \theta(\lambda)$, toujours};
+  \node[decision, text width=32mm, below=of d] (q1) {Un choix $\hat x$ atteint-il\\ $\theta(\lambda)$ ?};
+  \node[boite=grisA, text width=56mm, right=of q1] (r1) {Rien de plus : changer de prix};
+  \node[decision, text width=32mm, below=of q1] (q2) {$\hat x$ est-il permis ?};
+  \node[boite=orangeA, text width=56mm, right=of q2] (r2) {Prix trop bas pour une ressource au moins ; $\hat x$ est le meilleur pour le plafond $g(\hat x)$};
+  \node[decision, text width=32mm, below=of q2] (q3) {$\lambda \cdot (c - g(\hat x)) = 0$ ?};
+  \node[boite=vertA, text width=56mm, right=of q3] (r3) {Point selle : $\hat x$ est une solution,\\ $\lambda$ un prix exact};
+  \node[boite=violetA, text width=50mm, below=of q3] (r4) {$\hat x$ est à $\lambda \cdot (c - g(\hat x))$ au plus du meilleur};
+  \draw[fleche] (d) -- (r); \draw[fleche] (d) -- (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {non} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {oui} (q3);
+  \draw[fleche] (q3) -- node[above, font=\scriptsize] {oui} (r3); \draw[fleche] (q3) -- node[right, font=\scriptsize] {non} (r4);
+\end{tikzpicture}
+```
+
+Organigramme : que peut-on conclure d'un prix ? Aucune de ces conclusions ne demande de concavité.
+
+:::
+
+::: {.portrait nom="Leonid Hurwicz" dates="1917 – 2008" lieux="Moscou, Varsovie, Chicago, Minneapolis" initiales="LH" image="images/portraits/hurwicz.jpg" index="Hurwicz, Leonid"}
+**Un juriste qui demande aux règles ce qu'elles valent.** Hurwicz naît à Moscou en 1917. Sa famille rejoint Varsovie en 1919 ; il y obtient un diplôme de droit en 1938. Il quitte l'Europe en guerre pour Chicago en 1940. Il fait sa carrière à l'université du Minnesota. À partir des années 1960, il construit la théorie des mécanismes : comment choisir des règles pour que chacun, avec ce qu'il est seul à savoir, conduise au bon résultat ? Il reçoit pour cela le prix d'économie en mémoire d'Alfred Nobel en 2007, à quatre-vingt-dix ans, avec Eric Maskin et Roger Myerson.
+
+**Lien avec le chapitre.** Avec Arrow et Uzawa, il étudie les points selles du lagrangien et les procédés qui y conduisent. Un prix y transmet ce que chacun garde pour soi.
+
+::: {.plusloin}
+@ArrowHurwiczUzawa1958 ; notice de la fondation Nobel [@NobelHurwicz].
+:::
+:::
+
+## Quand un écart subsiste {#sec-dl-saut}
+
+### Le saut de dualité
+
+::: {#def-dl-saut}
+## Saut de dualité
+
+Le **saut de dualité** est le nombre $d - V(c) \ge 0$ : l'écart entre la meilleure garantie et la valeur.
+:::
+
+Pour un problème concave qui vérifie la condition de Slater, il est nul. Il apparaît surtout avec des choix **tout ou rien**.
+
+::: {#exm-dl-projets}
+## Trois projets indivisibles
+
+Un budget de $10$ peut financer trois projets, de coûts $6, 5, 5$ et de gains $11, 7, 7$. On ne peut pas financer une partie d'un projet. Comparer le meilleur choix et la meilleure garantie.
+:::
+
+**Résolution.** *Le meilleur choix.* Le premier projet seul rapporte $11$ ; les deux autres, $14$ pour un coût de $10$. Donc $V(10) = 14$. *La garantie.* Au prix $\lambda$, on garde chaque projet qui rapporte plus qu'il ne coûte :
+$$\theta(\lambda) = 10\lambda + \max(0,\ 11 - 6\lambda) + 2\max(0,\ 7 - 5\lambda).$$
+Sa pente est $10 - 16 = -6$ avant $\lambda = \dfrac75$, puis $10 - 6 = 4$. Le minimum est en $1{,}4$.
+
+**Résultat.** $d = 14 + 2{,}6 = 16{,}6$ : un saut de $2{,}6$. Les prix proposent de financer le premier projet, au meilleur rendement, puis $\dfrac45$ d'un autre. C'est ce mélange, impossible, qui rapporterait $11 + 5{,}6 = 16{,}6$.
+
+Le @thm-dl-conjuguee explique ce saut. La fonction duale ne voit de $V$ que ses droites d'appui, c'est-à-dire la plus petite fonction concave au-dessus de $V$. Là où $V$ est en creux, elle comble le creux (@fig-dl-escalier).
+
+::: {#fig-dl-escalier}
+
+```{=latex}
+\begin{tikzpicture}[x=0.56cm, y=0.165cm]
+  \draw[axe] (0,0) -- (18.4,0) node[below, etiq] {budget $b$}; \draw[axe] (0,0) -- (0,28) node[above, etiq] {gain};
+  \draw[line width=1.2pt, draw=orangeA, dashed] (0,0) -- (6,11) -- (11,18) -- (16,25) -- (18,25);
+  \foreach \a/\b/\v in {0/5/0,5/6/7,6/10/11,10/11/14,11/16/18,16/18/25} {\draw[line width=1.7pt, draw=bleuA] (\a,\v) -- (\b,\v);}
+  \foreach \a/\u/\v in {5/0/7,6/7/11,10/11/14,11/14/18,16/18/25} {\draw[draw=bleuA!45, line width=0.7pt] (\a,\u) -- (\a,\v);}
+  \foreach \a/\v in {0/0,6/11,11/18,16/25} {\node[eq] at (\a,\v) {};} \foreach \a/\v in {5/7,10/14} {\node[pt=rougeA] at (\a,\v) {};}
+  \draw[<->, draw=rougeA, line width=1pt] (9.85,14.1) -- (9.85,16.5); \node[etiq, text=rougeA, anchor=east] at (9.6,16.6) {saut $2{,}6$};
+  \foreach \b in {5,6,10,11,16} {\node[below, etiq] at (\b,0) {$\b$};} \foreach \v in {7,11,14,18,25} {\node[left, etiq] at (0,\v) {$\v$};}
+  \node[etiq, text=bleuA, anchor=west] at (12.2,16.2) {valeur $V(b)$}; \node[etiq, text=orangeA, anchor=south east] at (13.2,21.3) {ce que voient les prix};
+\end{tikzpicture}
+```
+
+La valeur des trois projets est un escalier. Les prix ne voient que la ligne brisée. Les points dorés sont obtenus par un prix ; les points rouges, jamais.
+
+:::
+
+### Le théorème d'Everett
+
+Même avec un saut, calculer au prix $\lambda$ n'est pas du temps perdu.
+
+::: {#thm-dl-everett}
+## Théorème d'Everett
+
+Soit $\lambda \ge 0$ et $\hat x$ un choix qui maximise $f(x) - \lambda \cdot g(x)$ sur $X$. Alors $\hat x$ est une solution de $(P)$ pour le plafond $g(\hat x)$ qu'il utilise. C'est encore vrai pour tout plafond $b$ avec $b_j = g_j(\hat x)$ si $\lambda_j > 0$ et $b_j \ge g_j(\hat x)$ si $\lambda_j = 0$.
+:::
+
+::: {.proof}
+Soit $x \in X$ avec $g(x) \le b$. Alors $f(x) \le f(\hat x) + \lambda \cdot (g(x) - g(\hat x)) \le f(\hat x) + \lambda \cdot (b - g(\hat x)) = f(\hat x)$.
+:::
+
+On ne résout pas toujours le problème posé, mais on résout **exactement** un problème voisin. En faisant varier $\lambda$, on obtient toute une famille de solutions.
+
+::: {#cor-dl-perte}
+## Mesurer ce que l'on perd
+
+Si, de plus, $\hat x$ est permis pour $c$, alors $V(c) - f(\hat x) \le \lambda \cdot (c - g(\hat x))$.
+:::
+
+::: {.proof}
+$V(c) \le \theta(\lambda) = L(\hat x, \lambda) = f(\hat x) + \lambda \cdot (c - g(\hat x))$.
+:::
+
+::: {#exm-dl-everett}
+## Quels budgets un prix peut-il atteindre ?
+
+Pour les trois projets, trouver les budgets atteints quand $\lambda$ varie. Que sait-on du choix « premier projet seul » pour un budget de $10$ ?
+:::
+
+**Résolution.** Le premier projet est retenu si $\lambda \le \dfrac{11}{6}$, les autres si $\lambda \le \dfrac75$. Aux prix frontières, on peut hésiter. En $\dfrac{11}{6}$ : budgets $0$ ou $6$. En $\dfrac75$ : $6$, $11$ ou $16$.
+
+**Résultat.** Quatre budgets seulement : $0, 6, 11, 16$. Pour les autres, il reste des trous. Avec un budget de $10$ et $\lambda = 1{,}4$, le premier projet seul laisse $4$ inutilisés : la perte est d'au plus $1{,}4 \times 4 = 5{,}6$. La perte réelle est $14 - 11 = 3$.
+
+::: {.portrait nom="Hugh Everett III" dates="1930 – 1982" lieux="Washington, Princeton" initiales="HE" image="images/portraits/everett.jpg" index="Everett, Hugh"}
+**Des mondes multiples aux budgets limités.** Everett prépare à Princeton une thèse de physique, sous la direction de John Wheeler. Elle propose une lecture nouvelle de la mécanique quantique, appelée plus tard « les mondes multiples ». Mal reçue, elle devient célèbre bien après. Dès 1956, il quitte la recherche en physique pour travailler sur la défense, dans un groupe d'évaluation lié au Pentagone.
+
+**Lien avec le chapitre.** Son article de 1963 répartit des moyens limités entre des activités indépendantes. Il montre que les multiplicateurs de Lagrange n'ont besoin ni de dérivées, ni de concavité : toute solution qu'ils donnent est une vraie solution.
+
+::: {.plusloin}
+@Everett1963 ; notice de l'encyclopédie en ligne Wikipédia, en anglais [@WikipediaEverett].
+:::
+:::
+
+### Le nombre efface le saut
+
+On considère $N$ décideurs. Le décideur $i$ choisit $x_i$ dans un ensemble **fini** $X_i$, gagne $f_i(x_i)$ et utilise $g_i(x_i) \in \mathbb{R}^m$, avec $g_i(x_i) \ge 0$. On maximise $\sum_i f_i(x_i)$ sous $\sum_i g_i(x_i) \le c$. On suppose que :
+
+- chacun peut **ne rien faire** : un élément de $X_i$ donne $f_i = 0$ et $g_i = 0$ ;
+- aucun gain ne dépasse $M$ : $f_i \le M$ ;
+- chaque plafond est strictement positif : $c_j > 0$.
+
+::: {#thm-dl-nombre}
+## Le saut ne grandit pas avec le nombre de décideurs
+
+Sous ces hypothèses, $\ 0 \le d - V(c) \le mM$, **quel que soit $N$**. Le saut par décideur est donc au plus $\dfrac{mM}{N}$.
+:::
+
+::: {.proof}
+*Mélanger.* Soit $A_i = \{(g_i(x), f_i(x)) : x \in X_i\} \subset \mathbb{R}^{m+1}$, $A = A_1 + \dots + A_N$ et $K = \operatorname{conv} A$, compact. Considérons le problème : maximiser $t$ pour $(b, t) \in K$ et $b \le c$. Il est concave, et vérifie la condition de Slater avec $(0, 0) \in A$. Sa fonction duale est $\sup_{(b, t) \in K}\,(t + \lambda \cdot (c - b))$. Une fonction affine a le même maximum sur $A$ et sur son enveloppe convexe : c'est donc $\theta(\lambda)$. D'après le @thm-dl-forte, sa valeur est $d$, et il existe un prix $\hat\lambda$ avec $\theta(\hat\lambda) = d$. Par compacité, il a une solution $(b, d) \in K$.
+
+*Se limiter à $m$ dimensions.* D'après le @thm-dl-selle, $(b, d)$ maximise $t - \hat\lambda \cdot b$ sur $K$. Il est donc combinaison convexe de points de $A$ qui la maximisent. Un tel point est une somme de points de $A_i$ qui maximisent chacun $t - \hat\lambda \cdot b$ sur $A_i$. Notons $B_i \subset \mathbb{R}^m$ les ressources utilisées par ces points de $A_i$, et $\pi_i$ leur profit commun. Alors $b \in \operatorname{conv}(B_1 + \dots + B_N)$ et $d = \hat\lambda \cdot b + \sum_i \pi_i$.
+
+*Revenir à des choix réels.* D'après le @thm-dc-sf, $b = \sum_i b^i$ avec $b^i \in B_i$ sauf pour $m$ indices au plus, où $b^i \in \operatorname{conv} B_i$. Le gain correspondant est $t^i = \hat\lambda \cdot b^i + \pi_i$, et $d = \sum_i t^i$. Pour ces $m$ indices, on remplace le mélange par « ne rien faire ». On utilise moins de ressources : le choix reste permis. On perd au plus $M$ chaque fois, car un mélange de gains au plus égaux à $M$ ne dépasse pas $M$. Donc $V(c) \ge d - mM$.
+:::
+
+- $m$ : le nombre de **ressources communes**, souvent petit ;
+- $M$ : le plus gros gain **individuel** ;
+- $N$ : le nombre de décideurs, absent de la borne.
+
+::: {#exm-dl-copies}
+## Copier le problème
+
+On copie $N$ fois les trois projets, avec un budget $10N$. Calculer le saut, et le saut par copie.
+:::
+
+**Résolution.** La fonction duale est multipliée par $N$ : $d = 16{,}6N$. La valeur s'obtient en essayant toutes les combinaisons de $a$ grands et $b$ petits projets, avec $6a + 5b \le 10N$.
+
+| $N$ | $1$ | $2$ | $3$ | $4$ | $5$ | $6$ | $10$ | $20$ |
+|:----------------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Valeur | $14$ | $29$ | $47$ | $65$ | $83$ | $97$ | $166$ | $332$ |
+| Saut | $2{,}6$ | $4{,}2$ | $2{,}8$ | $1{,}4$ | $0$ | $2{,}6$ | $0$ | $0$ |
+| Saut par copie | $2{,}6$ | $2{,}1$ | $0{,}93$ | $0{,}35$ | $0$ | $0{,}43$ | $0$ | $0$ |
+
+**Résultat.** Le saut ne disparaît pas pour de bon : il revient avec $N = 6$. Mais il ne dépasse jamais $4{,}2$, bien moins que la borne $mM = 11$. Par copie, il tend vers $0$ (@fig-dl-copies).
+
+::: {#fig-dl-copies}
+
+```{=latex}
+\begin{tikzpicture}[x=0.55cm, y=1.15cm]
+  \draw[axe] (0,0) -- (21.5,0) node[below, etiq] {copies $N$}; \draw[axe] (0,0) -- (0,3.55) node[above, etiq] {saut par copie};
+  \begin{scope}\clip (0,0) rectangle (21,3.4); \draw[line width=1.2pt, draw=orangeA, dashed] plot[domain=3:20.8, samples=80] (\x,{11/\x}); \end{scope}
+  \foreach \n/\v in {1/2.6,2/2.1,3/0.933,4/0.35,5/0,6/0.433,7/0.6,8/0.35,9/0.156,10/0,11/0.236,12/0.35,13/0.215,14/0.1,15/0,16/0.163,17/0.247,18/0.156,19/0.074,20/0} {\draw[draw=bleuA!50, line width=0.8pt] (\n,0) -- (\n,\v); \node[pt=bleuA] at (\n,\v) {};}
+  \foreach \n in {1,5,10,15,20} {\node[below, etiq] at (\n,-0.05) {$\n$};} \foreach \v in {1,2,3} {\draw (0,\v) -- (-0.12,\v) node[left, etiq] {$\v$};}
+  \node[etiq, text=orangeA, anchor=west] at (7.2,1.75) {borne $11/N$};
+\end{tikzpicture}
+```
+
+Le saut par copie, pour $N$ copies des trois projets. Il oscille, mais sous une borne qui tend vers zéro.
+
+:::
+
+::: {.interpretation titre="Un prix pour des millions de décisions tout ou rien"}
+Un ménage achète une voiture ou n'en achète pas ; une centrale tourne ou s'arrête. Pour une seule décision de ce genre, un prix peut échouer. Pour un grand nombre de petites décisions et quelques ressources communes, la perte devient négligeable **par décision**. Elle ne l'est pas si une décision est énorme devant les autres : un barrage, une ligne ferroviaire. Ces choix-là demandent un calcul particulier, et pas seulement un prix.
+:::
+
+## Décentraliser {#sec-dl-decentraliser}
+
+### Chacun répond seul au prix
+
+On revient aux deux entreprises. Seul le plafond commun les relie. En lui donnant un prix, on coupe ce lien.
+
+::: {#thm-dl-decentraliser}
+## Décomposition par les prix
+
+On maximise $\sum_{i=1}^N f_i(x_i)$ pour $x_i \in X_i$ et $\sum_i g_i(x_i) \le c$, avec $c \in \mathbb{R}^m$. Soit $\theta_i(\lambda) = \sup_{x_i \in X_i}\,\big(f_i(x_i) - \lambda \cdot g_i(x_i)\big)$.
+
+1. Pour tout $\lambda \ge 0$, $\theta(\lambda) = \lambda \cdot c + \sum_i \theta_i(\lambda)$.
+2. $(\hat x, \hat\lambda)$ est un point selle si et seulement si chaque $\hat x_i$ est un meilleur choix du décideur $i$ aux prix $\hat\lambda$, si $\sum_i g_i(\hat x_i) \le c$, et si $\hat\lambda_j = 0$ pour toute ressource $j$ dont il reste une partie.
+:::
+
+::: {.proof}
+$L(x, \lambda) = \lambda \cdot c + \sum_i \big(f_i(x_i) - \lambda \cdot g_i(x_i)\big)$. Chaque terme ne dépend que de $x_i$, et les $x_i$ se choisissent séparément : la borne supérieure de la somme est la somme des bornes supérieures, et $\hat x$ maximise $L(\cdot, \hat\lambda)$ si et seulement si chaque $\hat x_i$ maximise son terme. On conclut avec l'énoncé 2 du @thm-dl-selle.
+:::
+
+- $\theta_i(\lambda)$ : le profit du décideur $i$ quand il **paie** ce qu'il utilise ;
+- $\lambda \cdot c$ : la valeur de ce qui est distribué ;
+- l'énoncé 2 est la définition d'un **équilibre de marché** pour les ressources : chacun fait au mieux, l'offre suffit, et ce qui reste est gratuit.
+
+::: {#exm-dl-entreprises}
+## Soixante tonnes pour deux entreprises
+
+Avec $V_A(e) = 1\,800 - \dfrac{(60 - e)^2}{3}$ et $V_B(e) = 1\,800 - \dfrac{(60 - e)^2}{6}$, trouver le prix qui remplace les ordres du ministère. Que gagne-t-on par rapport à $30$ tonnes chacune ?
+:::
+
+**Résolution.** Au prix $\lambda \le 20$, chacune égalise le prix et la valeur d'une tonne : $e_A = 60 - \dfrac32\lambda$ et $e_B = 60 - 3\lambda$. Alors $\theta_A = 1\,800 - 60\lambda + \dfrac34\lambda^2$, $\theta_B = 1\,800 - 60\lambda + \dfrac32\lambda^2$, et
+$$\theta(\lambda) = 60\lambda + \theta_A + \theta_B = 3\,600 - 60\lambda + \frac94\lambda^2.$$
+Le minimum est en $\hat\lambda = \dfrac{40}{3} \approx 13{,}33$.
+
+**Résultat.** $e_A = 40$, $e_B = 20$, et la valeur est $3\,600 - 400 = 3\,200$, contre $3\,150$ avec $30$ tonnes chacune. Le ministère n'a pas eu besoin des fonctions $V_A$ et $V_B$ : il lui suffit de voir que, à ce prix, les rejets font $60$ tonnes.
+
+**Réponse à la question du chapitre.** Oui, ici, un prix remplace l'ordre. Il reste à le trouver.
+
+### Trouver le prix par tâtonnement
+
+L'idée est celle de Walras : augmenter le prix de ce qui manque, baisser celui de ce qui reste. Pour une fonction duale convexe, c'est aussi descendre la pente (@prp-dl-convexe). On part de $\lambda^0 \ge 0$ et l'on répète, avec un **pas** $s > 0$ :
+$$\lambda^{t+1}_j = \max\big(0,\ \lambda^t_j + s\,(g_j(x^t) - c_j)\big), \qquad x^t \text{ : meilleur choix aux prix } \lambda^t.$$
+
+- $g_j(x^t) - c_j$ : ce qui manque de la ressource $j$ ;
+- $s$ : de combien le prix monte pour une unité manquante ;
+- le maximum avec $0$ : un prix ne devient jamais négatif.
+
+Cette règle converge si les réponses aux prix sont assez douces. On demande une concavité un peu plus forte.
+
+::: {#def-dl-forte}
+## Fonction fortement concave
+
+Soit $\alpha > 0$. Une fonction $f$ sur un convexe $X$ est **$\alpha$-fortement concave** si $f(x) + \dfrac\alpha2\lVert x \rVert^2$ est encore concave.
+:::
+
+Si $f$ est de classe $C^2$, cela revient à demander que les valeurs propres de sa hessienne soient toutes au plus égales à $-\alpha$. Le nombre $\alpha$ est une courbure minimale.
+
+::: {#lem-dl-forte}
+## S'éloigner du maximum coûte cher
+
+Soit $h$ une fonction $\alpha$-fortement concave sur $X$ convexe, et $\hat x$ un maximum. Alors $h(y) \le h(\hat x) - \dfrac\alpha2\lVert y - \hat x \rVert^2$ pour tout $y \in X$. Le maximum est donc unique.
+:::
+
+::: {.proof}
+Soit $0 < t < 1$ et $z = \hat x + t(y - \hat x)$. L'identité $(1 - t)\lVert \hat x \rVert^2 + t\lVert y \rVert^2 - \lVert z \rVert^2 = t(1 - t)\lVert y - \hat x \rVert^2$ et la concavité de $h + \dfrac\alpha2\lVert \cdot \rVert^2$ donnent
+$$h(\hat x) \ge h(z) \ge (1 - t)h(\hat x) + th(y) + \frac\alpha2\,t(1 - t)\lVert y - \hat x \rVert^2.$$
+On retranche $(1 - t)h(\hat x)$, on divise par $t$, et l'on fait tendre $t$ vers $0$.
+:::
+
+::: {#thm-dl-tatonnement}
+## Convergence du tâtonnement
+
+On suppose $X$ convexe et compact, $f$ continue et $\alpha$-fortement concave, $g(x) = Ax$ linéaire, avec $\lVert Ax \rVert \le \kappa\lVert x \rVert$ pour tout $x$, et que $V(c) = d$ avec un dual qui a une solution. Si $0 < s < \dfrac{2\alpha}{\kappa^2}$, alors $x^t$ tend vers la solution $\hat x$ de $(P)$, et $\lambda^t$ tend vers une solution du dual.
+:::
+
+::: {.proof}
+Notons $x(\lambda)$ le maximum de $f(x) - \lambda \cdot Ax$, unique d'après le @lem-dl-forte.
+
+*Une réponse douce.* Soit $x = x(\lambda)$ et $y = x(\mu)$. Le lemme donne $f(y) - \lambda \cdot Ay \le f(x) - \lambda \cdot Ax - \dfrac\alpha2\lVert x - y \rVert^2$, et la même inégalité en échangeant les rôles. On additionne :
+$$(\lambda - \mu) \cdot A(x - y) \le -\alpha\lVert x - y \rVert^2. \qquad (1)$$
+En particulier, $\lVert x - y \rVert \le \dfrac\kappa\alpha\lVert \lambda - \mu \rVert$ : $x(\cdot)$ est continue.
+
+*On se rapproche des prix exacts.* Soit $\hat\lambda$ une solution du dual et $\hat x$ une solution de $(P)$, qui existe car les choix permis forment un compact. Le couple est un point selle, donc $\hat x = x(\hat\lambda)$, et $\hat\lambda = \max\big(0, \hat\lambda + s(A\hat x - c)\big)$, composante par composante. Prendre le maximum avec $0$ n'augmente pas les distances. Donc, avec (1),
+$$\begin{aligned}
+\lVert \lambda^{t+1} - \hat\lambda \rVert^2 &\le \lVert \lambda^t - \hat\lambda + sA(x^t - \hat x) \rVert^2 \\
+&\le \lVert \lambda^t - \hat\lambda \rVert^2 - s(2\alpha - s\kappa^2)\lVert x^t - \hat x \rVert^2.
+\end{aligned}$$
+La distance $\lVert \lambda^t - \hat\lambda \rVert$ décroît. En additionnant, $\sum_t \lVert x^t - \hat x \rVert^2$ est finie : $x^t \to \hat x$.
+
+*Les prix convergent.* La suite $\lambda^t$ est bornée. Soit $\mu$ la limite d'une sous-suite ; $x(\mu) = \hat x$ par continuité. Si $c_j - (A\hat x)_j = \sigma > 0$, alors, pour $t$ grand, chaque étape baisse $\lambda_j$ d'au moins $\dfrac{s\sigma}{2}$ tant qu'il n'atteint pas $0$ : il vaut $0$ à partir d'un certain rang, et $\mu_j = 0$. Donc $(\hat x, \mu)$ vérifie l'énoncé 2 du @thm-dl-selle, et $\mu$ est une solution du dual. On reprend l'étape précédente avec $\hat\lambda = \mu$ : la distance à $\mu$ décroît, et une sous-suite tend vers $0$. Toute la suite tend vers $\mu$.
+:::
+
+::: {#exm-dl-tatonnement}
+## Trois pas pour un même prix
+
+Pour les deux entreprises, partir de $\lambda = 0$ avec les pas $0{,}1$, $0{,}4$ et $0{,}5$. Que garantit le théorème ?
+:::
+
+**Résolution.** Au prix $0$, les rejets font $120$ tonnes : $60$ de trop. *Pas $0{,}1$ :* $\lambda = 6$ ; les rejets passent à $51 + 42 = 93$, et $\lambda = 6 + 3{,}3 = 9{,}3$ ; puis $11{,}12$ ; $12{,}11$. Tant que $\lambda \le 20$, l'écart avec $\dfrac{40}{3}$ est multiplié par $1 - 4{,}5s$ à chaque étape, soit $0{,}55$. *Pas $0{,}4$ :* le facteur est $-0{,}8$ : on dépasse chaque fois, de moins en moins. *Pas $0{,}5$ :* le facteur est $-1{,}25$ : on s'éloigne.
+
+**Résultat.** Avec les deux premiers pas, le prix tend vers $13{,}33$. Avec $0{,}5$, il finit par alterner entre $5{,}71$ et $22{,}86$ (@fig-dl-tatonnement). Le théorème, avec $\alpha = \dfrac13$ et $\kappa^2 = 2$, garantit les pas inférieurs à $\dfrac13$. C'est une condition suffisante : $0{,}4$ convient aussi.
+
+::: {#fig-dl-tatonnement}
+
+```{=latex}
+\begin{tikzpicture}[x=1.02cm, y=0.145cm]
+  \draw[axe] (0,0) -- (10.7,0) node[below, etiq] {étape $t$}; \draw[axe] (0,0) -- (0,34) node[above, etiq] {prix $\lambda^t$};
+  \draw[line width=1pt, draw=grisA, dashed] (0,13.333) -- (10.4,13.333); \node[left, etiq] at (0,13.333) {$13{,}3$};
+  \draw[line width=0.9pt, draw=rougeA] plot coordinates {(0,0) (1,30) (2,7.5) (3,20.62) (4,5.16) (5,23.55) (6,5.89) (7,22.64) (8,5.66) (9,22.93) (10,5.73)};
+  \draw[line width=1.1pt, draw=orangeA] plot coordinates {(0,0) (1,24) (2,9.6) (3,16.32) (4,10.94) (5,15.24) (6,11.8) (7,14.56) (8,12.35) (9,14.12) (10,12.71)};
+  \draw[line width=1.5pt, draw=vertA] plot coordinates {(0,0) (1,6) (2,9.3) (3,11.12) (4,12.11) (5,12.66) (6,12.96) (7,13.13) (8,13.22) (9,13.27) (10,13.3)};
+  \foreach \t in {0,2,4,6,8,10} {\node[below, etiq] at (\t,0) {$\t$};} \foreach \v in {10,20,30} {\draw (0,\v) -- (-0.07,\v) node[left, etiq] {$\v$};}
+  \node[etiq, text=rougeA, anchor=west] at (1.15,30) {pas $0{,}5$ : le prix tourne en rond}; \node[etiq, text=orangeA, anchor=west] at (6.1,28) {pas $0{,}4$}; \draw[->, draw=grisA] (6.1,27.4) -- (5.05,15.8); \node[etiq, text=vertA, anchor=north] at (1.55,6.6) {pas $0{,}1$};
+\end{tikzpicture}
+```
+
+Le tâtonnement avec trois pas. Un pas trop grand empêche toute convergence, alors que le bon prix existe.
+
+:::
+
+::: {.portrait nom="Hirofumi Uzawa" dates="1928 – 2014" lieux="Yonago, Tokyo, Stanford, Chicago" initiales="HU" image="images/portraits/uzawa.jpg" index="Uzawa, Hirofumi"}
+**Des mathématiques aux biens communs.** Uzawa étudie les mathématiques à Tokyo, où il est diplômé en 1951, puis se tourne vers l'économie. Kenneth Arrow l'invite à Stanford en 1956. Il rejoint Chicago en 1964, et travaille sur la croissance. En 1968, il quitte les États-Unis, en partie pour protester contre la guerre du Viêt Nam, et enseigne à Tokyo jusqu'en 1989. Frappé par la pollution au Japon, il construit une théorie du « capital commun social » : l'air, l'eau, la santé, l'éducation.
+
+**Lien avec le chapitre.** L'algorithme d'Uzawa est le tâtonnement de cette section : le meilleur choix aux prix du moment, puis un pas sur les prix. En 1960, il l'étudie comme un mécanisme de marché.
+
+::: {.plusloin}
+@Uzawa1958 ; @Uzawa1960 ; notice du site *History of Economic Thought* [@HETUzawa].
+:::
+:::
+
+### Quand le prix ne suffit pas
+
+::: {#exm-dl-marches}
+## Une demande en marches d'escalier
+
+Un parc de machines dispose de $100$ heures, et l'atelier les loue au prix $\lambda$. Appliquer le tâtonnement avec un très petit pas. Que voit-on ?
+:::
+
+**Résolution.** Si $\lambda$ est juste au-dessous de $2$, l'atelier demande $220$ heures : il en manque $120$, le prix monte. Juste au-dessus, il en demande $55$ : il en reste $45$, le prix baisse. Le prix se fixe autour de $2$, mais la demande saute sans cesse de $55$ à $220$, et ne vaut jamais $100$.
+
+**Résultat.** Le prix est trouvé, pas la quantité. À long terme, la demande **moyenne** est $100$ : elle est de $220$ pendant une fraction $\pi$ du temps, avec $220\pi + 55(1 - \pi) = 100$, soit $\pi = \dfrac{3}{11}$. Dans la réalité, au prix $2$, il faut en plus attribuer $100$ heures.
+
+Une demande linéaire par morceaux est exactement ce que donne un programme linéaire. C'est pourquoi la méthode de Dantzig et Wolfe [-@DantzigWolfe1960] ne s'arrête pas aux prix : le centre **mélange** aussi les programmes proposés par chaque atelier.
+
+::: {.critique titre="Ce que le théorème ne dit pas"}
+**Qui paie.** Le prix donne le bon partage, pas la bonne répartition des gains. Un droit distribué gratuitement, vendu ou taxé conduit au même $\hat x$, avec des gagnants différents.
+
+**Dire la vérité.** On suppose que chacun répond à $\lambda$ sans penser à son influence sur $\lambda$. Un gros utilisateur peut avoir intérêt à demander moins pour faire baisser le prix. La théorie des mécanismes, ouverte par Hurwicz, étudie ces comportements.
+
+**Se tromper.** Si l'on connaît mal les réponses, fixer un prix laisse la **quantité** incertaine ; fixer une quantité laisse le **coût** incertain. Le bon choix dépend de l'erreur la plus grave. C'est la question de Weitzman [-@Weitzman1974], reprise dans *Microéconomie avancée*.
+
+**Le temps.** Le tâtonnement suppose qu'aucun échange n'a lieu avant le bon prix. Le chapitre 10 étudie le même mouvement en temps continu.
+:::
+
+La @fig-dl-organigramme-ordre donne une réponse pratique à la question du chapitre.
+
+::: {#fig-dl-organigramme-ordre}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 14mm, font=\small]
+  \node[decision, text width=34mm] (q1) {Gains concaves,\\ usages convexes ?};
+  \node[decision, text width=34mm, right=24mm of q1] (p1) {Beaucoup de décideurs,\\ tous petits ?};
+  \node[boite=orangeA, text width=46mm, below=of p1] (p3) {Prix : perte faible par décision};
+  \node[boite=rougeA, text width=46mm, above=of p1] (p2) {Ordre, ou prix et ordre ensemble};
+  \node[decision, text width=34mm, below=17mm of q1] (q2) {Une seule réponse\\ à chaque prix ?};
+  \node[boite=violetA, text width=46mm] (q3) at (q2 -| p1) {Prix exact, et une règle\\ pour les quantités};
+  \node[boite=vertA, text width=46mm, below=of q2] (q4) {Un prix suffit.\\ On le trouve par tâtonnement};
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (p1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (p1) -- node[right, font=\scriptsize] {non} (p2); \draw[fleche] (p1) -- node[right, font=\scriptsize] {oui} (p3);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {non} (q3); \draw[fleche] (q2) -- node[right, font=\scriptsize] {oui} (q4);
+\end{tikzpicture}
+```
+
+Organigramme : un ordre ou un prix ? On suppose que personne n'est assez grand pour manipuler le prix.
+
+:::
+
+## Sur ordinateur {#sec-dl-numerique}
+
+*À la main d'abord.* Pour l'atelier, la garantie est $310$ au prix $2$. Pour les deux entreprises, le prix est $\dfrac{40}{3}$, et les rejets $40$ et $20$. Pour les trois projets, le saut est $2{,}6$.
+
+```{r}
+#| label: dl-duale-r
+# L'atelier : un prix sur les heures de machine
+sommets <- rbind(c(0, 0), c(110, 0), c(0, 55))
+theta <- function(l, h = 100)
+  h * l + max(sommets %*% c(5 - 2 * l, 4 - l))
+sapply(0:5, theta)
+# attendu : 550 430 310 355 400 500
+optimise(theta, c(0, 10))$objective            # attendu : 310
+round(sapply(c(2, 2.5, 3, 4), theta, h = 55))  # attendu : 220 220 220 220
+# Les deux entreprises : tâtonnement
+rejets <- function(l) c(max(0, 60 - 1.5 * l), max(0, 60 - 3 * l))
+tatonner <- function(s, etapes) {
+  l <- 0
+  for (t in 1:etapes) l[t + 1] <- max(0, l[t] + s * (sum(rejets(l[t])) - 60))
+  l }
+round(tatonner(0.1, 5), 2)          # attendu : 0 6 9.3 11.12 12.11 12.66
+round(tail(tatonner(0.4, 100), 2), 2)          # attendu : 13.33 13.33
+round(tail(tatonner(0.5, 100), 2), 2)          # attendu : 22.86 5.71
+round(rejets(40 / 3), 6)                       # attendu : 40 20
+```
+
+La fonction `tatonner()` n'utilise que la réponse `rejets()`. Elle ne connaît pas les coûts des entreprises.
+
+```{python}
+#| label: dl-saut-python
+import numpy as np
+from scipy.optimize import minimize_scalar
+
+def valeur(N):
+    """N copies des trois projets, budget 10 N : on essaie tout."""
+    return max(11*a + 7*b for a in range(N + 1)
+               for b in range(2*N + 1) if 6*a + 5*b <= 10*N)
+
+def duale(l, N=1):
+    return N * (10*l + max(0, 11 - 6*l) + 2*max(0, 7 - 5*l))
+
+r = minimize_scalar(duale, bounds=(0, 3), method='bounded')
+print(round(r.x, 3), round(r.fun, 3))
+# attendu : 1.4 16.6
+print([round(duale(1.4, N) - valeur(N), 1) for N in (1, 2, 3, 4, 5, 6)])
+# attendu : 2.6 4.2 2.8 1.4 0 2.6
+
+def certifier(x, prix, plafond, usage, gain, essais):
+    """Énoncé 2 du théorème du point selle, sur des choix au hasard."""
+    L = lambda z: gain(z) + prix * (plafond - usage(z))
+    permis = usage(x) <= plafond + 1e-9
+    ecart = abs(prix * (plafond - usage(x))) < 1e-9
+    return permis and ecart and all(L(z) <= L(x) + 1e-9 for z in essais)
+
+Z = np.random.default_rng(7).uniform(0.01, 30, (20000, 3))
+usage = lambda z: z @ np.array([1, 2, 3])
+gain = lambda z: np.log(z).sum()
+for x in ([6, 3, 2], [5, 2, 3]):
+    print(certifier(np.array(x), 1/6, 18, usage, gain, Z))
+```
+
+La première réponse passe le contrôle, la seconde non. Un essai au hasard peut **réfuter** une réponse fausse ; seule la concavité **démontre** qu'une réponse est juste.
+
+## Synthèse {#sec-dl-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Dualité faible** : tout prix positif donne une garantie sur ce que l'on peut gagner. Aucune hypothèse.
+- **La fonction duale** est convexe ; c'est la conjuguée de la valeur, à $\lambda \cdot c$ près.
+- **Les prix exacts** sont les sur-gradients de la valeur. Un coin de la valeur est un plateau du dual.
+- **Dualité forte** : problème concave et un peu de marge (Slater) suffisent.
+- **Point selle** : un choix permis, le meilleur aux prix donnés, sans payer pour ce qui reste. C'est un certificat.
+- **Tout ou rien** : un saut est possible ; il ne grandit pas avec le nombre de décideurs.
+- **Décentraliser** : un prix par ressource commune sépare les décisions ; le tâtonnement le trouve si le pas est assez petit et les réponses assez douces.
+:::
+
+Le @tbl-dl-methodes rassemble les méthodes, et la @fig-dl-demonstrations montre l'ordre des démonstrations.
+
+| Question | Méthode à la main | R / Python |
+|:----------------------------|:---------------------------------------|:-----------------|
+| Une borne sur le gain ? | Choisir $\lambda$, calculer $\theta(\lambda)$ (@thm-dl-faible) | `theta()` |
+| La meilleure borne ? | Minimiser $\theta$, convexe (@prp-dl-convexe) | `optimise()` |
+| Ce choix est-il le meilleur ? | Énoncé 2 du @thm-dl-selle | `certifier()` |
+| Quels prix sont exacts ? | $\partial V(c)$ (@cor-dl-prix) | |
+| Combien perd-on au plus ? | $\lambda \cdot (c - g(\hat x))$ (@cor-dl-perte) | `duale()` |
+| Trouver un prix commun ? | Additionner les réponses (@thm-dl-decentraliser) | `tatonner()` |
+
+: Méthodes du chapitre {#tbl-dl-methodes}
+
+::: {#fig-dl-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (cj) {Conjuguée\\ (chapitre 4)};
+  \node[boite=orA, text width=37mm, right=of cj] (sg) {Sur-gradients\\ (chapitre 4)};
+  \node[boite=orA, text width=37mm, right=of sg] (sf) {Shapley et Folkman\\ (chapitre 3)};
+  \node[boite=bleuA, text width=37mm, below=of cj] (tc) {\textbf{$\theta$ et la valeur}};
+  \node[boite=vertA, text width=37mm, below=of sg] (df) {\textbf{Dualité forte}};
+  \node[boite=rougeA, text width=37mm, below=of sf] (no) {\textbf{Le nombre}\\ \textbf{efface le saut}};
+  \node[boite=bleuA, text width=37mm, below=of tc] (fa) {Dualité faible};
+  \node[boite=vertA, text width=37mm, below=of df] (se) {\textbf{Point selle}};
+  \node[boite=orangeA, text width=37mm, below=of no] (ta) {\textbf{Décentraliser},\\ tâtonner};
+  \draw[fleche] (cj) -- (tc); \draw[fleche] (sg) -- (df); \draw[fleche] (sf) -- (no); \draw[fleche] (tc) -- (df); \draw[fleche] (df) -- (no);
+  \draw[fleche] (fa) -- (tc); \draw[fleche] (fa) -- (se); \draw[fleche] (se) -- (ta); \draw[fleche] (se.north east) -- (no.south west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. La dualité faible et le théorème du point selle n'utilisent aucun résultat antérieur.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 8.** Programmation linéaire : le dual est un autre programme linéaire, et la condition de Slater devient inutile ; théorème du minimax.
+- **Chapitre 9.** Trouver des prix quand les revenus dépendent eux-mêmes des prix : il faut un point fixe.
+- **Chapitre 10.** Le tâtonnement en temps continu, et sa stabilité.
+- ***Microéconomie avancée*.** Prix ou quantités ; mécanismes et incitations.
+- ***Économétrie*.** Régression pénalisée : une pénalité est le prix d'une contrainte (@exr-dl-21 et @exr-dl-22).
+:::
+
+**Retour au problème.** *Peut-on remplacer un ordre par un prix ?* Oui, exactement, si les gains sont concaves, les usages convexes, et s'il reste un peu de marge. Un prix de $13{,}33$ par tonne donne le même partage que le meilleur ordre, et le ministère peut le trouver sans connaître les coûts. Avec des choix tout ou rien, un prix peut échouer ; la perte est petite si les décideurs sont nombreux et petits. Dans tous les cas, le prix dit au moins ce que l'on ne pourra pas dépasser. Pour un exposé plus large, on lira @Geoffrion1971, qui part aussi de la fonction valeur, et @Rockafellar1970.
+
+## Questions de compréhension {#sec-dl-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « La dualité faible demande un objectif concave. »
+
+*Réponse.* Faux. Elle ne demande que $\lambda \ge 0$.
+
+**Question 2.** « Si la fonction duale vaut $+\infty$ pour tous les prix, le problème n'a pas de solution. »
+
+*Réponse.* Faux : l'@exm-dl-produit a une solution, $(20, 10)$. C'est la garantie qui est vide.
+
+**Question 3.** « Si le dual a plusieurs solutions, le problème de départ aussi. »
+
+*Réponse.* Faux : avec $55$ heures, l'atelier a un seul bon programme, $(0, 55)$, et tout un intervalle de prix exacts.
+
+**Question 4.** « Un point selle du lagrangien est toujours une solution, même sans concavité. »
+
+*Réponse.* Vrai (@thm-dl-selle). C'est l'**existence** d'un point selle qui demande de la concavité.
+
+**Question 5.** « Avec assez de décideurs, le saut de dualité est nul. »
+
+*Réponse.* Faux : il reste borné, et devient petit par décideur (@exm-dl-copies).
+
+**Question 6.** « Si le tâtonnement ne converge pas, il n'y a pas de bon prix. »
+
+*Réponse.* Faux : avec un pas de $0{,}5$, le prix tourne autour de $13{,}33$, qui est exact.
+
+## Exercices corrigés {#sec-dl-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Fonctions duales
+
+::: {#exr-dl-1}
+## Un premier calcul complet
+
+Maximiser $10q - q^2$ sous $q \le 3$. Calculer $\theta(\lambda)$, le prix exact et la valeur.
+:::
+
+**Solution.** $L = 10q - q^2 + \lambda(3 - q)$ est maximale en $q = \dfrac{10 - \lambda}{2}$ : $\theta(\lambda) = 3\lambda + \dfrac{(10 - \lambda)^2}{4}$. La dérivée, $3 - \dfrac{10 - \lambda}{2}$, s'annule en $\lambda = 4$ : $\theta(4) = 12 + 9 = 21 = 30 - 9$.
+
+::: {#exr-dl-2}
+## Un plafond inutile
+
+Même question avec $q \le 7$. Que vaut le prix ? Pourquoi ?
+:::
+
+**Solution.** $\theta(\lambda) = 7\lambda + \dfrac{(10 - \lambda)^2}{4}$ a pour dérivée $2 + \dfrac\lambda2 > 0$ : le minimum est en $\lambda = 0$, où $\theta = 25$. Le choix libre, $q = 5$, respecte déjà le plafond : une unité de plus ne vaut rien.
+
+::: {#exr-dl-3}
+## Deux façons d'écrire une contrainte de production
+
+Minimiser $L + K$ pour produire $LK \ge 100$, avec $L, K \ge 0$. Former le dual avec la contrainte $100 - LK \le 0$, puis avec $10 - \sqrt{LK} \le 0$.
+:::
+
+**Solution.** On maximise $-(L + K)$. *Première écriture.* Pour $\lambda > 0$, $-(L + K) + \lambda(LK - 100)$ n'est pas bornée. Pour $\lambda = 0$, $\theta = 0$. La seule garantie est : « le coût est au moins $0$ ». *Seconde écriture.* Comme $\sqrt{LK} \le \dfrac{L + K}{2}$, $-(L + K) + \lambda\sqrt{LK} \le 0$ si $\lambda \le 2$, et n'est pas bornée si $\lambda > 2$. Donc $\theta(\lambda) = -10\lambda$ pour $\lambda \le 2$, minimale en $2$ : $-20$. Le coût minimal est $20$, avec $L = K = 10$.
+
+**Interprétation.** La fonction $\sqrt{LK}$ est concave, $LK$ ne l'est pas. Les deux contraintes décrivent le même ensemble, mais une seule écriture parle aux prix.
+
+::: {#exr-dl-4}
+## Projeter grâce au dual
+
+Trouver le point du demi-plan $x + 2y \le 5$ le plus proche de $a = (4, 3)$, en maximisant $-\frac12\lVert x - a \rVert^2$.
+:::
+
+**Solution.** Avec $p = (1, 2)$, $L$ est maximale en $x = a - \lambda p$, et $\theta(\lambda) = \dfrac{\lambda^2}{2}\lVert p \rVert^2 - \lambda(p \cdot a - 5) = \dfrac52\lambda^2 - 5\lambda$. Le minimum est en $\lambda = 1$ : le point est $(3, 1)$, à la distance $\sqrt5$. Le prix mesure de combien il faut avancer dans la direction $p$ : c'est la projection du chapitre 1.
+
+::: {#exr-dl-5}
+## Deux prix
+
+Maximiser $\ln x + \ln y$ sous $x + y \le 10$ et $x \le 2$. Calculer $\theta(\lambda, \mu)$ et vérifier que la garantie est exacte.
+:::
+
+**Solution.** $x = \dfrac{1}{\lambda + \mu}$ et $y = \dfrac1\lambda$ : $\theta = -\ln(\lambda + \mu) - \ln\lambda - 2 + 10\lambda + 2\mu$. Les contraintes saturées donnent $x = 2$ et $y = 8$, donc $\lambda = \dfrac18$ et $\mu = \dfrac38$. Alors $\theta = \ln 2 + \ln 8 - 2 + \dfrac{10}{8} + \dfrac68 = \ln 16$ : c'est bien $\ln 2 + \ln 8$.
+
+::: {#exr-dl-6}
+## L'atelier à quarante heures
+
+L'atelier n'a que $40$ heures de machine. Calculer $\theta(2)$, $\theta(3)$, $\theta(4)$ et $\theta(5)$. Quel est le prix exact ?
+:::
+
+**Solution.** $\theta(\lambda) = 40\lambda + V^*(\lambda)$ : $80 + 110 = 190$ ; $120 + 55 = 175$ ; $160$ ; $200$. Le prix exact est $4$, et la valeur $160$. L'heure est si rare que l'atelier ne fabrique que le produit 2, qui rapporte $4$ par heure de machine.
+
+### Dualité forte et points selles
+
+::: {#exr-dl-7}
+## Presque assez de machines
+
+Avec $220$ heures, trouver tous les prix exacts. Que signifie que $0$ en fasse partie ?
+:::
+
+**Solution.** Pour $0 \le \lambda \le 2$, $\theta(\lambda) = 220\lambda + 550 - 220\lambda = 550 = V(220)$ ; au-delà, $\theta$ augmente. Les prix exacts forment $[0, 2] = \partial V(220)$. Une heure de plus ne vaut rien ; une heure de moins coûte $2$.
+
+::: {#exr-dl-8}
+## Sans marge, mais avec des prix
+
+Maximiser $x$ sous $x \le 0$ et $-x \le 0$. La condition de Slater est-elle vérifiée ? Trouver les solutions du dual.
+:::
+
+**Solution.** Non : il faudrait $x < 0$ et $x > 0$. $L = (1 - \lambda_1 + \lambda_2)x$ : $\theta = 0$ si $\lambda_1 - \lambda_2 = 1$, $+\infty$ sinon. Pas d'écart, et une droite de solutions, non bornée. Slater est suffisante, non nécessaire ; mais c'est elle qui rend l'ensemble des prix borné.
+
+::: {#exr-dl-9}
+## Vérifier les deux inégalités
+
+Minimiser $x^2 + y^2$ sous $x + y \ge 2$. Montrer directement que $(1, 1)$ et $\lambda = 2$ forment un point selle.
+:::
+
+**Solution.** On maximise $-x^2 - y^2$ sous $-x - y \le -2$ : $L = -x^2 - y^2 + \lambda(x + y - 2)$. Pour $\lambda = 2$, $L = -2 - (x - 1)^2 - (y - 1)^2 \le -2$. En $(1, 1)$, $L = -2$ pour tout $\lambda$. Les deux inégalités sont vérifiées.
+
+::: {#exr-dl-10}
+## Les points selles s'échangent
+
+Soit $(x^1, \lambda^1)$ et $(x^2, \lambda^2)$ deux points selles. Montrer que $(x^1, \lambda^2)$ en est un.
+:::
+
+**Solution.** D'après le @thm-dl-selle, $x^1$ est une solution de $(P)$, $\lambda^2$ une solution de $(D)$, et il n'y a pas d'écart : c'est l'énoncé 3 pour $(x^1, \lambda^2)$.
+
+**Interprétation.** Peu importe quel prix exact est affiché : tous soutiennent toutes les solutions. Dans un jeu où les intérêts ne sont pas opposés, deux équilibres ne se mélangent pas ainsi.
+
+::: {#exr-dl-11}
+## Une fourchette pour un prix
+
+Maximiser $\ln(1 + x) + \ln(1 + y)$ sous $x + y \le 4$, $x, y \ge 0$. Borner le prix avec le choix $(0, 0)$, puis le calculer.
+:::
+
+**Solution.** La solution est $(2, 2)$, de valeur $2\ln 3 \approx 2{,}197$. La @prp-dl-borne donne $\lambda \le \dfrac{2{,}197 - 0}{4} \approx 0{,}55$. Le prix exact est $\dfrac{1}{1 + 2} = \dfrac13$.
+
+::: {#exr-dl-12}
+## Un tableau avec un accord
+
+Le premier joueur choisit une ligne et veut un grand nombre ; le second une colonne, et en veut un petit. Le tableau $\begin{pmatrix} 4 & 2 & 3 \\ 1 & 0 & 5 \\ 3 & 1 & 6 \end{pmatrix}$ a-t-il un point selle ?
+:::
+
+**Solution.** Minimums des lignes : $2, 0, 1$ ; le plus grand est $2$. Maximums des colonnes : $4, 2, 6$ ; le plus petit est $2$. Ils sont égaux : la ligne 1 et la colonne 2 forment un point selle, de valeur $2$.
+
+### Sauts de dualité
+
+::: {#exr-dl-13}
+## Un objectif convexe
+
+Maximiser $x^2$ sous $x \le \dfrac12$, avec $X = [0, 1]$. Calculer le saut et l'expliquer par un dessin de $V$.
+:::
+
+**Solution.** $V\left(\frac12\right) = \dfrac14$. $x^2 - \lambda x$ est convexe : son maximum sur $[0, 1]$ est en $0$ ou en $1$, donc $\theta(\lambda) = \dfrac\lambda2 + \max(0, 1 - \lambda)$, minimale en $\lambda = 1$, où elle vaut $\dfrac12$. Le saut est $\dfrac14$. $V(b) = b^2$ sur $[0, 1]$ est en creux ; les prix ne voient que la corde $b$, qui vaut $\dfrac12$ en $\dfrac12$.
+
+::: {#exr-dl-14}
+## Une garantie qui se resserre
+
+Trois projets coûtent $3, 4, 5$ et rapportent $9, 10, 11$. Le budget est $8$. Trouver la meilleure garantie, puis la meilleure solution. Pourquoi peut-on affirmer sans calcul que la valeur est au plus $21$ ?
+:::
+
+**Solution.** Les rendements sont $3$ ; $2{,}5$ ; $2{,}2$. $\theta(\lambda) = 8\lambda + \max(0, 9 - 3\lambda) + \max(0, 10 - 4\lambda) + \max(0, 11 - 5\lambda)$ a pour pente $-4$ avant $2{,}2$ et $+1$ après : $d = 17{,}6 + 2{,}4 + 1{,}2 = 21{,}2$. Les gains sont entiers, donc $V \le 21$. Le mieux est de financer le premier et le troisième projet : coût $8$, gain $20$. Le saut est $1{,}2$.
+
+::: {#exr-dl-15}
+## Les budgets d'Everett
+
+Dans l'@exr-dl-14, quels budgets un prix atteint-il ? Que garantit le théorème pour les deux premiers projets, avec un budget de $8$ ?
+:::
+
+**Solution.** En $\lambda = 3$ : $0$ ou $3$ ; en $2{,}5$ : $3$ ou $7$ ; en $2{,}2$ : $7$ ou $12$. Les budgets atteints sont $0, 3, 7, 12$. Les deux premiers projets coûtent $7$ et rapportent $19$. Au prix $2{,}2$, la perte est d'au plus $2{,}2 \times 1 = 2{,}2$ ; elle est en réalité de $1$.
+
+::: {#exr-dl-16}
+## Des machines tout ou rien
+
+$N$ ateliers identiques peuvent chacun tourner, avec $3$ unités d'électricité et un gain de $5$, ou s'arrêter. Il y a $1{,}75N$ unités d'électricité. Calculer le saut pour $N = 4$ et pour $N = 100$. Comparer avec le @thm-dl-nombre.
+:::
+
+**Solution.** Au prix $\dfrac53$, chaque atelier hésite : $d = \dfrac53 \times 1{,}75N$. *$N = 4$ :* $d = \dfrac{35}{3} \approx 11{,}67$ ; avec $7$ unités, deux ateliers tournent, $V = 10$, saut $1{,}67$. *$N = 100$ :* $d \approx 291{,}67$ ; avec $175$ unités, $58$ ateliers tournent, $V = 290$, saut $1{,}67$. La borne est $mM = 5$. Par atelier, on passe de $0{,}42$ à $0{,}017$.
+
+### Décentraliser
+
+::: {#exr-dl-17}
+## Partager une ressource entre trois
+
+Maximiser $\ln x_1 + 2\ln x_2 + 3\ln x_3$ sous $x_1 + x_2 + x_3 \le 12$. Trouver le prix et le partage.
+:::
+
+**Solution.** Au prix $\lambda$, le décideur $i$ demande $\dfrac i\lambda$. La demande totale est $\dfrac6\lambda = 12$, donc $\lambda = \dfrac12$ et le partage est $(2, 4, 6)$. Chacun reçoit une part proportionnelle à son poids.
+
+::: {#exr-dl-18}
+## Tâtonner à la main
+
+Deux usagers ont pour gains $10x - \dfrac{x^2}{2}$ et $7x - \dfrac{x^2}{4}$. Il y a $12$ unités. Trouver le prix. Faire quatre étapes de tâtonnement depuis $0$ avec le pas $0{,}2$.
+:::
+
+**Solution.** Demandes : $10 - \lambda$ et $14 - 2\lambda$, soit $24 - 3\lambda = 12$ : $\lambda = 4$, et $(6, 6)$. Tâtonnement : $\lambda \leftarrow \lambda + 0{,}2(12 - 3\lambda) = 2{,}4 + 0{,}4\lambda$ : $2{,}4$ ; $3{,}36$ ; $3{,}744$ ; $3{,}898$. L'écart est multiplié par $0{,}4$ à chaque fois. Avec le pas $\dfrac13$, on arriverait en une étape.
+
+::: {#exr-dl-19}
+## Un trajet sur deux tronçons
+
+Trois flux traversent un réseau. $x$ utilise le premier tronçon, $z$ le second, et $y$ les deux. Chaque tronçon a une capacité de $4$. Maximiser $\ln x + \ln y + \ln z$. Combien paie $y$ ?
+:::
+
+**Solution.** Contraintes : $x + y \le 4$, $y + z \le 4$. Au prix $\lambda$ par tronçon, égal par symétrie, $x = z = \dfrac1\lambda$ et $y = \dfrac{1}{2\lambda}$ : $\dfrac{3}{2\lambda} = 4$, donc $\lambda = \dfrac38$, $x = z = \dfrac83$, $y = \dfrac43$. Le flux $y$ paie **la somme des deux prix**, $\dfrac34$, et reçoit deux fois moins.
+
+**Interprétation.** Personne n'a besoin de connaître tout le réseau : chaque tronçon affiche un prix, et chaque flux additionne les prix de son chemin.
+
+::: {#exr-dl-20}
+## Une erreur sur le prix
+
+Dans l'@exm-dl-entreprises, le ministère affiche $15$ au lieu de $13{,}33$. Quels sont les rejets et le gain total ? Et s'il affiche $12$ ?
+:::
+
+**Solution.** *À $15$ :* $37{,}5 + 15 = 52{,}5$ tonnes, pour un gain de $(1\,800 - 168{,}75) + (1\,800 - 337{,}5) = 3\,093{,}75$, inférieur à celui des ordres égaux. *À $12$ :* $42 + 24 = 66$ tonnes : le plafond est dépassé. Une erreur d'un dinar sur le prix déplace les rejets de $4{,}5$ tonnes. Si dépasser le plafond est grave, mieux vaut distribuer $60$ tonnes de droits et laisser le prix se former.
+
+### Vers l'économétrie et l'action publique
+
+::: {#exr-dl-21}
+## Une pénalité est un prix : la régression ridge
+
+Une régression à une variable a pour estimation libre $3$. On cherche $\beta$ qui minimise $\frac12(\beta - 3)^2$ sous $\beta^2 \le 1$. Écrire le lagrangien, trouver le prix exact, et l'interpréter.
+:::
+
+**Solution.** On maximise $-\frac12(\beta - 3)^2 + \lambda(1 - \beta^2)$ : $\beta = \dfrac{3}{1 + 2\lambda}$. La contrainte saturée, $\beta = 1$, donne $\lambda = 1$. À une constante près, on minimise $\frac12(\beta - 3)^2 + \lambda\beta^2$ : c'est la régression *ridge*, avec une pénalité $\lambda = 1$.
+
+**Interprétation.** « Limiter la taille des coefficients » est un ordre ; « faire payer leur taille » est un prix. Le @cor-dl-slater dit que ces deux façons d'estimer donnent les mêmes réponses. Le logiciel demande $\lambda$ ; le budget correspondant est la taille obtenue, comme chez Everett.
+
+::: {#exr-dl-22}
+## Des coefficients nuls : le lasso
+
+Même question avec $\lvert \beta \rvert \le 1$, sans utiliser de dérivée en $0$. Que devient $\beta$ quand la pénalité $\lambda$ augmente ? Pour quels $\lambda$ est-il nul ?
+:::
+
+**Solution.** On minimise $\frac12(\beta - 3)^2 + \lambda\lvert \beta \rvert$. Un $\beta < 0$ est moins bon que $0$. Pour $\beta \ge 0$, on minimise $\frac12(\beta - 3)^2 + \lambda\beta$ : $\beta = \max(0, 3 - \lambda)$. La contrainte donne $\beta = 1$ et $\lambda = 2$. Le coefficient est exactement nul dès que $\lambda \ge 3$ : le prix d'un coefficient dépasse alors tout ce qu'il peut rapporter. Avec la pénalité *ridge*, il n'est jamais nul.
+
+::: {#exr-dl-23}
+## Choisir des projets publics
+
+Quatre projets coûtent $30, 20, 40, 10$ et rapportent $45, 24, 60, 8$. On ne peut pas les fractionner. Quel prix du budget retient les bons projets pour un budget de $70$ ? de $90$ ? de $80$ ?
+:::
+
+**Solution.** Les rapports gain sur coût sont $1{,}5$ ; $1{,}2$ ; $1{,}5$ ; $0{,}8$. *Budget $70$ :* tout prix entre $1{,}2$ et $1{,}5$ retient les projets 1 et 3, qui coûtent exactement $70$ : optimal, gain $105$. *Budget $90$ :* entre $0{,}8$ et $1{,}2$, on ajoute le projet 2 : gain $129$. *Budget $80$ :* aucun prix n'épuise le budget. La garantie est $105 + 1{,}2 \times 10 = 117$ ; les projets 1, 3 et 4 donnent $113$, le mieux possible. Le saut est $4$.
+
+**Interprétation.** Exiger que chaque projet rapporte au moins $\lambda$ par dinar dépensé, c'est donner un prix aux fonds publics. La règle est exacte quand elle épuise le budget, et presque exacte sinon.
+
+### Problème de synthèse
+
+::: {#exr-dl-24}
+## L'eau d'un barrage
+
+Un barrage peut livrer $120$ milliers de mètres cubes à trois exploitations. Avec $x$ milliers de mètres cubes, elles gagnent
+$$f_1 = 12x - \frac{x^2}{20}, \qquad f_2 = 9x - \frac{x^2}{20}, \qquad f_3 = 6x - \frac{x^2}{20}.$$
+
+1. L'agence donne $40$ à chacune. Quel est le gain total ? Que vaudrait un millier de mètres cubes de plus pour chacune ?
+2. Former la fonction duale. Trouver le prix exact, le partage et le gain.
+3. L'agence vend l'eau à ce prix. Qui gagne, qui perd par rapport à la question 1 ? Proposer une solution qui ne fasse perdre personne.
+4. L'agence ne connaît pas les fonctions $f_i$. Faire quatre étapes de tâtonnement depuis $0$ avec le pas $0{,}02$. Quels pas le théorème garantit-il ?
+5. La troisième exploitation plante un verger. Il lui faut $50$, ou rien ; avec $50$, elle gagne $260$. Trouver la valeur, la meilleure garantie et le saut.
+6. Que peut faire l'agence dans ce cas ? Discuter.
+:::
+
+**Solution.** *Question 1.* $400 + 280 + 160 = 840$. La valeur d'une unité de plus est $f_i'(40) = a_i - 4$, avec $a = (12, 9, 6)$ : $8$, $5$ et $2$. L'eau vaut quatre fois plus chez la première que chez la troisième.
+
+*Question 2.* Au prix $\lambda \le 6$, $x_i = 10(a_i - \lambda)$ et $\theta_i = 5(a_i - \lambda)^2$ :
+$$\theta(\lambda) = 120\lambda + 5(12 - \lambda)^2 + 5(9 - \lambda)^2 + 5(6 - \lambda)^2.$$
+$\theta'(\lambda) = 120 - 270 + 30\lambda = 0$ : $\lambda = 5$. Partage : $(70, 40, 10)$. Gain : $\theta(5) = 600 + 245 + 80 + 5 = 930$, soit $90$ de plus.
+
+*Question 3.* Après paiement, il reste $245$, $80$ et $5$, contre $400$, $280$ et $160$ : toutes perdent, car l'agence encaisse $600$. Si l'on **donne** $40$ à chacune et qu'on les laisse échanger au prix $5$, la première achète $30$ et garde $595 - 150 = 445$ ; la deuxième ne change rien, $280$ ; la troisième vend $30$ et a $55 + 150 = 205$. Personne ne perd.
+
+*Question 4.* $\lambda \leftarrow \lambda + 0{,}02(150 - 30\lambda) = 3 + 0{,}4\lambda$ : $3$ ; $4{,}2$ ; $4{,}68$ ; $4{,}872$. Avec $\alpha = \dfrac{1}{10}$ et $\kappa^2 = 3$, les pas inférieurs à $\dfrac{1}{15} \approx 0{,}067$ sont garantis.
+
+*Question 5.* *Si le verger est servi*, il reste $70$ : $210 - 20\lambda = 70$, $\lambda = 7$, $(50, 20)$, gain $475 + 160 + 260 = 895$. *Sinon*, $210 - 20\lambda = 120$, $\lambda = 4{,}5$, $(75, 45)$, gain $618{,}75 + 303{,}75 = 922{,}5$. La valeur est donc $922{,}5$, sans le verger. La fonction duale est $120\lambda + 5(12 - \lambda)^2 + 5(9 - \lambda)^2 + \max(0, 260 - 50\lambda)$. Sa pente est $20\lambda - 140 < 0$ avant $5{,}2$, puis $20\lambda - 90 > 0$ : le minimum est en $5{,}2$, et vaut $624 + 231{,}2 + 72{,}2 = 927{,}4$. Le saut est $4{,}9$ (@fig-dl-synthese).
+
+*Question 6.* Aucun prix ne convient. Au prix $5{,}2$, les deux premières demandent $106$ ; avec le verger, il manque $36$, sans lui, il reste $14$. Au prix $4{,}5$, qui épuise l'eau sans le verger, celui-ci en veut : il faut lui **refuser** l'eau, c'est-à-dire ajouter un ordre au prix. L'agence peut aussi l'informer avant qu'il plante.
+
+**Interprétation.** Le modèle suppose des gains connus de chacun, une seule saison et un barrage toujours aussi rempli. Il ne dit rien du droit à l'eau potable, qui n'est pas une question de prix. Et un verger non irrigué une année est perdu pour longtemps : « servir une année sur trois », solution moyenne que suggèrent les prix, n'a ici aucun sens.
+
+::: {#fig-dl-synthese}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.047cm, y=0.33cm]
+    \draw[axe] (0,0) -- (128,0) node[below, etiq] {eau $x$}; \draw[axe] (0,0) -- (0,13.4) node[above, etiq] {valeur d'une unité};
+    \draw[line width=1.4pt, draw=bleuA] (0,12) -- (120,0); \draw[line width=1.4pt, draw=violetA] (0,9) -- (90,0); \draw[line width=1.4pt, draw=orangeA] (0,6) -- (60,0);
+    \draw[dashed, draw=vertA, line width=1pt] (0,5) -- (122,5); \node[left, etiq, text=vertA] at (0,5) {$5$};
+    \foreach \x in {10,40,70} {\node[eq] at (\x,5) {}; \draw[repere] (\x,0) node[below, etiq] {$\x$} -- (\x,5);}
+    \node[pt=bleuA] at (40,8) {}; \node[pt=orangeA] at (40,2) {};
+    \node[etiq, text=bleuA, anchor=west] at (22,10.5) {$1$}; \node[etiq, text=violetA, anchor=west] at (12.5,8.4) {$2$}; \node[etiq, text=orangeA, anchor=west] at (50,1.6) {$3$}; \node[etiq, text=vertA, anchor=south] at (106,5) {prix commun};
+  \end{scope}
+  \begin{scope}[xshift=2.75cm, x=1.4cm, y=0.056cm]
+    \begin{scope}[yshift=-50.96cm]
+      \draw[axe] (3.7,910) -- (7.4,910) node[below, etiq] {prix $\lambda$}; \draw[axe] (3.7,910) -- (3.7,985) node[above, etiq] {garantie};
+      \draw[line width=1.5pt, draw=bleuA] plot[domain=4.05:5.2, samples=30] (\x,{120*\x+5*(12-\x)^2+5*(9-\x)^2+260-50*\x}) -- plot[domain=5.2:6.95, samples=30] (\x,{120*\x+5*(12-\x)^2+5*(9-\x)^2});
+      \draw[line width=1.1pt, draw=vertA] (3.7,922.5) -- (7.1,922.5); \node[eq] at (5.2,927.4) {}; \draw[repere] (5.2,910) node[below, etiq] {$5{,}2$} -- (5.2,927.4);
+      \node[left, etiq] at (3.7,922.5) {$922{,}5$}; \node[etiq, anchor=south] at (5.24,939) {$927{,}4$}; \node[etiq, text=vertA, anchor=north] at (6.35,921.5) {valeur, avec le verger}; \node[etiq, text=bleuA, anchor=east] at (6.2,966) {$\theta(\lambda)$};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, les trois exploitations au prix $5$ ; les points isolés rappellent les valeurs avec $40$ chacune. À droite, avec le verger, la garantie n'atteint plus la valeur.
+
+:::
+
+```{r}
+#| label: dl-synthese-r
+a <- c(12, 9, 6)
+demande <- function(l) pmax(0, 10 * (a - l))
+gain <- function(x) sum(a * x - x^2 / 20)
+c(gain(rep(40, 3)), gain(demande(5)))          # attendu : 840 930
+theta <- function(l) 120 * l + sum(5 * pmax(0, a - l)^2)
+r <- optimise(theta, c(0, 12)); round(c(r$minimum, r$objective), 2)
+# attendu : 5 930
+l <- 0
+for (t in 1:4) l[t + 1] <- l[t] + 0.02 * (sum(demande(l[t])) - 120)
+round(l, 3)                                    # attendu : 0 3 4.2 4.68 4.872
+x <- demande(5)                                # 40 chacune, puis échanges
+round(a * x - x^2 / 20 - 5 * (x - 40), 2)      # attendu : 445 280 205
+```
+
+```{python}
+#| label: dl-synthese-python
+# Question 5 : le verger prend 50 ou rien ; on essaie tous les partages
+f = lambda a, x: a*x - x**2 / 20
+pas = np.arange(0, 120.01, 0.5)
+for verger in (0, 50):
+    x = pas[pas <= 120 - verger]
+    total = f(12, x) + f(9, 120 - verger - x) + 260 * (verger > 0)
+    k = total.argmax()
+    print(verger, x[k], 120 - verger - x[k], total[k])
+# attendu : 0 75 45 922.5 50 50 20 895
+theta = lambda l: (120*l + 5*max(0, 12 - l)**2 + 5*max(0, 9 - l)**2
+                   + max(0, 260 - 50*l))
+r = minimize_scalar(theta, bounds=(0, 12), method='bounded')
+print(round(r.x, 2), round(r.fun, 1), round(r.fun - 922.5, 1))
+# attendu : 5.2 927.4 4.9
+```
+
+## Exercices complémentaires {#sec-dl-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-dl-c1}
+## Un minimum
+
+Minimiser $x^2$ sous $x \ge 1$. Calculer la fonction duale et le prix exact.
+:::
+
+*Réponse.* On maximise $-x^2$ : $\theta(\lambda) = \dfrac{\lambda^2}{4} - \lambda$, minimale en $\lambda = 2$, où elle vaut $-1$.
+
+::: {#exr-dl-c2}
+## Un prix nul
+
+Que représente $\theta(0)$ ? Quand cette garantie est-elle exacte ?
+:::
+
+*Réponse.* La valeur sans aucun plafond. Elle est exacte quand un meilleur choix libre est permis.
+
+::: {#exr-dl-c3}
+## Un dinar de plus
+
+Pour les trois projets de l'@exm-dl-projets, quel est le saut avec un budget de $11$ ? Quels sont les prix exacts ?
+:::
+
+*Réponse.* Aucun saut : $V(11) = 18$. Un seul prix exact, $1{,}4$.
+
+::: {#exr-dl-c4}
+## Changer d'unité
+
+On multiplie $f$ par $2$. Que deviennent la solution, la valeur, les prix exacts et le saut ?
+:::
+
+*Réponse.* La solution ne change pas ; tout le reste est multiplié par $2$.
+
+::: {#exr-dl-c5}
+## La valeur du revenu
+
+Dans l'@exm-dl-consommateur, calculer $V(R)$ pour un revenu $R$, et retrouver $\hat\lambda$.
+:::
+
+*Réponse.* $V(R) = \ln\dfrac{R^2}{7\,200}$ et $V'(R) = \dfrac2R = \dfrac{1}{600}$ pour $R = 1\,200$.
+
+::: {#exr-dl-c6}
+## Une borne sans calcul
+
+Mille projets, tout ou rien, utilisent deux ressources. Aucun ne rapporte plus de $5$. Borner le saut, puis le saut par projet.
+:::
+
+*Réponse.* $2 \times 5 = 10$, et $0{,}01$ par projet.
+
+::: {#exr-dl-c7}
+## Une moyenne de prix
+
+Montrer que si deux prix sont exacts, leur moyenne l'est aussi. Est-ce vrai sans hypothèse de concavité ?
+:::
+
+*Réponse.* Oui, toujours : $\theta$ est convexe et ne descend pas sous $V(c)$ ; entre deux points où elle vaut $V(c)$, elle vaut $V(c)$.
+
+::: {#exr-dl-c8}
+## Programmer un pas qui diminue
+
+Pour l'atelier et ses $100$ heures, écrire en R et en Python un tâtonnement de pas $\dfrac{0{,}05}{t}$ à l'étape $t$, depuis $\lambda = 0$. Vers quoi le prix tend-il ? Et la demande ?
+:::
+
+*Réponse.* Le prix tend vers $2$. La demande ne tend vers rien : elle alterne entre $55$ et $220$.

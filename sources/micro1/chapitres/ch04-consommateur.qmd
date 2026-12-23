@@ -1,0 +1,2078 @@
+# Le consommateur {#sec-co}
+
+```{r}
+#| label: co-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+::: {.epigraphe}
+« La théorie pure de la valeur d'échange devient une logique générale du choix. »
+
+D'après J. R. Hicks, « A Reconsideration of the Theory of Value », *Economica*, 1934 ; reformulation libre
+:::
+
+## Le problème : d'où vient la demande ? {#ouverture-co .unnumbered}
+
+Les chapitres 2 et 3 ont raisonné sur une fonction de demande **posée** d'emblée : $D(p) = 120 - 2p$. Rien ne disait d'où elle venait, ni pourquoi elle serait décroissante. Cette partie du volume cherche à la **déduire** du comportement d'un consommateur.
+
+L'idée est simple à énoncer. Un consommateur a des moyens limités et des goûts. Parmi les paniers qu'il peut s'offrir, il choisit celui qu'il préfère. Si les prix changent, les paniers qu'il peut s'offrir changent, et son choix aussi : la relation entre le prix et la quantité choisie, c'est sa demande.
+
+Pour mener ce programme, il faut construire deux objets et les tenir **strictement séparés**.
+
+- **Ce que le consommateur peut choisir.** Cela dépend des prix et de son revenu, sur lesquels il n'a aucune prise. C'est la contrainte budgétaire.
+- **Ce que le consommateur préfère.** Cela dépend de ses goûts, que l'on suppose indépendants des prix et du revenu. Ce sont les préférences.
+
+Ce chapitre construit ces deux objets. Le chapitre 5 les réunit pour déterminer le choix, et le chapitre 6 en tire la demande. La difficulté est du côté des goûts : on ne sait pas mesurer une satisfaction, et la théorie moderne ne le demande pas. La question du chapitre est donc :
+
+> **Comment représenter des goûts sans mesurer la satisfaction ?**
+
+La @fig-co-carte donne le plan.
+
+::: {.enonce titre="Fil rouge du chapitre"}
+Un consommateur achète deux biens, aux prix du chapitre 1 : du **pain** (bien 1) à $p_1 = 30$ dinars, du **lait** (bien 2) à $p_2 = 60$ dinars le litre. Son revenu est $m = 1\,200$ dinars. Pour illustrer les préférences, on emploiera l'utilité $u(x_1, x_2) = x_1 x_2$. Tous ces nombres sont **fictifs**.
+:::
+
+**Statut des résultats.** Les énoncés du chapitre sont démontrés, sauf trois points admis et signalés : la propriété de la borne inférieure, utilisée dans le @thm-co-existence ; l'absence d'utilité pour la préférence lexicographique (@prp-co-lexico) ; le lien entre le signe de la dérivée seconde et la convexité d'une fonction (@lem-co-cd).
+
+**Ce que le chapitre suppose connu.** Le fascicule *Compléments d'algèbre pour l'économiste* traite les préférences comme relation binaire (chapitre 1) et la convexité (chapitre 3). Ce qui en est repris ici est redémontré quand la démonstration tient en quelques lignes.
+
+::: {#fig-co-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=25mm] (pan) {\faShoppingBasket\\[2pt]
+        \textbf{\ref*{sec-co-paniers} Paniers}\\ ensemble de\\ consommation};
+  \node[boite=vertA, text width=25mm, right=of pan] (bud) {\faCogs\\[2pt]
+        \textbf{\ref*{sec-co-budget} Budget}\\ ce que l'on\\ peut choisir};
+  \node[boite=violetA, text width=25mm, right=of bud] (pre) {\faBalanceScale\\[2pt]
+        \textbf{\ref*{sec-co-pref} Préférences}\\ ce que l'on\\ préfère};
+  \node[boite=orangeA, text width=25mm, right=of pre] (uti) {\faChartLine\\[2pt]
+        \textbf{\ref*{sec-co-utilite} Utilité}\\ ordinalité,\\ existence};
+  \node[boite=rougeA, text width=25mm, below=of uti] (ci) {\faProjectDiagram\\[2pt]
+        \textbf{\ref*{sec-co-ci} Courbes}\\ d'indifférence,\\ convexité};
+  \node[boite=tealA, text width=25mm, below=of pre] (fam) {\faSearch\\[2pt]
+        \textbf{\ref*{sec-co-familles} Familles}\\ quatre utilités\\ usuelles};
+  \node[boite=grisA, text width=25mm, below=of bud] (reg) {\faDatabase\\[2pt]
+        \textbf{\ref*{sec-co-regards} Regards}\\ histoire, critique,\\ données};
+  \node[boite=orA, text width=25mm, below=of pan] (syn) {\faThumbtack\\[2pt]
+        \textbf{\ref*{sec-co-retenir} Synthèse}\\ méthodes,\\ exercices};
+  \draw[fleche] (pan) -- (bud);
+  \draw[fleche] (bud) -- (pre);
+  \draw[fleche] (pre) -- (uti);
+  \draw[fleche] (uti) -- (ci);
+  \draw[fleche] (ci) -- (fam);
+  \draw[fleche] (fam) -- (reg);
+  \draw[fleche] (reg) -- (syn);
+\end{tikzpicture}
+```
+
+Carte du chapitre. Les sections [-@sec-co-paniers] et [-@sec-co-budget] décrivent ce que le consommateur peut choisir ; les sections [-@sec-co-pref] à [-@sec-co-familles], ce qu'il préfère. Les deux moitiés ne se rencontrent qu'au chapitre 5.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1881" lieu="Londres"}
+Edgeworth publie *Mathematical Psychics*, où apparaissent les courbes d'indifférence, lignes de niveau d'une fonction d'utilité [@Edgeworth1881].
+:::
+
+::: {.jalon an="1906" lieu="Milan"}
+Pareto, dans son *Manuale*, prend les courbes d'indifférence pour point de départ et montre que les résultats de la théorie du consommateur ne demandent pas une utilité mesurable [@Pareto1906].
+:::
+
+::: {.jalon an="1934" lieu="Londres"}
+Hicks et Allen reconstruisent la théorie de la valeur sur une conception « ordinale » de l'utilité, autour du taux marginal de substitution [@Hicks1934].
+:::
+
+::: {.jalon an="1954" lieu="New York"}
+Debreu donne des conditions sous lesquelles une préférence est représentée par une fonction numérique ; l'ordre lexicographique du plan est l'exemple d'une préférence qui ne l'est pas [@Debreu1954Representation].
+:::
+
+::: {.sources}
+@Edgeworth1881 ; @Pareto1906 ; @Hicks1934 ; @Debreu1954Representation. Pour Edgeworth, Pareto et Debreu, la lecture donnée ici repose sur des sources secondaires ; les textes sont étudiés dans les volumes A3 et A4.
+:::
+
+:::
+
+## Paniers de biens {#sec-co-paniers}
+
+::: {#def-co-panier}
+## Panier, ensemble de consommation
+
+Un **panier** est un couple $x = (x_1, x_2)$, où $x_1 \ge 0$ est la quantité du bien 1 et $x_2 \ge 0$ celle du bien 2. L'ensemble de tous les paniers, noté $\mathbb{R}^2_+$, est l'**ensemble de consommation**.
+:::
+
+Lecture : un panier n'est pas une dépense, c'est une liste de **quantités**. Le panier $(20, 10)$ contient $20$ pains et $10$ litres de lait, quels que soient les prix.
+
+Deux hypothèses de commodité sont contenues dans cette définition.
+
+**Les biens sont divisibles.** On admet des quantités comme $2{,}5$. C'est naturel pour le lait, moins pour les réfrigérateurs. On peut toujours lire $x_1$ comme une quantité moyenne par période : deux pains et demi par jour.
+
+**Il n'y a que deux biens.** C'est ce qui permet de dessiner. La restriction est moins forte qu'il n'y paraît : pour étudier la demande de pain, on peut prendre pour second bien « tout le reste », mesuré par la somme d'argent qu'on y consacre. Cette astuce a ses conditions, précisées dans Microéconomie 2. Presque tout ce qui suit s'étend à un nombre quelconque de biens.
+
+::: {#def-co-ordre}
+## Comparer deux paniers terme à terme
+
+Soient $x = (x_1, x_2)$ et $y = (y_1, y_2)$ deux paniers. On écrit :
+
+- $x \ge y$ si $x_1 \ge y_1$ et $x_2 \ge y_2$ : $x$ contient **au moins autant de chaque bien** que $y$ ;
+- $x \gg y$ si $x_1 > y_1$ et $x_2 > y_2$ : $x$ contient **strictement plus de chaque bien**.
+:::
+
+Cette comparaison ne fait intervenir aucun goût. Elle a un défaut : elle ne permet pas de comparer tous les paniers.
+
+::: {#exm-co-comparer}
+## Des paniers que l'on ne peut pas comparer terme à terme
+
+Comparer terme à terme les paniers $A = (20, 10)$, $B = (20, 5)$, $C = (10, 20)$ et $D = (25, 12)$.
+:::
+
+**Résolution.** $A \ge B$, car $20 \ge 20$ et $10 \ge 5$. $D \gg A$, car $25 > 20$ et $12 > 10$. En revanche, $A$ contient plus de pain que $C$ et moins de lait : on n'a ni $A \ge C$ ni $C \ge A$.
+
+**Résultat.** $D \gg A \ge B$ ; $A$ et $C$ ne sont pas comparables terme à terme (@fig-co-quadrants). Pour les comparer, il faut les goûts du consommateur : c'est l'objet de la @sec-co-pref.
+
+::: {#fig-co-quadrants}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm, y=0.2cm, font=\small]
+  \fill[vertA!14] (20,10) rectangle (42,27);
+  \fill[rougeA!12] (0,0) rectangle (20,10);
+  \draw[axe] (0,0) -- (46,0) node[below] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,29) node[above] {$x_2$ (lait)};
+  \foreach \x in {10,20,25} \draw (\x,0) -- (\x,-0.5) node[below] {\x};
+  \foreach \y in {5,10,12,20} \draw (0,\y) -- (-0.6,\y) node[left] {\y};
+  \draw[repere] (20,0) -- (20,27);
+  \draw[repere] (0,10) -- (42,10);
+  \node[pt=orA] at (20,10) {}; \node[etiq, above right] at (20,10) {$A$};
+  \node[pt=rougeA] at (20,5) {}; \node[etiq, right] at (20.6,5) {$B$};
+  \node[pt=grisA] at (10,20) {}; \node[etiq, above right] at (10,20) {$C$};
+  \node[pt=vertA] at (25,12) {}; \node[etiq, above right] at (25,12) {$D$};
+  \node[etiq, vertA!60!black] at (33,22) {paniers $\ge A$};
+  \node[etiq, rougeA] at (8,3) {paniers $\le A$};
+  \node[etiq, right] at (1.5,25.5) {non comparables à $A$};
+  \node[etiq, right] at (24,3) {non comparables à $A$};
+\end{tikzpicture}
+```
+
+Les paniers comparables à $A = (20, 10)$ terme à terme sont dans les deux zones colorées. Dans les deux autres quarts, le panier contient plus d'un bien et moins de l'autre.
+
+:::
+
+## La contrainte budgétaire {#sec-co-budget}
+
+### L'ensemble budgétaire
+
+::: {#def-co-budget}
+## Ensemble budgétaire, droite de budget
+
+Soit $p_1 > 0$ et $p_2 > 0$ les prix des deux biens et $m > 0$ le revenu. L'**ensemble budgétaire** est l'ensemble des paniers dont la dépense ne dépasse pas le revenu :
+$$B(p, m) = \{\, x \in \mathbb{R}^2_+ \;:\; p_1 x_1 + p_2 x_2 \le m \,\}.$$
+La **droite de budget** est l'ensemble des paniers qui épuisent exactement le revenu : $p_1 x_1 + p_2 x_2 = m$.
+:::
+
+Lecture, élément par élément.
+
+- $p_1 x_1$ : la dépense en bien 1 ; $p_2 x_2$ : la dépense en bien 2.
+- $p_1 x_1 + p_2 x_2$ : la dépense totale, le **coût du panier**.
+- $\le m$ : on ne peut pas dépenser plus que son revenu ; on peut dépenser moins.
+
+C'est l'ensemble de budget du chapitre 1, écrit pour deux biens.
+
+::: {#prp-co-droite}
+## La droite de budget en trois nombres
+
+La droite de budget a pour équation
+$$x_2 = \frac{m}{p_2} - \frac{p_1}{p_2}\,x_1 .$$
+
+1. Elle coupe l'axe du bien 1 en $\dfrac{m}{p_1}$ et l'axe du bien 2 en $\dfrac{m}{p_2}$.
+2. Sa pente est $-\dfrac{p_1}{p_2}$ : pour une unité de bien 1 en plus, il faut renoncer à $\dfrac{p_1}{p_2}$ unités de bien 2.
+:::
+
+::: {.proof}
+On isole $x_2$ dans $p_1 x_1 + p_2 x_2 = m$ : $p_2 x_2 = m - p_1 x_1$, puis on divise par $p_2 > 0$. Pour $x_1 = 0$, $x_2 = \dfrac{m}{p_2}$ ; pour $x_2 = 0$, $x_1 = \dfrac{m}{p_1}$. Le coefficient de $x_1$ est la pente.
+:::
+
+La valeur absolue de la pente est le **prix relatif** du bien 1 en bien 2. C'est aussi le **coût d'opportunité** d'une unité de bien 1, mesuré en bien 2 (chapitre 1).
+
+::: {#exm-co-fil}
+## La droite de budget du fil rouge
+
+Écrire la droite de budget du fil rouge. Les paniers $(20, 10)$, $(10, 10)$ et $(30, 10)$ sont-ils accessibles ?
+:::
+
+**Résolution.** $30\,x_1 + 60\,x_2 = 1\,200$, soit $x_2 = 20 - \dfrac{1}{2}\,x_1$. Extrémités : $40$ pains ou $20$ litres. Pente : $-\dfrac{1}{2}$ ; un pain de plus coûte un demi-litre de lait.
+
+- $(20, 10)$ : $600 + 600 = 1\,200$. Sur la droite.
+- $(10, 10)$ : $300 + 600 = 900 < 1\,200$. Accessible ; il reste $300$ dinars.
+- $(30, 10)$ : $900 + 600 = 1\,500 > 1\,200$. Inaccessible.
+
+**Résultat.** L'ensemble budgétaire est le triangle de sommets $(0, 0)$, $(40, 0)$ et $(0, 20)$ (@fig-co-budget).
+
+::: {#fig-co-budget}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm, y=0.2cm, font=\small]
+  \fill[bleuA!10] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \draw[axe] (0,0) -- (50,0) node[below] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,27) node[above] {$x_2$ (lait)};
+  \foreach \x in {10,20,30,40} \draw (\x,0) -- (\x,-0.5) node[below] {\x};
+  \foreach \y in {10,20} \draw (0,\y) -- (-0.6,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (40,0);
+  \draw[very thick, orA] (20,10) -- (30,10) node[midway, above] {$+10$};
+  \draw[very thick, orA] (30,10) -- (30,5) node[midway, right] {$-5$};
+  \node[pt=bleuA] at (20,10) {};
+  \node[pt=vertA] at (10,10) {};
+  \node[pt=rougeA] at (30,10) {};
+  \node[etiq, below left] at (19.6,9.6) {$(20, 10)$};
+  \node[etiq, left] at (9.3,10) {$(10, 10)$};
+  \node[etiq, above right] at (30,10) {$(30, 10)$};
+  \node[etiq, bleuA, right] at (5,23) {$30x_1 + 60x_2 = 1\,200$};
+\end{tikzpicture}
+```
+
+L'ensemble budgétaire du fil rouge. Le panier $(20, 10)$ épuise le revenu ; $(10, 10)$ est accessible sans l'épuiser ; $(30, 10)$ est hors d'atteinte. Le triangle orange montre la pente : dix pains de plus, cinq litres de moins.
+
+:::
+
+::: {#prp-co-convexe-budget}
+## L'ensemble budgétaire est convexe
+
+Si deux paniers $x$ et $y$ sont dans $B(p, m)$, tout **mélange** $(1 - t)\,x + t\,y$, avec $0 \le t \le 1$, y est aussi.
+:::
+
+::: {.proof}
+Le mélange a pour coordonnées $z_1 = (1 - t)\,x_1 + t\,y_1$ et $z_2 = (1 - t)\,x_2 + t\,y_2$. Elles sont positives ou nulles, comme sommes de termes positifs ou nuls. Son coût est
+$$p_1 z_1 + p_2 z_2 = (1 - t)\,(p_1 x_1 + p_2 x_2) + t\,(p_1 y_1 + p_2 y_2) \le (1 - t)\,m + t\,m = m .$$
+:::
+
+Le mélange de deux paniers est un point du segment qui les joint : $t = 0$ donne $x$, $t = 1$ donne $y$, $t = \dfrac{1}{2}$ leur milieu. Le coût d'un mélange est le mélange des coûts.
+
+### Ce qui compte : les prix relatifs et le revenu réel
+
+::: {#prp-co-homog}
+## Invariance de l'ensemble budgétaire
+
+Pour tout nombre $\lambda > 0$, $B(\lambda p, \lambda m) = B(p, m)$. L'ensemble budgétaire ne dépend que du **prix relatif** $\dfrac{p_1}{p_2}$ et du **revenu réel** $\dfrac{m}{p_2}$.
+:::
+
+::: {.proof}
+C'est la proposition d'homogénéité du chapitre 1 et son corollaire, pour deux biens : $\lambda p_1 x_1 + \lambda p_2 x_2 \le \lambda m$ équivaut à $p_1 x_1 + p_2 x_2 \le m$ ; avec $\lambda = \dfrac{1}{p_2}$, la condition s'écrit $\dfrac{p_1}{p_2}\,x_1 + x_2 \le \dfrac{m}{p_2}$.
+:::
+
+Ce résultat est modeste et sa portée est grande. Si l'ensemble des paniers accessibles ne change pas, le panier choisi ne changera pas non plus, quels que soient les goûts. Le chapitre 6 en tirera que la demande dépend des prix relatifs et du revenu réel, non des prix en dinars.
+
+### Déplacer la droite
+
+::: {#prp-co-deplacement}
+## Effets d'une variation du revenu ou des prix
+
+La droite de budget réagit ainsi aux changements du revenu et des prix.
+
+1. **Le revenu change**, les prix étant fixes : la droite se déplace **parallèlement** à elle-même, vers l'extérieur si le revenu augmente.
+2. **Le prix $p_1$ change**, $p_2$ et $m$ étant fixes : la droite **pivote** autour du point $\left(0, \dfrac{m}{p_2}\right)$ ; elle devient plus pentue si $p_1$ augmente.
+3. **Les deux prix sont multipliés par $\lambda > 0$**, le revenu étant fixe : la droite se déplace parallèlement, comme si le revenu était divisé par $\lambda$.
+:::
+
+::: {.proof}
+Dans l'équation $x_2 = \dfrac{m}{p_2} - \dfrac{p_1}{p_2}\,x_1$ : le revenu n'apparaît que dans l'ordonnée à l'origine, non dans la pente (point 1) ; le prix $p_1$ n'apparaît que dans la pente, non dans l'ordonnée à l'origine (point 2). Pour le point 3, $B(\lambda p, m) = B\!\left(p, \dfrac{m}{\lambda}\right)$ d'après la @prp-co-homog appliquée avec le facteur $\dfrac{1}{\lambda}$.
+:::
+
+::: {#exm-co-deplacements}
+## Trois déplacements
+
+Sur le fil rouge, donner la nouvelle droite de budget dans trois cas : (a) le revenu passe à $1\,800$ ; (b) le prix du pain passe à $60$ ; (c) les deux prix doublent.
+:::
+
+**Résolution.** (a) $30 x_1 + 60 x_2 = 1\,800$ : extrémités $(60, 0)$ et $(0, 30)$, pente $-\dfrac{1}{2}$ inchangée. (b) $60 x_1 + 60 x_2 = 1\,200$ : extrémités $(20, 0)$ et $(0, 20)$, pente $-1$. (c) $60 x_1 + 120 x_2 = 1\,200$, soit $30 x_1 + 60 x_2 = 600$ : extrémités $(20, 0)$ et $(0, 10)$, pente $-\dfrac{1}{2}$.
+
+**Résultat.** (a) translation vers l'extérieur ; (b) pivot autour de $(0, 20)$ ; (c) translation vers l'origine, comme si le revenu était tombé à $600$ (@fig-co-deplacements).
+
+::: {#fig-co-deplacements}
+
+```{=latex}
+\begin{tikzpicture}[x=0.058cm, y=0.085cm, font=\footnotesize]
+  \begin{scope}
+    \draw[axe] (0,0) -- (68,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,36) node[above] {$x_2$};
+    \draw[courbeD] (0,20) -- (40,0);
+    \draw[courbeS] (0,30) -- (60,0);
+    \node[below] at (40,0) {40}; \node[below] at (60,0) {60};
+    \node[left] at (0,20) {20}; \node[left] at (0,30) {30};
+    \draw[->, grisA, thick] (22,10) -- (31,15.5);
+    \node at (32,-9) {(a) revenu $1\,800$};
+  \end{scope}
+  \begin{scope}[xshift=4.5cm]
+    \draw[axe] (0,0) -- (68,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,36) node[above] {$x_2$};
+    \draw[courbeD] (0,20) -- (40,0);
+    \draw[courbeS] (0,20) -- (20,0);
+    \node[below] at (40,0) {40}; \node[below] at (20,0) {20};
+    \node[left] at (0,20) {20};
+    \node[pt=orA] at (0,20) {};
+    \draw[->, grisA, thick] (36,-3.2) to[bend left=25] (24,-3.2);
+    \node at (32,-9) {(b) prix du pain $60$};
+  \end{scope}
+  \begin{scope}[xshift=9cm]
+    \draw[axe] (0,0) -- (68,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,36) node[above] {$x_2$};
+    \draw[courbeD] (0,20) -- (40,0);
+    \draw[courbeS] (0,10) -- (20,0);
+    \node[below] at (40,0) {40}; \node[below] at (20,0) {20};
+    \node[left] at (0,20) {20}; \node[left] at (0,10) {10};
+    \draw[->, grisA, thick] (22,9) -- (12,4);
+    \node at (32,-9) {(c) deux prix doublés};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les trois déplacements de l'@exm-co-deplacements. En bleu, la droite initiale ; en rouge, la nouvelle. Dans les cas (a) et (c), la pente ne change pas ; dans le cas (b), la droite pivote autour du point où l'on n'achète que du lait.
+
+:::
+
+```{r}
+#| label: co-budget-r
+cout <- function(x1, x2, p1 = 30, p2 = 60) p1 * x1 + p2 * x2
+accessible <- function(x1, x2, m = 1200, p1 = 30, p2 = 60)
+  cout(x1, x2, p1, p2) <= m
+extremites <- function(m = 1200, p1 = 30, p2 = 60)
+  c(x1 = m / p1, x2 = m / p2, pente = -p1 / p2)
+cout(c(20, 10, 30), c(10, 10, 10))                 # attendu : 1200 900 1500
+# attendu : TRUE TRUE FALSE
+accessible(c(20, 10, 30), c(10, 10, 10))
+rbind(depart = extremites(), a = extremites(m = 1800),
+      b = extremites(p1 = 60), c = extremites(p1 = 60, p2 = 120))
+# attendu : 40 20 -0.5 ; 60 30 -0.5 ; 20 20 -1 ; 20 10 -0.5
+```
+
+```{python}
+#| label: co-budget-python
+import numpy as np
+
+def cout(x1, x2, p1=30, p2=60):
+    return p1 * x1 + p2 * x2
+
+def accessible(x1, x2, m=1200, p1=30, p2=60):
+    return cout(x1, x2, p1, p2) <= m
+
+def extremites(m=1200, p1=30, p2=60):
+    return (m / p1, m / p2, -p1 / p2)
+
+paniers = [(20, 10), (10, 10), (30, 10)]
+print([cout(*x) for x in paniers], [accessible(*x) for x in paniers])
+# attendu : [1200, 900, 1500] [True, True, False]
+print(extremites(), extremites(m=1800), extremites(p1=60),
+      extremites(p1=60, p2=120))
+# attendu : (40, 20, -0.5) (60, 30, -0.5) (20, 20, -1) (20, 10, -0.5)
+```
+
+::: {.methode titre="Tracer et déplacer une droite de budget"}
+1. Calculer les deux extrémités, $\dfrac{m}{p_1}$ et $\dfrac{m}{p_2}$, et les joindre.
+2. Contrôler la pente : $-\dfrac{p_1}{p_2}$.
+3. Si le revenu change : déplacer parallèlement. Si un prix change : faire pivoter autour de l'extrémité de l'**autre** bien.
+4. Si tout change dans la même proportion : rien ne bouge.
+
+La @fig-co-organigramme-budget résume ces règles.
+:::
+
+::: {#fig-co-organigramme-budget}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 10mm, font=\small]
+  \node[decision, text width=38mm] (tout) {Prix et revenu multipliés\\ par le même nombre ?};
+  \node[boite=vertA, right=of tout, text width=42mm] (rien) {La droite ne bouge pas};
+  \node[decision, below=of tout, text width=38mm] (rel) {Le prix relatif\\ $p_1 / p_2$ change-t-il ?};
+  \node[boite=bleuA, right=of rel, text width=42mm] (para) {Déplacement parallèle :\\ seul le revenu réel change};
+  \node[decision, below=of rel, text width=38mm] (un) {Un seul prix change ?};
+  \node[boite=orangeA, right=of un, text width=42mm] (pivot) {Pivot autour de\\ l'extrémité de l'autre bien};
+  \node[boite=rougeA, below=of un, text width=46mm] (deux) {Recalculer les deux extrémités};
+  \draw[fleche] (tout) -- node[above, etiq] {oui} (rien);
+  \draw[fleche] (tout) -- node[right, etiq] {non} (rel);
+  \draw[fleche] (rel) -- node[above, etiq] {non} (para);
+  \draw[fleche] (rel) -- node[right, etiq] {oui} (un);
+  \draw[fleche] (un) -- node[above, etiq] {oui} (pivot);
+  \draw[fleche] (un) -- node[right, etiq] {non} (deux);
+\end{tikzpicture}
+```
+
+Organigramme : comment la droite de budget se déplace-t-elle ?
+
+:::
+
+### Contraintes modifiées
+
+Taxes, subventions, rationnements et aides changent la forme de l'ensemble budgétaire. La proposition qui suit donne, cas par cas, la nouvelle contrainte.
+
+::: {#prp-co-variantes}
+## Sept contraintes modifiées
+
+À partir de la contrainte $p_1 x_1 + p_2 x_2 \le m$ :
+
+1. **Taxe unitaire** $t$ sur le bien 1 : $(p_1 + t)\,x_1 + p_2 x_2 \le m$. La droite pivote vers l'intérieur.
+2. **Taxe proportionnelle** de taux $\tau$ sur le bien 1 : $(1 + \tau)\,p_1 x_1 + p_2 x_2 \le m$. Même effet.
+3. **Subvention unitaire** $s < p_1$ au bien 1 : $(p_1 - s)\,x_1 + p_2 x_2 \le m$. La droite pivote vers l'extérieur.
+4. **Impôt forfaitaire** $T < m$, ou **transfert en monnaie** $G$ : $p_1 x_1 + p_2 x_2 \le m - T$, ou $\le m + G$. La droite se déplace parallèlement.
+5. **Rationnement** : pas plus de $r$ unités du bien 1. L'ensemble est $B(p, m)$ amputé des paniers tels que $x_1 > r$ ; il reste convexe.
+6. **Transfert en nature** de $g$ unités du bien 1, non revendables : $p_1\,\max(x_1 - g,\ 0) + p_2 x_2 \le m$.
+7. **Tarif dégressif** : le bien 1 coûte $p_1$ jusqu'à $k$ unités, puis $p_1' < p_1$ au-delà. La frontière est une ligne brisée, et l'ensemble n'est **pas convexe**.
+:::
+
+::: {.proof}
+*Cas 1 à 4.* Le prix payé ou le revenu disponible est remplacé par sa nouvelle valeur ; la @prp-co-deplacement donne le déplacement.
+
+*Cas 5.* L'ensemble est l'ensemble des paniers de $B(p, m)$ tels que $x_1 \le r$. Si deux paniers vérifient $x_1 \le r$ et $y_1 \le r$, leur mélange vérifie $(1 - t)\,x_1 + t\,y_1 \le r$ ; avec la @prp-co-convexe-budget, le mélange est dans l'ensemble.
+
+*Cas 6.* Les $g$ premières unités sont gratuites ; seules les unités au-delà, au nombre de $\max(x_1 - g, 0)$, sont payées.
+
+*Cas 7.* Pour $x_1 \le k$, la dépense en bien 1 est $p_1 x_1$ ; pour $x_1 > k$, elle est $p_1 k + p_1'\,(x_1 - k)$. La frontière est formée de deux segments de pentes $-\dfrac{p_1}{p_2}$ puis $-\dfrac{p_1'}{p_2}$, la seconde moins forte. Le panier $\left(0, \dfrac{m}{p_2}\right)$ et l'extrémité sur l'axe du bien 1 sont accessibles ; l'@exm-co-degressif montre que leur milieu ne l'est pas.
+:::
+
+::: {#cor-co-nature}
+## Transfert en nature et transfert en monnaie
+
+Un transfert en nature de $g$ unités du bien 1 donne un ensemble budgétaire **inclus** dans celui du transfert en monnaie de même valeur, $G = p_1\,g$. Les paniers perdus sont ceux tels que $x_1 < g$ et $p_2 x_2 > m$.
+:::
+
+::: {.proof}
+Pour tout $x_1 \ge 0$, $x_1 \le \max(x_1 - g, 0) + g$. Si un panier est accessible avec le transfert en nature,
+$$p_1 x_1 + p_2 x_2 \le p_1 \max(x_1 - g, 0) + p_1 g + p_2 x_2 \le m + p_1 g :$$
+il est accessible avec le transfert en monnaie. Inversement, soit un panier accessible avec le transfert en monnaie. Si $x_1 \ge g$, $p_1 (x_1 - g) + p_2 x_2 \le m$ : il est accessible en nature. Si $x_1 < g$, il est accessible en nature si et seulement si $p_2 x_2 \le m$. Les paniers perdus sont donc ceux tels que $x_1 < g$ et $p_2 x_2 > m$.
+:::
+
+::: {.interpretation}
+Avec le transfert en monnaie, le consommateur pourrait renoncer à une partie du bien aidé pour acheter davantage de l'autre. Le transfert en nature le lui interdit. Il ne peut donc jamais lui être préférable, et il lui est indifférent si le panier qu'il aurait choisi contient au moins $g$ unités du bien aidé. Le chapitre 5 reprendra ce raisonnement avec les préférences.
+:::
+
+::: {#exm-co-taxes}
+## Taxe, subvention
+
+Sur le fil rouge, donner l'extrémité de la droite de budget sur l'axe du pain : (a) avec une taxe unitaire de $10$ dinars sur le pain ; (b) avec une taxe de $20\,\%$ ; (c) avec une subvention de $10$ dinars.
+:::
+
+**Résolution.** (a) Prix payé $40$ : $\dfrac{1\,200}{40} = 30$ pains. (b) Prix payé $36$ : $\dfrac{1\,200}{36} \approx 33{,}3$ pains. (c) Prix payé $20$ : $\dfrac{1\,200}{20} = 60$ pains. L'extrémité sur l'axe du lait reste $20$ dans les trois cas.
+
+**Résultat.** $30$, $33{,}3$ et $60$ pains, au lieu de $40$ : la droite pivote autour de $(0, 20)$.
+
+::: {#exm-co-rationnement}
+## Un rationnement
+
+Le consommateur du fil rouge ne peut pas acheter plus de $24$ pains. Décrire son ensemble budgétaire.
+:::
+
+**Résolution.** Sur la droite de budget, $x_1 = 24$ donne $x_2 = 20 - 12 = 8$. L'ensemble est le quadrilatère de sommets $(0, 0)$, $(24, 0)$, $(24, 8)$ et $(0, 20)$.
+
+**Résultat.** Le rationnement supprime le triangle de sommets $(24, 0)$, $(40, 0)$ et $(24, 8)$. Il ne gêne le consommateur que s'il voulait plus de $24$ pains (@fig-co-rationnement, à gauche).
+
+::: {#exm-co-nature}
+## Dix pains ou trois cents dinars ?
+
+Le consommateur du fil rouge reçoit une aide. Comparer son ensemble budgétaire selon qu'il reçoit $10$ pains, non revendables, ou leur valeur, $300$ dinars. Le panier $(4, 23)$ est-il accessible dans chaque cas ?
+:::
+
+**Résolution.** *En monnaie.* $30 x_1 + 60 x_2 \le 1\,500$ : extrémités $(50, 0)$ et $(0, 25)$. *En nature.* Jusqu'à $10$ pains, le pain est gratuit : $60 x_2 \le 1\,200$, soit $x_2 \le 20$. Au-delà : $30\,(x_1 - 10) + 60 x_2 \le 1\,200$, soit $30 x_1 + 60 x_2 \le 1\,500$. La frontière joint $(0, 20)$, $(10, 20)$ et $(50, 0)$.
+
+*Le panier $(4, 23)$.* En monnaie : $120 + 1\,380 = 1\,500$, accessible. En nature : il faudrait $60 \times 23 = 1\,380 > 1\,200$ dinars de lait, inaccessible.
+
+**Résultat.** Les deux ensembles ne diffèrent que par le triangle de sommets $(0, 20)$, $(10, 20)$ et $(0, 25)$, accessible seulement avec l'aide en monnaie (@fig-co-rationnement, à droite). C'est le @cor-co-nature : $x_1 < 10$ et $60 x_2 > 1\,200$.
+
+::: {#fig-co-rationnement}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=0.14cm, font=\footnotesize]
+  \begin{scope}
+    \fill[bleuA!10] (0,0) -- (24,0) -- (24,8) -- (0,20) -- cycle;
+    \fill[rougeA!20] (24,0) -- (40,0) -- (24,8) -- cycle;
+    \draw[axe] (0,0) -- (56,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,30) node[above] {$x_2$};
+    \draw[courbeD] (0,20) -- (24,8) -- (24,0);
+    \draw[repere] (24,8) -- (40,0);
+    \node[below] at (24,0) {24}; \node[below] at (40,0) {40};
+    \node[left] at (0,20) {20}; \node[left] at (0,8) {8};
+    \draw[repere] (0,8) -- (24,8);
+    \node[pt=orA] at (24,8) {};
+    \node[rougeA, right] at (29,6) {supprimé};
+    \node at (28,-7) {Rationnement à $24$ pains};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \fill[bleuA!10] (0,0) -- (50,0) -- (10,20) -- (0,20) -- cycle;
+    \fill[rougeA!20] (0,20) -- (10,20) -- (0,25) -- cycle;
+    \draw[axe] (0,0) -- (58,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,30) node[above] {$x_2$};
+    \draw[courbeD] (0,20) -- (10,20) -- (50,0);
+    \draw[courbeS, dashed] (0,25) -- (10,20);
+    \draw[repere] (10,0) -- (10,20);
+    \node[below] at (10,0) {10}; \node[below] at (50,0) {50};
+    \node[left] at (0,20) {20}; \node[left] at (0,25) {25};
+    \node[pt=orA] at (10,20) {};
+    \node[pt=rougeA] at (4,23) {};
+    \node[rougeA, right] at (8,25.5) {$(4, 23)$ : monnaie seulement};
+    \node at (28,-7) {Aide en nature ou en monnaie};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, le rationnement de l'@exm-co-rationnement : le triangle rouge disparaît. À droite, l'aide de l'@exm-co-nature : en bleu, l'ensemble avec dix pains gratuits ; le triangle rouge ne s'y ajoute qu'avec l'aide en monnaie.
+
+:::
+
+::: {#exm-co-degressif}
+## Un tarif dégressif
+
+Le pain coûte $30$ dinars jusqu'à $20$ pains, puis $15$ dinars au-delà ; le lait coûte $60$ dinars, le revenu est de $1\,200$. Décrire la frontière de l'ensemble budgétaire et montrer qu'il n'est pas convexe.
+:::
+
+**Résolution.** *Jusqu'à $20$ pains.* $30 x_1 + 60 x_2 = 1\,200$ : de $(0, 20)$ à $(20, 10)$. *Au-delà.* Les $20$ premiers pains coûtent $600$ ; il reste $600 = 15\,(x_1 - 20) + 60 x_2$, soit $15 x_1 + 60 x_2 = 900$ : de $(20, 10)$ à $(60, 0)$.
+
+*Convexité.* Les paniers $(0, 20)$ et $(60, 0)$ sont accessibles. Leur milieu, $(30, 10)$, coûte $600 + 15 \times 10 + 600 = 1\,350 > 1\,200$ : il ne l'est pas.
+
+**Résultat.** La frontière est une ligne brisée de pentes $-\dfrac{1}{2}$ puis $-\dfrac{1}{4}$, avec un creux au point $(20, 10)$ : l'ensemble n'est pas convexe (@fig-co-degressif).
+
+::: {#fig-co-degressif}
+
+```{=latex}
+\begin{tikzpicture}[x=0.14cm, y=0.2cm, font=\small]
+  \fill[bleuA!10] (0,0) -- (60,0) -- (20,10) -- (0,20) -- cycle;
+  \draw[axe] (0,0) -- (68,0) node[below] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,26) node[above] {$x_2$ (lait)};
+  \foreach \x in {20,30,60} \draw (\x,0) -- (\x,-0.5) node[below] {\x};
+  \foreach \y in {10,20} \draw (0,\y) -- (-0.7,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (20,10) -- (60,0);
+  \draw[repere] (0,20) -- (60,0);
+  \draw[repere] (20,0) -- (20,10) -- (0,10);
+  \node[pt=orA] at (20,10) {};
+  \node[pt=rougeA] at (30,10) {};
+  \node[etiq, rougeA, above right] at (30,10) {milieu $(30, 10)$ : inaccessible};
+  \node[etiq, bleuA, right] at (4,21.5) {pente $-\frac{1}{2}$};
+  \node[etiq, bleuA, right] at (44,5.5) {pente $-\frac{1}{4}$};
+\end{tikzpicture}
+```
+
+Le tarif dégressif de l'@exm-co-degressif. Le segment en tirets joint deux paniers accessibles, $(0, 20)$ et $(60, 0)$ ; il sort de l'ensemble budgétaire.
+
+:::
+
+```{r}
+#| label: co-variantes-r
+nature  <- function(x1, x2, g = 10, m = 1200)
+  30 * pmax(x1 - g, 0) + 60 * x2 <= m
+monnaie <- function(x1, x2, G = 300, m = 1200) 30 * x1 + 60 * x2 <= m + G
+c(nature(4, 23), monnaie(4, 23), nature(30, 10), monnaie(30, 10))
+# attendu : FALSE TRUE TRUE TRUE
+degressif <- function(x1, x2)
+  30 * pmin(x1, 20) + 15 * pmax(x1 - 20, 0) + 60 * x2
+# attendu : 1200 1200 1350
+degressif(c(0, 60, 30), c(20, 0, 10))
+```
+
+```{python}
+#| label: co-variantes-python
+nature = lambda x1, x2, g=10, m=1200: 30 * max(x1 - g, 0) + 60 * x2 <= m
+monnaie = lambda x1, x2, G=300, m=1200: 30 * x1 + 60 * x2 <= m + G
+print(nature(4, 23), monnaie(4, 23), nature(30, 10), monnaie(30, 10))
+# attendu : False True True True
+degressif = lambda x1, x2: 30 * min(x1, 20) + 15 * max(x1 - 20, 0) + 60 * x2
+# attendu : [1200, 1200, 1350]
+print([degressif(*x) for x in ((0, 20), (60, 0), (30, 10))])
+```
+
+**Une dotation.** Il arrive que le consommateur ne reçoive pas une somme d'argent mais détienne un panier $\omega = (\omega_1, \omega_2)$, qu'il peut vendre aux prix du marché. Sa contrainte est $p_1 x_1 + p_2 x_2 \le p_1 \omega_1 + p_2 \omega_2$. La droite de budget passe par $\omega$, et quand un prix change elle **pivote autour de $\omega$** (@exr-co-4). Ce cas servira au chapitre 11.
+
+::: {.critique titre="Regard critique : ce que la contrainte suppose"}
+Trois choses sont entrées dans la définition sans avoir été dites. Le consommateur **prend les prix comme donnés** : il ne négocie pas, et ses achats sont trop petits pour influencer les prix. Son revenu est **donné** : il ne dépend pas de ses décisions, alors qu'un salarié choisit, dans une certaine mesure, son temps de travail (chapitre 6). Enfin il **dépense dans la période** : il n'emprunte pas et n'épargne pas. L'épargne sera traitée dans Microéconomie 2 comme un choix entre des biens disponibles à des dates différentes.
+:::
+
+## Les préférences {#sec-co-pref}
+
+### La préférence rationnelle
+
+On note $x \succsim y$ pour « le panier $x$ est **au moins aussi bon** que le panier $y$ », du point de vue du consommateur. Cette relation est la donnée de départ ; les deux autres s'en déduisent.
+
+::: {#def-co-preference}
+## Préférence, préférence stricte, indifférence ; préférence rationnelle
+
+Une **préférence** est une relation $\succsim$ entre paniers. On en tire :
+
+- la **préférence stricte** : $x \succ y$ si $x \succsim y$ mais non $y \succsim x$ ;
+- l'**indifférence** : $x \sim y$ si $x \succsim y$ et $y \succsim x$.
+
+La préférence est **rationnelle** si elle est :
+
+- **complète** : pour tous paniers $x$ et $y$, on a $x \succsim y$ ou $y \succsim x$ (ou les deux) ;
+- **transitive** : si $x \succsim y$ et $y \succsim z$, alors $x \succsim z$.
+:::
+
+Lecture. La complétude dit que le consommateur sait toujours comparer : il n'y a pas de paniers « incomparables ». En prenant $y = x$, elle donne $x \succsim x$. La transitivité dit que ses comparaisons s'enchaînent sans se contredire. Le mot « rationnelle » est technique : il ne dit rien de la sagesse des goûts.
+
+::: {#lem-co-equivalence}
+## Propriétés de l'indifférence et de la préférence stricte
+
+Pour une préférence rationnelle :
+
+1. l'indifférence est **réflexive** ($x \sim x$), **symétrique** (si $x \sim y$, alors $y \sim x$) et **transitive** (si $x \sim y$ et $y \sim z$, alors $x \sim z$) ;
+2. si $x \succsim y$ et $y \succ z$, alors $x \succ z$ ; de même, si $x \succ y$ et $y \succsim z$, alors $x \succ z$ ;
+3. pour deux paniers, une et une seule des trois situations a lieu : $x \succ y$, $y \succ x$ ou $x \sim y$.
+:::
+
+::: {.proof}
+*Point 1.* Réflexivité : $x \succsim x$ par complétude. Symétrie : la définition de $x \sim y$ est symétrique en $x$ et $y$. Transitivité : de $x \succsim y$ et $y \succsim z$ on tire $x \succsim z$ ; de $z \succsim y$ et $y \succsim x$ on tire $z \succsim x$ ; donc $x \sim z$.
+
+*Point 2.* De $x \succsim y$ et $y \succsim z$, on tire $x \succsim z$. Si l'on avait aussi $z \succsim x$, alors, avec $x \succsim y$, la transitivité donnerait $z \succsim y$, ce qui contredit $y \succ z$. Donc $x \succ z$. Le second cas se traite de même.
+
+*Point 3.* Par complétude, $x \succsim y$ ou $y \succsim x$. Si les deux ont lieu, $x \sim y$ ; si seule la première a lieu, $x \succ y$ ; si seule la seconde, $y \succ x$. Ces trois cas s'excluent par définition.
+:::
+
+::: {#exm-co-cycle}
+## Des choix qui tournent en rond
+
+Un consommateur déclare préférer strictement le panier $A$ au panier $B$, $B$ à $C$, et $C$ à $A$. Il détient $C$ et accepte de payer $1$ dinar chaque fois qu'on lui propose d'échanger son panier contre un panier qu'il préfère strictement. Que lui arrive-t-il ?
+:::
+
+**Résolution.** On lui propose $B$ contre $C$ et $1$ dinar : il accepte, puisque $B \succ C$. Puis $A$ contre $B$ et $1$ dinar : il accepte. Puis $C$ contre $A$ et $1$ dinar : il accepte encore.
+
+**Résultat.** Après trois échanges, il détient de nouveau $C$ et il a payé $3$ dinars ; on peut recommencer indéfiniment. Sa préférence n'est pas transitive : avec la transitivité, $A \succ B$ et $B \succ C$ donneraient $A \succ C$ (@lem-co-equivalence), ce qui exclut $C \succ A$.
+
+### Trois hypothèses propres aux paniers
+
+Sur des paniers de biens, on ajoute d'ordinaire trois hypothèses. Elles portent sur le **contenu** des goûts, non plus seulement sur leur cohérence.
+
+::: {#def-co-monotone}
+## Monotonie
+
+Une préférence sur $\mathbb{R}^2_+$ est **monotone** si $x \ge y$ entraîne $x \succsim y$, et $x \gg y$ entraîne $x \succ y$. Elle est **fortement monotone** si, de plus, $x \ge y$ et $x \ne y$ entraînent $x \succ y$ : il suffit d'avoir au moins autant de chaque bien et strictement plus de l'un pour être strictement meilleur.
+:::
+
+« Plus, c'est mieux. » L'hypothèse est raisonnable tant qu'on est loin de la satiété, et à condition que les objets soient des **biens**. Elle exclut les « maux », comme la pollution ou le bruit, que l'on préfère avoir en moindre quantité ; on les traite en changeant de variable : l'air pur plutôt que la pollution.
+
+::: {#def-co-convexe}
+## Convexité
+
+Une préférence est **convexe** si, pour tout panier $y$, l'ensemble des paniers au moins aussi bons que $y$ est convexe : si $x \succsim y$ et $x' \succsim y$, alors tout mélange $(1 - t)\,x + t\,x'$, avec $0 \le t \le 1$, est au moins aussi bon que $y$. Elle est **strictement convexe** si, de plus, pour $x \ne x'$ et $0 < t < 1$, le mélange est strictement meilleur que $y$.
+:::
+
+C'est un goût pour les mélanges : entre deux paniers jugés équivalents, l'un riche en pain et l'autre riche en lait, le consommateur ne juge pas moins bon un panier intermédiaire.
+
+::: {#def-co-continue}
+## Continuité
+
+Une préférence est **continue** si, pour tout panier $y$ et toute suite de paniers $x^{(1)}, x^{(2)}, \ldots$ qui tend vers un panier $x$ :
+
+- si $x^{(n)} \succsim y$ pour tout $n$, alors $x \succsim y$ ;
+- si $y \succsim x^{(n)}$ pour tout $n$, alors $y \succsim x$.
+:::
+
+Lecture. Une suite de paniers tend vers $x$ si ses deux coordonnées tendent vers celles de $x$. La continuité dit qu'une comparaison large ne se renverse pas **à la limite** : si des paniers de plus en plus proches de $x$ sont tous au moins aussi bons que $y$, $x$ l'est aussi. Elle exclut les goûts qui « sautent ».
+
+::: {#exm-co-lexico}
+## La préférence lexicographique
+
+Un consommateur compare les paniers comme on classe les mots d'un dictionnaire : il regarde d'abord le pain ; à quantité de pain égale seulement, il regarde le lait. Autrement dit, $x \succ y$ si $x_1 > y_1$, ou si $x_1 = y_1$ et $x_2 > y_2$. Classer $(2, 0)$, $(1, 100)$, $(1, 5)$ et $(2, 1)$. Cette préférence est-elle fortement monotone ? continue ?
+:::
+
+**Résolution.** *Classement.* $(2, 1) \succ (2, 0) \succ (1, 100) \succ (1, 5)$ : deux pains l'emportent sur un pain, quelle que soit la quantité de lait.
+
+*Monotonie.* Si $x \ge y$ et $x \ne y$ : soit $x_1 > y_1$, soit $x_1 = y_1$ et $x_2 > y_2$ ; dans les deux cas $x \succ y$. Elle est fortement monotone.
+
+*Continuité.* Soit $y = (1, 1)$ et la suite $x^{(n)} = \left(1 + \dfrac{1}{n},\ 0\right)$. Chaque terme contient plus d'un pain : $x^{(n)} \succ y$ pour tout $n$. La suite tend vers $x = (1, 0)$. Or $(1, 1) \succ (1, 0)$ : à la limite, la comparaison s'est renversée.
+
+**Résultat.** La préférence lexicographique est rationnelle et fortement monotone, mais elle n'est **pas continue**. Deux paniers distincts n'y sont jamais indifférents : chaque « courbe d'indifférence » est réduite à un point.
+
+::: {.critique titre="Regard critique : ce que « rationnel » veut dire, et ne veut pas dire"}
+Un consommateur « rationnel » au sens de la @def-co-preference peut avoir les goûts que l'on voudra, pourvu qu'ils soient cohérents. Il peut préférer ce qui lui nuit. Inversement, hésiter entre deux paniers que l'on ne sait pas comparer, ou changer d'avis selon la façon dont le choix est présenté, suffit à sortir du modèle sans que l'on soit déraisonnable au sens courant. L'hypothèse de complétude est sans doute la plus forte : elle demande de savoir comparer des paniers que l'on n'a jamais consommés.
+:::
+
+## L'utilité : une écriture, pas une mesure {#sec-co-utilite}
+
+### Représenter une préférence
+
+::: {#def-co-utilite}
+## Fonction d'utilité
+
+Une fonction $u : \mathbb{R}^2_+ \to \mathbb{R}$ **représente** la préférence $\succsim$ si, pour tous paniers $x$ et $y$,
+$$x \succsim y \iff u(x) \ge u(y).$$
+On l'appelle alors une **fonction d'utilité** du consommateur.
+:::
+
+Une fonction d'utilité est une façon commode d'**écrire** un classement : au lieu de comparer les paniers deux à deux, on compare des nombres. Il en résulte que $x \succ y$ équivaut à $u(x) > u(y)$, et $x \sim y$ à $u(x) = u(y)$.
+
+::: {#prp-co-rationnelle}
+## Une préférence représentée est rationnelle
+
+Si une préférence est représentée par une fonction d'utilité, elle est rationnelle. De façon équivalente : une préférence qui n'est pas rationnelle n'a aucune représentation.
+:::
+
+::: {.proof}
+*Complétude.* Deux nombres sont toujours comparables : $u(x) \ge u(y)$ ou $u(y) \ge u(x)$, donc $x \succsim y$ ou $y \succsim x$. *Transitivité.* Si $x \succsim y$ et $y \succsim z$, alors $u(x) \ge u(y)$ et $u(y) \ge u(z)$, donc $u(x) \ge u(z)$, c'est-à-dire $x \succsim z$.
+:::
+
+### L'utilité est ordinale
+
+::: {#thm-co-ordinal}
+## Ordinalité
+
+Soit $u$ une fonction d'utilité représentant la préférence $\succsim$.
+
+1. Si $f$ est une fonction strictement croissante, définie sur l'ensemble des valeurs prises par $u$, alors $v = f \circ u$ représente la même préférence.
+2. Réciproquement, si $v$ représente aussi $\succsim$, il existe une fonction $f$ strictement croissante, définie sur l'ensemble des valeurs prises par $u$, telle que $v = f \circ u$.
+:::
+
+::: {.proof}
+*Point 1.* Une fonction strictement croissante conserve l'ordre dans les deux sens : $a \ge b$ si et seulement si $f(a) \ge f(b)$. Donc
+$$x \succsim y \iff u(x) \ge u(y) \iff f(u(x)) \ge f(u(y)) \iff v(x) \ge v(y).$$
+
+*Point 2.* On construit $f$. Soit $a$ une valeur prise par $u$ : il existe un panier $x$ tel que $u(x) = a$. On pose $f(a) = v(x)$. Cette définition ne dépend pas du panier choisi : si $u(x) = u(x') = a$, alors $x \sim x'$, donc $v(x) = v(x')$, puisque $v$ représente la même préférence. Par construction, $v(x) = f(u(x))$ pour tout panier $x$.
+
+Il reste à voir que $f$ est strictement croissante. Soient $a < b$ deux valeurs prises par $u$, avec $a = u(x)$ et $b = u(y)$. Alors $u(y) > u(x)$, donc $y \succ x$, donc $v(y) > v(x)$, c'est-à-dire $f(b) > f(a)$.
+:::
+
+::: {.interpretation}
+Le théorème dit exactement ce que contient une fonction d'utilité : un **ordre**, et rien d'autre. Deux fonctions qui rangent les paniers dans le même ordre décrivent le même consommateur. Les valeurs elles-mêmes, leurs différences, leurs rapports n'ont aucun sens.
+:::
+
+::: {#exm-co-ordinal}
+## Quatre écritures d'une même préférence
+
+Soit $u(x_1, x_2) = x_1 x_2$. Calculer $u$, $2u$, $u^2$ et $\sqrt{u}$ pour les paniers $(10, 10)$, $(20, 5)$, $(5, 30)$ et $(20, 10)$, et comparer les classements.
+:::
+
+**Résolution.**
+
+| Panier | $(10, 10)$ | $(20, 5)$ | $(5, 30)$ | $(20, 10)$ |
+|:------------|:-------:|:-------:|:-------:|:-------:|
+| $u = x_1 x_2$ | 100 | 100 | 150 | 200 |
+| $2u$ | 200 | 200 | 300 | 400 |
+| $u^2$ | 10 000 | 10 000 | 22 500 | 40 000 |
+| $\sqrt{u}$ | 10 | 10 | 12,2 | 14,1 |
+
+**Résultat.** Les quatre lignes donnent le même classement : $(20, 10) \succ (5, 30) \succ (10, 10) \sim (20, 5)$. Les fonctions $2u$, $u^2$ et $\sqrt{u}$ se déduisent de $u$ par une fonction strictement croissante sur les nombres positifs : elles décrivent le même consommateur.
+
+::: {#exm-co-enonces}
+## Quels énoncés ont un sens ?
+
+Avec les nombres de l'@exm-co-ordinal, dire si chacun des énoncés suivants reste vrai quand on remplace $u$ par $u^2$ ou par $\sqrt{u}$. (a) « $(20, 10)$ est préféré à $(5, 30)$. » (b) « $(20, 10)$ procure deux fois plus de satisfaction que $(10, 10)$. » (c) « Passer de $(10, 10)$ à $(5, 30)$ apporte autant que passer de $(5, 30)$ à $(20, 10)$. » (d) « L'utilité d'un pain supplémentaire diminue à mesure que l'on a plus de pain. »
+:::
+
+**Résolution.** (a) Vrai avec les quatre écritures. (b) Avec $u$ : $\dfrac{200}{100} = 2$ ; avec $u^2$ : $4$ ; avec $\sqrt{u}$ : $1{,}41$. L'énoncé dépend de l'écriture. (c) Avec $u$ : $150 - 100 = 50$ et $200 - 150 = 50$, égalité ; avec $u^2$ : $12\,500$ et $17\,500$, inégalité. L'énoncé dépend de l'écriture. (d) À lait fixé, $x_2 = 10$ : avec $u = 10\,x_1$, chaque pain ajoute $10$, ni plus ni moins ; avec $\sqrt{u} = \sqrt{10\,x_1}$, chaque pain ajoute de moins en moins ; avec $u^2 = 100\,x_1^2$, de plus en plus. L'énoncé dépend de l'écriture.
+
+**Résultat.** Seul (a) a un sens. Les énoncés (b), (c) et (d) parlent des **valeurs** de l'utilité, non de l'ordre ; ils ne disent rien du consommateur. En particulier, l'« utilité marginale décroissante » n'est pas une propriété des préférences.
+
+::: {.methode titre="Tester si un énoncé est ordinal"}
+1. Écrire l'énoncé avec une fonction d'utilité $u$.
+2. Le récrire avec $f \circ u$ pour deux ou trois fonctions strictement croissantes : $2u$, $u^2$ (si $u \ge 0$), $\sqrt{u}$, $u + 5$.
+3. S'il cesse d'être vrai pour l'une d'elles, il ne décrit pas les préférences.
+
+La @fig-co-organigramme-ordinal résume le test.
+:::
+
+::: {#fig-co-organigramme-ordinal}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=52mm] (e) {Un énoncé écrit avec l'utilité $u$};
+  \node[decision, below=of e, text width=40mm] (t) {Reste-t-il vrai pour\\ toute $f \circ u$,\\ $f$ strictement croissante ?};
+  \node[boite=vertA, below=of t, text width=52mm] (oui) {Énoncé \textbf{ordinal} :\\ il décrit les préférences};
+  \node[boite=rougeA, right=of t, text width=42mm] (non) {Énoncé \textbf{cardinal} :\\ il décrit l'écriture choisie,\\ non le consommateur};
+  \draw[fleche] (e) -- (t);
+  \draw[fleche] (t) -- node[right, etiq] {oui} (oui);
+  \draw[fleche] (t) -- node[above, etiq] {non} (non);
+\end{tikzpicture}
+```
+
+Organigramme : cet énoncé sur l'utilité a-t-il un sens ?
+
+:::
+
+```{r}
+#| label: co-ordinal-r
+u <- function(x1, x2) x1 * x2
+P <- rbind(c(10, 10), c(20, 5), c(5, 30), c(20, 10))
+val <- u(P[, 1], P[, 2])
+rbind(u = val, deux_u = 2 * val, u_carre = val^2,
+      racine = round(sqrt(val), 1))
+# le rang de chaque panier est le même pour les quatre écritures
+# attendu : 1.5 1.5 3 4
+rbind(rank(val), rank(2 * val), rank(val^2), rank(sqrt(val)))
+```
+
+```{python}
+#| label: co-ordinal-python
+u = lambda x1, x2: x1 * x2
+P = np.array([(10, 10), (20, 5), (5, 30), (20, 10)], float)
+val = u(P[:, 0], P[:, 1])
+print(val, 2 * val, val**2, np.round(np.sqrt(val), 1))
+# le classement est le même pour les quatre écritures
+ordre = lambda v: np.argsort(np.argsort(v, kind="stable"), kind="stable")
+print(ordre(val), ordre(2 * val), ordre(val**2), ordre(np.sqrt(val)))
+# attendu : [0 1 2 3] quatre fois (les deux premiers paniers sont à égalité)
+```
+
+### Toute préférence a-t-elle une utilité ?
+
+La @prp-co-rationnelle dit qu'il faut une préférence rationnelle. Cela ne suffit pas ; avec la monotonie et la continuité, cela suffit.
+
+::: {#thm-co-existence}
+## Existence d'une fonction d'utilité (deux biens)
+
+Soit $\succsim$ une préférence sur $\mathbb{R}^2_+$, rationnelle, fortement monotone et continue. Alors, pour tout panier $x$, il existe un unique nombre $t \ge 0$ tel que
+$$(t, t) \sim x .$$
+La fonction $u$ qui associe à chaque panier $x$ ce nombre $t$ représente la préférence.
+:::
+
+L'idée est de mesurer chaque panier sur une règle commune : la **diagonale**, formée des paniers $(t, t)$ qui contiennent autant de chaque bien. Le long de la diagonale, « plus loin de l'origine » veut dire « préféré ». On donne à chaque panier la graduation du point de la diagonale qui lui est indifférent (@fig-co-diagonale).
+
+::: {.proof}
+Soit $x = (x_1, x_2)$ un panier. On note $a$ la plus petite de ses deux coordonnées et $b$ la plus grande.
+
+*Étape 1 : encadrement.* On a $(b, b) \ge x \ge (a, a)$. Par monotonie, $(b, b) \succsim x \succsim (a, a)$.
+
+*Étape 2 : existence.* Soit $T$ l'ensemble des nombres $t$ de $[a, b]$ tels que $(t, t) \succsim x$. Il contient $b$, et tous ses éléments sont supérieurs ou égaux à $a$. Il admet donc une **borne inférieure** $t^*$, le plus grand nombre inférieur ou égal à tous les éléments de $T$ ; cette propriété des nombres réels est admise (Mathématiques 2). On montre que $(t^*, t^*) \sim x$.
+
+- Par définition de la borne inférieure, il existe une suite $t_n$ d'éléments de $T$ qui tend vers $t^*$. Pour tout $n$, $(t_n, t_n) \succsim x$. La suite de paniers $(t_n, t_n)$ tend vers $(t^*, t^*)$ : par continuité, $(t^*, t^*) \succsim x$.
+- Si $t^* = a$, alors $x \succsim (a, a) = (t^*, t^*)$ d'après l'étape 1. Si $t^* > a$, on pose $s_n = t^* - \dfrac{t^* - a}{n}$. Ces nombres sont dans $[a, t^*[$ et strictement inférieurs à $t^*$ : ils ne sont pas dans $T$. Par complétude, $x \succsim (s_n, s_n)$ pour tout $n$. La suite $(s_n, s_n)$ tend vers $(t^*, t^*)$ : par continuité, $x \succsim (t^*, t^*)$.
+
+Les deux comparaisons donnent $(t^*, t^*) \sim x$.
+
+*Étape 3 : unicité.* Si $t < t'$, alors $(t', t') \ge (t, t)$ et les deux paniers sont distincts : par forte monotonie, $(t', t') \succ (t, t)$. Ils ne peuvent pas être tous deux indifférents à $x$ (@lem-co-equivalence).
+
+*Étape 4 : représentation.* Notons $u(x)$ le nombre ainsi associé à $x$. Soient $x$ et $y$ deux paniers. Comme $x \sim (u(x), u(x))$ et $y \sim (u(y), u(y))$, la transitivité donne
+$$x \succsim y \iff (u(x), u(x)) \succsim (u(y), u(y)).$$
+Sur la diagonale, par forte monotonie et d'après l'étape 3, $(s, s) \succsim (t, t)$ équivaut à $s \ge t$. Donc $x \succsim y$ équivaut à $u(x) \ge u(y)$.
+:::
+
+::: {#fig-co-diagonale}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.2cm, font=\small]
+  \draw[axe] (0,0) -- (40,0) node[below] {$x_1$};
+  \draw[axe] (0,0) -- (0,34) node[above] {$x_2$};
+  \draw[very thick, orA] (0,0) -- (30,30) node[right] {diagonale $(t, t)$};
+  \draw[courbeD] plot[domain=3.2:38, samples=60, variable=\t] ({\t},{100/\t});
+  \draw[repere] (20,0) -- (20,20) -- (0,20);
+  \draw[repere] (5,0) -- (5,5) -- (0,5);
+  \draw[repere] (10,0) -- (10,10) -- (0,10);
+  \node[pt=bleuA] at (20,5) {};
+  \node[pt=orA] at (10,10) {};
+  \node[pt=grisA] at (5,5) {};
+  \node[pt=grisA] at (20,20) {};
+  \node[etiq, above right] at (20,5) {$x = (20, 5)$};
+  \draw[grisA, thin] (10.7,10.2) -- (22.5,13.2);
+  \node[etiq, right] at (22.5,13.2) {$(10, 10) \sim x$};
+  \node[etiq, right] at (21,19.3) {$(b, b) \succsim x$};
+  \node[below] at (5,0) {$a = 5$}; \node[below] at (10,0) {$10$}; \node[below] at (20,0) {$b = 20$};
+\end{tikzpicture}
+```
+
+La construction du @thm-co-existence pour le panier $x = (20, 5)$ et la préférence représentée par $x_1 x_2$. Le point de la diagonale indifférent à $x$ est $(10, 10)$, situé entre $(a, a) = (5, 5)$ et $(b, b) = (20, 20)$ : on pose $u(x) = 10$.
+
+:::
+
+::: {#exm-co-diag}
+## La règle de la diagonale sur deux exemples
+
+Calculer l'utilité « de la diagonale » pour la préférence représentée par $x_1 x_2$, puis pour celle représentée par $x_1 + 2x_2$, au panier $(20, 5)$.
+:::
+
+**Résolution.** *Première préférence.* On cherche $t$ tel que $(t, t) \sim (20, 5)$, soit $t \times t = 20 \times 5 = 100$ : $t = 10$. En général $t = \sqrt{x_1 x_2}$ : la construction retrouve l'écriture $\sqrt{u}$ de l'@exm-co-ordinal. *Seconde préférence.* $t + 2t = 20 + 10 = 30$ : $t = 10$. En général $t = \dfrac{x_1 + 2x_2}{3}$.
+
+**Résultat.** Dans les deux cas, l'utilité de la diagonale est une transformation strictement croissante de l'utilité de départ : $\sqrt{u}$ dans le premier, $\dfrac{u}{3}$ dans le second. C'est le @thm-co-ordinal.
+
+Une précision : avec $x_1 x_2$, la préférence n'est fortement monotone que hors des axes, où l'utilité est nulle quelle que soit la quantité de l'unique bien présent. Le théorème s'applique aux paniers qui contiennent des deux biens.
+
+::: {#prp-co-lexico}
+## La préférence lexicographique n'a pas d'utilité
+
+La préférence lexicographique de l'@exm-co-lexico est rationnelle et fortement monotone, mais :
+
+1. elle n'est pas continue ;
+2. aucune fonction d'utilité ne la représente.
+:::
+
+::: {.proof}
+*Point 1.* C'est l'@exm-co-lexico : la suite $\left(1 + \dfrac{1}{n}, 0\right)$ est formée de paniers strictement préférés à $(1, 1)$, et sa limite $(1, 0)$ ne l'est pas.
+
+*Point 2.* **Admis.** Le résultat est établi par Debreu [@Debreu1954Representation]. L'idée : une utilité $u$ devrait donner à chaque quantité de pain $x_1$ un intervalle de valeurs, de $u(x_1, 0)$ à $u(x_1, 1)$, ces intervalles étant deux à deux disjoints ; or il n'y a pas « assez de place » sur la droite réelle pour autant d'intervalles disjoints qu'il y a de nombres réels. L'argument précis demande la notion d'ensemble dénombrable (Mathématiques 2).
+:::
+
+On voit sur cet exemple où la démonstration du @thm-co-existence échoue sans la continuité : pour $x = (1, 1)$, les paniers $(t, t)$ avec $t > 1$ sont tous strictement préférés à $x$, ceux avec $t < 1$ lui sont tous strictement moins bons, et $(1, 1)$ lui-même convient ; mais pour $x = (1, 5)$, aucun point de la diagonale ne lui est indifférent, puisque deux paniers distincts ne le sont jamais.
+
+```{r}
+#| label: co-diagonale-r
+diag_u <- function(x1, x2, u) {
+  a <- min(x1, x2); b <- max(x1, x2)
+  if (a == b) return(a)
+  uniroot(function(t) u(t, t) - u(x1, x2), c(a, b), tol = 1e-10)$root
+}
+c(diag_u(20, 5, function(a, b) a * b),
+  diag_u(20, 5, function(a, b) a + 2 * b))
+# attendu : 10 10
+# attendu : 12.247 12.247
+c(diag_u(5, 30, function(a, b) a * b), sqrt(150))
+```
+
+```{python}
+#| label: co-diagonale-python
+from scipy.optimize import brentq
+
+def diag_u(x1, x2, u):
+    a, b = min(x1, x2), max(x1, x2)
+    if a == b:
+        return a
+    return brentq(lambda t: u(t, t) - u(x1, x2), a, b)
+
+print(round(diag_u(20, 5, lambda a, b: a * b), 6),
+      # attendu : 10.0 10.0
+      round(diag_u(20, 5, lambda a, b: a + 2 * b), 6))
+# attendu : 12.247 12.247
+print(round(diag_u(5, 30, lambda a, b: a * b), 3), round(150**0.5, 3))
+```
+
+## Courbes d'indifférence {#sec-co-ci}
+
+### Définition et premières propriétés
+
+::: {#def-co-ci}
+## Courbe d'indifférence, ensemble des paniers au moins aussi bons
+
+La **courbe d'indifférence** d'un panier $x$ est l'ensemble des paniers que le consommateur juge équivalents à $x$. L'**ensemble des paniers au moins aussi bons** que $x$ est l'ensemble des $y$ tels que $y \succsim x$. Si la préférence est représentée par $u$, ce sont les ensembles d'équations $u(y) = u(x)$ et $u(y) \ge u(x)$.
+:::
+
+Le mot « courbe » anticipe : rien ne dit encore que cet ensemble est une courbe. Les propositions qui suivent précisent sa forme, hypothèse par hypothèse.
+
+::: {#prp-co-partition}
+## Les courbes d'indifférence ne se coupent pas
+
+Pour une préférence rationnelle, par tout panier passe une courbe d'indifférence et une seule, et deux courbes d'indifférence distinctes n'ont aucun panier en commun.
+:::
+
+::: {.proof}
+Tout panier est sur sa propre courbe, puisque $x \sim x$. Supposons que deux courbes d'indifférence distinctes aient un panier $z$ en commun. Soit $x$ un panier de la première et $y$ un panier de la seconde. Alors $x \sim z$ et $z \sim y$, donc $x \sim y$ par transitivité de l'indifférence (@lem-co-equivalence) : $x$ et $y$ sont sur la même courbe. Tout panier de l'une est donc sur l'autre : les deux courbes sont confondues, ce qui contredit l'hypothèse.
+:::
+
+::: {#exm-co-croisement}
+## Deux courbes qui se couperaient
+
+Un dessin montre deux courbes d'indifférence qui se coupent au panier $Z = (20, 10)$. Sur la première se trouve $X = (10, 21)$, sur la seconde $Y = (10, 18)$. Montrer que ce dessin contredit la monotonie.
+:::
+
+**Résolution.** $X \sim Z$ et $Z \sim Y$, donc $X \sim Y$ par transitivité. Or $X = (10, 21)$ contient autant de pain que $Y = (10, 18)$ et plus de lait : par forte monotonie, $X \succ Y$. Contradiction.
+
+**Résultat.** Le dessin est impossible pour une préférence rationnelle et fortement monotone (@fig-co-croisement).
+
+::: {#fig-co-croisement}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm, y=0.2cm, font=\small]
+  \draw[axe] (0,0) -- (46,0) node[below] {$x_1$};
+  \draw[axe] (0,0) -- (0,29) node[above] {$x_2$};
+  \draw[courbeD] (5,27) .. controls (9,23) and (14,14) .. (20,10) .. controls (27,5.5) and (34,4) .. (42,3.2);
+  \draw[courbeS] (6,24) .. controls (9,19.5) and (14,13) .. (20,10) .. controls (27,6.8) and (34,6.6) .. (42,6.5);
+  \draw[repere] (10,0) -- (10,20.8);
+  \node[pt=orA] at (20,10) {};
+  \node[pt=bleuA] at (10,20.8) {};
+  \node[pt=rougeA] at (10,18.5) {};
+  \node[etiq, above right] at (20,10) {$Z$};
+  \node[etiq, right] at (10.8,21.6) {$X$};
+  \node[etiq, left] at (9.4,17.8) {$Y$};
+  \node[below] at (10,0) {10};
+  \node[etiq, rougeA, right] at (17,24.5) {impossible : $X \sim Z \sim Y$ et $X \succ Y$};
+\end{tikzpicture}
+```
+
+Deux courbes d'indifférence qui se couperaient en $Z$. Les paniers $X$ et $Y$ seraient indifférents, alors que $X$ contient autant de pain et plus de lait.
+
+:::
+
+::: {#prp-co-decroissante}
+## Monotonie et forme des courbes
+
+Si la préférence est rationnelle et fortement monotone :
+
+1. deux paniers distincts d'une même courbe d'indifférence ne sont jamais comparables terme à terme ; le long d'une courbe, quand la quantité d'un bien augmente, celle de l'autre **diminue** ;
+2. si $y \ge x$ et $y \ne x$, tous les paniers de la courbe de $y$ sont strictement préférés à tous ceux de la courbe de $x$.
+:::
+
+::: {.proof}
+*Point 1.* Si $y \ge x$ et $y \ne x$, la forte monotonie donne $y \succ x$ : ils ne sont pas indifférents. Donc, sur une même courbe, si $y_1 > x_1$, on ne peut pas avoir $y_2 \ge x_2$ : nécessairement $y_2 < x_2$.
+
+*Point 2.* On a $y \succ x$. Si $y' \sim y$ et $x' \sim x$, alors $y' \succsim y \succ x \succsim x'$, d'où $y' \succ x'$ par le point 2 du @lem-co-equivalence, appliqué deux fois.
+:::
+
+Avec la monotonie, les courbes d'indifférence sont donc **décroissantes**, et les courbes plus éloignées de l'origine regroupent des paniers préférés.
+
+::: {#prp-co-bombee}
+## Convexité et forme des courbes
+
+Supposons la préférence rationnelle, fortement monotone et convexe, et supposons qu'une courbe d'indifférence soit le graphe d'une fonction $x_2 = f(x_1)$ définie sur un intervalle. Alors, pour deux points de ce graphe, le segment qui les joint est situé **au-dessus du graphe ou sur lui** : la courbe est bombée vers l'origine.
+:::
+
+::: {.proof}
+Soient $A = (a_1, f(a_1))$ et $B = (b_1, f(b_1))$ deux paniers de la courbe, $t \in [0, 1]$, et $M = (1 - t)\,A + t\,B$ leur mélange, de coordonnées $(m_1, m_2)$. Les paniers $A$ et $B$ sont au moins aussi bons que $A$ ; la préférence étant convexe, $M \succsim A$.
+
+Soit $C = (m_1, f(m_1))$ le point de la courbe de même abscisse que $M$ ; on a $C \sim A$. Si l'on avait $m_2 < f(m_1)$, le panier $C$ contiendrait autant de bien 1 que $M$ et strictement plus de bien 2 : par forte monotonie, $C \succ M$. Mais $M \succsim A \sim C$ : contradiction. Donc $m_2 \ge f(m_1)$ : le point $M$ du segment est au-dessus du point $C$ de la courbe, ou confondu avec lui.
+:::
+
+Une fonction dont toutes les cordes sont au-dessus du graphe est dite **convexe**. La proposition dit donc : préférence convexe, courbe d'indifférence convexe.
+
+### Reconnaître une préférence convexe sur son utilité
+
+::: {#def-co-quasiconcave}
+## Fonction quasi-concave
+
+Une fonction $u$ sur $\mathbb{R}^2_+$ est **quasi-concave** si, pour tous paniers $x$ et $y$ et tout $t \in [0, 1]$,
+$$u\big((1 - t)\,x + t\,y\big) \ge \min\{u(x),\ u(y)\}.$$
+:::
+
+Lecture : un mélange de deux paniers n'est jamais moins bien noté que le moins bien noté des deux.
+
+::: {#thm-co-quasiconcave}
+## Préférence convexe et utilité quasi-concave
+
+Soit $\succsim$ une préférence représentée par $u$.
+
+1. La préférence est convexe **si et seulement si** $u$ est quasi-concave.
+2. **Critère pratique.** Supposons $u$ strictement croissante en chacune de ses deux variables, et supposons que chaque courbe d'indifférence soit le graphe d'une fonction convexe $x_2 = f(x_1)$ définie pour tout $x_1 > 0$. Alors la préférence est convexe sur les paniers tels que $x_1 > 0$.
+:::
+
+::: {.proof}
+*Point 1, sens direct.* Supposons la préférence convexe. Soient $x$, $y$ et $t \in [0, 1]$ ; quitte à échanger les noms, $u(x) \ge u(y)$, donc $\min\{u(x), u(y)\} = u(y)$. Les paniers $x$ et $y$ sont au moins aussi bons que $y$ ; par convexité, leur mélange aussi : $u\big((1 - t)x + ty\big) \ge u(y)$.
+
+*Point 1, réciproque.* Supposons $u$ quasi-concave. Soient $x \succsim y$ et $x' \succsim y$, c'est-à-dire $u(x) \ge u(y)$ et $u(x') \ge u(y)$. Alors $u\big((1 - t)x + tx'\big) \ge \min\{u(x), u(x')\} \ge u(y)$ : le mélange est au moins aussi bon que $y$.
+
+*Point 2.* Soit $y$ un panier, de courbe d'indifférence $x_2 = f(x_1)$. Comme $u$ croît strictement avec $x_2$, un panier $x$ est au moins aussi bon que $y$ si et seulement si $x_2 \ge f(x_1)$. Soient deux tels paniers, $x$ et $x'$, et $z$ leur mélange. Alors
+$$z_2 = (1 - t)\,x_2 + t\,x_2' \ge (1 - t)\,f(x_1) + t\,f(x_1') \ge f\big((1 - t)\,x_1 + t\,x_1'\big) = f(z_1),$$
+la dernière inégalité étant la convexité de $f$ : la corde est au-dessus du graphe. Donc $z$ est au moins aussi bon que $y$.
+:::
+
+::: {#lem-co-cd}
+## Courbes d'indifférence d'une utilité $x_1^{\alpha} x_2^{\beta}$
+
+Pour $u(x_1, x_2) = x_1^{\alpha}\,x_2^{\beta}$, avec $\alpha, \beta > 0$, la courbe d'indifférence de niveau $k > 0$ a pour équation
+$$x_2 = f(x_1) = k^{1/\beta}\,x_1^{-\alpha/\beta}, \qquad x_1 > 0 .$$
+La fonction $f$ est strictement décroissante et convexe.
+:::
+
+::: {.proof}
+De $x_1^{\alpha} x_2^{\beta} = k$, on tire $x_2^{\beta} = k\,x_1^{-\alpha}$, puis $x_2 = k^{1/\beta}\,x_1^{-\alpha/\beta}$. Avec $c = \dfrac{\alpha}{\beta} > 0$, la règle des puissances donne
+$$f'(x_1) = -c\,k^{1/\beta}\,x_1^{-c - 1} < 0, \qquad f''(x_1) = c\,(c + 1)\,k^{1/\beta}\,x_1^{-c - 2} > 0 .$$
+La dérivée est négative : $f$ décroît strictement. La dérivée seconde est positive : la dérivée $f'$ est croissante, et une fonction dont la dérivée est croissante est convexe ; ce dernier point est **admis** (Mathématiques 2).
+:::
+
+Avec le @thm-co-quasiconcave, le lemme montre que les préférences représentées par $x_1^{\alpha} x_2^{\beta}$ sont convexes hors des axes.
+
+::: {#exm-co-xy}
+## Les courbes d'indifférence de $u = x_1 x_2$
+
+Donner l'équation de la courbe d'indifférence de niveau $k$ pour $u = x_1 x_2$, et quatre points de la courbe de niveau $200$. Comment se situent les courbes de niveau $100$, $200$ et $400$ par rapport à la droite de budget du fil rouge ?
+:::
+
+**Résolution.** $x_1 x_2 = k$, soit $x_2 = \dfrac{k}{x_1}$ pour $x_1 > 0$ : une branche d'hyperbole, décroissante et convexe (@lem-co-cd avec $\alpha = \beta = 1$). Sur la courbe de niveau $200$ : $(10, 20)$, $(20, 10)$, $(25, 8)$, $(40, 5)$.
+
+*Par rapport à la droite $x_2 = 20 - \dfrac{x_1}{2}$.* Sur cette droite, $u = x_1\left(20 - \dfrac{x_1}{2}\right)$, qui vaut $200$ en $x_1 = 20$ et moins partout ailleurs, puisque $x_1\left(20 - \dfrac{x_1}{2}\right) = 200 - \dfrac{1}{2}\,(x_1 - 20)^2$.
+
+**Résultat.** La courbe de niveau $200$ **touche** la droite de budget au seul panier $(20, 10)$ ; celle de niveau $100$ la **traverse** ; celle de niveau $400$ ne la rencontre pas (@fig-co-carte-ci). Le chapitre 5 part de cette observation.
+
+::: {#fig-co-carte-ci}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm, y=0.2cm, font=\small]
+  \fill[bleuA!8] (0,0) -- (40,0) -- (0,20) -- cycle;
+  \draw[axe] (0,0) -- (56,0) node[below] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,30) node[above] {$x_2$ (lait)};
+  \foreach \x in {10,20,40} \draw (\x,0) -- (\x,-0.5) node[below] {\x};
+  \foreach \y in {10,20} \draw (0,\y) -- (-0.6,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (40,0);
+  \draw[very thick, vertA] plot[domain=3.6:50, samples=70, variable=\t] ({\t},{100/\t});
+  \draw[very thick, orA] plot[domain=7.2:50, samples=70, variable=\t] ({\t},{200/\t});
+  \draw[very thick, rougeA] plot[domain=14.3:50, samples=70, variable=\t] ({\t},{400/\t});
+  \draw[repere] (20,0) -- (20,10) -- (0,10);
+  \node[pt=orA] at (20,10) {};
+  \node[etiq, right] at (50.5,2) {$100$};
+  \node[etiq, right] at (50.5,4.2) {$200$};
+  \node[etiq, right] at (50.5,8) {$400$};
+  \node[etiq, above right] at (20.5,10.3) {$(20, 10)$};
+\end{tikzpicture}
+```
+
+Trois courbes d'indifférence de $u = x_1 x_2$ et l'ensemble budgétaire du fil rouge. Plus la courbe est éloignée de l'origine, plus les paniers sont préférés.
+
+:::
+
+::: {#exm-co-melange}
+## Le goût pour les mélanges
+
+Pour $u = x_1 x_2$, les paniers $(10, 20)$ et $(40, 5)$ sont sur la même courbe d'indifférence. Calculer l'utilité de leur milieu et du mélange de poids $t = \dfrac{1}{4}$ sur le second.
+:::
+
+**Résolution.** Les deux paniers ont pour utilité $200$. *Milieu.* $(25,\ 12{,}5)$ : $u = 312{,}5$. *Mélange.* $\dfrac{3}{4}\,(10, 20) + \dfrac{1}{4}\,(40, 5) = (17{,}5,\ 16{,}25)$ : $u \approx 284{,}4$.
+
+**Résultat.** Les deux mélanges sont strictement préférés aux paniers de départ : $312{,}5$ et $284{,}4$ contre $200$. Le segment qui joint deux points de la courbe passe au-dessus d'elle (@fig-co-melange).
+
+::: {#fig-co-melange}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm, y=0.2cm, font=\small]
+  \fill[orA!12] plot[domain=7.2:50, samples=60, variable=\t] ({\t},{200/\t}) -- (50,28) -- (7.2,28) -- cycle;
+  \draw[axe] (0,0) -- (56,0) node[below] {$x_1$};
+  \draw[axe] (0,0) -- (0,30) node[above] {$x_2$};
+  \draw[very thick, orA] plot[domain=7.2:50, samples=70, variable=\t] ({\t},{200/\t});
+  \draw[courbeD] (10,20) -- (40,5);
+  \node[pt=bleuA] at (10,20) {};
+  \node[pt=bleuA] at (40,5) {};
+  \node[pt=vertA] at (25,12.5) {};
+  \node[pt=vertA] at (17.5,16.25) {};
+  \node[etiq, left] at (8.8,17.6) {$(10, 20)$};
+  \node[etiq, below] at (40,4.4) {$(40, 5)$};
+  \node[etiq, above right] at (25,12.5) {milieu : $u = 312{,}5$};
+  \node[etiq, above right] at (17.5,16.25) {$u \approx 284{,}4$};
+  \node[etiq] at (40,22) {paniers au moins aussi bons};
+  \node[etiq, orA, right] at (50.5,4) {$200$};
+\end{tikzpicture}
+```
+
+Convexité : l'ensemble des paniers au moins aussi bons que $(10, 20)$, en couleur, contient le segment qui joint deux de ses points.
+
+:::
+
+```{r}
+#| label: co-courbes-r
+# courbe d'indifférence de u = x1 x2
+courbe <- function(x1, k) k / x1
+courbe(c(10, 20, 25, 40), 200)                     # attendu : 20 10 8 5
+melange <- function(t, x, y) (1 - t) * x + t * y
+m1 <- melange(0.5, c(10, 20), c(40, 5))
+m2 <- melange(0.25, c(10, 20), c(40, 5))
+c(prod(m1), prod(m2))                              # attendu : 312.5 284.375
+# sur la droite de budget : 200
+x1 <- seq(0, 40, by = 5); max(x1 * (20 - x1 / 2))
+```
+
+```{python}
+#| label: co-courbes-python
+# courbe d'indifférence de u = x1 x2
+courbe = lambda x1, k: k / x1
+# attendu : [20. 10.  8.  5.]
+print(courbe(np.array([10., 20., 25., 40.]), 200))
+def melange(t, x, y):
+    return (1 - t) * np.asarray(x, float) + t * np.asarray(y, float)
+m1, m2 = melange(0.5, (10, 20), (40, 5)), melange(0.25, (10, 20), (40, 5))
+print(m1.prod(), m2.prod())                        # attendu : 312.5 284.375
+# sur la droite de budget : 200.0
+x1 = np.arange(0, 41, 5); print((x1 * (20 - x1 / 2)).max())
+```
+
+## Quatre familles usuelles {#sec-co-familles}
+
+Quatre types de fonctions d'utilité reviennent constamment. Chacun décrit une manière d'aimer deux biens.
+
+### Les quatre définitions
+
+::: {#def-co-substituts}
+## Substituts parfaits
+
+$$u(x_1, x_2) = a\,x_1 + b\,x_2, \qquad a, b > 0.$$
+:::
+
+Les courbes d'indifférence sont des **droites parallèles**, de pente $-\dfrac{a}{b}$. Le consommateur accepte toujours d'échanger une unité du bien 1 contre $\dfrac{a}{b}$ unités du bien 2, quelles que soient les quantités qu'il possède : les deux biens lui rendent le même service, à un facteur près. Exemple type : deux marques d'un produit qu'il ne distingue pas.
+
+::: {#def-co-complements}
+## Compléments parfaits
+
+$$u(x_1, x_2) = \min\{a\,x_1,\ b\,x_2\}, \qquad a, b > 0.$$
+:::
+
+Les courbes d'indifférence sont des **angles droits**, dont le sommet est sur la droite $a\,x_1 = b\,x_2$. Les biens ne servent qu'ensemble, dans une proportion fixe : au-delà de cette proportion, un supplément de l'un seul n'apporte rien. Exemple type : chaussures gauches et chaussures droites, avec $a = b = 1$.
+
+::: {#def-co-cd}
+## Cobb–Douglas
+
+$$u(x_1, x_2) = x_1^{\alpha}\,x_2^{\beta}, \qquad \alpha, \beta > 0.$$
+:::
+
+Les courbes d'indifférence sont décroissantes et convexes, et s'approchent des axes sans les toucher (@lem-co-cd). C'est le cas intermédiaire, et le plus employé : les biens se substituent l'un à l'autre, mais de plus en plus difficilement à mesure que l'un devient rare. L'utilité $x_1 x_2$ du fil rouge en est le cas $\alpha = \beta = 1$. Le nom vient d'une fonction de **production** de cette forme, étudiée par Cobb et Douglas [@CobbDouglas1928] ; son emploi comme fonction d'utilité est une transposition.
+
+::: {#def-co-quasilineaire}
+## Quasi-linéaire
+
+$$u(x_1, x_2) = v(x_1) + x_2, \qquad v \text{ strictement croissante}.$$
+:::
+
+Les courbes d'indifférence ont pour équation $x_2 = k - v(x_1)$. Le bien 2 joue le rôle d'une monnaie : une unité de plus vaut toujours la même chose, quelle que soit la quantité détenue. Cette famille servira au chapitre 9 pour mesurer le surplus.
+
+### Leurs propriétés
+
+::: {#prp-co-familles}
+## Monotonie et convexité des quatre familles
+
+Les quatre familles ont les propriétés de monotonie et de convexité données dans le @tbl-co-familles.
+:::
+
+| Famille | Fortement monotone | Convexe | Strictement convexe |
+|:---------------------|:------------------:|:---------------:|:------------------:|
+| Substituts parfaits | oui | oui | non |
+| Compléments parfaits | non (monotone seulement) | oui | non |
+| Cobb–Douglas | oui, hors des axes | oui, hors des axes | oui, hors des axes |
+| Quasi-linéaire | oui | si $v$ est concave | si $v$ est strictement concave |
+
+: Monotonie et convexité des quatre familles {#tbl-co-familles}
+
+::: {.proof}
+*Substituts parfaits.* Si $x \ge y$ et $x \ne y$, alors $a x_1 + b x_2 > a y_1 + b y_2$, car $a, b > 0$ : forte monotonie. Pour un mélange $z = (1 - t)x + ty$, $u(z) = (1 - t)\,u(x) + t\,u(y) \ge \min\{u(x), u(y)\}$ : $u$ est quasi-concave, la préférence est convexe (@thm-co-quasiconcave). Si $u(x) = u(y)$, alors $u(z) = u(x)$ : le mélange n'est pas strictement meilleur.
+
+*Compléments parfaits.* Si $x \ge y$, $a x_1 \ge a y_1$ et $b x_2 \ge b y_2$, donc $u(x) \ge u(y)$ ; si $x \gg y$, les inégalités sont strictes : monotonie. Elle n'est pas forte : avec $a = b = 1$, $(3, 2) \ge (2, 2)$ et pourtant $u = 2$ dans les deux cas. Pour un mélange $z$ : $a z_1 = (1 - t)\,a x_1 + t\,a y_1 \ge (1 - t)\,u(x) + t\,u(y) \ge \min\{u(x), u(y)\}$, et de même pour $b z_2$ ; donc $u(z) \ge \min\{u(x), u(y)\}$ : quasi-concave. Avec $a = b = 1$, les paniers $(2, 2)$ et $(4, 2)$ ont pour utilité $2$, ainsi que leur milieu $(3, 2)$ : pas de convexité stricte.
+
+*Cobb–Douglas.* Pour $x_1, x_2 > 0$, $u$ croît strictement avec chaque variable : forte monotonie hors des axes. La convexité résulte du @lem-co-cd et du critère pratique du @thm-co-quasiconcave. Elle est stricte : la dérivée seconde de la courbe d'indifférence est strictement positive, la corde est strictement au-dessus du graphe ; ce point repose sur le résultat admis dans le lemme.
+
+*Quasi-linéaire.* Si $x \ge y$ et $x \ne y$ : $v(x_1) \ge v(y_1)$ et $x_2 \ge y_2$, l'une des deux inégalités étant stricte, puisque $v$ croît strictement. La courbe d'indifférence est $x_2 = k - v(x_1)$ : elle est convexe si et seulement si $v$ est concave ; on conclut par le critère pratique.
+:::
+
+::: {#cor-co-translation}
+## Quasi-linéaire : des courbes translatées
+
+Pour une utilité quasi-linéaire, toutes les courbes d'indifférence se déduisent de l'une d'elles par un **déplacement vertical**. En particulier, à quantité de bien 1 donnée, toutes ont la même pente.
+:::
+
+::: {.proof}
+Les courbes de niveaux $k$ et $k'$ ont pour équations $x_2 = k - v(x_1)$ et $x_2 = k' - v(x_1)$ : la seconde est la première, relevée de $k' - k$.
+:::
+
+::: {#cor-co-homothetie}
+## Cobb–Douglas : des courbes homothétiques
+
+Pour $u = x_1^{\alpha} x_2^{\beta}$ et $\lambda > 0$, si le panier $x$ est sur la courbe de niveau $k$, le panier $\lambda x = (\lambda x_1, \lambda x_2)$ est sur la courbe de niveau $\lambda^{\alpha + \beta}\,k$. Les courbes d'indifférence se déduisent les unes des autres par agrandissement à partir de l'origine.
+:::
+
+::: {.proof}
+$u(\lambda x_1, \lambda x_2) = (\lambda x_1)^{\alpha}\,(\lambda x_2)^{\beta} = \lambda^{\alpha + \beta}\,x_1^{\alpha} x_2^{\beta} = \lambda^{\alpha + \beta}\,k$.
+:::
+
+### Un exemple par famille
+
+::: {#exm-co-substituts}
+## Deux marques de lait
+
+Un consommateur juge qu'un litre du lait A vaut deux litres du lait B, plus dilué. Écrire une utilité et tracer la courbe d'indifférence du panier $(4, 2)$, en litres de A et de B.
+:::
+
+**Résolution.** $u(x_1, x_2) = 2x_1 + x_2$. Le panier $(4, 2)$ a pour utilité $10$. Sa courbe d'indifférence est la droite $2x_1 + x_2 = 10$, de $(0, 10)$ à $(5, 0)$, de pente $-2$.
+
+**Résultat.** Les paniers $(5, 0)$, $(4, 2)$, $(2, 6)$ et $(0, 10)$ sont indifférents : seul compte le total « en litres de B ».
+
+::: {#exm-co-complements}
+## Café et sucre
+
+Un consommateur prend toujours deux sucres par tasse de café. Écrire une utilité, avec $x_1$ le nombre de tasses et $x_2$ le nombre de sucres. Comparer les paniers $(5, 10)$, $(8, 10)$ et $(5, 16)$.
+:::
+
+**Résolution.** Le nombre de tasses « complètes » est le plus petit de $x_1$ et de $\dfrac{x_2}{2}$ : $u(x_1, x_2) = \min\left\{x_1,\ \dfrac{x_2}{2}\right\}$. Alors $u(5, 10) = 5$, $u(8, 10) = \min\{8, 5\} = 5$, $u(5, 16) = \min\{5, 8\} = 5$.
+
+**Résultat.** Les trois paniers sont indifférents : les trois tasses ou les six sucres en trop ne servent à rien. Le sommet des angles droits est sur la droite $x_2 = 2x_1$.
+
+::: {#exm-co-cd}
+## Changer d'échelle
+
+Pour $u = x_1 x_2$, le panier $(20, 10)$ est sur la courbe de niveau $200$. Sur quelle courbe se trouvent $(40, 20)$ et $(10, 5)$ ?
+:::
+
+**Résolution.** Par le @cor-co-homothetie avec $\alpha + \beta = 2$ : pour $\lambda = 2$, le niveau est $2^2 \times 200 = 800$ ; pour $\lambda = \dfrac{1}{2}$, il est $\dfrac{200}{4} = 50$.
+
+**Résultat.** $(40, 20)$ est de niveau $800$, $(10, 5)$ de niveau $50$. Doubler le panier ne « double » pas l'utilité, et cela n'a aucune importance : seul l'ordre compte.
+
+::: {#exm-co-quasilineaire}
+## Une utilité quasi-linéaire
+
+Soit $u(x_1, x_2) = 10\sqrt{x_1} + x_2$. Donner la courbe d'indifférence du panier $(4, 10)$ et celle du panier $(4, 20)$. La préférence est-elle convexe ?
+:::
+
+**Résolution.** $u(4, 10) = 20 + 10 = 30$ : courbe $x_2 = 30 - 10\sqrt{x_1}$, qui passe par $(0, 30)$, $(1, 20)$, $(4, 10)$ et $(9, 0)$. $u(4, 20) = 40$ : courbe $x_2 = 40 - 10\sqrt{x_1}$, la même relevée de $10$. La fonction $v(x_1) = 10\sqrt{x_1}$ est concave : sa dérivée, $\dfrac{5}{\sqrt{x_1}}$, est décroissante. Par la @prp-co-familles, la préférence est convexe.
+
+**Résultat.** Les deux courbes sont translatées l'une de l'autre (@cor-co-translation) et convexes (@fig-co-familles, en bas à droite).
+
+::: {#fig-co-familles}
+
+```{=latex}
+\begin{tikzpicture}[x=0.36cm, y=0.36cm, font=\footnotesize]
+  \begin{scope}
+    \draw[axe] (0,0) -- (11.5,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,11.5) node[above] {$x_2$};
+    \draw[courbeD] (0,4) -- (2,0);
+    \draw[courbeD] (0,7) -- (3.5,0);
+    \draw[courbeD] (0,10) -- (5,0);
+    \node[pt=orA] at (4,2) {};
+    \node[right] at (4.2,2.6) {$(4, 2)$};
+    \node at (5.5,-2) {Substituts : $2x_1 + x_2$};
+  \end{scope}
+  \begin{scope}[xshift=6.3cm]
+    \draw[axe] (0,0) -- (11.5,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,11.5) node[above] {$x_2$};
+    \draw[repere] (0,0) -- (5.5,11);
+    \draw[courbeD] (2,11) -- (2,4) -- (11,4);
+    \draw[courbeD] (3.5,11) -- (3.5,7) -- (11,7);
+    \draw[courbeD] (5,11) -- (5,10) -- (11,10);
+    \node[pt=orA] at (5,10) {};
+    \node[right] at (5.2,9.2) {$(5, 10)$};
+    \node at (5.5,-2) {Compléments : $\min\{x_1, x_2/2\}$};
+  \end{scope}
+  \begin{scope}[yshift=-6cm]
+    \draw[axe] (0,0) -- (11.5,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,11.5) node[above] {$x_2$};
+    \draw[courbeD] plot[domain=0.73:11, samples=50, variable=\t] ({\t},{8/\t});
+    \draw[courbeD] plot[domain=1.82:11, samples=50, variable=\t] ({\t},{20/\t});
+    \draw[courbeD] plot[domain=3.64:11, samples=50, variable=\t] ({\t},{40/\t});
+    \draw[repere] (0,0) -- (10,10);
+    \node at (5.5,-2) {Cobb–Douglas : $x_1 x_2$};
+  \end{scope}
+  \begin{scope}[xshift=6.3cm, yshift=-6cm, y=0.09cm]
+    \draw[axe] (0,0) -- (11.5,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,46) node[above] {$x_2$};
+    \draw[courbeD] plot[domain=0:4, samples=50, variable=\t] ({\t},{20-10*sqrt(\t)});
+    \draw[courbeD] plot[domain=0:9, samples=50, variable=\t] ({\t},{30-10*sqrt(\t)});
+    \draw[courbeD] plot[domain=0:11, samples=50, variable=\t] ({\t},{40-10*sqrt(\t)});
+    \draw[repere] (4,0) -- (4,20);
+    \node[pt=orA] at (4,10) {}; \node[pt=orA] at (4,20) {};
+    \node[below] at (4,0) {4};
+    \node at (5.5,-8) {Quasi-linéaire : $10\sqrt{x_1} + x_2$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les cartes d'indifférence des quatre familles. Substituts : des droites parallèles. Compléments : des angles droits, de sommets alignés sur $x_2 = 2x_1$. Cobb–Douglas : des courbes qui se déduisent par agrandissement. Quasi-linéaire : des courbes translatées verticalement.
+
+:::
+
+### Deux contre-exemples
+
+::: {#exm-co-nonconvexe}
+## Des préférences non convexes
+
+Soit $u(x_1, x_2) = x_1^2 + x_2^2$. Comparer les paniers $(2, 0)$, $(0, 2)$ et leur milieu. Quelle est la forme des courbes d'indifférence ?
+:::
+
+**Résolution.** $u(2, 0) = u(0, 2) = 4$ ; le milieu $(1, 1)$ a pour utilité $2$. Le mélange est **moins bon** que les extrêmes : $u(1, 1) < \min\{4, 4\}$, $u$ n'est pas quasi-concave, la préférence n'est pas convexe (@thm-co-quasiconcave). La courbe de niveau $k$ est le quart de cercle $x_2 = \sqrt{k - x_1^2}$.
+
+**Résultat.** C'est un consommateur qui préfère se spécialiser. Ses courbes d'indifférence sont bombées vers l'extérieur (@fig-co-contre, à gauche).
+
+::: {#exm-co-satiete}
+## Un point de satiété
+
+Soit $u(x_1, x_2) = -(x_1 - 5)^2 - (x_2 - 5)^2$. Comparer $(5, 5)$, $(6, 6)$ et $(4, 4)$. La préférence est-elle monotone ?
+:::
+
+**Résolution.** $u(5, 5) = 0$ ; $u(6, 6) = -2$ ; $u(4, 4) = -2$. Le panier $(5, 5)$ est le meilleur de tous. Bien que $(6, 6) \gg (5, 5)$, il est strictement moins bon : la préférence n'est pas monotone. Les courbes d'indifférence sont des cercles autour de $(5, 5)$.
+
+**Résultat.** Au-delà du point de satiété, « plus » devient « moins bien ». La préférence reste rationnelle et convexe ; seule la monotonie manque (@fig-co-contre, à droite).
+
+::: {#fig-co-contre}
+
+```{=latex}
+\begin{tikzpicture}[x=0.5cm, y=0.5cm, font=\footnotesize]
+  \begin{scope}[x=0.8cm, y=0.8cm]
+    \draw[axe] (0,0) -- (4.8,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,4.8) node[above] {$x_2$};
+    \draw[courbeD] (2,0) arc (0:90:2);
+    \draw[courbeD] (3,0) arc (0:90:3);
+    \draw[courbeD] (4,0) arc (0:90:4);
+    \draw[repere] (2,0) -- (0,2);
+    \node[pt=bleuA] at (2,0) {}; \node[pt=bleuA] at (0,2) {};
+    \node[pt=rougeA] at (1,1) {};
+    \node[rougeA, below left] at (1,1) {$u = 2$};
+    \node at (2.4,-0.9) {Non convexe : $x_1^2 + x_2^2$};
+  \end{scope}
+  \begin{scope}[xshift=6.4cm, x=0.36cm, y=0.36cm]
+    \draw[axe] (0,0) -- (10.5,0) node[below] {$x_1$};
+    \draw[axe] (0,0) -- (0,10.5) node[above] {$x_2$};
+    \draw[courbeD] (5,5) circle (1.4);
+    \draw[courbeD] (5,5) circle (2.8);
+    \draw[courbeD] (5,5) circle (4.2);
+    \node[pt=orA] at (5,5) {};
+    \node[pt=rougeA] at (6,6) {}; \node[pt=rougeA] at (4,4) {};
+    \node at (5.2,-2.1) {Satiété en $(5, 5)$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux préférences qui sortent du cadre. À gauche, le milieu de deux paniers équivalents est moins bon qu'eux. À droite, le panier $(5, 5)$ est préféré à tous les autres.
+
+:::
+
+```{r}
+#| label: co-familles-r
+familles <- list(
+  substituts  = function(x1, x2) 2 * x1 + x2,
+  complements = function(x1, x2) pmin(x1, x2 / 2),
+  cobb        = function(x1, x2) x1 * x2,
+  quasi       = function(x1, x2) 10 * sqrt(x1) + x2,
+  cercle      = function(x1, x2) x1^2 + x2^2)
+# quasi-concavité testée sur 2 000 mélanges tirés au hasard
+set.seed(2026)
+teste <- function(u, n = 2000) {
+  x <- matrix(runif(2 * n, 0.1, 20), n)
+  y <- matrix(runif(2 * n, 0.1, 20), n)
+  t <- runif(n)
+  z <- (1 - t) * x + t * y
+  all(u(z[, 1], z[, 2]) >= pmin(u(x[, 1], x[, 2]), u(y[, 1], y[, 2])) - 1e-9)
+}
+# attendu : TRUE TRUE TRUE TRUE FALSE
+sapply(familles, teste)
+c(familles$complements(c(5, 8, 5), c(10, 10, 16)),
+  familles$cobb(c(40, 10), c(20, 5)))
+# attendu : 5 5 5 800 50
+```
+
+```{python}
+#| label: co-familles-python
+familles = {
+    "substituts": lambda x1, x2: 2 * x1 + x2,
+    "complements": lambda x1, x2: np.minimum(x1, x2 / 2),
+    "cobb": lambda x1, x2: x1 * x2,
+    "quasi": lambda x1, x2: 10 * np.sqrt(x1) + x2,
+    "cercle": lambda x1, x2: x1**2 + x2**2,
+}
+# quasi-concavité testée sur 2 000 mélanges tirés au hasard
+rng = np.random.default_rng(2026)
+def teste(u, n=2000):
+    x = rng.uniform(0.1, 20, (n, 2))
+    y = rng.uniform(0.1, 20, (n, 2))
+    t = rng.uniform(size=(n, 1))
+    z = (1 - t) * x + t * y
+    plus_bas = np.minimum(u(x[:, 0], x[:, 1]), u(y[:, 0], y[:, 1]))
+    return bool(np.all(u(z[:, 0], z[:, 1]) >= plus_bas - 1e-9))
+
+print({nom: teste(u) for nom, u in familles.items()})
+# attendu : True pour les quatre familles, False pour « cercle »
+print(familles["complements"](np.array([5, 8, 5]), np.array([10, 10, 16])),
+      # attendu : [5. 5. 5.] [800 50]
+      familles["cobb"](np.array([40, 10]), np.array([20, 5])))
+```
+
+Le test par tirages au hasard ne **démontre** rien : il peut seulement trouver un contre-exemple. Il en trouve un pour $x_1^2 + x_2^2$, et n'en trouve pas pour les quatre familles, ce qui est conforme à la @prp-co-familles.
+
+::: {.methode titre="Reconnaître la famille d'une utilité"}
+1. Une somme $a x_1 + b x_2$ : **substituts parfaits** ; courbes en droites.
+2. Un minimum $\min\{a x_1, b x_2\}$ : **compléments parfaits** ; courbes en angles droits.
+3. Un produit de puissances $x_1^{\alpha} x_2^{\beta}$ : **Cobb–Douglas** ; courbes convexes qui n'atteignent pas les axes.
+4. Une somme $v(x_1) + x_2$, où $v$ n'est pas affine : **quasi-linéaire** ; courbes translatées.
+5. Avant de conclure, chercher si une transformation croissante ramène à l'un de ces cas : $\sqrt{x_1 x_2}$ et $(x_1 x_2)^3$ sont des Cobb–Douglas.
+
+La @fig-co-organigramme-familles résume ces règles.
+:::
+
+::: {#fig-co-organigramme-familles}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=58mm] (d) {Simplifier $u$ par une transformation croissante};
+  \node[decision, below=of d, text width=34mm] (s) {$a x_1 + b x_2$ ?};
+  \node[boite=vertA, right=of s, text width=42mm] (rs) {Substituts parfaits};
+  \node[decision, below=of s, text width=34mm] (c) {$\min\{a x_1, b x_2\}$ ?};
+  \node[boite=vertA, right=of c, text width=42mm] (rc) {Compléments parfaits};
+  \node[decision, below=of c, text width=34mm] (p) {$x_1^{\alpha} x_2^{\beta}$ ?};
+  \node[boite=vertA, right=of p, text width=42mm] (rp) {Cobb–Douglas};
+  \node[decision, below=of p, text width=34mm] (q) {$v(x_1) + x_2$ ?};
+  \node[boite=vertA, right=of q, text width=42mm] (rq) {Quasi-linéaire};
+  \node[boite=rougeA, below=of q, text width=58mm] (a) {Autre : étudier les courbes d'indifférence directement};
+  \draw[fleche] (d) -- (s);
+  \draw[fleche] (s) -- node[above, etiq] {oui} (rs);
+  \draw[fleche] (s) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (rc);
+  \draw[fleche] (c) -- node[right, etiq] {non} (p);
+  \draw[fleche] (p) -- node[above, etiq] {oui} (rp);
+  \draw[fleche] (p) -- node[right, etiq] {non} (q);
+  \draw[fleche] (q) -- node[above, etiq] {oui} (rq);
+  \draw[fleche] (q) -- node[right, etiq] {non} (a);
+\end{tikzpicture}
+```
+
+Organigramme : reconnaître la famille d'une fonction d'utilité.
+
+:::
+
+## Regards et données {#sec-co-regards}
+
+::: {.critique titre="Regard historique : de l'utilité aux courbes d'indifférence"}
+Les premiers marginalistes raisonnaient avec une utilité qu'ils tenaient pour une grandeur, susceptible d'augmenter de moins en moins vite à mesure que l'on consomme. Les courbes d'indifférence apparaissent chez Edgeworth, dans *Mathematical Psychics* [@Edgeworth1881], comme les lignes de niveau d'une fonction d'utilité dont l'existence est supposée.
+
+Pareto renverse l'ordre des choses dans son *Manuale* [@Pareto1906] : il prend les courbes d'indifférence elles-mêmes comme la donnée et en déduit ce dont la théorie a besoin, sans passer par une utilité mesurable. Les historiens discutent encore de la mesure dans laquelle sa théorie était purement ordinale.
+
+En 1934, Hicks et Allen systématisent cette conception « ordinale » et la construisent autour du taux marginal de substitution [@Hicks1934], que l'on rencontrera au chapitre 5. En 1954, Debreu donne les conditions d'existence d'une représentation numérique [@Debreu1954Representation] : c'est le résultat dont le @thm-co-existence est un cas particulier.
+
+Ces attributions reposent ici sur la littérature secondaire, sauf pour l'article de Hicks et Allen, dont les premières pages ont été consultées ; les volumes A3 et A4 les reprennent sur les textes.
+:::
+
+::: {.portrait nom="Francis Ysidro Edgeworth" dates="1845 – 1926" lieux="Edgeworthstown, Londres, Oxford" initiales="FE" image="images/portraits/edgeworth.jpg" index="Edgeworth, Francis Ysidro"}
+**L'inventeur des courbes d'indifférence.** Né à Edgeworthstown, en Irlande, le 8 février 1845, Edgeworth étudie à Dublin puis à Oxford. Il publie *Mathematical Psychics* en 1881, enseigne à Londres, puis à Oxford, et devient le premier rédacteur en chef de l'*Economic Journal*. Il meurt à Oxford le 13 février 1926. Il est aussi statisticien.
+
+**Lien avec le chapitre.** Les courbes de la @fig-co-carte-ci sont les siennes : des lignes le long desquelles la satisfaction ne change pas. Le chapitre 11 retrouvera Edgeworth pour l'échange entre deux personnes.
+
+::: {.plusloin}
+@Edgeworth1881 ; notice biographique en ligne [@MacTutorEdgeworth] ; le volume A3 de la collection.
+:::
+:::
+
+::: {.portrait nom="Vilfredo Pareto" dates="1848 – 1923" lieux="Paris, Lausanne, Céligny" initiales="VP" image="images/portraits/pareto.jpg" index="Pareto, Vilfredo"}
+**De l'utilité mesurée à l'ordre.** Né à Paris le 15 juillet 1848 de parents italiens, Pareto est d'abord ingénieur et dirigeant d'entreprise. Il succède à Walras à la chaire d'économie politique de Lausanne en 1893, publie son *Cours* en 1896–1897 et son *Manuale* en 1906. Il meurt à Céligny, près de Genève, en août 1923.
+
+**Lien avec le chapitre.** On lui attribue d'avoir montré que les résultats de la théorie du consommateur ne supposent pas que l'utilité soit mesurable : c'est le @thm-co-ordinal. Le chapitre 11 le retrouvera pour le critère qui porte son nom.
+
+::: {.plusloin}
+@Pareto1906 ; notice biographique en ligne [@EconlibPareto] ; le volume A3 de la collection.
+:::
+:::
+
+::: {.portrait nom="John Hicks" dates="1904 – 1989" lieux="Warwick, Londres, Oxford" initiales="JH" image="images/portraits/hicks.jpg" index="Hicks, John"}
+**L'architecte de la théorie ordinale.** Né à Warwick le 8 avril 1904, Hicks étudie à Oxford et enseigne à la London School of Economics de 1926 à 1935, où il écrit avec Allen l'article de 1934. Il publie *Value and Capital* en 1939, enseigne ensuite à Cambridge et à Manchester, puis revient à Oxford en 1946. Il reçoit en 1972, avec Kenneth Arrow, le prix de la Banque de Suède en sciences économiques, et meurt à Blockley le 20 mai 1989.
+
+**Lien avec le chapitre.** La présentation de ce chapitre et des deux suivants, où tout se déduit de l'ordre des préférences, est la sienne.
+
+::: {.plusloin}
+@Hicks1934 ; notice de la fondation Nobel [@NobelHicks] ; le chapitre 5 de ce volume.
+:::
+:::
+
+::: {.critique titre="Regard critique : des préférences données, complètes et stables"}
+Trois hypothèses sont entrées dans ce chapitre sans être discutées.
+
+Les préférences sont **données**. La théorie ne dit pas d'où elles viennent : de l'éducation, du milieu, de l'habitude, de la publicité. Elle les prend comme point de départ, et s'interdit par là d'expliquer leur formation.
+
+Elles sont **complètes**. Le consommateur est censé savoir comparer deux paniers quelconques, y compris ceux qu'il n'a jamais consommés et ne consommera jamais.
+
+Elles sont **stables et indépendantes**. Elles ne changent pas quand les prix changent, alors qu'un prix élevé peut être pris pour un signe de qualité ; elles ne dépendent pas de ce que consomment les autres, alors que l'on peut désirer un bien parce que d'autres l'ont, ou parce qu'ils ne l'ont pas. La séparation stricte entre ce que l'on peut et ce que l'on préfère, posée au début du chapitre, repose sur cette indépendance.
+
+La question de savoir si les choix observés respectent ces hypothèses est instruite dans le volume A5.
+:::
+
+::: {.donnees titre="Des données : on n'observe pas des préférences"}
+Personne n'a jamais vu une courbe d'indifférence. Ce que l'on observe, ce sont des achats : à tels prix et avec tel revenu, tel panier a été choisi.
+
+La question empirique n'est donc pas « quelles sont les préférences de ce consommateur ? » mais : **existe-t-il une préférence rationnelle qui explique les achats observés ?** Il se peut que non. Si un consommateur a choisi le panier $x$ alors qu'il pouvait s'offrir $y$, puis choisi $y$ alors qu'il pouvait s'offrir $x$, aucune préférence stable ne rend compte de ses deux choix à la fois (@exr-co-22).
+
+Cette idée, celle des **préférences révélées**, donne à la théorie un contenu vérifiable sans jamais demander au consommateur ce qu'il préfère. Elle est développée dans Microéconomie 2 et mise en œuvre dans les volumes de microéconométrie.
+:::
+
+::: {.vivante}
+**Quand les choix ne suivent pas le modèle.** Le prix de la Banque de Suède en sciences économiques a été attribué le 9 octobre 2017 à Richard Thaler « pour ses contributions à l'économie comportementale ». Le communiqué retient trois traits de comportement que ses travaux ont introduits dans l'analyse des décisions : une rationalité limitée, des préférences sociales, comme le souci de l'équité, et un manque de maîtrise de soi. Il cite l'« effet de dotation » : on accorde plus de valeur à un objet quand on le possède que quand on ne le possède pas.
+
+**Lien avec le chapitre.** L'effet de dotation met en cause une hypothèse de ce chapitre : des préférences qui ne dépendent que des paniers, et non de ce que l'on détient déjà. Le modèle de ce volume n'en est pas réfuté d'un bloc ; mais ses hypothèses sont des hypothèses, que l'on peut confronter aux choix observés. Ces travaux sont présentés dans le volume A5.
+
+::: {.plusloin couleur="vivA"}
+Communiqué de l'Académie royale des sciences de Suède, 9 octobre 2017 [@Nobel2017].
+:::
+:::
+
+## Synthèse {#sec-co-retenir}
+
+::: {.retenir}
+- L'**ensemble budgétaire** réunit les paniers accessibles : $p_1 x_1 + p_2 x_2 \le m$. Sa frontière a pour pente $-\dfrac{p_1}{p_2}$ ; il ne dépend que du prix relatif et du revenu réel, et il est convexe.
+- Le revenu **déplace** la droite parallèlement ; un prix la fait **pivoter**. Un transfert en nature laisse moins de choix que le même transfert en monnaie.
+- Une préférence **rationnelle** est complète et transitive. On y ajoute d'ordinaire la monotonie, la convexité et la continuité.
+- Une **fonction d'utilité** écrit un classement ; elle est **ordinale** : seul l'ordre des valeurs a un sens.
+- Une préférence rationnelle, fortement monotone et continue **a** une fonction d'utilité ; la préférence lexicographique n'en a pas.
+- Les **courbes d'indifférence** ne se coupent pas ; elles sont décroissantes si la préférence est monotone, convexes si elle est convexe.
+- Quatre familles : substituts parfaits, compléments parfaits, Cobb–Douglas, quasi-linéaire.
+:::
+
+| Question | Outil | Code |
+|:----------------------------|:---------------------------------------|:------------------|
+| Ce panier est-il accessible ? | $p_1 x_1 + p_2 x_2 \le m$ (@def-co-budget) | `accessible()` |
+| Où passe la droite de budget ? | Extrémités $m / p_1$, $m / p_2$ (@prp-co-droite) | `extremites()` |
+| Aide en nature ou en monnaie ? | Inclusion (@cor-co-nature) | `nature()`, `monnaie()` |
+| Cet énoncé a-t-il un sens ? | Invariance par $f \circ u$ (@thm-co-ordinal) | `rank()`, `argsort()` |
+| Quelle utilité pour cette préférence ? | La diagonale (@thm-co-existence) | `diag_u()` |
+| La préférence est-elle convexe ? | Quasi-concavité (@thm-co-quasiconcave) | `teste()` |
+| Quelle courbe d'indifférence ? | Résoudre $u(x_1, x_2) = k$ (@lem-co-cd) | `courbe()` |
+
+: Méthodes du chapitre {#tbl-co-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** Le prix relatif, le coût d'opportunité et l'homogénéité de l'ensemble de budget viennent de là.
+- **Chapitre 5.** Les deux moitiés du chapitre s'y rencontrent : le choix est le meilleur panier de l'ensemble budgétaire. La pente d'une courbe d'indifférence y devient le taux marginal de substitution.
+- **Chapitre 6.** La demande, et ce qu'elle doit à la forme des préférences.
+- **Chapitre 9.** L'utilité quasi-linéaire et la mesure du surplus.
+- **Chapitre 11.** La dotation, l'échange entre deux consommateurs, le critère de Pareto.
+- **Fascicule d'algèbre.** Relations binaires, convexité.
+- **Mathématiques 2.** Borne inférieure, continuité, fonctions convexes et concaves.
+- **Microéconomie 2.** Préférences révélées ; existence d'une utilité dans le cas général.
+- **Volumes A3 à A5.** Edgeworth, Pareto, Hicks, Debreu ; l'économie comportementale.
+:::
+
+**Retour au problème.** *Comment représenter des goûts sans mesurer la satisfaction ?* Par un classement des paniers. Une fonction d'utilité n'est qu'une écriture de ce classement ; elle existe dès que la préférence est rationnelle, monotone et continue, et tout ce qu'elle dit de vrai sur le consommateur reste vrai quand on la transforme par une fonction croissante.
+
+## Questions de compréhension {#sec-co-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si tous les prix et le revenu doublent, le consommateur est deux fois plus riche. »
+
+*Réponse.* Faux. L'ensemble budgétaire ne change pas (@prp-co-homog) : il peut acheter exactement les mêmes paniers.
+
+**Question 2.** « Recevoir dix pains ou leur valeur en dinars revient au même. »
+
+*Réponse.* Faux en général. L'aide en monnaie donne accès à des paniers que l'aide en nature n'offre pas (@cor-co-nature) ; les deux reviennent au même si le consommateur voulait de toute façon au moins dix pains.
+
+**Question 3.** « Une préférence rationnelle est une préférence raisonnable. »
+
+*Réponse.* Faux. « Rationnelle » veut dire complète et transitive (@def-co-preference) ; cela ne dit rien du contenu des goûts.
+
+**Question 4.** « Un panier d'utilité $200$ procure deux fois plus de satisfaction qu'un panier d'utilité $100$. »
+
+*Réponse.* Faux. L'utilité est ordinale (@thm-co-ordinal) : avec $u^2$, le rapport serait de quatre. Seul l'ordre a un sens.
+
+**Question 5.** « Deux courbes d'indifférence peuvent se couper si les goûts sont compliqués. »
+
+*Réponse.* Faux pour une préférence rationnelle : c'est une conséquence de la transitivité (@prp-co-partition).
+
+**Question 6.** « Toute préférence rationnelle peut s'écrire avec une fonction d'utilité. »
+
+*Réponse.* Faux. La préférence lexicographique est rationnelle et n'a pas de fonction d'utilité (@prp-co-lexico). Il faut en plus la continuité (@thm-co-existence).
+
+## Exercices corrigés {#sec-co-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Droite de budget et déplacements
+
+::: {#exr-co-1}
+## Tracer et déplacer une droite de budget
+
+Un consommateur dispose de $900$ dinars ; les prix sont $p_1 = 15$ et $p_2 = 45$. Donner les extrémités et la pente de sa droite de budget. Que deviennent-elles si le revenu passe à $1\,350$ ? si, le revenu restant à $900$, le prix du bien 1 passe à $30$ ?
+:::
+
+**Solution.** $15 x_1 + 45 x_2 = 900$ : extrémités $\dfrac{900}{15} = 60$ et $\dfrac{900}{45} = 20$ ; pente $-\dfrac{15}{45} = -\dfrac{1}{3}$.
+
+*Revenu $1\,350$.* Extrémités $90$ et $30$, pente inchangée : déplacement parallèle. *Prix $p_1 = 30$.* Extrémités $30$ et $20$, pente $-\dfrac{2}{3}$ : pivot autour de $(0, 20)$.
+
+**Vérification.** Le panier $(30, 10)$ coûte $450 + 450 = 900$ aux prix initiaux et $900 + 450 = 1\,350$ quand $p_1 = 30$ : il est sur la première droite, hors de la troisième.
+
+::: {#exr-co-2}
+## Prix et revenu multipliés
+
+Avec les données de l'@exr-co-1, que devient l'ensemble budgétaire : (a) si les prix et le revenu sont multipliés par $3$ ; (b) si les prix augmentent de $20\,\%$ et le revenu de $8\,\%$ ?
+:::
+
+**Solution.** (a) $45 x_1 + 135 x_2 \le 2\,700$ équivaut à $15 x_1 + 45 x_2 \le 900$ : rien ne change (@prp-co-homog). (b) Prix $18$ et $54$, revenu $972$ : extrémités $\dfrac{972}{18} = 54$ et $\dfrac{972}{54} = 18$, au lieu de $60$ et $20$. La pente reste $-\dfrac{1}{3}$.
+
+**Commentaire.** Dans le cas (b), le prix relatif n'a pas changé ; le revenu réel a été multiplié par $\dfrac{1{,}08}{1{,}20} = 0{,}9$ : la droite s'est rapprochée de l'origine de $10\,\%$.
+
+::: {#exr-co-3}
+## Retrouver les prix et le revenu
+
+Les paniers $(10, 25)$ et $(30, 15)$ sont sur la droite de budget d'un consommateur ; on sait que $p_2 = 40$. Trouver $p_1$ et $m$.
+:::
+
+**Solution.** Pente : $\dfrac{15 - 25}{30 - 10} = -\dfrac{1}{2} = -\dfrac{p_1}{p_2}$, donc $p_1 = 20$. Revenu : $20 \times 10 + 40 \times 25 = 1\,200$.
+
+**Vérification.** $20 \times 30 + 40 \times 15 = 600 + 600 = 1\,200$.
+
+::: {#exr-co-4}
+## Une dotation
+
+Un consommateur ne reçoit pas de revenu : il détient le panier $\omega = (10, 15)$, qu'il peut vendre et racheter aux prix $p_1 = 30$ et $p_2 = 60$.
+
+1. Écrire sa droite de budget.
+2. Le prix du pain passe à $60$. Écrire la nouvelle droite et la comparer à celle d'un consommateur au revenu fixe de $1\,200$ dinars.
+:::
+
+**Solution.** *Question 1.* Valeur de la dotation : $30 \times 10 + 60 \times 15 = 1\,200$. Droite : $30 x_1 + 60 x_2 = 1\,200$, celle du fil rouge ; elle passe par $\omega$.
+
+*Question 2.* Valeur de la dotation : $60 \times 10 + 60 \times 15 = 1\,500$. Droite : $60 x_1 + 60 x_2 = 1\,500$, d'extrémités $(25, 0)$ et $(0, 25)$. Elle passe encore par $\omega$ : $600 + 900 = 1\,500$. Pour le revenu fixe : $60 x_1 + 60 x_2 = 1\,200$, d'extrémités $(20, 0)$ et $(0, 20)$.
+
+**Commentaire.** Avec une dotation, la droite **pivote autour de $\omega$** (@fig-co-dotation). La hausse du prix du pain enrichit celui qui en détient : sa nouvelle droite est au-dessus de celle du consommateur à revenu fixe. Un même changement de prix n'a pas le même effet selon ce que l'on possède.
+
+::: {#fig-co-dotation}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm, y=0.2cm, font=\small]
+  \draw[axe] (0,0) -- (48,0) node[below] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,29) node[above] {$x_2$ (lait)};
+  \foreach \x in {10,20,25,40} \draw (\x,0) -- (\x,-0.5) node[below] {\x};
+  \foreach \y in {15,20,25} \draw (0,\y) -- (-0.6,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (40,0);
+  \draw[courbeS] (0,25) -- (25,0);
+  \draw[repere] (0,20) -- (20,0);
+  \draw[repere] (10,0) -- (10,15) -- (0,15);
+  \node[pt=orA] at (10,15) {};
+  \node[etiq, above right] at (10,15) {$\omega = (10, 15)$};
+  \node[etiq, bleuA, right] at (27,25.5) {trait bleu : avant};
+  \node[etiq, rougeA, right] at (27,23) {trait rouge : après, avec la dotation};
+  \node[etiq, right] at (27,20.5) {tirets : après, à revenu fixe};
+\end{tikzpicture}
+```
+
+La dotation de l'@exr-co-4. En bleu, la droite initiale ; en rouge, la droite après la hausse du prix du pain, qui pivote autour de $\omega$ ; en tirets, celle d'un consommateur dont le revenu serait resté à $1\,200$.
+
+:::
+
+### Contraintes modifiées
+
+::: {#exr-co-5}
+## Taxe ou impôt forfaitaire
+
+Sur le fil rouge, comparer l'ensemble budgétaire avec une taxe de $25\,\%$ sur le lait et avec un impôt forfaitaire de $300$ dinars. L'un des deux ensembles contient-il l'autre ?
+:::
+
+**Solution.** *Taxe.* Le lait coûte $75$ : $30 x_1 + 75 x_2 \le 1\,200$, d'extrémités $(40, 0)$ et $(0, 16)$. *Impôt.* $30 x_1 + 60 x_2 \le 900$, d'extrémités $(30, 0)$ et $(0, 15)$.
+
+*Inclusion.* Soit un panier accessible avec l'impôt ; il contient au plus $15$ litres de lait. Son coût avec la taxe est
+$$30 x_1 + 75 x_2 = (30 x_1 + 60 x_2) + 15\,x_2 \le 900 + 15 \times 15 = 1\,125 \le 1\,200 .$$
+Il est accessible avec la taxe.
+
+**Conclusion.** L'ensemble de l'impôt forfaitaire est inclus dans celui de la taxe : cet impôt de $300$ laisse moins de choix. On ne peut pas en conclure que la taxe est « meilleure » : il faudrait comparer deux prélèvements de même rendement, ce qui dépend du panier choisi (chapitre 5).
+
+::: {#exr-co-6}
+## Des bons pour le lait
+
+Le consommateur du fil rouge reçoit des bons valant $4$ litres de lait, non revendables. Décrire son ensemble budgétaire et le comparer à celui d'une aide de $240$ dinars. Le panier $(44, 2)$ est-il accessible dans chaque cas ? Un consommateur qui choisirait $(20, 14)$ avec l'aide en monnaie est-il gêné par les bons ?
+:::
+
+**Solution.** *Bons.* Le bien aidé est ici le bien 2. Jusqu'à $4$ litres, le lait est gratuit : $30 x_1 \le 1\,200$, soit $x_1 \le 40$. Au-delà : $30 x_1 + 60\,(x_2 - 4) \le 1\,200$, soit $30 x_1 + 60 x_2 \le 1\,440$. La frontière joint $(40, 0)$, $(40, 4)$ et $(0, 24)$. *Monnaie.* $30 x_1 + 60 x_2 \le 1\,440$ : extrémités $(48, 0)$ et $(0, 24)$.
+
+*Le panier $(44, 2)$.* En monnaie : $1\,320 + 120 = 1\,440$, accessible. Avec les bons : $30 \times 44 = 1\,320 > 1\,200$, inaccessible.
+
+*Le panier $(20, 14)$.* Il contient plus de $4$ litres : $600 + 60 \times 10 = 1\,200$, accessible avec les bons.
+
+**Conclusion.** Les bons ne gênent que celui qui voudrait moins de $4$ litres de lait (@cor-co-nature, les deux biens échangeant leurs rôles).
+
+::: {#exr-co-7}
+## Une carte de fidélité
+
+Une boulangerie propose une carte à $300$ dinars qui donne le pain à $15$ dinars au lieu de $30$. Le consommateur du fil rouge peut la prendre ou non. Décrire l'ensemble des paniers accessibles. À partir de combien de pains la carte est-elle avantageuse ?
+:::
+
+**Solution.** *Sans carte.* $30 x_1 + 60 x_2 \le 1\,200$. *Avec carte.* $15 x_1 + 60 x_2 \le 900$, d'extrémités $(60, 0)$ et $(0, 15)$. L'ensemble accessible est la **réunion** des deux.
+
+*Seuil.* La carte est avantageuse si $300 + 15 x_1 < 30 x_1$, soit $x_1 > 20$. Les deux droites se coupent en $(20, 10)$.
+
+**Conclusion.** La frontière est celle du tarif dégressif de l'@exm-co-degressif : de $(0, 20)$ à $(20, 10)$ sans carte, puis de $(20, 10)$ à $(60, 0)$ avec carte (@fig-co-degressif). L'ensemble n'est pas convexe. Une carte de fidélité et un tarif dégressif sont, pour le consommateur, la même contrainte.
+
+::: {#exr-co-8}
+## Deux contraintes à la fois
+
+Outre son budget, le consommateur du fil rouge dispose de $60$ minutes pour consommer : un pain lui prend $1$ minute, un litre de lait $4$ minutes. Décrire l'ensemble des paniers accessibles. Est-il convexe ?
+:::
+
+**Solution.** Budget : $30 x_1 + 60 x_2 \le 1\,200$, soit $x_1 + 2 x_2 \le 40$. Temps : $x_1 + 4 x_2 \le 60$. Les deux droites se coupent quand $2 x_2 = 20$ : $x_2 = 10$, $x_1 = 20$.
+
+L'ensemble est le quadrilatère de sommets $(0, 0)$, $(40, 0)$, $(20, 10)$ et $(0, 15)$ : à gauche de $(20, 10)$, c'est le temps qui limite ; à droite, le budget (@fig-co-temps).
+
+**Conclusion.** L'ensemble est convexe : si deux paniers vérifient les deux inégalités, leur mélange les vérifie aussi, par le calcul de la @prp-co-convexe-budget appliqué à chacune. Le coude est ici **saillant**, à l'inverse de celui du tarif dégressif.
+
+::: {#fig-co-temps}
+
+```{=latex}
+\begin{tikzpicture}[x=0.13cm, y=0.2cm, font=\small]
+  \fill[bleuA!10] (0,0) -- (40,0) -- (20,10) -- (0,15) -- cycle;
+  \draw[axe] (0,0) -- (68,0) node[below] {$x_1$ (pain)};
+  \draw[axe] (0,0) -- (0,25) node[above] {$x_2$ (lait)};
+  \foreach \x in {20,40,60} \draw (\x,0) -- (\x,-0.5) node[below] {\x};
+  \foreach \y in {10,15,20} \draw (0,\y) -- (-0.8,\y) node[left] {\y};
+  \draw[courbeD] (0,20) -- (40,0);
+  \draw[courbeS] (0,15) -- (60,0);
+  \draw[repere] (20,0) -- (20,10) -- (0,10);
+  \node[pt=orA] at (20,10) {};
+  \node[etiq, bleuA, right] at (4,21) {budget};
+  \node[etiq, rougeA, right] at (46,5) {temps};
+  \node[etiq, above right] at (20,10) {$(20, 10)$};
+\end{tikzpicture}
+```
+
+Les deux contraintes de l'@exr-co-8. L'ensemble accessible, en couleur, est l'intersection des deux triangles.
+
+:::
+
+### Préférences et axiomes
+
+::: {#exr-co-9}
+## Vérifier les axiomes
+
+On pose $x \succsim y$ lorsque $x_1 + x_2 \ge y_1 + y_2$. Cette préférence est-elle rationnelle ? fortement monotone ? convexe ? Donner une fonction d'utilité.
+:::
+
+**Solution.** La fonction $u(x) = x_1 + x_2$ la représente par définition : la préférence est donc rationnelle (@prp-co-rationnelle). *Monotonie forte.* Si $x \ge y$ et $x \ne y$, la somme des coordonnées de $x$ est strictement plus grande. *Convexité.* Pour un mélange $z$, $u(z) = (1 - t)\,u(x) + t\,u(y) \ge \min\{u(x), u(y)\}$ : $u$ est quasi-concave.
+
+**Conclusion.** Ce sont des substituts parfaits, avec $a = b = 1$ : le consommateur ne regarde que le nombre total d'unités.
+
+::: {#exr-co-10}
+## Une relation incomplète
+
+On pose $x \succsim y$ lorsque $x \ge y$, c'est-à-dire $x_1 \ge y_1$ et $x_2 \ge y_2$. Cette relation est-elle transitive ? complète ? A-t-elle une fonction d'utilité ?
+:::
+
+**Solution.** *Transitive.* Si $x \ge y$ et $y \ge z$, alors $x_1 \ge y_1 \ge z_1$ et $x_2 \ge y_2 \ge z_2$ : $x \ge z$. *Complète.* Non : pour $x = (20, 10)$ et $y = (10, 20)$, on n'a ni $x \ge y$ ni $y \ge x$.
+
+**Conclusion.** La relation n'est pas rationnelle ; par la @prp-co-rationnelle, aucune fonction d'utilité ne la représente. C'est la comparaison terme à terme de la @def-co-ordre : elle ne suffit pas à décrire des goûts, parce qu'elle refuse de trancher.
+
+::: {#exr-co-11}
+## Trois critères, un cycle
+
+Un consommateur compare trois paniers sur trois critères. Le tableau donne le rang de chaque panier pour chaque critère ($1$ : le meilleur). Il préfère strictement un panier à un autre s'il est mieux classé sur **deux critères au moins**.
+
+| Panier | Critère 1 | Critère 2 | Critère 3 |
+|:--------|:-------:|:-------:|:-------:|
+| $A$ | 1 | 2 | 3 |
+| $B$ | 2 | 3 | 1 |
+| $C$ | 3 | 1 | 2 |
+
+Comparer les paniers deux à deux. La préférence est-elle rationnelle ?
+:::
+
+**Solution.** $A$ contre $B$ : $A$ l'emporte sur les critères 1 et 2 ; $A \succ B$. $B$ contre $C$ : $B$ l'emporte sur les critères 1 et 3 ; $B \succ C$. $C$ contre $A$ : $C$ l'emporte sur les critères 2 et 3 ; $C \succ A$.
+
+**Conclusion.** $A \succ B \succ C \succ A$ : la préférence est complète mais pas transitive. Elle n'a pas de fonction d'utilité, et le consommateur s'expose aux échanges en cercle de l'@exm-co-cycle. Chaque critère, pris seul, donne pourtant un classement cohérent : c'est leur combinaison par une règle de majorité qui produit le cycle.
+
+::: {#exr-co-12}
+## Retour sur la préférence lexicographique
+
+Pour la préférence lexicographique de l'@exm-co-lexico :
+
+1. montrer que deux paniers distincts ne sont jamais indifférents ;
+2. montrer, avec le panier $y = (3, 7)$, qu'elle n'est pas continue.
+:::
+
+**Solution.** *Question 1.* Soient $x \ne y$. Si $x_1 \ne y_1$, celui qui a le plus de pain est strictement préféré. Si $x_1 = y_1$, alors $x_2 \ne y_2$, et celui qui a le plus de lait est strictement préféré. Dans tous les cas, l'un est strictement préféré à l'autre.
+
+*Question 2.* Soit $x^{(n)} = \left(3 + \dfrac{1}{n},\ 0\right)$. Chaque terme contient plus de $3$ pains : $x^{(n)} \succ y$. La suite tend vers $(3, 0)$, et $y = (3, 7) \succ (3, 0)$, car à pain égal $y$ a plus de lait. La comparaison se renverse à la limite : la @def-co-continue n'est pas vérifiée.
+
+**Commentaire.** Chaque courbe d'indifférence est un point. Il n'y a pas de substitution possible : aucune quantité de lait ne compense la perte d'une miette de pain.
+
+### Utilité et ordinalité
+
+::: {#exr-co-13}
+## Quelles fonctions représentent la même préférence ?
+
+Soit $u(x_1, x_2) = x_1 x_2$, sur les paniers tels que $x_1, x_2 > 0$. Dire si chacune des fonctions suivantes représente la même préférence : (a) $(x_1 x_2)^3$ ; (b) $x_1 x_2 + 5$ ; (c) $-\dfrac{1}{x_1 x_2}$ ; (d) $(x_1 x_2 - 100)^2$ ; (e) $x_1 + x_2$.
+:::
+
+**Solution.** On cherche si la fonction s'écrit $f \circ u$ avec $f$ strictement croissante sur $]0, +\infty[$ (@thm-co-ordinal).
+
+- (a) $f(a) = a^3$ : strictement croissante. Oui.
+- (b) $f(a) = a + 5$ : strictement croissante. Oui.
+- (c) $f(a) = -\dfrac{1}{a}$ : strictement croissante sur $]0, +\infty[$, puisque $\dfrac{1}{a}$ y décroît. Oui.
+- (d) $f(a) = (a - 100)^2$ : décroissante puis croissante. Non : $(5, 10)$ et $(15, 10)$ ont pour utilités $50$ et $150$, mais la fonction vaut $2\,500$ pour les deux.
+- (e) Ce n'est pas une fonction de $x_1 x_2$. Non : $(1, 9)$ et $(3, 3)$ ont le même produit, $9$, et des sommes différentes, $10$ et $6$.
+
+::: {#exr-co-14}
+## Comparer deux personnes
+
+Ali et Sara ont les mêmes préférences, représentées par $u = x_1 x_2$. Ali consomme $(20, 10)$, Sara $(10, 10)$. Que valent les énoncés : (a) « Ali préfère son panier à celui de Sara » ; (b) « Ali est deux fois plus satisfait que Sara » ; (c) « donner un pain à Sara augmente la satisfaction totale » ?
+:::
+
+**Solution.** (a) $u(20, 10) = 200 > 100$ : vrai, et vrai pour toute écriture. L'énoncé est ordinal ; il parle des préférences d'Ali.
+
+(b) Faux en tant qu'énoncé sur les personnes : le rapport vaut $2$ avec $u$, $4$ avec $u^2$. De plus, rien n'oblige à écrire les préférences d'Ali et de Sara avec la **même** fonction : $u$ pour l'un et $u^2$ pour l'autre décrivent les mêmes goûts.
+
+(c) L'énoncé additionne les utilités de deux personnes. La somme $u_{\text{Ali}} + u_{\text{Sara}}$ change de classement quand on transforme l'une des deux fonctions : il n'a pas de sens dans une théorie ordinale.
+
+**Commentaire.** Une théorie où l'utilité n'est qu'un classement ne permet **aucune** comparaison de satisfaction entre personnes. Ce point pèsera lourd au chapitre 11.
+
+::: {#exr-co-15}
+## La règle de la diagonale
+
+Calculer l'utilité « de la diagonale » du @thm-co-existence : (a) pour $u = x_1 + 2x_2$, au panier $(12, 3)$ ; (b) pour $u = x_1^2 x_2$, au panier $(4, 32)$ ; (c) pour $u = \min\left\{x_1, \dfrac{x_2}{2}\right\}$, au panier $(5, 16)$.
+:::
+
+**Solution.** On cherche $t$ tel que $u(t, t) = u(x)$.
+
+(a) $3t = 12 + 6 = 18$ : $t = 6$. (b) $t^3 = 16 \times 32 = 512$ : $t = 8$. (c) $u(t, t) = \min\left\{t, \dfrac{t}{2}\right\} = \dfrac{t}{2}$ et $u(5, 16) = \min\{5, 8\} = 5$ : $t = 10$.
+
+**Commentaire.** Dans le cas (c), la préférence n'est pas fortement monotone, et le théorème ne s'applique pas tel quel ; la construction fonctionne quand même, parce que l'utilité croît strictement le long de la diagonale.
+
+```{r}
+#| label: co-exr15-r
+c(diag_u(12, 3, function(a, b) a + 2 * b),
+  diag_u(4, 32, function(a, b) a^2 * b),
+  diag_u(5, 16, function(a, b) pmin(a, b / 2)))    # attendu : 6 8 10
+```
+
+```{python}
+#| label: co-exr15-python
+print(round(diag_u(12, 3, lambda a, b: a + 2 * b), 6),
+      round(diag_u(4, 32, lambda a, b: a**2 * b), 6),
+      # attendu : 6.0 8.0 10.0
+      round(diag_u(5, 16, lambda a, b: min(a, b / 2)), 6))
+```
+
+::: {#exr-co-16}
+## Une transformation décroissante
+
+Soit $u$ une fonction d'utilité représentant $\succsim$, et $g$ une fonction strictement **décroissante**. Que représente $g \circ u$ ? Application : $u = x_1 x_2$ et $g(a) = -a$.
+:::
+
+**Solution.** Une fonction strictement décroissante renverse l'ordre : $u(x) \ge u(y)$ équivaut à $g(u(x)) \le g(u(y))$. Donc $g \circ u$ représente la préférence **inverse** : celle pour laquelle $x$ est au moins aussi bon que $y$ quand $y \succsim x$.
+
+*Application.* $-x_1 x_2$ représente un consommateur qui préfère toujours le panier de plus petit produit : pour lui, les deux objets sont des « maux ».
+
+### Courbes d'indifférence
+
+::: {#exr-co-17}
+## Une courbe hors d'atteinte
+
+Pour $u = x_1 x_2$, donner quatre points de la courbe d'indifférence de niveau $300$. Un panier de cette courbe est-il accessible sur le fil rouge ? Et avec un revenu de $1\,800$ ?
+:::
+
+**Solution.** $x_2 = \dfrac{300}{x_1}$ : $(10, 30)$, $(15, 20)$, $(20, 15)$, $(30, 10)$.
+
+*Revenu $1\,200$.* Sur la droite de budget, $u = 200 - \dfrac{1}{2}\,(x_1 - 20)^2 \le 200 < 300$ (@exm-co-xy) ; à l'intérieur de l'ensemble budgétaire, l'utilité est plus faible encore. Aucun panier de niveau $300$ n'est accessible.
+
+*Revenu $1\,800$.* Droite : $x_2 = 30 - \dfrac{x_1}{2}$ ; sur elle, $u = x_1\left(30 - \dfrac{x_1}{2}\right) = 450 - \dfrac{1}{2}\,(x_1 - 30)^2$. Elle vaut $300$ quand $(x_1 - 30)^2 = 300$, soit $x_1 = 30 \pm 10\sqrt{3}$ : $x_1 \approx 12{,}7$ ou $47{,}3$.
+
+**Conclusion.** Avec $1\,800$ dinars, la courbe de niveau $300$ traverse la droite de budget en deux points, et le consommateur peut atteindre jusqu'au niveau $450$.
+
+::: {#exr-co-18}
+## Vérifier une convexité
+
+Soit $u(x_1, x_2) = \sqrt{x_1} + \sqrt{x_2}$. Écrire la courbe d'indifférence de niveau $k$, montrer qu'elle est décroissante et convexe, et vérifier sur les paniers $(4, 16)$ et $(16, 4)$.
+:::
+
+**Solution.** $\sqrt{x_2} = k - \sqrt{x_1}$, donc $x_2 = f(x_1) = \left(k - \sqrt{x_1}\right)^2$ pour $0 < x_1 \le k^2$. En développant, $f(x_1) = k^2 - 2k\sqrt{x_1} + x_1$, d'où
+$$f'(x_1) = 1 - \frac{k}{\sqrt{x_1}}, \qquad f''(x_1) = \frac{k}{2\,x_1^{3/2}} .$$
+Pour $x_1 < k^2$, $\sqrt{x_1} < k$ : $f' < 0$, la courbe décroît. $f'' > 0$ : elle est convexe.
+
+*Vérification.* $u(4, 16) = 2 + 4 = 6$ et $u(16, 4) = 6$. Leur milieu $(10, 10)$ a pour utilité $2\sqrt{10} \approx 6{,}32 > 6$.
+
+**Conclusion.** Par le critère pratique du @thm-co-quasiconcave, la préférence est convexe.
+
+::: {#exr-co-19}
+## Un bien et un mal
+
+Un locataire apprécie la surface $x_1$ de son logement et n'aime pas le bruit $x_2$ : $u(x_1, x_2) = x_1 - 2x_2$. Tracer une courbe d'indifférence. La préférence est-elle monotone ? Comment se ramener au cadre du chapitre ?
+:::
+
+**Solution.** Niveau $k$ : $x_1 - 2x_2 = k$, soit $x_2 = \dfrac{x_1 - k}{2}$. La courbe est une droite **croissante** : pour accepter plus de bruit, il faut plus de surface.
+
+*Monotonie.* Non : $(30, 5) \ge (30, 2)$ et pourtant $u(30, 5) = 20 < u(30, 2) = 26$.
+
+*Changement de variable.* Si le bruit ne peut pas dépasser $10$, on pose $y_2 = 10 - x_2$, le « calme ». Alors $u = x_1 - 2\,(10 - y_2) = x_1 + 2 y_2 - 20$ : en surface et en calme, ce sont des substituts parfaits, fortement monotones.
+
+### Familles usuelles
+
+::: {#exr-co-20}
+## Reconnaître la famille
+
+Dire à quelle famille appartient chacune des utilités suivantes : (a) $3x_1 + x_2$ ; (b) $\min\{2x_1, x_2\}$ ; (c) $x_1^{1/3} x_2^{2/3}$ ; (d) $x_1 + \sqrt{x_2}$ ; (e) $(x_1 + x_2)^2$ ; (f) $x_1^2 x_2^2$.
+:::
+
+**Solution.** (a) Substituts parfaits. (b) Compléments parfaits : deux unités du bien 2 pour une du bien 1. (c) Cobb–Douglas. (d) Quasi-linéaire, le bien 1 jouant le rôle de la monnaie. (e) Substituts parfaits : c'est $f(x_1 + x_2)$ avec $f(a) = a^2$, strictement croissante sur les nombres positifs. (f) Cobb–Douglas : c'est $(x_1 x_2)^2$, même préférence que $x_1 x_2$.
+
+**Commentaire.** Les cas (e) et (f) rappellent la dernière règle de la méthode : simplifier d'abord par une transformation croissante.
+
+::: {#exr-co-21}
+## Une recette
+
+Un pâtissier fait des gâteaux qui demandent chacun $3$ œufs et $200$ grammes de farine. Écrire une fonction d'utilité donnant le nombre de gâteaux possibles avec $x_1$ œufs et $x_2$ grammes de farine. Combien de gâteaux avec $(12, 600)$, $(9, 800)$ et $(15, 1\,000)$ ?
+:::
+
+**Solution.** $u(x_1, x_2) = \min\left\{\dfrac{x_1}{3},\ \dfrac{x_2}{200}\right\}$. Alors $u(12, 600) = \min\{4, 3\} = 3$ ; $u(9, 800) = \min\{3, 4\} = 3$ ; $u(15, 1\,000) = \min\{5, 5\} = 5$.
+
+**Commentaire.** Les deux premiers paniers sont indifférents : dans l'un il reste trois œufs, dans l'autre deux cents grammes de farine. Ce sont des compléments parfaits, avec $a = \dfrac{1}{3}$ et $b = \dfrac{1}{200}$.
+
+### Problème de synthèse
+
+::: {#exr-co-22}
+## Des choix cohérents ?
+
+On observe deux fois le même consommateur. On suppose que, dans chaque situation, il a choisi l'unique panier qu'il préfère parmi ceux qu'il peut s'offrir.
+
+*Première situation.* Prix $(30, 60)$, revenu $1\,200$ : il choisit $X = (30, 5)$.
+
+*Seconde situation.* Prix $(20, 80)$, revenu $1\,400$ : il choisit $Y = (10, 15)$.
+
+1. Vérifier que chaque panier épuise le revenu de sa situation.
+2. Le panier $Y$ était-il accessible dans la première situation ? Le panier $X$ dans la seconde ?
+3. Existe-t-il une préférence rationnelle qui explique ces deux choix ?
+4. Reprendre la question 3 si, dans la seconde situation, les prix sont $(60, 30)$ et le revenu $1\,050$.
+:::
+
+**Solution.** *Question 1.* $30 \times 30 + 60 \times 5 = 1\,200$ ; $20 \times 10 + 80 \times 15 = 1\,400$.
+
+*Question 2.* $Y$ aux premiers prix : $300 + 900 = 1\,200 \le 1\,200$, accessible. $X$ aux seconds prix : $600 + 400 = 1\,000 \le 1\,400$, accessible.
+
+*Question 3.* Dans la première situation, il a choisi $X$ alors que $Y$ était accessible : $X \succ Y$. Dans la seconde, il a choisi $Y$ alors que $X$ était accessible : $Y \succ X$. Par le point 3 du @lem-co-equivalence, ces deux comparaisons s'excluent. **Aucune** préférence rationnelle n'explique les deux choix.
+
+*Question 4.* $Y$ coûte $600 + 450 = 1\,050$ : il épuise le revenu. $X$ coûte $1\,800 + 150 = 1\,950 > 1\,050$ : il n'était pas accessible. Le second choix ne dit donc rien de la comparaison entre $X$ et $Y$ ; le premier dit $X \succ Y$. Il n'y a pas de contradiction.
+
+**Commentaire.** C'est le principe des préférences révélées : sans jamais interroger le consommateur, on peut **réfuter** l'hypothèse qu'il a des préférences rationnelles et stables. On ne peut pas la démontrer : l'absence de contradiction sur deux observations ne garantit rien pour une troisième.
+
+```{r}
+#| label: co-exr22-r
+X <- c(30, 5); Y <- c(10, 15)
+cout2 <- function(x, p) sum(p * x)
+ligne <- function(p, m) c(X = cout2(X, p), Y = cout2(Y, p), revenu = m)
+rbind(situation1 = ligne(c(30, 60), 1200), situation2 = ligne(c(20, 80), 1400),
+      question4  = ligne(c(60, 30), 1050))
+# attendu : 1200 1200 1200 ; 1000 1400 1400 ; 1950 1050 1050
+```
+
+```{python}
+#| label: co-exr22-python
+X, Y = np.array([30, 5]), np.array([10, 15])
+for p, m in (((30, 60), 1200), ((20, 80), 1400), ((60, 30), 1050)):
+    print(int(X @ np.array(p)), int(Y @ np.array(p)), m)
+# attendu : 1200 1200 1200 ; 1000 1400 1400 ; 1950 1050 1050
+```
+
+## Exercices complémentaires {#sec-co-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-co-c1}
+## Baisser un prix agrandit l'ensemble
+
+Montrer que si $p_1' \le p_1$, alors $B(p, m)$ est inclus dans l'ensemble budgétaire obtenu en remplaçant $p_1$ par $p_1'$.
+:::
+
+*Réponse.* $p_1' x_1 + p_2 x_2 \le p_1 x_1 + p_2 x_2 \le m$, puisque $x_1 \ge 0$.
+
+::: {#exr-co-c2}
+## Trois biens
+
+Écrire l'ensemble budgétaire pour trois biens de prix $30$, $60$ et $180$ et un revenu de $1\,800$. Combien d'unités de chaque bien peut-on acheter au plus ? Le panier $(20, 10, 3)$ est-il accessible ?
+:::
+
+*Réponse.* $30 x_1 + 60 x_2 + 180 x_3 \le 1\,800$ ; au plus $60$, $30$ et $10$ unités. Le panier coûte $600 + 600 + 540 = 1\,740$ : accessible.
+
+::: {#exr-co-c3}
+## La préférence stricte est transitive
+
+Montrer que, pour une préférence rationnelle, $x \succ y$ et $y \succ z$ entraînent $x \succ z$.
+:::
+
+*Réponse.* $x \succ y$ donne $x \succsim y$ ; avec $y \succ z$, le point 2 du @lem-co-equivalence donne $x \succ z$.
+
+::: {#exr-co-c4}
+## Monotonie et indifférence
+
+Pour une préférence rationnelle et monotone, montrer que si $x \gg y$ et $y \sim z$, alors $x \succ z$.
+:::
+
+*Réponse.* $x \succ y$ par monotonie et $y \succsim z$ ; le point 2 du @lem-co-equivalence conclut.
+
+::: {#exr-co-c5}
+## Normaliser une Cobb–Douglas
+
+Montrer que $x_1^{\alpha} x_2^{\beta}$ et $x_1^{a} x_2^{1 - a}$, avec $a = \dfrac{\alpha}{\alpha + \beta}$, représentent la même préférence sur les paniers à coordonnées strictement positives.
+:::
+
+*Réponse.* La seconde est la première élevée à la puissance $\dfrac{1}{\alpha + \beta} > 0$, transformation strictement croissante sur les nombres positifs.
+
+::: {#exr-co-c6}
+## Le plus grand des deux
+
+Soit $u(x_1, x_2) = \max\{x_1, x_2\}$. Dessiner une courbe d'indifférence. La préférence est-elle convexe ?
+:::
+
+*Réponse.* La courbe de niveau $k$ est formée des segments $x_1 = k$, $x_2 \le k$ et $x_2 = k$, $x_1 \le k$ : un angle droit de sommet $(k, k)$. Non convexe : $(4, 0)$ et $(0, 4)$ valent $4$, leur milieu $(2, 2)$ vaut $2$.
+
+::: {#exr-co-c7}
+## Aide en nature, cas général
+
+Dans le @cor-co-nature, quelle est l'aire de la partie de l'ensemble budgétaire que l'aide en nature fait perdre par rapport à l'aide en monnaie ? Application au fil rouge avec $g = 10$.
+:::
+
+*Réponse.* C'est un triangle de base $g$ et de hauteur $\dfrac{p_1 g}{p_2}$ : aire $\dfrac{p_1 g^2}{2 p_2}$. Fil rouge : $\dfrac{30 \times 100}{120} = 25$.
+
+::: {#exr-co-c8}
+## Programmer le test de transitivité
+
+Une préférence sur $n$ paniers est donnée par une matrice $R$ où $R_{ij} = 1$ si le panier $i$ est au moins aussi bon que le panier $j$. Écrire, en R et en Python, une fonction qui teste la complétude et la transitivité. La tester sur l'@exr-co-11.
+:::
+
+*Réponse.* Complétude : $R_{ij} + R_{ji} \ge 1$. Transitivité : $R_{ij} = R_{jk} = 1$ entraîne $R_{ik} = 1$. Sur l'@exr-co-11, seule la complétude est vérifiée.

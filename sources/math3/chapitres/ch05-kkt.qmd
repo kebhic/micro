@@ -1,0 +1,1212 @@
+# Les conditions KKT {#sec-kk}
+
+```{r}
+#| label: kk-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Une centrale électrique sert deux moments de la journée : la pointe et le creux. Chaque unité de capacité coûte $20$ par jour, que l'on s'en serve ou non. Qui doit la payer ? Les clients de la pointe, ceux du creux, ou tous à parts égales ? La réponse est dans deux nombres : les **multiplicateurs** des deux contraintes de capacité.
+
+Encore faut-il qu'ils existent. *Mathématiques 2* (chapitre 9) a montré comment s'en servir, et a **admis** leur existence. Le chapitre 2 l'a démontrée quand les contraintes sont affines. Mais sous la contrainte $x^2 \le 0$, le maximum de $x$ est $0$, et aucun multiplicateur ne convient. Il faut donc une hypothèse. Laquelle, et que se passe-t-il sans elle ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi une contrainte a-t-elle un prix, et quand n'en a-t-elle pas ?
+:::
+
+On part d'un théorème toujours vrai, mais parfois vide, celui de Fritz John. On ajoute ensuite ce qu'il faut pour le rendre utile (@fig-kk-carte).
+
+**Statut des résultats.** Tout est démontré. Le théorème admis au chapitre 9 de *Mathématiques 2* l'est à la @sec-kk-qualification.
+
+**Outils mathématiques.** Lemme de Farkas et théorème de Gordan (chapitre 2) ; gradient et fonctions implicites (*Mathématiques 2*, chapitres 6 et 10).
+
+::: {#fig-kk-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-kk-directions} Directions}\\ tangentes, linéarisées};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-kk-john} Fritz John}\\ toujours vrai,\\ parfois vide};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-kk-qualification} Bonnes contraintes}\\ KKT démontré};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-kk-egalites} Égalités}\\ suivre une surface};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-kk-multiplicateurs} Un prix,}\\ plusieurs, aucun};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-kk-candidats} Candidats},\\ \textbf{\ref*{sec-kk-capacite} capacité}, \textbf{\ref*{sec-kk-numerique} calcul}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1939" lieu="Chicago"}
+Karush énonce les conditions dans un mémoire de maîtrise, qu'il ne publie pas [@Karush1939]. Son portrait est dans *Mathématiques 2*, chapitre 9.
+:::
+
+::: {.jalon an="1948" lieu="New York"}
+Fritz John traite les inégalités dans un volume offert à Richard Courant [@John1948]. Une revue avait d'abord refusé son article.
+:::
+
+::: {.jalon an="1949" lieu="Paris"}
+Boiteux explique comment tarifer l'électricité à la pointe [@Boiteux1949 ; traduction anglaise, @Boiteux1960].
+:::
+
+::: {.jalon an="1951" lieu="Berkeley"}
+Kuhn et Tucker publient la « programmation non linéaire » [@KuhnTucker1951]. La même année, la RAND diffuse un mémorandum de Slater, dont la condition porte le nom [@Slater1951].
+:::
+
+::: {.jalon an="1967" lieu="États-Unis"}
+Mangasarian et Fromovitz donnent une condition qui convient aux égalités et aux inégalités [@MangasarianFromovitz1967].
+:::
+
+::: {.jalon an="1977" lieu="Montréal"}
+Gauvin relie cette condition à l'ensemble des multiplicateurs [@Gauvin1977].
+:::
+
+::: {.sources}
+@Kjeldsen2000 ; @Cottle2012. Les textes de Karush, John, Slater, Mangasarian et Fromovitz, Gauvin et Boiteux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Pourquoi les contraintes courbes posent problème {#sec-kk-directions}
+
+### Le problème et les conditions
+
+Dans tout le chapitre, $U$ est un ouvert de $\mathbb{R}^n$, et $f, g_1, \dots, g_m$ sont des fonctions de classe $C^1$ sur $U$. On cherche
+$$\max f(x) \quad \text{sous les contraintes} \quad g_1(x) \le c_1, \ \dots, \ g_m(x) \le c_m.$$
+On note $S$ l'ensemble des points qui respectent les contraintes. En $a \in S$, une contrainte est **saturée** si $g_j(a) = c_j$ ; on note $I(a)$ l'ensemble des indices des contraintes saturées.
+
+::: {#def-kk-kkt}
+## Conditions KKT, rappel
+
+Un point $a \in S$ vérifie les **conditions KKT** s'il existe $\lambda_1, \dots, \lambda_m \ge 0$ tels que
+$$\nabla f(a) = \lambda_1\nabla g_1(a) + \dots + \lambda_m\nabla g_m(a), \qquad \text{et } \lambda_j = 0 \text{ dès que } g_j(a) < c_j.$$
+Les nombres $\lambda_j$ sont des **multiplicateurs**.
+:::
+
+- $\lambda_j$ : le **prix** de la contrainte $j$, ce que rapporterait un peu de marge en plus ;
+- la dernière condition : une contrainte qui ne gêne pas ne vaut rien.
+
+### Deux façons de regarder une direction
+
+Au chapitre 2, l'argument était simple : si les contraintes sont affines, on peut avancer un peu dans toute direction que leurs gradients autorisent. Avec des contraintes courbes, les gradients peuvent mentir.
+
+::: {#def-kk-directions}
+## Direction linéarisée, direction tangente
+
+Soit $a \in S$.
+
+- Une direction $d$ est **linéarisée** si $\nabla g_j(a) \cdot d \le 0$ pour tout $j \in I(a)$. On note $L(a)$ leur ensemble.
+- Une direction $d$ est **tangente** s'il existe des points $x^k \in S$ tendant vers $a$ et des nombres $t_k > 0$ tendant vers $0$ tels que $\dfrac{x^k - a}{t_k} \to d$. On note $T(a)$ leur ensemble.
+:::
+
+- $L(a)$ se calcule : ce sont des inégalités linéaires. C'est ce que **disent** les gradients ;
+- $T(a)$ est la vérité : les directions dans lesquelles on peut partir de $a$ en restant dans $S$.
+
+::: {#prp-kk-directions}
+## Ce que l'on sait toujours
+
+Soit $a \in S$.
+
+1. $T(a) \subset L(a)$.
+2. $T(a)$ est fermé.
+3. Si $a$ est un maximum local de $f$ sur $S$, alors $\nabla f(a) \cdot d \le 0$ pour tout $d \in T(a)$.
+:::
+
+::: {.proof}
+*Énoncé 1.* Soit $j \in I(a)$. Comme $g_j(x^k) \le c_j = g_j(a)$ et que $g_j$ est différentiable, $0 \ge \dfrac{g_j(x^k) - g_j(a)}{t_k} \to \nabla g_j(a) \cdot d$.
+
+*Énoncé 2.* Soit $d^k \in T(a)$ avec $d^k \to d$. Pour chaque $k$, on choisit $x^k \in S$ et $t_k > 0$ tels que $\lVert x^k - a \rVert$, $t_k$ et $\left\lVert \dfrac{x^k - a}{t_k} - d^k \right\rVert$ soient au plus $\dfrac1k$. Alors $\dfrac{x^k - a}{t_k} \to d$.
+
+*Énoncé 3.* De même, $0 \ge \dfrac{f(x^k) - f(a)}{t_k} \to \nabla f(a) \cdot d$.
+:::
+
+::: {#exm-kk-disque}
+## Un disque, où tout va bien
+
+Soit $S$ le disque $x^2 + y^2 \le 25$ et $a = (3, 4)$. Calculer $L(a)$ et $T(a)$. Pourquoi $a$ est-il le maximum de $6x + 8y$ sur $S$ ?
+:::
+
+**Résolution.** $\nabla g(a) = (6, 8)$, donc $L(a) = \{d : 6d_1 + 8d_2 \le 0\}$. Si $6d_1 + 8d_2 < 0$, $\lVert a + td \rVert^2 = 25 + t(6d_1 + 8d_2) + t^2\lVert d \rVert^2 < 25$ pour $t$ petit : $d$ est tangente. Comme $T(a)$ est fermé, il contient aussi les directions où $6d_1 + 8d_2 = 0$.
+
+**Résultat.** $T(a) = L(a)$ : les gradients disent vrai. $\nabla f = (6, 8) = 1 \times \nabla g(a)$ : KKT est vérifié avec $\lambda = 1$, et l'objectif est linéaire sur un convexe. Le maximum vaut $50$.
+
+::: {#exm-kk-pointe}
+## La pointe
+
+Maximiser $f(x, y) = x$ sous $y \le (1 - x)^3$ et $y \ge 0$. Trouver le maximum, puis $L(a)$, $T(a)$, et essayer les conditions KKT.
+:::
+
+**Résolution.** Il faut $(1 - x)^3 \ge 0$, donc $x \le 1$ : le maximum est $a = (1, 0)$. Avec $g_1 = y - (1 - x)^3$ et $g_2 = -y$ :
+$$\nabla g_1(a) = \big(3(1 - x)^2,\ 1\big) = (0, 1), \qquad \nabla g_2(a) = (0, -1).$$
+$L(a) = \{d : d_2 = 0\}$ : les gradients autorisent à aller à droite. Mais $S$ s'arrête en $x = 1$ : $T(a) = \{(d_1, 0) : d_1 \le 0\}$.
+
+**Résultat.** $\nabla f(a) = (1, 0)$ n'est pas une combinaison de $(0, 1)$ et $(0, -1)$ : les conditions KKT sont fausses en ce maximum (@fig-kk-pointe). La direction $(1, 0)$ est linéarisée sans être tangente.
+
+::: {#fig-kk-pointe}
+
+```{=latex}
+\begin{tikzpicture}[x=4.6cm, y=3.3cm]
+  \fill[bleuB] plot[domain=0:1, samples=60] (\x,{(1-\x)^3}) -- (0,0) -- cycle;
+  \draw[line width=1.3pt, draw=bleuA] plot[domain=-0.02:1.45, samples=80] (\x,{(1-\x)^3});
+  \draw[axe] (0,0) -- (1.75,0) node[right, etiq] {$x$}; \draw[axe] (0,0) -- (0,1.2) node[above, etiq] {$y$};
+  \draw[->, line width=1.2pt, draw=vertA] (1,0) -- (1,0.42) node[right, etiq, text=vertA] {$\nabla g_1$}; \draw[->, line width=1.2pt, draw=violetA] (1,0) -- (1,-0.42) node[left, etiq, text=violetA] {$\nabla g_2$};
+  \draw[->, line width=1.5pt, draw=rougeA] (1,0) -- (1.42,0) node[above, etiq, text=rougeA] {$\nabla f$}; \node[eq] at (1,0) {};
+  \node[etiq, text=bleuA] at (0.2,0.2) {$S$}; \node[etiq, anchor=south west] at (1.02,0.02) {$a$}; \node[etiq, text=bleuA, anchor=west] at (0.32,0.42) {$y = (1 - x)^3$};
+\end{tikzpicture}
+```
+
+Une pointe. Les deux gradients sont opposés : ils ne voient pas que l'ensemble $S$ se ferme en $a$.
+
+:::
+
+## Fritz John : toujours vrai, parfois vide {#sec-kk-john}
+
+::: {#thm-kk-john}
+## Théorème de Fritz John
+
+Soit $a$ un maximum local de $f$ sur $S$. Il existe des nombres $\mu_0, \mu_1, \dots, \mu_m \ge 0$, **non tous nuls**, tels que
+$$\mu_0\nabla f(a) = \mu_1\nabla g_1(a) + \dots + \mu_m\nabla g_m(a), \qquad \text{et } \mu_j = 0 \text{ dès que } g_j(a) < c_j.$$
+:::
+
+::: {.proof}
+*Pas de direction idéale.* Supposons qu'il existe $d$ avec $\nabla f(a) \cdot d > 0$ et $\nabla g_j(a) \cdot d < 0$ pour tout $j \in I(a)$. Pour $t > 0$ petit, $f(a + td) > f(a)$ et $g_j(a + td) < c_j$ pour $j \in I(a)$ ; les autres contraintes restent respectées par continuité. Donc $a$ ne serait pas un maximum local.
+
+*Gordan.* Il n'existe donc pas de $d$ dont le produit scalaire avec $-\nabla f(a)$ et avec chaque $\nabla g_j(a)$, $j \in I(a)$, soit strictement négatif. Le @thm-cf-gordan donne des poids positifs ou nuls, non tous nuls, tels que $-\mu_0\nabla f(a) + \sum_{j \in I(a)} \mu_j\nabla g_j(a) = 0$. On pose $\mu_j = 0$ pour $j \notin I(a)$.
+:::
+
+- si $\mu_0 > 0$, on divise par $\mu_0$ et l'on obtient les conditions KKT ;
+- si $\mu_0 = 0$, l'objectif a **disparu** de l'équation : elle ne parle plus que des contraintes.
+
+::: {#exm-kk-john}
+## Un théorème vide
+
+Trouver les poids de Fritz John pour la pointe de l'@exm-kk-pointe, puis pour $\max x$ sous $x^2 \le 0$.
+:::
+
+**Résolution.** *Pointe.* $\mu_0(1, 0) = \mu_1(0, 1) + \mu_2(0, -1)$ impose $\mu_0 = 0$ et $\mu_1 = \mu_2$ : les poids sont $(0, 1, 1)$, à un facteur près. *Contrainte $x^2 \le 0$.* En $0$, $\mu_0 \times 1 = \mu_1 \times 0$ : les poids sont $(0, 1)$.
+
+**Résultat.** Dans les deux cas, on pourrait changer d'objectif sans changer les poids. Le théorème est vrai, mais il n'apprend rien sur le choix.
+
+::: {#exm-kk-john-plein}
+## Un théorème plein
+
+Trouver les poids de Fritz John pour $\max xy$ sous $x^2 + y^2 \le 50$, au point $(5, 5)$.
+:::
+
+**Résolution.** $\nabla f = (5, 5)$ et $\nabla g = (10, 10)$ : $\mu_0(5, 5) = \mu_1(10, 10)$, donc $\mu_0 = 2\mu_1$.
+
+**Résultat.** Les poids sont $(2, 1)$, à un facteur près. Ici $\mu_0 > 0$ : on divise, et $\lambda = \dfrac12$. Desserrer la contrainte de $1$ augmente $xy$ d'environ $0{,}5$ ; en effet, avec $51$, le maximum est $25{,}5$.
+
+::: {.portrait nom="Fritz John" dates="1910 – 1994" lieux="Göttingen, Cambridge, Lexington, New York" initiales="FJ" image="images/portraits/john.jpg" index="John, Fritz"}
+**De Göttingen à New York.** Né à Berlin, Fritz John étudie à Göttingen de 1929 à 1933. Les lois de 1933 lui ferment toute carrière en Allemagne. Courant l'aide à gagner Cambridge, où il passe un an, puis il enseigne au Kentucky à partir de 1935. Il rejoint l'université de New York en 1946 et y reste. Il est surtout connu pour ses travaux sur les équations aux dérivées partielles.
+
+**Lien avec le chapitre.** Son article sur les inégalités paraît en 1948, dans le volume des soixante ans de Courant. Il passe d'abord inaperçu.
+
+::: {.plusloin}
+@John1948 ; @Kjeldsen2000 ; notice de l'archive MacTutor [@MacTutorJohn].
+:::
+:::
+
+## Quand les contraintes sont bonnes {#sec-kk-qualification}
+
+Une hypothèse qui assure $\mu_0 > 0$ s'appelle une **qualification** des contraintes. Elle porte sur les contraintes, jamais sur l'objectif.
+
+### Une direction qui rentre
+
+::: {#def-kk-mf}
+## Condition de Mangasarian-Fromovitz
+
+La **condition de Mangasarian-Fromovitz** est vérifiée en $a \in S$ s'il existe une direction $d$ telle que $\nabla g_j(a) \cdot d < 0$ pour **tout** $j \in I(a)$.
+:::
+
+- $d$ : un mouvement qui redonne de la marge à toutes les contraintes saturées **à la fois** ;
+- s'il n'y a pas de contrainte saturée, la condition est vérifiée ;
+- dans la pointe, $d_2 < 0$ et $-d_2 < 0$ sont incompatibles : la condition est fausse.
+
+::: {#thm-kk-mf}
+## KKT, sous la condition de Mangasarian-Fromovitz
+
+Soit $a$ un maximum local de $f$ sur $S$. Si la condition de Mangasarian-Fromovitz est vérifiée en $a$, alors $a$ vérifie les conditions KKT.
+:::
+
+::: {.proof}
+On part des poids de Fritz John. Si $\mu_0 = 0$, alors $\sum_{j \in I(a)} \mu_j\nabla g_j(a) = 0$, avec des $\mu_j \ge 0$ non tous nuls. On prend le produit scalaire avec $d$ : $0 = \sum_{j \in I(a)} \mu_j\,\nabla g_j(a) \cdot d < 0$. Contradiction. Donc $\mu_0 > 0$, et l'on pose $\lambda_j = \dfrac{\mu_j}{\mu_0}$.
+:::
+
+::: {#exm-kk-rentrer}
+## Trouver la direction qui rentre
+
+Maximiser $x + y$ sous $x^2 + y^2 \le 25$ et $x \le 3$. Vérifier la condition de Mangasarian-Fromovitz en $(3, 4)$, puis trouver les multiplicateurs.
+:::
+
+**Résolution.** Les gradients sont $(6, 8)$ et $(1, 0)$. Avec $d = (-1, 0)$, les produits scalaires sont $-6$ et $-1$ : la condition est vérifiée (@fig-kk-rentrer). $(1, 1) = \lambda(6, 8) + \mu(1, 0)$ donne $\lambda = \dfrac18$ et $\mu = \dfrac14$.
+
+**Résultat.** KKT est vérifié, et le maximum est $7$, car l'objectif est linéaire et les contraintes convexes. Une direction trouvée **de tête** suffit : il n'est pas nécessaire que ce soit la meilleure.
+
+::: {#fig-kk-rentrer}
+
+```{=latex}
+\begin{tikzpicture}[x=0.62cm, y=0.62cm]
+  \begin{scope}\clip (-1.2,-0.6) rectangle (3,5.6); \fill[bleuB] (0,0) circle [radius=5]; \end{scope}
+  \begin{scope}\clip (-1.2,-0.6) rectangle (6,5.6); \draw[line width=1.2pt, draw=bleuA] (0,0) circle [radius=5]; \draw[line width=1.2pt, draw=violetA] (3,-0.6) -- (3,5.4); \end{scope}
+  \draw[axe] (-1.4,0) -- (6.9,0) node[right, etiq] {$x$}; \draw[axe] (0,-0.6) -- (0,6.1) node[above, etiq] {$y$};
+  \draw[->, line width=1.3pt, draw=bleuA] (3,4) -- (4.2,5.6) node[right, etiq, text=bleuA] {$\nabla g_1$}; \draw[->, line width=1.3pt, draw=violetA] (3,4) -- (4.9,4) node[right, etiq, text=violetA] {$\nabla g_2$};
+  \draw[->, line width=1.5pt, draw=orangeA] (3,4) -- (4.45,5.05) node[right, etiq, text=orangeA] {$\nabla f$}; \draw[->, line width=1.5pt, draw=vertA] (3,4) -- (1.1,4) node[below, etiq, text=vertA] {$d$ rentre};
+  \node[eq] at (3,4) {}; \node[etiq, text=bleuA] at (1.3,1.7) {$S$}; \node[below right, etiq] at (3,0) {$3$};
+\end{tikzpicture}
+```
+
+La direction $d$ s'éloigne des deux contraintes à la fois. Le gradient de l'objectif est dans le cône des deux autres.
+
+:::
+
+::: {#thm-kk-independants}
+## Des gradients indépendants : un seul système de prix
+
+Soit $a$ un maximum local de $f$ sur $S$. Si les gradients $\nabla g_j(a)$, $j \in I(a)$, sont linéairement indépendants, alors $a$ vérifie les conditions KKT, et les multiplicateurs sont **uniques**.
+:::
+
+::: {.proof}
+Le système $\nabla g_j(a) \cdot d = -1$, $j \in I(a)$, a une solution $d$, car ses lignes sont indépendantes. La condition de Mangasarian-Fromovitz est donc vérifiée. Et un vecteur ne s'écrit que d'une façon comme combinaison de vecteurs indépendants.
+:::
+
+### Une marge quelque part : Slater
+
+::: {#thm-kk-tangent}
+## KKT, quand les gradients disent vrai
+
+Soit $a$ un maximum local de $f$ sur $S$. Si $T(a) = L(a)$, alors $a$ vérifie les conditions KKT.
+:::
+
+::: {.proof}
+D'après la @prp-kk-directions, $\nabla f(a) \cdot d \le 0$ pour tout $d$ tel que $\nabla g_j(a) \cdot d \le 0$, $j \in I(a)$. En posant $z = -d$ : $\nabla f(a) \cdot z \ge 0$ pour tout $z$ tel que $\nabla g_j(a) \cdot z \ge 0$, $j \in I(a)$. Le @cor-cf-homogene donne $\nabla f(a) = \sum_{j \in I(a)} \lambda_j\nabla g_j(a)$, avec $\lambda_j \ge 0$.
+:::
+
+::: {#cor-kk-slater}
+## Condition de Slater
+
+On suppose $U$ convexe et chaque $g_j$ **convexe**. On suppose aussi qu'il existe $\bar x \in S$ tel que $g_j(\bar x) < c_j$ pour toute contrainte $g_j$ qui n'est **pas affine**. Alors tout maximum local de $f$ sur $S$ vérifie les conditions KKT.
+:::
+
+::: {.proof}
+Montrons que $L(a) \subset T(a)$. Soit $d^0 = \bar x - a$. Pour $j \in I(a)$, la convexité donne $\nabla g_j(a) \cdot d^0 \le g_j(\bar x) - g_j(a) = g_j(\bar x) - c_j$ : c'est strictement négatif si $g_j$ n'est pas affine, et négatif ou nul si elle l'est.
+
+Soit $d \in L(a)$ et $\varepsilon > 0$. La direction $d + \varepsilon d^0$ vérifie $\nabla g_j(a) \cdot (d + \varepsilon d^0) < 0$ pour les contraintes saturées non affines, et $\le 0$ pour les affines. Pour $t > 0$ petit, $a + t(d + \varepsilon d^0)$ respecte donc toutes les contraintes : $d + \varepsilon d^0 \in T(a)$. Quand $\varepsilon \to 0$, comme $T(a)$ est fermé, $d \in T(a)$. On applique le @thm-kk-tangent.
+:::
+
+C'est le théorème admis dans *Mathématiques 2*. Si **toutes** les contraintes sont affines, aucune marge n'est exigée : on prend $\bar x = a$, et l'on retrouve le @thm-cf-kkt.
+
+- $\bar x$ peut être **n'importe où** dans $S$, loin de $a$ : on vérifie la condition **avant** de connaître la solution ;
+- en économie, $\bar x$ se lit souvent directement : ne rien produire, ne rien dépenser, garder une réserve.
+
+::: {#exm-kk-risque}
+## Du rendement sous un plafond de risque
+
+Deux placements rapportent $3$ et $8$ par unité au-dessus d'un placement sans risque. Le risque d'un choix $(x_1, x_2)$ est $x_1^2 + 4x_2^2$, et ne doit pas dépasser $100$. Quel est le meilleur choix ? Que vaut une unité de risque ?
+:::
+
+**Résolution.** *Slater.* La contrainte est convexe, et $(0, 0)$ a un risque nul : la condition est vérifiée. *KKT.* $(3, 8) = \lambda(2x_1, 8x_2)$, donc $\lambda > 0$, $x_1 = \dfrac{3}{2\lambda}$ et $x_2 = \dfrac1\lambda$. La contrainte est saturée :
+$$\frac{9}{4\lambda^2} + \frac{4}{\lambda^2} = \frac{25}{4\lambda^2} = 100, \qquad \lambda = \frac14.$$
+
+**Résultat.** $x = (6, 4)$, pour un gain de $18 + 32 = 50$. Une unité de risque de plus rapporte environ $0{,}25$. Objectif linéaire, contrainte convexe : le candidat est le maximum (*Mathématiques 2*, chapitre 9).
+
+::: {#exm-kk-gout}
+## Atteindre un niveau de satisfaction
+
+Un ménage veut $\sqrt x + \sqrt y \ge 5$ au moindre coût, aux prix $2$ et $3$. Vérifier la condition de Slater, puis résoudre.
+:::
+
+**Résolution.** On maximise $-(2x + 3y)$ sous $-\sqrt x - \sqrt y \le -5$, contrainte convexe sur l'ouvert $x, y > 0$. *Slater :* $(9, 9)$ donne $6 > 5$. *KKT :* $2 = \dfrac{\lambda}{2\sqrt x}$ et $3 = \dfrac{\lambda}{2\sqrt y}$, soit $\sqrt x = \dfrac\lambda4$ et $\sqrt y = \dfrac\lambda6$. La contrainte saturée donne $\dfrac{5\lambda}{12} = 5$, donc $\lambda = 12$.
+
+**Résultat.** $(9, 4)$, pour une dépense de $30$. Pour un niveau $u$, le même calcul donne $\dfrac65u^2$, dont la dérivée en $5$ est bien $12$ : c'est le **coût marginal** de la satisfaction.
+
+::: {#exm-kk-reecrire}
+## Le même ensemble, mieux écrit
+
+On ajoute à la pointe de l'@exm-kk-pointe la contrainte $x \le 1$, qui ne change pas $S$. Que devient la conclusion ?
+:::
+
+**Résolution.** Le gradient de la nouvelle contrainte est $(1, 0)$. Alors $L(a) = \{d : d_2 = 0,\ d_1 \le 0\} = T(a)$, et $\nabla f(a) = 1 \times (1, 0)$.
+
+**Résultat.** Les conditions KKT sont vérifiées, avec $\lambda = (0, 0, 1)$. L'ensemble $S$ n'a pas changé, ni l'objectif. La qualification porte sur la **description** des contraintes, pas sur l'ensemble.
+
+La @fig-kk-organigramme donne l'ordre à suivre, du plus simple au plus général.
+
+::: {#fig-kk-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 13mm, font=\small]
+  \node[decision, text width=31mm] (q0) {toutes affines ?};
+  \node[boite=vertA, text width=52mm, right=of q0] (r0) {KKT : rien à vérifier};
+  \node[decision, below=of q0, text width=31mm] (q1) {toutes convexes ?};
+  \node[boite=vertA, text width=52mm, right=of q1] (r1) {Slater : un point avec une marge\\ pour les contraintes courbes};
+  \node[decision, below=of q1, text width=31mm] (q2) {gradients\\ indépendants ?};
+  \node[boite=vertA, text width=52mm, right=of q2] (r2) {KKT, multiplicateurs uniques};
+  \node[boite=orangeA, text width=46mm, below=of q2] (e) {Chercher une direction\\ qui rentre (Mangasarian-\\Fromovitz)};
+  \node[boite=rougeA, text width=52mm, right=of e] (r3) {Aucune : examiner ces points\\ à part, un par un};
+  \draw[fleche] (q0) -- node[above, font=\scriptsize] {oui} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {non} (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (e); \draw[fleche] (e) -- (r3);
+\end{tikzpicture}
+```
+
+Organigramme : quelle qualification vérifier ? Les deux premières se vérifient sans connaître la solution.
+
+:::
+
+## Avec des égalités {#sec-kk-egalites}
+
+Une égalité $h(x) = b$ n'a pas de marge. L'écrire $h(x) \le b$ et $-h(x) \le -b$ ne convient pas : aucune direction ne fait baisser les deux à la fois. Il faut la traiter à part, en restant **sur** la surface $h = b$.
+
+::: {#lem-kk-courbe}
+## Suivre une surface
+
+Soit $h = (h_1, \dots, h_k)$ de classe $C^1$ sur $U$ et $a \in U$ tel que les gradients $\nabla h_1(a), \dots, \nabla h_k(a)$ soient indépendants. Soit $d$ une direction telle que $\nabla h_i(a) \cdot d = 0$ pour tout $i$. Il existe une courbe $t \mapsto x(t)$, de classe $C^1$ près de $0$, telle que
+$$x(0) = a, \qquad x'(0) = d, \qquad h(x(t)) = h(a).$$
+:::
+
+::: {.proof}
+Soit $H$ la matrice dont les lignes sont les gradients $\nabla h_i(a)$. On cherche $x(t) = a + td + H^\top u(t)$, avec $u(t) \in \mathbb{R}^k$ : on avance selon $d$, puis on se corrige. Soit $F(t, u) = h(a + td + H^\top u) - h(a)$. On a $F(0, 0) = 0$, et la matrice jacobienne de $F$ par rapport à $u$ en $(0, 0)$ est $HH^\top$, inversible car les lignes de $H$ sont indépendantes. Le théorème des fonctions implicites (*Mathématiques 2*, chapitre 10) donne $u(t)$ de classe $C^1$, avec $u(0) = 0$ et $F(t, u(t)) = 0$. En dérivant en $0$ : $Hd + HH^\top u'(0) = 0$. Comme $Hd = 0$, $u'(0) = 0$ et $x'(0) = d$.
+:::
+
+::: {#thm-kk-general}
+## KKT avec égalités et inégalités
+
+Soit $a$ un maximum local de $f$ sous $g_j(x) \le c_j$, $j = 1, \dots, m$, et $h_i(x) = b_i$, $i = 1, \dots, k$. On suppose que les gradients $\nabla h_i(a)$ sont indépendants et qu'il existe une direction $d^0$ telle que
+$$\nabla h_i(a) \cdot d^0 = 0 \ \text{ pour tout } i, \qquad \nabla g_j(a) \cdot d^0 < 0 \ \text{ pour tout } j \in I(a).$$
+Alors il existe $\lambda_1, \dots, \lambda_m \ge 0$, nuls pour les contraintes non saturées, et $\nu_1, \dots, \nu_k \in \mathbb{R}$, tels que
+$$\nabla f(a) = \sum_{j=1}^m \lambda_j\nabla g_j(a) + \sum_{i=1}^k \nu_i\nabla h_i(a).$$
+:::
+
+::: {.proof}
+Soit $d$ tel que $\nabla h_i(a) \cdot d = 0$ et $\nabla g_j(a) \cdot d < 0$ pour $j \in I(a)$. Sur la courbe du @lem-kk-courbe, les égalités sont respectées, et la dérivée de $g_j(x(t))$ en $0$ est $\nabla g_j(a) \cdot d < 0$ : pour $t > 0$ petit, $x(t)$ respecte toutes les contraintes. Donc $f(x(t)) \le f(a)$, et $\nabla f(a) \cdot d \le 0$.
+
+Si l'on a seulement $\nabla g_j(a) \cdot d \le 0$, on applique ce résultat à $d + \varepsilon d^0$, puis $\varepsilon \to 0$ : $\nabla f(a) \cdot d \le 0$ encore.
+
+Donc $\nabla f(a) \cdot z \ge 0$ pour tout $z = -d$ tel que $\nabla g_j(a) \cdot z \ge 0$, $\nabla h_i(a) \cdot z \ge 0$ et $-\nabla h_i(a) \cdot z \ge 0$. Le @cor-cf-homogene donne des coefficients positifs ou nuls. Pour chaque égalité, $\nu_i$ est la différence des deux siens.
+:::
+
+- $\nu_i$ peut être négatif : on ne sait pas d'avance de quel côté on voudrait bouger ;
+- sans inégalité, c'est le **théorème de Lagrange** ;
+- avec toutes les égalités affines et toutes les inégalités convexes, le @cor-kk-slater suffit : une égalité affine est faite de deux inégalités affines.
+
+::: {#exm-kk-egalite}
+## Une sphère et un plafond
+
+Maximiser $3x + 4y + 5z$ sous $x^2 + y^2 + z^2 = 26$ et $z \le 1$.
+:::
+
+**Résolution.** *Sans le plafond*, la solution est proportionnelle à $(3, 4, 5)$, avec $z = 5\sqrt{\dfrac{26}{50}} \approx 3{,}61$ : interdit. *Avec $z = 1$* : $x^2 + y^2 = 25$, et
+$$(3, 4, 5) = \nu(2x, 2y, 2z) + \lambda(0, 0, 1).$$
+Les deux premières lignes donnent $(x, y) = (3, 4)$ et $\nu = \dfrac12$, ou $(-3, -4)$ et $\nu = -\dfrac12$. La troisième : $\lambda = 5 - 2\nu$, soit $4$ ou $6$. *Qualification.* En $z = 1$, $(2x, 2y, 2)$ et $(0, 0, 1)$ sont indépendants.
+
+**Résultat.** Deux candidats : $(3, 4, 1)$, de valeur $30$, et $(-3, -4, 1)$, de valeur $-20$. Si $z < 1$, $\lambda = 0$, et le seul candidat permis est $-\sqrt{\dfrac{26}{50}}\,(3, 4, 5)$, le minimum. L'ensemble est compact et tout point est qualifié : le maximum est $30$.
+
+::: {#exm-kk-commande}
+## Une commande à livrer, peu de bras
+
+Une usine doit produire exactement $\sqrt{LK} = 10$, aux prix $w = r = 1$. Elle ne peut employer que $5$ unités de travail. Trouver son choix et les deux multiplicateurs.
+:::
+
+**Résolution.** On maximise $-(L + K)$ sous $LK = 100$ et $L \le 5$. Sans plafond, $L = K = 10$. Avec lui, $L = 5$ et $K = 20$. Premier ordre :
+$$(-1, -1) = \nu(K, L) + \lambda(1, 0) = \nu(20, 5) + \lambda(1, 0), \qquad \nu = -\tfrac15, \quad \lambda = -1 + 4 = 3.$$
+*Qualification :* $(20, 5)$ et $(1, 0)$ sont indépendants.
+
+**Résultat.** Le coût passe de $20$ à $25$. Le multiplicateur de l'égalité est négatif : exiger davantage **coûte**. Celui du plafond dit qu'un travailleur de plus économiserait environ $3$. Avec $L = 6$, le coût serait $22{,}67$, soit $2{,}33$ de moins : le prix vaut pour de petits changements.
+
+::: {.portrait nom="Harold Kuhn" dates="1925 – 2014" lieux="Santa Monica, Pasadena, Princeton" initiales="HK" image="images/portraits/kuhn.jpg" index="Kuhn, Harold"}
+**Un théoricien des groupes chez les économistes.** Né à Santa Monica, Kuhn étudie à Caltech, interrompt ses études pour l'armée, puis soutient à Princeton, en 1950, une thèse sur les groupes. En parallèle, il travaille avec Albert Tucker et David Gale sur la programmation linéaire et les jeux. Après Bryn Mawr, il revient à Princeton en 1959 et y enseigne jusqu'en 1995, aux mathématiciens et aux économistes.
+
+**Lien avec le chapitre.** L'article de 1951, signé avec Tucker, a fait connaître les conditions sous leurs deux noms. Celui de Karush s'y est ajouté plus tard.
+
+::: {.plusloin}
+@KuhnTucker1951 ; @Kjeldsen2000 ; notices de Princeton et de l'INFORMS [@PrincetonKuhn ; @InformsKuhn].
+:::
+:::
+
+## Un prix, plusieurs prix, aucun prix {#sec-kk-multiplicateurs}
+
+On revient aux inégalités. Soit $\Lambda(a)$ l'ensemble des multiplicateurs $(\lambda_1, \dots, \lambda_m)$ qui vérifient les conditions KKT en $a$.
+
+::: {#thm-kk-borne}
+## Des prix bornés
+
+$\Lambda(a)$ est convexe et fermé. Si $a$ est un maximum local de $f$ sur $S$, alors $\Lambda(a)$ est non vide **et borné** si et seulement si la condition de Mangasarian-Fromovitz est vérifiée en $a$.
+:::
+
+::: {.proof}
+$\Lambda(a)$ est défini par des égalités et des inégalités linéaires en $\lambda$ : il est convexe et fermé.
+
+*Suffisant.* Il est non vide (@thm-kk-mf). Soit $d$ la direction de la condition et $\delta > 0$ le plus petit des nombres $-\nabla g_j(a) \cdot d$, $j \in I(a)$. Pour $\lambda \in \Lambda(a)$,
+$$-\nabla f(a) \cdot d = \sum_{j \in I(a)} \lambda_j\,\big({-\nabla g_j(a)} \cdot d\big) \ge \delta\sum_j \lambda_j, \qquad \text{donc} \quad \sum_j \lambda_j \le \frac{-\nabla f(a) \cdot d}{\delta}.$$
+
+*Nécessaire.* Si la condition est fausse, le @thm-cf-gordan donne des $y_j \ge 0$, $j \in I(a)$, non tous nuls, avec $\sum y_j\nabla g_j(a) = 0$. Si $\lambda \in \Lambda(a)$, alors $\lambda + ty \in \Lambda(a)$ pour tout $t > 0$ : l'ensemble n'est pas borné.
+:::
+
+Ce résultat est étudié par Gauvin [-@Gauvin1977]. La borne se lit ainsi : si l'on peut **desserrer** toutes les contraintes à un coût fini, aucune ne peut avoir un prix infini.
+
+::: {#exm-kk-trois}
+## Trois contraintes pour un point
+
+Maximiser $x$ sous $x \le 1$, $x + y \le 1$ et $x - y \le 1$. Trouver tous les multiplicateurs en $(1, 0)$.
+:::
+
+**Résolution.** $(1, 0) = \lambda_1(1, 0) + \lambda_2(1, 1) + \lambda_3(1, -1)$ donne $\lambda_2 = \lambda_3 = s$ et $\lambda_1 = 1 - 2s$, avec $0 \le s \le \dfrac12$.
+
+**Résultat.** Un segment, de $(1, 0, 0)$ à $\left(0, \dfrac12, \dfrac12\right)$. La première contrainte **est** la moyenne des deux autres : le prix se partage entre elles comme on veut. Si le premier second membre devient $c_1$ et les autres $c_2$ et $c_3$, le maximum est $V(c) = \min\left(c_1,\ \dfrac{c_2 + c_3}{2}\right)$, qui a un coin en $(1, 1, 1)$. Ses sur-gradients (@prp-cs-pentes) sont exactement ces multiplicateurs.
+
+::: {#exm-kk-coin}
+## Le prix d'une heure, retrouvé
+
+L'atelier a $55$ heures de machine. Trouver les multiplicateurs en $(0, 55)$.
+:::
+
+**Résolution.** Trois contraintes sont saturées : la machine, $2q_1 + q_2 \le 55$ ; le travail, $q_1 + 2q_2 \le 110$ ; et $-q_1 \le 0$. On écrit
+$$(5, 4) = \lambda(2, 1) + \mu(1, 2) + \nu(-1, 0) : \qquad \lambda = 4 - 2\mu, \quad \nu = 3 - 3\mu.$$
+Les signes imposent $0 \le \mu \le 1$.
+
+**Résultat.** Le prix $\lambda$ de l'heure de machine va de $2$ à $4$ : c'est $\partial V(55)$, calculé au chapitre 4. Un coin de la valeur, ce sont **plusieurs** multiplicateurs (@fig-kk-segment). Le chapitre 7 en fera un théorème.
+
+::: {#fig-kk-segment}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.15cm, y=1.15cm]
+    \fill[bleuB] (-1.9,-1.45) -- (-1.45,-1.45) -- (0,0) -- (-1.45,1.45) -- (-1.9,1.45) -- cycle;
+    \draw[line width=1.1pt, draw=vertA] (-1.45,1.45) -- (1.25,-1.25); \draw[line width=1.1pt, draw=violetA] (-1.45,-1.45) -- (1.25,1.25); \draw[line width=1.1pt, draw=orangeA] (0,-1.45) -- (0,1.45);
+    \draw[->, line width=1.3pt, draw=vertA] (0,0) -- (0.8,0.8); \draw[->, line width=1.3pt, draw=violetA] (0,0) -- (0.8,-0.8); \draw[->, line width=1.5pt, draw=orangeA] (0,0) -- (1.25,0) node[right, etiq, text=orangeA] {$\nabla f = \nabla g_1$};
+    \node[eq] at (0,0) {}; \node[etiq, text=vertA, anchor=north west] at (0.78,0.8) {$\nabla g_2$}; \node[etiq, text=violetA, anchor=south west] at (0.78,-0.8) {$\nabla g_3$}; \node[etiq, text=bleuA] at (-1.4,0) {$S$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,2) {Trois contraintes en un point};
+  \end{scope}
+  \begin{scope}[xshift=6.1cm, yshift=-1.55cm, x=0.95cm, y=0.78cm]
+    \draw[axe] (0,0) -- (5,0) node[right, etiq] {$\lambda$ (machine)}; \draw[axe] (0,0) -- (0,2.9) node[above, etiq] {$\mu$ (travail)};
+    \draw[line width=1.6pt, draw=rougeA] (4,0) -- (2,1.8); \draw[repere] (2,0) node[below, etiq] {$2$} -- (2,1.8) -- (0,1.8) node[left, etiq] {$1$}; \node[below, etiq] at (4,0) {$4$};
+    \node[eq] at (4,0) {}; \node[eq] at (2,1.8) {}; \node[etiq, text=rougeA, anchor=west] at (3.1,1.15) {$\lambda = 4 - 2\mu$};
+    \node[font=\footnotesize\bfseries, text=encre] at (2.4,4.94) {Atelier, $55$ heures};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Quand trop de contraintes passent par le même point, l'objectif s'écrit de plusieurs façons, et les prix forment un segment.
+
+:::
+
+::: {#exm-kk-explose}
+## Un prix qui explose
+
+Maximiser $x$ sous $x^2 \le \varepsilon$. Que devient le multiplicateur quand $\varepsilon$ tend vers $0$ ?
+:::
+
+**Résolution.** $x = \sqrt\varepsilon$ et $1 = 2\lambda x$, donc $\lambda = \dfrac{1}{2\sqrt\varepsilon}$ : $5$ pour $\varepsilon = 0{,}01$ ; $50$ pour $\varepsilon = 0{,}0001$.
+
+**Résultat.** Il tend vers $+\infty$. L'absence de multiplicateur pour $x^2 \le 0$ n'est donc pas un accident d'écriture : la **première** miette de marge aurait une valeur infinie. La valeur $\sqrt\varepsilon$ n'a pas de sur-gradient en $0$ (@exr-cs-8).
+
+## Trouver les candidats, puis choisir {#sec-kk-candidats}
+
+### La méthode complète
+
+::: {#prp-kk-comparer}
+## Comparer les candidats
+
+On suppose $S$ compact non vide, et tout point de $S$ qualifié : il vérifie la condition de Mangasarian-Fromovitz, ou $T(a) = L(a)$. Alors le maximum de $f$ sur $S$ existe, et c'est la plus grande valeur de $f$ aux points qui vérifient les conditions KKT.
+:::
+
+::: {.proof}
+Le maximum existe, car $f$ est continue sur un compact. Il est atteint en un point qui vérifie les conditions KKT (@thm-kk-mf ou @thm-kk-tangent).
+:::
+
+::: {.methode titre="Un problème avec des inégalités, sans supposer la concavité"}
+1. Vérifier la qualification ; mettre à part les points où elle manque.
+2. Pour **chaque** liste possible de contraintes saturées, poser $\lambda_j = 0$ pour les autres et résoudre.
+3. Garder les solutions qui respectent toutes les contraintes, avec tous les $\lambda_j \ge 0$ : ce sont les candidats.
+4. Si $f$ est concave et les $g_j$ convexes, un seul candidat suffit : c'est le maximum.
+5. Sinon, vérifier que $S$ est compact, et comparer les valeurs de **tous** les candidats, avec les points mis à part.
+:::
+
+::: {#exm-kk-fermer}
+## Fermer, ou tourner à plein
+
+Le profit d'un atelier est $f(q) = -q^3 + 9q^2 - 15q$, avec $0 \le q \le k$. Trouver les candidats et le meilleur choix pour $k = 4$, puis pour $k = 2$.
+:::
+
+**Résolution.** $f'(q) = -3(q - 1)(q - 5)$. *En $0$ :* $f'(0) = -15 \le 0$, candidat, de profit $0$. *En $1$ :* $f'(1) = 0$, candidat, de profit $-7$. *En $k$ :* il faut $\lambda = f'(k) \ge 0$. Pour $k = 4$, $\lambda = 9$ et $f(4) = 20$. Pour $k = 2$, $\lambda = 9$ et $f(2) = -2$.
+
+**Résultat.** Avec $k = 4$, on produit $4$. Avec $k = 2$, on **ferme** : $0 > -2$ (@fig-kk-fermer). Les multiplicateurs sont les mêmes dans les deux cas. Aucun calcul local ne distingue les deux situations ; seule la comparaison le fait.
+
+::: {#fig-kk-fermer}
+
+```{=latex}
+\begin{tikzpicture}[x=1.75cm, y=0.13cm]
+  \draw[axe] (0,0) -- (5.7,0) node[right, etiq] {$q$}; \draw[axe] (0,-10) -- (0,29) node[above, etiq] {profit};
+  \draw[line width=1.4pt, draw=bleuA] plot[domain=0:4, samples=80] (\x,{-\x*\x*\x+9*\x*\x-15*\x}); \draw[line width=1pt, draw=bleuA, dashed] plot[domain=4:5.3, samples=30] (\x,{-\x*\x*\x+9*\x*\x-15*\x});
+  \node[pt=orangeA] at (0,0) {}; \node[pt=grisA] at (1,-7) {}; \node[pt=rougeA] at (2,-2) {}; \node[pt=vertA] at (4,20) {};
+  \draw[repere] (4,20) -- (4,0) node[below, etiq] {$4$}; \draw[repere] (4,20) -- (0,20) node[left, etiq] {$20$};
+  \node[etiq, anchor=north] at (1,-7.8) {minimum local, $-7$}; \node[etiq, text=rougeA, anchor=north west] at (2.04,-2.4) {$k = 2$ : $-2$, mieux vaut fermer}; \node[etiq, text=vertA, anchor=north west] at (4.08,19) {$k = 4$ : tourner à plein}; \node[etiq, text=orangeA, anchor=south west] at (0.05,0.8) {fermer : $0$};
+\end{tikzpicture}
+```
+
+Trois candidats pour chaque capacité. Un petit atelier et un grand ont le même multiplicateur, et des choix opposés.
+
+:::
+
+La @fig-kk-organigramme-candidats résume la méthode.
+
+::: {#fig-kk-organigramme-candidats}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 13mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (d) {Choisir une liste de contraintes\\ saturées et résoudre};
+  \node[decision, below=of d, text width=29mm] (q0) {permis, et prix\\ positifs ?};
+  \node[boite=rougeA, text width=42mm, right=of q0] (r0) {Rejeter ; s'il reste une liste,\\ recommencer};
+  \node[boite=vertA, below=of q0, text width=50mm] (c) {Candidat : noter sa valeur};
+  \node[decision, below=of c, text width=29mm] (q1) {problème\\ concave ?};
+  \node[boite=vertA, text width=42mm, right=of q1] (r1) {C'est le maximum : fini};
+  \node[decision, below=of q1, text width=29mm] (q2) {encore une\\ liste ?};
+  \node[boite=orangeA, text width=42mm, right=of q2] (r2) {Comparer les candidats et\\ les points non qualifiés};
+  \draw[fleche] (d) -- (q0); \draw[fleche] (q0) -- node[above, font=\scriptsize] {non} (r0); \draw[fleche] (q0) -- node[right, font=\scriptsize] {oui} (c); \draw[fleche] (c) -- (q1);
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2); \draw[fleche] (q2) -- node[above, font=\scriptsize] {non} (r2);
+  \draw[fleche] (q2.west) -- node[above, font=\scriptsize] {oui} ++(-13mm,0) |- (d.west); \draw[fleche] (r0.north) |- (d.east);
+\end{tikzpicture}
+```
+
+Organigramme : trouver le maximum quand on n'est pas sûr de la concavité.
+
+:::
+
+::: {#exm-kk-specialiser}
+## Quand KKT désigne plusieurs points
+
+L'atelier du fil rouge a $100$ heures de machine et $110$ de travail. Il apprend en produisant : son gain est maintenant $q_1^2 + q_2^2$. Trouver tous les candidats, puis le maximum.
+:::
+
+**Résolution.** Les contraintes sont affines : tout point est qualifié. $\nabla f = (2q_1, 2q_2)$. On note $\lambda$ et $\mu$ les prix de la machine et du travail.
+
+| Contraintes saturées | Point | Multiplicateurs | Gain |
+|:-----------------------|:---------:|:-------------------|:----:|
+| $q_1 = q_2 = 0$ | $(0, 0)$ | tous nuls | $0$ |
+| machine | $(40, 20)$ | $\lambda = 40$ | $2\,000$ |
+| travail | $(22, 44)$ | $\mu = 44$ | $2\,420$ |
+| machine et travail | $(30, 40)$ | $\lambda = \frac{40}{3}$, $\mu = \frac{100}{3}$ | $2\,500$ |
+| machine et $q_2 = 0$ | $(50, 0)$ | $\lambda = 50$ ; $50$ pour $q_2 \ge 0$ | $2\,500$ |
+| travail et $q_1 = 0$ | $(0, 55)$ | $\mu = 55$ ; $55$ pour $q_1 \ge 0$ | $3\,025$ |
+
+: Les six candidats {#tbl-kk-candidats}
+
+**Résultat.** Six points vérifient les conditions KKT, un seul est le maximum : $(0, 55)$ (@fig-kk-specialiser). Le point $(30, 40)$, le meilleur quand les marges étaient constantes, n'est plus qu'un maximum **local** : tout petit changement fait perdre, un grand fait gagner.
+
+::: {#fig-kk-specialiser}
+
+```{=latex}
+\begin{tikzpicture}[x=0.105cm, y=0.088cm]
+  \fill[bleuB] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle; \draw[line width=1.2pt, draw=bleuA] (0,0) -- (50,0) -- (30,40) -- (0,55) -- cycle;
+  \begin{scope}\clip (0,0) rectangle (68,66); \draw[line width=0.9pt, draw=orangeA] (0,0) circle [x radius=50, y radius=50]; \draw[line width=1.2pt, draw=vertA] (0,0) circle [x radius=55, y radius=55]; \end{scope}
+  \draw[axe] (0,0) -- (72,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,69) node[above, etiq] {$q_2$};
+  \node[pt=vertA] at (0,55) {}; \foreach \a/\b in {30/40,50/0} {\node[pt=orangeA] at (\a,\b) {};} \foreach \a/\b in {40/20,22/44,0/0} {\node[pt=grisA] at (\a,\b) {};}
+  \node[etiq, text=vertA, anchor=east] at (-1.5,55) {$(0, 55)$ : $3\,025$}; \draw[->, draw=grisA] (57,51) -- (31.3,41); \node[etiq, text=orangeA, anchor=west] at (57,51.5) {$(30, 40)$ : $2\,500$, maximum local};
+  \draw[->, draw=grisA] (61,27) -- (41.4,20.6); \node[etiq, anchor=west] at (61,27.5) {$(40, 20)$ : candidat, pas un maximum}; \node[etiq, text=orangeA, anchor=north] at (49,-1.5) {$(50, 0)$};
+\end{tikzpicture}
+```
+
+Les courbes de gain sont des cercles. Avec un gain convexe, les candidats sont nombreux, et le meilleur est un sommet (chapitre 3).
+
+:::
+
+::: {.critique titre="Ce que KKT ne dit pas"}
+**Un candidat n'est pas une solution.** Les conditions sont nécessaires sous une qualification ; elles sont suffisantes sous une hypothèse de concavité. Ce sont deux hypothèses différentes, et l'on oublie souvent la seconde.
+
+**Un solveur s'arrête à un candidat.** Pour un problème non concave, il rend en général un point proche de son départ. Le message « succès » veut dire « conditions vérifiées », pas « maximum trouvé ».
+
+**Le prix d'une contrainte est local.** En $(30, 40)$, le multiplicateur $\dfrac{40}{3}$ décrit l'effet d'une heure de plus **si l'on reste** près de ce point.
+:::
+
+## Application : qui paie la capacité ? {#sec-kk-capacite}
+
+### Le problème
+
+Une centrale sert la pointe, dont la demande inverse est $p_1 = A_1 - q_1$, et le creux, avec $p_2 = A_2 - q_2$. Produire une unité coûte $c$. Disposer d'une capacité $K$ coûte $\beta K$, et cette capacité sert aux deux moments. Une autorité choisit $q_1$, $q_2$ et $K$ pour maximiser la valeur pour les clients, moins les coûts :
+$$\sum_{i=1}^2\left(A_iq_i - \frac{q_i^2}{2} - cq_i\right) - \beta K, \qquad q_1 \le K, \quad q_2 \le K.$$
+
+- $A_iq_i - \dfrac{q_i^2}{2}$ : l'aire sous la demande, ce que les clients sont prêts à payer pour $q_i$ ;
+- $K$ apparaît **une** fois dans le coût, et dans **deux** contraintes.
+
+::: {#prp-kk-capacite}
+## Les prix qui financent la capacité
+
+Au choix optimal, avec $q_1, q_2, K > 0$, soit $\lambda_1$ et $\lambda_2$ les multiplicateurs des deux contraintes. Les prix sont $p_i = c + \lambda_i$, et
+$$\lambda_1 + \lambda_2 = \beta, \qquad \lambda_i = 0 \ \text{ si } \ q_i < K.$$
+Les recettes couvrent exactement les coûts.
+:::
+
+::: {.proof}
+L'objectif est concave et les contraintes affines : les conditions KKT sont nécessaires et suffisantes. La dérivée en $q_i$ donne $A_i - q_i - c = \lambda_i$ ; la dérivée en $K$, $-\beta = -\lambda_1 - \lambda_2$. Comme $\lambda_iq_i = \lambda_iK$, les recettes valent $\sum p_iq_i = c\sum q_i + (\lambda_1 + \lambda_2)K = c\sum q_i + \beta K$.
+:::
+
+::: {#exm-kk-pointe-seule}
+## La pointe paie tout
+
+$A_1 = 100$, $A_2 = 60$, $c = 10$, $\beta = 20$. Trouver les quantités, la capacité et les prix.
+:::
+
+**Résolution.** *Essai : le creux ne remplit pas la centrale.* Alors $\lambda_2 = 0$, $q_2 = 50$, $\lambda_1 = 20$ et $q_1 = 100 - 10 - 20 = 70 = K$. On a bien $50 < 70$.
+
+**Résultat.** La pointe paie $30$, le creux $10$. Recettes : $2\,100 + 500 = 2\,600$. Coûts : $10 \times 120 + 20 \times 70 = 2\,600$. Une unité de capacité de moins ne gênerait que la pointe : c'est elle qui la paie.
+
+::: {#exm-kk-partage}
+## Chacun sa part
+
+Avec le chauffage de nuit, la demande du creux monte à $A_2 = 90$. Que deviennent les prix ? Et si l'on gardait $30$ et $10$ ?
+:::
+
+**Résolution.** L'essai précédent donnerait $q_2 = 80 > 70$ : interdit. Les deux contraintes sont donc saturées : $(90 - K) + (80 - K) = 20$, soit $K = 75$, $\lambda_1 = 15$ et $\lambda_2 = 5$. *Prix inchangés.* Le creux demanderait $80$, plus que la pointe : il faudrait $K = 80$. Les recettes seraient $2\,100 + 800 = 2\,900$, et les coûts $1\,500 + 1\,600 = 3\,100$.
+
+**Résultat.** Les prix deviennent $25$ et $15$ : la pointe paie les trois quarts de la capacité, le creux un quart (@fig-kk-capacite). En gardant les anciens prix, on **déplacerait** la pointe et l'on perdrait $200$.
+
+::: {#fig-kk-capacite}
+
+```{=latex}
+\begin{tikzpicture}[x=0.063cm, y=0.052cm]
+  \begin{scope}
+    \draw[axe] (0,0) -- (92,0) node[below, etiq] {$K$}; \draw[axe] (0,0) -- (0,92) node[above, etiq] {prix de la capacité};
+    \draw[line width=1.1pt, draw=orangeA] (20,70) -- (88,2) ; \draw[line width=1.1pt, draw=bleuA] (0,50) -- (50,0); \draw[line width=1.5pt, draw=vertA] (22,96) -- (50,40) -- (88,2);
+    \draw[dashed, draw=grisA] (0,20) node[left, etiq] {$20$} -- (90,20); \draw[repere] (70,20) -- (70,0) node[below, etiq] {$70$}; \node[eq] at (70,20) {}; \node[below, etiq] at (50,0) {$50$};
+    \node[etiq, text=bleuA, anchor=north east] at (30,17) {creux}; \node[etiq, text=vertA, anchor=west] at (40,74) {somme}; \draw[->, draw=grisA] (62,52) -- (44,46.8); \node[etiq, text=orangeA, anchor=west] at (62,52) {pointe};
+    \node[font=\footnotesize\bfseries, text=encre] at (45,112) {Creux faible : $A_2 = 60$};
+  \end{scope}
+  \begin{scope}[xshift=7.4cm]
+    \draw[axe] (0,0) -- (96,0) node[below, etiq] {$K$}; \draw[axe] (0,0) -- (0,92) node[above, etiq] {prix de la capacité};
+    \draw[line width=1.1pt, draw=orangeA] (10,80) -- (90,0); \draw[line width=1.1pt, draw=bleuA] (10,70) -- (80,0); \draw[line width=1.5pt, draw=vertA] (38,94) -- (80,10) -- (90,0);
+    \draw[dashed, draw=grisA] (0,20) node[left, etiq] {$20$} -- (94,20); \draw[repere] (75,20) -- (75,0) node[below, etiq] {$75$}; \node[eq] at (75,20) {}; \node[pt=orangeA] at (75,15) {}; \node[pt=bleuA] at (75,5) {};
+    \draw[repere] (0,15) -- (75,15); \draw[repere] (0,5) -- (75,5); \node[left, etiq] at (0,12.5) {$15$}; \node[left, etiq] at (0,4.5) {$5$};
+    \node[etiq, text=vertA, anchor=west] at (56,62) {somme};
+    \node[font=\footnotesize\bfseries, text=encre] at (47,112) {Creux fort : $A_2 = 90$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Ce que chaque moment paierait pour une unité de capacité, au-delà du coût d'usage. On additionne **verticalement**, car la même capacité sert deux fois, et l'on compare la somme au coût $20$.
+
+:::
+
+La capacité est ici un **bien commun** aux deux moments : on additionne ce que chacun est prêt à payer, comme pour un bien public. Boiteux applique ce raisonnement à l'électricité [@Boiteux1949].
+
+::: {#exm-kk-durees}
+## Un creux deux fois plus long
+
+Dans l'@exm-kk-partage, le creux dure en réalité deux fois plus longtemps que la pointe : sa valeur et ses coûts d'usage comptent double. Trouver la capacité et les prix.
+:::
+
+**Résolution.** Le premier ordre devient $90 - q_1 = \lambda_1$ et $2(80 - q_2) = \lambda_2$. Si les deux contraintes sont saturées, $(90 - K) + 2(80 - K) = 20$, donc $K = \dfrac{230}{3} \approx 76{,}67$, $\lambda_1 = \dfrac{40}{3}$ et $\lambda_2 = \dfrac{20}{3}$. Un client du creux paie sa part **par unité de durée** : $\dfrac{\lambda_2}{2} = \dfrac{10}{3}$.
+
+**Résultat.** Les prix sont $23{,}33$ et $13{,}33$. Les recettes, $76{,}67 \times (23{,}33 + 2 \times 13{,}33) \approx 3\,833$, couvrent encore les coûts, $2\,300 + 1\,533$. Un usage plus long porte une plus grande part du coût, avec un prix plus bas pour chaque unité.
+
+::: {.critique titre="Efficace, et juste ?"}
+**Les ménages ne choisissent pas tous leur heure.** Celui qui cuisine et se chauffe le soir paie la pointe ; celui qui peut décaler ses usages l'évite. Le critère additionne des dinars, sans regarder qui les paie.
+
+**Le modèle ignore l'incertitude.** La demande et la production varient d'un jour à l'autre, et une panne coûte cher. Il ignore aussi le coût des compteurs et la difficulté de lire un tarif.
+
+**Un tarif social et un prix de pointe ne s'opposent pas** : on peut aider par une somme fixe et garder le signal du prix. C'est un choix politique, que le calcul éclaire sans le faire.
+:::
+
+## Sur ordinateur {#sec-kk-numerique}
+
+*À la main d'abord.* Pour l'@exm-kk-specialiser, la liste « machine seule » donne le système $2q_1 = 2\lambda$, $2q_2 = \lambda$, $2q_1 + q_2 = 100$, donc $5q_2 = 100$ et $(q_1, q_2, \lambda) = (40, 20, 40)$. Avec un objectif quadratique et des contraintes affines, **chaque** liste donne un système linéaire. On les résout toutes, puis on contrôle.
+
+```{r}
+#| label: kk-candidats-r
+# max x'x/2 * s  sous G x <= b : gradient s * x
+candidats <- function(G, b, s) {
+  n <- ncol(G); R <- NULL
+  for (k in 0:n) for (I in combn(nrow(G), k, simplify = FALSE)) {
+    A <- G[I, , drop = FALSE]
+    M <- rbind(cbind(diag(s, n), -t(A)), cbind(A, matrix(0, k, k)))
+    if (abs(det(M)) < 1e-9) next
+    z <- solve(M, c(rep(0, n), b[I])); x <- z[1:n]
+    if (all(G %*% x <= b + 1e-9) && all(z[-(1:n)] >= -1e-9))
+      R <- rbind(R, c(x, gain = s * sum(x^2) / 2)) }
+  unique(round(R, 6)) }
+G <- rbind(c(2, 1), c(1, 2), c(-1, 0), c(0, -1)); b <- c(100, 110, 0, 0)
+candidats(G, b, s = 2)
+# attendu : 0 0 0 40 20 2000 22 44 2420 30 40 2500 50 0 2500 0 55 3025
+```
+
+Un solveur, lui, ne rend qu'un point. Il dépend du départ.
+
+```{python}
+#| label: kk-solveur-python
+import numpy as np
+from scipy.optimize import minimize
+
+atelier = [{'type': 'ineq', 'fun': lambda q: 100 - 2*q[0] - q[1]},
+           {'type': 'ineq', 'fun': lambda q: 110 - q[0] - 2*q[1]}]
+for depart in [(29, 40), (49, 1), (1, 53)]:
+    r = minimize(lambda q: -(q[0]**2 + q[1]**2), depart, constraints=atelier,
+                 bounds=[(0, None)] * 2, method='SLSQP')
+    print(depart, np.abs(np.round(r.x, 2)), round(-r.fun, 1), r.success)
+# attendu : 30 40 2500 50 0 2500 0 55 3025
+
+def multiplicateurs(grad_f, grads):
+    """Prix des contraintes saturées, par moindres carrés, et erreur."""
+    A = np.array(grads, float).T
+    l, *_ = np.linalg.lstsq(A, np.array(grad_f, float), rcond=None)
+    return l, np.abs(A @ l - grad_f).max()
+
+l, erreur = multiplicateurs([5, 4], [[2, 1], [1, 2]])
+print(np.round(l, 4), erreur < 1e-9)
+# attendu : 2 1
+l, erreur = multiplicateurs([1, 0], [[0, 1], [0, -1]])      # la pointe
+print(np.round(l, 4), erreur < 1e-9)
+# attendu : 0 0
+```
+
+Trois départs, trois réponses, et trois fois `True` : le solveur dit seulement que les conditions sont vérifiées. La dernière ligne affiche `False` : à la pointe, aucun prix ne convient.
+
+## Synthèse {#sec-kk-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Fritz John** : en un maximum, il y a toujours des poids positifs ou nuls, non tous nuls, sur l'objectif et les contraintes saturées. Le poids de l'objectif peut être nul.
+- **Qualification** : une hypothèse sur les contraintes qui rend ce poids positif. Le plus général ici : une direction qui rentre (Mangasarian-Fromovitz).
+- **En pratique** : contraintes affines, rien à vérifier ; contraintes convexes, un point avec une marge (Slater) ; sinon, gradients indépendants.
+- **Égalités** : même théorème, avec des multiplicateurs de signe quelconque.
+- **Combien de prix ?** Un seul si les gradients sont indépendants ; un ensemble borné sous la condition de Mangasarian-Fromovitz.
+- **Candidats** : KKT est nécessaire sous qualification, suffisant sous concavité. Sans concavité, on compare tous les candidats.
+- **Capacité** : chaque moment paie ce qu'une unité de plus lui rapporterait ; la somme de ces prix est le coût de la capacité.
+:::
+
+La @fig-kk-demonstrations montre l'ordre des démonstrations, et le @tbl-kk-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | R / Python |
+|:--------------------------|:-------------------------------------|:---------------------|
+| KKT est-il garanti ? | Qualification (@fig-kk-organigramme) | |
+| Quels candidats ? | Une liste saturée à la fois | `candidats()` |
+| Est-ce le maximum ? | Concavité, ou comparaison (@prp-kk-comparer) | |
+| Quels prix ? | Résoudre en $\lambda$ | `multiplicateurs()` |
+| Le prix est-il unique ? | Gradients indépendants (@thm-kk-independants) | |
+| Qui paie la capacité ? | Additionner les prix (@prp-kk-capacite) | |
+
+: Méthodes du chapitre {#tbl-kk-methodes}
+
+::: {#fig-kk-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (go) {Théorème de Gordan\\ (chapitre 2)};
+  \node[boite=orA, text width=37mm, right=of go] (fa) {Lemme de Farkas\\ (chapitre 2)};
+  \node[boite=orA, text width=37mm, right=of fa] (im) {Fonctions implicites\\ (\textit{Mathématiques 2})};
+  \node[boite=rougeA, text width=37mm, below=of go] (fj) {\textbf{Fritz John}};
+  \node[boite=vertA, text width=37mm, below=of fa] (ta) {KKT si $T(a) = L(a)$};
+  \node[boite=vertA, text width=37mm, below=of im] (ge) {\textbf{KKT général}, Lagrange};
+  \node[boite=vertA, text width=37mm, below=of fj] (mf) {\textbf{KKT}, Mangasarian-\\Fromovitz};
+  \node[boite=vertA, text width=37mm, below=of ta] (sl) {\textbf{Slater}, contraintes\\ affines};
+  \node[boite=violetA, text width=37mm, below=of ge] (bo) {Multiplicateurs bornés};
+  \draw[fleche] (go) -- (fj); \draw[fleche] (fa) -- (ta); \draw[fleche] (im) -- (ge); \draw[fleche] (fj) -- (mf); \draw[fleche] (ta) -- (sl); \draw[fleche] (fa.south east) -- (ge.north west);
+  \draw[fleche] (mf.south) -- ++(0,-4.5mm) -| (bo.south);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les outils du haut viennent du chapitre 2 et de *Mathématiques 2*.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 6.** Second ordre : un candidat est-il un maximum local ? Comment bouge-t-il ?
+- **Chapitre 7.** Dualité : trouver les prix **avant** les quantités.
+- **Chapitre 8.** Programmation linéaire : les prix sont eux-mêmes la solution d'un programme.
+- ***Microéconomie avancée*.** Second théorème du bien-être ; biens publics.
+- ***Économie publique*.** Tarification des services en réseau, prix et quotas.
+:::
+
+**Retour au problème.** *Pourquoi une contrainte a-t-elle un prix, et quand n'en a-t-elle pas ?* Parce qu'en un maximum, l'objectif ne peut pousser que contre les contraintes saturées : son gradient est dans leur cône. Il faut que les gradients décrivent bien l'ensemble permis. Quand il se ferme en pointe, ou n'a aucune marge, le choix existe, mais aucun prix ne le soutient.
+
+## Questions de compréhension {#sec-kk-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si un point est un maximum, il vérifie les conditions KKT. »
+
+*Réponse.* Faux sans qualification (@exm-kk-pointe). Vrai si les contraintes sont affines, ou sous la condition de Slater.
+
+**Question 2.** « Si un point vérifie les conditions KKT, c'est un maximum. »
+
+*Réponse.* Faux en général (@tbl-kk-candidats). Vrai si l'objectif est concave et les contraintes convexes.
+
+**Question 3.** « La qualification dépend de l'objectif. »
+
+*Réponse.* Faux. Elle ne concerne que les contraintes, et même la façon de les écrire (@exm-kk-reecrire).
+
+**Question 4.** « Une contrainte saturée a toujours un prix strictement positif. »
+
+*Réponse.* Faux. Elle peut être saturée par hasard, avec un multiplicateur nul.
+
+**Question 5.** « Les clients du creux ne doivent jamais payer la capacité. »
+
+*Réponse.* Faux. Ils la paient en partie dès que leur demande remplit la centrale (@exm-kk-partage).
+
+**Question 6.** « Un multiplicateur unique suppose des contraintes affines. »
+
+*Réponse.* Faux. Il suffit que les gradients des contraintes saturées soient indépendants.
+
+## Exercices corrigés {#sec-kk-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Directions
+
+::: {#exr-kk-1}
+## Une contrainte courbe, sans histoire
+
+Soit $S = \{(x, y) : x^2 \le y\}$ et $a = (0, 0)$. Calculer $L(a)$ et $T(a)$.
+:::
+
+**Solution.** Avec $g = x^2 - y$, $\nabla g(a) = (0, -1)$ : $L(a) = \{d : d_2 \ge 0\}$. Si $d_2 > 0$, $a + td \in S$ pour $t$ petit. Si $d_2 = 0$, les points $(td_1, t^2d_1^2)$ sont dans $S$ et donnent la direction $(d_1, 0)$. Donc $T(a) = L(a)$.
+
+::: {#exr-kk-2}
+## Deux disques qui se touchent
+
+Soit $S$ l'ensemble défini par $x^2 + y^2 \le 1$ et $(x - 2)^2 + y^2 \le 1$. Trouver $S$, $L(a)$, $T(a)$. Maximiser $y$ sur $S$ : les conditions KKT sont-elles vérifiées ?
+:::
+
+**Solution.** Les disques se touchent en $a = (1, 0)$ : $S = \{a\}$ et $T(a) = \{0\}$. Les gradients sont $(2, 0)$ et $(-2, 0)$ : $L(a) = \{d : d_1 = 0\}$. Le maximum de $y$ est en $a$, mais $(0, 1)$ n'est pas combinaison de $(2, 0)$ et $(-2, 0)$ : KKT est faux. Les poids de Fritz John sont $(0, 1, 1)$.
+
+**Interprétation.** Deux exigences à peine compatibles laissent un seul choix. Demander leur « prix » n'a pas de sens : la moindre concession changerait tout.
+
+::: {#exr-kk-3}
+## Une contrainte écrite au cube
+
+On remplace $x + y \le 1$ par $(x + y - 1)^3 \le 0$. L'ensemble change-t-il ? Peut-on encore appliquer KKT au maximum de $x$ sous cette contrainte et $y \ge 0$ ?
+:::
+
+**Solution.** L'ensemble est le même. En $(1, 0)$, le gradient de la nouvelle contrainte est $3(x + y - 1)^2(1, 1) = (0, 0)$. Il reste $(0, -1)$ pour $-y \le 0$ : $(1, 0)$ n'est pas dans leur cône. KKT est faux. Avec la première écriture, $(1, 0) = 1\,(1, 1) + 1\,(0, -1)$.
+
+::: {#exr-kk-4}
+## Dans un convexe
+
+Soit $S$ convexe et $a, y \in S$. Montrer que $y - a \in T(a)$. En déduire qu'en un maximum local de $f$ sur $S$, $\nabla f(a) \cdot (y - a) \le 0$ pour tout $y \in S$.
+:::
+
+**Solution.** $x^k = a + \dfrac1k(y - a) \in S$ et $\dfrac{x^k - a}{1/k} = y - a$. L'énoncé 3 de la @prp-kk-directions conclut. C'est, pour une fonction dérivable, le @thm-cs-contrainte.
+
+### Fritz John et qualification
+
+::: {#exr-kk-5}
+## Slater, oui ou non ?
+
+La condition de Slater est-elle vérifiée pour : (a) $x^2 + y^2 \le 1$ et $x + y \ge 1$ ; (b) $x^2 + y^2 \le 1$ et $x + y \ge \sqrt2$ ?
+:::
+
+**Solution.** *(a)* Oui : en $(0{,}6\,;0{,}6)$, $0{,}72 < 1$ et $1{,}2 \ge 1$. *(b)* Le seul point est $\left(\dfrac{\sqrt2}{2}, \dfrac{\sqrt2}{2}\right)$, où la contrainte du disque, qui n'est pas affine, est saturée : non.
+
+::: {#exr-kk-6}
+## Sans marge, sans prix
+
+Dans le cas (b) de l'@exr-kk-5, maximiser $x$. Montrer qu'aucun multiplicateur n'existe.
+:::
+
+**Solution.** Il n'y a qu'un point. Les gradients y sont $(\sqrt2, \sqrt2)$ et $(-1, -1)$, tous deux sur la droite $d_1 = d_2$. Le vecteur $(1, 0)$ n'y est pas.
+
+::: {#exr-kk-7}
+## Dépendants, et pourtant qualifiés
+
+En $(0, 0)$, les contraintes sont $x \le 0$, $y \le 0$ et $x + y \le 0$. Les gradients sont-ils indépendants ? La condition de Mangasarian-Fromovitz est-elle vérifiée ? Trouver les multiplicateurs pour $f = 2x + 3y$.
+:::
+
+**Solution.** Trois vecteurs de $\mathbb{R}^2$ sont dépendants. Mais $d = (-1, -1)$ convient. $(2, 3) = \lambda_1(1, 0) + \lambda_2(0, 1) + \lambda_3(1, 1)$ : $\lambda_1 = 2 - \lambda_3$, $\lambda_2 = 3 - \lambda_3$, avec $0 \le \lambda_3 \le 2$. Un segment, borné.
+
+::: {#exr-kk-8}
+## Un objectif d'utilité à atteindre
+
+Un ménage minimise sa dépense $p \cdot x$, $p \ne 0$, sous $u(x) \ge \bar u$, où $u$ est concave et de classe $C^1$ sur $\mathbb{R}^n$. Pour quels $\bar u$ la condition de Slater est-elle vérifiée ? Que se passe-t-il si $\bar u$ est le maximum de $u$ ?
+:::
+
+**Solution.** La contrainte $-u(x) \le -\bar u$ est convexe. Il faut un $x$ avec $u(x) > \bar u$ : c'est vrai si et seulement si $\bar u < \sup u$. Si $\bar u$ est le maximum de $u$, atteint en $a$, alors $\nabla u(a) = 0$, et $-p = -\lambda\nabla u(a) = 0$ est impossible : pas de multiplicateur.
+
+**Interprétation.** Près de la satiété, un gain d'utilité coûte de plus en plus cher ; à la satiété, son prix n'existe plus.
+
+::: {#exr-kk-9}
+## La condition se propage
+
+Montrer que si la condition de Mangasarian-Fromovitz est vérifiée en $a$, elle l'est en tout point de $S$ assez proche de $a$.
+:::
+
+**Solution.** Par continuité, près de $a$, une contrainte non saturée le reste, et $\nabla g_j(x) \cdot d < 0$ pour $j \in I(a)$. Or $I(x) \subset I(a)$ pour $x$ proche : la même direction $d$ convient.
+
+**Interprétation.** Une bonne qualification résiste à de petites erreurs de mesure. L'indépendance des gradients aussi ; l'égalité $T(a) = L(a)$, pas toujours.
+
+::: {#exr-kk-10}
+## Une seule contrainte
+
+Avec une seule contrainte, saturée en $a$, montrer que la condition de Mangasarian-Fromovitz équivaut à $\nabla g(a) \ne 0$. Donner alors le multiplicateur.
+:::
+
+**Solution.** Si $\nabla g(a) \ne 0$, $d = -\nabla g(a)$ convient ; si $\nabla g(a) = 0$, aucune direction. En un maximum local, $\nabla f(a) = \lambda\nabla g(a)$, donc $\lambda = \dfrac{\lVert \nabla f(a) \rVert}{\lVert \nabla g(a) \rVert}$.
+
+### Trouver et comparer les candidats
+
+::: {#exr-kk-11}
+## Minimiser
+
+Minimiser $x^2 + y^2$ sous $x + 2y \ge 10$.
+:::
+
+**Solution.** On maximise $-(x^2 + y^2)$ sous $-x - 2y \le -10$. $(-2x, -2y) = \lambda(-1, -2)$ : $x = \dfrac\lambda2$, $y = \lambda$, et $\dfrac52\lambda = 10$ : $\lambda = 4$. Le minimum est en $(2, 4)$ et vaut $20$. Exiger $1$ de plus coûte environ $4$.
+
+::: {#exr-kk-12}
+## Une ressource courbe
+
+Maximiser $xy$ sous $x + y^2 \le 12$, $x \ge 0$, $y \ge 0$.
+:::
+
+**Solution.** Si $x = 0$ ou $y = 0$, la valeur est $0$. Sinon, $(y, x) = \lambda(1, 2y)$ : $\lambda = y$ et $x = 2y^2$, donc $3y^2 = 12$, $y = 2$ et $x = 8$. La valeur est $16$, avec $\lambda = 2$. $S$ est compact, et la condition de Slater est vérifiée en $(1, 1)$ : c'est le maximum.
+
+::: {#exr-kk-13}
+## Le point le plus éloigné
+
+Trouver les points de l'ellipse pleine $x^2 + 4y^2 \le 100$ les plus éloignés de l'origine. Combien y a-t-il de candidats ?
+:::
+
+**Solution.** On maximise $x^2 + y^2$ : $(2x, 2y) = \lambda(2x, 8y)$. $\lambda = 0$ : $(0, 0)$. $\lambda = 1$ : $y = 0$, $(\pm10, 0)$, valeur $100$. $\lambda = \dfrac14$ : $x = 0$, $(0, \pm5)$, valeur $25$. Cinq candidats, deux maximums.
+
+::: {#exr-kk-14}
+## Une fonction qui monte et qui descend
+
+Maximiser $x^3 - 3x$ sous $-2 \le x \le 3$ avec les conditions KKT.
+:::
+
+**Solution.** $3x^2 - 3 = \lambda_1 - \lambda_2$, avec $\lambda_1$ pour $x \le 3$ et $\lambda_2$ pour $-x \le 2$. À l'intérieur : $x = -1$, valeur $2$, et $x = 1$, valeur $-2$. En $3$ : $\lambda_1 = 24$, valeur $18$. En $-2$ : $9 = -\lambda_2$, impossible. Le maximum est $18$, en $3$.
+
+::: {#exr-kk-15}
+## De l'argent et du temps
+
+Un consommateur maximise $x_1x_2$. Son budget est $30x_1 + 60x_2 \le 1\,200$. Consommer prend du temps : $2x_1 + x_2 \le 40$ heures. Trouver son choix, et ce qu'une heure de plus vaut en dinars.
+:::
+
+**Solution.** Avec le budget seul, $(20, 10)$ prend $50$ heures : trop. Avec le temps seul, $(10, 20)$ coûte $1\,500$ : trop. Les deux contraintes sont donc saturées : $x_1 + 2x_2 = 40$ et $2x_1 + x_2 = 40$, soit $x_1 = x_2 = \dfrac{40}{3}$. Le premier ordre, $x_2 = 30\lambda + 2\mu$ et $x_1 = 60\lambda + \mu$, donne $\lambda = \dfrac{4}{27}$ et $\mu = \dfrac{40}{9}$. Une heure vaut $\dfrac\mu\lambda = 30$ dinars.
+
+**Interprétation.** Ce consommateur accepterait un travail payé plus de $30$ dinars l'heure, et paierait jusqu'à $30$ dinars pour gagner une heure. *Suffisance :* l'objectif est quasi-concave et son gradient n'est pas nul.
+
+::: {#exr-kk-16}
+## Un plafond de plus
+
+Maximiser $x + y$ sous $x^2 + y^2 \le 50$ et $x \le 1$. Que vaut la seconde contrainte ?
+:::
+
+**Solution.** Sans elle, $(5, 5)$ et $10$. Avec elle, $x = 1$ et $y = 7$, valeur $8$. $(1, 1) = \lambda(2, 14) + \mu(1, 0)$ : $\lambda = \dfrac{1}{14}$ et $\mu = \dfrac67$. Relever le plafond de $1$ à $2$ donnerait $2 + \sqrt{46} \approx 8{,}78$ : un gain de $0{,}78$, un peu moins que $\dfrac67 \approx 0{,}86$.
+
+### Multiplicateurs
+
+::: {#exr-kk-17}
+## L'autre coin de l'atelier
+
+Avec $220$ heures de machine, l'atelier (marges $5$ et $4$) produit $(110, 0)$. Trouver tous les multiplicateurs, et comparer avec $\partial V(220)$.
+:::
+
+**Solution.** Machine, travail et $q_2 \ge 0$ sont saturées : $(5, 4) = \lambda(2, 1) + \mu(1, 2) + \nu(0, -1)$. Donc $\mu = 5 - 2\lambda$ et $\nu = \lambda + 2\mu - 4 = 6 - 3\lambda$. Les signes donnent $0 \le \lambda \le 2$ : c'est $\partial V(220) = [0, 2]$.
+
+::: {#exr-kk-18}
+## Borner sans calculer
+
+Dans l'@exm-kk-trois, utiliser la direction $d = (-1, 0)$ pour borner $\lambda_1 + \lambda_2 + \lambda_3$ sans résoudre le système.
+:::
+
+**Solution.** $\nabla g_j \cdot d = -1$ pour les trois contraintes et $\nabla f \cdot d = -1$. Donc $\lambda_1 + \lambda_2 + \lambda_3 = 1$.
+
+::: {#exr-kk-19}
+## Une égalité n'est pas deux inégalités
+
+Maximiser $y$ sous $y \le 0$ et $-y \le 0$. Décrire $\Lambda(0)$. Que faut-il en conclure pour un solveur ?
+:::
+
+**Solution.** $1 = \lambda_1 - \lambda_2$ : $\Lambda = \{(1 + s, s) : s \ge 0\}$, non borné. La condition de Mangasarian-Fromovitz est fausse. Un solveur peut renvoyer des prix énormes, tous deux « justes » ; seule leur différence, $1$, a un sens. Mieux vaut déclarer une égalité.
+
+::: {#exr-kk-20}
+## Changer d'unité
+
+On multiplie une contrainte par $60$ : les heures deviennent des minutes. Que devient son multiplicateur ? Et si l'on remplace $g \le c$ par $\varphi(g) \le \varphi(c)$, avec $\varphi$ dérivable et $\varphi' > 0$ ?
+:::
+
+**Solution.** $\lambda\nabla g = \lambda'\,(60\nabla g)$ : $\lambda' = \dfrac{\lambda}{60}$, le prix d'une **minute**. Dans le second cas, $\lambda' = \dfrac{\lambda}{\varphi'(c)}$.
+
+**Interprétation.** Un multiplicateur a une unité : celle de l'objectif, divisée par celle de la contrainte. L'écrire évite beaucoup d'erreurs.
+
+### Économie
+
+::: {#exr-kk-21}
+## À partir de quand le creux paie-t-il ?
+
+Dans l'@exm-kk-pointe-seule, pour quelles valeurs de $A_2$ le creux paie-t-il une part de la capacité ? Donner les prix pour $A_2 = 85$.
+:::
+
+**Solution.** Il ne paie rien tant que $A_2 - 10 \le 70$, soit $A_2 \le 80$. Au-delà, $(90 - K) + (A_2 - 10 - K) = 20$ donne $K = \dfrac{A_2 + 60}{2}$. Pour $A_2 = 85$ : $K = 72{,}5$, $\lambda_1 = 17{,}5$, $\lambda_2 = 2{,}5$. Les prix sont $27{,}5$ et $12{,}5$ ; les recettes, $72{,}5 \times 40 = 2\,900$, couvrent $1\,450 + 1\,450$.
+
+::: {#exr-kk-22}
+## Un prix unique
+
+Dans l'@exm-kk-pointe-seule, on impose un même prix $p$ aux deux moments, qui couvre exactement les coûts. Trouver $p$ et la capacité. Comparer.
+:::
+
+**Solution.** $q_1 = 100 - p = K$ et $q_2 = 60 - p$. L'équilibre $p(160 - 2p) = 10(160 - 2p) + 20(100 - p)$ devient $p^2 - 100p + 1\,800 = 0$, soit $p = 50 - \sqrt{700} \approx 23{,}54$. La capacité est $76{,}5$, au lieu de $70$. La valeur pour les clients moins les coûts passe de $3\,700$ à environ $3\,587$.
+
+**Interprétation.** Le prix unique fait construire plus de centrales. Il fait payer les clients du creux pour ceux de la pointe. Il est en revanche plus simple, et protège ceux qui ne peuvent pas décaler leurs usages.
+
+::: {#exr-kk-23}
+## Le prix d'une licence d'importation
+
+Dans un pays, la demande inverse d'un bien est $120 - Q$, et produire localement $q$ unités a un coût marginal $q$. On peut importer au prix $30$, au plus $40$ unités. On maximise la valeur moins les coûts. Trouver la production, le prix intérieur et la valeur d'une licence.
+:::
+
+**Solution.** On maximise $120Q - \dfrac{Q^2}{2} - \dfrac{q^2}{2} - 30M$, avec $Q = q + M$ et $M \le 40$. Premier ordre : $120 - Q = q$ et $120 - Q = 30 + \lambda$. *Sans quota* : $q = 30$, $Q = 90$, $M = 60 > 40$. *Avec quota* : $120 - q - 40 = q$, donc $q = 40$, $Q = 80$, un prix de $40$ et $\lambda = 10$.
+
+**Interprétation.** Une licence vaut $10$ par unité, soit $400$ au total. Le calcul ne dit pas qui les reçoit ; c'est souvent là qu'est l'enjeu. Un droit de douane de $10$ donnerait les mêmes quantités, et la recette irait à l'État.
+
+### Problème de synthèse
+
+::: {#exr-kk-24}
+## Un plafond de pollution
+
+Une entreprise vend au prix $60$. Produire $q$ coûte $\dfrac{q^2}{2}$ et rejette $q$ tonnes. Elle peut en éliminer $z$, avec $0 \le z \le q$, au coût $z^2$. Ses rejets, $q - z$, ne doivent pas dépasser $E$.
+
+1. Que fait-elle sans plafond ? Écrire les conditions KKT avec plafond. Faut-il vérifier une qualification ?
+2. Résoudre pour $E = 30$. Que vaut le droit de rejeter une tonne de plus ?
+3. Calculer $q$, $z$, le multiplicateur $\lambda(E)$ et le profit $V(E)$ pour $0 \le E \le 60$. Vérifier que $V'(E) = \lambda(E)$.
+4. On remplace le plafond par une taxe de $20$ par tonne rejetée. Que choisit l'entreprise ? Que gagne-t-elle ?
+5. Une seconde entreprise produit de la même façon, mais élimine quatre fois moins cher : $\dfrac{z^2}{4}$. Que fait-elle avec $E = 30$ ? Pourquoi les deux entreprises voudraient-elles échanger des droits ?
+6. Trouver le partage de $60$ tonnes entre les deux qui maximise le profit total, et le gain obtenu.
+:::
+
+**Solution.** *Question 1.* Sans plafond, $z = 0$ et $q = 60$ : profit $1\,800$, rejets $60$. Avec plafond, si $0 < z < q$ : $60 - q = \lambda$ et $-2z = -\lambda$, avec $\lambda \ge 0$ et $\lambda(E - q + z) = 0$. Les contraintes sont affines : rien à vérifier.
+
+*Question 2.* $q = 60 - \lambda$ et $z = \dfrac\lambda2$, donc $60 - \dfrac32\lambda = 30$ : $\lambda = 20$, $q = 40$, $z = 10$. Profit : $2\,400 - 800 - 100 = 1\,500$. Une tonne de plus vaut environ $20$.
+
+*Question 3.* $\lambda(E) = \dfrac23(60 - E)$, $q = 60 - \lambda$, $z = \dfrac\lambda2$. On a $z \le q$ si $\lambda \le 40$, ce qui est vrai pour $E \ge 0$. Le profit est $V(E) = 1\,800 - \dfrac{(60 - E)^2}{3}$, de dérivée $\dfrac23(60 - E) = \lambda(E)$.
+
+*Question 4.* Elle maximise $60q - \dfrac{q^2}{2} - z^2 - 20(q - z)$ : mêmes équations avec $\lambda = 20$, mêmes choix, $q = 40$ et $z = 10$. Son profit est $1\,500 - 600 = 900$. Les $600$ vont à l'État.
+
+*Question 5.* $\dfrac z2 = \lambda$ : $z = 2\lambda$ et $60 - 3\lambda = 30$, donc $\lambda = 10$, $q = 50$, $z = 20$, profit $1\,650$. Une tonne vaut $20$ pour la première, $10$ pour la seconde : à tout prix entre les deux, elles gagnent à échanger.
+
+*Question 6.* Un seul multiplicateur : $\left(60 - \dfrac32\lambda\right) + (60 - 3\lambda) = 60$, soit $\lambda = \dfrac{40}{3}$. Les rejets sont $40$ et $20$. Le profit total passe de $3\,150$ à $3\,200$ (@fig-kk-synthese).
+
+**Interprétation.** Un plafond, une taxe au bon niveau et des droits échangeables conduisent ici au même choix ; ils diffèrent par **qui paie**. Le modèle ne dit rien du bon niveau de $E$ : il faudrait connaître les dommages. Il suppose aussi qu'une tonne nuit autant ici que là, ce qui est faux pour une pollution locale.
+
+::: {#fig-kk-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.125cm, y=0.115cm]
+  \draw[axe] (0,0) -- (66,0) node[right, etiq] {rejets $E$}; \draw[axe] (0,0) -- (0,46) node[above, etiq] {valeur d'une tonne};
+  \draw[line width=1.4pt, draw=bleuA] (0,40) -- (60,0); \draw[line width=1.4pt, draw=orangeA] (0,20) -- (60,0);
+  \draw[repere] (30,0) node[below, etiq] {$30$} -- (30,20) -- (0,20) node[left, etiq] {$20$}; \draw[repere] (30,10) -- (0,10) node[left, etiq] {$10$};
+  \draw[dashed, draw=vertA, line width=0.9pt] (0,13.33) -- (62,13.33); \node[left, etiq, text=vertA] at (0,14.6) {$13{,}3$};
+  \node[pt=bleuA] at (30,20) {}; \node[pt=orangeA] at (30,10) {}; \node[eq] at (40,13.33) {}; \node[eq] at (20,13.33) {}; \node[below, etiq] at (40,0) {$40$}; \node[below, etiq] at (20,0) {$20$}; \node[below, etiq] at (60,0) {$60$};
+  \draw[repere] (40,0) -- (40,13.33); \draw[repere] (20,0) -- (20,13.33);
+  \node[etiq, text=bleuA, anchor=west] at (13,34) {première entreprise}; \node[etiq, text=orangeA, anchor=west] at (1,23) {seconde}; \node[etiq, text=vertA, anchor=south west] at (47,13.6) {prix commun};
+\end{tikzpicture}
+```
+
+Ce que vaut une tonne de rejets pour chaque entreprise. À $30$ tonnes chacune, les prix diffèrent ; l'échange les rend égaux.
+
+:::
+
+```{r}
+#| label: kk-synthese-r
+# coût d'élimination k z^2 : 2 k z = lambda ; rejets 60 - lambda (1 + 1/(2k))
+plafond <- function(E, k) {
+  l <- (60 - E) / (1 + 1 / (2 * k)); q <- 60 - l; z <- l / (2 * k)
+  c(lambda = l, q = q, z = z, profit = 60 * q - q^2 / 2 - k * z^2) }
+rbind(plafond(30, 1), plafond(30, 1 / 4))
+# attendu : 20 40 10 1500 10 50 20 1650
+E1 <- 0:60                                   # partage de 60 tonnes
+total <- sapply(E1, function(e)
+  plafond(e, 1)["profit"] + plafond(60 - e, 1 / 4)["profit"])
+c(E1[which.max(total)], max(total), total[E1 == 30])
+# attendu : 40 3200 3150
+```
+
+```{python}
+#| label: kk-synthese-python
+# Contrôle par un solveur, sans utiliser les formules
+def profit(v):
+    q, z = v
+    return 60*q - q**2/2 - z**2
+
+for E in (0, 30, 45, 60):
+    c = [{'type': 'ineq', 'fun': lambda v, E=E: E - v[0] + v[1]},
+         {'type': 'ineq', 'fun': lambda v: v[0] - v[1]}]
+    r = minimize(lambda v: -profit(v), (50, 40), constraints=c,
+                 bounds=[(0, None)] * 2)
+    q, z = np.abs(np.round(r.x, 1))
+    print(E, q, z, round(-r.fun, 1), 60 - q)
+# attendu : 0 20 20 600 40 30 40 10 1500 20
+# 45 50 5 1725 10 60 60 0 1800 0
+```
+
+La dernière colonne, $60 - q$, est le multiplicateur : il baisse de $40$ à $0$ quand le plafond se desserre.
+
+## Exercices complémentaires {#sec-kk-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-kk-c1}
+## Des quantités positives
+
+Écrire les conditions KKT pour maximiser $f(x)$ sous $x \ge 0$. Faut-il une qualification ?
+:::
+
+*Réponse.* $\dfrac{\partial f}{\partial x_i}(a) \le 0$, avec égalité si $a_i > 0$. Non : les contraintes sont affines.
+
+::: {#exr-kk-c2}
+## Choisir le meilleur placement
+
+Maximiser $r \cdot x$ sous $x \ge 0$ et $x_1 + \dots + x_n = 1$. Trouver le multiplicateur de l'égalité.
+:::
+
+*Réponse.* Le plus grand des $r_i$.
+
+::: {#exr-kk-c3}
+## Projeter sur une boule
+
+Retrouver par KKT la projection de $a$, avec $\lVert a \rVert > 1$, sur la boule $\lVert x \rVert^2 \le 1$, en minimisant $\lVert x - a \rVert^2$.
+:::
+
+*Réponse.* $x = \dfrac{a}{\lVert a \rVert}$, avec $\lambda = \lVert a \rVert - 1$.
+
+::: {#exr-kk-c4}
+## Une puissance quatrième
+
+Maximiser $x$ sous $x^4 \le 0$, puis sous $x^4 \le 16$. Les conditions KKT sont-elles vérifiées ?
+:::
+
+*Réponse.* Non, en $0$ ; oui, en $2$, avec $\lambda = \dfrac{1}{32}$.
+
+::: {#exr-kk-c5}
+## Une contrainte inutile
+
+Une contrainte est respectée strictement au maximum global. Peut-on la supprimer sans changer le maximum global ?
+:::
+
+*Réponse.* Oui si $f$ est concave et l'ensemble convexe ; non en général : la supprimer peut ouvrir une région meilleure, plus loin.
+
+::: {#exr-kk-c6}
+## Trois moments
+
+On ajoute à l'@exm-kk-partage un troisième moment, de demande $60 - q_3$. Que deviennent $K$ et les prix ?
+:::
+
+*Réponse.* Rien ne change : $q_3 = 50 < 75$, au prix $10$.
+
+::: {#exr-kk-c7}
+## Deux solutions
+
+Minimiser $x^2 + y^2$ sous $xy \ge 4$. Trouver les points et le multiplicateur.
+:::
+
+*Réponse.* $(2, 2)$ et $(-2, -2)$, valeur $8$, $\lambda = 2$.
+
+::: {#exr-kk-c8}
+## Programmer le contrôle
+
+Écrire en R et en Python une fonction qui reçoit $\nabla f(a)$ et les gradients saturés, et dit s'il existe des multiplicateurs **positifs**. La tester sur la pointe et sur l'@exm-kk-trois.
+:::
+
+*Réponse.* En Python, `scipy.optimize.nnls` : l'erreur est $1$ pour la pointe, $0$ pour l'exemple ; en R, la fonction `farkas()` du chapitre 2.

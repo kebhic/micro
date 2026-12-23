@@ -1,0 +1,292 @@
+# Python pour ce livre {#sec-ax-python}
+
+```{r}
+#| include: false
+reticulate::py_require(c("numpy", "scipy", "matplotlib"))
+```
+
+Python sert ici à une seule chose : **vérifier** un calcul déjà fait à la main. Chaque section part donc d'un résultat du livre, le rappelle, puis montre comment le retrouver.
+
+L'@sec-ax-r fait la même chose avec R : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+## Installer et exécuter {#sec-py-installer}
+
+1. Installer **Python**, depuis le site du projet (python.org), et un éditeur : Spyder ou VS Code conviennent.
+2. Installer les trois bibliothèques du livre, dans un terminal : `pip install numpy scipy matplotlib`.
+3. Écrire les lignes dans un fichier d'extension `.py`, puis l'exécuter depuis l'éditeur.
+
+| Bibliothèque | Ce qu'elle apporte | Écriture en tête de fichier |
+|:-------------|:------------------------------|:-----------------------------------|
+| NumPy | les tableaux de nombres | `import numpy as np` |
+| SciPy | zéros, maximums, aires | `from scipy.optimize import brentq` |
+| Matplotlib | les graphiques | `import matplotlib.pyplot as plt` |
+
+: Les trois bibliothèques utilisées {#tbl-py-biblio}
+
+Contrairement à la console de R, un fichier Python n'affiche rien si on ne le demande pas : il faut écrire `print(…)`.
+
+## Lire un bloc {#sec-py-lire}
+
+**À la main.** Le barème du chapitre 2 suit la règle $D(p) = 120 - 2p$ (@exm-od-bareme). Aux prix $10$, $30$ et $50$, on trouve $100$, $60$ et $20$.
+
+```{python}
+#| label: py-lire
+import numpy as np
+
+def D(p):                         # une fonction : D(p) = 120 - 2p
+    return 120 - 2 * p
+
+prix = np.array([10, 30, 50])     # un tableau : trois prix
+print(D(prix))                    # la fonction s'applique à chacun
+# attendu : [100  60  20]
+```
+
+| Écriture | Lecture |
+|:---------------------|:-------------------------------------------------------------|
+| `x = 3` | donner à `x` la valeur $3$ |
+| `np.array([10, 30])` | mettre des nombres dans un tableau, sur lequel on peut calculer |
+| `def D(p):` | définir une fonction ; la ligne suivante est **décalée** de quatre espaces |
+| `lambda p: 120 - 2 * p` | la même fonction, en une ligne |
+| `q**2`, `np.sqrt(q)` | carré, racine carrée ; `q^2` n'est **pas** un carré |
+| `np.maximum(0, y)` | remplacer par $0$ les valeurs négatives de `y` |
+| `round(x, 2)` | arrondir à deux décimales |
+| `# attendu : …` | un commentaire : Python l'ignore, le lecteur compare |
+
+: Les écritures de Python utilisées dans ce livre {#tbl-py-lire}
+
+::: {.attention titre="Le point, pas la virgule"}
+Le nombre $3{,}5$ s'écrit `3.5`. Écrire `x = 3,5` ne provoque **aucune erreur** : `x` devient le couple formé de $3$ et de $5$, et l'erreur n'apparaît que plus loin.
+:::
+
+## Trouver un zéro : `brentq` {#sec-py-zero}
+
+Un équilibre, un seuil, une recette marginale égale au coût marginal : autant d'équations $f(x) = 0$.
+
+**À la main.** $120 - 2p = -30 + 3p$ donne $p^* = 30$ (@exm-od-fil).
+
+```{python}
+#| label: py-zero
+from scipy.optimize import brentq
+
+def S(p):
+    return -30 + 3 * p
+
+def Z(p):                         # demande excédentaire
+    return D(p) - S(p)
+
+print(Z(10), Z(60))               # signes contraires ? attendu : 100 -150
+print(round(brentq(Z, 10, 60), 4))            # attendu : 30.0
+```
+
+`brentq` demande une fonction et un intervalle au bord duquel elle a des **signes contraires**. C'est exactement l'hypothèse du @thm-od-existence : la machine cherche, le théorème garantit qu'il y a quelque chose à trouver. Si la fonction s'annule plusieurs fois, `brentq` ne donne qu'une des solutions, sans prévenir.
+
+## Chercher un maximum : `minimize_scalar` {#sec-py-max}
+
+SciPy ne sait que **minimiser**. Pour trouver le maximum de $u$, on cherche le minimum de $-u$.
+
+**À la main.** Avec $1\,200$ dinars, du pain à $30$ et du lait à $60$, l'utilité $x_1 x_2$ devient $20\,x_1 - \dfrac{x_1^2}{2}$ sur la droite de budget, maximale pour $x_1 = 20$ (@exm-ch-fil).
+
+```{python}
+#| label: py-max
+from scipy.optimize import minimize_scalar
+
+def u(x1):
+    return x1 * (1200 - 30 * x1) / 60
+
+r = minimize_scalar(lambda x1: -u(x1), bounds=(0, 40), method="bounded")
+x1 = float(r.x)
+print(round(x1, 2), round((1200 - 30 * x1) / 60, 2), round(u(x1), 2))
+# attendu : 20.0 10.0 200.0
+```
+
+::: {.attention titre="Un maximum local"}
+Un vendeur de coût marginal $10$ sert deux marchés au même prix ; la demande totale a un coude au prix $30$ (@exm-mo-utile). À la main, on a comparé deux candidats : $27{,}5$, profit $1\,225$, et $35$, profit $1\,250$. Le second est le bon. Or la réponse de `minimize_scalar` dépend de l'intervalle qu'on lui donne.
+:::
+
+```{python}
+#| label: py-local
+def profit(p):
+    return (p - 10) * (np.maximum(0, 120 - 2 * p) + np.maximum(0, 60 - 2 * p))
+
+for haut in (40, 60):
+    r = minimize_scalar(lambda p: -profit(p), bounds=(0, haut),
+                        method="bounded")
+    print(haut, round(float(r.x), 2))          # attendu : 40 27.5 ; 60 35.0
+p = np.arange(0, 60.5, 0.5)                    # le remède : une grille
+print(p[np.argmax(profit(p))])                 # attendu : 35.0
+```
+
+Une grille est lente et grossière, mais elle ne se laisse pas prendre : elle regarde partout. On l'utilise pour repérer la bonne zone, puis `minimize_scalar` pour être précis.
+
+## Calculer une aire : `quad` {#sec-py-aire}
+
+**À la main.** Au prix $30$, soixante milliers de pains sont échangés. Le surplus des acheteurs est un triangle, $\dfrac12 \times 60 \times 30 = 900$ (@exm-su-fil).
+
+```{python}
+#| label: py-aire
+from scipy.integrate import quad
+
+def PD(q):                                     # prix de demande
+    return 60 - q / 2
+
+aire, erreur = quad(PD, 0, 60)                 # deux réponses
+print(round(aire - 30 * 60, 2))                # attendu : 900.0
+```
+
+`quad` rend deux nombres : l'aire, puis une borne de l'erreur commise. On ne garde que le premier.
+
+## La boîte à outils {#sec-py-outils}
+
+Six fonctions suffisent à la plupart des calculs du livre ; une septième arrondit l'affichage. Elles sont dans le fichier `code/micro1.py`, livré avec les sources.
+
+```{python}
+#| label: py-outils
+#| file: ../code/micro1.py
+#| results: hide
+```
+
+**Sur le fil rouge.** Tous les nombres attendus ont été établis à la main : l'équilibre au chapitre 2, la taxe de $10$ aux chapitres 2 et 3, les surplus au chapitre 9, le monopole au chapitre 10.
+
+```{python}
+#| label: py-fil
+def PS(q):                                     # prix d'offre
+    return 10 + q / 3
+
+def C(q):                                      # coût des 30 boulangeries
+    return 600 + 10 * q + q**2 / 6
+
+print(arrondi(equilibre(D, S, 10, 60)))        # attendu : 30 60
+print(arrondi(taxe(D, S, 10, 20, 60)))         # attendu : 36 26 48 480
+print(round(elasticite(D, 30), 3), round(elasticite(S, 30), 3))
+# attendu : -1.0 1.5
+print(arrondi(surplus(PD, PS, 60, 30)))        # attendu : 900 600 1500
+print(round(perte(PD, PS, 48, 60), 2))         # attendu : 60.0
+print(arrondi(monopole(PD, C, 119)))           # attendu : 37.5 41.25 337.5
+```
+
+Pour les utiliser ailleurs, placer `micro1.py` à côté du fichier et écrire en tête `from micro1 import *`. Le fichier `test_micro1.py` refait ces vérifications d'un coup.
+
+::: {.attention titre="Une fonction ne vérifie pas ses hypothèses"}
+`taxe()` rend un résultat dès qu'elle trouve un zéro ; elle ne sait pas si la quantité est positive. `surplus()` suppose que les unités échangées sont celles des acheteurs qui paient le plus et des vendeurs qui coûtent le moins. `monopole()` ne compare pas le profit à celui de la fermeture. Ces contrôles restent à la charge du lecteur.
+:::
+
+## Tracer {#sec-py-tracer}
+
+On calcule les prix sur une grille de quantités, puis on trace. La quantité est en abscisse et le prix en ordonnée, comme dans tout le livre : ce sont donc $P_D$ et $P_S$ que l'on trace.
+
+```{python}
+#| label: fig-py-marche
+#| fig-cap: "Le marché du pain tracé avec Python : la demande et l'offre se coupent en (60 ; 30)."
+#| fig-width: 5.2
+#| fig-height: 3.4
+#| out-width: "68%"
+#| results: hide
+import matplotlib.pyplot as plt
+
+q = np.linspace(0, 120, 200)
+fig, ax = plt.subplots(figsize=(5.2, 3.4))
+_ = ax.plot(q, PD(q), color="#1F4E79", lw=2)
+_ = ax.plot(q, PS(q), color="#A61C1C", lw=2)
+_ = ax.plot([0, 60, 60], [30, 30, 0], "k--", lw=1)
+_ = ax.plot(60, 30, "ko")
+_ = ax.text(108, 10, "D"), ax.text(108, 49, "S")
+_ = ax.set(xlabel="q", ylabel="p", xlim=(0, 120), ylim=(0, 60))
+fig.tight_layout()
+plt.show()
+```
+
+La @fig-py-marche reproduit la figure du chapitre 2. Dans un bloc, `_ =` évite que Python affiche le nom interne de chaque objet tracé.
+
+## Quand cela échoue {#sec-py-erreurs}
+
+Un message d'erreur se lit par la **dernière** ligne : elle donne le type de l'erreur et sa cause.
+
+| Message | Cause | Remède |
+|:--------------------------------------|:------------------------------|:-------------------------------|
+| `NameError: name 'quantite' is not defined` | nom mal écrit, ou ligne qui le crée non exécutée | exécuter le fichier depuis le début |
+| `f(a) and f(b) must have different signs` | l'intervalle n'encadre pas de zéro, ou en encadre deux | calculer `f` aux deux bords, élargir |
+| `unsupported operand type(s) for -: 'int' and 'list'` | calcul sur une liste ordinaire | employer `np.array` |
+| `The truth value of an array … is ambiguous` | `if` appliqué à un tableau | employer `np.where` ou `np.maximum` |
+| `IndentationError` | décalage des lignes irrégulier | quatre espaces, partout |
+
+: Cinq messages d'erreur courants en Python {#tbl-py-erreurs}
+
+Le pire n'est pas l'erreur, c'est le résultat faux et sans message : `2^3`, qui vaut $1$ en Python, un maximum local, un minimum pris pour un maximum. D'où la règle du livre : le calcul à la main d'abord.
+
+## De R à Python {#sec-py-r}
+
+| Pour | R | Python |
+|:----------------------|:------------------------------|:------------------------------------|
+| un vecteur | `c(1, 2, 3)` | `np.array([1, 2, 3])` |
+| une grille | `seq(0, 10, by = 0.5)` | `np.arange(0, 10.5, 0.5)` |
+| une fonction | `function(p) 120 - 2 * p` | `lambda p: 120 - 2 * p` |
+| une puissance | `q^2` | `q**2` |
+| le premier élément | `x[1]` | `x[0]` |
+| un zéro | `uniroot(f, c(a, b))$root` | `brentq(f, a, b)` |
+| un maximum | `optimize(…, maximum = TRUE)` | `minimize_scalar` sur `-f` |
+| une aire | `integrate(f, a, b)$value` | `quad(f, a, b)[0]` |
+
+: Les mêmes opérations dans les deux langages {#tbl-py-r}
+
+Deux différences expliquent beaucoup d'erreurs : Python numérote à partir de $0$, et `np.arange` **exclut** la borne finale, que `seq` inclut.
+
+## Exercices {#sec-py-exercices}
+
+Résoudre chaque exercice **à la main**, puis vérifier avec Python.
+
+::: {#exr-py-1}
+## Un équilibre
+$D(p) = 90 - p$ et $S(p) = -30 + 2p$. Trouver le prix et la quantité d'équilibre.
+:::
+
+::: {#exr-py-2}
+## Une taxe
+Sur le marché de l'@exr-py-1, une taxe de $6$ par unité. Trouver le prix payé, le prix reçu, la quantité et la recette.
+:::
+
+::: {#exr-py-3}
+## Une élasticité
+Calculer l'élasticité de l'offre de l'@exr-py-1 à l'équilibre.
+:::
+
+::: {#exr-py-4}
+## Des surplus
+Calculer les deux surplus à l'équilibre de l'@exr-py-1, puis la perte sèche de la taxe de l'@exr-py-2.
+:::
+
+::: {#exr-py-5}
+## Un monopole
+$P_D(q) = 80 - q$ et $C(q) = 100 + 20\,q$. Trouver la quantité, le prix et le profit.
+:::
+
+::: {#exr-py-6}
+## Un consommateur
+$u = x_1^3\,x_2$, prix $15$ et $10$, revenu $400$. Trouver le meilleur choix.
+:::
+
+**Solutions, à la main.**
+
+1. $90 - p = -30 + 2p$ donne $3p = 120$ : $p = 40$, $q = 50$.
+2. L'acheteur supporte la fraction $\frac{d}{b + d} = \frac23$ de la taxe, soit $4$ : il paie $44$, le vendeur reçoit $38$. Quantité $90 - 44 = 46$ ; recette $6 \times 46 = 276$.
+3. $\eta = \frac{d\,p}{q} = \frac{2 \times 40}{50} = 1{,}6$ (@prp-el-offre).
+4. $SC = \frac{50^2}{2 \times 1} = 1\,250$ ; $SP = \frac{50^2}{2 \times 2} = 625$. Perte sèche : $\frac12 \times 6 \times (50 - 46) = 12$.
+5. $Rm = 80 - 2q = 20$ : $q = 30$, $p = 50$ ; profit $1\,500 - 100 - 600 = 800$.
+6. Cobb–Douglas d'exposants $3$ et $1$ : trois quarts du revenu pour le bien 1, soit $300$, donc $x_1 = 20$ ; un quart pour le bien 2, soit $100$, donc $x_2 = 10$.
+
+**Vérification.**
+
+```{python}
+#| label: py-solutions
+D1, S1 = (lambda p: 90 - p), (lambda p: -30 + 2 * p)
+P1, O1 = (lambda q: 90 - q), (lambda q: (30 + q) / 2)
+print(arrondi(equilibre(D1, S1, 20, 80)))      # attendu : 40 50
+print(arrondi(taxe(D1, S1, 6, 25, 80)))        # attendu : 44 38 46 276
+print(round(elasticite(S1, 40), 3))            # attendu : 1.6
+print(arrondi(surplus(P1, O1, 50, 40)))        # attendu : 1250 625 1875
+print(round(perte(P1, O1, 46, 50), 2))         # attendu : 12.0
+print(arrondi(monopole(lambda q: 80 - q, lambda q: 100 + 20 * q, 79)))
+# attendu : 30 50 800
+r = minimize_scalar(lambda x: -x**3 * (400 - 15 * x) / 10,
+                    bounds=(0, 400 / 15), method="bounded")
+print(round(float(r.x), 2))                    # attendu : 20.0
+```

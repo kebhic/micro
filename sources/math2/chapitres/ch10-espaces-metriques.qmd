@@ -1,0 +1,1413 @@
+# Espaces métriques et théorème de Banach {#sec-em}
+
+```{r}
+#| label: em-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Partons d'un prix de $5$ et répétons la règle
+$$p \;\longmapsto\; \sqrt{\frac{1\,000}{p + 10}}.$$
+On trouve $8{,}165$ ; $7{,}420$ ; $7{,}577$ ; $7{,}543$ ; $7{,}550$… La suite s'approche de $7{,}5488$, le prix d'équilibre du fil rouge. En partant de $10$, on arrive au même endroit.
+
+Beaucoup de calculs économiques ont cette forme : on répète une règle et l'on espère qu'elle se stabilise. Deux marchés se répondent, et l'inconnue est un couple de prix. Une économie de cinquante secteurs ajuste ses productions, et l'inconnue est un vecteur. Une entreprise améliore son plan de remplacement des machines, et l'inconnue est une **fonction** entière. Le raisonnement du chapitre 1, fait pour des nombres, ne suffit plus.
+
+::: {.enonce titre="Le problème du chapitre"}
+On répète une règle de calcul. Quand arrive-t-on toujours au même point, d'où que l'on parte, même si l'inconnue est un vecteur ou une fonction ? Et combien d'étapes faut-il ?
+:::
+
+La réponse demande deux choses : savoir mesurer un **écart** entre deux objets quelconques, et disposer d'un espace qui n'a pas de **trous**. Alors une règle qui réduit tous les écarts dans une même proportion mène toujours à un point, et à un seul. C'est le théorème de Banach (@fig-em-carte).
+
+**Statut des résultats.** Tous les énoncés du chapitre sont démontrés. Il **rembourse** aussi une dette : le théorème des fonctions implicites pour les systèmes, admis au chapitre 7 et utilisé au chapitre 9, est démontré à la @sec-em-implicites.
+
+**Outils mathématiques.** Suites de Cauchy (chapitre 1) ; normes, ouverts, fermés, compacts (chapitre 4) ; accroissements finis à plusieurs variables (chapitre 6) ; matrices inversibles.
+
+::: {#fig-em-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-em-distance} Mesurer}\\ \textbf{un écart}\\ entre deux objets};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-em-complet} Un espace}\\ \textbf{sans trous}\\ complétude};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-em-banach} Le théorème}\\ \textbf{de Banach}\\ point fixe, erreur};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-em-implicites} Fonctions}\\ \textbf{implicites}\\ systèmes, inversion};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-em-bellman} L'inconnue est}\\ \textbf{une fonction}\\ équation de Bellman};
+  \node[boite=orA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-em-numerique}} et \textbf{\ref*{sec-em-synthese}}\\ calcul,\\ synthèse};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="vers 1890" lieu="Paris"}
+Picard applique les approximations successives, méthode due à Schwarz, à des équations différentielles très variées [@RSEPicard].
+:::
+
+::: {.jalon an="1906" lieu="Paris"}
+Dans sa thèse, Fréchet définit une distance entre des objets quelconques. Il parle de « classe (E) » [@Frechet1906 ; @Willerton2024].
+:::
+
+::: {.jalon an="1914" lieu="Leipzig"}
+Hausdorff reprend la définition et lui donne son nom : espace métrique [@Hausdorff1914 ; @Willerton2024].
+:::
+
+::: {.jalon an="1922" lieu="Lwów"}
+La thèse de Banach paraît. Elle contient le théorème du point fixe qui porte son nom [@Banach1922].
+:::
+
+::: {.jalon an="1957" lieu="Princeton"}
+Bellman publie *Dynamic Programming* [@Bellman1957].
+:::
+
+::: {.jalon an="1965" lieu="Berkeley"}
+Blackwell étudie la programmation dynamique avec escompte [@Blackwell1965]. Denardo met les contractions au centre de cette théorie deux ans plus tard [@Denardo1967].
+:::
+
+::: {.sources}
+@RSEPicard ; @Willerton2024 ; @MacTutorBanach ; @MacTutorBlackwell. La lecture repose sur les résumés et les notices de ces travaux ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Mesurer un écart {#sec-em-distance}
+
+### Une distance
+
+Que demande-t-on à un écart ? Qu'il soit nul entre un objet et lui-même, et là seulement ; qu'il soit le même dans les deux sens ; et qu'un détour ne raccourcisse jamais le chemin. Les distances des chapitres 1 et 4 ont ces trois propriétés ; on ne garde qu'elles.
+
+::: {#def-em-distance}
+## Distance, espace métrique
+
+Une **distance** sur un ensemble $X$ est une fonction $d : X \times X \to \mathbb{R}$ telle que, pour tous $x, y, z \in X$ :
+
+1. $d(x, y) \ge 0$, avec $d(x, y) = 0$ si et seulement si $x = y$ ;
+2. $d(x, y) = d(y, x)$ ;
+3. $d(x, z) \le d(x, y) + d(y, z)$ (**inégalité triangulaire**).
+
+Le couple $(X, d)$ est un **espace métrique**.
+:::
+
+- $X$ : n'importe quel ensemble ; ses éléments s'appellent des **points**, même si ce sont des fonctions ;
+- aucune addition, aucun produit n'est demandé : seulement un écart.
+
+Toute norme donne une distance, $d(x, y) = \lVert x - y \rVert$. Toute partie d'un espace métrique en est un, avec la même distance.
+
+::: {#exm-em-distances}
+## Quatre écarts
+
+Calculer la distance entre $(3, 4)$ et $(6, 8)$ pour les trois normes usuelles. Montrer ensuite que $d(x, y) = 0$ si $x = y$ et $1$ sinon, dite **distance discrète**, est une distance sur tout ensemble.
+:::
+
+**Résolution.** La différence est $(3, 4)$ : $7$, $5$ et $4$. Pour la distance discrète, les deux premières propriétés sont claires. Pour la troisième, si $d(x, z) = 1$, alors $x \ne z$, donc $y$ diffère de l'un des deux au moins et la somme de droite vaut au moins $1$.
+
+**Résultat.** Un même couple de points a plusieurs écarts possibles. Choisir une distance, c'est choisir **ce qui compte** : le chemin par les rues, le vol d'oiseau, le plus grand écart. La distance discrète ne retient que « pareil » ou « différent » ; elle convient à des catégories.
+
+::: {#exm-em-route}
+## Toutes les routes passent par la capitale
+
+Dans un pays, toutes les routes sont des droites issues de la capitale $O$. La distance par la route entre deux villes est $\lVert x - y \rVert$ si elles sont sur la même route, et $\lVert x \rVert + \lVert y \rVert$ sinon. Calculer la distance entre $(3, 4)$ et $(6, 8)$, puis entre $(3, 4)$ et $(0, 5)$.
+:::
+
+**Résolution.** Les deux premières villes sont alignées avec $O$ : $5$. La troisième est sur une autre route : $5 + 5 = 10$, alors qu'à vol d'oiseau il n'y a que $\sqrt{9 + 1} \approx 3{,}16$.
+
+**Résultat.** C'est bien une distance : un détour par $y$ ne peut raccourcir un trajet qui est déjà le plus court par la route. Deux villes voisines sur la carte peuvent être loin l'une de l'autre pour l'économie (@fig-em-route).
+
+::: {#fig-em-route}
+
+```{=latex}
+\begin{tikzpicture}[x=0.52cm,y=0.42cm]
+  \foreach \x/\y in {6.6/8.8,0/9,-6/5,-7/-1,5/-2.5,8/2.5}{\draw[line width=2.2pt, draw=grisA!35] (0,0) -- (\x,\y);}
+  \draw[line width=1.5pt, draw=orangeA] (3,4) -- (0,0) -- (0,5);
+  \draw[line width=0.9pt, draw=bleuA, dashed] (3,4) -- (0,5);
+  \node[pt=grisA] at (0,0) {}; \node[eq] at (3,4) {}; \node[eq] at (0,5) {}; \node[pt=vertA] at (6,8) {};
+  \node[below left, etiq] at (0,-0.1) {$O$}; \node[right, etiq] at (3.15,3.8) {$(3, 4)$}; \node[left, etiq] at (-0.15,5.2) {$(0, 5)$}; \node[right, etiq] at (6.15,7.8) {$(6, 8)$};
+  \draw[->, draw=grisA] (-3.2,2.0) -- (-0.15,2.4); \node[etiq, text=orangeA, anchor=east] at (-3.2,1.9) {par la route : $10$};
+  \draw[->, draw=grisA] (4.6,6.3) -- (1.7,4.6); \node[etiq, text=bleuA, anchor=west] at (7.4,5.6) {à vol d'oiseau : $3{,}16$}; \draw[draw=grisA] (4.6,6.3) -- (7.3,5.7);
+\end{tikzpicture}
+```
+
+Un réseau en étoile. Deux villes proches sur la carte sont loin l'une de l'autre par la route.
+
+:::
+
+### Un écart entre deux courbes
+
+Comment dire que deux courbes de demande sont **proches** ? On peut retenir le plus grand écart qu'elles présentent à un même prix.
+
+::: {#def-em-uniforme}
+## Norme uniforme
+
+Soit $X$ un ensemble non vide et $B(X)$ l'ensemble des fonctions $f : X \to \mathbb{R}$ **bornées**. On pose
+$$\lVert f \rVert_\infty = \sup_{x \in X} \lvert f(x) \rvert, \qquad d(f, g) = \lVert f - g \rVert_\infty.$$
+Une suite $(f_n)$ **converge uniformément** vers $f$ si $\lVert f_n - f \rVert_\infty \to 0$.
+:::
+
+Si $X$ est compact et $f$, $g$ continues, la borne supérieure est atteinte (@thm-cn-weierstrass) : c'est un maximum.
+
+::: {#prp-em-uniforme}
+## C'est bien une distance
+
+$\lVert \cdot \rVert_\infty$ est une norme sur $B(X)$, et $d$ une distance.
+:::
+
+::: {.proof}
+$\lVert f \rVert_\infty = 0$ impose $f(x) = 0$ pour tout $x$. $\lVert \mu f \rVert_\infty = \lvert \mu \rvert\,\lVert f \rVert_\infty$. Enfin, pour tout $x$, $\lvert f(x) + g(x) \rvert \le \lvert f(x) \rvert + \lvert g(x) \rvert \le \lVert f \rVert_\infty + \lVert g \rVert_\infty$ ; on prend la borne supérieure à gauche. L'inégalité triangulaire de $d$ s'obtient avec $f - g$ et $g - h$.
+:::
+
+::: {#exm-em-courbes}
+## Une demande et son approximation
+
+Sur $[5, 10]$, on remplace la demande $D(p) = \dfrac{100}{p}$ par la droite $30 - 2p$, qui passe par les mêmes extrémités. Quel est l'écart uniforme ?
+:::
+
+**Résolution.** $e(p) = 30 - 2p - \dfrac{100}{p}$ est nul en $5$ et en $10$. $e'(p) = -2 + \dfrac{100}{p^2} = 0$ donne $p = \sqrt{50} \approx 7{,}07$, où $e = 30 - 4\sqrt{50} \approx 1{,}716$.
+
+**Résultat.** $d \approx 1{,}72$ : en employant la droite, on ne se trompe **jamais** de plus de $1{,}72$ unité, quel que soit le prix (@fig-em-courbes). C'est une garantie valable pour toute la courbe à la fois.
+
+::: {#fig-em-courbes}
+
+```{=latex}
+\begin{tikzpicture}[x=1.35cm,y=0.33cm]
+  \begin{scope}[shift={(-4.5,-8.5)}]
+    \fill[bleuB] plot[domain=5:10, samples=50] (\x,{100/\x+1.716}) -- plot[domain=10:5, samples=50] (\x,{100/\x-1.716}) -- cycle;
+    \draw[axe] (4.5,8.5) -- (10.9,8.5) node[below, etiq] {$p$}; \draw[axe] (4.5,8.5) -- (4.5,22.6) node[left, etiq] {$q$};
+    \draw[courbeD, domain=5:10, samples=60] plot (\x,{100/\x}); \draw[line width=1.2pt, draw=orangeA] (5,20) -- (10,10);
+    \draw[<->, line width=1pt, draw=rougeA] (7.071,14.142) -- (7.071,15.858); \draw[repere] (7.071,8.5) node[below, etiq] {$7{,}07$} -- (7.071,14.1);
+    \node[below, etiq] at (5,8.5) {$5$}; \node[below, etiq] at (10,8.5) {$10$};
+    \draw[->, draw=grisA] (8.3,18.6) -- (7.12,15.1); \node[etiq, text=rougeA, anchor=west] at (8.35,18.8) {écart uniforme : $1{,}72$};
+    \draw[->, draw=grisA] (5.7,11.3) -- (6.0,16.5); \node[etiq, text=bleuA, anchor=north] at (5.75,11.3) {$100/p$}; \draw[->, draw=grisA] (9.6,14.6) -- (9.0,12.1); \node[etiq, text=orangeA, anchor=south] at (9.7,14.6) {$30 - 2p$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+La bande contient toutes les courbes à moins de $1{,}72$ de la demande : c'est une boule de l'espace des fonctions.
+
+:::
+
+### Le vocabulaire se transporte
+
+::: {#def-em-vocabulaire}
+## Limite, boule, ouvert, fermé
+
+Soit $(X, d)$ un espace métrique.
+
+- $x_n \to x$ signifie $d(x_n, x) \to 0$.
+- La **boule ouverte** $B(a, r)$ est l'ensemble des $x$ tels que $d(x, a) < r$ ; la **boule fermée**, celui des $x$ tels que $d(x, a) \le r$.
+- $U \subset X$ est **ouvert** si chacun de ses points est le centre d'une boule contenue dans $U$ ; $F$ est **fermé** si son complémentaire est ouvert.
+- $T : X \to Y$ est **continue** si $x_n \to x$ entraîne $T(x_n) \to T(x)$.
+:::
+
+Les démonstrations du chapitre 4 qui n'utilisent que l'inégalité triangulaire restent valables mot pour mot : la limite est unique ; $F$ est fermé si et seulement si toute limite d'une suite de points de $F$ est dans $F$. Celles qui utilisent les **coordonnées** ne se transportent pas. L'exemple suivant montre ce que l'on perd.
+
+::: {#exm-em-puissances}
+## Fermé, borné, et pourtant non compact
+
+Dans l'espace des fonctions continues sur $[0, 1]$, avec la norme uniforme, soit $f_n(t) = t^n$. Montrer que $\lVert f_n \rVert_\infty = 1$ et qu'aucune sous-suite ne converge.
+:::
+
+**Résolution.** $t^n \le 1$, avec égalité en $t = 1$. Fixons $n$, et $\varepsilon > 0$. Il existe $t < 1$ tel que $t^n > 1 - \varepsilon$. Pour ce $t$, $t^m \to 0$ quand $m \to \infty$ : l'écart $\lVert f_n - f_m \rVert_\infty$ dépasse $1 - 2\varepsilon$ dès que $m$ est assez grand.
+
+**Résultat.** Deux termes d'une sous-suite, pris assez loin l'un de l'autre, sont toujours à une distance proche de $1$ : elle ne peut pas converger. La boule fermée de rayon $1$ est fermée et bornée, mais **non compacte**. Le théorème de Bolzano-Weierstrass est propre à la dimension finie ; il faudra s'en passer (@fig-em-puissances).
+
+::: {#fig-em-puissances}
+
+```{=latex}
+\begin{tikzpicture}[x=5.2cm,y=3cm]
+  \draw[axe] (0,0) -- (1.15,0) node[below, etiq] {$t$}; \draw[axe] (0,0) -- (0,1.18) node[left, etiq] {$f_n(t)$};
+  \draw[draw=grisA, line width=0.4pt] (0,1) node[left, etiq] {$1$} -- (1,1); \node[below, etiq] at (1,0) {$1$};
+  \draw[line width=1.2pt, draw=bleuA!45] plot[domain=0:1, samples=50] (\x,{\x^2});
+  \draw[line width=1.2pt, draw=bleuA!70] plot[domain=0:1, samples=60] (\x,{\x^6});
+  \draw[line width=1.2pt, draw=bleuA] plot[domain=0.6:1, samples=60] (\x,{\x^30}) (0,0) -- (0.6,0);
+  \draw[<->, line width=0.9pt, draw=rougeA] (0.89,0.0303) -- (0.89,0.7921);
+  \node[pt=encre] at (1,1) {}; \draw[repere] (1,0) -- (1,1);
+  \node[etiq, text=bleuA, anchor=west] at (1.12,0.8) {$t^2$, $t^6$, $t^{30}$}; \node[etiq, text=rougeA, anchor=west] at (1.12,0.45) {écart entre $t^2$ et $t^{30}$};
+  \draw[->, draw=grisA] (1.11,0.45) -- (0.9,0.45);
+\end{tikzpicture}
+```
+
+Les fonctions $t^n$. Toutes sont dans la boule de rayon $1$, mais les écarts entre termes éloignés restent proches de $1$.
+
+:::
+
+## Un espace sans trous {#sec-em-complet}
+
+### Suites de Cauchy
+
+::: {#def-em-complet}
+## Suite de Cauchy, espace complet
+
+Une suite $(x_n)$ de $(X, d)$ est **de Cauchy** si, pour tout $\varepsilon > 0$, il existe un rang $N$ tel que $d(x_n, x_m) \le \varepsilon$ dès que $n, m \ge N$. L'espace est **complet** si toute suite de Cauchy de $X$ converge vers un point **de $X$**.
+:::
+
+C'est la @def-rs-cauchy, où $d(x_n, x_m)$ remplace $\lvert u_n - u_m \rvert$. Une suite convergente est toujours de Cauchy : $d(x_n, x_m) \le d(x_n, x) + d(x, x_m)$. La complétude est la réciproque. Elle permet d'affirmer qu'une limite existe **sans la connaître**.
+
+$\mathbb{R}$ est complet (@thm-rs-cauchy), $\mathbb{R}^n$ aussi, pour chacune des normes usuelles (@cor-tp-cauchy). $\mathbb{Q}$ ne l'est pas : au chapitre 1, une suite de fractions « voulait » converger vers un nombre qui n'en est pas une.
+
+::: {#thm-em-ferme}
+## Parties complètes
+
+Soit $(X, d)$ un espace métrique complet et $A \subset X$. Alors $A$ est complet si et seulement si $A$ est **fermé** dans $X$.
+:::
+
+::: {.proof}
+*Si $A$ est fermé.* Une suite de Cauchy de $A$ converge dans $X$, puisque $X$ est complet ; sa limite est dans $A$, puisque $A$ est fermé.
+
+*Si $A$ est complet.* Soit $(x_n)$ une suite de $A$ qui converge vers $x \in X$. Elle est de Cauchy, donc elle converge vers un point de $A$. La limite étant unique, $x \in A$ : $A$ est fermé.
+:::
+
+::: {#exm-em-trous}
+## Trois ensembles de prix
+
+Dire si $[5, 10]$, $\left]0, 1\right]$ et $[0, +\infty[$ sont complets, avec la distance usuelle.
+:::
+
+**Résolution.** Le premier et le troisième sont fermés dans $\mathbb{R}$. Dans le deuxième, $x_n = \dfrac1n$ est de Cauchy, et sa limite $0$ n'y est pas.
+
+**Résultat.** Oui, non, oui. Un ensemble complet peut être non borné. Le « trou » de $\left]0, 1\right]$ est à son bord.
+
+### Des espaces de fonctions
+
+::: {#thm-em-fonctions}
+## Les espaces de fonctions sont complets
+
+1. Pour tout ensemble $X$, l'espace $B(X)$ des fonctions bornées, avec la norme uniforme, est complet.
+2. Si $X$ est un espace métrique, les fonctions bornées et **continues** en forment une partie fermée. En particulier, si $K$ est compact, l'espace $C(K)$ des fonctions continues sur $K$ est complet.
+:::
+
+::: {.proof}
+*Point 1.* Soit $(f_n)$ une suite de Cauchy de $B(X)$. *Un candidat.* Pour chaque $x$, $\lvert f_n(x) - f_m(x) \rvert \le \lVert f_n - f_m \rVert_\infty$ : la suite de nombres $(f_n(x))$ est de Cauchy ; elle a une limite, notée $f(x)$. *La convergence est uniforme.* Soit $\varepsilon > 0$ et $N$ tel que $\lVert f_n - f_m \rVert_\infty \le \varepsilon$ pour $n, m \ge N$. Pour tout $x$, $\lvert f_n(x) - f_m(x) \rvert \le \varepsilon$ ; on fait tendre $m$ vers l'infini : $\lvert f_n(x) - f(x) \rvert \le \varepsilon$. Le rang $N$ ne dépend pas de $x$ : $\lVert f_n - f \rVert_\infty \le \varepsilon$ pour $n \ge N$. *$f$ est bornée*, car $\lvert f(x) \rvert \le \lVert f_N \rVert_\infty + \varepsilon$.
+
+*Point 2.* Soit $f_n \to f$ uniformément, les $f_n$ étant continues, et $x_k \to x$. Pour tous $n$ et $k$,
+$$\lvert f(x_k) - f(x) \rvert \le \lvert f(x_k) - f_n(x_k) \rvert + \lvert f_n(x_k) - f_n(x) \rvert + \lvert f_n(x) - f(x) \rvert \le 2\,\lVert f - f_n \rVert_\infty + \lvert f_n(x_k) - f_n(x) \rvert.$$
+On choisit $n$ pour que le premier terme soit au plus $\varepsilon$ ; puis, $n$ étant fixé, $k$ assez grand pour que le second le soit. Donc $f$ est continue. Une partie fermée d'un espace complet est complète (@thm-em-ferme) ; sur un compact, toute fonction continue est bornée.
+:::
+
+::: {#exm-em-seuil}
+## Une courbe qui devient une marche
+
+La part des acheteurs qui acceptent le prix $p$ est $f_n(p) = \dfrac{1}{1 + (p/10)^n}$. Vers quoi tend $f_n(p)$, à $p$ fixé ? La convergence est-elle uniforme sur $[0, 20]$ ?
+:::
+
+**Résolution.** Si $p < 10$, $(p/10)^n \to 0$ et $f_n(p) \to 1$. Si $p = 10$, $f_n(p) = \dfrac12$. Si $p > 10$, $f_n(p) \to 0$.
+
+**Résultat.** La limite saute de $1$ à $0$ : elle n'est pas continue. Comme les $f_n$ le sont, la convergence **ne peut pas** être uniforme (@thm-em-fonctions). Près de $p = 10$, il reste toujours un écart proche de $\dfrac12$, aussi grand que soit $n$ (@fig-em-seuil).
+
+::: {#fig-em-seuil}
+
+```{=latex}
+\begin{tikzpicture}[x=0.46cm,y=3.4cm]
+  \draw[axe] (0,0) -- (21.5,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,1.2) node[left, etiq] {part};
+  \draw[line width=1pt, draw=bleuA!50, domain=0:20, samples=80] plot (\x,{1/(1+(\x/10)^3)});
+  \draw[line width=1.1pt, draw=bleuA!75, domain=0:20, samples=100] plot (\x,{1/(1+(\x/10)^8)});
+  \draw[line width=1.2pt, draw=bleuA, domain=0:13, samples=150] plot (\x,{1/(1+(\x/10)^30)}) -- (20,0);
+  \draw[line width=1.4pt, draw=rougeA, dashed] (0,1) -- (10,1); \draw[line width=1.4pt, draw=rougeA, dashed] (10,0) -- (20,0);
+  \node[pt=rougeA] at (10,0.5) {}; \node[left, etiq] at (0,1) {$1$}; \draw[repere] (0,0.5) node[left, etiq] {$0{,}5$} -- (10,0.5) -- (10,0) node[below, etiq] {$10$}; \node[below, etiq] at (20,0) {$20$};
+  \draw[->, draw=grisA] (14.6,0.72) -- (11.9,0.38); \node[etiq, text=bleuA, anchor=west] at (14.6,0.78) {$n = 3$, $8$, $30$}; \draw[->, draw=grisA] (15.5,1.02) -- (9.4,1.0); \node[etiq, text=rougeA, anchor=west] at (15.5,1.04) {limite point par point};
+\end{tikzpicture}
+```
+
+Une convergence point par point qui n'est pas uniforme. Les courbes sont continues, leur limite ne l'est pas.
+
+:::
+
+::: {.attention titre="Deux façons de converger"}
+Converger **point par point**, c'est choisir le rang $N$ après avoir choisi $x$ ; converger **uniformément**, c'est trouver un rang qui convienne à tous les $x$ à la fois. La seconde conserve la continuité, la première non.
+:::
+
+::: {#exm-em-rente}
+## La valeur d'une rente selon la patience
+
+Un dinar par an, reçu les années $0, 1, \dots, n$, vaut $S_n(\beta) = 1 + \beta + \dots + \beta^n$ si le facteur d'escompte est $\beta$. Montrer que $S_n$ converge uniformément sur $[0\,;0{,}9]$. Combien d'années faut-il compter pour une erreur d'au plus $0{,}01$ ? Et sur $[0, 1[$ ?
+:::
+
+**Résolution.** La limite est $\dfrac{1}{1 - \beta}$ et l'écart $\dfrac{\beta^{n+1}}{1 - \beta}$ croît avec $\beta$. Sur $[0\,;0{,}9]$, il est au plus $10 \times 0{,}9^{\,n+1}$, qui tend vers $0$. Il faut $0{,}9^{\,n+1} \le 0{,}001$, soit $n + 1 \ge 65{,}6$ : $n = 65$.
+
+**Résultat.** Soixante-six versements suffisent pour tous les $\beta \le 0{,}9$ à la fois. Sur $[0, 1[$, l'écart n'est même pas borné quand $\beta \to 1$ : plus on est patient, plus l'avenir lointain compte.
+
+## Le théorème de Banach {#sec-em-banach}
+
+### L'énoncé
+
+::: {#def-em-contraction}
+## Contraction, point fixe
+
+Soit $(X, d)$ un espace métrique et $T : X \to X$. On dit que $T$ est une **contraction** de rapport $k$, avec $0 \le k < 1$, si
+$$d\big(T(x), T(y)\big) \le k\,d(x, y) \qquad \text{pour tous } x, y \in X.$$
+Un **point fixe** de $T$ est un point $x^*$ tel que $T(x^*) = x^*$.
+:::
+
+- un point fixe a le même sens qu'au chapitre 1 (@def-rs-recurrente), mais $x^*$ peut être un vecteur ou une fonction ;
+- $T : X \to X$ : la règle doit rendre un objet **du même espace**, sinon on ne peut pas la répéter ;
+- $k$ : le même pour tous les couples. Un rapport de $0{,}5$ : à chaque étape, tous les écarts sont au moins divisés par deux.
+
+Une contraction est continue, puisque $d(T(x_n), T(x)) \le k\,d(x_n, x)$.
+
+::: {#thm-em-banach}
+## Théorème du point fixe de Banach
+
+Soit $(X, d)$ un espace métrique **complet**, non vide, et $T : X \to X$ une contraction de rapport $k$.
+
+1. $T$ a un point fixe $x^*$ et **un seul**.
+2. Pour **tout** départ $x_0 \in X$, la suite $x_{n+1} = T(x_n)$ converge vers $x^*$.
+3. L'erreur est contrôlée de deux façons :
+$$d(x_n, x^*) \le \frac{k^n}{1 - k}\,d(x_0, x_1) \qquad \text{et} \qquad d(x_n, x^*) \le \frac{k}{1 - k}\,d(x_{n-1}, x_n).$$
+:::
+
+::: {.proof}
+*Unicité.* Si $x^*$ et $y^*$ sont deux points fixes, $d(x^*, y^*) = d(T(x^*), T(y^*)) \le k\,d(x^*, y^*)$. Comme $k < 1$, $d(x^*, y^*) = 0$.
+
+*La suite est de Cauchy.* En répétant la contraction, $d(x_n, x_{n+1}) \le k^n\,d(x_0, x_1)$. Pour $m > n$, l'inégalité triangulaire et la somme d'une suite géométrique donnent
+$$d(x_n, x_m) \le \sum_{i=n}^{m-1} d(x_i, x_{i+1}) \le \left(k^n + k^{n+1} + \cdots\right) d(x_0, x_1) = \frac{k^n}{1 - k}\,d(x_0, x_1). \qquad (\ast)$$
+Le membre de droite tend vers $0$.
+
+*Existence.* $X$ étant complet, $x_n$ converge vers un $x^* \in X$. $T$ étant continue, $T(x_n) \to T(x^*)$. Or $T(x_n) = x_{n+1} \to x^*$. La limite est unique : $T(x^*) = x^*$.
+
+*Erreur.* On fait tendre $m$ vers l'infini dans $(\ast)$ : première borne. On l'applique avec $n = 1$ à la suite qui part de $x_{n-1}$ : seconde borne.
+:::
+
+La première borne se calcule **avant** de commencer : elle dit combien d'étapes prévoir. La seconde se calcule **en route** : elle dit quand s'arrêter.
+
+::: {#exm-em-fil}
+## Le prix du fil rouge
+
+Montrer que $g(p) = \sqrt{\dfrac{1\,000}{p + 10}}$ est une contraction de $[5, 10]$. Partant de $5$, combien d'étapes garantissent une erreur inférieure à $0{,}001$ ? Que dit la seconde borne après cinq étapes ?
+:::
+
+**Résolution.** $g$ est décroissante, $g(5) \approx 8{,}165$ et $g(10) \approx 7{,}071$ : $g$ envoie $[5, 10]$ dans lui-même. $\lvert g'(p) \rvert = \dfrac{\sqrt{1\,000}}{2(p + 10)^{3/2}} \le \dfrac{\sqrt{1\,000}}{2 \times 15^{3/2}} \approx 0{,}2722$ : $k = 0{,}2722$ convient (@cor-fv-lipschitz).
+
+*Avant.* $\dfrac{k^n}{1 - k} \times 3{,}165 \approx 4{,}349\,k^n \le 0{,}001$ dès que $n \ge \dfrac{\ln 4\,349}{-\ln 0{,}2722} \approx 6{,}44$ : sept étapes. *En route.* $x_4 \approx 7{,}54278$ et $x_5 \approx 7{,}55007$ : l'erreur est au plus $0{,}374 \times 0{,}00729 \approx 0{,}0027$.
+
+**Résultat.** Sept étapes suffisent. C'est vrai depuis tout départ dans $[5, 10]$, car $\lvert x_0 - x_1 \rvert \le 5$ et $\dfrac{5}{1 - k}\,k^7 < 0{,}001$. La seconde borne est honnête mais prudente : l'erreur réelle après cinq étapes est $0{,}0013$ (@fig-em-toile).
+
+::: {#fig-em-toile}
+
+```{=latex}
+\begin{tikzpicture}[x=1.05cm,y=1.05cm]
+  \draw[line width=0.8pt, draw=vertA, fill=vertB!50] (0,0) rectangle (5,5);
+  \draw[axe] (0,0) -- (5.7,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,5.6) node[left, etiq] {$g(p)$};
+  \draw[line width=0.9pt, draw=grisA] (0,0) -- (5,5);
+  \draw[line width=1.3pt, draw=bleuA] plot[domain=0:5, samples=50] (\x,{sqrt(1000/(\x+15))-5});
+  \draw[->, line width=0.9pt, draw=orangeA] (0,0) -- (0,3.12);
+  \draw[->, line width=0.9pt, draw=orangeA] (0,3.165) -- (3.12,3.165);
+  \draw[->, line width=0.9pt, draw=orangeA] (3.165,3.165) -- (3.165,2.47);
+  \draw[line width=0.9pt, draw=orangeA] (3.165,2.42) -- (2.42,2.42) -- (2.42,2.577) -- (2.577,2.577) -- (2.577,2.543);
+  \node[eq] at (2.549,2.549) {}; \draw[repere] (2.549,0) node[below, etiq] {$7{,}55$} -- (2.549,2.45);
+  \node[below, etiq] at (0,0) {$5$}; \node[below, etiq] at (5,0) {$10$}; \node[left, etiq] at (0,5) {$10$};
+  \node[etiq, text=bleuA, anchor=west] at (5.2,2.07) {$g$, pente au plus $0{,}27$}; \node[etiq, text=grisA, anchor=west] at (5.2,4.8) {$g(p) = p$};
+  \node[etiq, text=orangeA, anchor=west] at (5.2,3.4) {étapes depuis $5$}; \draw[->, draw=grisA] (5.15,3.4) -- (3.25,3.2);
+\end{tikzpicture}
+```
+
+Le prix du fil rouge. La courbe ne sort pas du carré : on peut répéter la règle. Elle est peu pentue : les étapes se resserrent vite.
+
+:::
+
+::: {#exm-em-marches}
+## Deux marchés qui se répondent
+
+Les marchés liés du chapitre 7 s'écrivent $p_1 = 20 + \dfrac{p_2}{3}$ et $p_2 = 20 + \dfrac{p_1}{3}$ : chacun s'équilibre au prix de l'autre. Partir de $(0, 0)$ et montrer que l'on arrive aux prix d'équilibre.
+:::
+
+**Résolution.** $T(p_1, p_2) = \left(20 + \dfrac{p_2}{3},\ 20 + \dfrac{p_1}{3}\right)$ envoie $\mathbb{R}^2$ dans lui-même. $T(p) - T(q) = \dfrac13\,(p_2 - q_2,\ p_1 - q_1)$, donc $\lVert T(p) - T(q) \rVert_\infty = \dfrac13\,\lVert p - q \rVert_\infty$. *Itérations* : $(20, 20)$ ; $(26{,}67 ; 26{,}67)$ ; $(28{,}89 ; 28{,}89)$ ; $(29{,}63 ; 29{,}63)$.
+
+**Résultat.** Contraction de rapport $\dfrac13$ : convergence vers $(30, 30)$, l'unique équilibre, depuis n'importe quels prix (@fig-em-marches). Il n'a fallu ni résoudre le système, ni savoir d'avance que l'équilibre existait.
+
+::: {#fig-em-marches}
+
+```{=latex}
+\begin{tikzpicture}[x=0.125cm,y=0.095cm]
+  \draw[axe] (0,0) -- (66,0) node[below, etiq] {$p_1$}; \draw[axe] (0,0) -- (0,66) node[left, etiq] {$p_2$};
+  \draw[line width=0.8pt, draw=vertA, fill=vertB!50] (0,0) rectangle (60,60);
+  \draw[line width=0.8pt, draw=vertA, fill=vertB] (20,20) rectangle (40,40);
+  \draw[line width=0.8pt, draw=vertA, fill=vertA!25] (26.667,26.667) rectangle (33.333,33.333);
+  \draw[->, line width=1pt, draw=orangeA] (54,6) -- (22.6,37.3); \draw[->, line width=1pt, draw=orangeA] (22,38) -- (32.1,27.9);
+  \draw[->, line width=1pt, draw=violetA] (6,24) -- (27.4,22.1); \draw[->, line width=1pt, draw=violetA] (28,22) -- (27.45,28.7);
+  \node[pt=orangeA] at (54,6) {}; \node[pt=orangeA] at (22,38) {}; \node[pt=violetA] at (6,24) {}; \node[pt=violetA] at (28,22) {}; \node[eq] at (30,30) {};
+  \node[etiq, text=orangeA, anchor=south] at (54,8.5) {départ}; \node[etiq, text=violetA, anchor=south] at (7,26) {départ};
+  \draw[repere] (30,0) node[below, etiq] {$30$} -- (30,26.6); \node[left, etiq] at (0,60) {$60$}; \node[below, etiq] at (60,0) {$60$};
+  \node[etiq, text=vertA, anchor=west] at (66,55) {écart au plus $30$}; \node[etiq, text=vertA, anchor=west] at (66,40) {après une étape : $10$}; \node[etiq, text=vertA, anchor=west] at (66,30) {après deux étapes : $3{,}33$};
+  \draw[draw=grisA] (60.3,55) -- (65.5,55); \draw[draw=grisA] (40.3,39) -- (65.5,40); \draw[draw=grisA] (33.6,30.5) -- (65.5,30);
+\end{tikzpicture}
+```
+
+Deux départs, un seul point d'arrivée. À chaque étape, le carré qui contient tous les prix possibles est réduit au tiers.
+
+:::
+
+### Chaque hypothèse sert
+
+::: {#exm-em-hypotheses}
+## Trois règles sans point fixe
+
+Pour chacune, dire quelle hypothèse manque : $T(x) = \dfrac x2$ sur $\left]0, 1\right]$ ; $T(x) = \dfrac x2 + 1$ sur $[0, 1]$ ; $T(x) = x + \dfrac1x$ sur $[1, +\infty[$.
+:::
+
+**Résolution.** *Première.* Contraction de rapport $\dfrac12$, de $\left]0, 1\right]$ dans lui-même ; mais l'espace n'est pas complet, et la limite $0$ n'y est pas. *Deuxième.* $T(1) = 1{,}5$ : la règle **sort** de l'espace. *Troisième.* L'espace est complet, et pour $x \ne y$
+$$\lvert T(x) - T(y) \rvert = \lvert x - y \rvert \left(1 - \frac{1}{xy}\right) < \lvert x - y \rvert.$$
+Tous les écarts diminuent, mais de moins en moins quand $x$ et $y$ grandissent : aucun rapport $k < 1$ ne convient à tous. Et $T(x) = x$ demanderait $\dfrac1x = 0$.
+
+**Résultat.** Complétude, stabilité de l'espace, rapport commun : les trois sont nécessaires au théorème. « Chaque écart diminue » ne suffit pas.
+
+### Reconnaître une contraction
+
+::: {#prp-em-jacobienne}
+## Critère par les dérivées
+
+Soit $C$ un fermé **convexe** non vide de $\mathbb{R}^n$ et $T = (T_1, \dots, T_n)$ de classe $C^1$ sur un ouvert contenant $C$, avec $T(C) \subset C$. S'il existe $k < 1$ tel que
+$$\sum_{j=1}^n \left\lvert \frac{\partial T_i}{\partial x_j}(x) \right\rvert \le k \qquad \text{pour tout } i \text{ et tout } x \in C,$$
+$T$ est une contraction de rapport $k$ de $C$ pour la norme du maximum.
+:::
+
+::: {.proof}
+Soit $x, y \in C$. Le @thm-df-taf appliqué à $T_i$ sur le segment $[x, y]$, contenu dans $C$, donne un point $c_i$ tel que
+$$\lvert T_i(x) - T_i(y) \rvert = \lvert \nabla T_i(c_i) \cdot (x - y) \rvert \le \sum_j \left\lvert \frac{\partial T_i}{\partial x_j}(c_i) \right\rvert \lvert x_j - y_j \rvert \le k\,\lVert x - y \rVert_\infty.$$
+On prend le maximum sur $i$.
+:::
+
+En mots : chaque ligne de la matrice jacobienne a une somme, en valeurs absolues, inférieure à $k$. Si $T$ est affine, on peut aussi regarder les **colonnes**.
+
+::: {#prp-em-affine}
+## Règles affines
+
+Soit $T(x) = Ax + b$ sur $\mathbb{R}^n$. Si la somme des valeurs absolues de chaque **ligne** de $A$ est au plus $k < 1$, $T$ est une contraction pour la norme du maximum. Si c'est le cas de chaque **colonne**, $T$ est une contraction pour la norme de la somme.
+:::
+
+::: {.proof}
+Les lignes : c'est la proposition précédente. Les colonnes : avec $h = x - y$,
+$$\lVert Ah \rVert_1 \le \sum_i \sum_j \lvert a_{ij} \rvert\,\lvert h_j \rvert = \sum_j \lvert h_j \rvert \sum_i \lvert a_{ij} \rvert \le k\,\lVert h \rVert_1.$$
+:::
+
+::: {#exm-em-leontief}
+## Combien produire pour livrer $33$ ?
+
+Une économie a deux secteurs. Pour produire une unité, le secteur 1 consomme $0{,}5$ de bien 1 et $0{,}2$ de bien 2 ; le secteur 2 consomme $0{,}6$ de bien 1 et $0{,}1$ de bien 2. On veut livrer $33$ unités de chaque bien aux ménages. Quelles productions faut-il ?
+:::
+
+**Résolution.** Les productions $x$ vérifient $x = Ax + d$ avec
+$$A = \begin{pmatrix} 0{,}5 & 0{,}6 \\ 0{,}2 & 0{,}1 \end{pmatrix}, \qquad d = \begin{pmatrix} 33 \\ 33 \end{pmatrix}.$$
+Les lignes ont pour sommes $1{,}1$ et $0{,}3$ : la norme du maximum ne convient pas. Les colonnes ont pour sommes $0{,}7$ et $0{,}7$ : contraction de rapport $0{,}7$ pour la norme de la somme. *Itérations* depuis $0$ : $(33, 33)$ ; $(69{,}3 ; 42{,}9)$ ; $(93{,}39 ; 51{,}15)$… *Point fixe* : $0{,}5x_1 - 0{,}6x_2 = 33$ et $-0{,}2x_1 + 0{,}9x_2 = 33$ donnent $(150, 70)$.
+
+**Résultat.** Il existe un seul plan de production, $(150, 70)$, positif. Les itérations ont un sens : livrer $33$ demande des biens intermédiaires, qu'il faut produire, ce qui en demande d'autres, et ainsi de suite. La somme d'une colonne est ce qu'une unité produite consomme au total : la condition dit que chaque secteur consomme **moins qu'il ne produit**.
+
+::: {.interpretation titre="La distance est un choix de méthode"}
+« Être une contraction » dépend de la distance ; « avoir un point fixe » n'en dépend pas. Si une norme ne convient pas, on en essaie une autre. Dans $\mathbb{R}^n$, les normes usuelles donnent les mêmes suites convergentes (chapitre 4) : la conclusion vaut pour toutes.
+:::
+
+::: {#cor-em-iteree}
+## Une règle dont une itérée est une contraction
+
+Soit $(X, d)$ complet, non vide, $T : X \to X$, et supposons que $T^m = T \circ \cdots \circ T$ ($m$ fois) soit une contraction. Alors $T$ a un point fixe et un seul, et $T^n(x_0)$ converge vers lui pour tout $x_0$.
+:::
+
+::: {.proof}
+Soit $x^*$ l'unique point fixe de $T^m$. $T^m(T(x^*)) = T(T^m(x^*)) = T(x^*)$ : $T(x^*)$ est aussi un point fixe de $T^m$, donc $T(x^*) = x^*$. Un point fixe de $T$ en est un de $T^m$ : unicité. Enfin, pour chaque $r \in \{0, \dots, m - 1\}$, la suite $T^{mq + r}(x_0) = (T^m)^q(T^r(x_0))$ converge vers $x^*$ quand $q \to \infty$ ; ces $m$ suites recouvrent tous les rangs.
+:::
+
+::: {#thm-em-parametre}
+## Le point fixe suit les paramètres
+
+Soit $(X, d)$ complet, $\Theta$ un espace métrique et, pour chaque $\theta \in \Theta$, $T_\theta : X \to X$ une contraction de rapport $k$, **le même pour tous** les $\theta$. On note $x^*(\theta)$ son point fixe. Alors
+$$d\big(x^*(\theta), x^*(\theta')\big) \le \frac{1}{1 - k}\,d\big(T_\theta(x^*(\theta')),\ x^*(\theta')\big).$$
+Si, pour chaque $x$, $\theta \mapsto T_\theta(x)$ est continue, $x^*$ est une fonction continue de $\theta$.
+:::
+
+::: {.proof}
+On note $x = x^*(\theta)$ et $x' = x^*(\theta')$. $d(x, x') \le d(T_\theta(x), T_\theta(x')) + d(T_\theta(x'), x') \le k\,d(x, x') + d(T_\theta(x'), x')$. On isole $d(x, x')$. Quand $\theta \to \theta'$, $T_\theta(x') \to T_{\theta'}(x') = x'$.
+:::
+
+En mots : un petit changement de la règle déplace peu l'équilibre, et l'amplification est au plus $\dfrac{1}{1 - k}$. C'est la forme générale du **multiplicateur** keynésien (@exr-em-12).
+
+::: {#exm-em-choc}
+## Un choc sur un marché, deux prix déplacés
+
+Dans l'@exm-em-marches, la première règle devient $p_1 = 20 + \theta + \dfrac{p_2}{3}$. Borner le déplacement de l'équilibre, puis le calculer. Appliquer à $\theta = 8$.
+:::
+
+**Résolution.** *Borne.* En $(30, 30)$, la nouvelle règle donne $(30 + \theta, 30)$ : écart $\lvert \theta \rvert$. Avec $k = \dfrac{1}{3}$, les prix bougent d'au plus $\dfrac{3}{2}\lvert \theta \rvert$. *Calcul.* $p_1 = 20 + \theta + \dfrac{1}{3}\left(20 + \dfrac{p_1}{3}\right)$ donne $\dfrac{8}{9}\,p_1 = \dfrac{80}{3} + \theta$, d'où $p_1 = 30 + \dfrac{9}{8}\,\theta$ et $p_2 = 30 + \dfrac{3}{8}\,\theta$.
+
+**Résultat.** Pour $\theta = 8$ : $(39, 33)$, soit un déplacement de $9$ ; la borne annonçait $12$, sans résoudre le système. Le premier prix monte **plus** que le choc, parce que le second lui répond.
+
+::: {.methode titre="Appliquer le théorème de Banach"}
+1. Écrire l'équation sous la forme $x = T(x)$. Il y a souvent plusieurs façons ; toutes ne contractent pas.
+2. Choisir un ensemble $C$ fermé et vérifier que $T(C) \subset C$.
+3. Majorer les dérivées sur $C$ ; choisir une norme.
+4. Conclure : existence, unicité **dans $C$**, convergence.
+5. Itérer et s'arrêter avec la seconde borne (@fig-em-organigramme).
+:::
+
+::: {#fig-em-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=62mm] (z) {Écrire l'équation sous la forme $x = T(x)$};
+  \node[decision, below=of z, text width=38mm] (a) {$T(C) \subset C$,\\ $C$ fermé d'un complet ?};
+  \node[boite=rougeA, right=of a, text width=56mm] (a1) {Changer d'ensemble $C$ ; sinon, aucune conclusion};
+  \node[decision, below=of a, text width=38mm] (b) {Un rapport $k < 1$ pour une norme ?};
+  \node[boite=vertA, right=of b, text width=56mm] (b1) {\textbf{Banach} : point fixe unique, convergence, bornes};
+  \node[decision, below=of b, text width=38mm] (c) {Une itérée $T^m$ contracte ?};
+  \node[boite=vertA, right=of c, text width=56mm] (c1) {Même conclusion (corollaire)};
+  \node[boite=orangeA, below=of c, text width=62mm] (d) {Écrire autrement : moyenne $(1 - \alpha)x + \alpha T(x)$, méthode de Newton, ou existence seule (chapitre 12)};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[right, etiq] {oui} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : cette règle répétée converge-t-elle ?
+
+:::
+
+::: {#exm-em-ecriture}
+## Choisir la bonne écriture
+
+L'offre d'un bien est $p^3$ et sa demande $14 - 3p$. L'équilibre vérifie $p^3 = 14 - 3p$. Comparer les règles $p = \dfrac{14 - p^3}{3}$ et $p = \sqrt[3]{14 - 3p}$.
+:::
+
+**Résolution.** $p = 2$ est solution, car $8 = 14 - 6$. *Première règle* : sa dérivée $-p^2$ vaut $-4$ en $2$. Les écarts y sont multipliés par $4$ : elle ne contracte pas. *Deuxième règle* : sur $C = [1, 3]$, elle décroît de $\sqrt[3]{11} \approx 2{,}224$ à $\sqrt[3]{5} \approx 1{,}710$, donc $T(C) \subset C$. Sa dérivée, $-(14 - 3p)^{-2/3}$, est au plus $5^{-2/3} \approx 0{,}342$ en valeur absolue.
+
+**Résultat.** La deuxième règle est une contraction : depuis $1$, on trouve $2{,}224$ ; $1{,}942$ ; $2{,}014$ ; $1{,}996$. Les deux règles ont le **même** point fixe. La première demande quel prix rend la demande égale à l'offre du moment ; la deuxième, quel prix ferait offrir la quantité demandée.
+
+::: {.portrait nom="Stefan Banach" dates="1892 – 1945" lieux="Cracovie, Lwów" initiales="SB" image="images/portraits/banach.jpg" index="Banach, Stefan"}
+**Un mathématicien sans diplôme de mathématiques.** Banach étudie l'ingénierie à Lwów et apprend les mathématiques presque seul. En 1916, Hugo Steinhaus l'entend parler de la mesure de Lebesgue dans un parc de Cracovie ; il l'appellera sa plus grande découverte. On admet sa thèse par exception. Il enseigne à Lwów et y meurt peu après la guerre.
+
+**Lien avec le chapitre.** Sa thèse, publiée en 1922, traite les fonctions comme les points d'un espace. Le théorème du point fixe y sert à résoudre des équations dont l'inconnue est une fonction.
+
+::: {.plusloin}
+@Banach1922 ; notice de l'archive MacTutor [@MacTutorBanach].
+:::
+:::
+
+::: {.portrait nom="Émile Picard" dates="1856 – 1941" lieux="Paris" initiales="EP" image="images/portraits/picard.jpg" index="Picard, Émile"}
+**Approcher pour démontrer.** Orphelin de père pendant le siège de Paris, Picard dit avoir détesté la géométrie au lycée. Il est nommé à une chaire de la Sorbonne en 1885, à moins de trente ans, et entre à l'Académie française en 1924.
+
+**Lien avec le chapitre.** Il fait des approximations successives, déjà employées par Schwarz, une méthode générale : on démontre qu'une solution **existe** en construisant une suite qui s'en approche. Le théorème de Banach en dégage la raison commune.
+
+::: {.plusloin}
+Notice nécrologique de la Royal Society of Edinburgh [@RSEPicard] ; notice de l'archive MacTutor [@MacTutorPicard].
+:::
+:::
+
+## Fonctions implicites, cas général {#sec-em-implicites}
+
+### Le théorème
+
+On reprend le problème du chapitre 7 avec $m$ équations et $m$ inconnues. L'idée : pour $x$ fixé, transformer $F(x, y) = 0$ en un problème de point fixe. La méthode de Newton suggère la règle
+$$T_x(y) = y - A^{-1} F(x, y), \qquad A = J_y F(a, b).$$
+$T_x(y) = y$ équivaut à $F(x, y) = 0$, car $A^{-1}$ est inversible. Et près de $(a, b)$, la matrice jacobienne de $T_x$ est $I - A^{-1} J_y F(x, y)$, presque nulle : $T_x$ contracte très fort.
+
+::: {#lem-em-matrice}
+## Une matrice proche de l'identité
+
+Soit $M$ une matrice carrée dont la somme des valeurs absolues de chaque ligne est au plus $\dfrac12$. Alors $I - M$ est inversible.
+:::
+
+::: {.proof}
+Si $(I - M)v = 0$, alors $v = Mv$, donc $\lVert v \rVert_\infty \le \dfrac12\,\lVert v \rVert_\infty$ et $v = 0$. Une matrice carrée dont le noyau est réduit à $0$ est inversible.
+:::
+
+::: {#thm-em-implicite}
+## Théorème des fonctions implicites, cas général
+
+Soit $F : U \to \mathbb{R}^m$ de classe $C^1$ sur un ouvert $U$ de $\mathbb{R}^n \times \mathbb{R}^m$, et $(a, b) \in U$ tel que $F(a, b) = 0$. On suppose la matrice $J_y F(a, b)$ **inversible**. Il existe $r > 0$ et $s > 0$ tels que :
+
+1. pour tout $x$ avec $\lVert x - a \rVert_\infty < r$, l'équation $F(x, y) = 0$ a une solution $y = \varphi(x)$ et une seule telle que $\lVert y - b \rVert_\infty < s$ ;
+2. $\varphi$ est de classe $C^1$, et $J_\varphi(x) = -\big(J_y F\big)^{-1} J_x F$, les matrices étant prises en $(x, \varphi(x))$.
+:::
+
+::: {.proof}
+On note $A = J_y F(a, b)$, $T_x(y) = y - A^{-1}F(x, y)$ et $M(x, y) = I - A^{-1} J_y F(x, y)$, qui est la matrice jacobienne de $T_x$ en $y$. Toutes les normes sont celles du maximum.
+
+*Étape 1 : une contraction.* $M$ est continue et $M(a, b) = 0$. On choisit $r_0 > 0$ et $s > 0$ tels que, pour $\lVert x - a \rVert \le r_0$ et $\lVert y - b \rVert \le s$, on reste dans $U$ et la somme de chaque ligne de $M(x, y)$, en valeurs absolues, soit au plus $\dfrac12$. Par le calcul de la @prp-em-jacobienne, $T_x$ réduit alors les écarts de moitié sur la boule fermée $\bar B$ de centre $b$ et de rayon $s$.
+
+*Étape 2 : la boule est stable.* $T_x(b) - b = -A^{-1}F(x, b)$ est continue en $x$ et nulle en $a$ : il existe $r \le r_0$ tel que $\lVert T_x(b) - b \rVert \le \dfrac s4$ pour $\lVert x - a \rVert < r$. Si $y \in \bar B$,
+$$\lVert T_x(y) - b \rVert \le \lVert T_x(y) - T_x(b) \rVert + \lVert T_x(b) - b \rVert \le \frac s2 + \frac s4 < s.$$
+
+*Étape 3 : Banach.* $\bar B$ est fermée dans $\mathbb{R}^m$, donc complète. $T_x$ a dans $\bar B$ un point fixe et un seul, $\varphi(x)$ ; l'étape 2 montre qu'il est à une distance de $b$ strictement inférieure à $s$. C'est le point 1. Le @thm-em-parametre, avec $k = \dfrac12$, montre que $\varphi$ est **continue**.
+
+*Étape 4 : dérivabilité.* Soit $x$ avec $\lVert x - a \rVert < r$, $e_i$ un vecteur de base, $t \ne 0$ petit et $u = \varphi(x + te_i) - \varphi(x)$, qui tend vers $0$ avec $t$. Le @thm-df-taf, appliqué à chaque composante $F_j$ entre $(x, \varphi(x))$ et $(x + te_i, \varphi(x) + u)$, donne un point $c_j$ de ce segment tel que
+$$0 = \frac{\partial F_j}{\partial x_i}(c_j)\,t + \nabla_y F_j(c_j) \cdot u.$$
+Soit $P_t$ la matrice de lignes $\nabla_y F_j(c_j)$ et $q_t$ le vecteur des $\dfrac{\partial F_j}{\partial x_i}(c_j)$ : $P_t\,\dfrac ut = -q_t$. Quand $t \to 0$, les points $c_j$ tendent vers $(x, \varphi(x))$, donc $P_t \to J_y F(x, \varphi(x))$ et $q_t \to \dfrac{\partial F}{\partial x_i}(x, \varphi(x))$. La matrice limite est $A\,(I - M(x, \varphi(x)))$, inversible (@lem-em-matrice). Son déterminant n'étant pas nul, $P_t$ est inversible pour $t$ petit et, par les formules de Cramer, $P_t^{-1}$ tend vers l'inverse de la limite. Donc
+$$\frac{\varphi(x + te_i) - \varphi(x)}{t} \longrightarrow -\big(J_y F\big)^{-1}\,\frac{\partial F}{\partial x_i}.$$
+C'est la colonne $i$ de la formule annoncée. Le membre de droite est continu en $x$ : $\varphi$ est de classe $C^1$.
+:::
+
+**Ce qui était admis ne l'est plus.** Ce théorème est le @thm-im-systeme du chapitre 7. Il complète la démonstration du @thm-op-plusieurs, sur Lagrange avec plusieurs contraintes. Le cas $m = 1$ avait été démontré au chapitre 7 par les valeurs intermédiaires ; cette méthode ne passait pas à plusieurs inconnues, car $\mathbb{R}^m$ n'a pas d'ordre naturel (@fig-em-preuve).
+
+::: {#fig-em-preuve}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm,y=1.05cm]
+  \fill[vertB] (-1.6,-1.7) rectangle (1.6,1.7); \draw[line width=0.8pt, draw=vertA] (-1.6,-1.7) rectangle (1.6,1.7);
+  \draw[axe] (-3,-2.5) -- (3.4,-2.5) node[below, etiq] {$x$}; \draw[axe] (-3,-2.5) -- (-3,2.6) node[left, etiq] {$y$};
+  \draw[line width=1.3pt, draw=bleuA, domain=-2.3:2.3, samples=60] plot (\x,{0.45*\x+0.12*\x*\x-0.05*\x*\x*\x});
+  \draw[line width=0.8pt, draw=grisA, dashed] (0.9,-1.7) -- (0.9,1.7);
+  \node[eq] at (0,0) {}; \draw[repere] (-3,0) node[left, etiq] {$b$} -- (0,0) -- (0,-2.5) node[below, etiq] {$a$}; \draw[repere] (0.9,-1.7) -- (0.9,-2.5) node[below, etiq] {$x$};
+  \foreach \y in {-1.5,-0.27,0.27,0.4}{\node[pt=orangeA] at (0.9,\y) {};}
+  \draw[->, line width=0.9pt, draw=orangeA] (0.98,-1.5) to[bend right=40] (0.98,-0.3); \draw[->, line width=0.9pt, draw=orangeA] (0.98,-0.25) to[bend right=40] (0.98,0.24);
+  \node[left, etiq] at (-3,1.7) {$b + s$}; \node[left, etiq] at (-3,-1.7) {$b - s$}; \node[below, etiq] at (-1.6,-2.5) {$a - r$}; \node[below, etiq] at (1.75,-2.5) {$a + r$};
+  \draw[->, draw=grisA] (3.0,-0.9) -- (1.35,-0.85); \node[etiq, text=orangeA, anchor=west] at (3.0,-0.9) {on répète $T_x$ : écarts divisés par $2$};
+  \draw[->, draw=grisA] (3.0,0.9) -- (1.05,0.49); \node[etiq, text=bleuA, anchor=west] at (3.0,0.9) {point fixe $\varphi(x)$ : $F(x, \varphi(x)) = 0$};
+\end{tikzpicture}
+```
+
+La démonstration. Sur chaque verticale, la règle $T_x$ ramène au même point, d'où que l'on parte dans la boîte.
+
+:::
+
+::: {#exm-em-systeme}
+## Deux équations non linéaires
+
+Le système $x^2 + y = \theta$, $x + y^2 = 5$ a pour solution $(1, 2)$ quand $\theta = 3$. Montrer qu'il définit $x$ et $y$ comme fonctions de $\theta$ près de $3$. Prévoir la solution pour $\theta = 3{,}1$ ; la valeur exacte est $(1{,}0554 ; 1{,}9861)$.
+:::
+
+**Résolution.** La matrice jacobienne par rapport aux inconnues est $\begin{pmatrix} 2x & 1 \\ 1 & 2y \end{pmatrix} = \begin{pmatrix} 2 & 1 \\ 1 & 4 \end{pmatrix}$, de déterminant $7$. On résout $2x' + y' = 1$ et $x' + 4y' = 0$ : $x' = \dfrac47$ et $y' = -\dfrac17$.
+
+**Résultat.** Prévision : $(1{,}0571 ; 1{,}9857)$. L'erreur est inférieure à $0{,}002$. Le théorème donne ici ce que l'on n'aurait pas pu tirer du cas $m = 1$ : deux inconnues qui bougent ensemble.
+
+### La demande est dérivable
+
+::: {#prp-em-demande}
+## Régularité de la demande
+
+Soit $u$ de classe $C^2$ sur un ouvert de $\mathbb{R}^n$, et $x^0$ un panier strictement positif qui vérifie les conditions de Lagrange aux prix $p^0$ et au revenu $m^0$, avec $\lambda^0 > 0$. On suppose que $h^\top H_u(x^0)\,h < 0$ pour tout $h \ne 0$ tel que $p^0 \cdot h = 0$. Alors, près de $(p^0, m^0)$, les conditions de Lagrange définissent $x(p, m)$ et $\lambda(p, m)$, fonctions de classe $C^1$.
+:::
+
+::: {.proof}
+Les $n + 1$ équations sont $\nabla u(x) - \lambda p = 0$ et $m - p \cdot x = 0$, d'inconnues $(x, \lambda)$. Leur matrice jacobienne est $\begin{pmatrix} H_u & -p \\ -p^\top & 0 \end{pmatrix}$. Soit $(h, \nu)$ dans son noyau : $H_u h = \nu p$ et $p \cdot h = 0$. Donc $h^\top H_u h = \nu\,p \cdot h = 0$, ce qui impose $h = 0$ ; puis $\nu p = 0$ et $\nu = 0$, car $p \ne 0$. La matrice est inversible : on applique le @thm-em-implicite. Les hypothèses $x^0$ strictement positif et $\lambda^0 > 0$ ne servent pas à ce calcul. Par continuité, elles restent vraies près de $(p^0, m^0)$ : la solution trouvée est bien un panier, et le revenu y garde une valeur.
+:::
+
+C'est l'hypothèse « $x(\theta)$ est dérivable » du théorème de l'enveloppe (@thm-op-enveloppe) : elle découle de la condition du second ordre. L'identité de Roy et le lemme de Shephard reposent maintenant sur des hypothèses que l'on peut **vérifier**.
+
+### Inverser une fonction
+
+::: {#cor-em-inversion}
+## Théorème d'inversion locale
+
+Soit $f : U \to \mathbb{R}^m$ de classe $C^1$ sur un ouvert $U$ de $\mathbb{R}^m$ et $b \in U$ tel que $J_f(b)$ soit inversible. Il existe un ouvert $V$ contenant $b$ et un ouvert $W$ contenant $f(b)$ tels que $f$ soit une bijection de $V$ sur $W$. Sa réciproque est de classe $C^1$, et $J_{f^{-1}}(f(b)) = J_f(b)^{-1}$.
+:::
+
+::: {.proof}
+On applique le @thm-em-implicite à $F(x, y) = f(y) - x$, au point $(f(b), b)$ : $J_y F = J_f(b)$ est inversible. Pour $x$ dans la boule ouverte $W$ de centre $f(b)$ et de rayon $r$, il existe un $y$ et un seul, $y = \varphi(x)$, tel que $f(y) = x$ et $\lVert y - b \rVert_\infty < s$. Soit $V$ l'ensemble des $y$ tels que $\lVert y - b \rVert_\infty < s$ et $f(y) \in W$ ; il est ouvert, car $f$ est continue. $f$ est une bijection de $V$ sur $W$, de réciproque $\varphi$. Enfin $J_x F = -I$, donc $J_\varphi = J_f^{-1}$.
+:::
+
+::: {#exm-em-inverse}
+## Des quantités aux prix
+
+Un consommateur dépense $300$ dinars selon les demandes $q_1 = \dfrac{300\,p_2}{p_1(p_1 + p_2)}$ et $q_2 = \dfrac{300\,p_1}{p_2(p_1 + p_2)}$. Aux prix $(10, 20)$, il achète $(20, 5)$. De combien faut-il changer les prix pour vendre une unité de bien 1 de plus, sans changer $q_2$ ?
+:::
+
+**Résolution.** Les élasticités de $q_1$ par rapport à $p_1$ et $p_2$ sont $-\dfrac43$ et $\dfrac13$ (@exm-im-demande0) ; celles de $q_2$, de même, $\dfrac23$ et $-\dfrac53$. On multiplie par $\dfrac{q_i}{p_j}$ :
+$$J = \begin{pmatrix} -\dfrac83 & \dfrac13 \\[2mm] \dfrac13 & -\dfrac{5}{12} \end{pmatrix}, \qquad \det J = \frac{10}{9} - \frac19 = 1, \qquad J^{-1} = \begin{pmatrix} -\dfrac{5}{12} & -\dfrac13 \\[2mm] -\dfrac13 & -\dfrac83 \end{pmatrix}.$$
+
+**Résultat.** $dp = J^{-1}\,(1, 0) = \left(-\dfrac{5}{12}, -\dfrac13\right)$ : il faut baisser les **deux** prix, de $0{,}42$ et de $0{,}33$. Ne baisser que le premier ferait perdre des ventes de bien 2. Près de ce point, la demande **s'inverse** : à chaque couple de quantités correspond un couple de prix.
+
+::: {#exm-em-global}
+## Inversible près de chaque point, mais pas partout à la fois
+
+Étudier $f(x, y) = (x^2 - y^2,\ 2xy)$ sur le plan privé de l'origine.
+:::
+
+**Résolution.** $J_f = \begin{pmatrix} 2x & -2y \\ 2y & 2x \end{pmatrix}$, de déterminant $4(x^2 + y^2) > 0$ : $f$ s'inverse près de chaque point. Mais $f(-x, -y) = f(x, y)$.
+
+**Résultat.** Deux points opposés ont la même image : $f$ n'est pas injective. À une variable, une dérivée qui ne s'annule pas suffit pour être injective sur un intervalle ; à plusieurs variables, un jacobien non nul ne donne qu'une information **locale**. Un système de demandes peut donc avoir plusieurs vecteurs de prix pour les mêmes quantités. La @fig-em-inversion le montre.
+
+::: {#fig-em-inversion}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm,y=1.15cm]
+  \begin{scope}
+    \draw[axe] (-1.9,0) -- (2,0) node[below, etiq] {$x$}; \draw[axe] (0,-1.7) -- (0,1.9) node[left, etiq] {$y$};
+    \draw[line width=0.9pt, draw=vertA, fill=vertB] (1,0.5) circle (0.3); \draw[line width=0.9pt, draw=violetA, fill=violetB] (-1,-0.5) circle (0.3);
+    \node[pt=vertA] at (1,0.5) {}; \node[pt=violetA] at (-1,-0.5) {};
+    \node[etiq, text=vertA, anchor=south] at (1,0.85) {$(1\,;0{,}5)$}; \node[etiq, text=violetA, anchor=north] at (-1,-0.85) {$(-1\,;-0{,}5)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (0,2.3) {Départ};
+  \end{scope}
+  \draw[->, line width=1pt, draw=encre] (2.6,0.3) -- node[above, etiq] {$f$} (4.2,0.3);
+  \begin{scope}[xshift=6.6cm]
+    \draw[axe] (-0.7,0) -- (2.9,0) node[below, etiq] {$x^2 - y^2$}; \draw[axe] (0,-1.7) -- (0,1.9) node[left, etiq] {$2xy$};
+    \draw[line width=0.9pt, draw=orangeA, fill=orangeB] plot[domain=0:360, samples=90] ({(1+0.3*cos(\x))^2-(0.5+0.3*sin(\x))^2},{2*(1+0.3*cos(\x))*(0.5+0.3*sin(\x))}) -- cycle;
+    \node[pt=orangeA] at (0.75,1) {}; \node[etiq, text=orangeA, anchor=west] at (1.75,1.2) {une seule image};
+    \node[font=\footnotesize\bfseries, text=encre] at (1,2.3) {Arrivée};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux disques opposés ont la même image. Sur chacun, $f$ s'inverse ; sur les deux à la fois, non.
+
+:::
+
+## Quand l'inconnue est une fonction {#sec-em-bellman}
+
+### Remplacer une machine
+
+Une machine neuve rapporte $100$ par an, une machine usée $70$, une machine vieille $30$. Chaque année, on la garde, et elle vieillit d'un cran (une vieille reste vieille) ; ou on la remplace tout de suite pour $80$, et l'on travaille avec une neuve. Un dinar dans un an vaut $0{,}9$ dinar d'aujourd'hui. Quand remplacer ?
+
+Comparer tous les plans est impossible : il y en a une infinité. L'idée de Bellman est de prendre pour inconnue la **valeur** $V(s)$ de se trouver dans l'état $s$. Si l'on connaissait $V$, il suffirait de comparer deux nombres :
+$$V(s) = \max\{\,\text{garder} : \pi(s) + 0{,}9\,V(\text{état suivant}),\quad \text{remplacer} : 100 - 80 + 0{,}9\,V(\text{usée})\,\}.$$
+L'inconnue $V$ apparaît des deux côtés : c'est un problème de **point fixe**, dans un espace de fonctions.
+
+::: {#def-em-bellman}
+## Opérateur de Bellman
+
+Soit $S$ un ensemble d'**états**. En chaque état $s$, on choisit une action $a$ dans un ensemble fini non vide $A(s)$ ; elle rapporte $r(s, a)$ et conduit à l'état $g(s, a)$. Les gains $r$ sont bornés, et $\beta \in [0, 1[$ est le **facteur d'escompte**. L'**opérateur de Bellman** associe à toute fonction bornée $V$ la fonction
+$$(TV)(s) = \max_{a \in A(s)}\ \big\{\,r(s, a) + \beta\,V\big(g(s, a)\big)\,\big\}.$$
+:::
+
+- $V(s)$ : ce que l'on pense valoir l'état $s$ ;
+- $(TV)(s)$ : ce qu'il vaut si l'on choisit au mieux **aujourd'hui** et que $V$ est juste à partir de demain ;
+- $\beta$ : la patience ; $0{,}9$ correspond à un taux d'intérêt d'environ $11\,\%$.
+
+### Deux conditions faciles à vérifier
+
+::: {#thm-em-blackwell}
+## Conditions suffisantes de Blackwell
+
+Soit $S$ un ensemble non vide et $T : B(S) \to B(S)$ une application telle que :
+
+1. (**croissance**) si $V \le W$ en tout point, $TV \le TW$ en tout point ;
+2. (**escompte**) il existe $\beta \in [0, 1[$ tel que $T(V + c) \le TV + \beta c$ pour toute $V$ et toute constante $c \ge 0$.
+
+Alors $T$ est une contraction de rapport $\beta$ pour la norme uniforme.
+:::
+
+::: {.proof}
+Soit $V, W \in B(S)$ et $c = \lVert V - W \rVert_\infty$. En tout point, $V \le W + c$. La croissance, puis l'escompte, donnent $TV \le T(W + c) \le TW + \beta c$. En échangeant les rôles, $TW \le TV + \beta c$. Donc $\lvert TV - TW \rvert \le \beta c$ en tout point.
+:::
+
+::: {#exm-em-conditions}
+## Trois règles face aux deux conditions
+
+Les conditions sont-elles vérifiées, sur $B(S)$, par $T_1V = \max(r\,;0{,}9\,V)$, où $r$ est une fonction bornée, par $T_2V = 1 + V$ et par $T_3V = -\dfrac{V}{2}$ ?
+:::
+
+**Résolution.** $T_1$ : si $V$ augmente, le maximum aussi ; et $\max(r\,;0{,}9V + 0{,}9c) \le \max(r\,;0{,}9V) + 0{,}9c$. Oui, avec $\beta = 0{,}9$. $T_2$ : croissante, mais $T_2(V + c) = T_2V + c$ ; pas d'escompte, et aucun point fixe. $T_3$ : elle décroît.
+
+**Résultat.** $T_1$ est une contraction : c'est le choix entre encaisser $r$ aujourd'hui et attendre. $T_3$ ne vérifie pas la croissance ; c'est pourtant une contraction de rapport $\dfrac{1}{2}$. Les conditions de Blackwell sont **suffisantes**, non nécessaires.
+
+::: {#thm-em-bellman}
+## L'équation de Bellman
+
+L'opérateur de Bellman a un point fixe $V^*$ et un seul dans $B(S)$, limite des itérations $T^n V_0$ pour toute $V_0$ bornée. De plus :
+
+1. $V^*(s)$ est le plus grand gain total escompté $\displaystyle\sum_{t \ge 0} \beta^t r(s_t, a_t)$ que l'on puisse obtenir en partant de $s$ ;
+2. on l'obtient en choisissant en chaque état une action qui réalise le maximum dans $(TV^*)(s)$.
+:::
+
+::: {.proof}
+*Point fixe.* $TV$ est bornée si $V$ et $r$ le sont. $T$ est croissante : augmenter $V$ augmente chacun des termes du maximum. Et $T(V + c) = TV + \beta c$. $T$ est donc une contraction (@thm-em-blackwell) de l'espace complet $B(S)$ (@thm-em-fonctions) : le @thm-em-banach s'applique.
+
+*Aucun plan ne fait mieux.* Soit un plan qui passe par les états $s_0 = s, s_1, s_2, \dots$ avec les actions $a_0, a_1, \dots$ Pour chaque $t$, $V^*(s_t) \ge r(s_t, a_t) + \beta V^*(s_{t+1})$, puisque $V^* = TV^*$ est un maximum. En reportant ces inégalités l'une dans l'autre,
+$$V^*(s) \ge \sum_{t=0}^{n-1} \beta^t r(s_t, a_t) + \beta^n V^*(s_n).$$
+$V^*$ est bornée et $\beta^n \to 0$ : à la limite, $V^*(s)$ est au moins égal au gain du plan. *Le plan du point 2* donne des égalités à chaque étape : il atteint $V^*(s)$.
+:::
+
+Un problème à horizon **infini** se ramène donc à une suite de choix d'un an.
+
+::: {#exm-em-machine}
+## La machine : premières étapes
+
+Partir de $V_0 = 0$ et calculer à la main $TV_0$, $T^2V_0$ et $T^3V_0$ pour les états neuve, usée, vieille.
+:::
+
+**Résolution.** On note $(V(\text{n}), V(\text{u}), V(\text{v}))$. *Garder* rapporte $100 + 0{,}9V(\text{u})$, $70 + 0{,}9V(\text{v})$, $30 + 0{,}9V(\text{v})$ ; *remplacer*, $20 + 0{,}9V(\text{u})$ dans tous les états.
+
+- $TV_0 = (100, 70, 30)$ : on garde toujours, puisque l'avenir ne vaut rien.
+- $T^2V_0$ : garder donne $163$ ; $97$ ; $57$ ; remplacer, $20 + 63 = 83$. D'où $(163, 97, 83)$ : on remplace la vieille.
+- $T^3V_0$ : garder donne $187{,}3$ ; $144{,}7$ ; $104{,}7$ ; remplacer, $20 + 87{,}3 = 107{,}3$. D'où $(187{,}3 ; 144{,}7 ; 107{,}3)$.
+
+**Résultat.** La décision, « remplacer la vieille, garder les autres », est déjà la même qu'à l'étape précédente. Les valeurs, elles, sont encore loin de la limite.
+
+::: {#exm-em-valeur}
+## La machine : la solution
+
+Supposer que l'on garde les machines neuve et usée et que l'on remplace la vieille. Calculer $V$, puis vérifier que c'est bien $V^*$.
+:::
+
+**Résolution.** $V(\text{n}) = 100 + 0{,}9V(\text{u})$, $V(\text{u}) = 70 + 0{,}9V(\text{v})$, $V(\text{v}) = 20 + 0{,}9V(\text{u})$. On reporte la troisième dans la deuxième : $V(\text{u}) = 88 + 0{,}81V(\text{u})$, donc $V(\text{u}) = \dfrac{88}{0{,}19} \approx 463{,}16$. Puis $V(\text{v}) \approx 436{,}84$ et $V(\text{n}) \approx 516{,}84$.
+
+*Contrôle.* Il faut que $TV = V$. Remplacer vaut $436{,}84$ dans chaque état : moins que $516{,}84$ et $463{,}16$. Garder la vieille vaudrait $30 + 0{,}9 \times 436{,}84 \approx 423{,}16$ : moins que $436{,}84$.
+
+**Résultat.** $V$ est un point fixe de $T$, donc **le** point fixe : le plan est optimal parmi tous les plans possibles (@fig-em-machine). On a deviné, puis contrôlé ; l'unicité a fait le reste.
+
+::: {#fig-em-machine}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[node distance=9mm, font=\small]
+    \node[boite=vertA, text width=26mm] (n) {\textbf{Neuve}\\ $516{,}84$}; \node[boite=orA, text width=26mm, below=of n] (u) {\textbf{Usée}\\ $463{,}16$}; \node[boite=rougeA, text width=26mm, below=of u] (v) {\textbf{Vieille}\\ $436{,}84$};
+    \draw[fleche] (n) -- node[right, etiq] {garder : $100$} (u); \draw[fleche] (u) -- node[right, etiq] {garder : $70$} (v);
+    \draw[fleche] (v.west) -- ++(-6mm,0) |- node[pos=0.25, left, etiq, align=center] {remplacer :\\ $100 - 80$} (u.west);
+  \end{scope}
+  \begin{scope}[xshift=5.1cm, yshift=-3.4cm, x=0.105cm,y=0.0075cm]
+    \draw[axe] (0,0) -- (47,0) node[below, etiq, yshift=-9pt] {étapes $n$}; \draw[axe] (0,0) -- (0,600) node[left, etiq] {$T^n V_0$};
+    \foreach \v/\c in {516.84/vertA,463.16/orA,436.84/rougeA}{\draw[line width=0.7pt, draw=\c, dashed] (0,\v) -- (45,\v);}
+    \draw[line width=1.2pt, draw=vertA] plot[domain=2:45, samples=44] (\x,{516.84-437*exp(\x*ln(0.9))});
+    \foreach \p in {(0,0),(1,100),(2,163),(3,187.3),(4,230.23)}{\node[pt=vertA] at \p {};}
+    \draw[line width=1.2pt, draw=vertA] (0,0) -- (1,100) -- (2,163);
+    \foreach \x in {10,20,30,40}{\draw[draw=grisA] (\x,0) -- (\x,-12) node[below, etiq] {$\x$};}
+    \node[etiq, text=vertA, anchor=west] at (45.4,520) {neuve}; \node[etiq, text=orA, anchor=west] at (45.4,470) {usée}; \node[etiq, text=rougeA, anchor=west] at (45.4,425) {vieille};
+  \end{scope}
+\end{tikzpicture}
+```
+
+La machine. À gauche, le plan optimal et la valeur de chaque état. À droite, allure de la convergence pour l'état « neuve » : l'écart diminue d'environ $10\,\%$ par étape.
+
+:::
+
+::: {.interpretation titre="La patience ralentit le calcul"}
+Le rapport de contraction est le facteur d'escompte. Avec $\beta = 0{,}9$, il faut $22$ étapes pour diviser l'erreur par dix ; avec $\beta = 0{,}99$, $230$. Plus l'avenir compte, plus il faut regarder loin, et plus le calcul est long. C'est pourquoi l'on améliore souvent l'itération en devinant le plan, comme dans l'@exm-em-valeur.
+:::
+
+::: {.portrait nom="David Blackwell" dates="1919 – 2010" lieux="Centralia, Urbana, Washington, Berkeley" initiales="DB" image="images/portraits/blackwell.jpg" index="Blackwell, David"}
+**Le talent et les portes fermées.** Docteur à vingt-deux ans avec une thèse sur les chaînes de Markov, Blackwell se heurte à la ségrégation : l'université de Princeton s'oppose à sa présence, et Berkeley renonce une première fois à le recruter. Il enseigne dix ans à l'université Howard, puis à Berkeley à partir de 1954. Il est en 1965 le premier Afro-Américain élu à l'Académie nationale des sciences des États-Unis.
+
+**Lien avec le chapitre.** Ses travaux donnent à la programmation dynamique ses fondements mathématiques. Les deux conditions du @thm-em-blackwell, faciles à vérifier, portent son nom.
+
+::: {.plusloin}
+@Blackwell1965 ; @Denardo1967 ; notice de l'archive MacTutor [@MacTutorBlackwell].
+:::
+:::
+
+## Sur ordinateur {#sec-em-numerique}
+
+### Banach et Newton
+
+::: {#exm-em-vitesse}
+## Lent et sûr, ou rapide et fragile
+
+Pour $p + \dfrac{p^2}{10} = \dfrac{100}{p}$, faire à la main, depuis $p = 7$, une étape de la règle $g$ et une étape de Newton sur $F(p) = p^3 + 10p^2 - 1\,000$. Comparer à $7{,}54878$.
+:::
+
+**Résolution.** $g(7) = \sqrt{\dfrac{1\,000}{17}} \approx 7{,}6696$. Newton : $F(7) = 343 + 490 - 1\,000 = -167$ et $F'(7) = 147 + 140 = 287$, donc $7 + \dfrac{167}{287} \approx 7{,}5819$.
+
+**Résultat.** Les erreurs passent de $0{,}549$ à $0{,}121$ et à $0{,}033$. À l'étape suivante, Newton fait bien mieux encore, car il élève à peu près l'erreur au carré (@thm-fv-newton). Mais il demande une dérivée et un bon départ ; Banach garantit la convergence depuis tout point de $[5, 10]$ et une borne d'erreur (@fig-em-vitesse).
+
+::: {#fig-em-vitesse}
+
+```{=latex}
+\begin{tikzpicture}[x=1.25cm,y=0.42cm]
+  \draw[axe] (0,0) -- (6.7,0) node[right, etiq] {étape}; \draw[axe] (0,-10) -- (0,1.2);
+  \foreach \v/\t in {0/{$1$},-3/{$10^{-3}$},-6/{$10^{-6}$},-9/{$10^{-9}$}}{\draw[draw=grisA!50, line width=0.4pt] (0,\v) -- (6.4,\v); \node[left, etiq] at (0,\v) {\t};}
+  \foreach \n in {1,...,6}{\node[above, etiq] at (\n,0) {$\n$};}
+  \draw[line width=1.1pt, draw=bleuA] (0,-0.26) -- (1,-0.92) -- (2,-1.59) -- (3,-2.25) -- (4,-2.92) -- (5,-3.59) -- (6,-4.26);
+  \draw[line width=1.1pt, draw=rougeA] (0,-0.26) -- (1,-1.48) -- (2,-3.96) -- (3,-8.91);
+  \foreach \n/\v in {0/-0.26,1/-0.92,2/-1.59,3/-2.25,4/-2.92,5/-3.59,6/-4.26}{\node[pt=bleuA] at (\n,\v) {};}
+  \foreach \n/\v in {1/-1.48,2/-3.96,3/-8.91}{\node[pt=rougeA] at (\n,\v) {};}
+  \node[etiq, text=bleuA, anchor=west] at (6.2,-4.3) {règle $g$}; \node[etiq, text=rougeA, anchor=west] at (3.2,-8.1) {Newton};
+\end{tikzpicture}
+```
+
+L'erreur à chaque étape, depuis $p = 7$. L'échelle est graduée en puissances de $10$. Avec $g$, on gagne la même proportion à chaque fois ; avec Newton, le nombre de décimales exactes double à peu près.
+
+:::
+
+::: {.methode titre="S'arrêter au bon moment"}
+Arrêter quand $\lVert x_n - x_{n-1} \rVert$ est inférieur à la précision voulue $\varepsilon$ est une **erreur fréquente** : avec $k = 0{,}99$, l'erreur réelle peut être cent fois plus grande. La règle correcte est
+$$\lVert x_n - x_{n-1} \rVert \le \frac{1 - k}{k}\,\varepsilon.$$
+:::
+
+```{r}
+#| label: em-calculs-r
+banach <- function(rule, x, k, eps = 1e-6) {   # arrêt garanti
+  n <- 0
+  repeat { y <- rule(x); n <- n + 1
+    if (max(abs(y - x)) <= eps * (1 - k) / k) return(c(y, etapes = n))
+    x <- y } }
+g <- function(p) sqrt(1000 / (p + 10))
+banach(g, 5, 0.2722)                          # attendu : 7.548777 11
+banach(function(p) 20 + rev(p) / 3, c(0, 0), 1/3)   # attendu : 30 30 16
+A <- matrix(c(0.5, 0.2, 0.6, 0.1), 2)
+x <- c(0, 0); for (i in 1:3) print(x <- drop(A %*% x + 33))
+# attendu : 33 33 69.3 42.9 93.39 51.15
+solve(diag(2) - A, c(33, 33))                 # attendu : 150 70
+J <- matrix(c(-8/3, 1/3, 1/3, -5/12), 2)
+solve(J)                      # attendu : -0.4167 -0.3333 -0.3333 -2.6667
+```
+
+```{python}
+#| label: em-calculs-python
+import numpy as np
+
+gain = np.array([100.0, 70.0, 30.0])     # neuve, usée, vieille
+suivant = np.array([1, 2, 2])
+
+def bellman(V, beta=0.9, cout=80.0):
+    garder = gain + beta * V[suivant]
+    remplacer = gain[0] - cout + beta * V[suivant[0]]
+    return np.maximum(garder, remplacer), garder < remplacer
+
+V = np.zeros(3)
+for n in range(3):
+    V, remplace = bellman(V)
+    print(np.round(V, 1), remplace)
+# attendu : 100 70 30 163 97 83 187.3 144.7 107.3
+def valeur(beta, cout=80.0, eps=1e-6):
+    V, n = np.zeros(3), 0
+    while True:
+        W, plan = bellman(V, beta, cout)
+        n += 1
+        if np.max(np.abs(W - V)) <= eps * (1 - beta) / beta:
+            return np.round(W, 2), plan, n
+        V = W
+
+print(*valeur(0.9))     # attendu : 516.84 463.16 436.84 192
+print(*valeur(0.99))    # attendu : 4567.44 4512.56 4487.44 2241
+```
+
+Le tableau de vrais et de faux dit où l'on remplace : la vieille machine seulement, dans les deux cas. Le nombre d'étapes confirme que la patience a un coût en calcul.
+
+::: {.critique titre="Une règle de calcul n'est pas un marché"}
+Que la règle $g$ converge ne dit pas que le **marché** converge : personne n'y calcule $\sqrt{1\,000/(p + 10)}$. Une itération est une méthode pour trouver l'équilibre ; une dynamique décrit ce que font les acheteurs et les vendeurs. Les deux peuvent se ressembler, et avoir des comportements opposés.
+
+De plus, une contraction donne l'**unicité** : c'est une hypothèse forte. Une économie où il y a plusieurs équilibres ne peut pas être décrite par une contraction. Pour prouver qu'un équilibre existe sans prétendre qu'il est unique, il faudra d'autres théorèmes : ce sera l'objet du chapitre 12.
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-em-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- Une **distance** mesure un écart entre deux objets quelconques. Entre deux fonctions, la norme uniforme retient le plus grand écart.
+- Un espace est **complet** si toute suite de Cauchy y converge : $\mathbb{R}^n$, ses parties fermées, les fonctions bornées, les fonctions continues sur un compact.
+- **Banach** : dans un espace complet, une contraction de $X$ dans $X$ a un point fixe et un seul, atteint depuis tout départ.
+- **Erreur** : $d(x_n, x^*) \le \dfrac{k^n}{1 - k}\,d(x_0, x_1)$ avant de commencer ; $\le \dfrac{k}{1 - k}\,d(x_{n-1}, x_n)$ en route.
+- **Reconnaître** : somme des valeurs absolues sur chaque ligne de la jacobienne inférieure à $k < 1$. Pour une règle affine, les colonnes conviennent aussi.
+- **Fonctions implicites, cas général** : si $J_y F$ est inversible, $F(x, y) = 0$ définit $y = \varphi(x)$ de classe $C^1$. **Inversion locale** : une jacobienne inversible, donc une fonction inversible **près du point**.
+- **Bellman** : l'opérateur est une contraction dont le rapport est le facteur d'escompte.
+:::
+
+La @fig-em-demonstrations montre l'ordre des démonstrations, et le @tbl-em-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:-----------------------|
+| Est-ce une distance ? | Trois propriétés (@def-em-distance) | essais |
+| Espace complet ? | Fermé d'un complet (@thm-em-ferme) | |
+| Règle contractante ? | Lignes ou colonnes (@prp-em-jacobienne, @prp-em-affine) | sommes de `abs(J)` |
+| Combien d'étapes ? | Première borne (@thm-em-banach) | |
+| Quand s'arrêter ? | Seconde borne | `banach()` |
+| Deux inconnues, un paramètre ? | $J_y\,dy = -J_x\,dx$ (@thm-em-implicite) | `solve()` |
+| Fonction inversible ? | $\det J_f \ne 0$ (@cor-em-inversion) | `solve(J)` |
+| Décision répétée ? | Deviner un plan, contrôler $TV = V$ (@thm-em-bellman) | `valeur()` |
+
+: Méthodes du chapitre {#tbl-em-methodes}
+
+::: {#fig-em-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=9mm and 14mm, font=\small]
+  \node[boite=orA, text width=34mm] (ca) {$\mathbb{R}$ est complet\\ (ch. 1 et 4)};
+  \node[boite=orA, text width=34mm, right=of ca] (af) {Accroissements finis\\ (ch. 6)};
+  \node[boite=bleuA, text width=34mm, right=of af] (bl) {Conditions\\ de Blackwell};
+  \node[boite=bleuA, text width=34mm, below=of ca] (fo) {Espaces de fonctions\\ complets};
+  \node[boite=vertA, text width=34mm, below=of af] (ba) {\textbf{Théorème de Banach}};
+  \node[boite=orangeA, text width=34mm, below=of bl] (be) {\textbf{Équation}\\ \textbf{de Bellman}};
+  \node[boite=violetA, text width=34mm, below=of ba] (im) {\textbf{Fonctions implicites},\\ systèmes};
+  \node[boite=vertA, text width=34mm, below=of fo] (pa) {Le point fixe suit\\ les paramètres};
+  \node[boite=violetA, text width=34mm, below=of be] (iv) {Inversion locale,\\ demande dérivable};
+  \draw[fleche] (ca) -- (fo); \draw[fleche] (ca.south east) -- (ba.north west); \draw[fleche] (bl) -- (be); \draw[fleche] (ba) -- (be); \draw[fleche] (ba) -- (im); \draw[fleche] (ba.south west) -- (pa.north east); \draw[fleche] (pa) -- (im); \draw[fleche] (im) -- (iv);
+  \draw[fleche] (fo.east) -- ++(3mm,0) |- ([yshift=-5.5mm]ba.south) -| ([xshift=-6mm]be.south);
+  \draw[fleche] (af.east) -- ++(6mm,0) |- ([yshift=2mm]im.east);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le théorème de Banach est au centre du chapitre.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 7.** Son @thm-im-systeme est démontré. **Chapitre 9.** Le @thm-op-plusieurs l'est donc aussi.
+- **Chapitre 11.** Quand la règle donne un **ensemble** de réponses : correspondances.
+- **Chapitre 12.** Existence sans unicité : théorème de Brouwer.
+- ***Microéconomie 2*.** Meilleures réponses et équilibre d'un duopole.
+- **Dynamique.** Équations différentielles (théorème de Cauchy-Lipschitz), programmation dynamique générale.
+:::
+
+**Retour au problème.** *Quand une règle répétée mène-t-elle toujours au même point, et en combien d'étapes ?* Quand elle réduit tous les écarts d'un même facteur $k < 1$, dans un espace complet qu'elle ne quitte pas. Pour le prix du fil rouge, $k \approx 0{,}27$ : sept étapes donnent trois décimales. Pour la machine, l'inconnue est une fonction et $k = 0{,}9$ : il en faut près de deux cents pour six décimales. Le théorème est le même.
+
+## Questions de compréhension {#sec-em-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une règle qui rapproche toujours deux points quelconques a un point fixe. »
+
+*Réponse.* Faux : $x + \dfrac1x$ sur $[1, +\infty[$ (@exm-em-hypotheses). Il faut un même rapport $k < 1$ pour tous les couples.
+
+**Question 2.** « Si une règle n'est pas une contraction, la suite ne converge pas. »
+
+*Réponse.* Faux. Elle peut l'être pour une autre distance (@exm-em-leontief), ou l'une de ses itérées peut l'être (@cor-em-iteree).
+
+**Question 3.** « Dans un espace métrique complet, une partie fermée et bornée est compacte. »
+
+*Réponse.* Faux : la boule des fonctions continues (@exm-em-puissances).
+
+**Question 4.** « Une limite, point par point, de fonctions continues est continue. »
+
+*Réponse.* Faux (@exm-em-seuil). Il faut une convergence uniforme.
+
+**Question 5.** « Si le jacobien ne s'annule nulle part, la fonction est injective. »
+
+*Réponse.* Faux à partir de deux variables (@exm-em-global).
+
+**Question 6.** « Quand deux termes successifs diffèrent de moins de $0{,}001$, l'erreur est inférieure à $0{,}001$. »
+
+*Réponse.* Faux en général : elle est inférieure à $\dfrac{k}{1 - k} \times 0{,}001$, ce qui est plus grand si $k > \dfrac12$.
+
+## Exercices corrigés {#sec-em-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Distances
+
+::: {#exr-em-1}
+## Quatre formules
+
+Lesquelles sont des distances sur l'ensemble indiqué ? $(x - y)^2$ sur $\mathbb{R}$ ; $\sqrt{\lvert x - y \rvert}$ sur $\mathbb{R}$ ; $\lvert x^2 - y^2 \rvert$ sur $\mathbb{R}$, puis sur $[0, +\infty[$.
+:::
+
+**Solution.** *Première* : non, car de $0$ à $2$ on trouve $4$, plus que $1 + 1$ en passant par $1$. *Deuxième* : oui ; $\sqrt{a + b} \le \sqrt a + \sqrt b$ (on élève au carré), donc $\sqrt{\lvert x - z \rvert} \le \sqrt{\lvert x - y \rvert + \lvert y - z \rvert} \le \sqrt{\lvert x - y \rvert} + \sqrt{\lvert y - z \rvert}$. *Troisième* : non sur $\mathbb{R}$, où l'écart entre $1$ et $-1$ serait nul ; oui sur $[0, +\infty[$, où $x \mapsto x^2$ est injective et où l'inégalité est celle de la valeur absolue.
+
+::: {#exr-em-2}
+## Des écarts en pourcentage
+
+Pour des prix strictement positifs, montrer que $d(p, p') = \lvert \ln p - \ln p' \rvert$ est une distance. Comparer $d(10, 20)$, $d(20, 40)$ et $d(100, 101)$. Quel est l'intérêt de cette distance ?
+:::
+
+**Solution.** C'est l'écart usuel entre $\ln p$ et $\ln p'$, et $\ln$ est injective. $d(10, 20) = d(20, 40) = \ln 2 \approx 0{,}69$ ; $d(100, 101) \approx 0{,}00995$, presque $1\,\%$. Elle mesure des variations **relatives** : doubler un prix compte autant à $10$ qu'à $20$, et l'unité monétaire ne joue aucun rôle.
+
+::: {#exr-em-3}
+## Pareil ou différent
+
+Avec la distance discrète sur un ensemble $X$ non vide, décrire la boule ouverte de rayon $\dfrac12$, les ouverts, les suites convergentes. L'espace est-il complet ?
+:::
+
+**Solution.** $B\left(a, \dfrac12\right) = \{a\}$. Toute partie est donc ouverte, et aussi fermée. Si $d(x_n, x) \to 0$, cet écart, qui vaut $0$ ou $1$, est nul à partir d'un certain rang : la suite est constante à partir de ce rang. Une suite de Cauchy l'est aussi : l'espace est complet.
+
+::: {#exr-em-4}
+## Deux façons de comparer deux courbes
+
+Sur $[0, 1]$, calculer l'écart uniforme entre $\sqrt t$ et $t$, puis l'aire comprise entre les deux courbes. Que mesure chacun ?
+:::
+
+**Solution.** $e(t) = \sqrt t - t \ge 0$ ; $e'(t) = \dfrac{1}{2\sqrt t} - 1$ s'annule en $t = \dfrac14$, où $e = \dfrac14$. L'aire est $\dfrac23 - \dfrac12 = \dfrac16$. Le premier est le **pire** écart ; le second, l'écart **moyen**. Si $t$ est une part de population et la courbe une courbe de Lorenz, l'aire est liée à l'indice de Gini, et l'écart uniforme à un autre indice, celui de Hoover.
+
+::: {#exr-em-5}
+## La distance est continue
+
+Montrer que $\lvert d(x, z) - d(y, z) \rvert \le d(x, y)$. En déduire que, si $x_n \to x$, alors $d(x_n, z) \to d(x, z)$.
+:::
+
+**Solution.** $d(x, z) \le d(x, y) + d(y, z)$ donne $d(x, z) - d(y, z) \le d(x, y)$ ; en échangeant $x$ et $y$, on obtient l'autre inégalité. Donc $\lvert d(x_n, z) - d(x, z) \rvert \le d(x_n, x) \to 0$.
+
+### Complétude
+
+::: {#exr-em-6}
+## Complet ou non ?
+
+Avec la distance usuelle de $\mathbb{R}$ : $\mathbb{N}$ ; $\left\{\dfrac1n : n \ge 1\right\}$ ; le même ensemble, augmenté de $0$ ; $\left]0, +\infty\right[$.
+:::
+
+**Solution.** Par le @thm-em-ferme, il suffit de voir s'ils sont fermés dans $\mathbb{R}$. $\mathbb{N}$ : oui. Le deuxième : non, sa limite $0$ manque. Le troisième : oui. Le dernier : non, pour la même raison.
+
+::: {#exr-em-7}
+## Tout dépend de la distance
+
+Montrer que $\left]0, +\infty\right[$ est complet pour la distance $\lvert \ln x - \ln y \rvert$ de l'exercice 2. Pourquoi la suite $\dfrac1n$ ne contredit-elle pas ce résultat ?
+:::
+
+**Solution.** Si $(x_n)$ est de Cauchy pour cette distance, $(\ln x_n)$ l'est dans $\mathbb{R}$ : elle converge vers un réel $\ell$, et $x_n$ converge vers $e^\ell > 0$. La suite $\dfrac1n$ n'est plus de Cauchy : $\left\lvert \ln\dfrac1n - \ln\dfrac{1}{2n} \right\rvert = \ln 2$ pour tout $n$. Avec cette distance, $0$ est infiniment loin.
+
+::: {#exr-em-8}
+## Une bosse qui s'enfuit
+
+Soit $f_n(t) = n t\,e^{-nt}$ sur $[0, 1]$. Trouver la limite point par point. La convergence est-elle uniforme ?
+:::
+
+**Solution.** $f_n(0) = 0$ ; pour $t > 0$, $n t\,e^{-nt} \to 0$, car l'exponentielle l'emporte. La limite est la fonction nulle, qui est continue. Mais $f_n$ atteint son maximum en $t = \dfrac1n$, où elle vaut $e^{-1} \approx 0{,}37$ : $\lVert f_n \rVert_\infty$ ne tend pas vers $0$. La convergence n'est pas uniforme. Une limite continue ne suffit donc pas à la garantir.
+
+::: {#exr-em-9}
+## Des fonctions dérivables, une limite qui ne l'est pas
+
+Sur $[-1, 1]$, soit $f_n(t) = \sqrt{t^2 + \dfrac1n}$. Montrer que $f_n$ converge uniformément vers $\lvert t \rvert$. Que peut-on en conclure pour l'espace des fonctions de classe $C^1$, avec la norme uniforme ?
+:::
+
+**Solution.** $0 \le \sqrt{t^2 + \dfrac1n} - \lvert t \rvert = \dfrac{1/n}{\sqrt{t^2 + 1/n} + \lvert t \rvert} \le \dfrac{1}{\sqrt n}$, avec égalité en $t = 0$ : l'écart uniforme est $\dfrac{1}{\sqrt n} \to 0$. Les $f_n$ sont de classe $C^1$, leur limite n'est pas dérivable en $0$ : ces fonctions forment une suite de Cauchy sans limite **dans** cet espace, qui n'est pas complet.
+
+### Contractions
+
+::: {#exr-em-10}
+## Une touche de calculatrice
+
+Montrer que $\cos$ est une contraction de $[0, 1]$. Partant de $0$, combien d'étapes la première borne demande-t-elle pour une erreur de $0{,}001$ ?
+:::
+
+**Solution.** Sur $[0, 1]$, $\cos$ décroît de $1$ à $\cos 1 \approx 0{,}54$ : elle envoie $[0, 1]$ dans lui-même. $\lvert \cos' t \rvert = \sin t \le \sin 1 \approx 0{,}8415 = k$. $\lvert x_0 - x_1 \rvert = 1$ ; il faut $\dfrac{k^n}{1 - k} \le 0{,}001$, soit $k^n \le 0{,}0001585$ : $n \ge 50{,}7$, donc $51$ étapes. En réalité, $16$ suffisent : près du point fixe, $0{,}7391$, la pente n'est que $0{,}67$. La borne est sûre, non serrée.
+
+::: {#exr-em-11}
+## Trouver ce qui manque
+
+Pour chaque règle, dire si elle a un point fixe et quelle hypothèse du théorème manque : $\sqrt{1 + x^2}$ sur $\mathbb{R}$ ; $2x$ sur $\mathbb{R}$ ; $\dfrac x3$ sur $\left]0, 1\right[$.
+:::
+
+**Solution.** *Première* : aucun point fixe, car $1 + x^2 \ne x^2$. Sa dérivée $\dfrac{x}{\sqrt{1 + x^2}}$ est strictement inférieure à $1$ en valeur absolue, mais s'en approche : pas de rapport commun. *Deuxième* : un point fixe, $0$ ; ce n'est pas une contraction, et les suites s'en éloignent. Le théorème donne des conditions **suffisantes**. *Troisième* : contraction, mais l'espace n'est pas complet ; pas de point fixe.
+
+::: {#exr-em-12}
+## Le multiplicateur keynésien
+
+La consommation est $0{,}8$ fois le revenu, et la dépense autonome est $100$ : $T(Y) = 0{,}8\,Y + 100$. Trouver le revenu d'équilibre. Partant de $0$, quel est l'écart après $10$ étapes ? Relier $\dfrac{1}{1 - k}$ au @thm-em-parametre.
+:::
+
+**Solution.** $Y^* = \dfrac{100}{0{,}2} = 500$. L'écart est multiplié par $0{,}8$ à chaque étape : $500 \times 0{,}8^{10} \approx 53{,}7$. Si la dépense autonome augmente de $1$, $T$ se déplace de $1$ en tout point, et le théorème borne le déplacement de $Y^*$ par $\dfrac{1}{1 - 0{,}8} = 5$. Ici la borne est atteinte : c'est le multiplicateur.
+
+::: {#exr-em-13}
+## Deux prix qui se répondent
+
+Deux entreprises fixent leurs prix selon $p_1 = 5 + \sqrt{p_2 + 20}$ et $p_2 = \sqrt{p_1 + 15}$. Montrer qu'il existe un seul couple de prix positifs compatibles. Le trouver en essayant $p_2 = 5$.
+:::
+
+**Solution.** $C = [0, +\infty[^2$ est fermé et convexe, et la règle l'envoie dans lui-même. Les lignes de la jacobienne ont pour sommes $\dfrac{1}{2\sqrt{p_2 + 20}} \le 0{,}112$ et $\dfrac{1}{2\sqrt{p_1 + 15}} \le 0{,}130$ : contraction de rapport $0{,}13$. Avec $p_2 = 5$, $p_1 = 5 + 5 = 10$, et $\sqrt{25} = 5$ : $(10, 5)$ est **le** point fixe. Depuis $(0, 0)$, trois étapes donnent déjà $(9{,}995 ; 4{,}989)$.
+
+::: {#exr-em-14}
+## Il faut regarder deux étapes
+
+Soit $T(x, y) = (2y + 1,\ 0{,}1x + 1)$. Montrer que $T$ n'est une contraction ni pour la norme du maximum, ni pour celle de la somme. Montrer que ses itérations convergent pourtant, et trouver la limite.
+:::
+
+**Solution.** $A = \begin{pmatrix} 0 & 2 \\ 0{,}1 & 0 \end{pmatrix}$ : en partant de l'écart $(0, 1)$, on obtient $(2, 0)$, deux fois plus grand pour les deux normes. Mais $A^2 = \begin{pmatrix} 0{,}2 & 0 \\ 0 & 0{,}2 \end{pmatrix}$ : $T^2$ est une contraction de rapport $0{,}2$. Le @cor-em-iteree s'applique. $x = 2(0{,}1x + 1) + 1$ donne $x = \dfrac{3}{0{,}8} = 3{,}75$, puis $y = 1{,}375$.
+
+::: {#exr-em-15}
+## Une borne sur l'effet d'un choc
+
+Dans le fil rouge, la demande passe de $\dfrac{100}{p}$ à $\dfrac{110}{p}$, et la règle devient $T(p) = \sqrt{\dfrac{1\,100}{p + 10}}$ sur $[5, 10]$. Sans calculer le nouveau prix, majorer son écart à l'ancien. L'écart exact est $0{,}301$.
+:::
+
+**Solution.** $T$ envoie $[5, 10]$ dans $[7{,}41 ; 8{,}57]$ et son rapport est $k = \dfrac{\sqrt{1\,100}}{2 \times 15^{3/2}} \approx 0{,}2854$. En $p^* = 7{,}5488$, $T(p^*) = p^* \sqrt{1{,}1}$, puisque l'ancienne règle fixait $p^*$ : $T(p^*) - p^* \approx 0{,}3684$. Le @thm-em-parametre donne un écart d'au plus $\dfrac{0{,}3684}{0{,}7146} \approx 0{,}516$. La borne ignore que $T$ est décroissante ; elle est vraie, mais large.
+
+::: {#exr-em-16}
+## Corriger moins vite
+
+La règle $T(p) = 75 - 1{,}5\,p$ a pour point fixe $30$, mais s'en éloigne (chapitre 1). On ne fait qu'une partie du chemin : $T_\alpha(p) = (1 - \alpha)p + \alpha T(p)$, avec $0 < \alpha \le 1$. Pour quels $\alpha$ a-t-on une contraction ? Quel est le meilleur ?
+:::
+
+**Solution.** $T_\alpha(p) = (1 - 2{,}5\alpha)\,p + 75\alpha$ ; le point fixe est toujours $30$. Le rapport est $\lvert 1 - 2{,}5\alpha \rvert < 1$ si et seulement si $\alpha < 0{,}8$. Pour $\alpha = 0{,}4$, il est nul : on arrive en une étape. Corriger **trop** est ce qui faisait diverger ; la prudence stabilise.
+
+### Fonctions implicites et inversion
+
+::: {#exr-em-17}
+## Deux marchés, demandes non linéaires
+
+Les prix vérifient $p_1^2 = 60 + 2p_2$ et $p_2^2 = \theta + 4p_1$. Vérifier que $(10, 20)$ est solution pour $\theta = 360$. Calculer l'effet d'une petite hausse de $\theta$ sur les deux prix.
+:::
+
+**Solution.** $100 = 60 + 40$ et $400 = 360 + 40$ : $(10, 20)$ convient. On différentie : $20\,p_1' - 2p_2' = 0$ et $-4p_1' + 40p_2' = 1$. Le déterminant est $800 - 8 = 792 \ne 0$. $p_2' = 10p_1'$, donc $396\,p_1' = 1$ : $p_1' \approx 0{,}0025$ et $p_2' \approx 0{,}0253$. Un choc sur le marché 2 agit dix fois plus sur son prix que sur l'autre.
+
+::: {#exr-em-18}
+## Retrouver deux nombres
+
+Soit $f(x, y) = (x + y,\ xy)$. Où le théorème d'inversion locale s'applique-t-il ? Au point $(3, 1)$, de combien $x$ et $y$ varient-ils si la somme augmente de $0{,}1$, le produit restant égal à $3$ ?
+:::
+
+**Solution.** $J_f = \begin{pmatrix} 1 & 1 \\ y & x \end{pmatrix}$, de déterminant $x - y$ : partout sauf sur la droite $x = y$. En $(3, 1)$, $dx + dy = 0{,}1$ et $dx + 3dy = 0$ : $dy = -0{,}05$ et $dx = 0{,}15$. Exactement, $x$ et $y$ sont les racines de $z^2 - 4{,}1z + 3 = 0$ : $3{,}147$ et $0{,}953$. La fonction n'est pas injective : $(3, 1)$ et $(1, 3)$ ont la même image.
+
+::: {#exr-em-19}
+## La demande dérivable, vérifiée
+
+Montrer que la @prp-em-demande s'applique au consommateur du fil rouge. Relier la matrice de la démonstration au déterminant bordé du chapitre 9.
+:::
+
+**Solution.** $u = x_1 x_2$ est de classe $C^2$, $\lambda = \dfrac13 > 0$ et, pour $30h_1 + 60h_2 = 0$, $h_1 = -2h_2$ : $h^\top H h = 2h_1 h_2 = -4h_2^2 < 0$ si $h \ne 0$. La matrice $\begin{pmatrix} H_u & -p \\ -p^\top & 0 \end{pmatrix}$ est, à l'ordre des lignes et des colonnes et à deux changements de signe près, la matrice bordée. Son déterminant est $3\,600$, comme à l'@exm-op-borde. **Condition du second ordre stricte** et **demande dérivable** sont la même condition.
+
+::: {#exr-em-20}
+## Le coût des trois ateliers
+
+Dans l'@exm-op-deux, on produit $Q$ au lieu de $6$, l'engagement $x - z = 2$ restant le même. Calculer les dérivées de $x$, $y$, $z$ et $\lambda$ par rapport à $Q$ en différentiant les conditions de Lagrange.
+:::
+
+**Solution.** $2dx = d\lambda + d\mu$, $2dy = d\lambda$, $2dz = d\lambda - d\mu$, $dx + dy + dz = dQ$ et $dx - dz = 0$. La première et la troisième donnent $d\mu = 0$ ; alors $dx = dy = dz = \dfrac{dQ}{3}$ et $d\lambda = \dfrac23\,dQ$. Ce système a une solution unique : la jacobienne est inversible, et le @thm-em-implicite justifie que ces dérivées existent.
+
+### Décisions répétées
+
+::: {#exr-em-21}
+## Un propriétaire impatient
+
+Reprendre la machine avec $\beta = 0{,}2$. Montrer que l'on ne remplace plus jamais. Calculer les trois valeurs.
+:::
+
+**Solution.** *On devine* : garder toujours. $V(\text{v}) = \dfrac{30}{1 - 0{,}2} = 37{,}5$ ; $V(\text{u}) = 70 + 7{,}5 = 77{,}5$ ; $V(\text{n}) = 100 + 15{,}5 = 115{,}5$. *On contrôle* : remplacer vaudrait $20 + 0{,}2 \times 77{,}5 = 35{,}5$, moins que chacune des trois valeurs. C'est donc $V^*$. Remplacer coûte aujourd'hui et rapporte demain : l'impatient ne le fait pas.
+
+::: {#exr-em-22}
+## Le prix d'une machine
+
+Avec $\beta = 0{,}9$, à partir de quel coût de remplacement $c$ garde-t-on toujours la vieille machine ?
+:::
+
+**Solution.** *Garder toujours* : $V(\text{v}) = \dfrac{30}{0{,}1} = 300$, $V(\text{u}) = 70 + 270 = 340$, $V(\text{n}) = 100 + 306 = 406$. Remplacer rapporterait $100 - c + 0{,}9 \times 340 = 406 - c$. Ce plan est optimal si $406 - c \le 300$, soit $c \ge 106$ ; la condition est alors vérifiée aussi pour les autres états. À $c = 106$, on est indifférent.
+
+::: {#exr-em-23}
+## Partager un gâteau
+
+On possède $w$ parts entières d'un gâteau. Manger $c$ parts aujourd'hui donne $\sqrt c$ ; demain compte pour $0{,}9$. Écrire l'équation de Bellman et calculer $V(0)$, $V(1)$, $V(2)$ et $V(3)$. Que mange-t-on chaque jour ?
+:::
+
+**Solution.** $V(w) = \max_{0 \le c \le w} \{\sqrt c + 0{,}9\,V(w - c)\}$. $V(0) = 0$. Attendre sans rien manger ($c = 0$) donne $0{,}9V(w) < V(w)$ : jamais optimal si $V(w) > 0$. $V(1) = 1$. $V(2) = \max\{1 + 0{,}9 ,\ \sqrt 2\} = 1{,}9$. $V(3) = \max\{1 + 0{,}9 \times 1{,}9 ,\ \sqrt 2 + 0{,}9 ,\ \sqrt 3\} = \max\{2{,}71 ;\ 2{,}31 ;\ 1{,}73\} = 2{,}71$. On mange une part par jour : l'utilité concave pousse à étaler la consommation.
+
+### Problème de synthèse
+
+::: {#exr-em-24}
+## Des entreprises qui se répondent
+
+Des entreprises vendent le même produit, au prix $100 - Q$, où $Q$ est la production totale. L'entreprise $i$ produit $q_i$ au coût unitaire $c_i$.
+
+1. Il y a deux entreprises, avec $c_1 = c_2 = 10$. Montrer que la meilleure réponse à $q_j$ est $R(q_j) = \dfrac{90 - q_j}{2}$, si $q_j \le 90$. Montrer que la règle $T(q_1, q_2) = (R(q_2), R(q_1))$ est une contraction de $[0, 45]^2$. Trouver l'équilibre, le prix et les profits.
+2. Partant de $(0, 0)$, calculer trois étapes. Combien en faut-il, d'après la première borne, pour une erreur de $0{,}1$ ?
+3. Le coût de l'entreprise 1 passe à $16$. Calculer l'effet sur $q_1$ et $q_2$ par le théorème des fonctions implicites, puis exactement.
+4. Il y a maintenant **trois** entreprises de coût $10$, et chacune répond à la production des deux autres : $q_i = \max\left(0, \dfrac{90 - q_j - q_l}{2}\right)$. Montrer que la règle, partant de $(0, 0, 0)$, ne converge pas. Est-ce une contraction ?
+5. Chaque entreprise ne fait plus que la moitié du chemin : $q_i \mapsto \dfrac12 q_i + \dfrac12 \times \dfrac{90 - q_j - q_l}{2}$. Montrer que cette règle est une contraction de rapport $\dfrac34$ pour la norme euclidienne sur $\mathbb{R}^3$. Conclure.
+:::
+
+**Solution.** *Question 1.* Le profit $(100 - q_i - q_j - 10)\,q_i$ est concave en $q_i$ ; sa dérivée $90 - q_j - 2q_i$ s'annule en $\dfrac{90 - q_j}{2} \ge 0$. $R$ décroît de $45$ à $22{,}5$ sur $[0, 45]$ : $T$ envoie le carré dans lui-même. $\lVert T(q) - T(q') \rVert_\infty = \dfrac12\,\lVert q - q' \rVert_\infty$ : rapport $\dfrac12$. Le carré est fermé : un point fixe et un seul. Par symétrie, $q = \dfrac{90 - q}{2}$ : $q_1 = q_2 = 30$, prix $40$, profits $30 \times 30 = 900$. C'est l'équilibre de Cournot, **unique**.
+
+*Question 2.* $(45, 45)$ ; $(22{,}5 ; 22{,}5)$ ; $(33{,}75 ; 33{,}75)$ : on oscille en s'approchant (@fig-em-duopole). $\dfrac{(1/2)^n}{1/2} \times 45 \le 0{,}1$ demande $2^n \ge 900$ : $n = 10$.
+
+*Question 3.* Les conditions sont $2q_1 + q_2 = 100 - c_1$ et $q_1 + 2q_2 = 100 - c_2$. La matrice $\begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$ a pour déterminant $3$. Avec $dc_1$, on résout $2q_1' + q_2' = -1$ et $q_1' + 2q_2' = 0$ : $q_1' = -\dfrac23$, $q_2' = \dfrac13$. Pour $dc_1 = 6$ : $-4$ et $+2$, donc $(26, 32)$. Le système étant linéaire, c'est exact : $2 \times 26 + 32 = 84$ et $26 + 64 = 90$. La concurrente profite du malheur de l'autre.
+
+*Question 4.* Depuis $(0, 0, 0)$ : chacune produit $45$ ; puis, face à $90$, chacune produit $0$ ; puis $45$, et ainsi de suite. Ce n'est pas une contraction : $(0, 0, 0)$ et $(45, 45, 45)$ s'échangent, et leur écart ne diminue pas. L'équilibre existe pourtant : $q = \dfrac{90 - 2q}{2}$ donne $22{,}5$. Theocharis a signalé en 1960 cette instabilité de l'ajustement quand le nombre d'entreprises augmente [@Theocharis1960].
+
+*Question 5.* Soit $e$ l'écart entre deux productions et $\sigma = e_1 + e_2 + e_3$. L'écart suivant a pour composantes $\dfrac12 e_i - \dfrac14(\sigma - e_i) = \dfrac34 e_i - \dfrac14\sigma$. La somme de leurs carrés est
+$$\frac{9}{16}\,\lVert e \rVert^2 - \frac38\,\sigma^2 + \frac{3}{16}\,\sigma^2 = \frac{9}{16}\,\lVert e \rVert^2 - \frac{3}{16}\,\sigma^2 \le \left(\frac34\right)^2 \lVert e \rVert^2.$$
+C'est une contraction de rapport $\dfrac34$ de $\mathbb{R}^3$, complet : la règle converge vers $(22{,}5 ; 22{,}5 ; 22{,}5)$ depuis n'importe où.
+
+**Interprétation.** L'équilibre est le même dans les deux cas ; seule la façon de s'ajuster change. Répondre pleinement à une production que les autres vont aussi modifier conduit à une oscillation sans fin ; répondre à moitié mène à l'équilibre. L'**existence** d'un équilibre ne dit donc rien de la façon d'y parvenir.
+
+::: {#fig-em-duopole}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.098cm,y=0.098cm]
+    \draw[axe] (0,0) -- (56,0) node[below, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,54) node[left, etiq] {$q_2$};
+    \draw[draw=grisA, line width=0.5pt] (0,45) -- (45,45) -- (45,0);
+    \draw[line width=1.2pt, draw=bleuA] (45,0) -- (22.5,45); \draw[line width=1.2pt, draw=rougeA] (0,45) -- (45,22.5);
+    \draw[->, line width=0.9pt, draw=orangeA] (0,0) -- (43.8,43.8); \draw[->, line width=0.9pt, draw=orangeA] (45,45) to[bend left=22] (23.3,21.9); \draw[->, line width=0.9pt, draw=orangeA] (22.5,22.5) to[bend left=30] (32.9,34.2);
+    \node[pt=orangeA] at (0,0) {}; \node[pt=orangeA] at (45,45) {}; \node[pt=orangeA] at (22.5,22.5) {}; \node[pt=orangeA] at (33.75,33.75) {}; \node[eq] at (30,30) {};
+    \node[below, etiq] at (45,0) {$45$}; \node[left, etiq] at (0,45) {$45$}; \node[etiq, text=bleuA, anchor=west] at (46,9) {$R(q_2)$}; \node[etiq, text=rougeA, anchor=north] at (10,38) {$R(q_1)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (25,59) {Deux entreprises};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.62cm,y=0.098cm]
+    \draw[axe] (0,0) -- (9.4,0) node[below, etiq] {étape}; \draw[axe] (0,0) -- (0,54) node[left, etiq] {$q_i$};
+    \draw[repere] (0,22.5) node[left, etiq] {$22{,}5$} -- (8.6,22.5); \node[left, etiq] at (0,45) {$45$};
+    \draw[line width=1.1pt, draw=rougeA] (0,0) -- (1,45) -- (2,0) -- (3,45) -- (4,0) -- (5,45) -- (6,0) -- (7,45) -- (8,0);
+    \draw[line width=1.4pt, draw=vertA] (0,0) -- (1,22.5) -- (8,22.5);
+    \foreach \i/\v in {0/0,1/45,2/0,3/45,4/0,5/45,6/0,7/45,8/0}{\node[pt=rougeA] at (\i,\v) {};} \foreach \i in {1,...,8}{\node[pt=vertA] at (\i,22.5) {};}
+    \node[etiq, text=rougeA, anchor=west] at (7.2,48) {réponse entière}; \node[etiq, text=vertA, anchor=west] at (8.2,27) {à moitié};
+    \node[font=\footnotesize\bfseries, text=encre] at (4.4,59) {Trois entreprises};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, deux entreprises : on oscille, de moins en moins, vers l'équilibre. À droite, trois entreprises : la réponse entière oscille sans fin ; la réponse à moitié, partant de zéro, arrive en une étape.
+
+:::
+
+```{r}
+#| label: em-synthese-r
+repondre <- function(q, cout, alpha = 1) {   # une étape, n entreprises
+  cible <- pmax(0, (100 - cout - (sum(q) - q)) / 2)
+  (1 - alpha) * q + alpha * cible }
+iterer <- function(q, cout, n, alpha = 1) {
+  for (i in seq_len(n)) q <- repondre(q, cout, alpha); q }
+iterer(c(0, 0), 10, 3)                       # attendu : 33.75 33.75
+round(iterer(c(0, 0), c(16, 10), 40), 4)     # attendu : 26 32
+iterer(c(0, 0, 0), 10, 7)                    # attendu : 45 45 45
+round(iterer(c(40, 5, 0), 10, 60, 0.5), 4)   # attendu : 22.5 22.5 22.5
+```
+
+```{python}
+#| label: em-synthese-python
+def matrice(n, alpha):
+    """Matrice de la règle : q_i devient (1 - alpha) q_i + alpha R."""
+    return (1 - alpha) * np.eye(n) - alpha / 2 * (np.ones((n, n)) - np.eye(n))
+
+def rapports(M):
+    """Rapport de contraction : maximum, somme, euclidienne."""
+    return (np.abs(M).sum(axis=1).max(), np.abs(M).sum(axis=0).max(),
+            np.linalg.norm(M, 2))
+
+for n, alpha in ((2, 1), (3, 1), (3, 0.5), (5, 0.4)):
+    print(n, alpha, np.round(rapports(matrice(n, alpha)), 4))
+# attendu : 2 1 0.5 0.5 0.5 3 1 1 1 1 3 0.5 1 1 0.75 5 0.4 1.4 1.4 0.8
+```
+
+Pour trois entreprises qui font la moitié du chemin, la norme du maximum et celle de la somme donnent $1$ : elles ne permettent pas de conclure. La norme euclidienne donne $0{,}75$. Choisir la bonne distance fait partie de la démonstration.
+
+## Exercices complémentaires {#sec-em-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-em-c1}
+## Une règle simple
+
+Trouver le point fixe et le rapport de $T(x) = \dfrac x3 + 2$ sur $\mathbb{R}$.
+:::
+
+*Réponse.* $3$ ; $\dfrac13$.
+
+::: {#exr-em-c2}
+## Racine de deux
+
+Montrer que $T(x) = \dfrac x2 + \dfrac1x$ est une contraction de $[1, 2]$ et trouver son point fixe.
+:::
+
+*Réponse.* $T([1, 2]) = \left[\sqrt 2, \dfrac32\right]$, $\lvert T' \rvert \le \dfrac12$ ; point fixe $\sqrt 2$.
+
+::: {#exr-em-c3}
+## Deux autres secteurs
+
+Résoudre $x = Ax + d$ avec $A = \begin{pmatrix} 0{,}2 & 0{,}3 \\ 0{,}4 & 0{,}1 \end{pmatrix}$ et $d = (60, 60)$. La règle est-elle une contraction ?
+:::
+
+*Réponse.* $(120, 120)$ ; oui, de rapport $0{,}5$ pour la norme du maximum et $0{,}6$ pour celle de la somme.
+
+::: {#exr-em-c4}
+## Des écarts qui se comparent
+
+Montrer que, dans $\mathbb{R}^n$, $\lVert x \rVert_\infty \le \lVert x \rVert_2 \le \lVert x \rVert_1 \le n\,\lVert x \rVert_\infty$. Que peut-on en déduire pour les suites convergentes ?
+:::
+
+*Réponse.* Les trois distances donnent les mêmes suites convergentes et les mêmes suites de Cauchy.
+
+::: {#exr-em-c5}
+## Inverser près d'un point
+
+Soit $f(x, y) = (x e^y,\ y e^x)$. Montrer que $f$ s'inverse près de $(0, 0)$ et donner la jacobienne de sa réciproque en $(0, 0)$.
+:::
+
+*Réponse.* $J_f(0, 0) = I$ ; celle de la réciproque aussi.
+
+::: {#exr-em-c6}
+## Le temps de calcul et la patience
+
+Combien d'étapes faut-il pour diviser l'erreur par $10$ avec $\beta = 0{,}5$ ? $\beta = 0{,}95$ ?
+:::
+
+*Réponse.* $4$ ; $45$.
+
+::: {#exr-em-c7}
+## Une limite uniforme
+
+Sur $[0, 1]$, soit $f_n(t) = \dfrac{t}{1 + nt}$. Converge-t-elle uniformément ? Vers quoi ?
+:::
+
+*Réponse.* Oui, vers $0$ : $\lVert f_n \rVert_\infty = \dfrac{1}{1 + n}$.
+
+::: {#exr-em-c8}
+## Programmer un contrôle de contraction
+
+Écrire en R et en Python une fonction qui tire des couples de points au hasard dans un rectangle et renvoie le plus grand rapport observé $\dfrac{\lVert T(x) - T(y) \rVert}{\lVert x - y \rVert}$. L'essayer sur l'@exr-em-13. Un résultat inférieur à $1$ est-il une preuve ?
+:::
+
+*Réponse.* On observe un rapport inférieur à $0{,}13$ ; ce n'est pas une preuve, mais un résultat supérieur à $1$ réfuterait la contraction pour cette norme.

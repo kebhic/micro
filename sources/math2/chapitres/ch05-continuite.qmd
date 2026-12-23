@@ -1,0 +1,1463 @@
+# Continuité à plusieurs variables {#sec-cn}
+
+```{r}
+#| label: cn-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un consommateur dispose de $1\,200$ dinars. Le bien 1 coûte $30$, le bien 2 coûte $p_2$. Son utilité est $x_1 x_2$. Quand $p_2$ passe de $60{,}1$ à $59{,}9$, il achète un peu plus de bien 2 : presque rien ne change.
+
+Son voisin a l'utilité $x_1 + 2x_2$. Quand $p_2 = 60{,}1$, il n'achète que du bien 1 : $40$ unités. Quand $p_2 = 59{,}9$, il n'achète que du bien 2 : un peu plus de $20$ unités. Un changement de prix de $0{,}3\,\%$ a renversé tout son panier.
+
+::: {.enonce titre="Le problème du chapitre"}
+Le consommateur a-t-il toujours un meilleur panier ? Et quand un prix change un peu, son choix change-t-il un peu ?
+:::
+
+La première question reçoit une réponse nette : oui, si l'utilité est continue et si l'ensemble de choix est compact et non vide. La seconde demande une hypothèse de plus : que le meilleur choix soit **unique**. Le voisin, au prix $60$, a une infinité de meilleurs choix ; c'est de là que vient le saut. La @fig-cn-carte donne le chemin.
+
+**Statut des résultats.** Tout est démontré à partir des chapitres 1 à 4. *Microéconomie 1* (chapitre 5) prouvait l'existence d'un meilleur choix pour deux biens et une préférence monotone. On la démontre ici pour $n$ biens et sans monotonie.
+
+**Outils mathématiques.** Suites de paniers, fermés, compacts, connexes (chapitre 4) ; continuité à une variable (chapitre 2) ; intégrale (chapitre 3).
+
+::: {#fig-cn-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=bleuA, text width=26mm] (a) {\textbf{\ref*{sec-cn-limites} Limites}\\ tous les chemins\\ à la fois};
+  \node[boite=bleuA, text width=26mm, right=of a] (b) {\textbf{\ref*{sec-cn-ensembles} Ensembles}\\ images\\ réciproques};
+  \node[boite=vertA, text width=26mm, right=of b] (c) {\textbf{\ref*{sec-cn-weierstrass} Existence}\\ théorème de\\ Weierstrass};
+  \node[boite=violetA, text width=26mm, right=of c] (d) {\textbf{\ref*{sec-cn-prix} Prix}\\ la demande\\ est-elle continue ?};
+  \node[boite=tealA, text width=26mm, below=of d] (e) {\textbf{\ref*{sec-cn-connexite} Connexité}\\ valeurs\\ intermédiaires};
+  \node[boite=orangeA, text width=26mm, below=of c] (f) {\textbf{\ref*{sec-cn-uniforme} Uniforme}\\ une précision\\ pour tous};
+  \node[boite=orangeA, text width=26mm, below=of b] (g) {\textbf{\ref*{sec-cn-double} Intégrale}\\ \textbf{double}\\ deux ordres};
+  \node[boite=orA, text width=26mm, below=of a] (h) {\textbf{\ref*{sec-cn-numerique}} et \textbf{\ref*{sec-cn-synthese}}\\ calcul,\\ synthèse};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d);
+  \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1821" lieu="Paris"}
+Le *Cours d'analyse* de Cauchy contient un énoncé qui semble dire qu'une fonction continue par rapport à chaque variable est continue. Le sens exact de ce texte est encore discuté [@Cauchy1821 ; @CiesielskiMiller2016].
+:::
+
+::: {.jalon an="1870" lieu="Allemagne"}
+Un contre-exemple dû à Heine paraît dans le traité de Thomae [@CiesielskiMiller2016].
+:::
+
+::: {.jalon an="1872" lieu="Halle"}
+Heine publie une démonstration du théorème sur la continuité uniforme. Dirichlet l'avait déjà enseigné à Berlin, et Bolzano avait dégagé la notion [@Heine1872 ; @RusnockKerrLawson2005].
+:::
+
+::: {.jalon an="1884" lieu="Turin"}
+Le traité de Genocchi et Peano donne une fonction continue le long de toute droite, et pourtant discontinue [@CiesielskiMiller2017].
+:::
+
+::: {.jalon an="1907" lieu="Rome"}
+Fubini étend à une très large classe de fonctions la règle de l'échange des intégrations, déjà connue pour les fonctions continues [@Fubini1907].
+:::
+
+::: {.sources}
+@CiesielskiMiller2016 ; @CiesielskiMiller2017 ; @RusnockKerrLawson2005 ; @MacTutorHeine ; @MacTutorDirichlet ; @MacTutorFubini. La lecture repose sur ces travaux et sur ces notices ; les textes de Heine, de Genocchi et Peano et de Fubini n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Limites et continuité {#sec-cn-limites}
+
+### Une tolérance sur chaque quantité
+
+Dans ce chapitre, $A$ est une partie non vide de $\mathbb{R}^n$ et $f : A \to \mathbb{R}^q$. Le cas $q = 1$ est celui d'une utilité, d'un coût ou d'un profit ; le cas général sert pour une demande, qui associe à des prix un panier entier.
+
+::: {#def-cn-continuite}
+## Continuité
+
+$f$ est **continue en** $a \in A$ si, pour tout $\varepsilon > 0$, il existe $\delta > 0$ tel que, pour tout $x \in A$,
+$$\lVert x - a \rVert \le \delta \ \text{ entraîne } \ \lVert f(x) - f(a) \rVert \le \varepsilon.$$
+Elle est **continue sur** $A$ si elle l'est en tout point de $A$.
+:::
+
+- au chapitre 2, la continuité était définie avec des suites (@def-fv-continuite) ; le @thm-cn-suites montre que c'est la même notion ;
+- $\varepsilon$ : l'erreur acceptée sur le résultat ; $\delta$ : l'erreur permise sur le panier, **toutes les quantités à la fois** ;
+- le choix d'une des trois normes usuelles ne change rien (@prp-tp-comparer).
+
+::: {#thm-cn-suites}
+## Continuité par les suites
+
+$f$ est continue en $a$ si et seulement si, pour **toute** suite $(x^{(k)})$ de $A$ qui tend vers $a$, $f(x^{(k)}) \to f(a)$.
+:::
+
+::: {.proof}
+C'est la démonstration du chapitre 2 (@prp-fv-epsilon), où la distance remplace la valeur absolue.
+
+*Si $f$ est continue en $a$* et si $x^{(k)} \to a$ : à partir d'un certain rang, $\lVert x^{(k)} - a \rVert \le \delta$, donc $\lVert f(x^{(k)}) - f(a) \rVert \le \varepsilon$.
+
+*Si $f$ n'est pas continue en $a$*, il existe un $\varepsilon > 0$ pour lequel aucun $\delta$ ne convient. Avec $\delta = \dfrac1k$, on obtient $x^{(k)} \in A$ tel que $\lVert x^{(k)} - a \rVert \le \dfrac1k$ et $\lVert f(x^{(k)}) - f(a) \rVert > \varepsilon$. Cette suite tend vers $a$, mais son image ne tend pas vers $f(a)$.
+:::
+
+::: {#prp-cn-operations}
+## Construire des fonctions continues
+
+1. Chaque fonction $x \mapsto x_i$ est continue sur $\mathbb{R}^n$, ainsi que toute norme usuelle.
+2. Sommes, produits, quotients à dénominateur non nul et composées de fonctions continues sont continus.
+3. $f = (f_1, \dots, f_q)$ est continue si et seulement si chaque $f_j$ l'est.
+4. Si $f$ et $g$, à valeurs réelles, sont continues, $\max(f, g)$ et $\min(f, g)$ le sont.
+:::
+
+::: {.proof}
+*Point 1.* C'est la convergence par coordonnée (@thm-tp-coord) ; pour les normes, on utilise $\big\lvert \lVert x \rVert - \lVert y \rVert \big\rvert \le \lVert x - y \rVert$ (@exr-tp-5). *Point 2.* Opérations sur les limites de suites (@thm-rs-operations) ; pour une composée, on applique deux fois le @thm-cn-suites. *Point 3.* C'est encore le @thm-tp-coord, appliqué aux valeurs de $f$. *Point 4.* $\max(f, g) = \dfrac{f + g + \lvert f - g \rvert}{2}$ et $\min(f, g) = \dfrac{f + g - \lvert f - g \rvert}{2}$.
+:::
+
+::: {#exm-cn-usuelles}
+## Trois utilités usuelles
+
+Montrer que $x_1 x_2$, $\min(x_1, x_2)$ et $\left(\sqrt{x_1} + \sqrt{x_2}\right)^2$ sont continues sur $\mathbb{R}^2_+$.
+:::
+
+**Résolution.** La première est un produit de coordonnées ; la deuxième un minimum de coordonnées ; la troisième compose des coordonnées, la racine carrée (continue sur $[0, +\infty[$), une somme et le carré.
+
+**Résultat.** Aucun calcul de limite n'est nécessaire. C'est la situation ordinaire : on ne revient à la définition qu'aux points où une formule cesse d'avoir un sens.
+
+::: {#exm-cn-epsilon}
+## Quelle erreur sur l'utilité ?
+
+Les quantités du panier $(20, 10)$ sont connues à $0{,}1$ près. À combien près connaît-on $x_1 x_2$ ? Trouver un $\delta$ pour un $\varepsilon$ quelconque.
+:::
+
+**Résolution.** On sépare les deux erreurs :
+$$x_1 x_2 - 200 = x_1\,(x_2 - 10) + 10\,(x_1 - 20).$$
+Si $\lvert x_1 - 20 \rvert \le \delta$ et $\lvert x_2 - 10 \rvert \le \delta$, avec $\delta \le 1$, alors $x_1 \le 21$ et l'erreur est au plus $21\delta + 10\delta = 31\,\delta$.
+
+**Résultat.** Avec $\delta = 0{,}1$, l'erreur est au plus $3{,}1$. En général, $\delta = \min\left(1, \dfrac{\varepsilon}{31}\right)$ convient. Une erreur sur le bien 2 compte environ deux fois plus qu'une erreur sur le bien 1 : elle est multipliée par la quantité de l'autre bien.
+
+### S'approcher par tous les chemins
+
+::: {#def-cn-limite}
+## Limite en un point
+
+Soit $a$ un point adhérent à $A \setminus \{a\}$. On dit que $f(x)$ **tend vers** $\ell$ quand $x$ tend vers $a$ si $f(x^{(k)}) \to \ell$ pour toute suite de $A$, de termes différents de $a$, qui tend vers $a$.
+:::
+
+C'est la définition du chapitre 2 (@def-fv-limite), avec des vecteurs. Sur la droite, on n'arrive en un point que par la gauche ou par la droite. Dans le plan, on arrive par une infinité de directions, et aussi par des courbes. La limite doit être la même **pour tous les chemins**.
+
+::: {#exm-cn-part}
+## Une part de marché sans marché
+
+Deux entreprises vendent $x$ et $y$. La part de la première est $s(x, y) = \dfrac{x}{x + y}$. A-t-elle une limite quand les deux ventes tendent vers $0$ ?
+:::
+
+**Résolution.** Sur la droite $y = t\,x$, avec $t \ge 0$ et $x > 0$ : $s = \dfrac{x}{x + t\,x} = \dfrac{1}{1 + t}$, constante. Avec $t = 0$, la part est $1$ ; avec $t = 1$, elle est $\dfrac12$ ; avec $t = 4$, elle est $\dfrac15$.
+
+**Résultat.** Pas de limite (@fig-cn-chemins, à gauche). Aucune valeur de $s(0, 0)$ ne rendrait cette fonction continue. Dans un marché minuscule, une part n'est pas une information stable.
+
+::: {#exm-cn-parabole}
+## Toutes les droites ne suffisent pas
+
+Soit $f(x, y) = \dfrac{x^2 y}{x^4 + y^2}$ si $(x, y) \ne (0, 0)$ et $f(0, 0) = 0$. Étudier $f$ le long des droites passant par l'origine, puis le long de la parabole $y = x^2$.
+:::
+
+**Résolution.** *Droites.* Pour $y = t\,x$ avec $t \ne 0$ : $f(x, tx) = \dfrac{t\,x^3}{x^4 + t^2 x^2} = \dfrac{t\,x}{x^2 + t^2} \to 0$. Sur les deux axes, $f = 0$.
+
+*Parabole.* $f(x, x^2) = \dfrac{x^4}{x^4 + x^4} = \dfrac12$ pour tout $x \ne 0$.
+
+**Résultat.** La fonction est continue le long de chaque droite, mais elle n'est **pas** continue en $(0, 0)$ (@fig-cn-chemins, à droite). C'est, aux noms des variables près, l'exemple du traité de Genocchi et Peano.
+
+::: {#fig-cn-chemins}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm,y=1.15cm]
+  \begin{scope}
+    \draw[axe] (0,0) -- (3.9,0) node[below, etiq] {$x$}; \draw[axe] (0,0) -- (0,3.7) node[left, etiq] {$y$};
+    \draw[line width=1.1pt, draw=bleuA] (3.4,0) -- (0.08,0); \draw[line width=1.1pt, draw=vertA] (2.6,2.6) -- (0.06,0.06); \draw[line width=1.1pt, draw=orangeA] (0.8,3.2) -- (0.02,0.08);
+    \node[etiq, text=bleuA, anchor=south] at (2.9,0.05) {part $1$}; \node[etiq, text=vertA, anchor=west] at (2.65,2.65) {part $\frac12$}; \node[etiq, text=orangeA, anchor=west] at (0.85,3.25) {part $\frac15$};
+    \node[circle, draw=rougeA, fill=white, inner sep=1.7pt, line width=0.9pt] at (0,0) {};
+    \node[font=\footnotesize\bfseries, text=encre] at (1.8,4.15) {$x/(x + y)$};
+  \end{scope}
+  \begin{scope}[xshift=8cm]
+    \draw[axe] (-2.1,0) -- (2.3,0) node[below, etiq] {$x$}; \draw[axe] (0,-0.5) -- (0,3.7) node[left, etiq] {$y$};
+    \draw[line width=0.8pt, draw=bleuA] (-0.5,-0.5) -- (1.9,1.9); \draw[line width=0.8pt, draw=bleuA] (0.25,-0.5) -- (-1.6,3.2);
+    \draw[line width=1.4pt, draw=rougeA, domain=-1.8:1.8, samples=50] plot (\x,{\x*\x});
+    \node[etiq, text=rougeA, anchor=west] at (1.6,2.6) {$f = \frac12$}; \node[etiq, text=bleuA, anchor=west] at (1.75,1.45) {$f \to 0$};
+    \node[eq] at (0,0) {};
+    \node[font=\footnotesize\bfseries, text=encre] at (0.1,4.15) {$x^2 y/(x^4 + y^2)$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux fonctions sans limite à l'origine. À gauche, deux droites suffisent à le voir. À droite, toutes les droites se taisent ; une parabole parle.
+
+:::
+
+::: {.attention titre="Une variable à la fois ne suffit pas"}
+Dans les deux exemples, si l'on fixe l'une des variables, on obtient une fonction continue de l'autre partout où elle est définie. « Continue par rapport à chaque bien » est donc plus faible que « continue ». Tester des chemins peut **réfuter** une limite, jamais la prouver.
+:::
+
+::: {#exm-cn-majorer}
+## Prouver une limite par une majoration
+
+Montrer que $g(x, y) = \dfrac{x^2 y}{x^2 + y^2}$ tend vers $0$ à l'origine.
+:::
+
+**Résolution.** Comme $x^2 \le x^2 + y^2$, on a $\lvert g(x, y) \rvert \le \lvert y \rvert \le \lVert (x, y) \rVert$.
+
+**Résultat.** Si $(x, y) \to (0, 0)$ **par n'importe quel chemin**, le majorant tend vers $0$, donc $g$ aussi. En posant $g(0, 0) = 0$, on obtient une fonction continue sur $\mathbb{R}^2$. La @fig-cn-organigramme-limite rassemble la marche à suivre.
+
+::: {#fig-cn-organigramme-limite}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[decision, text width=38mm] (a) {La formule a-t-elle un\\ sens au point ?};
+  \node[boite=vertA, right=of a, text width=54mm] (a1) {Opérations usuelles : continue, la limite est la valeur};
+  \node[decision, below=of a, text width=38mm] (b) {Deux droites donnent-elles\\ deux limites ?};
+  \node[boite=rougeA, right=of b, text width=54mm] (b1) {Pas de limite};
+  \node[decision, below=of b, text width=38mm] (c) {Une courbe donne-t-elle\\ une autre limite ?};
+  \node[boite=rougeA, right=of c, text width=54mm] (c1) {Pas de limite : essayer $y = x^2$, $x = y^2$};
+  \node[boite=orangeA, below=of c, text width=54mm] (d) {Majorer $\lvert f - \ell \rvert$ par une quantité qui tend vers $0$ avec la distance};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non trouvée} (d);
+\end{tikzpicture}
+```
+
+Organigramme : étudier une limite à deux variables.
+
+:::
+
+::: {.portrait nom="Peter Gustav Lejeune Dirichlet" dates="1805 – 1859" lieux="Düren, Berlin, Göttingen" initiales="LD" image="images/portraits/dirichlet.jpg" index="Dirichlet, Peter Gustav Lejeune"}
+**Qu'est-ce qu'une fonction ?** Dirichlet enseigne à Berlin de 1828 à 1855, puis succède à Gauss à Göttingen. On lui attribue souvent, en 1837, l'idée moderne de fonction : à chaque valeur de $x$ correspond une valeur de $y$, sans qu'une formule soit nécessaire.
+
+**Lien avec le chapitre.** Une utilité, une demande sont des fonctions en ce sens : une règle, non une formule. Dans ses cours, publiés bien après sa mort, figure déjà le théorème de la @sec-cn-uniforme ; Heine avait suivi son enseignement.
+
+::: {.plusloin}
+@RusnockKerrLawson2005 ; notice de l'archive MacTutor [@MacTutorDirichlet].
+:::
+:::
+
+## Continuité et ensembles {#sec-cn-ensembles}
+
+Une contrainte s'écrit $f(x) \ge c$. Si $f$ est continue, que sait-on de l'ensemble des paniers qui la vérifient ?
+
+::: {#def-cn-reciproque}
+## Image directe, image réciproque
+
+Soit $f : A \to \mathbb{R}^q$. L'**image** de $B \subset A$ est $f(B) = \{f(x) : x \in B\}$. L'**image réciproque** de $C \subset \mathbb{R}^q$ est $f^{-1}(C) = \{x \in A : f(x) \in C\}$ ; elle existe même si $f$ n'a pas de fonction réciproque.
+:::
+
+::: {#thm-cn-images}
+## Continuité et images réciproques
+
+Soit $f : \mathbb{R}^n \to \mathbb{R}^q$. Les trois propriétés suivantes sont équivalentes :
+
+1. $f$ est continue ;
+2. l'image réciproque de tout ouvert est ouverte ;
+3. l'image réciproque de tout fermé est fermée.
+:::
+
+::: {.proof}
+*1 entraîne 3.* Soit $F$ fermé et $x^{(k)} \to x$ avec $f(x^{(k)}) \in F$. Alors $f(x^{(k)}) \to f(x)$, et $f(x) \in F$ puisque $F$ est fermé. Donc $x \in f^{-1}(F)$.
+
+*3 équivaut à 2.* Le complémentaire de $f^{-1}(C)$ est l'image réciproque du complémentaire de $C$.
+
+*2 entraîne 1.* Soit $a \in \mathbb{R}^n$ et $\varepsilon > 0$. L'image réciproque de la boule ouverte $B(f(a), \varepsilon)$ est un ouvert qui contient $a$ : elle contient une boule $B(a, r)$. Avec $\delta = \dfrac r2$, $\lVert x - a \rVert \le \delta$ entraîne $\lVert f(x) - f(a) \rVert < \varepsilon$.
+:::
+
+::: {#cor-cn-niveaux}
+## Contraintes larges
+
+Soit $A$ un **fermé** de $\mathbb{R}^n$, $f : A \to \mathbb{R}$ continue et $c$ un réel. Les ensembles $\{x \in A : f(x) \ge c\}$, $\{x \in A : f(x) \le c\}$ et $\{x \in A : f(x) = c\}$ sont fermés.
+:::
+
+::: {.proof}
+C'est l'argument « 1 entraîne 3 » : la limite $x$ est dans $A$, parce que $A$ est fermé, et l'inégalité large passe à la limite.
+:::
+
+::: {.interpretation titre="Utilité continue, préférence continue"}
+Appliqué à une utilité $u$ sur $\mathbb{R}^n_+$, ce corollaire dit que les paniers **au moins aussi bons** qu'un panier donné forment un fermé, et ceux qui sont **au plus aussi bons** aussi : la préférence est continue au sens du chapitre 4. La préférence lexicographique ne l'est pas (@exm-tp-lexico) : elle n'a donc pas d'utilité continue. Le chapitre 1 disait plus : elle n'en a aucune.
+:::
+
+::: {#exm-cn-contraintes}
+## Trois contraintes d'un coup
+
+Un ménage dispose de $1\,200$ dinars, aux prix $30$ et $60$. Il veut $\sqrt{x_1 x_2} \ge 8$ et au moins autant de bien 1 que de bien 2. Son ensemble de choix est-il compact ? non vide ?
+:::
+
+**Résolution.** L'ensemble budgétaire $B$ est compact. Les fonctions $\sqrt{x_1 x_2}$ et $x_1 - x_2$ sont continues sur $B$ : par le @cor-cn-niveaux, chacune des deux conditions définit une partie fermée de $B$. Leur intersection est fermée dans un compact. Le panier $(20, 10)$ convient, car $\sqrt{200} \approx 14{,}1$.
+
+**Résultat.** Compact et non vide, sans une seule suite. C'est l'usage courant du corollaire : lire les contraintes.
+
+::: {#exm-cn-directe}
+## L'image directe, elle, peut décevoir
+
+Trouver l'image de $\mathbb{R}$, fermé, par $f(x) = \dfrac{x}{1 + \lvert x \rvert}$, et l'image de l'ouvert $\left]-1, 1\right[$ par $g(x) = x^2$.
+:::
+
+**Résolution.** $\lvert f(x) \rvert < 1$ pour tout $x$, et tout $y \in \left]-1, 1\right[$ est atteint en $x = \dfrac{y}{1 - \lvert y \rvert}$. Pour $g$, l'image est $[0, 1[$.
+
+**Résultat.** $f(\mathbb{R}) = \left]-1, 1\right[$ n'est pas fermé ; $g\big(\left]-1, 1\right[\big) = [0, 1[$ n'est pas ouvert. Pour les images **directes**, « fermé » ne se conserve pas. « Compact », si : c'est la section suivante.
+
+## Le théorème de Weierstrass {#sec-cn-weierstrass}
+
+### Le maximum est atteint
+
+::: {#thm-cn-compact}
+## Image continue d'un compact
+
+Si $K \subset \mathbb{R}^n$ est compact et $f : K \to \mathbb{R}^q$ continue, $f(K)$ est compact.
+:::
+
+::: {.proof}
+Soit $(y^{(k)})$ une suite de $f(K)$ : $y^{(k)} = f(x^{(k)})$ avec $x^{(k)} \in K$. Une sous-suite de $(x^{(k)})$ converge vers $x \in K$. Par continuité, la sous-suite correspondante de $(y^{(k)})$ converge vers $f(x) \in f(K)$.
+:::
+
+::: {#thm-cn-weierstrass}
+## Théorème de Weierstrass
+
+Soit $K$ un compact **non vide** de $\mathbb{R}^n$ et $f : K \to \mathbb{R}$ continue. Alors $f$ a un maximum et un minimum sur $K$ : il existe $x^*$ et $x_*$ dans $K$ tels que $f(x_*) \le f(x) \le f(x^*)$ pour tout $x \in K$.
+:::
+
+::: {.proof}
+$f(K)$ est un compact non vide de $\mathbb{R}$. Il est borné : il a une borne supérieure $s$. Celle-ci est la limite d'une suite de $f(K)$ (@prp-rs-epsilon), et $f(K)$ est fermé : $s \in f(K)$, c'est-à-dire $s = f(x^*)$ pour un $x^* \in K$. De même pour la borne inférieure.
+:::
+
+Le théorème du chapitre 2, sur un segment, est le cas $n = 1$.
+
+::: {#cor-cn-demande}
+## La demande existe
+
+Si l'utilité $u$ est continue sur $\mathbb{R}^n_+$, si tous les prix sont strictement positifs et si $m \ge 0$, le consommateur a au moins un meilleur panier dans son ensemble budgétaire.
+:::
+
+::: {.proof}
+L'ensemble budgétaire est compact (@thm-tp-budget) et contient le panier nul.
+:::
+
+::: {#exm-cn-mal}
+## Trois biens, dont un mal
+
+Les prix sont $(10, 20, 5)$, le revenu est $300$, et l'utilité $u(x) = \sqrt{x_1}\,x_2 - x_3^2$ : le troisième produit gêne le consommateur. A-t-il un meilleur choix ? Que valent les résultats de *Microéconomie 1* dans ce cas ?
+:::
+
+**Résolution.** $u$ est continue comme somme, produit et composée de fonctions continues. Les prix sont strictement positifs. Le @cor-cn-demande s'applique.
+
+**Résultat.** Oui, sans aucun calcul. La préférence n'est **pas** monotone, et il y a trois biens : la preuve de *Microéconomie 1*, qui ramenait le problème à la droite de budget, ne couvrait pas ce cas. Trouver ce panier est une autre affaire ; on voit seulement que $x_3 = 0$.
+
+### À quoi sert chaque hypothèse ?
+
+::: {#exm-cn-trois}
+## Trois problèmes sans solution
+
+Montrer que ces trois problèmes n'ont pas de maximum. *a)* Une aide est retirée dès que l'on consomme $10$ unités : $u(x) = x$ si $x < 10$, $u(x) = x - 8$ si $x \ge 10$, sur $[0, 15]$. *b)* $x_1 x_2$ avec une dépense **strictement** inférieure à $1\,200$. *c)* $x_1 x_2$ avec $p_1 = 30$ et $p_2 = 0$.
+:::
+
+**Résolution.** *a)* Sur $[0, 10[$, $u$ s'approche de $10$ sans l'atteindre ; sur $[10, 15]$, $u \le 7$. *b)* C'est l'@exm-tp-strict : $200$ est approché, jamais atteint. *c)* Le panier $(1, t)$ est accessible pour tout $t$, et son utilité $t$ n'est pas bornée.
+
+**Résultat.** Le @tbl-cn-trois montre qu'il manque chaque fois une seule hypothèse (@fig-cn-trois).
+
+| Problème | $u$ continue ? | Ensemble fermé ? | Borné ? | Borne supérieure |
+|:-------------------------|:---------:|:---------:|:------:|:------------------|
+| *a)* aide retirée | **non** | oui | oui | $10$, non atteinte |
+| *b)* dépense stricte | oui | **non** | oui | $200$, non atteinte |
+| *c)* bien gratuit | oui | oui | **non** | infinie |
+
+: Une hypothèse retirée à la fois {#tbl-cn-trois}
+
+::: {#fig-cn-trois}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.23cm,y=0.28cm]
+    \draw[axe] (0,0) -- (17,0) node[below, etiq] {$x$}; \draw[axe] (0,0) -- (0,12) node[left, etiq] {$u$};
+    \draw[courbeD] (0,0) -- (10,10); \draw[courbeD] (10,2) -- (15,7);
+    \node[circle, draw=rougeA, fill=white, inner sep=1.6pt, line width=0.9pt] at (10,10) {}; \node[pt=bleuA] at (10,2) {};
+    \draw[repere] (0,10) node[left, etiq] {$10$} -- (9.6,10); \draw[repere] (10,1.6) -- (10,0) node[below, etiq] {$10$};
+    \node[font=\footnotesize\bfseries, text=encre] at (8,13.6) {a) utilité qui saute};
+  \end{scope}
+  \begin{scope}[xshift=5.2cm, x=0.086cm, y=0.15cm]
+    \fill[bleuB] (0,0) -- (40,0) -- (0,20) -- cycle;
+    \draw[dashed, line width=1pt, draw=rougeA] (40,0) -- (0,20);
+    \draw[line width=0.8pt, draw=orangeA, domain=9.4:40, samples=50] plot (\x,{200/\x});
+    \draw[axe] (0,0) -- (44,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,22.4) node[left, etiq] {$x_2$};
+    \node[circle, draw=rougeA, fill=white, inner sep=1.6pt, line width=0.9pt] at (20,10) {};
+    \node[font=\footnotesize\bfseries, text=encre] at (20,25.4) {b) bord exclu};
+  \end{scope}
+  \begin{scope}[xshift=10.2cm, x=0.086cm, y=0.15cm]
+    \fill[bleuB] (0,0) rectangle (40,21); \draw[courbeD] (40,0) -- (40,21);
+    \foreach \c/\g in {60/3, 200/9.8, 480/23.5}{\draw[line width=0.8pt, draw=orangeA, domain=\g:40, samples=50] plot (\x,{\c/\x});}
+    \draw[->, line width=1pt, draw=rougeA] (33,12) -- (33,20);
+    \draw[axe] (0,0) -- (46,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,22.4) node[left, etiq] {$x_2$};
+    \node[below, etiq] at (40,0) {$40$};
+    \node[font=\footnotesize\bfseries, text=encre] at (20,25.4) {c) bien gratuit};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Trois problèmes sans meilleur choix, chacun pour une seule raison.
+
+:::
+
+### Quand l'ensemble de choix n'est pas borné
+
+Minimiser une dépense, maximiser un profit : l'ensemble de choix est souvent fermé sans être borné. On se ramène au théorème en écartant les choix manifestement mauvais.
+
+::: {#prp-cn-coercive}
+## Existence sans borne
+
+Soit $A$ un fermé de $\mathbb{R}^n$ et $f : A \to \mathbb{R}$ continue. S'il existe un réel $c$ tel que $\{x \in A : f(x) \ge c\}$ soit **non vide et borné**, $f$ a un maximum sur $A$. De même, si $\{x \in A : f(x) \le c\}$ est non vide et borné, $f$ a un minimum sur $A$.
+:::
+
+::: {.proof}
+Soit $K = \{x \in A : f(x) \ge c\}$. Il est fermé (@cor-cn-niveaux) et borné : c'est un compact non vide, où $f$ a un maximum $f(x^*) \ge c$. Hors de $K$, $f(x) < c \le f(x^*)$ : c'est un maximum sur $A$ entier. Pour un minimum, on remplace $f$ par $-f$.
+:::
+
+::: {#exm-cn-depense}
+## La dépense minimale
+
+Aux prix $30$ et $60$, quelle est la dépense la plus faible qui permet d'atteindre l'utilité $x_1 x_2 \ge 200$ ? Montrer d'abord qu'elle existe.
+:::
+
+**Résolution.** *Existence.* $A = \{x \ge 0 : x_1 x_2 \ge 200\}$ est fermé, non borné. La dépense $e(x) = 30x_1 + 60x_2$ est continue. Le panier $(20, 10)$ est dans $A$ et coûte $1\,200$ : prenons $c = 1\,200$. L'ensemble $\{x \in A : e(x) \le 1\,200\}$ est non vide, et contenu dans l'ensemble budgétaire : il est borné. Le minimum existe.
+
+*Valeur.* $(30x_1 + 60x_2)^2 = (30x_1 - 60x_2)^2 + 7\,200\,x_1 x_2 \ge 7\,200 \times 200 = 1\,200^2$, avec égalité si $30x_1 = 60x_2$ et $x_1 x_2 = 200$.
+
+**Résultat.** $1\,200$, atteint seulement en $(20, 10)$ (@fig-cn-depense). Le panier qui maximise l'utilité pour une dépense de $1\,200$ est aussi celui qui minimise la dépense pour une utilité de $200$. *Microéconomie 2* étudiera cette symétrie.
+
+::: {#fig-cn-depense}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm,y=0.19cm]
+  \fill[vertB] plot[domain=8.7:46, samples=60] (\x,{200/\x}) -- (46,23) -- (8.7,23) -- cycle;
+  \begin{scope}
+    \clip plot[domain=8.7:46, samples=60] (\x,{200/\x}) -- (46,23) -- (8.7,23) -- cycle;
+    \fill[vertA!40] (0,0) -- (50,0) -- (0,25) -- cycle;
+  \end{scope}
+  \draw[line width=1.2pt, draw=vertA, domain=8.7:46, samples=60] plot (\x,{200/\x});
+  \draw[courbeD] (40,0) -- (0,20); \draw[line width=0.7pt, draw=bleuA, dashed] (50,0) -- (4,23); \draw[line width=0.7pt, draw=bleuA, dashed] (30,0) -- (0,15);
+  \draw[axe] (0,0) -- (52,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,24.5) node[left, etiq] {$x_2$};
+  \node[eq] at (20,10) {}; \draw[repere] (0,10) node[left, etiq] {$10$} -- (20,10) -- (20,0) node[below, etiq] {$20$};
+  \node[etiq, text=vertA] at (36,17) {$x_1 x_2 \ge 200$};
+  \node[etiq, text=bleuA, anchor=north] at (30,-0.2) {$900$}; \node[etiq, text=bleuA, anchor=north] at (40,-0.2) {$1\,200$}; \node[etiq, text=bleuA, anchor=north] at (50,-1.9) {$1\,500$};
+\end{tikzpicture}
+```
+
+Minimiser une dépense sur un ensemble non borné. En se limitant aux paniers qui coûtent au plus $1\,500$ (zone foncée), on retrouve un compact. La dépense $900$ est trop faible ; $1\,200$ suffit tout juste.
+
+:::
+
+La @fig-cn-organigramme-existence résume la méthode.
+
+::: {#fig-cn-organigramme-existence}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[decision, text width=38mm] (a) {Critère continu, ensemble\\ fermé et non vide ?};
+  \node[boite=rougeA, right=of a, text width=54mm] (a1) {Aucune garantie : chercher une suite dont la borne n'est pas atteinte};
+  \node[decision, below=of a, text width=38mm] (b) {Ensemble\\ borné ?};
+  \node[boite=vertA, right=of b, text width=54mm] (b1) {\textbf{Solution} : théorème de Weierstrass};
+  \node[decision, below=of b, text width=38mm] (c) {Bons choix\\ $\{f \ge c\}$ bornés ?};
+  \node[boite=vertA, right=of c, text width=54mm] (c1) {\textbf{Solution} : on se ramène à un compact};
+  \node[boite=orangeA, below=of c, text width=54mm] (d) {Étudier $f$ à l'infini : la borne supérieure peut être infinie, ou finie et non atteinte};
+  \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[right, etiq] {oui} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+  \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : ce problème de maximum a-t-il une solution ?
+
+:::
+
+### Toutes les normes se valent
+
+::: {#thm-cn-normes}
+## Équivalence des normes
+
+Soit $N$ une norme quelconque sur $\mathbb{R}^n$. Il existe des constantes $0 < \alpha \le \beta$ telles que, pour tout $x \in \mathbb{R}^n$,
+$$\alpha\,\lVert x \rVert \le N(x) \le \beta\,\lVert x \rVert.$$
+:::
+
+::: {.proof}
+*Majoration.* Soit $e_1, \dots, e_n$ la base canonique. $N(x) = N\left(\sum x_i e_i\right) \le \sum \lvert x_i \rvert N(e_i) \le \beta\,\lVert x \rVert$ avec $\beta = \sum N(e_i)$, car $\lvert x_i \rvert \le \lVert x \rVert$.
+
+*Continuité.* Comme pour l'@exr-tp-5, $\lvert N(x) - N(y) \rvert \le N(x - y) \le \beta\,\lVert x - y \rVert$ : $N$ est continue.
+
+*Minoration.* La sphère $S = \{\lVert x \rVert = 1\}$ est compacte (@exr-tp-5). $N$ y a un minimum $\alpha = N(x_*)$, et $\alpha > 0$ car $x_* \ne 0$. Pour $x \ne 0$, $\dfrac{x}{\lVert x \rVert} \in S$, donc $N(x) = \lVert x \rVert\, N\left(\dfrac{x}{\lVert x \rVert}\right) \ge \alpha\,\lVert x \rVert$. En comparant avec $x = e_1$, on voit que $\alpha \le \beta$.
+:::
+
+Limites, ouverts, fermés, compacts et continuité sont donc les mêmes pour **toutes** les normes de $\mathbb{R}^n$. Le chapitre 4 ne l'avait établi que pour les trois normes usuelles.
+
+## Quand les prix bougent {#sec-cn-prix}
+
+Fixons une utilité $u$ continue sur $\mathbb{R}^n_+$. Pour des prix $p$ strictement positifs et un revenu $m > 0$, le @cor-cn-demande donne au moins un meilleur panier.
+
+::: {#def-cn-valeur}
+## Utilité indirecte, demande
+
+L'**utilité indirecte** $v(p, m)$ est la plus grande utilité que l'on peut atteindre dans $B(p, m)$. Si le meilleur panier est **unique** pour tous les prix et revenus strictement positifs, on le note $x(p, m)$ et on l'appelle la **demande**.
+:::
+
+::: {#lem-cn-unique}
+## Une seule limite possible
+
+Soit $(y^{(k)})$ une suite bornée de $\mathbb{R}^q$. Si toutes ses sous-suites convergentes ont la même limite $y$, elle converge vers $y$.
+:::
+
+::: {.proof}
+Sinon, il existe $\varepsilon > 0$ et une sous-suite dont tous les termes sont à une distance de $y$ supérieure à $\varepsilon$. Cette sous-suite est bornée : on en extrait une suite convergente (@thm-tp-bw). Sa limite est à une distance de $y$ au moins égale à $\varepsilon$ : ce n'est pas $y$. Contradiction.
+:::
+
+::: {#thm-cn-maximum}
+## Continuité de la valeur et de la demande
+
+Soit $u$ continue sur $\mathbb{R}^n_+$.
+
+1. L'utilité indirecte $v$ est continue sur les prix et les revenus strictement positifs.
+2. Si le meilleur panier est toujours unique, la demande $x(p, m)$ est continue.
+:::
+
+::: {.proof}
+Soit $(p^{(k)}, m_k) \to (p, m)$, tous strictement positifs, et $y^{(k)}$ un meilleur panier de $B(p^{(k)}, m_k)$.
+
+*Étape 1 : la suite $(y^{(k)})$ est bornée.* À partir d'un certain rang, $p^{(k)}_i \ge \dfrac{p_i}{2}$ pour chaque bien et $m_k \le 2m$. Donc $0 \le y^{(k)}_i \le \dfrac{m_k}{p^{(k)}_i} \le \dfrac{4m}{p_i}$.
+
+*Étape 2 : toute limite d'une sous-suite est un meilleur panier de $B(p, m)$.* Supposons que, le long d'une sous-suite, $y^{(k)} \to y$. En passant à la limite dans $p^{(k)} \cdot y^{(k)} \le m_k$ et $y^{(k)} \ge 0$, on obtient $y \in B(p, m)$.
+
+Soit $x$ un panier **quelconque** de $B(p, m)$. Il n'est peut-être plus accessible aux prix $p^{(k)}$ ; réduisons-le un peu. Soit $\lambda_k = \min\left(1, \dfrac{m_k}{p^{(k)} \cdot x}\right)$, ou $\lambda_k = 1$ si $x = 0$. Le panier $\lambda_k x$ coûte au plus $m_k$, donc $u(y^{(k)}) \ge u(\lambda_k x)$. Or $\lambda_k \to \min\left(1, \dfrac{m}{p \cdot x}\right) = 1$, puisque $p \cdot x \le m$. À la limite, $u(y) \ge u(x)$.
+
+*Point 1.* La suite $v(p^{(k)}, m_k) = u(y^{(k)})$ est bornée, car $u$ est continue et les $y^{(k)}$ restent, à partir d'un certain rang, dans un compact. Soit une sous-suite qui converge ; on en extrait une autre le long de laquelle $y^{(k)} \to y$. Sa limite est $u(y) = v(p, m)$ par l'étape 2. Le @lem-cn-unique conclut.
+
+*Point 2.* Toute sous-suite convergente de $(y^{(k)})$ tend vers un meilleur panier de $B(p, m)$ ; il n'y en a qu'un, $x(p, m)$. Le @lem-cn-unique conclut.
+:::
+
+La clé est l'étape 2 : tout panier accessible aux anciens prix est **presque** accessible aux nouveaux. Le chapitre 11 en fait une propriété de l'ensemble budgétaire (@thm-co-budget), et traite le cas où il y a plusieurs meilleurs paniers.
+
+::: {#exm-cn-cobb}
+## Une demande sans surprise
+
+Pour $u = x_1 x_2$, écrire la demande et l'utilité indirecte. Calculer $v$ pour $p_1 = 30$, $m = 1\,200$ et $p_2 = 60$ ; $50$ ; $40$.
+:::
+
+**Résolution.** Chaque bien reçoit la moitié du revenu (*Microéconomie 1*, chapitre 5) : $x(p, m) = \left(\dfrac{m}{2p_1}, \dfrac{m}{2p_2}\right)$ et $v(p, m) = \dfrac{m^2}{4\,p_1 p_2}$.
+
+**Résultat.** $v = 200$ ; $240$ ; $300$. Les deux fonctions sont continues, comme le théorème l'annonçait avant tout calcul. Elles ne sont pas définies pour $p_2 = 0$, et $v \to +\infty$ quand $p_2 \to 0$.
+
+::: {#exm-cn-substituts}
+## La demande du voisin
+
+Pour $u = x_1 + 2x_2$, $p_1 = 30$ et $m = 1\,200$, trouver les meilleurs paniers et l'utilité indirecte selon $p_2$.
+:::
+
+**Résolution.** Un dinar dépensé en bien 1 rapporte $\dfrac{1}{30}$ ; en bien 2, $\dfrac{2}{p_2}$. Les deux sont égaux pour $p_2 = 60$.
+
+- Si $p_2 < 60$ : tout en bien 2, panier $\left(0, \dfrac{1\,200}{p_2}\right)$, utilité $\dfrac{2\,400}{p_2}$.
+- Si $p_2 > 60$ : tout en bien 1, panier $(40, 0)$, utilité $40$.
+- Si $p_2 = 60$ : tous les paniers de la droite de budget donnent $40$.
+
+**Résultat.** $v = \max\left(40, \dfrac{2\,400}{p_2}\right)$ est continue. Le panier, lui, saute de $(0, 20)$ à $(40, 0)$ (@fig-cn-demande). Le point 1 du théorème s'applique, pas le point 2 : en $p_2 = 60$, le meilleur choix n'est pas unique.
+
+::: {#fig-cn-demande}
+
+```{=latex}
+\begin{tikzpicture}
+  \foreach \k/\t in {0/{$u = x_1 x_2$}, 1/{$u = x_1 + 2x_2$}}{
+  \begin{scope}[xshift=\k*7.6cm, x=0.055cm, y=0.095cm]
+    \draw[axe] (0,0) -- (108,0) node[below, etiq] {$p_2$}; \draw[axe] (0,0) -- (0,45) node[left, etiq] {$x_2$};
+    \ifnum\k=0
+      \draw[courbeD, domain=14.5:100, samples=60] plot (\x,{600/\x}); \draw[repere] (60,0) node[below, etiq] {$60$} -- (60,10) -- (0,10) node[left, etiq] {$10$}; \node[eq] at (60,10) {};
+    \else
+      \draw[courbeD, domain=29:60, samples=40] plot (\x,{1200/\x}); \draw[courbeD] (60,0) -- (100,0);
+      \draw[line width=1.6pt, draw=orangeA] (60,0) -- (60,20); \draw[repere] (0,20) node[left, etiq] {$20$} -- (60,20); \node[below, etiq] at (60,0) {$60$};
+      \node[etiq, text=orangeA, anchor=west] at (63,11) {tous optimaux}; \fi
+    \node[font=\footnotesize\bfseries, text=encre] at (52,51) {\t};
+  \end{scope}}
+\end{tikzpicture}
+```
+
+La demande de bien 2. À gauche, choix unique : elle est continue. À droite, au prix $60$, tout un segment de paniers est optimal, et la demande saute.
+
+:::
+
+::: {.interpretation titre="La valeur est plus régulière que le choix"}
+Au prix $60$, le voisin peut acheter n'importe quel panier de la droite de budget : ces choix très différents ont la **même** valeur. Quand le prix passe de $60{,}1$ à $59{,}9$, son comportement change du tout au tout, mais son bien-être presque pas. Un saut dans les données n'est donc pas le signe d'une perte brutale. *Microéconomie 1* donne une condition qui écarte ces sauts : la stricte convexité de la préférence, qui rend le meilleur choix unique.
+:::
+
+## Connexité et valeurs intermédiaires {#sec-cn-connexite}
+
+::: {#thm-cn-connexe}
+## Image continue d'un connexe
+
+Si $A \subset \mathbb{R}^n$ est connexe et $f : A \to \mathbb{R}^q$ continue, $f(A)$ est connexe.
+:::
+
+::: {.proof}
+Supposons $f(A)$ coupé par deux ouverts $U$ et $V$. Pour chaque $x \in A$ tel que $f(x) \in U$, la continuité donne une boule ouverte $B_x$ de centre $x$ telle que $f(A \cap B_x) \subset U$. Soit $U'$ la réunion de ces boules ; on définit $V'$ de même. $U'$ et $V'$ sont ouverts, recouvrent $A$, et contiennent chacun un point de $A$. Un point $x$ de $A$ situé dans les deux aurait $f(x) \in U \cap V$, impossible. Donc $U'$ et $V'$ coupent $A$ : contradiction.
+:::
+
+::: {#cor-cn-tvi}
+## Valeurs intermédiaires à $n$ variables
+
+Soit $A$ connexe et $f : A \to \mathbb{R}$ continue. Si $f$ prend les valeurs $c_1 < c_2$, elle prend toute valeur entre $c_1$ et $c_2$. Si, de plus, $A$ est compact et non vide, $f(A)$ est le segment $\left[\min f, \max f\right]$.
+:::
+
+::: {.proof}
+$f(A)$ est un connexe de $\mathbb{R}$, donc un intervalle (@thm-tp-intervalles). S'il est compact, c'est un segment.
+:::
+
+::: {#def-cn-chemin}
+## Chemin, connexité par arcs
+
+Un **chemin** de $a$ à $b$ dans $A$ est une fonction continue $\gamma : [0, 1] \to A$ telle que $\gamma(0) = a$ et $\gamma(1) = b$. $A$ est **connexe par arcs** si deux points quelconques de $A$ sont joints par un chemin dans $A$.
+:::
+
+::: {#prp-cn-arcs}
+## Des chemins à la connexité
+
+Une partie connexe par arcs est connexe.
+:::
+
+::: {.proof}
+Si $U$ et $V$ coupent $A$, un chemin joint un point de $U$ à un point de $V$. Son image est connexe, comme image de $[0, 1]$, et elle est contenue dans $A$ : $U$ et $V$ la couperaient. Contradiction.
+:::
+
+::: {#exm-cn-diagonale}
+## Un panier équilibré équivalent
+
+Trouver le panier $(t, t)$ indifférent à $(20, 10)$, pour $u = x_1 x_2$, puis pour $w = \left(\sqrt{x_1} + \sqrt{x_2}\right)^2$. Pourquoi existe-t-il ?
+:::
+
+**Résolution.** *Existence.* Le long du segment de $(10, 10)$ à $(20, 20)$, connexe, l'utilité est continue. Au départ, le panier a moins de bien 1 que $(20, 10)$ ; à l'arrivée, plus de bien 2. L'utilité passe donc d'une valeur plus petite à une valeur plus grande, et prend toutes les valeurs intermédiaires.
+
+*Calcul.* $t^2 = 200$ donne $t = 10\sqrt2 \approx 14{,}14$. Pour $w$ : $w(t, t) = 4t$ et $w(20, 10) = 30 + 2\sqrt{200} \approx 58{,}28$, d'où $t \approx 14{,}57$.
+
+**Résultat.** $14{,}14$ et $14{,}57$. L'existence ne dépend que de la continuité et de la monotonie ; la valeur dépend des goûts. C'est l'idée qui permet de construire une utilité à partir d'une préférence (*Microéconomie 1*, chapitre 4).
+
+::: {#exm-cn-traverser}
+## On ne saute pas une courbe d'indifférence
+
+Un ménage passe, par une suite d'échanges aussi petits que l'on veut, du panier $(5, 10)$ au panier $(30, 20)$. Son utilité est $x_1 x_2$. Montrer qu'à un moment il possède un panier d'utilité exactement $200$, quel que soit le trajet.
+:::
+
+**Résolution.** Le trajet est un chemin $\gamma$ dans $\mathbb{R}^2_+$. La fonction $t \mapsto u(\gamma(t))$ est continue sur $[0, 1]$ ; elle va de $50$ à $600$.
+
+**Résultat.** Elle vaut $200$ pour au moins un $t$ (@fig-cn-tvi). La courbe d'utilité $200$ sépare le quadrant en deux ; un chemin continu ne peut pas l'éviter. Avec des biens indivisibles, il le pourrait.
+
+::: {#fig-cn-tvi}
+
+```{=latex}
+\begin{tikzpicture}[x=0.19cm,y=0.18cm]
+  \draw[line width=1.1pt, draw=vertA, domain=7.6:40, samples=60] plot (\x,{200/\x}); \node[etiq, text=vertA, anchor=south] at (37.5,5.8) {utilité $200$};
+  \draw[line width=1.2pt, draw=bleuA] plot[smooth, tension=0.8] coordinates {(5,10) (12,4) (18,8) (23,13) (30,20)};
+  \draw[line width=1.2pt, draw=orangeA] plot[smooth, tension=0.8] coordinates {(5,10) (6,18) (12,24) (22,23) (30,20)};
+  \draw[axe] (0,0) -- (44,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,27) node[left, etiq] {$x_2$};
+  \node[pt=rougeA] at (5,10) {}; \node[etiq, text=rougeA, anchor=east] at (4.6,9.2) {$50$};
+  \node[pt=rougeA] at (30,20) {}; \node[etiq, text=rougeA, anchor=west] at (30.8,20) {$600$};
+\end{tikzpicture}
+```
+
+Deux trajets de $(5, 10)$ à $(30, 20)$. Chacun traverse la courbe d'indifférence.
+
+:::
+
+::: {#prp-cn-indifference}
+## Avec deux biens, l'indifférence est inévitable
+
+Si $u : \mathbb{R}^2_+ \to \mathbb{R}$ est continue, il existe deux paniers **différents** de même utilité.
+:::
+
+::: {.proof}
+Supposons que $u$ ne prenne jamais deux fois la même valeur. $\mathbb{R}^2_+$ est convexe, donc connexe : $u(\mathbb{R}^2_+)$ est un intervalle, qui n'est pas réduit à un point. Soit $c = u(z)$ un point intérieur à cet intervalle. Retirons $z$ : l'ensemble $\mathbb{R}^2_+ \setminus \{z\}$ reste connexe, car deux de ses points se joignent par une ligne brisée qui contourne $z$. Son image est l'intervalle **privé de** $c$, puisque $z$ est le seul panier d'utilité $c$. Ce n'est pas un intervalle : contradiction.
+:::
+
+La préférence lexicographique ne déclare jamais deux paniers différents indifférents. On retrouve qu'aucune utilité continue ne peut la représenter. En dimension 1, l'énoncé est faux : $u(x) = x$.
+
+## Continuité uniforme {#sec-cn-uniforme}
+
+### Une même précision partout
+
+Dans l'@exm-cn-epsilon, le $\delta$ dépendait du panier $(20, 10)$. Peut-on en trouver un qui convienne à **tous** les paniers ?
+
+::: {#def-cn-uniforme}
+## Continuité uniforme
+
+$f : A \to \mathbb{R}^q$ est **uniformément continue** sur $A$ si, pour tout $\varepsilon > 0$, il existe $\delta > 0$ tel que, pour **tous** $x, y \in A$, $\lVert x - y \rVert \le \delta$ entraîne $\lVert f(x) - f(y) \rVert \le \varepsilon$.
+:::
+
+La différence tient à l'ordre des mots : pour la continuité, on donne le point, puis on cherche $\delta$ ; ici, $\delta$ est choisi **avant** de connaître les points.
+
+::: {#exm-cn-inverse}
+## Un prix qui tend vers zéro
+
+La demande $D(p) = \dfrac1p$ est-elle uniformément continue sur $\left]0, 1\right]$ ? sur $\left[\dfrac12, 1\right]$ ?
+:::
+
+**Résolution.** *Sur $\left]0, 1\right]$.* Les prix $\dfrac1k$ et $\dfrac{1}{k+1}$ sont aussi proches que l'on veut, mais $D$ y vaut $k$ et $k + 1$ : l'écart est $1$. Pour $\varepsilon = \dfrac12$, aucun $\delta$ ne convient.
+
+*Sur $\left[\frac12, 1\right]$.* $\left\lvert \dfrac1p - \dfrac1r \right\rvert = \dfrac{\lvert p - r \rvert}{p\,r} \le 4\,\lvert p - r \rvert$ : $\delta = \dfrac\varepsilon4$ convient partout.
+
+**Résultat.** Non, puis oui (@fig-cn-uniforme). $D$ est continue sur les deux intervalles. Seul le second est compact.
+
+::: {#fig-cn-uniforme}
+
+```{=latex}
+\begin{tikzpicture}[x=8.6cm,y=0.42cm]
+  \fill[orangeB] (0.1,0) rectangle (0.2,10); \fill[vertB] (0.7,0) rectangle (0.8,10);
+  \draw[courbeD, domain=0.093:1.02, samples=90] plot (\x,{1/\x});
+  \draw[axe] (0,0) -- (1.1,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,11.3) node[left, etiq] {$D(p)$};
+  \draw[repere] (0,10) node[left, etiq] {$10$} -- (0.1,10); \draw[repere] (0,5) node[left, etiq] {$5$} -- (0.2,5);
+  \draw[<->, draw=orangeA, line width=0.9pt] (0.24,5) -- (0.24,10); \draw[repere] (0.1,10) -- (0.24,10); \draw[repere] (0.2,5) -- (0.24,5);
+  \node[etiq, text=orangeA, anchor=west] at (0.25,7.5) {écart $5$};
+  \node[etiq, text=vertA] at (0.75,3.1) {écart $0{,}18$};
+  \foreach \v/\l in {0.1/{0{,}1}, 0.2/{0{,}2}, 0.7/{0{,}7}, 0.8/{0{,}8}}{\node[below, etiq] at (\v,0) {$\l$};}
+\end{tikzpicture}
+```
+
+Deux bandes de même largeur $0{,}1$. Près de zéro, le même écart de prix produit un écart de quantité beaucoup plus grand.
+
+:::
+
+::: {#thm-cn-heine}
+## Théorème de Heine
+
+Une fonction continue sur un **compact** y est uniformément continue.
+:::
+
+::: {.proof}
+Soit $K$ compact et $f$ continue sur $K$. Si $f$ n'est pas uniformément continue, il existe $\varepsilon > 0$ et, pour chaque $k \ge 1$, des points $x^{(k)}, y^{(k)}$ de $K$ avec $\lVert x^{(k)} - y^{(k)} \rVert \le \dfrac1k$ et $\lVert f(x^{(k)}) - f(y^{(k)}) \rVert > \varepsilon$. Une sous-suite de $(x^{(k)})$ converge vers $x \in K$. Le long de cette sous-suite, $y^{(k)} \to x$ aussi. Par continuité, $f(x^{(k)})$ et $f(y^{(k)})$ tendent tous deux vers $f(x)$ : leur écart tend vers $0$. Contradiction.
+:::
+
+::: {.portrait nom="Eduard Heine" dates="1821 – 1881" lieux="Berlin, Bonn, Halle" initiales="EH" image="images/portraits/heine.jpg" index="Heine, Eduard"}
+**Une précision valable partout.** Élève de Dirichlet à Berlin, Heine enseigne à Bonn, puis à Halle à partir de 1856. L'essentiel de son œuvre porte sur les fonctions sphériques. En 1872, un article sur les éléments de la théorie des fonctions contient la démonstration du théorème qui porte son nom.
+
+**Lien avec le chapitre.** Heine est le premier à **publier** la définition de la continuité uniforme et ce théorème. Il n'en revendiquait pas l'originalité.
+
+::: {.plusloin}
+@Heine1872 ; @RusnockKerrLawson2005 ; notice de l'archive MacTutor [@MacTutorHeine].
+:::
+:::
+
+### Avec une constante
+
+Le théorème de Heine dit que $\delta$ existe, sans le donner. Souvent, on peut faire mieux.
+
+::: {#def-cn-lipschitz}
+## Fonction lipschitzienne
+
+$f : A \to \mathbb{R}$ est **lipschitzienne** de constante $L$, pour une norme donnée, si $\lvert f(x) - f(y) \rvert \le L\,\lVert x - y \rVert$ pour tous $x, y \in A$.
+:::
+
+Elle est alors uniformément continue, avec $\delta = \dfrac\varepsilon L$. La réciproque est fausse : $\sqrt x$ sur $[0, 1]$ (@exr-cn-20).
+
+::: {#exm-cn-precision}
+## La même tolérance pour tout le budget
+
+Sur l'ensemble budgétaire $30x_1 + 60x_2 \le 1\,200$, avec quelle précision faut-il connaître les quantités pour connaître $x_1 x_2$ à une unité près, **quel que soit** le panier ?
+:::
+
+**Résolution.** Pour deux paniers $x$ et $y$ de l'ensemble,
+$$\lvert x_1 x_2 - y_1 y_2 \rvert = \lvert x_2\,(x_1 - y_1) + y_1\,(x_2 - y_2) \rvert \le 20\,\lvert x_1 - y_1 \rvert + 40\,\lvert x_2 - y_2 \rvert \le 60\,\lVert x - y \rVert_\infty,$$
+car $x_2 \le 20$ et $y_1 \le 40$.
+
+**Résultat.** $L = 60$ pour la norme du maximum : il suffit de connaître chaque quantité à $\dfrac{1}{60} \approx 0{,}017$ près.
+
+### Première application : chercher un maximum sur une grille
+
+::: {#prp-cn-grille}
+## Erreur d'une grille
+
+Soit $K$ compact, $f$ lipschitzienne de constante $L$ sur $K$, et $G$ une partie finie de $K$ telle que tout point de $K$ soit à une distance au plus $h$ d'un point de $G$. Alors
+$$\max_K f - L\,h \;\le\; \max_G f \;\le\; \max_K f.$$
+:::
+
+::: {.proof}
+La seconde inégalité vient de $G \subset K$. Soit $x^*$ un point où $f$ atteint son maximum sur $K$ (@thm-cn-weierstrass), et $g \in G$ avec $\lVert g - x^* \rVert \le h$. Alors $\max_G f \ge f(g) \ge f(x^*) - L\,h$.
+:::
+
+::: {#exm-cn-grille}
+## Un maximum encadré
+
+Les prix sont $37$ et $53$, le revenu $1\,200$. On cherche le maximum de $x_1 x_2$ parmi les paniers accessibles dont les quantités sont des multiples de $h$. Quelle erreur peut-on garantir ? Comparer avec la valeur exacte.
+:::
+
+**Résolution.** Tout panier accessible, arrondi **par défaut** au multiple de $h$, reste accessible et bouge d'au plus $h$ par bien. Le calcul de l'@exm-cn-precision donne $L = \dfrac{1\,200}{53} + \dfrac{1\,200}{37} \approx 55{,}1$ : l'erreur est au plus $55{,}1\,h$.
+
+*Valeur exacte.* $v = \dfrac{1\,200^2}{4 \times 37 \times 53} \approx 183{,}58$.
+
+**Résultat.** La grille donne $160$ pour $h = 4$ (@fig-cn-grille), $180$ pour $h = 1$ et $183{,}54$ pour $h = 0{,}1$ (vérifié en @sec-cn-numerique). Pour les deux derniers pas, les erreurs réelles, $3{,}58$ et $0{,}04$, sont bien plus petites que les garanties, $55{,}1$ et $5{,}5$ : la borne vaut pour le pire des cas.
+
+::: {#fig-cn-grille}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm,y=0.2cm]
+  \fill[bleuB] (0,0) -- (32.43,0) -- (0,22.64) -- cycle;
+  \foreach \i in {0,4,...,32}{\foreach \j in {0,4,...,20}{
+    \pgfmathsetmacro{\d}{37*\i+53*\j} \ifdim\d pt<1200.1pt \node[pt=bleuA] at (\i,\j) {}; \fi}}
+  \draw[courbeD] (32.43,0) -- (0,22.64);
+  \draw[line width=0.9pt, draw=vertA, domain=8.4:36, samples=60] plot (\x,{183.58/\x}); \draw[line width=0.9pt, draw=orangeA, domain=7.3:36, samples=60] plot (\x,{160/\x});
+  \draw[axe] (0,0) -- (39,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,25.5) node[left, etiq] {$x_2$};
+  \node[eq] at (16.22,11.32) {}; \node[pt=rougeA, inner sep=1.9pt] at (20,8) {};
+  \draw[->, draw=grisA] (25,17.5) -- (16.8,11.9); \node[etiq, anchor=west] at (25.2,17.7) {maximum : $183{,}58$};
+  \draw[->, draw=rougeA] (29,11.5) -- (20.8,8.3); \node[etiq, text=rougeA, anchor=west] at (29.2,11.8) {grille : $160$};
+  \node[below, etiq] at (20,0) {$20$}; \node[left, etiq] at (0,8) {$8$};
+\end{tikzpicture}
+```
+
+La même recherche avec un pas grossier, $h = 4$. Le meilleur point de la grille, $(20, 8)$, donne $160$.
+
+:::
+
+### Seconde application : l'intégrale, à nouveau
+
+::: {#prp-cn-integrable}
+## Une fonction continue sur un segment est intégrable
+
+Soit $f$ continue sur $[a, b]$. Pour tout $\varepsilon > 0$, il existe une subdivision telle que $S(\sigma) - s(\sigma) \le \varepsilon$.
+:::
+
+::: {.proof}
+$f$ est uniformément continue : il existe $\delta$ tel que $\lvert f(x) - f(y) \rvert \le \dfrac{\varepsilon}{b - a}$ dès que $\lvert x - y \rvert \le \delta$. On coupe $[a, b]$ en bandes de largeur au plus $\delta$. Sur chacune, le maximum et le minimum de $f$ diffèrent d'au plus $\dfrac{\varepsilon}{b - a}$. En additionnant, $S(\sigma) - s(\sigma) \le \dfrac{\varepsilon}{b-a} \times (b - a) = \varepsilon$.
+:::
+
+Le chapitre 3 avait obtenu ce résultat par un autre chemin, avec le théorème fondamental. Celui-ci a un avantage : il fonctionne aussi à deux variables.
+
+## L'intégrale double {#sec-cn-double}
+
+### Un volume
+
+Un gain dépend de deux grandeurs, $x$ et $y$. Pour en calculer la moyenne, il faut additionner sur tout un rectangle.
+
+::: {#def-cn-double}
+## Intégrale sur un rectangle
+
+Soit $R = [a, b] \times [c, d]$ et $f : R \to \mathbb{R}$ bornée. On découpe $[a, b]$ et $[c, d]$ ; $R$ se découpe en petits rectangles $R_{ij}$ d'aire $\Delta x_i\,\Delta y_j$. Soit $m_{ij}$ et $M_{ij}$ les bornes inférieure et supérieure de $f$ sur $R_{ij}$. On pose
+$$s = \sum_{i, j} m_{ij}\,\Delta x_i\,\Delta y_j, \qquad S = \sum_{i,j} M_{ij}\,\Delta x_i\,\Delta y_j.$$
+Si la borne supérieure des $s$ est égale à la borne inférieure des $S$, $f$ est **intégrable** sur $R$ ; cette valeur commune est $\displaystyle\iint_R f(x, y)\,dx\,dy$.
+:::
+
+$m_{ij}\,\Delta x_i\,\Delta y_j$ est le volume d'une colonne qui reste sous la surface $z = f(x, y)$. Comme au chapitre 3 (@lem-in-raffiner), découper davantage augmente $s$ et diminue $S$ ; toute somme $s$ est donc inférieure ou égale à toute somme $S$.
+
+::: {#thm-cn-double}
+## Intégrer dans l'ordre que l'on veut
+
+Soit $f$ **continue** sur $R = [a, b] \times [c, d]$. Alors $f$ est intégrable sur $R$, et
+$$\iint_R f(x, y)\,dx\,dy = \int_a^b \left(\int_c^d f(x, y)\,dy\right) dx = \int_c^d \left(\int_a^b f(x, y)\,dx\right) dy.$$
+:::
+
+::: {.proof}
+Soit $\varepsilon > 0$ et $\mathcal{A} = (b - a)(d - c)$ l'aire de $R$. $R$ est compact : $f$ est uniformément continue (@thm-cn-heine). Il existe $\delta$ tel que $\lvert f(x, y) - f(x', y') \rvert \le \dfrac{\varepsilon}{\mathcal{A}}$ dès que $\lvert x - x' \rvert \le \delta$ et $\lvert y - y' \rvert \le \delta$.
+
+*Intégrabilité.* Avec des découpages de pas au plus $\delta$, $M_{ij} - m_{ij} \le \dfrac{\varepsilon}{\mathcal{A}}$, donc $S - s \le \varepsilon$. Les deux bornes sont égales.
+
+*La fonction $F(x) = \displaystyle\int_c^d f(x, y)\,dy$ est continue.* Si $\lvert x - x' \rvert \le \delta$, $\lvert F(x) - F(x') \rvert \le \displaystyle\int_c^d \frac{\varepsilon}{\mathcal{A}}\,dy = \frac{\varepsilon}{b - a}$. On peut donc l'intégrer.
+
+*Égalité.* Pour $x$ dans la $i$-ième bande, $m_{ij}\,\Delta y_j \le \displaystyle\int_{y_{j-1}}^{y_j} f(x, y)\,dy \le M_{ij}\,\Delta y_j$. On additionne sur $j$, puis on intègre en $x$ sur la bande, et l'on additionne sur $i$ : $s \le \displaystyle\int_a^b F(x)\,dx \le S$. L'intégrale double est aussi entre $s$ et $S$. Les deux nombres diffèrent d'au plus $\varepsilon$, pour tout $\varepsilon > 0$ : ils sont égaux. L'autre ordre se traite de même.
+:::
+
+::: {.methode titre="Calculer une intégrale double"}
+1. Vérifier que $f$ est continue sur le rectangle.
+2. Intégrer par rapport à une variable, **l'autre étant tenue fixe** comme une constante.
+3. Intégrer le résultat par rapport à l'autre.
+4. Si le calcul se bloque, essayer l'autre ordre.
+:::
+
+::: {#exm-cn-colonnes}
+## Quatre colonnes
+
+Soit $f(x, y) = xy$ sur $R = [0, 2] \times [0, 3]$. Encadrer l'intégrale en coupant chaque côté en deux, puis la calculer.
+:::
+
+**Résolution.** Les quatre rectangles ont pour aire $1 \times 1{,}5$. $f$ croît avec $x$ et avec $y$ : sur chaque rectangle, son minimum est au coin en bas à gauche, son maximum au coin opposé.
+$$s = 1{,}5 \times (0 + 0 + 0 + 1 \times 1{,}5) = 2{,}25, \qquad S = 1{,}5 \times (1{,}5 + 3 + 3 + 6) = 20{,}25.$$
+*Valeur.* $\displaystyle\int_0^3 xy\,dy = \frac92\,x$, puis $\displaystyle\int_0^2 \frac92\,x\,dx = 9$.
+
+**Résultat.** $9$, entre $2{,}25$ et $20{,}25$ (@fig-cn-colonnes). L'encadrement est très large avec quatre colonnes ; le théorème évite d'avoir à le resserrer.
+
+::: {#fig-cn-colonnes}
+
+```{=latex}
+\begin{tikzpicture}[x={(-0.62cm,-0.42cm)}, y={(1.05cm,-0.16cm)}, z={(0cm,0.52cm)}]
+  \draw[axe] (0,0,0) -- (3,0,0) node[left, etiq] {$x$}; \draw[axe] (0,0,0) -- (0,3.8,0) node[right, etiq] {$y$}; \draw[axe] (0,0,0) -- (0,0,7) node[left, etiq] {$z$};
+  \foreach \a/\b/\h in {0/0/1.5, 0/1.5/3, 1/0/3, 1/1.5/6}{
+    \fill[bleuA!18, draw=bleuA, line width=0.6pt] (\a,\b,\h) -- ({\a+1},\b,\h) -- ({\a+1},{\b+1.5},\h) -- (\a,{\b+1.5},\h) -- cycle;
+    \fill[bleuA!34, draw=bleuA, line width=0.6pt] ({\a+1},\b,0) -- ({\a+1},{\b+1.5},0) -- ({\a+1},{\b+1.5},\h) -- ({\a+1},\b,\h) -- cycle;
+    \fill[bleuA!50, draw=bleuA, line width=0.6pt] (\a,{\b+1.5},0) -- ({\a+1},{\b+1.5},0) -- ({\a+1},{\b+1.5},\h) -- (\a,{\b+1.5},\h) -- cycle;}
+  \node[etiq] at (1.5,2.25,6) {$6$}; \node[etiq] at (1.5,0.75,3) {$3$};
+\end{tikzpicture}
+```
+
+La somme supérieure : quatre colonnes de hauteurs $1{,}5$ ; $3$ ; $3$ ; $6$. L'intégrale est le volume sous la surface $z = xy$, contenu dans ces colonnes.
+
+:::
+
+::: {#exm-cn-ordre}
+## Le bon ordre
+
+Calculer $\displaystyle\iint_R x\,e^{xy}\,dx\,dy$ sur $R = [0, 1] \times [0, 2]$.
+:::
+
+**Résolution.** En $y$ d'abord : une primitive de $y \mapsto x\,e^{xy}$ est $e^{xy}$, d'où $\displaystyle\int_0^2 x\,e^{xy}\,dy = e^{2x} - 1$. Puis $\displaystyle\int_0^1 (e^{2x} - 1)\,dx = \frac{e^2 - 1}{2} - 1$.
+
+**Résultat.** $\dfrac{e^2 - 3}{2} \approx 2{,}19$. Commencer par $x$ demande une intégration par parties et des divisions par $y$ : le même nombre, avec plus d'efforts.
+
+### Le gain moyen d'un échange
+
+::: {#exm-cn-echange}
+## Rencontres au hasard
+
+Un objet vaut $v$ pour un acheteur et coûte $c$ à un vendeur, avec $0 \le v \le 60$ et $0 \le c \le 40$. S'ils se rencontrent, ils échangent quand $v \ge c$ et créent un gain $v - c$ ; sinon, le gain est nul. Toutes les paires $(v, c)$ ont le même poids. Quel est le gain moyen d'une rencontre ? Le calculer dans les deux ordres.
+:::
+
+**Résolution.** Le gain $g(v, c) = \max(v - c, 0)$ est continu. L'aire du rectangle est $2\,400$.
+
+*En $v$ d'abord.* À $c$ fixé, $\displaystyle\int_c^{60} (v - c)\,dv = \frac{(60 - c)^2}{2}$. Puis $\displaystyle\int_0^{40} \frac{(60 - c)^2}{2}\,dc = \frac{60^3 - 20^3}{6} = \frac{104\,000}{3}$.
+
+*En $c$ d'abord.* À $v$ fixé, l'intégrale en $c$ est $\dfrac{v^2}{2}$ si $v \le 40$, et $40v - 800$ si $v \ge 40$. Puis
+$$\int_0^{40} \frac{v^2}{2}\,dv + \int_{40}^{60} (40v - 800)\,dv = \frac{32\,000}{3} + 24\,000 = \frac{104\,000}{3}.$$
+
+**Résultat.** Le gain moyen est $\dfrac{104\,000}{3 \times 2\,400} = \dfrac{130}{9} \approx 14{,}44$ (@fig-cn-double). Si l'échange était obligatoire, le gain moyen serait $30 - 20 = 10$. Pouvoir **refuser** un mauvais échange vaut donc $4{,}44$ en moyenne.
+
+::: {#fig-cn-double}
+
+```{=latex}
+\begin{tikzpicture}[x=0.115cm,y=0.115cm]
+  \fill[vertB] (0,0) -- (60,0) -- (60,40) -- (40,40) -- cycle; \fill[rougeB] (0,0) -- (40,40) -- (0,40) -- cycle;
+  \foreach \g in {10,20,30,40,50}{\pgfmathsetmacro{\h}{min(40,60-\g)} \draw[line width=0.6pt, draw=vertA] (\g,0) -- ({\g+\h},\h);}
+  \draw[line width=1.2pt, draw=encre] (0,0) -- (40,40); \draw[line width=0.8pt, draw=grisA] (0,0) rectangle (60,40);
+  \draw[axe] (0,0) -- (68,0) node[below, etiq] {$v$}; \draw[axe] (0,0) -- (0,46) node[left, etiq] {$c$};
+  \node[below, etiq] at (60,0) {$60$}; \node[left, etiq] at (0,40) {$40$};
+  \node[etiq, text=rougeA] at (12,29) {pas d'échange};
+  \foreach \g in {10,20,30,40}{\node[etiq, text=vertA, fill=vertB, inner sep=1pt] at ({\g+9},9) {$\g$};}
+  \draw[draw=orangeA, line width=1.3pt] (15,15) -- (60,15); \draw[->, draw=orangeA] (71,22) -- (61,15.7);
+  \node[etiq, text=orangeA, anchor=west] at (71,23) {$c$ fixé : intégrer};
+  \node[etiq, text=orangeA, anchor=west] at (71,18.8) {de $v = c$ à $60$};
+\end{tikzpicture}
+```
+
+Toutes les rencontres possibles. Les lignes vertes joignent les paires de même gain. On intègre par tranches horizontales, ou verticales.
+
+:::
+
+::: {.application titre="Moyennes et hasard"}
+« Toutes les paires ont le même poids » est un cas particulier : en *Mathématiques 4*, chaque paire $(v, c)$ recevra une **densité**, et la moyenne deviendra l'espérance du gain. On y traitera aussi les domaines qui ne sont pas des rectangles, laissés de côté ici.
+:::
+
+::: {.portrait nom="Guido Fubini" dates="1879 – 1943" lieux="Venise, Turin, New York" initiales="GF" image="images/portraits/fubini.jpg" index="Fubini, Guido"}
+**Échanger les intégrales.** Formé à Pise, Fubini enseigne à Catane, à Gênes, puis à Turin à partir de 1908. Il travaille en géométrie, en analyse et, pendant la Première Guerre mondiale, sur la précision des tirs d'artillerie. Les lois antisémites de 1938 le chassent de sa chaire. Il part l'année suivante pour les États-Unis, à l'invitation de l'Institute for Advanced Study de Princeton.
+
+**Lien avec le chapitre.** Pour une fonction continue sur un rectangle, l'échange était connu bien avant lui. Son théorème de 1907 vaut pour des fonctions beaucoup plus générales ; son nom désigne aujourd'hui aussi le cas simple.
+
+::: {.plusloin}
+@Fubini1907 ; notice de l'archive MacTutor [@MacTutorFubini].
+:::
+:::
+
+## Sur ordinateur {#sec-cn-numerique}
+
+On vérifie trois calculs faits à la main : le maximum sur une grille (@exm-cn-grille), le saut de la demande (@exm-cn-substituts) et le gain moyen (@exm-cn-echange).
+
+```{r}
+#| label: cn-calculs-r
+grille <- function(p, m, h) {
+  x1 <- seq(0, m / p[1], by = h)
+  x2 <- floor((m - p[1] * x1) / p[2] / h + 1e-9) * h
+  max(x1 * x2)
+}
+sapply(c(1, 0.1), grille, p = c(37, 53), m = 1200)
+# attendu : 180 183.54
+c(1200^2 / (4 * 37 * 53), 1200 / 53 + 1200 / 37)   # attendu : 183.58 55.07
+# Le voisin : meilleur sommet de la droite de budget
+p2 <- c(59.9, 60.1)
+ifelse(p2 < 60, 1200 / p2, 0)            # attendu : 20.03339 0
+pmax(40, 2400 / p2)                      # attendu : 40.06678 40
+# Gain moyen : une intégrale dans l'autre
+int <- function(c) sapply(c, function(z)
+  integrate(function(v) v - z, z, 60)$value)
+integrate(int, 0, 40)$value / 2400       # attendu : 14.44444
+```
+
+```{python}
+#| label: cn-calculs-python
+import numpy as np
+from scipy.integrate import dblquad
+from scipy.optimize import minimize_scalar
+
+def grille(p, m, h):
+    x1 = np.arange(0, m / p[0], h)
+    x2 = np.floor((m - p[0] * x1) / p[1] / h + 1e-9) * h
+    return (x1 * x2).max()
+
+print(*[round(float(grille((37, 53), 1200, h)), 4)
+        for h in (1, 0.1)])                 # attendu : 180 183.54
+r = minimize_scalar(lambda x: -x * (1200 - 37 * x) / 53,
+                    bounds=(0, 1200 / 37), method="bounded")
+print(round(r.x, 3), round(-r.fun, 3))      # attendu : 16.216 183.58
+for p2 in (59.9, 60.1):
+    print(1200 / p2 if p2 < 60 else 0.0, max(40, 2400 / p2))
+# attendu : 20.03339 40.06678 0 40
+g = dblquad(lambda v, c: v - c, 0, 40, lambda c: c, 60)[0]
+print(g / 2400)                             # attendu : 14.44444
+```
+
+`minimize_scalar` cherche un minimum **local** : il ne garantit pas le meilleur choix si la fonction a plusieurs creux. La grille, elle, est lente mais sûre : l'erreur est bornée par la @prp-cn-grille.
+
+::: {.donnees titre="Le prix de la dimension"}
+Pour garantir l'utilité $x_1 x_2$ à une unité près dans l'@exm-cn-precision, il faut un pas de $\dfrac{1}{60}$, donc $2\,400$ valeurs de $x_1$ et $1\,200$ de $x_2$ : près de $3$ millions de points dans le rectangle. Avec $10$ biens et seulement $100$ valeurs par bien, il en faudrait $100^{10} = 10^{20}$. La grille est une garantie que l'on ne peut presque jamais s'offrir. C'est la raison d'être du calcul différentiel des chapitres 6 à 9 : trouver le bon candidat **sans tout essayer**.
+:::
+
+::: {.critique titre="Exister n'est pas être trouvé"}
+Le théorème de Weierstrass dit qu'un meilleur panier existe. Il ne dit ni lequel, ni comment le trouver, ni qu'une personne réelle le cherche. Sa démonstration extrait une sous-suite sans indiquer comment. Entre « le consommateur a un meilleur choix » et « le consommateur choisit ce qu'il y a de meilleur », il y a toute une hypothèse de comportement, que les mathématiques ne fournissent pas.
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-cn-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- $f$ est **continue** en $a$ si $f(x^{(k)}) \to f(a)$ pour **toute** suite $x^{(k)} \to a$. Une variable à la fois ne suffit pas.
+- Tester des chemins peut réfuter une limite ; pour la prouver, on majore.
+- $f$ continue sur un fermé : $\{f \ge c\}$, $\{f \le c\}$, $\{f = c\}$ sont fermés.
+- **Weierstrass** : une fonction continue sur un compact non vide atteint son maximum et son minimum. La demande existe si les prix sont strictement positifs.
+- Ensemble non borné : il suffit que les **bons** choix forment un ensemble borné.
+- L'utilité indirecte est continue. La demande l'est si le meilleur choix est **unique** ; sinon, elle peut sauter.
+- L'image d'un connexe est connexe : valeurs intermédiaires à $n$ variables.
+- **Heine** : continue sur un compact, donc uniformément continue.
+- $f$ continue sur un rectangle : on intègre dans l'ordre que l'on veut.
+:::
+
+La @fig-cn-implications montre l'ordre des démonstrations, et le @tbl-cn-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:-----------------------|
+| Fonction continue ? | Opérations usuelles (@prp-cn-operations) | aucune |
+| Pas de limite ? | Deux chemins, dont une courbe | valeurs le long d'un chemin |
+| Limite prouvée ? | Majorer par la distance | aucune |
+| Un maximum existe-t-il ? | Continue $+$ compact (@thm-cn-weierstrass) | aucune |
+| Ensemble non borné ? | Bons choix bornés (@prp-cn-coercive) | aucune |
+| Demande continue ? | Choix unique (@thm-cn-maximum) | calcul pour des prix voisins |
+| Erreur d'une grille ? | $L\,h$ (@prp-cn-grille) | deux pas différents |
+| Intégrale double ? | Deux intégrales successives (@thm-cn-double) | `integrate()`, `dblquad()` |
+
+: Méthodes du chapitre {#tbl-cn-methodes}
+
+::: {#fig-cn-implications}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\small]
+  \node[boite=orA, text width=34mm] (cp) {Compact $=$ fermé\\ et borné (ch. 4)};
+  \node[boite=bleuA, text width=34mm, right=14mm of cp] (su) {Continuité\\ par les suites};
+  \node[boite=orA, text width=34mm, right=14mm of su] (co) {Connexes\\ (chapitre 4)};
+  \node[boite=vertA, text width=34mm, below=of cp] (im) {Image d'un compact};
+  \node[boite=orangeA, text width=34mm, below=of su] (he) {\textbf{Heine} :\\ continuité uniforme};
+  \node[boite=tealA, text width=34mm, below=of co] (vi) {Image d'un connexe,\\ valeurs intermédiaires};
+  \node[boite=vertA, text width=34mm, below=of im] (we) {\textbf{Weierstrass} :\\ la demande existe};
+  \node[boite=orangeA, text width=34mm, below=of he] (db) {Intégrale double};
+  \node[boite=tealA, text width=34mm, below=of vi] (ind) {Paniers indifférents};
+  \node[boite=violetA, text width=34mm, below=of we] (de) {Choix unique :\\ demande continue};
+  \node[boite=violetA, text width=34mm, below=of db] (no) {Normes équivalentes,\\ dépense minimale};
+  \draw[fleche] (cp) -- (im); \draw[fleche] (su) -- (im); \draw[fleche] (cp) -- (he); \draw[fleche] (su) -- (he);
+  \draw[fleche] (su) -- (vi); \draw[fleche] (co) -- (vi); \draw[fleche] (im) -- (we); \draw[fleche] (he) -- (db); \draw[fleche] (vi) -- (ind);
+  \draw[fleche] (we) -- (de); \draw[fleche] (we) -- (no);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. La compacité nourrit les deux colonnes de gauche, la connexité celle de droite.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 6.** Dérivées partielles : elles peuvent exister en un point où la fonction n'est pas continue.
+- **Chapitres 8 et 9.** Unicité du meilleur choix, et calcul de ce choix.
+- **Chapitre 11.** Plusieurs meilleurs choix : la demande comme correspondance.
+- **Chapitre 12.** Continuité et points fixes.
+- ***Microéconomie 1*.** Chapitre 5 : meilleur choix ; chapitre 4 : construction d'une utilité.
+- ***Microéconomie 2*.** Utilité indirecte et dépense minimale.
+- ***Mathématiques 4*.** Densités, espérance, domaines généraux.
+:::
+
+**Retour au problème.** *Le consommateur a-t-il toujours un meilleur panier ?* Oui, si son utilité est continue et si tous les prix sont strictement positifs. *Son choix change-t-il un peu quand un prix change un peu ?* Oui, si le meilleur choix est unique. Sinon, comme chez le voisin, il peut sauter ; mais l'utilité atteinte, elle, ne saute jamais.
+
+## Questions de compréhension {#sec-cn-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une fonction continue par rapport à $x$ et par rapport à $y$ est continue. »
+
+*Réponse.* Faux : la fonction de l'@exm-cn-parabole l'est, et même le long de toute droite, sans être continue à l'origine.
+
+**Question 2.** « Sans compacité, un problème de maximum n'a pas de solution. »
+
+*Réponse.* Faux. La dépense minimale de l'@exm-cn-depense existe sur un ensemble non borné.
+
+**Question 3.** « Si l'utilité est continue, la demande est continue. »
+
+*Réponse.* Faux : $x_1 + 2x_2$ est continue, et la demande saute en $p_2 = 60$. Il manque l'unicité.
+
+**Question 4.** « L'image d'un fermé par une fonction continue est fermée. »
+
+*Réponse.* Faux (@exm-cn-directe). C'est vrai de l'image **réciproque**, et de l'image d'un compact.
+
+**Question 5.** « Une fonction continue sur un ensemble budgétaire à prix strictement positifs y est uniformément continue. »
+
+*Réponse.* Vrai : cet ensemble est compact, et le théorème de Heine s'applique.
+
+**Question 6.** « Changer l'ordre d'intégration change le résultat. »
+
+*Réponse.* Faux pour une fonction continue sur un rectangle (@thm-cn-double). Seule la difficulté du calcul change.
+
+## Exercices corrigés {#sec-cn-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Limites et continuité
+
+::: {#exr-cn-1}
+## Où sont-elles continues ?
+
+Donner l'ensemble de définition de chaque fonction et dire si elle y est continue : $\ln(x_1 x_2)$ pour $x_1, x_2 > 0$ ; $\sqrt{1 - x_1^2 - x_2^2}$ ; $\dfrac{x_1}{x_2}$ ; $\max(x_1, 2x_2)$.
+:::
+
+**Solution.** Toutes sont continues sur leur ensemble de définition, par la @prp-cn-operations. Ces ensembles sont : le quadrant strictement positif, un ouvert ; le disque fermé de rayon $1$ ; le plan privé de l'axe horizontal ; le plan entier.
+
+::: {#exr-cn-2}
+## Quatre limites à l'origine
+
+Étudier la limite en $(0, 0)$ de $\dfrac{x^2 - y^2}{x^2 + y^2}$ ; $\dfrac{xy}{\sqrt{x^2 + y^2}}$ ; $\dfrac{x^3 + y^3}{x^2 + y^2}$ ; $\dfrac{x y^2}{x^2 + y^4}$.
+:::
+
+**Solution.** *Première.* $1$ sur l'axe horizontal, $-1$ sur l'axe vertical : pas de limite. *Deuxième.* $\lvert x \rvert \le \sqrt{x^2 + y^2}$, donc la valeur absolue est au plus $\lvert y \rvert$ : limite $0$. *Troisième.* $\lvert x^3 \rvert \le \lvert x \rvert (x^2 + y^2)$, et de même pour $y$ : la valeur absolue est au plus $\lvert x \rvert + \lvert y \rvert$, limite $0$. *Quatrième.* $0$ sur les axes, $\dfrac12$ sur la courbe $x = y^2$ : pas de limite.
+
+::: {#exr-cn-3}
+## L'erreur sur une dépense
+
+Montrer que $e(x) = p \cdot x$ est lipschitzienne de constante $\lVert p \rVert$ pour la norme euclidienne. Aux prix $(30, 60)$, quelle erreur maximale sur la dépense entraîne une distance de $0{,}5$ entre le panier commandé et le panier livré ?
+:::
+
+**Solution.** $\lvert p \cdot x - p \cdot y \rvert = \lvert p \cdot (x - y) \rvert \le \lVert p \rVert\,\lVert x - y \rVert$ (Cauchy-Schwarz). Ici $\lVert p \rVert \approx 67{,}08$ : l'erreur est au plus d'environ $33{,}5$ dinars, atteinte si l'écart est dans la direction des prix.
+
+::: {#exr-cn-4}
+## Une fonction qui ne dépend que des rapports
+
+Soit $f$ définie pour $x > 0$, $y > 0$, telle que $f(tx, ty) = f(x, y)$ pour tout $t > 0$. Montrer que si $f$ a une limite à l'origine, elle est constante. Application aux parts de marché.
+:::
+
+**Solution.** Soit $\ell$ la limite. Pour $(x, y)$ fixé, $f(x, y) = f\left(\dfrac xk, \dfrac yk\right)$, et le point $\left(\dfrac xk, \dfrac yk\right)$ tend vers l'origine : $f(x, y) = \ell$. La part $\dfrac{x}{x + y}$ ne dépend que des rapports et n'est pas constante : elle n'a pas de limite.
+
+::: {#exr-cn-5}
+## Deux fonctions égales sur les décimaux
+
+Soit $f$ et $g$ continues sur $\mathbb{R}^n$, égales pour tous les paniers à quantités rationnelles. Montrer qu'elles sont égales partout.
+:::
+
+**Solution.** Soit $x \in \mathbb{R}^n$. $\mathbb{Q}^n$ est dense (@exm-tp-rationnels) : il existe $x^{(k)} \to x$ à coordonnées rationnelles. $f(x^{(k)}) = g(x^{(k)})$ ; à la limite, $f(x) = g(x)$.
+
+**Interprétation.** Une utilité continue est connue dès qu'on la connaît sur les quantités que l'on sait mesurer.
+
+::: {#exr-cn-6}
+## Continuité et contraintes
+
+Montrer, sans suite, que $\{x \in \mathbb{R}^2 : x_1^2 + x_2^2 < 4,\ x_1 x_2 > 1\}$ est ouvert et que $\{x \in \mathbb{R}^3 : x_1 x_2 x_3 = 1\}$ est fermé.
+:::
+
+**Solution.** Le premier est l'intersection des images réciproques des ouverts $\left]-\infty, 4\right[$ et $\left]1, +\infty\right[$ par deux fonctions continues sur $\mathbb{R}^2$. Le second est l'image réciproque du fermé $\{1\}$ par une fonction continue sur $\mathbb{R}^3$ (@thm-cn-images).
+
+### Existence
+
+::: {#exr-cn-7}
+## Existe-t-il ?
+
+Dire si chaque problème a une solution, et la donner quand le calcul est immédiat : *a)* minimiser $x_1 + x_2$ sur $\{x > 0,\ x_1 x_2 \ge 1\}$ ; *b)* minimiser $x_1$ sur le même ensemble ; *c)* maximiser $x_1 + x_2$ sur $\{x_1^2 + x_2^2 \le 1\}$.
+:::
+
+**Solution.** *a)* L'ensemble est fermé (@exm-tp-hyperbole). $(1, 1)$ donne $2$, et $\{x_1 + x_2 \le 2\}$ y est borné : le minimum existe (@prp-cn-coercive). Il vaut $2$, car $(x_1 + x_2)^2 \ge 4x_1 x_2 \ge 4$. *b)* Non : $\left(\frac1k, k\right)$ donne $\frac1k$, la borne inférieure $0$ n'est pas atteinte ; l'ensemble $\{x_1 \le c\}$ n'est jamais borné. *c)* Oui, par Weierstrass. Cauchy-Schwarz donne $x_1 + x_2 \le \sqrt2$, atteint en $\left(\frac{1}{\sqrt2}, \frac{1}{\sqrt2}\right)$.
+
+::: {#exr-cn-8}
+## Une course à la publicité
+
+Deux entreprises dépensent $x$ et $y$ en publicité. La première gagne $100\,\dfrac{x}{x + y} - x$ si $x + y > 0$, et $50$ si $x = y = 0$. Sa concurrente ne dépense rien. La première a-t-elle un meilleur choix ?
+:::
+
+**Solution.** Avec $y = 0$ : $100 - x$ pour $x > 0$, et $50$ pour $x = 0$. La borne supérieure est $100$, approchée par $x = \frac1k$, jamais atteinte. Il n'y a pas de meilleur choix.
+
+**Interprétation.** Le partage « moitié-moitié » en $(0, 0)$ rend le gain discontinu : une dépense infime rapporte tout le marché. On peut vérifier que, si $y > 0$, le gain est continu et le problème a une solution, puisque le gain est négatif dès que $x > 100$.
+
+::: {#exr-cn-9}
+## Rester loin de zéro
+
+Soit $f$ continue et strictement positive sur un compact non vide $K$. Montrer qu'il existe $c > 0$ tel que $f \ge c$ sur $K$. Donner un contre-exemple sans compacité.
+:::
+
+**Solution.** $f$ atteint son minimum $f(x_*)$, qui est strictement positif : $c = f(x_*)$. Sur $[1, +\infty[$, $\dfrac1x > 0$ mais aucune constante ne convient ; sur $\left]0, 1\right]$, $f(x) = x$ non plus.
+
+::: {#exr-cn-10}
+## Deux théorèmes en un
+
+Retrouver, avec la @prp-cn-coercive, que la distance d'un point $a$ à un fermé non vide $F$ est atteinte (@thm-tp-distance).
+:::
+
+**Solution.** $f(x) = \lVert x - a \rVert$ est continue sur $F$. Soit $x_0 \in F$ et $c = \lVert x_0 - a \rVert$. L'ensemble $\{x \in F : f(x) \le c\}$ contient $x_0$ et est contenu dans une boule : $f$ a un minimum sur $F$.
+
+::: {#exr-cn-11}
+## Le meilleur partage acceptable
+
+Deux personnes se partagent $12$ pains et $6$ litres de lait ; chacune a l'utilité « pains $\times$ lait ». La première choisit le partage, à condition de laisser à la seconde une utilité d'au moins $10$. Montrer qu'un meilleur partage existe, puis le trouver.
+:::
+
+**Solution.** *Existence.* L'ensemble des partages $(x, y)$ sans perte est compact (@exm-tp-edgeworth). La condition $y_1 y_2 \ge 10$ en fait une partie fermée, donc compacte, non vide. $x_1 x_2$ est continue.
+
+*Calcul.* $(y_1 + 2y_2)^2 \ge 8\,y_1 y_2 \ge 80$, donc $y_1 + 2y_2 \ge \sqrt{80} \approx 8{,}944$. Comme $x_1 + 2x_2 = 24 - (y_1 + 2y_2) \le 15{,}056$, on a $x_1 x_2 \le \dfrac{(x_1 + 2x_2)^2}{8}$, soit au plus environ $28{,}33$. L'égalité demande $y_1 = 2y_2$ et $x_1 = 2x_2$ : $y \approx (4{,}47 ; 2{,}24)$ et $x \approx (7{,}53 ; 3{,}76)$.
+
+::: {#exr-cn-12}
+## Une hypothèse plus faible
+
+Soit $K$ un compact non vide et $f : K \to \mathbb{R}$ telle que $\{x \in K : f(x) \ge c\}$ soit fermé pour tout $c$, sans supposer $f$ continue. Montrer que $f$ a un maximum. L'appliquer à $u(x) = x$ si $x \le 10$, $u(x) = x - 8$ si $x > 10$, sur $[0, 15]$.
+:::
+
+**Solution.** Soit $s$ la borne supérieure de $f$, éventuellement $+\infty$, et $c_k$ une suite croissante de réels, $c_k < s$, qui tend vers $s$. Les ensembles $K_k = \{f \ge c_k\}$ sont des compacts non vides emboîtés : leur intersection contient un point $x^*$ (@prp-tp-stabilite). $f(x^*) \ge c_k$ pour tout $k$ : $f(x^*) \ge s$. Donc $s$ est finie et atteinte.
+
+Pour $u$ : si $c \le 2$, l'ensemble est $[c, 15]$, ou $[0, 15]$ si $c \le 0$ ; si $2 < c \le 7$, c'est $[c, 10] \cup [c + 8, 15]$ ; si $7 < c \le 10$, $[c, 10]$ ; au-delà, il est vide. Tous sont fermés : le maximum existe, $10$ en $x = 10$.
+
+**Interprétation.** La seule différence avec le cas *a)* de l'@exm-cn-trois est la valeur **au** seuil. Comme au chapitre 4, « à partir de » et « plus de » ne se valent pas.
+
+### La demande et les prix
+
+::: {#exr-cn-13}
+## Biens complémentaires
+
+Pour $u = \min(x_1, x_2)$, trouver la demande et l'utilité indirecte. Sont-elles continues ? Calculer $v$ pour $p_1 = 30$, $m = 1\,200$ et $p_2 = 60$, puis $50$.
+:::
+
+**Solution.** Un panier avec $x_1 \ne x_2$ gaspille une partie du revenu : à l'optimum $x_1 = x_2 = \dfrac{m}{p_1 + p_2}$, panier unique. Demande et utilité indirecte $v = \dfrac{m}{p_1 + p_2}$ sont continues, comme l'annonce le @thm-cn-maximum. $v \approx 13{,}33$, puis $15$.
+
+::: {#exr-cn-14}
+## Un goût pour les extrêmes
+
+Pour $u = x_1^2 + x_2^2$, $p_1 = 30$ et $m = 1\,200$, trouver les meilleurs paniers selon $p_2$. La demande est-elle continue ? et $v$ ?
+:::
+
+**Solution.** Sur la droite de budget, $u$ est une fonction convexe de $x_1$ : son maximum est à une extrémité. On compare $\left(\dfrac{m}{p_1}\right)^2 = 1\,600$ et $\left(\dfrac{m}{p_2}\right)^2$. Si $p_2 > 30$, le choix est $(40, 0)$ ; si $p_2 < 30$, $\left(0, \dfrac{1\,200}{p_2}\right)$ ; si $p_2 = 30$, **deux** meilleurs paniers, $(40, 0)$ et $(0, 40)$. La demande saute ; $v = \max\left(1\,600, \dfrac{1\,200^2}{p_2^2}\right)$ est continue.
+
+**Interprétation.** Chez le voisin de l'introduction, on passait d'un extrême à l'autre à travers un segment de paniers équivalents. Ici, il n'y a rien entre les deux : le mélange $(20, 20)$ ne vaut que $800$.
+
+::: {#exr-cn-15}
+## Où le théorème s'arrête
+
+Pour $u = x_1 x_2$ et $m = 1\,200$, $p_1 = 30$, étudier $v$ et la demande quand $p_2 \to 0$. Quelle étape de la preuve du @thm-cn-maximum échoue ?
+:::
+
+**Solution.** $x_2 = \dfrac{600}{p_2} \to +\infty$ et $v = \dfrac{12\,000}{p_2} \to +\infty$. C'est l'étape 1 : la borne $\dfrac{4m}{p_2}$ n'existe plus quand le prix limite est nul, et la suite des meilleurs paniers n'est pas bornée.
+
+### Connexité
+
+::: {#exr-cn-16}
+## Le panier équilibré, trois fois
+
+Trouver $t$ tel que $(t, t)$ soit indifférent à $(20, 10)$ pour $\min(x_1, x_2)$ ; pour $x_1 + 2x_2$ ; pour $x_1^2 + x_2^2$.
+:::
+
+**Solution.** $t = 10$ ; $3t = 40$, $t \approx 13{,}33$ ; $2t^2 = 500$, $t \approx 15{,}81$.
+
+**Interprétation.** Plus une personne tient à l'équilibre entre les biens, moins il lui faut d'unités pour accepter un panier équilibré.
+
+::: {#exr-cn-17}
+## Ne prendre que des valeurs entières
+
+Montrer qu'une fonction continue sur un connexe, à valeurs entières, est constante. Que dit ce résultat d'un nombre d'entreprises qui dépendrait continûment du prix ?
+:::
+
+**Solution.** Son image est un intervalle de $\mathbb{R}$ formé d'entiers : un seul point. Un nombre d'entreprises entier ne peut donc varier avec le prix qu'en **sautant**. Le traiter comme un nombre réel est une approximation.
+
+::: {#exr-cn-18}
+## Toutes les utilités possibles
+
+Quelles valeurs $x_1 x_2$ prend-elle sur l'ensemble budgétaire $30x_1 + 60x_2 \le 1\,200$ ? et sur la droite de budget privée de $(20, 10)$ ?
+:::
+
+**Solution.** L'ensemble budgétaire est compact et convexe : l'image est le segment $[0, 200]$ (@cor-cn-tvi). Sans $(20, 10)$, la droite de budget donne $[0, 200[$ : cet ensemble n'est ni compact ni connexe, mais son image est un intervalle, chaque moitié donnant $[0, 200[$.
+
+### Continuité uniforme et intégrale double
+
+::: {#exr-cn-19}
+## Un coût qui s'accélère
+
+Montrer que $C(q) = q^2$ n'est pas uniformément continue sur $[0, +\infty[$, et qu'elle est lipschitzienne sur $[0, 10]$.
+:::
+
+**Solution.** $C\left(k + \frac1k\right) - C(k) = 2 + \frac{1}{k^2} \ge 2$, alors que les points sont à la distance $\frac1k$. Sur $[0, 10]$, $\lvert q^2 - r^2 \rvert = (q + r)\,\lvert q - r \rvert \le 20\,\lvert q - r \rvert$.
+
+::: {#exr-cn-20}
+## Uniforme sans être lipschitzienne
+
+Montrer que $\sqrt x$ est uniformément continue sur $[0, 1]$, mais pas lipschitzienne.
+:::
+
+**Solution.** Elle est continue sur un compact : théorème de Heine. Si elle était lipschitzienne de constante $L$, on aurait $\sqrt x \le L\,x$, soit $L \ge \dfrac{1}{\sqrt x}$ pour tout $x \in \left]0, 1\right]$ : impossible.
+
+::: {#exr-cn-21}
+## Deux intégrales doubles
+
+Calculer $\displaystyle\iint_R (x + 2y)\,dx\,dy$ sur $[0, 2] \times [0, 1]$, puis $\displaystyle\iint_R x^2 y\,dx\,dy$ sur $[0, 1] \times [0, 2]$. Quelle règle la seconde suggère-t-elle ?
+:::
+
+**Solution.** *Première.* $\displaystyle\int_0^1 (x + 2y)\,dy = x + 1$, puis $\displaystyle\int_0^2 (x + 1)\,dx = 4$. *Seconde.* $\displaystyle\int_0^1 x^2\,dx \times \int_0^2 y\,dy = \frac13 \times 2 = \frac23$. En général, si $f(x, y) = g(x)\,h(y)$, l'intégrale double est le produit des deux intégrales : à $x$ fixé, $g(x)$ sort de l'intégrale en $y$.
+
+::: {#exr-cn-22}
+## L'écart moyen
+
+Dans l'@exm-cn-echange, calculer la moyenne de l'écart $\lvert v - c \rvert$, sans nouvelle intégrale double.
+:::
+
+**Solution.** $\lvert v - c \rvert = 2\max(v - c, 0) - (v - c)$. La moyenne de $v - c$ est $30 - 20 = 10$. La moyenne cherchée est $2 \times \dfrac{130}{9} - 10 = \dfrac{170}{9} \approx 18{,}89$.
+
+::: {#exr-cn-23}
+## Une moyenne qui varie continûment
+
+Soit $f$ continue sur $[a, b] \times [c, d]$. Montrer que $\Phi(t) = \displaystyle\int_c^t \left(\int_a^b f(x, y)\,dx\right) dy$ est dérivable. Application : dans l'@exm-cn-echange, de combien varie le gain **total** si le coût maximal des vendeurs passe de $40$ à $41$ ?
+:::
+
+**Solution.** $y \mapsto \displaystyle\int_a^b f(x, y)\,dx$ est continue (démonstration du @thm-cn-double) ; $\Phi$ est donc dérivable par le théorème fondamental (@thm-in-tfa), et $\Phi'(t) = \displaystyle\int_a^b f(x, t)\,dx$.
+
+Application : $\Phi'(40) = \dfrac{(60 - 40)^2}{2} = 200$. L'intégrale augmente d'environ $200$ ; la valeur exacte est $\dfrac{20^3 - 19^3}{6} \approx 190{,}2$.
+
+### Problème de synthèse
+
+::: {#exr-cn-24}
+## Le profit a-t-il un maximum ?
+
+Une entreprise transforme une quantité $z \ge 0$ de travail en $f(z)$ unités de produit, avec $f$ continue et $f(0) = 0$. Le produit se vend au prix $p > 0$, le travail coûte $w > 0$. Son profit est $\pi(z) = p\,f(z) - w\,z$.
+
+1. Pourquoi le théorème de Weierstrass ne s'applique-t-il pas directement ?
+2. Pour $f(z) = \sqrt z$, $p = 10$ et $w = 1$, montrer qu'un maximum existe, puis le trouver.
+3. Étudier $f(z) = 2z$ selon $p$ et $w$, puis $f(z) = z^2$.
+4. Montrer que si $\dfrac{f(z)}{z} \to 0$ quand $z \to +\infty$, le profit a un maximum quels que soient $p$ et $w$.
+5. Soit $f(z) = z + \dfrac{z}{1 + z}$ et $p = w = 1$. Le profit est-il majoré ? A-t-il un maximum ?
+:::
+
+**Solution.** *Question 1.* L'ensemble de choix $[0, +\infty[$ est fermé, mais non borné.
+
+*Question 2.* $\pi(0) = 0$ : cherchons les $z$ tels que $\pi(z) \ge 0$. $10\sqrt z \ge z$ équivaut à $z \le 100$. L'ensemble $\{\pi \ge 0\} = [0, 100]$ est non vide et borné : un maximum existe (@prp-cn-coercive). De plus, $10\sqrt z - z = 25 - \left(\sqrt z - 5\right)^2$ : le maximum est $25$, en $z = 25$.
+
+*Question 3.* $\pi(z) = (2p - w)\,z$. Si $2p > w$, le profit n'est pas majoré ; si $2p = w$, il est nul pour tout $z$ et tout choix est optimal ; si $2p < w$, le maximum est $0$, en $z = 0$. Pour $f(z) = z^2$, $\pi(z) = z\,(p\,z - w) \to +\infty$ : jamais de maximum.
+
+*Question 4.* Il existe $Z$ tel que $\dfrac{f(z)}{z} \le \dfrac{w}{2p}$ pour $z \ge Z$, avec $Z > 0$. Alors $\pi(z) \le \dfrac{w z}{2} - w z = -\dfrac{w z}{2} < 0$. L'ensemble $\{\pi \ge 0\}$ contient $0$ et est contenu dans $[0, Z]$ : le maximum existe.
+
+*Question 5.* $\pi(z) = \dfrac{z}{1 + z} < 1$, et $\pi(z) \to 1$. Le profit est majoré, mais sa borne supérieure $1$ n'est pas atteinte. L'ensemble $\{\pi \ge c\}$ n'est borné pour aucun $c < 1$.
+
+**Interprétation.** L'existence dépend ici de ce qui se passe **à l'infini** (@fig-cn-producteur). Quand la production moyenne finit par s'épuiser, elle est assurée. Avec des rendements constants ou croissants, elle peut disparaître : l'hypothèse de preneur de prix devient alors elle-même douteuse, car aucune entreprise ne vend une quantité infinie sans changer le prix.
+
+::: {#fig-cn-producteur}
+
+```{=latex}
+\begin{tikzpicture}
+  \foreach \k/\t in {0/{maximum atteint}, 1/{profit non majoré}, 2/{borne non atteinte}}{
+  \begin{scope}[xshift=\k*5.1cm]
+    \draw[axe] (0,0) -- (4.1,0) node[below, etiq] {$z$}; \draw[axe] (0,-0.4) -- (0,2.8) node[left, etiq] {$\pi$};
+    \ifcase\k
+      \draw[courbeD, domain=0:3.9, samples=70] plot (\x,{0.08*(10*sqrt(30*\x)-30*\x)});
+      \draw[repere] (0,2) node[left, etiq] {$25$} -- (0.833,2) -- (0.833,0) node[below, etiq] {$25$}; \node[eq] at (0.833,2) {}; \node[above, etiq] at (3.33,0) {$100$};
+    \or
+      \draw[courbeS, domain=0:2.05, samples=50] plot (\x,{0.9*\x*(\x-0.6)}); \node[etiq, text=rougeA, anchor=east] at (1.75,2.2) {$z^2$};
+      \draw[courbeD] (0,0) -- (3.8,1.9); \node[etiq, text=bleuA, anchor=west] at (2.75,1.1) {$2z$};
+    \or
+      \draw[draw=rougeA, dashed, line width=0.9pt] (0,2.2) node[left, etiq] {$1$} -- (4,2.2);
+      \draw[courbeD, domain=0:3.9, samples=70] plot (\x,{2.2*3*\x/(1+3*\x)});
+    \fi
+    \node[font=\footnotesize\bfseries, text=encre] at (2,3.3) {\t};
+  \end{scope}}
+\end{tikzpicture}
+```
+
+Trois profits. À gauche, $f(z) = \sqrt z$ ; au centre, $f(z) = 2z$ avec $2p > w$, et $f(z) = z^2$ ; à droite, la fonction de la question 5.
+
+:::
+
+```{r}
+#| label: cn-synthese-r
+pi1 <- function(z) 10 * sqrt(z) - z
+unlist(optimize(pi1, c(0, 100), maximum = TRUE))   # attendu : 25 25
+pi5 <- function(z) z / (1 + z)
+pi5(c(10, 1000, 1e6))             # attendu : 0.9090909 0.999001 0.999999
+```
+
+```{python}
+#| label: cn-synthese-python
+r = minimize_scalar(lambda z: z - 10 * z**0.5,
+                    bounds=(0, 100), method="bounded")
+print(round(r.x, 3), round(-r.fun, 3))      # attendu : 25 25
+print([round(z / (1 + z), 6) for z in (10, 1000, 10**6)])
+# attendu : 0.909091 0.999001 0.999999
+```
+
+## Exercices complémentaires {#sec-cn-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-cn-c1}
+## Avec un logarithme
+
+Montrer que $x\,y \ln(x^2 + y^2)$ tend vers $0$ à l'origine.
+:::
+
+*Réponse.* Avec $s = x^2 + y^2$, la valeur absolue est au plus $\dfrac{s}{2}\,\lvert \ln s \rvert$, qui tend vers $0$ (@prp-in-ln-lent, avec $\dfrac1s$).
+
+::: {#exr-cn-c2}
+## Graphe fermé
+
+Soit $f$ continue sur un fermé $A$. Montrer que son graphe $\{(x, f(x)) : x \in A\}$ est fermé. La réciproque est-elle vraie ?
+:::
+
+*Réponse.* On passe à la limite dans $y^{(k)} = f(x^{(k)})$. Non : $f(x) = \frac1x$ si $x \ne 0$, $f(0) = 0$ a un graphe fermé.
+
+::: {#exr-cn-c3}
+## Trois quantités sur une sphère
+
+Trouver le maximum de $x_1 + x_2 + x_3$ sur $\{\lVert x \rVert \le 3\}$.
+:::
+
+*Réponse.* $3\sqrt3 \approx 5{,}20$, en $(\sqrt3, \sqrt3, \sqrt3)$.
+
+::: {#exr-cn-c4}
+## Les meilleures constantes
+
+Pour $N(x) = 30\,\lvert x_1 \rvert + 60\,\lvert x_2 \rvert$, trouver les meilleures constantes $\alpha$ et $\beta$ du @thm-cn-normes.
+:::
+
+*Réponse.* Minimum et maximum de $N$ sur le cercle unité : $\alpha = 30$ et $\beta = 30\sqrt5 \approx 67{,}08$.
+
+::: {#exr-cn-c5}
+## La distance est lipschitzienne
+
+Soit $F$ un fermé non vide et $d(x)$ la distance de $x$ à $F$. Montrer que $\lvert d(x) - d(y) \rvert \le \lVert x - y \rVert$.
+:::
+
+*Réponse.* Si $z \in F$ réalise $d(y)$, $d(x) \le \lVert x - z \rVert \le \lVert x - y \rVert + d(y)$ ; on échange $x$ et $y$.
+
+::: {#exr-cn-c6}
+## Un produit d'exponentielles
+
+Calculer $\displaystyle\iint_R e^{x + y}\,dx\,dy$ sur $[0, 1] \times [0, 1]$.
+:::
+
+*Réponse.* $(e - 1)^2 \approx 2{,}95$.
+
+::: {#exr-cn-c7}
+## Chemins et utilité
+
+Montrer que l'ensemble $\{x \in \mathbb{R}^2 : x > 0,\ x_1 x_2 = 200\}$ est connexe par arcs.
+:::
+
+*Réponse.* Le chemin $s \mapsto \left(s, \dfrac{200}{s}\right)$, pour $s$ entre deux premières coordonnées, est continu.
+
+::: {#exr-cn-c8}
+## Programmer une recherche garantie
+
+Écrire en R et en Python une fonction qui, pour $u = x_1 x_2$, des prix et un revenu donnés, choisit le pas $h$ qui garantit une erreur d'au plus $\varepsilon$, puis renvoie le maximum sur la grille. La tester aux prix $(37, 53)$ avec $m = 1\,200$ et $\varepsilon = 5{,}6$.
+:::
+
+*Réponse.* $h = \dfrac{\varepsilon}{m/p_1 + m/p_2}$. Ici $h \approx 0{,}102$ ; le résultat doit être entre $177{,}98$ et $183{,}58$.

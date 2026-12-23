@@ -1,0 +1,1321 @@
+# Fonctions implicites et homogènes {#sec-im}
+
+```{r}
+#| label: im-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Sur le marché du fil rouge, la demande est $\dfrac{100}{p}$ et l'offre $p + \dfrac{p^2}{10}$. Le prix d'équilibre vaut environ $7{,}5488$ : on l'a encadré au chapitre 1, approché par la méthode de Newton au chapitre 2, mais aucune formule simple ne le donne. La demande passe maintenant à $\dfrac{110}{p}$. De combien le prix monte-t-il ?
+
+On peut recommencer la recherche numérique : $7{,}8501$, soit $+0{,}301$. Mais on n'apprend ainsi qu'un nombre. On voudrait savoir **pourquoi** le prix monte de tant, ce qui le ferait monter davantage, et le prévoir sans rien recalculer.
+
+::: {.enonce titre="Le problème du chapitre"}
+Une grandeur est définie par une équation que l'on ne sait pas résoudre. Un paramètre de l'équation change un peu. De combien la solution change-t-elle ?
+:::
+
+La réponse tient en une phrase : on ne résout pas l'équation, on la **dérive**. Le prix varie de l'effet du paramètre sur le déséquilibre, divisé par la force qui ramène le marché à l'équilibre. Le théorème des fonctions implicites dit quand ce calcul est permis (@fig-im-carte).
+
+**Statut des résultats.** *Microéconomie 1* avait admis douze résultats de mathématiques. Onze sont démontrés dans les chapitres 1 à 3 ; le **dernier** l'est ici, à la @sec-im-theoreme. Un seul énoncé de ce chapitre est admis provisoirement : le théorème pour plusieurs équations, à la @sec-im-systemes. Le chapitre 10 le démontre (@thm-em-implicite).
+
+**Outils mathématiques.** Valeurs intermédiaires (chapitre 2) ; fonctions de classe $C^1$, règle de la chaîne, accroissements finis à plusieurs variables (chapitre 6).
+
+::: {#fig-im-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-im-courbe} Une équation,}\\ \textbf{une courbe}\\ pente d'un niveau};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-im-theoreme} Le théorème}\\ une inconnue,\\ des paramètres};
+  \node[boite=violetA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-im-equilibre} Déplacer}\\ \textbf{un équilibre}\\ taxe, enveloppe};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-im-systemes} Plusieurs}\\ \textbf{équations}\\ marchés liés};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-im-homogenes} Fonctions}\\ \textbf{homogènes}\\ théorème d'Euler};
+  \node[boite=orA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-im-numerique}} et \textbf{\ref*{sec-im-synthese}}\\ calcul,\\ synthèse};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1637" lieu="Leyde"}
+Descartes étudie des courbes définies par une équation entre deux inconnues [@MingariRitelli2002].
+:::
+
+::: {.jalon an="1748" lieu="Lausanne"}
+Après Leibniz et Jean Bernoulli, Euler traite des fonctions définies par une équation [@MingariRitelli2002]. L'*Introductio* paraît cette année-là [@Euler1748].
+:::
+
+::: {.jalon an="1831" lieu="Turin"}
+Cauchy présente un mémoire dont on tire la première démonstration rigoureuse du théorème, pour des fonctions d'une variable complexe [@KrantzParks2003].
+:::
+
+::: {.jalon an="1877–1878" lieu="Pise"}
+Dini démontre, dans ses leçons d'analyse, la forme moderne du théorème pour les fonctions de variables réelles [@MingariRitelli2002].
+:::
+
+::: {.jalon an="1894" lieu="Londres"}
+Wicksteed cherche à démontrer que rémunérer chaque facteur à sa productivité marginale épuise exactement le produit [@Wicksteed1894].
+:::
+
+::: {.jalon an="1941–1947" lieu="Cambridge (États-Unis)"}
+Samuelson fait de la dérivation des conditions d'équilibre une méthode générale, la statique comparative [@Samuelson1941 ; @Samuelson1947].
+:::
+
+::: {.sources}
+@MingariRitelli2002 ; @KrantzParks2003 ; @MacTutorDini ; @Steedman2018 ; @NobelSamuelson. La lecture repose sur les résumés et les notices de ces travaux ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Une équation, une courbe {#sec-im-courbe}
+
+L'équation $x_1 x_2 = 200$ dessine une courbe d'indifférence. On peut la résoudre : $x_2 = \dfrac{200}{x_1}$. L'équation $x^2 + xy + y^3 = 11$ dessine aussi une courbe, qui passe par $(1, 2)$, mais isoler $y$ est une autre affaire. Pourtant, près de ce point, la courbe ressemble au graphe d'une fonction.
+
+::: {#def-im-implicite}
+## Fonction définie implicitement
+
+Soit $F$ une fonction de deux variables et $(a, b)$ un point tel que $F(a, b) = 0$. L'équation $F(x, y) = 0$ **définit $y$ implicitement comme fonction de $x$ près de $(a, b)$** s'il existe un intervalle ouvert $I$ contenant $a$ et un intervalle ouvert $J$ contenant $b$ tels que, pour chaque $x \in I$, il existe un $y \in J$ **et un seul** vérifiant $F(x, y) = 0$. On le note $y = \varphi(x)$.
+:::
+
+- « près de $(a, b)$ » : le mot essentiel ; ailleurs, la même équation peut avoir d'autres solutions, ou aucune ;
+- « et un seul » : c'est ce qui fait de $\varphi$ une fonction.
+
+Supposons un instant que $\varphi$ existe et soit dérivable. L'égalité $F(x, \varphi(x)) = 0$ est vraie pour **tout** $x \in I$ : ses deux membres ont la même dérivée. La règle de la chaîne donne
+$$\frac{\partial F}{\partial x}(x, \varphi(x)) + \frac{\partial F}{\partial y}(x, \varphi(x))\,\varphi'(x) = 0, \qquad \text{d'où} \qquad \varphi'(x) = -\frac{\partial F / \partial x}{\partial F / \partial y}.$$
+On obtient la pente **sans connaître la fonction**. Tout est dans les deux hypothèses : $\varphi$ existe-t-elle ? est-elle dérivable ? La formule suggère déjà où sera la difficulté : là où $\dfrac{\partial F}{\partial y} = 0$.
+
+::: {#exm-im-pente}
+## Deux pentes
+
+Calculer la pente de la courbe $x_1 x_2 = 200$ en $(20, 10)$, puis celle de $x^2 + xy + y^3 = 11$ en $(1, 2)$.
+:::
+
+**Résolution.** *Première.* $F = x_1 x_2 - 200$ : la pente est $-\dfrac{x_2}{x_1} = -\dfrac{10}{20}$. *Seconde.* $F = x^2 + xy + y^3 - 11$, et $F(1, 2) = 1 + 2 + 8 - 11 = 0$. $\dfrac{\partial F}{\partial x} = 2x + y = 4$ et $\dfrac{\partial F}{\partial y} = x + 3y^2 = 13$.
+
+**Résultat.** $-\dfrac12$ et $-\dfrac{4}{13} \approx -0{,}31$. La première est l'opposé du taux marginal de substitution (@exm-df-tms). La seconde a été obtenue sans résoudre l'équation.
+
+::: {#exm-im-cercle}
+## Un cercle : où cela marche, où cela échoue
+
+L'équation $x^2 + y^2 = 25$ définit-elle $y$ comme fonction de $x$ près de $(3, 4)$ ? près de $(5, 0)$ ?
+:::
+
+**Résolution.** *Près de $(3, 4)$*, $y = \sqrt{25 - x^2}$ est la seule solution proche de $4$. *Près de $(5, 0)$*, il y a deux solutions $y = \pm\sqrt{25 - x^2}$ si $x < 5$, aussi proches de $0$ que l'on veut, et aucune si $x > 5$.
+
+**Résultat.** Oui, puis non (@fig-im-cercle). Ici $\dfrac{\partial F}{\partial y} = 2y$ vaut $8$ au premier point et $0$ au second. Près de $(5, 0)$, on peut en revanche écrire $x$ en fonction de $y$ : $x = \sqrt{25 - y^2}$.
+
+::: {#fig-im-cercle}
+
+```{=latex}
+\begin{tikzpicture}[x=0.42cm,y=0.42cm]
+  \fill[vertB] (1.6,2.6) rectangle (4.3,5.1); \draw[draw=vertA, line width=0.7pt] (1.6,2.6) rectangle (4.3,5.1);
+  \fill[rougeB] (4,-2.4) rectangle (6.4,2.4); \draw[draw=rougeA, line width=0.7pt] (4,-2.4) rectangle (6.4,2.4);
+  \draw[axe] (-6,0) -- (7.4,0) node[below, etiq] {$x$}; \draw[axe] (0,-5.8) -- (0,6.2) node[left, etiq] {$y$};
+  \draw[courbeD] (0,0) circle (5);
+  \node[eq] at (3,4) {}; \node[eq] at (5,0) {};
+  \draw[line width=0.8pt, draw=orangeA] (1.2,5.35) -- (5.2,2.35);
+  \draw[line width=0.8pt, draw=rougeA, dashed] (4.6,-1.96) -- (4.6,1.96); \node[pt=rougeA] at (4.6,1.96) {}; \node[pt=rougeA] at (4.6,-1.96) {};
+  \draw[->, draw=grisA] (8.6,4.6) -- (4.5,4.2); \node[etiq, text=vertA, anchor=west] at (8.7,4.7) {une seule solution $y$ par $x$ : pente $-\frac34$};
+  \draw[->, draw=grisA] (8.6,-1.2) -- (6.5,-0.9); \node[etiq, text=rougeA, anchor=west] at (8.7,-1.2) {deux solutions, ou aucune};
+  \node[etiq, anchor=east] at (1.45,3.6) {$(3, 4)$}; \node[below right, etiq] at (4.95,0) {$5$};
+\end{tikzpicture}
+```
+
+Le cercle $x^2 + y^2 = 25$. Là où la tangente est verticale, la courbe n'est plus le graphe d'une fonction de $x$.
+
+:::
+
+```{=latex}
+\needspace{10cm}
+```
+
+## Le théorème des fonctions implicites {#sec-im-theoreme}
+
+On traite d'un coup le cas où l'inconnue $y$ dépend de **plusieurs** paramètres $x = (x_1, \dots, x_n)$.
+
+::: {#thm-im-implicite}
+## Théorème des fonctions implicites, une équation
+
+Soit $U$ un ouvert de $\mathbb{R}^n \times \mathbb{R}$, $F : U \to \mathbb{R}$ de classe $C^1$, et $(a, b) \in U$ tel que
+$$F(a, b) = 0 \qquad \text{et} \qquad \frac{\partial F}{\partial y}(a, b) \ne 0.$$
+
+1. Il existe $r > 0$ et $s > 0$ tels que, pour tout $x$ de la boule $B(a, r)$, l'équation $F(x, y) = 0$ ait une solution $y$ et une seule dans $\left]b - s, b + s\right[$. On la note $\varphi(x)$ ; en particulier $\varphi(a) = b$.
+2. $\varphi$ est de classe $C^1$ sur $B(a, r)$, et
+$$\frac{\partial \varphi}{\partial x_i}(x) = -\,\frac{\dfrac{\partial F}{\partial x_i}(x, \varphi(x))}{\dfrac{\partial F}{\partial y}(x, \varphi(x))}.$$
+:::
+
+::: {.proof}
+Quitte à remplacer $F$ par $-F$, supposons $\dfrac{\partial F}{\partial y}(a, b) > 0$.
+
+*Étape 1 : existence et unicité.* La dérivée $\dfrac{\partial F}{\partial y}$ est continue : elle reste strictement positive près de $(a, b)$. Choisissons $r$ et $s$ tels qu'elle le soit pour $\lVert x - a \rVert < r$ et $\lvert y - b \rvert \le s$. À $x$ fixé, $F(x, \cdot)$ est alors **strictement croissante** sur $[b - s, b + s]$.
+
+Comme $F(a, b) = 0$, on a $F(a, b - s) < 0 < F(a, b + s)$. $F$ étant continue, on peut diminuer $r$ pour que $F(x, b - s) < 0 < F(x, b + s)$ dès que $\lVert x - a \rVert < r$ (@fig-im-preuve). Pour chaque $x$ de cette boule, le théorème des valeurs intermédiaires (@thm-fv-tvi) donne un $y$ dans $\left]b - s, b + s\right[$ où $F(x, y) = 0$ ; la croissance stricte dit qu'il est unique.
+
+*Étape 2 : $\varphi$ est continue.* En $a$ : soit $\varepsilon > 0$, avec $\varepsilon \le s$. L'étape 1 faite avec $\varepsilon$ à la place de $s$ donne une boule $B(a, r')$ sur laquelle la solution est à une distance de $b$ inférieure à $\varepsilon$. En un autre point $x_0$ de $B(a, r)$, on refait le même raisonnement autour de $(x_0, \varphi(x_0))$, où la dérivée $\dfrac{\partial F}{\partial y}$ est aussi strictement positive.
+
+*Étape 3 : $\varphi$ est dérivable.* Soit $x \in B(a, r)$, $h$ petit, et $k = \varphi(x + h) - \varphi(x)$. Le segment qui joint $(x, \varphi(x))$ à $(x + h, \varphi(x) + k)$ reste dans la région choisie, et $F$ est nulle à ses deux bouts. Le théorème des accroissements finis (@thm-df-taf) donne un point $c$ de ce segment tel que
+$$0 = \sum_{j=1}^n \frac{\partial F}{\partial x_j}(c)\,h_j + \frac{\partial F}{\partial y}(c)\,k.$$
+Prenons $h = t\,e_i$. Alors $\dfrac kt = -\dfrac{\partial F / \partial x_i\,(c)}{\partial F / \partial y\,(c)}$. Quand $t \to 0$, l'étape 2 donne $k \to 0$ : le point $c$ tend vers $(x, \varphi(x))$. Les dérivées partielles de $F$ étant continues, le quotient tend vers la valeur annoncée. Le membre de droite est une fonction continue de $x$ : $\varphi$ est de classe $C^1$.
+:::
+
+::: {#fig-im-preuve}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm,y=1.05cm]
+  \fill[vertB] (-2,-1.6) rectangle (2,1.6);
+  \draw[line width=1.6pt, draw=rougeA] (-2,-1.6) -- (2,-1.6); \draw[line width=1.6pt, draw=bleuA] (-2,1.6) -- (2,1.6);
+  \draw[axe] (-3,-2.4) -- (3.4,-2.4) node[below, etiq] {$x$}; \draw[axe] (-3,-2.4) -- (-3,2.5) node[left, etiq] {$y$};
+  \draw[line width=1.3pt, draw=vertA, domain=-2.6:2.6, samples=60] plot (\x,{0.55*\x-0.09*\x*\x*\x+0.05*\x*\x});
+  \draw[line width=0.8pt, draw=grisA, dashed] (1.1,-1.6) -- (1.1,1.6);
+  \node[pt=rougeA] at (1.1,-1.6) {}; \node[pt=bleuA] at (1.1,1.6) {}; \node[eq] at (1.1,0.546) {}; \node[eq] at (0,0) {};
+  \draw[repere] (-3,0) node[left, etiq] {$b$} -- (0,0) -- (0,-2.4) node[below, etiq] {$a$};
+  \node[left, etiq] at (-3,1.6) {$b + s$}; \node[left, etiq] at (-3,-1.6) {$b - s$};
+  \node[below, etiq] at (-2,-2.4) {$a - r$}; \node[below, etiq] at (2,-2.4) {$a + r$}; \node[below, etiq] at (1.1,-2.4) {$x$};
+  \node[etiq, text=bleuA, anchor=west] at (2.15,1.6) {$F > 0$}; \node[etiq, text=rougeA, anchor=west] at (2.15,-1.6) {$F < 0$};
+  \draw[->, draw=grisA] (3.3,0.5) -- (1.25,0.55); \node[etiq, anchor=west] at (3.3,0.5) {$F = 0$ : une seule fois, en $\varphi(x)$};
+\end{tikzpicture}
+```
+
+L'étape 1 de la démonstration. Sur chaque verticale, $F$ croît d'une valeur négative à une valeur positive : elle s'annule une fois et une seule.
+
+:::
+
+::: {.interpretation titre="Une condition que l'on comprend"}
+L'hypothèse $\dfrac{\partial F}{\partial y} \ne 0$ dit que l'inconnue **agit** sur l'équation. Si le paramètre crée un petit déséquilibre, un petit mouvement de $y$ peut le corriger. Si $y$ n'a pas d'effet au premier ordre, il faudrait un très grand mouvement, ou aucun ne suffit.
+:::
+
+C'est le résultat 12 de l'annexe A de *Microéconomie 1*. Les douze résultats admis dans ce livre sont maintenant démontrés.
+
+::: {#cor-im-seconde}
+## Dérivée seconde d'une fonction implicite
+
+Soit $n = 1$ et $F$ de classe $C^2$. Alors $\varphi$ est de classe $C^2$ et, en notant $F_x, F_y, F_{xx}, F_{xy}, F_{yy}$ les dérivées partielles au point $(x, \varphi(x))$,
+$$\varphi'' = -\,\frac{F_{xx} + 2F_{xy}\,\varphi' + F_{yy}\,(\varphi')^2}{F_y}.$$
+:::
+
+::: {.proof}
+La formule $\varphi' = -F_x / F_y$ montre que $\varphi'$ est de classe $C^1$. On dérive une seconde fois l'égalité $F_x + F_y\,\varphi' = 0$, où $F_x$ et $F_y$ sont calculées en $(x, \varphi(x))$ :
+$$F_{xx} + F_{xy}\,\varphi' + \left(F_{xy} + F_{yy}\,\varphi'\right) \varphi' + F_y\,\varphi'' = 0,$$
+la dérivée croisée étant la même dans les deux ordres (@thm-df-schwarz). On isole $\varphi''$.
+:::
+
+::: {#exm-im-seconde}
+## La courbure d'une courbe d'indifférence
+
+Calculer la dérivée seconde de la courbe $x_1 x_2 = 200$ en $(20, 10)$ par le corollaire, puis directement.
+:::
+
+**Résolution.** $F_x = 10$, $F_y = 20$, $F_{xx} = F_{yy} = 0$, $F_{xy} = 1$, $\varphi' = -\dfrac12$. Donc $\varphi'' = -\dfrac{2 \times 1 \times (-1/2)}{20} = \dfrac{1}{20}$. *Directement*, $x_2 = \dfrac{200}{x_1}$ donne $\varphi'' = \dfrac{400}{x_1^3} = \dfrac{400}{8\,000}$.
+
+**Résultat.** $0{,}05 > 0$ : la courbe est convexe. Le taux marginal de substitution diminue quand on avance vers la droite. Le chapitre 8 fait de ce signe un critère général (@thm-cc-tms).
+
+::: {#exm-im-echecs}
+## Quand la dérivée s'annule, tout peut arriver
+
+À l'origine, étudier les équations $y^2 = x$ ; $y^2 = x^2$ ; $y^3 = x$. Dans les trois cas, $\dfrac{\partial F}{\partial y}(0, 0) = 0$.
+:::
+
+**Résolution.** *Première.* Deux solutions si $x > 0$, aucune si $x < 0$. *Deuxième.* Deux solutions, $y = x$ et $y = -x$, qui se croisent. *Troisième.* Une seule solution, $y = \sqrt[3]{x}$, pour tout $x$ ; mais elle n'est pas dérivable en $0$, où sa tangente est verticale.
+
+**Résultat.** La condition est **suffisante**, non nécessaire, pour l'existence. Quand elle manque, il faut étudier l'équation elle-même (@fig-im-organigramme).
+
+::: {#fig-im-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=62mm] (z) {Écrire $F(x, y) = 0$ : qui est l'inconnue $y$ ? quels sont les paramètres $x$ ?};
+  \node[decision, below=of z, text width=38mm] (a) {$F(a, b) = 0$ et\\ $F$ de classe $C^1$ ?};
+  \node[boite=rougeA, right=of a, text width=54mm] (a1) {Trouver d'abord un point de départ, ou découper le problème};
+  \node[decision, below=of a, text width=38mm] (b) {$\dfrac{\partial F}{\partial y}(a, b) \ne 0$ ?};
+  \node[boite=rougeA, right=of b, text width=54mm] (b1) {Pas de conclusion : étudier l'équation, ou échanger les rôles};
+  \node[boite=vertA, below=of b, text width=62mm] (c) {$y = \varphi(x)$ près du point ; dériver l'égalité $F(x, \varphi(x)) = 0$};
+  \draw[fleche] (z) -- (a);
+  \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[right, etiq] {oui} (b);
+  \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c);
+\end{tikzpicture}
+```
+
+Organigramme : appliquer le théorème des fonctions implicites.
+
+:::
+
+::: {.portrait nom="Ulisse Dini" dates="1845 – 1918" lieux="Pise" initiales="UD" image="images/portraits/dini.jpg" index="Dini, Ulisse"}
+**Le théorème dans les réels.** Dini passe toute sa carrière à Pise : professeur dès 1866, recteur de l'université de 1888 à 1890, puis directeur de la Scuola Normale Superiore. Il est aussi conseiller municipal, député, puis sénateur. Avant lui, le théorème avait été utilisé sans preuve, ou démontré par Cauchy pour des fonctions d'un autre type.
+
+**Lien avec le chapitre.** On lui doit la forme moderne du théorème pour les fonctions de variables réelles, démontrée dans ses leçons de 1877–1878. Comme il ne l'a publiée que dans ce cours, son nom est souvent omis. En Italie, il porte son nom. La démonstration donnée ici, par les valeurs intermédiaires et les accroissements finis, est dans son esprit.
+
+::: {.plusloin}
+@MingariRitelli2002 ; @KrantzParks2003 ; notice de l'archive MacTutor [@MacTutorDini].
+:::
+:::
+
+## Déplacer un équilibre {#sec-im-equilibre}
+
+::: {#def-im-statique}
+## Statique comparative
+
+**Faire de la statique comparative**, c'est comparer deux équilibres, ou deux choix optimaux, qui correspondent à deux valeurs d'un paramètre. Quand la variation du paramètre est petite, la comparaison se fait par une dérivée.
+:::
+
+« Statique » rappelle que l'on ne décrit pas le passage de l'un à l'autre. On y reviendra à la fin du chapitre.
+
+### Un prix et ses paramètres
+
+::: {#thm-im-prix}
+## Effet d'un paramètre sur un prix d'équilibre
+
+Soit $D(p, \theta)$ et $S(p, \theta)$ la demande et l'offre, de classe $C^1$, où $\theta$ est un paramètre. Soit $p^*$ un prix d'équilibre pour $\theta = \theta_0$, avec $\dfrac{\partial S}{\partial p} > \dfrac{\partial D}{\partial p}$ en ce point. Alors, pour $\theta$ proche de $\theta_0$, il existe un prix d'équilibre $p(\theta)$ et un seul près de $p^*$ ; il est de classe $C^1$ et
+$$p'(\theta_0) = \frac{\dfrac{\partial D}{\partial \theta} - \dfrac{\partial S}{\partial \theta}}{\dfrac{\partial S}{\partial p} - \dfrac{\partial D}{\partial p}}.$$
+:::
+
+::: {.proof}
+On applique le @thm-im-implicite à $F(\theta, p) = S(p, \theta) - D(p, \theta)$, dont la dérivée par rapport à $p$ est strictement positive.
+:::
+
+- *Numérateur* : la demande excédentaire que le changement de $\theta$ créerait si le prix ne bougeait pas ;
+- *dénominateur* : ce qu'une hausse d'un dinar **retire** à cette demande excédentaire, en augmentant l'offre et en réduisant la demande.
+
+Le dénominateur est positif dès que l'offre croît et que la demande décroît. Le **signe** de l'effet est donc celui du numérateur : on le connaît sans aucun nombre. La **taille** dépend des pentes : plus les deux courbes réagissent au prix, moins le prix bouge.
+
+::: {#exm-im-demande}
+## La demande augmente
+
+Dans le fil rouge, $D = \dfrac ap$ et $S = p + \dfrac{p^2}{10}$. Calculer $p'(a)$ pour $a = 100$. En déduire le prix pour $a = 110$.
+:::
+
+**Résolution.** En $p^* \approx 7{,}5488$ : $\dfrac{\partial D}{\partial a} = \dfrac{1}{p^*} \approx 0{,}1325$ ; $\dfrac{\partial S}{\partial p} = 1 + \dfrac{p^*}{5} \approx 2{,}5098$ ; $\dfrac{\partial D}{\partial p} = -\dfrac{100}{(p^*)^2} \approx -1{,}7549$. Donc $p'(100) \approx \dfrac{0{,}1325}{4{,}2646} \approx 0{,}03106$.
+
+**Résultat.** Prix prévu : $7{,}5488 + 10 \times 0{,}03106 \approx 7{,}859$, soit $+0{,}311$. Valeur exacte : $7{,}850$, soit $+0{,}301$ (@fig-im-demande). À prix fixe, il manquerait $1{,}325$ unité ; chaque dinar de hausse en comble $4{,}26$.
+
+::: {#fig-im-demande}
+
+```{=latex}
+\begin{tikzpicture}[x=6.2cm,y=1.05cm]
+  \begin{scope}[shift={(-7.2,-12)}]
+    \clip (7.2,12) rectangle (8.25,15.6);
+    \draw[courbeD, domain=7.2:8.25, samples=40] plot (\x,{100/\x}); \draw[line width=1.2pt, draw=coulD, dashed, domain=7.2:8.25, samples=40] plot (\x,{110/\x});
+    \draw[courbeS, domain=7.2:8.25, samples=40] plot (\x,{\x+0.1*\x*\x});
+  \end{scope}
+  \draw[axe] (0,0) -- (1.12,0) node[below, etiq] {$p$}; \draw[axe] (0,0) -- (0,3.9) node[left, etiq] {$q$};
+  \node[eq] at (0.3488,1.2472) {}; \node[eq] at (0.6501,2.0126) {};
+  \draw[repere] (0.3488,1.2472) -- (0.3488,0) node[below, etiq] {$7{,}549$}; \draw[repere] (0.6501,2.0126) -- (0.6501,0) node[below, etiq] {$7{,}850$};
+  \draw[->, line width=1pt, draw=orangeA] (0.3488,1.2472) -- (0.3488,2.53); \node[etiq, text=orangeA, anchor=east, fill=white, inner sep=1pt] at (-0.06,2.05) {manque $1{,}325$}; \draw[->, draw=grisA] (-0.05,2.05) -- (0.335,2.05);
+  \node[etiq, text=bleuA, anchor=west] at (1.06,0.15) {$100/p$}; \node[etiq, text=bleuA, anchor=west] at (1.06,1.33) {$110/p$}; \node[etiq, text=rougeA, anchor=west] at (1.06,3.1) {offre};
+\end{tikzpicture}
+```
+
+Une hausse de la demande, vue de près. La flèche mesure le déséquilibre au prix ancien ; la hausse du prix le comble des deux côtés.
+
+:::
+
+### Qui paie la taxe ?
+
+::: {#thm-im-taxe}
+## Partage d'une petite taxe
+
+Soit $D$ et $S$ de classe $C^1$, avec $D'(p^*) < 0 < S'(p^*)$ à l'équilibre sans taxe. Pour une taxe $t$ par unité, petite, il existe un prix $p_a(t)$ payé par les acheteurs, unique près de $p^*$, tel que $D(p_a) = S(p_a - t)$. La fonction $p_a$ est de classe $C^1$ et
+$$p_a'(0) = \frac{S'(p^*)}{S'(p^*) - D'(p^*)} = \frac{\eta}{\eta - \varepsilon},$$
+où $\varepsilon < 0$ et $\eta > 0$ sont les élasticités de la demande et de l'offre à l'équilibre.
+:::
+
+::: {.proof}
+Soit $F(t, p) = S(p - t) - D(p)$. $F(0, p^*) = 0$ et $\dfrac{\partial F}{\partial p}(0, p^*) = S'(p^*) - D'(p^*) > 0$. Le @thm-im-implicite donne l'existence, l'unicité près de $p^*$, la classe $C^1$, et $p_a'(0) = -\dfrac{-S'(p^*)}{S'(p^*) - D'(p^*)}$. On multiplie en haut et en bas par $\dfrac{p^*}{q^*}$ pour faire apparaître les élasticités.
+:::
+
+*Microéconomie 1* (chapitre 3) donnait cette formule en **admettant** que $p_a$ est dérivable. Il n'y a plus rien à admettre.
+
+::: {#exm-im-taxe}
+## La taxe du fil rouge
+
+Calculer la part d'une petite taxe supportée par les acheteurs du fil rouge. Prévoir $p_a$ pour $t = 1$ et comparer à la valeur exacte $8{,}1520$ (chapitre 3).
+:::
+
+**Résolution.** $\varepsilon = -1$, puisque $D = \dfrac{100}{p}$. $\eta = S'(p^*)\,\dfrac{p^*}{q^*} \approx 2{,}5098 \times \dfrac{7{,}5488}{13{,}2472} \approx 1{,}430$. Donc $p_a'(0) \approx \dfrac{1{,}430}{2{,}430} \approx 0{,}5885$.
+
+**Résultat.** Les acheteurs supportent environ $59\,\%$ d'une petite taxe, bien que la loi puisse la faire payer aux vendeurs. Pour $t = 1$, on prévoit $8{,}137$ ; la valeur exacte est $8{,}152$. La part réelle, $60\,\%$, est un peu plus forte : elle augmente avec la taxe.
+
+### L'effet d'un paramètre sur un choix
+
+Un prix d'équilibre vient d'une égalité entre deux quantités. Un **choix** optimal vient aussi d'une équation : la dérivée du critère est nulle.
+
+::: {#prp-im-choix}
+## Déplacement d'un choix optimal
+
+Soit $f(z, \theta)$ de classe $C^2$, et $z_0$ un point où $\dfrac{\partial f}{\partial z}(z_0, \theta_0) = 0$ et $\dfrac{\partial^2 f}{\partial z^2}(z_0, \theta_0) < 0$. Pour $\theta$ proche de $\theta_0$, il existe un maximum local $z(\theta)$ de $f(\cdot, \theta)$, unique près de $z_0$, de classe $C^1$, et
+$$z'(\theta_0) = -\,\frac{\partial^2 f / \partial \theta\,\partial z}{\partial^2 f / \partial z^2}.$$
+Il est du **signe de la dérivée croisée** $\dfrac{\partial^2 f}{\partial \theta\,\partial z}$.
+:::
+
+::: {.proof}
+On applique le @thm-im-implicite à $F(\theta, z) = \dfrac{\partial f}{\partial z}(z, \theta)$, de classe $C^1$, dont la dérivée par rapport à $z$ est strictement négative au point considéré. Elle le reste près de ce point : $z(\theta)$ est bien un maximum local.
+:::
+
+La condition du second ordre, qui garantit que l'on est à un maximum, fournit aussi le signe du dénominateur. C'est l'une des idées de Samuelson : les conditions d'un maximum ont des conséquences **observables**.
+
+::: {#exm-im-monopole}
+## Un monopole dont le coût augmente
+
+Un monopole fait face au prix $p = 100 - q^2$ et produit au coût unitaire $c$. Trouver son choix pour $c = 25$, puis l'effet d'une petite hausse de $c$ sur la quantité et sur le prix.
+:::
+
+**Résolution.** $\pi(q, c) = (100 - q^2 - c)\,q$. *Choix.* $\dfrac{\partial \pi}{\partial q} = 100 - 3q^2 - c = 0$ : pour $c = 25$, $q = 5$ et $p = 75$. $\dfrac{\partial^2 \pi}{\partial q^2} = -6q = -30 < 0$.
+
+*Effet.* $\dfrac{\partial^2 \pi}{\partial c\,\partial q} = -1$ : $q'(c) = -\dfrac{-1}{-30} = -\dfrac{1}{30}$. Puis $\dfrac{dp}{dc} = -2q\,q'(c) = \dfrac13$.
+
+**Résultat.** Un dinar de coût en plus réduit la production d'environ $0{,}033$ unité et n'augmente le prix que d'un tiers de dinar. Le monopole absorbe le reste. On connaissait le signe d'avance : le coût diminue le profit d'une unité supplémentaire, la dérivée croisée est négative.
+
+```{=latex}
+\needspace{7cm}
+```
+
+### Ce que l'on peut ignorer
+
+Combien ce dinar coûte-t-il au monopole ? Il change sa production : faut-il en tenir compte ?
+
+::: {#thm-im-enveloppe}
+## Théorème de l'enveloppe, sans contrainte
+
+Sous les hypothèses de la @prp-im-choix, soit $V(\theta) = f(z(\theta), \theta)$ la valeur atteinte. Alors
+$$V'(\theta) = \frac{\partial f}{\partial \theta}(z(\theta), \theta).$$
+:::
+
+::: {.proof}
+La règle de la chaîne donne $V'(\theta) = \dfrac{\partial f}{\partial z}(z(\theta), \theta)\,z'(\theta) + \dfrac{\partial f}{\partial \theta}(z(\theta), \theta)$. Le premier terme est nul, parce que $z(\theta)$ annule $\dfrac{\partial f}{\partial z}$.
+:::
+
+En mots : au premier ordre, on peut **ignorer l'ajustement**. Au voisinage d'un maximum, changer un peu son choix ne coûte et ne rapporte presque rien.
+
+::: {#exm-im-enveloppe}
+## Le coût d'un coût
+
+Dans l'@exm-im-monopole, calculer $V'(25)$, où $V(c)$ est le profit maximal. Comparer, pour $c = 28$ et $c = 40$, le profit maximal et le profit du monopole s'il continuait à produire $5$ unités.
+:::
+
+**Résolution.** $\dfrac{\partial \pi}{\partial c} = -q$, donc $V'(25) = -5$. Le profit est $V(25) = 5 \times 50 = 250$. Sans ajustement, le profit est $5\,(75 - c)$ : $235$ pour $c = 28$, $175$ pour $c = 40$. Avec ajustement, $q = \sqrt{\dfrac{100 - c}{3}}$ et $V(c) = 2q^3$ : $2 \times 24^{3/2} \approx 235{,}15$ et $2 \times 20^{3/2} \approx 178{,}89$.
+
+**Résultat.** S'ajuster rapporte $0{,}15$ pour une hausse de $3$ dinars, et $3{,}89$ pour une hausse de $15$ : le gain est de l'ordre du **carré** de la hausse. La droite du profit sans ajustement est tangente à la courbe $V$ et reste dessous (@fig-im-enveloppe) : $V$ est l'**enveloppe** de toutes ces droites.
+
+::: {#fig-im-enveloppe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.082cm,y=0.0098cm]
+  \clip (-12,-85) rectangle (112,470);
+  \foreach \q in {3,4,6}{\draw[line width=0.6pt, draw=bleuA!65] (0,{\q*(100-\q*\q)}) -- (100,{\q*(100-\q*\q)-100*\q});}
+  \fill[white] (-12,-300) rectangle (130,0);
+  \draw[line width=1.1pt, draw=orangeA] (0,375) -- (75,0);
+  \draw[line width=1.4pt, draw=vertA, domain=0:100, samples=80] plot (\x,{2*((100-\x)/3)*sqrt((100-\x)/3)});
+  \draw[axe] (0,0) -- (108,0) node[below, etiq] {$c$}; \draw[axe] (0,0) -- (0,440) node[left, etiq] {profit};
+  \node[eq] at (25,250) {}; \draw[repere] (0,250) node[left, etiq] {$250$} -- (25,250) -- (25,0) node[below, etiq] {$25$};
+  \node[below, etiq] at (75,0) {$75$};
+  \draw[->, draw=orangeA] (58,300) -- (33,215); \node[etiq, text=orangeA, anchor=west] at (56,318) {produire toujours $5$};
+  \draw[->, draw=vertA] (72,190) -- (54,152); \node[etiq, text=vertA, anchor=west] at (70,205) {s'ajuster : $V(c)$};
+\end{tikzpicture}
+```
+
+Le profit en fonction du coût. Chaque droite correspond à une production fixe ; la courbe $V$ les touche toutes et passe au-dessus.
+
+:::
+
+::: {#exm-im-rendement}
+## Le taux de rendement d'un projet
+
+Un projet coûte $100$ aujourd'hui et rapporte $60$ dans un an, puis $60$ dans deux ans. Son **taux de rendement interne** $r$ annule la valeur actuelle nette. Que devient-il si le projet coûte $1$ de plus ? si le dernier revenu augmente de $1$ ?
+:::
+
+**Résolution.** $r$ est défini par $F(I, b, r) = -I + \dfrac{60}{1 + r} + \dfrac{b}{(1 + r)^2} = 0$, avec $I = 100$ et $b = 60$ : $r \approx 13{,}07\,\%$. $\dfrac{\partial F}{\partial r} = -\dfrac{60}{(1+r)^2} - \dfrac{120}{(1+r)^3} \approx -129{,}95$, $\dfrac{\partial F}{\partial I} = -1$ et $\dfrac{\partial F}{\partial b} = \dfrac{1}{(1+r)^2} \approx 0{,}782$.
+
+**Résultat.** $\dfrac{\partial r}{\partial I} = -\dfrac{-1}{-129{,}95} \approx -0{,}0077$ : le rendement perd $0{,}77$ point. $\dfrac{\partial r}{\partial b} = -\dfrac{0{,}782}{-129{,}95} \approx 0{,}0060$ : il gagne $0{,}60$ point. Un dinar aujourd'hui pèse plus qu'un dinar dans deux ans.
+
+::: {.portrait nom="Paul Samuelson" dates="1915 – 2009" lieux="Gary, Chicago, Harvard, MIT" initiales="PS" image="images/portraits/samuelson.jpg" index="Samuelson, Paul"}
+**Des théorèmes qui ont un sens.** Samuelson étudie à Chicago dès seize ans, soutient sa thèse à Harvard en 1941 et enseigne au Massachusetts Institute of Technology. Ses *Foundations of Economic Analysis* paraissent en 1947. Il reçoit en 1970 le prix de la Banque de Suède en sciences économiques, à la mémoire d'Alfred Nobel.
+
+**Lien avec le chapitre.** La statique comparative est l'un des sujets de son article de 1941 : dériver les conditions d'équilibre, et tirer des conditions de maximum ou de stabilité le signe des effets.
+
+::: {.plusloin}
+@Samuelson1941 ; @Samuelson1947 ; notice de la Fondation Nobel [@NobelSamuelson].
+:::
+:::
+
+## Plusieurs équations à la fois {#sec-im-systemes}
+
+Quand deux marchés sont liés, un choc sur l'un déplace les deux prix. Il y a deux inconnues et deux équations. L'idée reste la même : on dérive tout le système. La division par $\dfrac{\partial F}{\partial y}$ devient une multiplication par une **matrice inverse**.
+
+::: {#thm-im-systeme}
+## Théorème des fonctions implicites, cas général (admis provisoirement)
+
+Soit $F : U \to \mathbb{R}^m$ de classe $C^1$ sur un ouvert $U$ de $\mathbb{R}^n \times \mathbb{R}^m$, et $(a, b) \in U$ tel que $F(a, b) = 0$. On note $J_x$ et $J_y$ les matrices des dérivées partielles de $F$ par rapport aux paramètres $x$ et aux inconnues $y$, au point $(a, b)$. Si la matrice carrée $J_y$ est **inversible**, alors, près de $(a, b)$, l'équation $F(x, y) = 0$ définit une fonction $y = \varphi(x)$ et une seule, de classe $C^1$, et
+$$J_\varphi(a) = -\,J_y^{-1}\,J_x.$$
+:::
+
+**Statut.** Ce théorème est **admis ici** et démontré au chapitre 10 (@thm-em-implicite). Une fois l'existence de $\varphi$ acquise, la formule, elle, se démontre en une ligne : on dérive $F(x, \varphi(x)) = 0$ par la règle de la chaîne (@thm-df-chaine), ce qui donne $J_x + J_y\,J_\varphi = 0$. Pour $m = 1$, $J_y$ est le nombre $\dfrac{\partial F}{\partial y}$ et l'on retrouve le @thm-im-implicite.
+
+En pratique, on n'inverse pas la matrice : on écrit le système linéaire $J_y\,dy = -J_x\,dx$ et on le résout.
+
+::: {.methode titre="Dériver un système d'équilibre"}
+1. Écrire autant d'équations que d'inconnues, sous la forme $F_i = 0$.
+2. Vérifier que le point de départ est une solution.
+3. Écrire la différentielle de chaque équation ; mettre les inconnues $dy_j$ à gauche, les paramètres à droite.
+4. Vérifier que le déterminant n'est pas nul ; résoudre.
+:::
+
+::: {#exm-im-marches}
+## Deux marchés liés
+
+Sur deux marchés, la demande est $60 - 2p_1 + p_2$ et $60 + p_1 - 2p_2$ ; l'offre est $p_1$ et $p_2$. Trouver l'équilibre. La demande du bien 2 augmente de $8$ : que deviennent les prix ? Comparer à ce que l'on trouve en gardant $p_1$ fixe.
+:::
+
+**Résolution.** L'équilibre s'écrit $3p_1 - p_2 = 60$ et $-p_1 + 3p_2 = 60$ : $p_1 = p_2 = 30$. Le choc $d\theta = 8$ n'entre que dans la seconde équation :
+$$\begin{pmatrix} 3 & -1 \\ -1 & 3 \end{pmatrix} \begin{pmatrix} dp_1 \\ dp_2 \end{pmatrix} = \begin{pmatrix} 0 \\ 8 \end{pmatrix}, \qquad \begin{pmatrix} dp_1 \\ dp_2 \end{pmatrix} = \frac18 \begin{pmatrix} 3 & 1 \\ 1 & 3 \end{pmatrix} \begin{pmatrix} 0 \\ 8 \end{pmatrix} = \begin{pmatrix} 1 \\ 3 \end{pmatrix}.$$
+
+**Résultat.** Les prix passent à $31$ et $33$, exactement, car le système est linéaire. En gardant $p_1 = 30$, on aurait trouvé $dp_2 = \dfrac83 \approx 2{,}67$. L'analyse d'un seul marché **sous-estime** l'effet : le prix 2 fait monter le prix 1, qui augmente à son tour la demande du bien 2 (@fig-im-marches).
+
+::: {#fig-im-marches}
+
+```{=latex}
+\begin{tikzpicture}[x=1.45cm,y=1.05cm]
+  \draw[axe] (0,0) -- (4.6,0) node[below, etiq] {$p_1$}; \draw[axe] (0,0) -- (0,5.6) node[left, etiq] {$p_2$};
+  \begin{scope} \clip (0,0) rectangle (4.3,5.4);
+    \draw[line width=1.1pt, draw=bleuA] (0,-2) -- (4.3,10.9);
+    \draw[line width=1.1pt, draw=rougeA] (0,0.667) -- (4.3,2.1);
+    \draw[line width=1.1pt, draw=rougeA, dashed] (0,3.333) -- (4.3,4.767);
+  \end{scope}
+  \node[eq] at (1,1) {}; \node[eq] at (2,4) {}; \node[pt=orangeA] at (1,3.667) {};
+  \draw[->, line width=1pt, draw=orangeA] (1,1.12) -- (1,3.53);
+  \draw[repere] (1,1) -- (1,0) node[below, etiq] {$30$}; \draw[repere] (2,4) -- (2,0) node[below, etiq] {$31$};
+  \draw[repere] (1,1) -- (0,1) node[left, etiq] {$30$}; \draw[repere] (2,4) -- (0,4) node[left, etiq] {$33$}; \draw[repere] (1,3.667) -- (0,3.667) node[left, etiq, yshift=-3pt] {$32{,}67$};
+  \node[etiq, text=bleuA, anchor=west] at (2.45,5.15) {équilibre du marché 1};
+  \node[etiq, text=rougeA, anchor=west] at (4.35,2.1) {marché 2, avant}; \node[etiq, text=rougeA, anchor=west] at (4.35,4.75) {marché 2, après};
+  \draw[->, draw=grisA] (3.0,2.95) -- (1.1,2.75); \node[etiq, text=orangeA, anchor=west] at (3.0,2.98) {effet à $p_1$ fixe};
+\end{tikzpicture}
+```
+
+Deux marchés liés. À $p_1$ fixe, on monte à la verticale ; mais le marché 1 n'est plus en équilibre, et l'on doit revenir sur sa droite.
+
+:::
+
+::: {#exm-im-consommateur}
+## Le choix d'un consommateur, sans formule de demande
+
+Le consommateur du fil rouge, d'utilité $u = x_1 x_2$, dispose de $m = 1\,200$ ; les prix sont $30$ et $60$. Son panier vérifie $p_2 x_2 = p_1 x_1$ (taux marginal de substitution égal au prix relatif) et $p_1 x_1 + p_2 x_2 = m$. Vérifier que $(20, 10)$ convient, puis calculer l'effet d'une petite hausse de $p_1$.
+:::
+
+**Résolution.** $60 \times 10 = 30 \times 20$ et $600 + 600 = 1\,200$. On différentie les deux équations par rapport à $p_1$ :
+$$-30\,dx_1 + 60\,dx_2 = 20\,dp_1, \qquad 30\,dx_1 + 60\,dx_2 = -20\,dp_1.$$
+Le déterminant vaut $-1\,800 - 1\,800 = -3\,600 \ne 0$. On soustrait la première de la seconde : $60\,dx_1 = -40\,dp_1$.
+
+**Résultat.** $\dfrac{\partial x_1}{\partial p_1} = -\dfrac23$ et $\dfrac{\partial x_2}{\partial p_1} = 0$. La formule $x_1 = \dfrac{m}{2p_1}$ donne bien $-\dfrac{1\,200}{2 \times 900} = -\dfrac23$. L'intérêt de la méthode est ailleurs : elle s'applique aussi quand il n'y a pas de formule.
+
+::: {.attention titre="Le bon déterminant"}
+C'est la matrice des dérivées par rapport aux **inconnues** qui doit être inversible, non celle des paramètres. Si son déterminant est très petit sans être nul, la formule est juste, mais les effets sont énormes et la prévision linéaire ne vaut que pour de très petits chocs.
+:::
+
+## Fonctions homogènes {#sec-im-homogenes}
+
+Doubler tous les facteurs double-t-il la production ? Doubler tous les prix et le revenu change-t-il le panier ? Ces questions portent sur ce qui arrive quand on change **toute l'échelle**.
+
+### Le degré
+
+::: {#def-im-homogene}
+## Fonction homogène
+
+Soit $C$ une partie de $\mathbb{R}^n$ telle que $tx \in C$ dès que $x \in C$ et $t > 0$ ; on dit que $C$ est un **cône**. Une fonction $f : C \to \mathbb{R}$ est **homogène de degré $k$** ($k \in \mathbb{R}$) si
+$$f(tx) = t^k f(x) \qquad \text{pour tout } x \in C \text{ et tout } t > 0.$$
+:::
+
+- $t$ : le facteur d'échelle, le même pour **toutes** les variables ;
+- $k = 1$ : la valeur est multipliée comme les variables ; $k = 0$ : elle ne change pas.
+
+En économie, $C$ est le plus souvent l'ensemble des vecteurs à coordonnées strictement positives, qui est un cône ouvert.
+
+::: {#exm-im-degres}
+## Quel degré ?
+
+Étudier $K^{0{,}3} L^{0{,}5}$ ; $\dfrac{m}{2p_1}$ en fonction de $(p_1, p_2, m)$ ; $\min(K, 2L)$ ; $\sqrt{x_1} + x_2$.
+:::
+
+**Résolution.** $(tK)^{0{,}3} (tL)^{0{,}5} = t^{0{,}8} K^{0{,}3} L^{0{,}5}$. $\dfrac{tm}{2tp_1} = \dfrac{m}{2p_1}$. $\min(tK, 2tL) = t \min(K, 2L)$. Enfin $\sqrt{tx_1} + tx_2 = \sqrt t\,\sqrt{x_1} + t\,x_2$ : les deux termes changent à des rythmes différents. En $(1, 1)$, la valeur est $2$ ; en $(4, 4)$, $6 = 4^k \times 2$ imposerait $4^k = 3$ ; en $(16, 16)$, $20 = 16^k \times 2$ imposerait $16^k = 10 \ne 3^2$.
+
+**Résultat.** Degrés $0{,}8$, $0$ et $1$ ; la dernière n'est homogène d'aucun degré. La fonction $\min$ montre qu'une fonction homogène n'est pas toujours dérivable.
+
+::: {#prp-im-regles}
+## Règles de calcul
+
+Soit $f$ et $g$ homogènes de degrés $k$ et $l$ sur le même cône.
+
+1. Si $k = l$, $\alpha f + \beta g$ est homogène de degré $k$.
+2. $fg$ est homogène de degré $k + l$ ; $\dfrac fg$, là où $g \ne 0$, de degré $k - l$.
+3. Si $f > 0$, $f^r$ est homogène de degré $kr$.
+:::
+
+::: {.proof}
+$\alpha f(tx) + \beta g(tx) = t^k(\alpha f(x) + \beta g(x))$ ; $f(tx)\,g(tx) = t^{k+l} f(x) g(x)$, et de même pour le quotient ; $(t^k f(x))^r = t^{kr} f(x)^r$.
+:::
+
+::: {#thm-im-derivees}
+## Dérivées d'une fonction homogène
+
+Soit $f$ homogène de degré $k$ et de classe $C^1$ sur un cône ouvert $C$. Ses dérivées partielles sont homogènes de degré $k - 1$.
+:::
+
+::: {.proof}
+On fixe $t > 0$ et on dérive par rapport à $x_i$ les deux membres de $f(tx) = t^k f(x)$. À gauche, la règle de la chaîne donne $t\,\dfrac{\partial f}{\partial x_i}(tx)$ ; à droite, $t^k\,\dfrac{\partial f}{\partial x_i}(x)$. On divise par $t$.
+:::
+
+Avec des rendements constants ($k = 1$), les productivités marginales sont homogènes de degré $0$ : elles ne dépendent que du **rapport** $\dfrac KL$, non de la taille de l'entreprise.
+
+### Le théorème d'Euler
+
+::: {#thm-im-euler}
+## Théorème d'Euler
+
+Soit $f$ de classe $C^1$ sur un cône ouvert $C$. Alors $f$ est homogène de degré $k$ **si et seulement si**
+$$\sum_{i=1}^n x_i\,\frac{\partial f}{\partial x_i}(x) = k\,f(x) \qquad \text{pour tout } x \in C.$$
+:::
+
+::: {.proof}
+*Sens direct.* On fixe $x$ et on dérive $f(tx) = t^k f(x)$ par rapport à $t$ : $\displaystyle\sum_i x_i\,\frac{\partial f}{\partial x_i}(tx) = k\,t^{k-1} f(x)$. On prend $t = 1$.
+
+*Réciproque.* On fixe $x$ et l'on pose $g(t) = t^{-k} f(tx)$ pour $t > 0$. Alors
+$$g'(t) = -k\,t^{-k-1} f(tx) + t^{-k} \sum_i x_i\,\frac{\partial f}{\partial x_i}(tx) = t^{-k-1}\left(-k\,f(tx) + \sum_i (tx_i)\,\frac{\partial f}{\partial x_i}(tx)\right).$$
+La parenthèse est nulle : c'est l'hypothèse au point $tx$. Donc $g$ est constante, égale à $g(1) = f(x)$, et $f(tx) = t^k f(x)$.
+:::
+
+- *Lecture géométrique* : le membre de gauche est la dérivée de $f$ dans la direction du rayon qui part de l'origine ;
+- *lecture en élasticités* : si $f(x) \ne 0$, on divise par $f(x)$ : **la somme des élasticités partielles vaut $k$**.
+
+::: {#exm-im-epuisement}
+## Le produit est-il exactement partagé ?
+
+Une entreprise produit $f(K, L) = \sqrt{KL}$ avec $K = 100$ et $L = 64$. Le produit vaut $1$ dinar et chaque facteur est payé à sa productivité marginale. Que reste-t-il ?
+:::
+
+**Résolution.** $f = 80$ ; $\dfrac{\partial f}{\partial K} = 0{,}4$ et $\dfrac{\partial f}{\partial L} = 0{,}625$ (chapitre 6). Le capital reçoit $100 \times 0{,}4 = 40$, le travail $64 \times 0{,}625 = 40$.
+
+**Résultat.** $40 + 40 = 80$ : il ne reste rien, et il ne manque rien. C'est le théorème d'Euler pour $k = 1$.
+
+::: {#cor-im-epuisement}
+## Épuisement du produit
+
+Soit $f$ une fonction de production de classe $C^1$, homogène de degré $k$, et $f(x) > 0$. Si chaque facteur est payé à sa productivité marginale, la part du produit versée aux facteurs est $k$ : tout le produit si $k = 1$, une partie si $k < 1$, davantage que le produit si $k > 1$.
+:::
+
+::: {.proof}
+La somme versée est $\displaystyle\sum_i x_i\,\frac{\partial f}{\partial x_i}(x) = k\,f(x)$ (@thm-im-euler).
+:::
+
+Avec des rendements croissants, payer chaque facteur à sa productivité marginale est donc **impossible** sans perte. Ce n'est pas un détail : la théorie concurrentielle de la répartition suppose des rendements qui ne sont pas croissants. Le coût moyen, étudié dans *Microéconomie 1* (chapitre 7), dit la même chose autrement : il décroît quand $k > 1$, et un prix égal au coût marginal ne couvre plus les coûts.
+
+::: {.portrait nom="Philip Wicksteed" dates="1844 – 1927" lieux="Leeds, Dukinfield, Londres" initiales="PW" image="images/portraits/wicksteed.jpg" index="Wicksteed, Philip"}
+**Un pasteur mathématicien.** Wicksteed est pasteur unitarien de 1867 à 1897, à Taunton, à Dukinfield, puis à Londres. Il est aussi connu pour ses travaux sur Dante. Son *Essay* de 1894 veut démontrer que la règle de la productivité marginale partage exactement le produit.
+
+**Lien avec le chapitre.** Il pose la question du @cor-im-epuisement. Le résultat vaut quand la production varie dans la même proportion que les facteurs, à prix du produit donné. Wicksteed a plus tard retiré sa thèse, qu'il croyait fausse ; elle demandait seulement d'être limitée à ce cas.
+
+::: {.plusloin}
+@Wicksteed1894 ; compte rendu de @Flux1894 ; notices de @Steedman2018 et de l'encyclopédie en ligne Encyclopedia.com [@EncyclopediaWicksteed].
+:::
+:::
+
+::: {#cor-im-demande}
+## Une demande sans illusion monétaire
+
+Soit $x_i(p_1, \dots, p_n, m)$ une demande de classe $C^1$, strictement positive et homogène de degré $0$. La somme de ses élasticités par rapport à tous les prix et au revenu est **nulle**.
+:::
+
+::: {.proof}
+C'est la lecture en élasticités du théorème d'Euler, avec $k = 0$.
+:::
+
+L'homogénéité elle-même est démontrée dans *Microéconomie 1* : multiplier tous les prix et le revenu par le même nombre ne change pas l'ensemble de budget.
+
+::: {#exm-im-demande0}
+## Trois élasticités
+
+La demande du bien 1 est $x_1 = \dfrac{m\,p_2}{p_1(p_1 + p_2)}$. Calculer ses trois élasticités pour $p_1 = 10$, $p_2 = 20$ et $m = 300$. Contrôler leur somme.
+:::
+
+**Résolution.** $\ln x_1 = \ln m + \ln p_2 - \ln p_1 - \ln(p_1 + p_2)$. L'élasticité-prix est $-1 - \dfrac{p_1}{p_1 + p_2} = -\dfrac43$ ; l'élasticité croisée est $1 - \dfrac{p_2}{p_1 + p_2} = \dfrac13$ ; l'élasticité-revenu est $1$.
+
+**Résultat.** $-\dfrac43 + \dfrac13 + 1 = 0$. Qui connaît deux élasticités connaît la troisième. C'est aussi un **contrôle** : une demande estimée dont la somme des élasticités est loin de zéro n'est pas compatible avec un choix sous contrainte de budget.
+
+### Fonctions homothétiques
+
+L'utilité $x_1 x_2 + 5$ n'est pas homogène. Elle classe pourtant les paniers comme $x_1 x_2$. La bonne notion pour une utilité ne doit pas dépendre de l'échelle de mesure.
+
+::: {#def-im-homothetique}
+## Fonction homothétique
+
+Une fonction $u$, définie sur un cône, est **homothétique** si $u = g \circ h$, où $h$ est homogène de degré $k > 0$, à valeurs dans un intervalle, et $g$ est strictement croissante sur cet intervalle.
+:::
+
+::: {#thm-im-tms}
+## Un taux marginal de substitution constant le long des rayons
+
+Soit $u = g \circ h$ homothétique sur l'ensemble des paniers $x_1, x_2 > 0$, avec $g$ et $h$ de classe $C^1$, $g' > 0$, et les dérivées partielles de $h$ strictement positives. Alors le taux marginal de substitution vérifie
+$$TMS(tx_1, tx_2) = TMS(x_1, x_2) \qquad \text{pour tout } t > 0.$$
+:::
+
+::: {.proof}
+Par la règle de la chaîne, $\dfrac{\partial u}{\partial x_i} = g'(h(x))\,\dfrac{\partial h}{\partial x_i}(x)$. Dans le rapport, $g'(h(x))$ se simplifie : le TMS de $u$ est celui de $h$. Or les deux dérivées partielles de $h$ sont homogènes de degré $k - 1$ (@thm-im-derivees) ; leur rapport est homogène de degré $0$ (@prp-im-regles).
+:::
+
+Conséquence : à prix donnés, si un panier vérifie « TMS égal au prix relatif », son double aussi. Si le revenu est multiplié par deux, le consommateur double donc tout son panier, dès lors que cette condition caractérise son choix. Les courbes d'indifférence sont des **agrandissements** les unes des autres (@fig-im-rayons).
+
+::: {#fig-im-rayons}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.62cm,y=0.62cm]
+    \draw[axe] (0,0) -- (8.6,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,7.6) node[left, etiq] {$x_2$};
+    \begin{scope} \clip (0,0) rectangle (8.2,7.2);
+      \foreach \c/\a in {4/0.5,16/2.1,36/4.8}{\draw[line width=1.1pt, draw=vertA, domain=\a:8.2, samples=70] plot (\x,{\c/\x});}
+      \draw[draw=grisA, dashed] (0,0) -- (8,8);
+      \foreach \m in {2,4,6}{\draw[line width=0.9pt, draw=orangeA] (\m-0.8,\m+0.8) -- (\m+0.8,\m-0.8);}
+    \end{scope}
+    \foreach \m in {2,4,6}{\node[eq] at (\m,\m) {};}
+    \node[font=\footnotesize\bfseries, text=encre] at (4,8.1) {$x_1 x_2$ : homothétique};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.62cm,y=0.62cm]
+    \draw[axe] (0,0) -- (8.6,0) node[below, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,7.6) node[left, etiq] {$x_2$};
+    \begin{scope} \clip (0,0) rectangle (8.2,7.2);
+      \foreach \m in {1,3,5}{\draw[line width=1.1pt, draw=vertA, domain=0.01:8.2, samples=120] plot (\x,{\m+2*sqrt(\m)-2*sqrt(\x)});}
+      \draw[draw=grisA, dashed] (0,0) -- (8,8);
+      \foreach \m/\s in {1/1,3/0.57735,5/0.44721}{\draw[line width=0.9pt, draw=orangeA] (\m-0.9,{\m+0.9*\s}) -- (\m+0.9,{\m-0.9*\s});}
+    \end{scope}
+    \foreach \m in {1,3,5}{\node[eq] at (\m,\m) {};}
+    \node[font=\footnotesize\bfseries, text=encre] at (4,8.1) {$2\sqrt{x_1} + x_2$ : non homothétique};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les tangentes le long d'un rayon. À gauche, elles sont parallèles ; à droite, la pente diminue quand on s'éloigne de l'origine.
+
+:::
+
+::: {#exm-im-homothetique}
+## Homogène, homothétique, ou ni l'un ni l'autre ?
+
+Classer $x_1 x_2 + 5$ ; $\ln x_1 + \ln x_2$ ; $2\sqrt{x_1} + x_2$, pour $x_1, x_2 > 0$.
+:::
+
+**Résolution.** $x_1 x_2 + 5 = g(x_1 x_2)$ avec $g(z) = z + 5$ ; elle n'est pas homogène : elle vaut $6$ en $(1, 1)$, $9$ en $(2, 2)$ et $21$ en $(4, 4)$, or $6 \times \left(\dfrac96\right)^2 = 13{,}5$. $\ln x_1 + \ln x_2 = \ln(x_1 x_2)$. Pour la troisième, $TMS = \dfrac{1/\sqrt{x_1}}{1} = \dfrac{1}{\sqrt{x_1}}$, qui change le long d'un rayon : le @thm-im-tms l'exclut.
+
+**Résultat.** Homothétique et non homogène ; de même pour la deuxième, qui vaut $0$ en $(1, 1)$ et $\ln 4$ en $(2, 2)$ ; ni l'un ni l'autre pour la troisième. La @fig-im-organigramme-homogene résume la démarche.
+
+::: {#fig-im-organigramme-homogene}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\small, scale=0.84, transform shape]
+  \node[boite=bleuA, text width=62mm] (z) {Calculer $f(tx)$, avec le même $t$ pour toutes les variables};
+  \node[decision, below=of z, text width=38mm] (a) {$f(tx) = t^k f(x)$ ?};
+  \node[boite=vertA, right=of a, text width=54mm] (a1) {Homogène de degré $k$ : Euler, dérivées de degré $k - 1$};
+  \node[decision, below=of a, text width=38mm] (b) {$f = g \circ h$, $g$ croissante,\\ $h$ homogène ?};
+  \node[boite=vertA, right=of b, text width=54mm] (b1) {Homothétique : TMS constant le long des rayons};
+  \node[boite=orangeA, below=of b, text width=62mm] (c) {Calculer le TMS en $x$ et en $2x$ : s'ils diffèrent, $f$ n'est pas homothétique};
+  \draw[fleche] (z) -- (a);
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b);
+  \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {on ne voit pas} (c);
+\end{tikzpicture}
+```
+
+Organigramme : homogène, homothétique, ou ni l'un ni l'autre.
+
+:::
+
+```{=latex}
+\needspace{10cm}
+```
+
+## Sur ordinateur {#sec-im-numerique}
+
+### Suivre un équilibre pas à pas
+
+La dérivée prévoit bien un petit déplacement. Pour un grand, on avance par étapes et, à chaque étape, on corrige la prévision par la méthode de Newton (@def-fv-newton).
+
+::: {#def-im-suivi}
+## Prévision et correction
+
+Soit $F(a, p) = 0$ l'équation qui définit $p(a)$. Partant d'une solution $(a, p)$ et d'un pas $h$ :
+
+- **prévision** : $\tilde p = p + h\,p'(a)$, avec $p'(a) = -\dfrac{\partial F/\partial a}{\partial F/\partial p}$ ;
+- **correction** : une ou plusieurs étapes de Newton sur $F(a + h, \cdot) = 0$, à partir de $\tilde p$.
+:::
+
+::: {#exm-im-suivi}
+## La demande double
+
+Dans le fil rouge, suivre le prix quand $a$ passe de $100$ à $200$ par pas de $20$. Faire la première étape à la main.
+:::
+
+**Résolution.** *Prévision.* $\tilde p = 7{,}5488 + 20 \times 0{,}03106 \approx 8{,}1700$. *Correction.* Avec $F = p + \dfrac{p^2}{10} - \dfrac{120}{p}$ : $F(\tilde p) \approx 8{,}1700 + 6{,}6749 - 14{,}6879 = 0{,}1570$ et $\dfrac{\partial F}{\partial p} = 1 + \dfrac{\tilde p}{5} + \dfrac{120}{\tilde p^2} \approx 4{,}4318$. Donc $p \approx 8{,}1700 - \dfrac{0{,}1570}{4{,}4318} \approx 8{,}1346$. La suite est au @tbl-im-suivi.
+
+| $a$ | Prévision | Après une correction | Prix exact |
+|:---:|:---------:|:--------------------:|:----------:|
+| $120$ | $8{,}1700$ | $8{,}1346$ | $8{,}1346$ |
+| $140$ | $8{,}6883$ | $8{,}6614$ | $8{,}6615$ |
+| $160$ | $9{,}1636$ | $9{,}1424$ | $9{,}1424$ |
+| $180$ | $9{,}6037$ | $9{,}5865$ | $9{,}5865$ |
+| $200$ | $10{,}0143$ | $10{,}0000$ | $10$ |
+
+: Prévision et correction, pas de 20 {#tbl-im-suivi}
+
+**Résultat.** Le dernier prix se vérifie de tête : $10 + \dfrac{100}{10} = 20 = \dfrac{200}{10}$. Une seule prévision de $100$ à $200$ aurait donné $10{,}655$ (@fig-im-suivi).
+
+::: {#fig-im-suivi}
+
+```{=latex}
+\begin{tikzpicture}[x=0.098cm,y=1.75cm]
+  \begin{scope}[shift={(-95,-7.3)}]
+    \draw[axe] (95,7.3) -- (209,7.3) node[below, etiq] {$a$}; \draw[axe] (95,7.3) -- (95,10.95) node[left, etiq] {$p$};
+    \foreach \a in {100,120,140,160,180,200}{\draw[draw=grisA] (\a,7.3) -- (\a,7.25) node[below, etiq] {$\a$};}
+    \foreach \p in {8,9,10}{\draw[draw=grisA] (95,\p) -- (94,\p) node[left, etiq] {$\p$};}
+    \draw[line width=1.3pt, draw=vertA, domain=7.5488:10.12, samples=60, variable=\p] plot ({\p*\p*(1+\p/10)},\p);
+    \draw[line width=0.9pt, draw=rougeA, dashed] (100,7.5488) -- (200,10.655);
+    \draw[line width=1pt, draw=orangeA] (100,7.5488) -- (120,8.17) -- (120,8.1346) -- (140,8.6883) -- (140,8.6615) -- (160,9.1636) -- (160,9.1424) -- (180,9.6037) -- (180,9.5865) -- (200,10.0143);
+    \foreach \a/\p in {120/8.1346,140/8.6615,160/9.1424,180/9.5865,200/10}{\node[pt=vertA] at (\a,\p) {};}
+    \node[eq] at (100,7.5488) {}; \node[pt=rougeA] at (200,10.655) {};
+    \node[etiq, text=rougeA, anchor=east] at (184,10.45) {une seule prévision}; \node[etiq, text=rougeA, anchor=west] at (201,10.655) {$10{,}655$}; \node[etiq, anchor=west] at (201,9.93) {$10$};
+    \draw[->, draw=grisA] (172,8.5) -- (151,8.93); \node[etiq, text=vertA, anchor=west] at (172,8.5) {prix d'équilibre $p(a)$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Suivre le prix d'équilibre. En orange, prévisions et corrections ; en tireté, la tangente au point de départ.
+
+:::
+
+### Contrôler une homogénéité
+
+Pour tester qu'une fonction est homogène, on calcule $\dfrac{\ln\bigl(f(tx)/f(x)\bigr)}{\ln t}$ en plusieurs points et pour plusieurs $t$ : ce nombre doit être toujours le même, le degré. Un essai qui échoue prouve que la fonction ne l'est pas ; des essais qui réussissent ne prouvent rien, mais ils détectent les erreurs de formule.
+
+```{r}
+#| label: im-calculs-r
+suivre <- function(a, but, h, corr) {   # prix d'équilibre du fil rouge
+  p <- uniroot(function(p) p + p^2/10 - a/p, c(1, 30), tol = 1e-12)$root
+  while (a < but) {
+    p <- p + h * (1/p) / (1 + p/5 + a/p^2); a <- a + h     # prévision
+    for (k in seq_len(corr))                               # correction
+      p <- p - (p + p^2/10 - a/p) / (1 + p/5 + a/p^2)
+  }
+  p }
+suivre(100, 110, 10, 0)              # attendu : 7.8594
+suivre(100, 110, 10, 3)              # attendu : 7.8501
+suivre(100, 200, 100, 0)             # attendu : 10.6551
+suivre(100, 200, 20, 2)              # attendu : 10
+solve(matrix(c(3, -1, -1, 3), 2), c(0, 8))     # attendu : 1 3
+degre <- function(f, x, t) log(f(t * x) / f(x)) / log(t)
+f <- function(x) x[1]^0.3 * x[2]^0.5
+g <- function(x) sqrt(x[1]) + x[2]
+c(degre(f, c(2, 5), 3), degre(f, c(7, 1), 9))  # attendu : 0.8 0.8
+c(degre(g, c(1, 1), 4), degre(g, c(1, 1), 16)) # attendu : 0.7925 0.8305
+```
+
+```{python}
+#| label: im-calculs-python
+import numpy as np
+from scipy.optimize import brentq
+
+def implicite(F, x, y, t=1e-5):
+    """Gradient de y(x) défini par F(x, y) = 0, par quotients centrés."""
+    x = np.asarray(x, dtype=float)
+    Fy = (F(x, y + t) - F(x, y - t)) / (2 * t)
+    Fx = [(F(x + t * e, y) - F(x - t * e, y)) / (2 * t)
+          for e in np.eye(len(x))]
+    return -np.array(Fx) / Fy
+
+# Fil rouge : x = (a, taxe), y = prix payé
+F = lambda x, p: (p - x[1]) + (p - x[1])**2 / 10 - x[0] / p
+p0 = brentq(lambda p: F((100, 0), p), 1, 30)
+print(p0, implicite(F, (100, 0), p0))    # attendu : 7.5488 0.0311 0.5885
+
+# Taux de rendement : x = (coût, dernier revenu)
+V = lambda x, r: -x[0] + 60 / (1 + r) + x[1] / (1 + r)**2
+r0 = brentq(lambda r: V((100, 60), r), 0, 1)
+print(r0, implicite(V, (100, 60), r0))   # attendu : 0.1307 -0.0077 0.0060
+
+# Euler : part du produit versée aux facteurs
+f = lambda x: np.sqrt(x[0] * x[1])
+x, t = np.array([100.0, 64.0]), 1e-5
+g = [(f(x + t * e) - f(x - t * e)) / (2 * t) for e in np.eye(2)]
+print(x * g, x @ g, f(x))                # attendu : 40 40 80 80
+```
+
+::: {.critique titre="Ce que la statique comparative ne dit pas"}
+Elle compare deux équilibres ; elle ne dit pas que l'on passe de l'un à l'autre, ni en combien de temps. Un marché dont le prix s'éloigne de l'équilibre après un choc vérifie les mêmes formules. C'est pourquoi l'article de Samuelson de 1941 étudie ensemble la statique comparative et la stabilité [@Samuelson1941]. Les volumes de dynamique y reviendront.
+
+La méthode est aussi **locale**. Elle suppose que l'économie reste près du même équilibre ; s'il y en a plusieurs, un grand choc peut la faire passer de l'un à l'autre, et un équilibre peut disparaître (@exr-im-7).
+:::
+
+```{=latex}
+\needspace{11cm}
+```
+
+## Synthèse {#sec-im-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- Si $F(a, b) = 0$ et $\dfrac{\partial F}{\partial y}(a, b) \ne 0$, l'équation $F(x, y) = 0$ définit $y$ comme fonction de $x$ **près du point**, et $\dfrac{\partial y}{\partial x_i} = -\dfrac{\partial F / \partial x_i}{\partial F / \partial y}$.
+- **Prix d'équilibre** : déséquilibre créé à prix fixe, divisé par ce que retire une hausse d'un dinar.
+- **Petite taxe** : la part des acheteurs est $\dfrac{\eta}{\eta - \varepsilon}$. Le côté qui réagit le moins paie le plus.
+- **Choix optimal** : il varie dans le sens de la dérivée croisée. **Enveloppe** : au premier ordre, la valeur ne tient pas compte de l'ajustement.
+- **Plusieurs équations** : résoudre $J_y\,dy = -J_x\,dx$.
+- **Homogène de degré $k$** : $f(tx) = t^k f(x)$, ce qui équivaut à $\sum x_i \dfrac{\partial f}{\partial x_i} = k f$. Avec $k = 1$, les productivités marginales épuisent le produit ; avec $k = 0$, la somme des élasticités est nulle.
+- **Homothétique** : TMS constant le long des rayons.
+:::
+
+La @fig-im-demonstrations montre l'ordre des démonstrations, et le @tbl-im-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-------------------------|:------------------------------------|:-----------------------|
+| Pente d'une courbe $F = 0$ ? | $-F_x / F_y$ (@thm-im-implicite) | `implicite()` |
+| Courbure ? | @cor-im-seconde | quotient centré |
+| Effet sur un prix ? | @thm-im-prix | `uniroot()`, `brentq()` |
+| Partage d'une taxe ? | $\eta / (\eta - \varepsilon)$ (@thm-im-taxe) | prix exact |
+| Effet sur un profit maximal ? | Dérivée partielle seule (@thm-im-enveloppe) | recalculer le maximum |
+| Plusieurs marchés ? | Système linéaire (@thm-im-systeme) | `solve()` |
+| Grand déplacement ? | Prévision et correction (@def-im-suivi) | `suivre()` |
+| Fonction homogène ? | Calculer $f(tx)$ ; Euler (@thm-im-euler) | `degre()` |
+
+: Méthodes du chapitre {#tbl-im-methodes}
+
+::: {#fig-im-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=orA, text width=34mm] (vi) {Valeurs intermédiaires\\ (ch. 2)};
+  \node[boite=orA, text width=34mm, right=of vi] (af) {Accroissements finis\\ (ch. 6)};
+  \node[boite=orA, text width=34mm, right=of af] (ch) {Règle de la chaîne\\ (ch. 6)};
+  \node[boite=bleuA, text width=34mm, below=of vi] (im) {\textbf{Fonctions implicites},\\ une équation};
+  \node[boite=vertA, text width=34mm, below=of im] (pr) {Prix d'équilibre,\\ \textbf{partage d'une taxe}};
+  \node[boite=vertA, text width=34mm, right=of im] (cx) {Choix optimal};
+  \node[boite=violetA, text width=34mm, below=of cx] (en) {\textbf{Enveloppe}};
+  \node[boite=orangeA, text width=34mm, below=of ch] (de) {Dérivées de\\ degré $k - 1$};
+  \node[boite=orangeA, text width=34mm, below=of de] (tm) {TMS constant\\ par rayon};
+  \node[boite=orangeA, text width=34mm, below=of tm] (eu) {\textbf{Euler} : épuisement,\\ élasticités};
+  \draw[fleche] (vi) -- (im); \draw[fleche] (af.south) -- ++(0,-3mm) -| (im.60);
+  \draw[fleche] (im) -- (pr); \draw[fleche] (im) -- (cx); \draw[fleche] (cx) -- (en);
+  \draw[fleche] (ch) -- (de); \draw[fleche] (de) -- (tm);
+  \draw[fleche] (ch.east) -- ++(4mm,0) |- (eu.east); \draw[fleche] (ch.west) -- ++(-6mm,0) |- (en.east);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. À gauche, les fonctions implicites ; à droite, les fonctions homogènes.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 8.** Fonctions concaves : quand la condition du premier ordre suffit-elle ?
+- **Chapitre 9.** Le théorème de l'enveloppe avec une contrainte.
+- **Chapitre 10.** Démonstration du théorème pour plusieurs équations.
+- ***Microéconomie 1*.** Chapitre 3 : incidence d'une taxe ; chapitre 5 : demande homogène ; chapitre 7 : rendements d'échelle.
+- ***Microéconomie 2*.** Équations de la demande compensée, marchés liés.
+- **Dynamique.** Stabilité d'un équilibre.
+:::
+
+**Retour au problème.** *Un paramètre change un peu : de combien la solution change-t-elle ?* On dérive l'équation. Le prix varie du déséquilibre créé, divisé par la réaction du marché : $0{,}1325 / 4{,}2646 \approx 0{,}031$ dinar par unité de $a$. Pour $a = 110$, on prévoit $+0{,}311$ et l'on trouve $+0{,}301$. Et l'on sait maintenant ce qui rendrait la hausse plus forte : des courbes qui réagissent moins au prix.
+
+## Questions de compréhension {#sec-im-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Pour dériver une fonction définie par une équation, il faut d'abord résoudre l'équation. »
+
+*Réponse.* Faux. On dérive l'équation elle-même ; il suffit de connaître **un** point de la courbe (@exm-im-pente).
+
+**Question 2.** « Si $\dfrac{\partial F}{\partial y} = 0$, l'équation ne définit pas $y$ comme fonction de $x$. »
+
+*Réponse.* Faux. On ne peut pas conclure : $y^3 = x$ définit une fonction (@exm-im-echecs).
+
+**Question 3.** « Une taxe versée par les vendeurs est supportée par les vendeurs. »
+
+*Réponse.* Faux en général. Le partage dépend des élasticités, non de celui qui paie l'administration (@thm-im-taxe).
+
+**Question 4.** « Le théorème de l'enveloppe dit que l'entreprise ne s'ajuste pas. »
+
+*Réponse.* Faux. Elle s'ajuste, mais cet ajustement n'a pas d'effet sur le profit au premier ordre (@exm-im-enveloppe).
+
+**Question 5.** « Payer chaque facteur à sa productivité marginale épuise toujours le produit. »
+
+*Réponse.* Faux : seulement si la fonction de production vérifie $\sum x_i \dfrac{\partial f}{\partial x_i} = f$, en particulier avec des rendements constants (@cor-im-epuisement).
+
+**Question 6.** « Une utilité homothétique est homogène. »
+
+*Réponse.* Faux : $x_1 x_2 + 5$ est homothétique et n'est pas homogène (@exm-im-homothetique).
+
+## Exercices corrigés {#sec-im-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Fonctions implicites
+
+::: {#exr-im-1}
+## Quatre pentes
+
+Calculer la pente, au point donné, de : $x^2 + y^2 = 25$ en $(3, 4)$ ; $x\,e^y + y = 1$ en $(1, 0)$ ; $\ln(xy) = x - 1$ en $(1, 1)$ ; $\sqrt x + \sqrt y = 5$ en $(4, 9)$.
+:::
+
+**Solution.** $-\dfrac{2x}{2y} = -\dfrac34$. Pour la deuxième, $F_x = e^y = 1$ et $F_y = x\,e^y + 1 = 2$ : $-\dfrac12$. Pour la troisième, $F = \ln x + \ln y - x + 1$, $F_x = \dfrac1x - 1 = 0$ et $F_y = 1$ : pente nulle. Pour la dernière, $-\dfrac{1/(2\sqrt x)}{1/(2\sqrt y)} = -\sqrt{\dfrac yx} = -\dfrac32$.
+
+::: {#exr-im-2}
+## Tangente, puis courbure
+
+La courbe $x^2 + xy + y^3 = 11$ passe par $(1, 2)$. Estimer $y$ pour $x = 1{,}1$ à l'ordre 1, puis à l'ordre 2. La valeur exacte est $1{,}96824$.
+:::
+
+**Solution.** $\varphi'(1) = -\dfrac{4}{13} \approx -0{,}30769$ (@exm-im-pente) : ordre 1, $2 - 0{,}030769 = 1{,}96923$. Au point considéré, $F_{xx} = 2$, $F_{xy} = 1$, $F_{yy} = 6y = 12$. Le @cor-im-seconde donne
+$$\varphi''(1) = -\frac{2 + 2 \times \left(-\frac{4}{13}\right) + 12 \times \frac{16}{169}}{13} \approx -\frac{2{,}52071}{13} \approx -0{,}19390.$$
+Ordre 2 : $1{,}96923 - \dfrac{0{,}19390 \times 0{,}01}{2} \approx 1{,}96826$. L'erreur passe de $0{,}00099$ à $0{,}00002$.
+
+::: {#exr-im-3}
+## Une boucle
+
+Soit la courbe $x^3 + y^3 = 3xy$. En quels points le théorème ne permet-il pas d'exprimer $y$ en fonction de $x$ ? Calculer la pente en $\left(\dfrac32, \dfrac32\right)$.
+:::
+
+**Solution.** $F_y = 3y^2 - 3x = 0$ si $x = y^2$. En reportant : $y^6 + y^3 = 3y^3$, soit $y^3 = 0$ ou $y^3 = 2$. Les points sont $(0, 0)$ et $\left(\sqrt[3]{4}, \sqrt[3]{2}\right)$. En $\left(\dfrac32, \dfrac32\right)$, qui est bien sur la courbe car $2 \times \dfrac{27}{8} = 3 \times \dfrac94$, $F_x = 3x^2 - 3y$ et $F_y$ sont égaux et non nuls : pente $-1$.
+
+::: {#exr-im-4}
+## Retrouver la dérivée d'une réciproque
+
+Soit $f$ de classe $C^1$ avec $f'(b) \ne 0$. Appliquer le @thm-im-implicite à $F(x, y) = x - f(y)$. Calculer ensuite la dérivée en $x = 1$ de la fonction $y$ définie par $y + \ln y = x$.
+:::
+
+**Solution.** $F_y = -f'(b) \ne 0$ : près de $a = f(b)$, l'équation définit $y = \varphi(x)$, avec $\varphi'(a) = -\dfrac{1}{-f'(b)} = \dfrac{1}{f'(b)}$. C'est la formule du @thm-fv-derivee-reciproque. Ici $f(y) = y + \ln y$ et $f(1) = 1$, donc $y = 1$ ; $f'(1) = 1 + 1 = 2$ et la dérivée cherchée est $\dfrac12$.
+
+::: {#exr-im-5}
+## La forme d'une isoquante
+
+Sur l'isoquante $\sqrt K + \sqrt L = 10$, calculer en $(16, 36)$ la pente et la dérivée seconde. Interpréter leurs signes.
+:::
+
+**Solution.** $F_K = \dfrac{1}{2\sqrt K} = \dfrac18$ et $F_L = \dfrac{1}{12}$ : pente $-\dfrac{12}{8} = -1{,}5$. $F_{KK} = -\dfrac14 K^{-3/2} = -\dfrac{1}{256}$, $F_{LL} = -\dfrac{1}{864}$, $F_{KL} = 0$ :
+$$\varphi'' = \frac{\frac{1}{256} + \frac{2{,}25}{864}}{\frac{1}{12}} = 12 \times \frac{5}{768} = \frac{5}{64} \approx 0{,}078.$$
+Une unité de capital de plus permet d'économiser environ $1{,}5$ unité de travail (pente négative), et cette économie diminue quand le capital augmente (courbe convexe).
+
+::: {#exr-im-6}
+## Deux paramètres
+
+Montrer que, pour $x > 0$, l'équation $z^3 + xz = y$ a une solution $z(x, y)$ et une seule. Calculer ses dérivées partielles en $(1, 2)$. Estimer $z(1{,}1 ; 2{,}2)$.
+:::
+
+**Solution.** $z \mapsto z^3 + xz$ est strictement croissante, de dérivée $3z^2 + x > 0$, et prend toutes les valeurs réelles : la solution existe, est unique, et le théorème s'applique partout. En $(1, 2)$, $z = 1$ et $F_z = 4$. $\dfrac{\partial z}{\partial x} = -\dfrac{z}{4} = -\dfrac14$ et $\dfrac{\partial z}{\partial y} = \dfrac14$. Donc $z(1{,}1 ; 2{,}2) \approx 1 - 0{,}025 + 0{,}05 = 1{,}025$. La valeur exacte est $1{,}0240$.
+
+::: {#exr-im-7}
+## Un équilibre qui disparaît
+
+Un prix d'équilibre $p > 0$ vérifie $p + \dfrac4p = \theta$. Combien y a-t-il d'équilibres selon $\theta$ ? Calculer $p'(\theta)$ en chacun pour $\theta = 5$. Que se passe-t-il quand $\theta$ diminue jusqu'à $4$ ?
+:::
+
+**Solution.** L'équation équivaut à $p^2 - \theta p + 4 = 0$, de discriminant $\theta^2 - 16$ : deux solutions si $\theta > 4$, une ($p = 2$) si $\theta = 4$, aucune si $0 < \theta < 4$. En dérivant, $\left(1 - \dfrac{4}{p^2}\right) p'(\theta) = 1$. Pour $\theta = 5$, $p = 1$ ou $p = 4$ : $p' = -\dfrac13$ et $p' = \dfrac43$. Quand $\theta$ tend vers $4$, les deux prix se rapprochent, $1 - \dfrac{4}{p^2}$ tend vers $0$ et les deux dérivées tendent vers l'infini en valeur absolue (@fig-im-pli). En $\theta = 4$, l'hypothèse du théorème manque : juste en dessous, il n'y a plus d'équilibre.
+
+::: {#fig-im-pli}
+
+```{=latex}
+\begin{tikzpicture}[x=2.3cm,y=0.62cm]
+  \begin{scope}[shift={(-3,0)}]
+    \draw[axe] (3,0) -- (6.6,0) node[below, etiq] {$\theta$}; \draw[axe] (3,0) -- (3,6.2) node[left, etiq] {$p$};
+    \draw[line width=1.4pt, draw=vertA, domain=2:5.3, samples=60, variable=\p] plot ({\p+4/\p},\p);
+    \draw[line width=1.4pt, draw=rougeA, domain=0.75:2, samples=60, variable=\p] plot ({\p+4/\p},\p);
+    \draw[repere] (4,0) node[below, etiq] {$4$} -- (4,5.6); \draw[repere] (5,0) node[below, etiq] {$5$} -- (5,4);
+    \draw[repere] (3,2) node[left, etiq] {$2$} -- (4,2); \draw[repere] (3,4) node[left, etiq] {$4$} -- (5,4); \draw[repere] (3,1) node[left, etiq] {$1$} -- (5,1);
+    \node[pt=orangeA] at (4,2) {}; \node[eq] at (5,4) {}; \node[eq] at (5,1) {};
+    \node[etiq, text=vertA, anchor=west] at (5.12,3.85) {pente $\frac43$}; \node[etiq, text=rougeA, anchor=west] at (5.35,1.45) {pente $-\frac13$};
+    \node[etiq, text=orangeA, anchor=center] at (3.5,3) {aucun équilibre}; \draw[->, draw=grisA] (5.3,2.35) -- (4.06,2.02); \node[etiq, text=orangeA, anchor=west] at (5.3,2.4) {tangente verticale};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les prix d'équilibre selon le paramètre. Ils se rejoignent, puis disparaissent, là où le théorème cesse de s'appliquer.
+
+:::
+
+### Déplacer un équilibre ou un choix
+
+::: {#exr-im-8}
+## Une mauvaise récolte
+
+La demande est $\dfrac{120}{p}$ et l'offre $\theta p$, avec $\theta = 1{,}2$. Calculer l'équilibre, puis $p'(\theta)$. La récolte est mauvaise : $\theta$ baisse de $10\,\%$. Comparer la prévision et la valeur exacte.
+:::
+
+**Solution.** $\theta p^2 = 120$ : $p^2 = 100$, $p = 10$, $q = 12$. Par le @thm-im-prix, $p'(\theta) = \dfrac{0 - p}{\theta + 120/p^2} = -\dfrac{10}{2{,}4} \approx -4{,}167$. Pour $d\theta = -0{,}12$, $dp \approx +0{,}5$. Valeur exacte : $p = \sqrt{\dfrac{120}{1{,}08}} \approx 10{,}541$, soit $+0{,}541$. Une offre plus faible de $10\,\%$ élève le prix d'environ $5\,\%$.
+
+::: {#exr-im-9}
+## Une taxe en pourcentage
+
+Une taxe est fixée à un taux $\tau$ du prix reçu par le vendeur : l'acheteur paie $p$, le vendeur reçoit $\dfrac{p}{1 + \tau}$. Calculer $p'(0)$. Dans le fil rouge, prévoir le prix payé pour $\tau = 10\,\%$ ; la valeur exacte est $7{,}984$.
+:::
+
+**Solution.** On dérive $D(p) = S\!\left(\dfrac{p}{1 + \tau}\right)$ en $\tau = 0$ : $D'\,p'(0) = S'\,(p'(0) - p^*)$, donc $p'(0) = p^*\,\dfrac{S'}{S' - D'}$. Près de zéro, taxer à $\tau$ revient à prélever $\tau p^*$ par unité : le partage est le même. Dans le fil rouge, $p'(0) \approx 7{,}5488 \times 0{,}5885 \approx 4{,}442$ : on prévoit $7{,}549 + 0{,}444 = 7{,}993$, pour $7{,}984$ exactement.
+
+::: {#exr-im-10}
+## Tout en élasticités
+
+Soit $\delta$ l'élasticité de la demande par rapport à un paramètre $\theta > 0$ qui n'agit pas sur l'offre. Montrer que l'élasticité du prix d'équilibre par rapport à $\theta$ est $\dfrac{\delta}{\eta - \varepsilon}$. L'appliquer au fil rouge pour $\theta = a$.
+:::
+
+**Solution.** Par le @thm-im-prix, $p'(\theta) = \dfrac{\partial D/\partial\theta}{S' - D'}$. On multiplie par $\dfrac{\theta}{p}$, puis on divise en haut et en bas par $\dfrac qp$ : le numérateur devient $\dfrac{\theta}{q}\,\dfrac{\partial D}{\partial \theta} = \delta$ et le dénominateur $\eta - \varepsilon$. Dans le fil rouge, $\delta = 1$ et $\dfrac{1}{1{,}430 + 1} \approx 0{,}411$ : une hausse de $10\,\%$ de $a$ élève le prix d'environ $4{,}1\,\%$. On retrouve $\dfrac{0{,}311}{7{,}549}$.
+
+::: {#exr-im-11}
+## Un ménage plus patient
+
+Un ménage partage $60$ entre aujourd'hui et demain, sans intérêt : il choisit l'épargne $s$ qui maximise $\ln(60 - s) + \beta \ln s$, avec $\beta > 0$. Trouver le signe de $s'(\beta)$ sans calculer $s$. Vérifier ensuite sa valeur en $\beta = 1$.
+:::
+
+**Solution.** $\dfrac{\partial f}{\partial s} = -\dfrac{1}{60 - s} + \dfrac{\beta}{s}$, donc $\dfrac{\partial^2 f}{\partial \beta\,\partial s} = \dfrac1s > 0$ : l'épargne augmente avec la patience (@prp-im-choix). En $\beta = 1$, $s = 30$ et $\dfrac{\partial^2 f}{\partial s^2} = -\dfrac{1}{900} - \dfrac{1}{900}$ : $s'(1) = \dfrac{1/30}{2/900} = 15$. Directement, $s = \dfrac{60\beta}{1 + \beta}$ et $s' = \dfrac{60}{(1 + \beta)^2} = 15$.
+
+::: {#exr-im-12}
+## Le profit et le prix
+
+Une entreprise concurrentielle a pour coût $q^2 + 10$. Calculer son profit maximal $V(p)$ et vérifier que $V'(p)$ est la quantité produite. De combien le profit augmente-t-il quand $p$ passe de $12$ à $13$ ? Quelle part vient de l'ajustement ?
+:::
+
+**Solution.** $p - 2q = 0$ : $q = \dfrac p2$ et $V(p) = \dfrac{p^2}{4} - 10$, donc $V'(p) = \dfrac p2 = q$. C'est le théorème de l'enveloppe : $\dfrac{\partial}{\partial p}(pq - q^2 - 10) = q$. $V(12) = 26$ et $V(13) = 32{,}25$ : $+6{,}25$. Sans rien changer, l'entreprise aurait gagné $6$, une unité de prix sur $6$ unités vendues ; l'ajustement ajoute $0{,}25$.
+
+::: {#exr-im-13}
+## Un prêt à trois échéances
+
+On prête $100$ contre trois versements annuels de $40$. Le taux de rendement est $9{,}70\,\%$. Que devient-il s'il faut avancer $102$ ? La valeur exacte est $8{,}59\,\%$.
+:::
+
+**Solution.** $F(I, r) = -I + 40\left(\dfrac{1}{1 + r} + \dfrac{1}{(1 + r)^2} + \dfrac{1}{(1 + r)^3}\right)$, donc
+$$\frac{\partial F}{\partial r} = -40\left(\frac{1}{(1 + r)^2} + \frac{2}{(1 + r)^3} + \frac{3}{(1 + r)^4}\right) \approx -176{,}7.$$
+Ainsi $\dfrac{dr}{dI} \approx -\dfrac{1}{176{,}7} \approx -0{,}00566$. Pour $dI = 2$, le taux perd environ $1{,}13$ point : $8{,}57\,\%$.
+
+### Plusieurs équations
+
+::: {#exr-im-14}
+## Deux chocs à la fois
+
+Reprendre les marchés de l'@exm-im-marches. (a) La demande du bien 1 augmente de $8$. (b) Les deux demandes augmentent de $8$. (c) L'offre du bien 1 augmente de $4$ à tout prix et la demande du bien 2 augmente de $4$.
+:::
+
+**Solution.** L'inverse est $\dfrac18 \begin{pmatrix} 3 & 1 \\ 1 & 3 \end{pmatrix}$. (a) Second membre $(8, 0)$ : $(3, 1)$. (b) $(8, 8)$ : $(4, 4)$, somme des deux effets séparés. (c) L'offre se retranche : second membre $(-4, 4)$, d'où $\dfrac18(-12 + 4 ,\, -4 + 12) = (-1, 1)$.
+
+::: {#exr-im-15}
+## Une dépense et un taux d'intérêt
+
+Une économie est décrite par $Y = 0{,}75\,Y + I(r) + G$, avec $I'(r) = -10$, et par $0{,}5\,Y - 20\,r = M$. Calculer l'effet d'une hausse de $G$ sur $Y$ et sur $r$. Comparer au cas où $r$ ne bouge pas.
+:::
+
+**Solution.** On différentie, avec $dM = 0$ : $0{,}25\,dY + 10\,dr = dG$ et $0{,}5\,dY - 20\,dr = 0$. Le déterminant est $-5 - 5 = -10 \ne 0$. La seconde équation donne $dr = 0{,}025\,dY$ ; en reportant, $0{,}5\,dY = dG$ : $\dfrac{dY}{dG} = 2$ et $\dfrac{dr}{dG} = 0{,}05$. À $r$ fixe, on aurait $\dfrac{1}{0{,}25} = 4$. La hausse du taux réduit l'investissement et annule la moitié de l'effet.
+
+::: {#exr-im-16}
+## Un système non linéaire
+
+Le système $x^2 + y^2 = 25$, $xy = \theta$ a pour solution $(3, 4)$ quand $\theta = 12$. Calculer $x'(\theta)$ et $y'(\theta)$. Où la méthode échoue-t-elle ?
+:::
+
+**Solution.** $6\,dx + 8\,dy = 0$ et $4\,dx + 3\,dy = d\theta$. Déterminant : $18 - 32 = -14$. De la première, $dx = -\dfrac43\,dy$ ; en reportant, $-\dfrac73\,dy = d\theta$ : $y' = -\dfrac37$ et $x' = \dfrac47$. En général, le déterminant est $2x^2 - 2y^2$ : il s'annule quand $x = \pm y$, c'est-à-dire quand l'hyperbole $xy = \theta$ est tangente au cercle.
+
+### Fonctions homogènes
+
+::: {#exr-im-17}
+## Trouver le degré
+
+Donner, s'il existe, le degré de $\dfrac{x^2 y}{x + y}$ ; $\sqrt{x^2 + y^2}$ ; $\ln \dfrac xy$ ; $x + y^2$, pour $x, y > 0$.
+:::
+
+**Solution.** $\dfrac{t^3 x^2 y}{t(x + y)}$ : degré $2$. $\sqrt{t^2(x^2 + y^2)}$ : degré $1$. $\ln \dfrac{tx}{ty}$ : degré $0$. La dernière n'a pas de degré : elle vaut $2$ en $(1, 1)$, $6$ en $(2, 2)$ et $20$ en $(4, 4)$ ; de $t = 1$ à $2$ elle est multipliée par $3$, de $2$ à $4$ par $\dfrac{10}{3}$.
+
+::: {#exr-im-18}
+## Productivité moyenne, productivité marginale
+
+Soit $f(K, L)$ une production de classe $C^1$ homogène de degré $1$. Montrer que $\dfrac fL$ ne dépend que de $k = \dfrac KL$ ; on pose $\dfrac fL = \psi(k)$. Exprimer les deux productivités marginales avec $\psi$.
+:::
+
+**Solution.** Avec $t = \dfrac1L$ : $\dfrac{f(K, L)}{L} = f\!\left(\dfrac KL, 1\right) = \psi(k)$. Donc $f = L\,\psi\!\left(\dfrac KL\right)$. On dérive : $\dfrac{\partial f}{\partial K} = L\,\psi'(k)\,\dfrac1L = \psi'(k)$, et $\dfrac{\partial f}{\partial L} = \psi(k) - k\,\psi'(k)$. Contrôle par Euler : $K\psi'(k) + L\psi(k) - Lk\,\psi'(k) = L\,\psi(k) = f$, car $Lk = K$.
+
+::: {#exr-im-19}
+## Vérifier Euler
+
+Soit $f = \left(\sqrt K + \sqrt L\right)^2$. Donner son degré. En $(16, 36)$, calculer la production, les productivités marginales et les sommes versées aux deux facteurs.
+:::
+
+**Solution.** $\sqrt K + \sqrt L$ est de degré $\dfrac12$, son carré de degré $1$ (@prp-im-regles). $f = (4 + 6)^2 = 100$. $\dfrac{\partial f}{\partial K} = \dfrac{\sqrt K + \sqrt L}{\sqrt K} = 2{,}5$ et $\dfrac{\partial f}{\partial L} = \dfrac{10}{6} = \dfrac53$. Le capital reçoit $16 \times 2{,}5 = 40$, le travail $36 \times \dfrac53 = 60$ : en tout, $100$.
+
+::: {#exr-im-20}
+## Trop, ou pas assez
+
+Le produit vaut $1$ et chaque facteur est payé à sa productivité marginale. Quelle part du produit reste à l'entreprise si $f = K^{0{,}3} L^{0{,}4}$ ? si $f = K^{0{,}6} L^{0{,}6}$ ? Commenter.
+:::
+
+**Solution.** Les degrés sont $0{,}7$ et $1{,}2$. Par le @cor-im-epuisement, les facteurs reçoivent $70\,\%$ du produit, et il reste $30\,\%$ ; dans le second cas, il faudrait verser $120\,\%$ du produit : l'entreprise perdrait $20\,\%$. Un profit positif avec des rendements décroissants peut s'interpréter comme la rémunération d'un facteur que l'on n'a pas compté, la terre ou la direction par exemple.
+
+::: {#exr-im-21}
+## Une élasticité manquante
+
+L'élasticité de la demande d'un bien par rapport à son prix est $-1{,}2$ et par rapport au revenu $0{,}8$. Il n'y a que deux biens. Quelle est l'élasticité croisée ? Tous les prix augmentent de $5\,\%$, le revenu de $3\,\%$ : que devient la demande ?
+:::
+
+**Solution.** La somme est nulle (@cor-im-demande) : $1{,}2 - 0{,}8 = 0{,}4$. Au premier ordre, $5 \times (-1{,}2 + 0{,}4) + 3 \times 0{,}8 = -4 + 2{,}4 = -1{,}6$ : la demande baisse d'environ $1{,}6\,\%$. Autre lecture : le revenu réel baisse de $2\,\%$ environ, et $2 \times 0{,}8 = 1{,}6$.
+
+::: {#exr-im-22}
+## Homothétique ?
+
+Étudier $u = (x_1 x_2)^2 + 3$, puis $v = x_1 x_2 + x_1$, pour $x_1, x_2 > 0$.
+:::
+
+**Solution.** $u = g(x_1 x_2)$ avec $g(z) = z^2 + 3$, strictement croissante pour $z > 0$ : homothétique. Pour $v$, $TMS = \dfrac{x_2 + 1}{x_1}$. En $(10, 9)$ il vaut $1$ ; en $(20, 18)$, $\dfrac{19}{20}$. Il change le long d'un rayon : $v$ n'est pas homothétique (@thm-im-tms).
+
+::: {#exr-im-23}
+## La hessienne d'une production à rendements constants
+
+Soit $f$ de classe $C^2$, homogène de degré $1$ en $x = (K, L)$, de hessienne $H$. Montrer que $H x = 0$. En déduire que $\det H = 0$. Vérifier sur $\sqrt{KL}$ en $(100, 64)$, où $f_{KK} = -0{,}002$ et $f_{KL} = 0{,}003125$.
+:::
+
+**Solution.** Les dérivées partielles sont homogènes de degré $0$ (@thm-im-derivees). Le théorème d'Euler appliqué à $\dfrac{\partial f}{\partial K}$ donne $K f_{KK} + L f_{KL} = 0$, et de même pour l'autre : c'est $Hx = 0$. Comme $x \ne 0$, $H$ n'est pas inversible. Ici, $-0{,}2 + 0{,}2 = 0$. Augmenter les deux facteurs dans la même proportion ne change pas leurs productivités : dans cette direction, la production est une droite.
+
+### Problème de synthèse
+
+::: {#exr-im-24}
+## Une demande qui monte, une taxe qui s'ajoute
+
+Dans le fil rouge, la demande est $\dfrac ap$, l'offre $S(v) = v + \dfrac{v^2}{10}$, et une taxe $t$ sépare le prix payé $p$ du prix reçu $v = p - t$. On part de $a = 100$ et $t = 0$.
+
+1. Montrer que l'équilibre définit $p(a, t)$ et calculer son gradient au point de départ.
+2. Prévoir $p(110, 1)$ à l'ordre 1. On admet que la hessienne de $p$ en $(100, 0)$ est $\begin{pmatrix} -0{,}000196 & 0{,}000171 \\ 0{,}000171 & 0{,}029818 \end{pmatrix}$ ; améliorer la prévision. La valeur exacte est $8{,}4543$.
+3. Quelle baisse de la demande annulerait l'effet d'une taxe $t = 1$ sur le prix payé ? Comparer au calcul exact.
+4. Montrer que la recette de la taxe est $R(t) \approx 13{,}247\,t - 1{,}033\,t^2$ pour $a = 100$. La comparer, pour $t = 1$ et $t = 2$, aux valeurs exactes $12{,}267$ et $22{,}770$.
+:::
+
+**Solution.** *Question 1.* Soit $F(a, t, p) = S(p - t) - \dfrac ap$. Au point de départ $F = 0$, et
+$$\frac{\partial F}{\partial p} = S'(p^*) + \frac{100}{(p^*)^2} \approx 2{,}5098 + 1{,}7549 = 4{,}2646 > 0 :$$
+le @thm-im-implicite s'applique. $\dfrac{\partial F}{\partial a} = -\dfrac{1}{p^*} \approx -0{,}13247$ et $\dfrac{\partial F}{\partial t} = -S'(p^*) \approx -2{,}5098$, donc
+$$\nabla p(100, 0) \approx (0{,}03106 ;\ 0{,}58850).$$
+
+*Question 2.* *Ordre 1* : $7{,}5488 + 0{,}3106 + 0{,}5885 = 8{,}4479$. *Ordre 2* : on ajoute
+$$\frac12\left(100 \times (-0{,}000196) + 2 \times 10 \times 0{,}000171 + 0{,}029818\right) \approx 0{,}0068,$$
+ce qui donne $8{,}4547$. L'erreur passe de $0{,}0064$ à $0{,}0004$. Les effets s'additionnent presque : le terme croisé est très petit.
+
+*Question 3.* Au premier ordre, $0{,}03106\,da + 0{,}58850 = 0$ : $da \approx -18{,}9$, et la demande devient $\dfrac{81{,}1}{p}$. Exactement, on garde $p = p^*$ et l'on calcule $a = p^*\,S(p^* - 1) \approx 7{,}5488 \times 10{,}8374 \approx 81{,}8$.
+
+*Question 4.* $R(t) = t\,q(t)$ avec $q(t) = \dfrac{100}{p(100, t)}$. $q(0) \approx 13{,}247$ et $q'(0) = -\dfrac{100}{(p^*)^2}\,\dfrac{\partial p}{\partial t} \approx -1{,}7549 \times 0{,}5885 \approx -1{,}033$. Donc $R(t) \approx t\,(13{,}247 - 1{,}033\,t)$ : $12{,}214$ pour $t = 1$ et $22{,}362$ pour $t = 2$. Les écarts sont de $0{,}05$ et $0{,}41$, soit $0{,}4\,\%$ et $1{,}8\,\%$.
+
+**Interprétation.** Le gradient résume toute la statique comparative du marché : un dinar de taxe a le même effet sur le prix payé que $19$ unités de $a$. Multiplier la quantité ancienne par la taxe surestime la recette, de $8\,\%$ pour $t = 1$, parce que les échanges diminuent. La @fig-im-synthese montre les courbes le long desquelles le prix payé reste constant.
+
+::: {#fig-im-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=3.7cm,y=0.125cm]
+  \begin{scope}[shift={(0,-80)}]
+    \draw[draw=grisA, line width=0.5pt] (0,80) rectangle (2.4,130);
+    \begin{scope} \clip (0,80) rectangle (2.4,130);
+      \foreach \p in {7.5488,8,8.5,9,9.5}{\draw[line width=1.1pt, draw=vertA, domain=0:2.4, samples=40, variable=\t] plot (\t,{\p*((\p-\t)+0.1*(\p-\t)*(\p-\t))});}
+      \draw[line width=0.9pt, draw=orangeA, dashed] (0,100) -- (1.06,79.9);
+    \end{scope}
+    \foreach \y in {80,90,100,110,120,130}{\node[left, etiq] at (0,\y) {$\y$};}
+    \foreach \x in {0,1,2}{\draw[draw=grisA] (\x,80) -- (\x,79.2) node[below, etiq] {$\x$};}
+    \node[below, etiq] at (2.4,79.2) {taxe $t$}; \node[above, etiq] at (0,130.5) {$a$};
+    \node[eq] at (0,100) {}; \node[pt=orangeA] at (1,110) {}; \node[etiq, anchor=west, fill=white, inner sep=1.5pt] at (1.05,111.8) {$(1 ; 110)$ : $p \approx 8{,}45$};
+    \draw[->, line width=1pt, draw=orangeA] (0,100) -- (0.97,109.7);
+    \node[etiq, text=vertA, fill=white, inner sep=1pt] at (0.62,87.3) {$7{,}55$}; \node[etiq, text=vertA, fill=white, inner sep=1pt] at (1.2,91.35) {$8$};
+    \node[etiq, text=vertA, fill=white, inner sep=1pt] at (1.6,99) {$8{,}5$}; \node[etiq, text=vertA, fill=white, inner sep=1pt] at (1.9,109.2) {$9$}; \node[etiq, text=vertA, fill=white, inner sep=1pt] at (2.15,121.2) {$9{,}5$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les courbes d'égal prix payé dans le plan de la taxe et de la demande. En tireté, la tangente au point de départ ; la flèche représente le choc double.
+
+:::
+
+```{r}
+#| label: im-synthese-r
+prix <- function(a, t) {        # inconnue : le prix reçu v, puis p = v + t
+  h <- function(v) v + v^2/10 - a / (v + t)
+  t + uniroot(h, c(0.5, 40), tol = 1e-13)$root }
+p0 <- prix(100, 0); Fp <- 1 + p0/5 + 100/p0^2
+g <- c(1/p0, 1 + p0/5) / Fp; g                # attendu : 0.03106 0.5885
+d <- c(10, 1)
+H <- matrix(c(-0.000196, 0.000171, 0.000171, 0.029818), 2)
+o1 <- p0 + sum(g * d)
+c(o1, o1 + sum(d * (H %*% d)) / 2, prix(110, 1))
+# attendu : 8.4479 8.4547 8.4543
+c(100 - g[2] / g[1], p0 * ((p0 - 1) + (p0 - 1)^2/10)) # attendu : 81.05 81.81
+```
+
+```{python}
+#| label: im-synthese-python
+def prix(a, t):
+    h = lambda v: v + v**2 / 10 - a / (v + t)
+    return t + brentq(h, 0.5, 40, xtol=1e-13)
+
+e, k = 1.0, 0.01                     # pas en a et en t
+haa = (prix(100 + e, 0) - 2 * p0 + prix(100 - e, 0)) / e**2
+htt = (prix(100, k) - 2 * p0 + prix(100, -k)) / k**2
+hat = (prix(100 + e, k) - prix(100 + e, -k)
+       - prix(100 - e, k) + prix(100 - e, -k)) / (4 * e * k)
+print(1000 * haa, 1000 * hat, 1000 * htt)  # attendu : -0.196 0.171 29.82
+for t in (1, 2):
+    print(t * 100 / prix(100, t), 13.247 * t - 1.033 * t**2)
+# attendu : 12.267 12.214 22.770 22.362
+```
+
+## Exercices complémentaires {#sec-im-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-im-c1}
+## Une équation célèbre
+
+La courbe $x^y = y^x$ passe par $(2, 4)$. Calculer sa pente en ce point.
+:::
+
+*Réponse.* On écrit $y \ln x - x \ln y = 0$ : pente $-\dfrac{2 - \ln 4}{\ln 2 - 1/2} \approx -3{,}18$.
+
+::: {#exr-im-c2}
+## La courbure du cercle
+
+Calculer la dérivée seconde de $y$ en $(3, 4)$ sur le cercle $x^2 + y^2 = 25$.
+:::
+
+*Réponse.* $-\dfrac{25}{64} \approx -0{,}391$.
+
+::: {#exr-im-c3}
+## Deux cas extrêmes
+
+Quelle part d'une petite taxe les acheteurs supportent-ils si la demande ne réagit pas au prix ? si l'offre ne réagit pas ?
+:::
+
+*Réponse.* Toute la taxe ; aucune part.
+
+::: {#exr-im-c4}
+## La quantité échangée
+
+Montrer que l'effet d'une petite taxe sur la quantité échangée est $\dfrac{S'D'}{S' - D'}$. L'évaluer dans le fil rouge.
+:::
+
+*Réponse.* $q'(0) = D'(p^*)\,p_a'(0)$ ; environ $-1{,}033$.
+
+::: {#exr-im-c5}
+## Le prix d'un facteur
+
+Une entreprise vend au prix $p$ et supporte un coût $w q^2$. Calculer son profit maximal $V(p, w)$ et ses deux dérivées partielles.
+:::
+
+*Réponse.* $V = \dfrac{p^2}{4w}$ ; $\dfrac{\partial V}{\partial p} = q$ et $\dfrac{\partial V}{\partial w} = -q^2$, avec $q = \dfrac{p}{2w}$.
+
+::: {#exr-im-c6}
+## Degré zéro à l'origine
+
+Soit $f$ homogène de degré $0$ sur $\mathbb{R}^n$ privé de l'origine. Montrer que si $f$ a une limite à l'origine, elle est constante.
+:::
+
+*Réponse.* $f(x) = f(tx)$ pour tout $t > 0$ ; on fait tendre $t$ vers $0$.
+
+::: {#exr-im-c7}
+## Une part qui dépend du dosage
+
+Soit $f = \left(\dfrac{\sqrt K + \sqrt L}{2}\right)^2$. Les facteurs sont payés à leur productivité marginale. Quelle est la part du capital en $(100, 64)$ ?
+:::
+
+*Réponse.* $\dfrac{\sqrt K}{\sqrt K + \sqrt L} = \dfrac{10}{18} \approx 55{,}6\,\%$.
+
+::: {#exr-im-c8}
+## Programmer un suivi avec contrôle
+
+Écrire en R et en Python une fonction qui suit $p(a)$ par prévision et correction, et qui divise le pas par deux quand la correction dépasse $0{,}01$. La tester de $a = 100$ à $a = 200$ dans le fil rouge.
+:::
+
+*Réponse.* Le prix final doit être $10$.

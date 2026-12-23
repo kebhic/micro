@@ -1,0 +1,274 @@
+# Python pour l'analyse {#sec-ax-python}
+
+```{r}
+#| include: false
+reticulate::py_require(c("numpy", "scipy", "sympy"))
+```
+
+Python sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-r fait la même chose avec R : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe C de *Microéconomie 1*. Il faut ici trois bibliothèques : `pip install numpy scipy sympy`.
+
+## La boîte à outils {#sec-pa-outils}
+
+Neuf fonctions suffisent aux calculs de ce volume. Elles sont dans le fichier `code/math2.py`, livré avec les sources ; `test_math2.py` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------------|:-----------------------------------------|:------------------------|
+| `dichotomie` | coupe un intervalle en deux jusqu'à la précision voulue | @cor-rs-dichotomie |
+| `newton` | suit la tangente | @thm-fv-newton |
+| `gradient`, `hessienne` | dérivées par différences centrées | — |
+| `trapezes` | aire sous une ligne brisée | @prp-in-erreurs |
+| `newton_systeme` | méthode de Newton pour plusieurs équations | — |
+| `point_fixe` | répète une règle, s'arrête quand l'erreur est garantie | @thm-em-banach |
+| `iterer_valeur` | résout l'équation de Bellman | @thm-em-bellman |
+| `tous_max` | rend **tous** les maximums sur une grille | @prp-cn-grille |
+
+: Les fonctions de la boîte à outils {#tbl-pa-outils}
+
+Le @tbl-pa-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier. Une fonction rend un nombre même si ses hypothèses sont fausses.
+
+```{=latex}
+\clearpage
+```
+
+```{python}
+#| label: pa-outils
+#| file: ../code/math2.py
+#| results: hide
+```
+
+Pour les employer ailleurs, placer le fichier dans le dossier de travail et écrire `from math2 import *`.
+
+## Trouver un zéro {#sec-pa-zero}
+
+**À la main.** Le prix du fil rouge vérifie $p^3 + 10p^2 = 1\,000$. Il est entre $7$ et $8$, car la fonction change de signe ; une étape de Newton depuis $8$ donne $8 - \dfrac{152}{352} \approx 7{,}568$.
+
+```{python}
+#| label: pa-zero
+from scipy.optimize import brentq
+
+F  = lambda p: p**3 + 10 * p**2 - 1000
+dF = lambda p: 3 * p**2 + 20 * p
+print(dichotomie(F, 7, 8))                 # attendu : 7.548777 34
+print(newton(F, dF, 8))                    # attendu : 7.548777 5
+print(round(brentq(F, 7, 8), 6))           # attendu : 7.548777
+```
+
+Trente-quatre étapes contre cinq. La dichotomie demande seulement un changement de signe ; Newton demande une dérivée et un bon départ.
+
+## Dériver {#sec-pa-deriver}
+
+**À la main.** Pour $f(K, L) = \sqrt{KL}$ en $(100, 64)$ : $\nabla f = \left(\dfrac{80}{200}, \dfrac{80}{128}\right) = (0{,}4\,;0{,}625)$, et la hessienne a pour termes $-0{,}002$, $0{,}003125$ et $-0{,}00488$.
+
+```{python}
+#| label: pa-deriver
+f = lambda x: np.sqrt(x[0] * x[1])
+print(np.round(gradient(f, [100, 64]), 6))     # attendu : 0.4 0.625
+print(np.round(hessienne(f, [100, 64]), 5))
+# attendu : -0.002 0.00312 -0.00488
+err = lambda h: abs((100 / (5 + h) - 100 / (5 - h)) / (2 * h) + 4)
+print([f"{err(h):.0e}" for h in (1e-2, 1e-5, 1e-12)])
+# attendu : 2e-05
+```
+
+La dernière ligne calcule l'erreur sur la dérivée de $100/p$ en $5$, qui vaut $-4$. Le pas $10^{-2}$ est un peu grand, $10^{-5}$ est bon, $10^{-12}$ est **désastreux** : on soustrait deux nombres presque égaux, et il ne reste que des erreurs d'arrondi.
+
+## Calculer une aire {#sec-pa-aire}
+
+**À la main.** $\displaystyle\int_1^2 \dfrac{dx}{x} = \ln 2 \approx 0{,}693147$. Avec dix trapèzes, l'erreur est au plus $\dfrac{2}{12 \times 100} \approx 0{,}0017$ (@prp-in-erreurs). Et $\displaystyle\int_4^{+\infty} 400\,p^{-1{,}5}\,dp = 400$.
+
+```{python}
+#| label: pa-aire
+from scipy.integrate import quad
+
+inv = lambda x: 1 / x
+print(round(trapezes(inv, 1, 2, 10), 6), round(trapezes(inv, 1, 2, 100), 6))
+# attendu : 0.693771 0.693153
+print(round(quad(inv, 1, 2)[0], 6))  # attendu : 0.693147
+print(round(quad(lambda p: 400 * p**-1.5, 4, np.inf)[0], 3))
+# attendu : 400
+```
+
+Dix fois plus de trapèzes, cent fois moins d'erreur : c'est le $n^2$ de l'énoncé.
+
+## Optimiser {#sec-pa-optimiser}
+
+**À la main.** Produire $6$ unités avec $\sqrt{KL}$, aux prix $4$ et $9$ : les conditions de Lagrange donnent $K = 9$, $L = 4$ et $\lambda = 12$ (@exm-op-cout). On les écrit comme un système de trois équations.
+
+```{python}
+#| label: pa-lagrange
+def cond(v):                                       # v = (K, L, lambda)
+    q = np.sqrt(v[0] * v[1])
+    return np.array([4 - v[2] * v[1] / (2 * q), 9 - v[2] * v[0] / (2 * q),
+                     6 - q])
+
+print(np.round(newton_systeme(cond, [8, 5, 10]), 6))
+# attendu : 9 4 12
+```
+
+La machine trouve un **candidat**. Que ce soit un minimum vient de la convexité, non du calcul.
+
+**Avec des inégalités.** Le consommateur du fil rouge ne peut pas acheter plus de $15$ unités de bien 1. À la main : $(15\,;12{,}5)$, utilité $187{,}5$ (@exm-op-ration).
+
+```{python}
+#| label: pa-kkt
+from scipy.optimize import minimize
+
+r = minimize(lambda x: -x[0] * x[1], [5, 5],
+             jac=lambda x: [-x[1], -x[0]],
+             bounds=[(0, 15), (0, None)],
+             constraints={"type": "ineq",
+                          "fun": lambda x: 1200 - 30 * x[0] - 60 * x[1]})
+print(np.round(r.x, 2), round(-r.fun, 2), r.success)
+# attendu : 15 12.5 187.5
+```
+
+`minimize` **minimise** : on lui donne l'opposé de l'utilité. Toujours lire `r.success` avant de croire `r.x`.
+
+## Répéter une règle {#sec-pa-iterer}
+
+**À la main.** La règle $g(p) = \sqrt{1\,000/(p + 10)}$ a pour rapport $k = 0{,}2722$ sur $[5, 10]$ (@exm-em-fil). La machine de l'@exm-em-valeur vaut $516{,}84$ neuve, $463{,}16$ usée et $436{,}84$ vieille ; on ne remplace que la vieille.
+
+```{python}
+#| label: pa-iterer
+print(point_fixe(lambda p: np.sqrt(1000 / (p + 10)), 5, 0.2722))
+# attendu : 7.548777 11
+gain    = np.array([[100, 20], [70, 20], [30, 20]])   # garder, remplacer
+suivant = np.array([[1, 1], [2, 1], [2, 1]])          # état après l'action
+V, action = iterer_valeur(gain, suivant, 0.9)
+print(np.round(V, 2))  # attendu : 516.84 463.16 436.84
+print(action)                              # attendu : 0 0 1
+```
+
+En Python, tout est numéroté à partir de $0$ : l'état $0$ est « neuve », l'action $1$ est « remplacer ».
+
+Il faut fournir le rapport $k$ : la machine ne le devine pas. S'il est faux, la garantie l'est aussi.
+
+## Trouver tous les maximums {#sec-pa-tous}
+
+**À la main.** Au prix $p_1 = 30$, le consommateur de l'@exm-co-substituts est indifférent entre tous les $x_1$ de $0$ à $40$.
+
+```{python}
+#| label: pa-tous
+u = lambda x1: 2 * x1 + (1200 - 30 * x1) / 15
+x = tous_max(u, np.arange(0, 40.5, 0.5))
+print(len(x), x.min(), x.max())            # attendu : 81 0 40
+print(max(u(t) for t in x))                # attendu : 80
+```
+
+Un optimiseur rend un point ; ici, la réponse est un ensemble. Seule la grille le montre.
+
+## Calculer exactement {#sec-pa-exact}
+
+NumPy calcule avec des nombres approchés. **SymPy** calcule avec des symboles, comme à la main. Voici, sans arrondi, une limite, une intégrale, les conditions de Lagrange du fil rouge et le déterminant d'une hessienne.
+
+```{python}
+#| label: pa-exact
+import sympy as sp
+
+x, n, p, x1, x2, lam = sp.symbols("x n p x1 x2 lam", positive=True)
+print(sp.limit((1 + x / n)**n, n, sp.oo))                  # exp(x)
+print(sp.integrate(400 * p**sp.Rational(-3, 2), (p, 4, sp.oo)))
+# attendu : 400
+L = x1 * x2 + lam * (1200 - 30 * x1 - 60 * x2)
+s = sp.solve([sp.diff(L, v) for v in (x1, x2, lam)], [x1, x2, lam], dict=True)
+print(s[0][x1], s[0][x2], float(s[0][lam]))
+# attendu : 20 10 0.3333
+print(sp.simplify(sp.hessian(sp.sqrt(x1 * x2), (x1, x2)).det()))
+# attendu : 0
+```
+
+Le déterminant nul dit que $\sqrt{x_1x_2}$ est concave sans l'être strictement : elle est homogène de degré $1$. `positive=True` compte : sans cette hypothèse, SymPy envisage des cas que l'économie exclut.
+
+## Quand cela échoue {#sec-pa-erreurs}
+
+| Message | Cause | Remède |
+|:----------------------------------------|:--------------------------------|:------------------------------|
+| `f(a) and f(b) must have different signs` | aucun zéro garanti dans l'intervalle | chercher un changement de signe |
+| `IntegrationWarning: maximum number of subdivisions` | intégrale peut-être divergente ; `quad` rend quand même un nombre | étudier la convergence (@prp-in-puissances) |
+| `LinAlgError: Singular matrix` | matrice non inversible : deux équations n'en font qu'une | vérifier $\det J \ne 0$ (@thm-em-implicite) |
+| `success: False` | `minimize` s'est arrêté sans solution | changer de départ, vérifier les contraintes |
+| `RuntimeWarning: invalid value` | $\ln$ ou $\sqrt{\phantom{x}}$ d'un nombre négatif | changer de départ, borner |
+
+: Cinq échecs courants {#tbl-pa-erreurs}
+
+Derrière chaque ligne du @tbl-pa-erreurs, il y a une hypothèse d'un théorème qui n'est pas remplie. Le plus dangereux est l'échec **sans** message : un maximum local, une règle qui ne contracte pas, une intégrale infinie à laquelle la machine donne une valeur.
+
+```{=latex}
+\needspace{10\baselineskip}
+```
+
+## Exercices {#sec-pa-exercices}
+
+Résoudre chaque exercice **à la main**, puis vérifier avec Python.
+
+::: {#exr-pa-1}
+## Un zéro
+
+Résoudre $p^3 + p = 10$.
+:::
+
+::: {#exr-pa-2}
+## Un gradient
+
+Pour $f(x_1, x_2) = x_1^2 x_2$, calculer le gradient et la hessienne en $(3, 2)$.
+:::
+
+::: {#exr-pa-3}
+## Quatre trapèzes
+
+Approcher $\displaystyle\int_0^1 x^2\,dx$ avec quatre trapèzes. Comparer à la valeur exacte.
+:::
+
+::: {#exr-pa-4}
+## Un choix
+
+Maximiser $\ln x_1 + 2\ln x_2$ sous la contrainte $10x_1 + 20x_2 = 900$.
+:::
+
+::: {#exr-pa-5}
+## Un arrêt garanti
+
+La règle $x \mapsto 10 + 0{,}4x$ part de $0$. Trouver le point fixe, puis le nombre d'étapes que donne la règle d'arrêt pour une erreur de $0{,}01$.
+:::
+
+::: {#exr-pa-6}
+## Une machine trop chère
+
+Dans l'@exm-em-valeur, le remplacement coûte $110$ au lieu de $80$. Trouver le plan et les valeurs.
+:::
+
+**Solutions, à la main.**
+
+1. $8 + 2 = 10$ : $p = 2$. La fonction $p^3 + p$ est croissante : c'est la seule solution.
+2. $\nabla f = (2x_1x_2, x_1^2) = (12, 9)$ ; la hessienne est $\begin{pmatrix} 2x_2 & 2x_1 \\ 2x_1 & 0 \end{pmatrix} = \begin{pmatrix} 4 & 6 \\ 6 & 0 \end{pmatrix}$.
+3. $\tfrac14\left(\tfrac{0 + 1}{2} + \tfrac{1}{16} + \tfrac14 + \tfrac{9}{16}\right) = 0{,}34375$, contre $\tfrac13$. L'erreur, $0{,}0104$, est exactement la borne $\tfrac{2}{12 \times 16}$ : ici, $f''$ est constante.
+4. $\tfrac{1}{x_1} = 10\lambda$ et $\tfrac{2}{x_2} = 20\lambda$ : un tiers du revenu pour le bien 1, deux tiers pour le bien 2. $x = (30, 30)$ et $\lambda = \tfrac{1}{300}$.
+5. $x = \tfrac{10}{0{,}6} \approx 16{,}667$. On s'arrête quand $\lvert x_n - x_{n-1} \rvert = 10 \times 0{,}4^{n-1} \le \tfrac{0{,}6}{0{,}4} \times 0{,}01$ : $n = 9$.
+6. Garder toujours donne $300$, $340$, $406$. Remplacer vaudrait $100 - 110 + 0{,}9 \times 340 = 296$, moins que $300$ : on garde.
+
+```{=latex}
+\needspace{6cm}
+```
+
+**Vérification.**
+
+```{python}
+#| label: pa-solutions
+print(newton(lambda p: p**3 + p - 10, lambda p: 3 * p**2 + 1, 3)[0])
+# attendu : 2
+f2 = lambda x: x[0]**2 * x[1]
+print(np.round(gradient(f2, [3, 2]), 6))  # attendu : 12 9
+print(np.round(hessienne(f2, [3, 2]), 4))  # attendu : 4 6 0
+print(trapezes(lambda x: x**2, 0, 1, 4))  # attendu : 0.34375
+print(np.round(newton_systeme(lambda v: np.array(
+    [1 / v[0] - 10 * v[2], 2 / v[1] - 20 * v[2],
+     900 - 10 * v[0] - 20 * v[1]]), [20, 20, 0.01]), 5))
+# attendu : 30 30 0.00333
+print(point_fixe(lambda x: 10 + 0.4 * x, 0, 0.4, 0.01))
+# attendu : 16.662 9
+V, action = iterer_valeur(np.array([[100, -10], [70, -10], [30, -10]]),
+                          suivant, 0.9)
+print(np.round(V, 2), action)  # attendu : 406 340 300 0
+```
