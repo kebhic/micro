@@ -293,12 +293,12 @@ page("histoire.html", "Histoire", "Chronologie des textes fondateurs de la micro
 
 # ---------------------------------------------------------------- codes
 lc = ""
-for w, t in (("micro1", "Microéconomie 1"), ("math2", "Mathématiques 2")):
+for w, t in (("micro1", "Microéconomie 1"), ("math2", "Mathématiques 2"), ("math3", "Mathématiques 3")):
     for ext, lg in (("R", "R"), ("py", "Python")):
         for f in (f"{w}.{ext}", f"test_{w}.{ext}"):
             if (R / "telechargements/codes" / f).exists(): lc += f'<tr><td><a href="telechargements/codes/{f}">{f}</a></td><td>{lg}</td><td>{t}</td><td>{"tests" if "test" in f else "fonctions du livre"}</td></tr>'
 page("codes.html", "R et Python", "Fonctions, tests et guides pour refaire les calculs de la collection en R et en Python.", f"""<div class="cadre page"><h1>R et Python</h1><p class="chapo">Un calcul se fait d'abord à la main. Le code vient ensuite, pour vérifier, puis pour aller plus loin. Chaque chapitre contient les deux langages, avec le résultat attendu.</p>
-<h2>Bien commencer</h2><p><a href="livres/micro1/annexes/b-r.html">R pour Microéconomie 1</a> et <a href="livres/micro1/annexes/c-python.html">Python pour Microéconomie 1</a> partent de zéro. <a href="livres/math2/annexes/b-r.html">R pour l'analyse</a> et <a href="livres/math2/annexes/c-python.html">Python pour l'analyse</a> vont plus loin.</p>
+<h2>Bien commencer</h2><p><a href="livres/micro1/annexes/b-r.html">R pour Microéconomie 1</a> et <a href="livres/micro1/annexes/c-python.html">Python pour Microéconomie 1</a> partent de zéro. <a href="livres/math2/annexes/b-r.html">R pour l'analyse</a> et <a href="livres/math2/annexes/c-python.html">Python pour l'analyse</a> vont plus loin. <a href="livres/math3/annexes/b-r.html">R</a> et <a href="livres/math3/annexes/c-python.html">Python pour l'optimisation et l'équilibre</a> terminent la série.</p>
 <h2>Les fichiers</h2><div class="defile"><table><thead><tr><th>Fichier</th><th>Langage</th><th>Volume</th><th>Contenu</th></tr></thead><tbody>{lc}</tbody></table></div>
 <h2>Un premier essai</h2><p>Le marché du pain : la demande est 120 − 2p, l'offre −30 + 3p. À la main, 120 − 2p = −30 + 3p donne p = 30 et q = 60.</p>
 <div class="formule"><pre><code># R

@@ -1,0 +1,242 @@
+# R pour l'optimisation et l'équilibre {#sec-ax-r}
+
+R sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-python fait la même chose avec Python : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe B de *Microéconomie 1*. Il suffit ici de R de base, version 4.1 ou plus récente ; `\(x)` y abrège `function(x)`.
+
+## La boîte à outils {#sec-rb-outils}
+
+Neuf fonctions suffisent aux calculs de ce volume. Elles sont dans le fichier `code/math3.R`, livré avec les sources ; `test_math3.R` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------------|:-----------------------------------------|:------------------------|
+| `projeter_budget` | panier permis le plus proche d'un souhait | @prp-ps-budget |
+| `farkas` | résout $Ax = b$, $x \ge 0$, ou prouve que c'est impossible | @thm-cf-farkas |
+| `sommets` | sommets d'un polyèdre | @prp-dc-sommets |
+| `candidats` | points KKT, objectif quadratique et contraintes affines | @thm-cf-kkt |
+| `mineurs` | mineurs bordés | @thm-sd-mineurs |
+| `tatonner` | ajuste un prix selon l'excès de demande | @thm-dl-tatonnement |
+| `simplexe` | programme linéaire : choix, prix, valeur | @thm-pl-simplexe |
+| `portes` | pièce complète d'un coloriage | @prp-pn-chemin |
+| `runge` | suit la solution de $x' = f(x)$ | — |
+
+: Les fonctions de la boîte à outils {#tbl-rb-outils}
+
+Le @tbl-rb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier. Une fonction rend un nombre même si ses hypothèses sont fausses.
+
+```{r}
+#| label: rb-outils
+#| file: ../code/math3.R
+```
+
+Pour les employer ailleurs, écrire en tête du script `source("math3.R", encoding = "UTF-8")`.
+
+## Projeter {#sec-rb-projeter}
+
+**À la main.** Le souhait $(20, 30)$ coûte $30 \times 20 + 60 \times 30 = 2\,400$, soit $1\,200$ de trop. On retire $\lambda p$, avec $\lambda = \dfrac{1\,200}{30^2 + 60^2} = \dfrac{4}{15}$ : le panier permis le plus proche est $(20 - 8\,;30 - 16) = (12, 14)$ (@prp-ps-budget).
+
+```{r}
+#| label: rb-projeter
+projeter_budget(c(20, 30), c(30, 60), 1200)    # attendu : 12 14
+a <- c(20, 30); y <- c(12, 14)
+paniers <- as.matrix(expand.grid(0:40, 0:20))
+paniers <- paniers[paniers %*% c(30, 60) <= 1200, ]
+max((paniers - rep(y, each = nrow(paniers))) %*% (a - y))
+# attendu : 0
+```
+
+La seconde partie contrôle l'angle (@thm-ps-angle) : aucun panier permis ne fait un angle aigu avec l'écart. Un contrôle vaut mieux qu'une confiance aveugle dans la fonction.
+
+## Répondre non, avec une preuve {#sec-rb-farkas}
+
+**À la main.** Peut-on obtenir $(1, 4)$ en mélangeant $(2, 1)$ et $(1, 3)$ avec des poids positifs ? $2x_1 + x_2 = 1$ et $x_1 + 3x_2 = 4$ donnent $x_1 = -\dfrac15$ : non. Le certificat $y = (0{,}3\,;-0{,}1)$ le prouve : $y \cdot (2, 1) = 0{,}5$, $y \cdot (1, 3) = 0$ et $y \cdot (1, 4) = -0{,}1$ (@thm-cf-farkas).
+
+```{r}
+#| label: rb-farkas
+A <- cbind(c(2, 1), c(1, 3))
+farkas(A, c(4, 7))                             # attendu : 1 2
+y <- farkas(A, c(1, 4))$certificat; y          # attendu : 0.3 -0.1
+round(c(t(A) %*% y, sum(y * c(1, 4))), 6)      # attendu : 0.5 0 -0.1
+```
+
+La réponse « non » vient avec trois nombres que l'on vérifie à la main. C'est la meilleure façon de contrôler un ordinateur.
+
+## Trouver les sommets {#sec-rb-sommets}
+
+**À la main.** Les choix permis de l'atelier forment un quadrilatère. Ses sommets sont $(0, 0)$, $(50, 0)$, $(30, 40)$ et $(0, 55)$. Aux marges $(5, 4)$, ils rapportent $0$, $250$, $310$ et $220$ : le meilleur est $(30, 40)$ (@cor-dc-lineaire).
+
+```{r}
+#| label: rb-sommets
+G <- rbind(c(2, 1), c(1, 2), c(-1, 0), c(0, -1)); b <- c(100, 110, 0, 0)
+S <- sommets(G, b)
+cbind(S, marge = S %*% c(5, 4))
+# attendu : 30 40 310 50 0 250 0 55 220 0 0 0
+```
+
+Cette méthode essaie tous les choix de $n$ contraintes. Avec $30$ contraintes et $10$ variables, il y en a plus de trente millions : elle ne sert que pour de petits problèmes.
+
+## Essayer toutes les listes de contraintes {#sec-rb-kkt}
+
+**À la main.** Les marges de l'atelier baissent maintenant avec les quantités : $8 - 0{,}1q_i$. Si les deux ressources sont épuisées, $q = (30, 40)$, et les marges sont $5$ et $4$. Les prix vérifient $2\lambda_1 + \lambda_2 = 5$ et $\lambda_1 + 2\lambda_2 = 4$ : $\lambda = (2, 1)$. Ils sont positifs, et l'objectif est concave : c'est le maximum (@cor-dl-kkt, puis le @thm-dl-selle).
+
+```{r}
+#| label: rb-kkt
+candidats(diag(-0.1, 2), c(8, 8), G, b)        # q1, q2, puis les prix
+# attendu : 30 40 2 1 0 0
+R <- candidats(diag(2, 2), c(0, 0), G, b)      # maximiser q1^2 + q2^2
+cbind(R[, 1:2], gain = rowSums(R[, 1:2]^2))
+# attendu : 0 0 0 40 20 2000 22 44 2420 30 40 2500 50 0 2500 0 55 3025
+```
+
+Le second problème n'est pas concave (@exm-kk-specialiser). Six points vérifient les conditions KKT, un seul est le maximum. Les conditions désignent des candidats ; c'est la comparaison qui conclut (@prp-kk-comparer).
+
+## Contrôler un second ordre {#sec-rb-mineurs}
+
+**À la main.** Pour $x_1x_2 + x_1x_3 + x_2x_3$ sous $x_1 + x_2 + x_3 = 3$, la hessienne a des $0$ sur la diagonale et des $1$ ailleurs. Les mineurs bordés sont $D_2 = 2$ et $D_3 = -3$. Une contrainte, signes $+$ puis $-$ : maximum (@thm-sd-mineurs).
+
+```{r}
+#| label: rb-mineurs
+mineurs(c(1, 1, 1), 1 - diag(3))               # attendu : 2 -3
+mineurs(c(1, 1, 1), diag(3))                   # attendu : -2 -3
+```
+
+La seconde ligne traite $\frac12(x_1^2 + x_2^2 + x_3^2)$ : tous les signes sont négatifs, c'est un minimum. La fonction demande que les premières colonnes de $A$ soient inversibles ; sinon, il faut changer l'ordre des variables.
+
+## Ajuster un prix {#sec-rb-tatonner}
+
+**À la main.** Au prix $\lambda \le 20$, deux entreprises rejettent $60 - 1{,}5\lambda$ et $60 - 3\lambda$ tonnes. Le plafond est $60$ : l'excès est $60 - 4{,}5\lambda$, nul pour $\lambda = \dfrac{40}{3}$. Avec un pas $s$, l'écart est multiplié par $1 - 4{,}5s$ : il disparaît si $s < \dfrac{2}{4{,}5} \approx 0{,}44$ (@thm-dl-tatonnement, @exm-dl-tatonnement).
+
+```{r}
+#| label: rb-tatonner
+exces <- function(l) max(0, 60 - 1.5 * l) + max(0, 60 - 3 * l) - 60
+round(tatonner(exces, 0, 0.1, 5), 2)
+# attendu : 0 6 9.3 11.12 12.11 12.66
+round(tail(tatonner(exces, 0, 0.4, 100), 2), 2)   # attendu : 13.33 13.33
+round(tail(tatonner(exces, 0, 0.5, 100), 2), 2)   # attendu : 22.86 5.71
+```
+
+Avec un pas trop grand, le prix finit par alterner entre deux valeurs. Leur moyenne n'est même pas le bon prix.
+
+## Résoudre un programme linéaire {#sec-rb-programme}
+
+**À la main.** L'atelier produit $(30, 40)$ pour $310$. Aux prix $(2, 1)$, ses heures valent $2 \times 100 + 110 = 310$ : les deux valeurs sont égales, c'est une preuve (@thm-pl-dualite). Le prix de l'heure de machine reste $2$ entre $55$ et $220$ heures (@prp-pl-plage).
+
+```{r}
+#| label: rb-programme
+A <- G[1:2, ]
+s <- simplexe(A, c(100, 110), c(5, 4))
+c(s$x, s$prix, s$valeur)                       # attendu : 30 40 2 1 310
+sapply(c(40, 55, 100, 220, 300), \(h) simplexe(A, c(h, 110), c(5, 4))$valeur)
+# attendu : 160 220 310 550 550
+```
+
+La fonction suit le tableau du simplexe, avec la règle de Bland (@thm-pl-bland). La seconde ligne montre la valeur de l'heure de machine : $4$ avant $55$ heures, $2$ ensuite, $0$ après $220$ (@thm-pl-valeur).
+
+## Trouver un point fixe {#sec-rb-portes}
+
+**À la main.** L'économie à quatre biens de l'@exm-pn-quatre a pour équilibre $(0{,}4\,;0{,}3\,;0{,}2\,;0{,}1)$. On donne à chaque partage la **première** part que la règle diminue. À l'ordre $2$, dix étapes suffisent (@exm-pn-chemin).
+
+```{r}
+#| label: rb-portes
+M <- rbind(5:2, 2:5, 2, 1)
+part <- function(k) {                          # la première part qui baisse
+  d <- which(M %*% k < 10 * k); if (length(d)) d[1] else which(k > 0)[1] }
+portes(part, 4, 2)$etapes                      # attendu : 10
+r <- portes(part, 4, 1000)
+r$etapes; round(colMeans(r$piece) / 1000, 3)
+# attendu : 1515 0.399 0.3 0.2 0.1
+```
+
+Le programme ne visite que $1\,515$ pièces, sur un milliard. La pièce trouvée est une **approximation** : la règle y est presque satisfaite.
+
+## Suivre un mouvement {#sec-rb-runge}
+
+**À la main.** Le système $x_1' = -x_1 - 2x_2$, $x_2' = 2x_1 - x_2$ de l'@exm-sy-spirale a pour valeurs propres $-1 \pm 2i$ : on revient en tournant. En partant de $(1, 0)$, la solution est $\mathrm{e}^{-t}(\cos 2t, \sin 2t)$ ; après un tour, à $t = \pi$, elle vaut $(\mathrm{e}^{-\pi}, 0) \approx (0{,}0432\,;0)$.
+
+```{r}
+#| label: rb-runge
+J <- rbind(c(-1, -2), c(2, -1))
+eigen(J)$values
+x <- runge(\(x) as.vector(J %*% x), c(1, 0), pi / 1000, 1000)
+round(x, 4)                                    # attendu : 0.0432 0
+scarf <- function(p) { r <- p / (p + p[c(2, 3, 1)]); r + r[c(3, 1, 2)] - 1 }
+p <- runge(scarf, c(1.2, 1.05, 0.75), 0.1, 600)
+round(c(sum(p^2), prod(p)), 3)                 # attendu : 3.105 0.945
+```
+
+Pour les prix de Scarf (@exm-sy-scarf), il n'y a pas de formule. On contrôle alors deux quantités qui doivent rester constantes.
+
+## Quand cela échoue {#sec-rb-erreurs}
+
+- **Un coefficient presque nul.** Un écart de $10^{-13}$ n'est pas « positif » : c'est une erreur d'arrondi. Toutes les fonctions comparent à une petite tolérance. Si les données sont très grandes ou très petites, il faut changer d'unités.
+- **Le signe des prix.** `simplexe` maximise et rend des prix positifs. D'autres logiciels minimisent : le signe est alors inversé.
+- **Un sommet partagé.** Au point $55$ heures, l'heure de machine a deux prix, $4$ d'un côté et $2$ de l'autre. Le programme en donne un seul, sans avertir.
+- **Une matrice à une ligne.** `A[1, ]` devient un vecteur. Écrire `A[1, , drop = FALSE]`.
+- **Un résultat sans hypothèse.** Une fonction rend un nombre même si l'ensemble n'est pas convexe ou si le mouvement est instable.
+
+## Exercices {#sec-rb-exercices}
+
+Résoudre chaque exercice **à la main**, puis vérifier avec R.
+
+::: {#exr-rb-1}
+## Projeter
+
+Trouver le panier le plus proche de $(10, 10)$ quand les prix sont $(1, 2)$ et le revenu $15$.
+:::
+
+::: {#exr-rb-2}
+## Un autre refus
+
+Montrer que $(1, -1)$ n'est pas un mélange à poids positifs de $(2, 1)$ et $(1, 3)$. Donner un certificat.
+:::
+
+::: {#exr-rb-3}
+## Quatre sommets
+
+Trouver les sommets de $\{x \ge 0 : x_1 + x_2 \le 4,\ x_1 + 3x_2 \le 6\}$. Lequel maximise $2x_1 + 3x_2$ ?
+:::
+
+::: {#exr-rb-4}
+## Et les prix ?
+
+Dans l'@exr-rb-3, trouver le prix de chaque ressource.
+:::
+
+::: {#exr-rb-5}
+## Maximum ou minimum ?
+
+Sous la contrainte $x_1 + x_2 = 2$, étudier au point $(1, 1)$ les fonctions $x_1x_2$ et $x_1^2 + x_2^2$ par leurs mineurs bordés.
+:::
+
+::: {#exr-rb-6}
+## Un marché amorti
+
+Le système $x_1' = -2x_1 + x_2$, $x_2' = x_1 - 2x_2$ part de $(1, 1)$, puis de $(1, -1)$. Trouver sa position à l'instant $1$.
+:::
+
+**Solutions, à la main.**
+
+1. Le souhait coûte $30$, soit $15$ de trop : $\lambda = \tfrac{15}{1 + 4} = 3$, et le panier est $(10 - 3\,;10 - 6) = (7, 4)$, de coût $15$.
+2. $2x_1 + x_2 = 1$ et $x_1 + 3x_2 = -1$ donnent $x_2 = -\tfrac35$. Le point le plus proche dans le cône est $\tfrac15(2, 1)$, d'où $y = (0{,}4 - 1\,;0{,}2 + 1) = (-0{,}6\,;1{,}2)$ : $y \cdot (2, 1) = 0$, $y \cdot (1, 3) = 3$ et $y \cdot (1, -1) = -1{,}8$.
+3. $(0, 0)$, $(4, 0)$, $(3, 1)$ et $(0, 2)$. Les valeurs sont $0$, $8$, $9$ et $6$ : le meilleur est $(3, 1)$.
+4. Les deux ressources sont épuisées et les deux quantités positives : $y_1 + y_2 = 2$ et $y_1 + 3y_2 = 3$, donc $y = (1{,}5\,;0{,}5)$. Contrôle : $4 \times 1{,}5 + 6 \times 0{,}5 = 9$.
+5. Pour $x_1x_2$, $D_2 = 2 > 0$ : maximum. Pour $x_1^2 + x_2^2$, de hessienne $2I$, $D_2 = -4 < 0$ : minimum.
+6. $(1, 1)$ est un vecteur propre pour $-1$, et $(1, -1)$ pour $-3$ : $\mathrm{e}^{-1}(1, 1) \approx (0{,}368\,;0{,}368)$ et $\mathrm{e}^{-3}(1, -1) \approx (0{,}050\,;-0{,}050)$.
+
+**Vérification.**
+
+```{r}
+#| label: rb-solutions
+projeter_budget(c(10, 10), c(1, 2), 15)        # attendu : 7 4
+round(farkas(cbind(c(2, 1), c(1, 3)), c(1, -1))$certificat, 6)
+# attendu : -0.6 1.2
+B <- rbind(c(1, 1), c(1, 3))
+S <- sommets(rbind(B, -diag(2)), c(4, 6, 0, 0))
+cbind(S, S %*% c(2, 3))   # attendu : 3 1 9 4 0 8 0 2 6 0 0 0
+unlist(simplexe(B, c(4, 6), c(2, 3)))          # attendu : 3 1 1.5 0.5 9
+c(mineurs(c(1, 1), 1 - diag(2)), mineurs(c(1, 1), 2 * diag(2)))
+# attendu : 2 -4
+f <- \(x) c(-2 * x[1] + x[2], x[1] - 2 * x[2])
+round(c(runge(f, c(1, 1), 0.01, 100), runge(f, c(1, -1), 0.01, 100)), 3)
+# attendu : 0.368 0.368 0.05 -0.05
+```
