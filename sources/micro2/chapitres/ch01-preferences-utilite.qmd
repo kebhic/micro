@@ -1,0 +1,1494 @@
+# Préférences et utilité {#sec-pu}
+
+```{r}
+#| label: pu-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+On demande à une cliente de comparer des paniers, deux par deux. Elle répond toujours la même sorte de phrase : « je préfère celui-ci », ou « cela m'est égal ». Elle ne donne jamais de nombre. Pourtant, toute la suite de ce livre va calculer avec une fonction $u$, la dériver, la maximiser sous une contrainte.
+
+D'où vient cette fonction ? *Microéconomie 1* a répondu pour deux biens, quand la préférence est fortement monotone et continue. Mais une économie compte des milliers de biens. Et certains goûts ont un point de satiété : au-delà, « plus » n'est plus « mieux ». La fonction $u$ existe-t-elle encore ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Peut-on toujours remplacer un classement par un nombre ? Et que veut dire ce nombre ?
+:::
+
+La réponse vient en trois temps. Si l'on peut **numéroter** les paniers, une utilité existe toujours. Si l'on ne peut pas, la **continuité** des goûts suffit : on compare chaque panier à des paniers que l'on sait numéroter. Enfin, une utilité n'est jamais seule, et il faut savoir ce qui, dans ses valeurs, décrit la personne, et ce qui n'est qu'une façon d'écrire (@fig-pu-carte).
+
+**Statut des résultats.** Tout est démontré. La @sec-pu-general, qui traite le cas le plus général, peut être laissée de côté en première lecture : aucun chapitre n'en dépend.
+
+**Outils mathématiques.** Paniers et préférences (*Microéconomie 1*, chapitre 4) ; ensembles dénombrables et borne supérieure, ensembles fermés, connexes, fonctions quasi-concaves (*Mathématiques 2*, chapitres 1, 4 et 8).
+
+::: {#fig-pu-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-pu-classer} Classer}\\ des paniers\\ à $n$ biens};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-pu-numeroter} Numéroter}\\ une liste a toujours\\ une utilité};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-pu-continuite} Continuité}\\ la diagonale\\ à $n$ biens};
+  \node[boite=grisA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-pu-general} Cas général}\\ sans monotonie\\ (facultatif)};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-pu-sens} Le sens}\\ \textbf{du nombre}\\ ordinal ou non ?};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-pu-formes} Trois formes}\\ homothétique,\\ quasi-linéaire, CES};
+  \node[boite=bleuA, text width=52mm, below=of f, xshift=8mm] (g) {\textbf{\ref*{sec-pu-observer} Que peut-on observer ?}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (f |- g.north);
+\end{tikzpicture}
+```
+
+Carte du chapitre. La case grise peut être sautée en première lecture.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1895" lieu="Halle"}
+Cantor montre que deux listes infinies, ordonnées sans trou et sans extrémité, ont le même ordre [@Cantor1895].
+:::
+
+::: {.jalon an="1906" lieu="Milan"}
+Dans son *Manuale*, Pareto part des courbes d'indifférence, et non d'une satisfaction mesurable [@Pareto1906].
+:::
+
+::: {.jalon an="1941" lieu="États-Unis"}
+Eilenberg étudie les espaces que l'on peut ordonner de façon continue [@Eilenberg1941]. L'économie n'est pas son sujet.
+:::
+
+::: {.jalon an="1943" lieu="Uppsala"}
+Wold énonce des hypothèses sous lesquelles une préférence a une utilité continue, et mesure chaque panier sur la diagonale [@Wold1943].
+:::
+
+::: {.jalon an="1954" lieu="États-Unis"}
+Debreu démontre un théorème général, sans supposer que « plus » soit « mieux » [@Debreu1954Representation]. Il y revient dix ans plus tard [@Debreu1964].
+:::
+
+::: {.sources}
+@KhanUyanik2020 ; @BeardonMehta1994 ; @HETWold. La lecture repose sur les études et les notices ; les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Classer des paniers à n biens {#sec-pu-classer}
+
+### Une préférence rationnelle
+
+Un **panier** est un vecteur $x = (x_1, \dots, x_n)$ de $\mathbb{R}^n_+$ : $x_i \ge 0$ est la quantité du bien $i$. On écrit $x \ge y$ si $x_i \ge y_i$ pour tout $i$, et $x \gg y$ si $x_i > y_i$ pour tout $i$.
+
+::: {#def-pu-rationnelle}
+## Préférence rationnelle
+
+Soit $X$ un ensemble d'options. Une **préférence** sur $X$ est une relation $\succsim$, lue « est au moins aussi bon que ». Elle est **rationnelle** si elle est
+
+- **complète** : pour tous $x, y \in X$, $x \succsim y$ ou $y \succsim x$ ;
+- **transitive** : si $x \succsim y$ et $y \succsim z$, alors $x \succsim z$.
+
+On écrit $x \succ y$ si $x \succsim y$ sans que $y \succsim x$, et $x \sim y$ si $x \succsim y$ et $y \succsim x$.
+:::
+
+- $X$ peut être un ensemble de paniers, de métiers, de trajets : rien n'oblige ses éléments à être des vecteurs ;
+- $\succ$ est la préférence **stricte**, $\sim$ l'**indifférence** ;
+- les règles de calcul sont celles de *Microéconomie 1* (lemme 4.1), dont la preuve vaut pour tout ensemble $X$. En particulier, si $x \succ y$ et $y \succsim z$, alors $x \succ z$.
+
+::: {#def-pu-utilite}
+## Fonction d'utilité
+
+Une fonction $u : X \to \mathbb{R}$ **représente** la préférence $\succsim$ si, pour tous $x, y \in X$,
+$$x \succsim y \iff u(x) \ge u(y).$$
+On dit alors que $u$ est une **fonction d'utilité** de cette préférence.
+:::
+
+Toute fonction $u$ définit une préférence, et cette préférence est rationnelle, car les nombres sont ordonnés. La question du chapitre est la question inverse.
+
+::: {#exm-pu-seuil}
+## Des différences trop petites pour compter
+
+Une personne ne perçoit pas une différence d'un gramme de sucre. Elle déclare $x \succsim y$ dès que $x \ge y - 1$, où $x$ et $y$ sont des quantités en grammes, entre $10$ et $20$. Sa préférence est-elle rationnelle ?
+:::
+
+**Résolution.** *Complète.* Si $x < y - 1$, alors $y > x + 1 \ge x - 1$, donc $y \succsim x$. *Transitive ?* On a $10 \succsim 11$ et $11 \succsim 12$, car chaque écart est de $1$. Mais $10 \succsim 12$ demande $10 \ge 11$ : c'est faux.
+
+**Résultat.** Elle est complète, mais pas transitive : elle n'a pas de fonction d'utilité. De petites indifférences s'additionnent en une vraie préférence. C'est l'une des critiques les plus sérieuses de la transitivité.
+
+::: {#exm-pu-trois-biens}
+## Le fil rouge, avec un bien de plus
+
+Une consommatrice classe les paniers de trois biens selon le produit $x_1x_2x_3$. Comparer $a = (20, 10, 6)$, $b = (30, 10, 4)$ et $c = (12, 12, 8)$.
+:::
+
+**Résolution.** $20 \times 10 \times 6 = 1\,200$, $30 \times 10 \times 4 = 1\,200$ et $12 \times 12 \times 8 = 1\,152$.
+
+**Résultat.** $a \sim b \succ c$. Ce panier $a$ nous suivra dans tout le livre : aux prix $30$, $60$ et $100$, il sera le meilleur choix pour un revenu de $1\,800$.
+
+### Quatre hypothèses sur les goûts
+
+::: {#def-pu-monotone}
+## Monotonie, non-satiété locale
+
+Une préférence sur $\mathbb{R}^n_+$ est
+
+- **monotone** si $x \ge y$ entraîne $x \succsim y$, et si $x \gg y$ entraîne $x \succ y$ ;
+- **fortement monotone** si $x \ge y$ et $x \ne y$ entraînent $x \succ y$ ;
+- **localement non satiée** si, pour tout panier $x$ et tout $\varepsilon > 0$, il existe un panier $y$ tel que $\lVert y - x \rVert < \varepsilon$ et $y \succ x$.
+:::
+
+- *Monotone* : avoir plus de **tout** est strictement mieux ;
+- *fortement monotone* : avoir plus d'**un seul** bien suffit ;
+- *localement non satiée* : on peut toujours faire un peu mieux, tout près. On ne dit pas dans quelle direction.
+
+::: {#prp-pu-monotone}
+## De la plus forte à la plus faible
+
+Une préférence fortement monotone est monotone, et une préférence monotone est localement non satiée. Les réciproques sont fausses.
+:::
+
+::: {.proof}
+*Première affirmation.* Si $x \ge y$, ou bien $x = y$ et $x \sim y$, ou bien $x \ne y$ et $x \succ y$. Si $x \gg y$, alors $x \ne y$ et $x \succ y$.
+
+*Seconde affirmation.* Soit $e = (1, \dots, 1)$. Pour $t > 0$, $x + te \gg x$, donc $x + te \succ x$, et la distance $\lVert te \rVert = t\sqrt n$ est aussi petite que l'on veut.
+
+*Réciproques.* L'utilité $\min(x_1, x_2)$ est monotone ; mais $(2, 1) \sim (1, 1)$ : elle ne l'est pas fortement. L'utilité $x_1 - x_2$ est localement non satiée, puisqu'on peut toujours ajouter un peu du bien 1 ; mais $(1, 1) \sim (0, 0)$ : elle n'est pas monotone.
+:::
+
+::: {#def-pu-convexe}
+## Convexité
+
+Une préférence sur $\mathbb{R}^n_+$ est **convexe** si, pour tout panier $y$, l'ensemble $\{x : x \succsim y\}$ est convexe. Elle est **strictement convexe** si, pour $x \succsim y$, $x' \succsim y$, $x \ne x'$ et $0 < t < 1$, on a $(1 - t)x + tx' \succ y$.
+:::
+
+En mots : un mélange de deux bons paniers est encore bon. La quatrième hypothèse, la continuité, demande plus de soin ; elle occupe la @sec-pu-continuite.
+
+::: {#exm-pu-trois-gouts}
+## Quatre goûts à l'épreuve
+
+Quelles hypothèses vérifient les utilités $x_1x_2$ sur les paniers à quantités strictement positives, $\min(x_1, x_2)$, $-(x_1 - 20)^2 - (x_2 - 10)^2$ et $x_1^2 + x_2^2$ ?
+:::
+
+**Résolution.** $x_1x_2$ augmente avec chaque quantité ; ses courbes d'indifférence sont convexes. $\min$ : vu ci-dessus ; ses ensembles $\{x_1 \ge k,\ x_2 \ge k\}$ sont convexes. La troisième a un maximum en $(20, 10)$ : on ne peut plus faire mieux. La quatrième range les paniers selon leur distance à l'origine : $(2, 0) \sim (0, 2)$, mais leur milieu $(1, 1)$ ne vaut que $2 < 4$.
+
+| Utilité | Fortement monotone | Monotone | Localement non satiée | Convexe |
+|:-------------------------------|:------:|:------:|:------:|:------:|
+| $x_1x_2$, avec $x \gg 0$ | oui | oui | oui | oui |
+| $\min(x_1, x_2)$ | **non** | oui | oui | oui |
+| $-(x_1 - 20)^2 - (x_2 - 10)^2$ | **non** | **non** | **non** | oui |
+| $x_1^2 + x_2^2$ | oui | oui | oui | **non** |
+
+: Quatre goûts, quatre hypothèses {#tbl-pu-gouts}
+
+**Résultat.** Le @tbl-pu-gouts montre que la convexité est indépendante des autres hypothèses. Elle porte sur les mélanges, non sur les quantités.
+
+La non-satiété locale semble faible. Elle suffit pourtant à un résultat que l'on emploiera sans cesse.
+
+::: {#exm-pu-budget}
+## Tout dépenser
+
+La préférence est localement non satiée et $x$ est un meilleur panier sous le budget $p \cdot x \le m$. Montrer que $p \cdot x = m$.
+:::
+
+**Résolution.** Supposons $p \cdot x < m$. Le coût varie continûment : tous les paniers assez proches de $x$ coûtent encore moins que $m$. Parmi eux, l'un est strictement préféré à $x$.
+
+**Résultat.** Ce panier serait accessible et meilleur : contradiction. On n'a employé ni la monotonie, ni la convexité.
+
+## Ce que l'on peut numéroter a une utilité {#sec-pu-numeroter}
+
+### Une somme de puissances de un demi
+
+Commençons par le cas le plus favorable : on peut faire la **liste** des options.
+
+::: {#def-pu-denombrable}
+## Ensemble dénombrable
+
+Un ensemble $X$ est **dénombrable** si l'on peut ranger tous ses éléments dans une liste $x^1, x^2, x^3, \dots$, finie ou infinie.
+:::
+
+::: {#thm-pu-denombrable}
+## Une liste a toujours une utilité
+
+Soit $X$ un ensemble dénombrable et $x^1, x^2, \dots$ une liste de ses éléments. Toute préférence rationnelle sur $X$ est représentée par
+$$u(x) = \sum_{k \,:\, x \succ x^k} \frac{1}{2^k}.$$
+:::
+
+- $k$ : le numéro d'une option dans la liste ;
+- la somme porte sur les options **strictement moins bonnes** que $x$ ;
+- l'option numéro $k$ pèse $2^{-k}$ : la somme de tous les poids est au plus $1$, donc $u(x)$ existe même si la liste est infinie.
+
+::: {.proof}
+On note $N(x) = \{k : x \succ x^k\}$ l'ensemble des numéros battus par $x$.
+
+*Si $x \succsim y$, alors $u(x) \ge u(y)$.* Tout ce que $y$ bat, $x$ le bat : si $y \succ x^k$ et $x \succsim y$, alors $x \succ x^k$. Donc $N(y) \subset N(x)$, et la somme de $x$ contient tous les termes de celle de $y$.
+
+*Si $x \succ y$, alors $u(x) > u(y)$.* L'option $y$ est dans la liste, avec un numéro $m$. Comme $x \succ y$, $m \in N(x)$ ; mais $y$ ne se bat pas lui-même : $m \notin N(y)$. Donc $u(x) \ge u(y) + 2^{-m} > u(y)$.
+
+Les deux points donnent l'équivalence : si $x \succsim y$ est faux, alors $y \succ x$ par complétude, et $u(y) > u(x)$.
+:::
+
+La preuve n'emploie que la complétude et la transitivité. Aucune idée de quantité, de distance ou de plaisir n'y entre.
+
+::: {#exm-pu-quatre-metiers}
+## Quatre métiers
+
+Un étudiant classe quatre métiers, dans la liste $a, b, c, d$ : $c \succ a \sim d \succ b$. Calculer son utilité.
+:::
+
+**Résolution.** Les poids sont $\frac12, \frac14, \frac18, \frac{1}{16}$ pour $a, b, c, d$. Le métier $b$ ne bat rien. $a$ bat $b$ ; $d$ aussi. $c$ bat $a$, $b$ et $d$.
+$$u(b) = 0, \qquad u(a) = u(d) = \frac14, \qquad u(c) = \frac12 + \frac14 + \frac{1}{16} = 0{,}8125.$$
+
+**Résultat.** Les nombres respectent le classement (@fig-pu-poids). Avec une autre liste, on aurait d'autres nombres et le même classement (@exr-pu-7).
+
+::: {#fig-pu-poids}
+
+```{=latex}
+\begin{tikzpicture}[x=11cm, y=1cm]
+  \draw[axe] (-0.03,0) -- (1.06,0) node[right, etiq] {$u$};
+  \foreach \v in {0,0.25,0.5,0.75,1} {\draw[draw=grisA] (\v,0.08) -- (\v,-0.08);}
+  \node[below, etiq] at (0,-0.08) {$0$}; \node[below, etiq] at (0.25,-0.08) {$0{,}25$}; \node[below, etiq] at (0.5,-0.08) {$0{,}5$}; \node[below, etiq] at (0.75,-0.08) {$0{,}75$}; \node[below, etiq] at (1,-0.08) {$1$};
+  \node[pt=rougeA, inner sep=2pt] at (0,0) {}; \node[pt=bleuA, inner sep=2pt] at (0.25,0) {}; \node[eq, inner sep=2.2pt] at (0.8125,0) {};
+  \node[etiq, text=rougeA, anchor=south] at (0,0.2) {$b$}; \node[etiq, text=bleuA, anchor=south] at (0.25,0.2) {$a \sim d$}; \node[etiq, anchor=south] at (0.8125,0.2) {$c$};
+  \draw[line width=5pt, draw=bleuA!55] (0,1.15) -- (0.25,1.15); \node[etiq, anchor=west] at (0.27,1.15) {ce que bat $a$ : $b$, poids $\frac14$};
+  \draw[line width=5pt, draw=orA!80] (0,1.8) -- (0.5,1.8); \draw[line width=5pt, draw=bleuA!55] (0.5,1.8) -- (0.75,1.8); \draw[line width=5pt, draw=vertA!65] (0.75,1.8) -- (0.8125,1.8);
+  \node[etiq, anchor=south] at (0.25,1.88) {$a$ : $\frac12$}; \node[etiq, anchor=south] at (0.62,1.88) {$b$ : $\frac14$}; \node[etiq, anchor=south west] at (0.77,1.88) {$d$ : $\frac{1}{16}$};
+  \node[etiq, anchor=west] at (0.84,1.75) {ce que bat $c$};
+\end{tikzpicture}
+```
+
+L'utilité des quatre métiers. Chaque option bat celles qui sont moins bonnes, et reçoit la somme de leurs poids.
+
+:::
+
+::: {.attention titre="Une utilité n'est pas une note"}
+$c$ a une utilité plus de trois fois plus grande que $a$. Cela ne veut rien dire : ces nombres viennent de l'ordre de la liste, pas de l'étudiant. Seul leur **classement** parle de lui.
+:::
+
+### Les paniers à coordonnées rationnelles
+
+::: {#lem-pu-rationnels}
+## Des paniers que l'on peut numéroter
+
+L'ensemble $Q$ des paniers de $\mathbb{R}^n_+$ dont toutes les coordonnées sont rationnelles est dénombrable. Tout ouvert de $\mathbb{R}^n$ qui contient un panier contient un élément de $Q$.
+:::
+
+::: {.proof}
+*Dénombrable.* On écrit toutes les coordonnées avec le même dénominateur : $x = \left(\frac{a_1}{q}, \dots, \frac{a_n}{q}\right)$, avec des entiers $a_i \ge 0$ et $q \ge 1$. Pour chaque $N \ge 1$, il n'y a qu'un nombre fini de façons d'avoir $a_1 + \dots + a_n + q = N$. On écrit les paniers pour $N = 1$, puis $N = 2$, et ainsi de suite, sans répéter ceux que l'on a déjà : tous finissent par apparaître.
+
+*Un élément tout près.* Soit $x \in \mathbb{R}^n_+$ et $\varepsilon > 0$. Pour chaque $i$, il existe un rationnel $r_i$ avec $x_i \le r_i < x_i + \varepsilon$. Le panier $r$ est dans $Q$ et $\lVert r - x \rVert \le \varepsilon\sqrt n$. Un ouvert qui contient $x$ contient une petite boule de centre $x$, donc un tel $r$.
+:::
+
+$Q$ a donc une utilité, quelle que soit la préférence. Mais un panier comme $(\sqrt2, 1)$ n'est pas dans la liste. Peut-on lui donner un nombre en le comparant à la liste ? Oui, si la liste est assez **fine** pour cette préférence.
+
+::: {#def-pu-dense}
+## Liste assez fine
+
+Soit $\succsim$ une préférence rationnelle sur $X$. Une partie dénombrable $Z$ de $X$ est **assez fine** pour $\succsim$ si, chaque fois que $x \succ y$, il existe $z \in Z$ tel que $x \succ z \succsim y$.
+:::
+
+::: {#prp-pu-dense}
+## Comparer à une liste suffit
+
+S'il existe une liste $z^1, z^2, \dots$ assez fine pour $\succsim$, la préférence est représentée par $u(x) = \displaystyle\sum_{k\,:\,x \succ z^k} 2^{-k}$.
+:::
+
+::: {.proof}
+Si $x \succsim y$, tout ce que $y$ bat, $x$ le bat : $u(x) \ge u(y)$. Si $x \succ y$, soit $z^m$ avec $x \succ z^m \succsim y$. Le numéro $m$ compte pour $x$ et non pour $y$ : $u(x) \ge u(y) + 2^{-m} > u(y)$.
+:::
+
+::: {#exm-pu-lexico}
+## Pourquoi l'ordre du dictionnaire échoue
+
+La préférence lexicographique sur $\mathbb{R}^2_+$ regarde d'abord le bien 1 ; en cas d'égalité, le bien 2. Peut-elle avoir une liste assez fine ?
+:::
+
+**Résolution.** Pour chaque quantité $s \ge 0$, on a $(s, 1) \succ (s, 0)$. Il faudrait un $z$ dans la liste avec $(s, 1) \succ z \succsim (s, 0)$. Un tel $z$ a pour première coordonnée exactement $s$. À deux quantités $s$ différentes correspondent donc deux éléments différents de la liste.
+
+**Résultat.** Il faudrait autant d'éléments dans la liste que de nombres réels positifs, et ceux-ci ne peuvent pas être numérotés. Cette construction est donc impossible. *Mathématiques 2* (théorème 1.3) démontre plus : **aucune** fonction ne représente cette préférence. Elle est pourtant rationnelle. Ce qui manque n'est pas la cohérence, c'est la continuité.
+
+## La continuité {#sec-pu-continuite}
+
+### Des goûts qui ne sautent pas
+
+::: {#def-pu-continue}
+## Préférence continue
+
+Une préférence rationnelle sur $\mathbb{R}^n_+$ est **continue** si, pour tout panier $x$, les ensembles
+$$\{y : y \succsim x\} \qquad \text{et} \qquad \{y : x \succsim y\}$$
+sont fermés.
+:::
+
+- premier ensemble : les paniers au moins aussi bons que $x$ ; second : les paniers au plus aussi bons ;
+- « fermé » veut dire : si des paniers de l'ensemble s'approchent d'un panier limite, la limite est encore dans l'ensemble ;
+- de façon équivalente, les ensembles $\{y : x \succ y\}$ et $\{y : y \succ x\}$, qui sont leurs complémentaires, sont ouverts dans $\mathbb{R}^n_+$. Une préférence **stricte** résiste à de petits changements.
+
+::: {#exm-pu-dictionnaire}
+## Une limite qui trahit
+
+La préférence lexicographique est-elle continue ?
+:::
+
+**Résolution.** Soit $y^k = \left(1 + \frac1k,\ 0\right)$. Pour tout $k$, $y^k \succ (1, 1)$, car il contient plus de bien 1. Mais $y^k \to (1, 0)$, et $(1, 1) \succ (1, 0)$.
+
+**Résultat.** Non : l'ensemble des paniers au moins aussi bons que $(1, 1)$ n'est pas fermé (@fig-pu-ferme). Un milligramme de bien 1 l'emporte sur n'importe quelle quantité de bien 2.
+
+::: {#fig-pu-ferme}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=1.35cm, y=1.35cm]
+    \fill[bleuB] (1,0) rectangle (3.2,2.6);
+    \draw[axe] (0,0) -- (3.4,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,2.8) node[above, etiq] {$x_2$};
+    \draw[draw=rougeA, dashed, line width=1.1pt] (1,0) -- (1,1); \draw[draw=bleuA, line width=1.6pt] (1,1) -- (1,2.6);
+    \node[pt=bleuA, inner sep=2pt] at (1,1) {}; \draw[draw=rougeA, fill=white, line width=0.8pt] (1,0) circle (2.4pt);
+    \foreach \k in {1.8,1.5,1.3,1.18} {\node[pt=grisA] at (\k,0) {};}
+    \draw[->, draw=grisA, line width=0.6pt] (1.75,0.18) -- (1.15,0.18);
+    \node[etiq, anchor=east] at (0.93,1) {$(1, 1)$}; \node[etiq, text=rougeA, anchor=north] at (1,-0.08) {$(1, 0)$}; \node[etiq, anchor=west] at (1.75,0.3) {$y^k$};
+    \node[etiq, text=bleuA] at (2.2,1.6) {préférés à $(1, 1)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (1.6,3.25) {Dictionnaire : non fermé};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=1.35cm, y=1.35cm]
+    \fill[vertB] plot[domain=0.385:3.2, samples=60] ({\x},{1/\x}) -- (3.2,2.6) -- cycle;
+    \draw[axe] (0,0) -- (3.4,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,2.8) node[above, etiq] {$x_2$};
+    \draw[draw=vertA, line width=1.6pt] plot[domain=0.385:3.2, samples=60] ({\x},{1/\x});
+    \node[pt=vertA, inner sep=2pt] at (1,1) {}; \node[etiq, anchor=north east] at (1,1) {$(1, 1)$}; \node[etiq, text=vertA] at (2.1,1.6) {préférés à $(1, 1)$};
+    \node[font=\footnotesize\bfseries, text=encre] at (1.6,3.25) {$x_1x_2$ : fermé};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, la frontière pointillée manque à l'ensemble : des paniers préférés à $(1, 1)$ tendent vers un panier moins bon. À droite, toute la frontière est dans l'ensemble.
+
+:::
+
+::: {#prp-pu-u-continue}
+## Une utilité continue donne une préférence continue
+
+Si $u : \mathbb{R}^n_+ \to \mathbb{R}$ est continue, la préférence qu'elle représente est continue.
+:::
+
+::: {.proof}
+$\{y : y \succsim x\} = \{y : u(y) \ge u(x)\}$ est l'ensemble des paniers dont l'image par $u$ est dans le fermé $[u(x), +\infty[$ : il est fermé. De même pour l'autre.
+:::
+
+La réciproque est fausse si l'on parle de **toutes** les utilités : une préférence continue a aussi des utilités qui sautent.
+
+::: {#exm-pu-marche}
+## Une utilité avec une marche
+
+Soit $v(x) = x_1x_2$ si $x_1x_2 < 200$, et $v(x) = x_1x_2 + 50$ sinon. Quelle préférence représente-t-elle ?
+:::
+
+**Résolution.** On a $v = f(x_1x_2)$, où $f(s) = s$ pour $s < 200$ et $f(s) = s + 50$ pour $s \ge 200$. La fonction $f$ est strictement croissante.
+
+**Résultat.** La même que $x_1x_2$. Elle est continue, mais $v$ ne l'est pas. La bonne question est donc : existe-t-il **au moins une** utilité continue ?
+
+On définit parfois la continuité par une comparaison qui passe à la limite des deux côtés. Les deux définitions coïncident.
+
+::: {#prp-pu-suites}
+## La continuité par les suites
+
+Une préférence rationnelle sur $\mathbb{R}^n_+$ est continue si et seulement si, pour toutes suites $x^k \to x$ et $y^k \to y$ telles que $x^k \succsim y^k$ pour tout $k$, on a $x \succsim y$.
+:::
+
+::: {.proof}
+*La condition est suffisante.* Avec la suite constante $y^k = y$, elle dit que $\{x : x \succsim y\}$ est fermé. Avec $x^k = x$, elle le dit de l'autre ensemble.
+
+*Elle est nécessaire.* Supposons la préférence continue et, par l'absurde, $y \succ x$.
+
+S'il existe $z$ avec $y \succ z \succ x$, alors $\{w : w \succ z\}$ est ouvert et contient $y$ ; $\{w : z \succ w\}$ est ouvert et contient $x$. Pour $k$ grand, $y^k \succ z \succ x^k$ : c'est contraire à $x^k \succsim y^k$.
+
+S'il n'existe pas de tel $z$, tout panier strictement meilleur que $x$ est au moins aussi bon que $y$, et tout panier strictement moins bon que $y$ est au plus aussi bon que $x$. Pour $k$ grand, $y^k \succ x$, car cet ensemble est ouvert et contient $y$ ; donc $y^k \succsim y$. De même $y \succ x^k$, donc $x \succsim x^k$. Alors $y^k \succsim y \succ x \succsim x^k$ : même contradiction.
+:::
+
+En fait, le second cas ne se produit jamais avec des paniers divisibles. C'est l'objet du lemme suivant, la clé du chapitre.
+
+::: {#lem-pu-entre}
+## Il y a toujours quelqu'un entre les deux
+
+Soit $\succsim$ une préférence rationnelle et continue sur $\mathbb{R}^n_+$. Si $x \succ y$, il existe un panier $z$ à coordonnées **rationnelles** tel que $x \succ z \succ y$.
+:::
+
+::: {.proof}
+*Un panier entre les deux.* Suivons le segment de $y$ à $x$ : $z(t) = (1 - t)y + tx$, pour $t \in [0, 1]$. Soit
+$$A = \{t : z(t) \succsim x\} \qquad \text{et} \qquad B = \{t : y \succsim z(t)\}.$$
+Ces deux ensembles sont fermés, car la préférence est continue et $z(t)$ dépend continûment de $t$. Ils ne sont pas vides : $1 \in A$ et $0 \in B$. Ils sont disjoints : un $t$ commun donnerait $y \succsim z(t) \succsim x$. Or un segment est **connexe** (*Mathématiques 2*, théorème 4.7) : il n'est pas la réunion de deux fermés disjoints non vides. Il existe donc $t$ hors de $A$ et de $B$, c'est-à-dire $x \succ z(t) \succ y$.
+
+*Un panier rationnel.* L'ensemble $\{w : x \succ w \succ y\}$ est ouvert dans $\mathbb{R}^n_+$ et contient $z(t)$. D'après le @lem-pu-rationnels, il contient un panier à coordonnées rationnelles.
+:::
+
+- la **continuité** rend $A$ et $B$ fermés ;
+- la **divisibilité** des biens permet de suivre le segment ;
+- aucune monotonie n'est supposée : le segment peut monter, puis descendre.
+
+::: {#exm-pu-entre}
+## Entre deux paniers
+
+Pour l'utilité $x_1x_2$, trouver un panier rationnel strictement entre $(20, 10)$ et $(10, 10)$.
+:::
+
+**Résolution.** Les produits sont $200$ et $100$. Le milieu du segment est $(15, 10)$, de produit $150$.
+
+**Résultat.** $(20, 10) \succ (15, 10) \succ (10, 10)$. Entre $(15, 10)$ et $(10, 10)$, on en trouverait un autre, et ainsi de suite : une préférence continue n'a pas de trou.
+
+::: {#cor-pu-existe}
+## Une utilité existe toujours
+
+Toute préférence rationnelle et continue sur $\mathbb{R}^n_+$ a une fonction d'utilité.
+:::
+
+::: {.proof}
+Le @lem-pu-entre dit que la liste des paniers rationnels est assez fine pour cette préférence. La @prp-pu-dense donne l'utilité.
+:::
+
+Voilà la première question du chapitre résolue, sans monotonie ni convexité, pour un nombre quelconque de biens. Il reste un défaut : cette utilité-là n'est pas continue. Elle saute à chaque panier de la liste (@exr-pu-9). Pour maximiser et dériver, on en veut une meilleure.
+
+### La règle de la diagonale, à n biens
+
+Quand « plus » est « mieux », la diagonale donne une utilité continue. Notons $e = (1, 1, \dots, 1)$ : le panier $te$ contient $t$ unités de chaque bien.
+
+::: {#thm-pu-diagonale}
+## Une utilité continue, lue sur la diagonale
+
+Soit $\succsim$ une préférence rationnelle, continue et monotone sur $\mathbb{R}^n_+$. Pour tout panier $x$, il existe un nombre $u(x) \ge 0$ et un seul tel que
+$$u(x)\,e \sim x.$$
+La fonction $u$ représente la préférence, et elle est **continue**.
+:::
+
+::: {.proof}
+*Existence.* Soit $A = \{t \ge 0 : te \succsim x\}$ et $B = \{t \ge 0 : x \succsim te\}$. Ils sont fermés par continuité. $B$ contient $0$, car $x \ge 0$. $A$ contient $\max_i x_i$, car $(\max_i x_i)\,e \ge x$. Leur réunion est $[0, +\infty[$ par complétude. Cet intervalle est connexe : $A$ et $B$ ont un point commun $t$, et $te \sim x$.
+
+*Unicité.* Si $t' > t$, alors $t'e \gg te$, donc $t'e \succ te$ : ils ne peuvent pas être tous deux indifférents à $x$.
+
+*Représentation.* $x \succsim y$ équivaut à $u(x)e \succsim u(y)e$, par transitivité, et donc à $u(x) \ge u(y)$, d'après le point précédent.
+
+*Continuité.* Soit $s \ge 0$. On a $u(x) \ge s$ si et seulement si $x \succsim se$ : l'ensemble $\{u \ge s\}$ est fermé. De même, $\{u \le s\}$ est fermé. L'ensemble des paniers où $a < u < b$ est donc ouvert, pour tous $a < b$ : $u$ est continue.
+:::
+
+- *Microéconomie 1* demandait deux biens et une monotonie **forte** ; il reste $n$ biens et la monotonie simple ;
+- la dernière étape est nouvelle : l'utilité obtenue est continue ;
+- la construction est une **mesure** : on cherche combien il faudrait de **tout** pour être aussi satisfait.
+
+::: {#exm-pu-diagonale}
+## Quatre préférences sur la diagonale
+
+Calculer $u(20, 10)$ pour les préférences représentées par $x_1x_2$, $x_1 + 2x_2$, $\sqrt{x_1} + \sqrt{x_2}$ et $\min(2x_1, x_2)$. Calculer $u(20, 10, 6)$ pour $x_1x_2x_3$.
+:::
+
+**Résolution.** On résout $v(te) = v(x)$, où $v$ est l'utilité donnée.
+
+| Préférence | Équation | $u$ |
+|:-------------------------|:------------------------------|:------:|
+| $x_1x_2$ | $t^2 = 200$ | $14{,}14$ |
+| $x_1 + 2x_2$ | $3t = 40$ | $13{,}33$ |
+| $\sqrt{x_1} + \sqrt{x_2}$ | $2\sqrt t = \sqrt{20} + \sqrt{10}$ | $14{,}57$ |
+| $\min(2x_1, x_2)$ | $t = 10$ | $10$ |
+| $x_1x_2x_3$ | $t^3 = 1\,200$ | $10{,}63$ |
+
+: Le même panier, mesuré par cinq préférences {#tbl-pu-diagonale}
+
+**Résultat.** Dans le @tbl-pu-diagonale, les quatre premières valeurs concernent le même panier : elles décrivent quatre personnes (@fig-pu-diagonale). La quatrième ne tient aucun compte des $20$ unités du bien 1 : seul le bien le plus rare la limite.
+
+::: {#fig-pu-diagonale}
+
+```{=latex}
+\begin{tikzpicture}[x=0.27cm, y=0.27cm]
+  \draw[axe] (0,0) -- (32,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,24) node[above, etiq] {$x_2$};
+  \draw[draw=orA, line width=1pt] (0,0) -- (22,22) node[right, etiq, text=orA] {$te$};
+  \draw[draw=bleuA, line width=1.2pt] plot[domain=9:31, samples=60] ({\x},{200/\x});
+  \draw[draw=vertA, line width=1.2pt] (0,20) -- (31,4.5);
+  \draw[draw=rougeA, line width=1.2pt] (5,23) -- (5,10) -- (31,10);
+  \node[pt=encre, inner sep=2.2pt] at (20,10) {}; \node[etiq, anchor=south west] at (20.2,10.1) {$(20, 10)$};
+  \node[eq] at (14.142,14.142) {}; \node[eq] at (13.333,13.333) {}; \node[eq] at (10,10) {};
+  \draw[repere] (14.142,14.142) -- (14.142,0); \draw[repere] (10,10) -- (10,0);
+  \node[etiq, anchor=north] at (14.8,0) {$14{,}14$}; \node[etiq, anchor=north] at (10,0) {$10$};
+  \node[etiq, text=bleuA, anchor=west] at (10,20.8) {$x_1x_2$}; \node[etiq, text=vertA, anchor=north east] at (29,5.2) {$x_1 + 2x_2$}; \node[etiq, text=rougeA, anchor=south] at (28,10.1) {$\min(2x_1, x_2)$};
+\end{tikzpicture}
+```
+
+Trois courbes d'indifférence passent par $(20, 10)$. Chacune coupe la diagonale en un point, qui donne l'utilité de cette personne.
+
+:::
+
+::: {#exm-pu-questions}
+## Mesurer avec onze questions
+
+On ne connaît pas l'utilité de la cliente. On lui propose de comparer $(20, 10)$ à des paniers $(t, t)$. Combien de questions faut-il pour connaître $u(20, 10)$ à $0{,}01$ près ?
+:::
+
+**Résolution.** On sait que $0 \le u \le 20$. On propose le milieu, $(10, 10)$ : elle préfère $(20, 10)$, donc $u \ge 10$. Puis $(15, 15)$ : elle le préfère, donc $u \le 15$. Chaque réponse divise l'intervalle par deux. Après $k$ questions, sa longueur est $\frac{20}{2^k}$, et $\frac{20}{2^{11}} \approx 0{,}0098$.
+
+**Résultat.** Onze questions suffisent, et aucune ne demande un nombre. Les mesures « $u = 14{,}14$ » ne sortent pas de la tête de la cliente : elles sortent de ses réponses.
+
+Le théorème suppose la monotonie. Sans elle, la diagonale peut manquer un panier.
+
+::: {#exm-pu-satiete}
+## Quand la diagonale ne passe pas par le meilleur panier
+
+Une personne a un panier idéal, $(20, 10)$, et préfère toujours s'en approcher : $x \succsim y$ si $\lVert x - (20, 10) \rVert \le \lVert y - (20, 10) \rVert$. La règle de la diagonale fonctionne-t-elle ?
+:::
+
+**Résolution.** Le point de la diagonale le plus proche de $(20, 10)$ est $(15, 15)$, à la distance $\sqrt{50} \approx 7{,}07$. Tout panier situé à moins de $7{,}07$ de l'idéal est donc strictement préféré à **tous** les paniers de la diagonale.
+
+**Résultat.** Non : $(20, 10)$, le meilleur de tous, n'est indifférent à aucun $te$. Une utilité continue existe pourtant : $-\lVert x - (20, 10) \rVert$. Le corollaire et la section suivante couvrent ce cas ; la diagonale, non.
+
+La @fig-pu-organigramme-existence résume ce que l'on sait.
+
+::: {#fig-pu-organigramme-existence}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=27mm] (q1) {complète et transitive ?};
+  \node[boite=rougeA, text width=52mm, right=of q1] (r1) {Aucune utilité};
+  \node[decision, below=of q1, text width=27mm] (q2) {options en liste ?};
+  \node[boite=vertA, text width=52mm, right=of q2] (r2) {Une utilité (th.~\ref*{thm-pu-denombrable})};
+  \node[decision, below=of q2, text width=27mm] (q3) {continue ?};
+  \node[boite=orangeA, text width=52mm, right=of q3] (r3) {Rien de garanti :\\ voir l'ordre du dictionnaire};
+  \node[decision, below=of q3, text width=27mm] (q4) {monotone ?};
+  \node[boite=vertA, text width=52mm, right=of q4] (r4) {Une utilité continue,\\ par la diagonale (th.~\ref*{thm-pu-diagonale})};
+  \node[boite=vertA, text width=48mm, below=of q4] (r5) {Une utilité continue,\\ cas général (th.~\ref*{thm-pu-general})};
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (q3);
+  \draw[fleche] (q3) -- node[above, font=\scriptsize] {non} (r3); \draw[fleche] (q3) -- node[right, font=\scriptsize] {oui} (q4);
+  \draw[fleche] (q4) -- node[above, font=\scriptsize] {oui} (r4); \draw[fleche] (q4) -- node[right, font=\scriptsize] {non} (r5);
+\end{tikzpicture}
+```
+
+Organigramme : cette préférence a-t-elle une utilité ? On suppose les paniers dans $\mathbb{R}^n_+$ à partir de la troisième question.
+
+:::
+
+::: {.portrait nom="Herman Wold" dates="1908 – 1992" lieux="Skien, Stockholm, Uppsala, Göteborg" initiales="HW" image="images/portraits/wold.jpg" index="Wold, Herman"}
+**Des séries temporelles à la demande.** Né en Norvège, Wold grandit en Suède. Sa thèse, dirigée par Harald Cramér et soutenue à Stockholm en 1938, porte sur les séries temporelles : la **décomposition de Wold** y prend naissance. Il est ensuite professeur de statistique à Uppsala, à partir de 1942, puis à Göteborg.
+
+**Lien avec le chapitre.** Chargé d'étudier la demande de produits agricoles suédois, il veut des fondements sûrs. Ses trois articles de 1943 et 1944 rassemblent la théorie de la demande et y donnent des conditions pour qu'une utilité existe.
+
+::: {.plusloin}
+@Wold1943 ; notice de Hannan [-@HannanWold] ; @HETWold.
+:::
+:::
+
+## Le cas général {#sec-pu-general}
+
+*Section facultative en première lecture.*
+
+On veut une utilité **continue** sans supposer que « plus » soit « mieux ». La diagonale n'aide plus. L'idée est de placer les paniers rationnels sur la droite, **sans laisser de trou**, puis de lire les autres paniers entre eux.
+
+### Un théorème de Cantor
+
+Un ensemble **totalement ordonné** est un ensemble où deux éléments différents sont toujours rangés, l'un avant l'autre. Il est **sans trou** si, entre deux éléments différents, il y en a toujours un troisième. Il est **sans extrémité** s'il n'a ni premier ni dernier élément.
+
+::: {#thm-pu-cantor}
+## Théorème de Cantor
+
+Soit $D$ un ensemble dénombrable, non vide, totalement ordonné, sans trou et sans extrémité. Il existe une bijection strictement croissante de $D$ sur l'ensemble $R$ des rationnels strictement compris entre $0$ et $1$.
+:::
+
+::: {.proof}
+$D$ est infini, puisqu'il n'a pas de dernier élément. On écrit deux listes sans répétition : $d^1, d^2, \dots$ pour $D$ et $r^1, r^2, \dots$ pour $R$. On construit des couples $(d, r)$ un par un, en gardant toujours le **même ordre** des deux côtés.
+
+*Aller.* On prend le premier élément $d$ de la liste de $D$ qui n'a pas encore de partenaire. Il occupe une place précise parmi les éléments déjà associés : avant tous, après tous, ou entre deux voisins. On cherche dans $R$ un élément qui occupe la même place parmi leurs partenaires. Il en existe un, car $R$ est sans trou et sans extrémité. On associe le premier de la liste.
+
+*Retour.* On prend le premier élément $r$ de la liste de $R$ qui n'a pas encore de partenaire, et l'on fait de même dans $D$, qui est lui aussi sans trou et sans extrémité.
+
+On alterne les deux étapes sans fin. Chaque élément de $D$ finit par recevoir un partenaire, à un aller ; chaque élément de $R$, à un retour. L'ordre est conservé à chaque étape : l'application obtenue est une bijection strictement croissante.
+:::
+
+::: {#fig-pu-cantor}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm, y=1cm]
+  \draw[line width=1pt, draw=bleuA] (0,2.2) -- (9.4,2.2); \draw[line width=1pt, draw=vertA] (0,0) -- (9.4,0);
+  \node[etiq, text=bleuA, anchor=east] at (-0.2,2.2) {$D$, du pire au meilleur}; \node[etiq, text=vertA, anchor=east] at (-0.2,0) {$R$, de $0$ à $1$};
+  \foreach \a/\b/\n/\c in {5/4.7/1/orangeA, 2.4/3.133/2/violetA, 7.3/7.05/3/orangeA, 6.1/6.267/4/violetA, 3.7/3.9/5/orangeA} {
+    \draw[draw=\c, line width=0.9pt] (\a,2.2) -- (\b,0); \node[pt=bleuA] at (\a,2.2) {}; \node[pt=vertA] at (\b,0) {};
+    \node[circle, draw=\c, fill=white, inner sep=1.2pt, font=\scriptsize] at ($(\a,2.2)!0.5!(\b,0)$) {\n};}
+  \node[etiq, text=orangeA, anchor=west] at (0,-0.95) {traits $1$, $3$, $5$ : aller, de $D$ vers $R$}; \node[etiq, text=violetA, anchor=west] at (5,-0.95) {traits $2$, $4$ : retour, de $R$ vers $D$};
+\end{tikzpicture}
+```
+
+Les cinq premiers couples de la construction, dans l'ordre où on les trace. Les traits ne se croisent jamais : c'est ainsi que l'ordre est conservé.
+
+:::
+
+Cette construction, dite de « va-et-vient », n'est pas celle de Cantor. Des historiens l'attribuent plutôt à Huntington, au début du XX^e^ siècle [@Silver1994 ; @Plotkin1993]. Le retour garantit que toute la liste $R$ est employée, donc qu'il ne reste **aucun trou** sur la droite (@fig-pu-cantor).
+
+### Le théorème général
+
+::: {#thm-pu-general}
+## Toute préférence continue a une utilité continue
+
+Toute préférence rationnelle et continue sur $\mathbb{R}^n_+$ est représentée par une fonction d'utilité continue, à valeurs dans $[0, 1]$.
+:::
+
+::: {.proof}
+Si tous les paniers sont indifférents, $u = 0$ convient. Sinon, il existe deux paniers $a \succ b$.
+
+*Étape 1 : une liste sans doublon.* Parmi les paniers à coordonnées rationnelles, on écarte ceux qui sont les meilleurs de tous et ceux qui sont les pires de tous, s'il y en a. Dans chaque groupe de paniers rationnels indifférents entre eux, on n'en garde qu'un. Soit $D$ ce qui reste, ordonné par la préférence. Deux éléments différents de $D$ sont toujours rangés.
+
+*Étape 2 : $D$ vérifie les hypothèses du @thm-pu-cantor.* Une remarque sert trois fois : si $x \succ y$, il existe $z \in D$ avec $x \succ z \succ y$. En effet, le @lem-pu-entre donne un panier rationnel entre les deux ; il n'est ni le meilleur ni le pire de tous ; et $D$ contient l'un des siens. Donc $D$ n'est pas vide, avec $a \succ b$. Il est sans trou. Il est sans extrémité : si $z \in D$, il n'est pas le meilleur de tous, donc il existe $x \succ z$, et un élément de $D$ entre les deux ; de même vers le bas.
+
+*Étape 3 : les autres paniers.* Soit $\varphi : D \to R$ la bijection croissante. On pose, pour tout panier $x$,
+$$u(x) = \sup\,\{\varphi(z) : z \in D,\ x \succsim z\},$$
+et $u(x) = 0$ si aucun $z$ ne convient.
+
+*Étape 4 : $u$ représente la préférence.* Si $x \succsim y$, l'ensemble de $x$ contient celui de $y$ : $u(x) \ge u(y)$. Si $x \succ y$, la remarque, employée deux fois, donne $z, z' \in D$ avec $x \succ z \succ z' \succ y$. Alors $u(x) \ge \varphi(z) > \varphi(z')$. Et tout $z'' \in D$ avec $y \succsim z''$ vérifie $z' \succ z''$, donc $\varphi(z'') < \varphi(z')$ : $u(y) \le \varphi(z')$. Ainsi $u(x) > u(y)$.
+
+*Étape 5 : $u$ est continue.* Soit $q \in R$, et $z = \varphi^{-1}(q)$. Montrons que $\{x : u(x) < q\} = \{x : z \succ x\}$. Si $x \succsim z$, alors $u(x) \ge q$. Si $z \succ x$, il existe $z' \in D$ avec $z \succ z' \succ x$, et $u(x) \le \varphi(z') < q$. De même, $\{x : u(x) > q\} = \{x : x \succ z\}$ : si $x \succ z$, un $z'$ entre les deux donne $u(x) \ge \varphi(z') > q$ ; si $z \succsim x$, tous les $\varphi$ considérés sont au plus $q$. Ces ensembles sont ouverts, car la préférence est continue. Soit alors $x$ un panier et $\varepsilon > 0$. Il existe un rationnel $q \in R$ entre $u(x) - \varepsilon$ et $u(x)$, sauf si $u(x) = 0$, où il n'est pas nécessaire ; et un $q' \in R$ entre $u(x)$ et $u(x) + \varepsilon$, sauf si $u(x) = 1$. Autour de $x$, $u$ reste donc à moins de $\varepsilon$ de $u(x)$.
+:::
+
+- Le **sans trou** de $D$ vient de la continuité de la préférence ; le **sans trou** de $R$ rend $u$ continue.
+- Si l'on avait placé les paniers au hasard sur la droite, des intervalles seraient restés vides, et $u$ aurait sauté par-dessus.
+
+::: {.portrait nom="Samuel Eilenberg" dates="1913 – 1998" lieux="Varsovie, Princeton, Ann Arbor, New York" initiales="SE" image="images/portraits/eilenberg.jpg" index="Eilenberg, Samuel"}
+**Un topologue avant les économistes.** Né à Varsovie, Eilenberg y soutient sa thèse en 1936. En 1939, sur le conseil de son père, il quitte la Pologne pour les États-Unis. Il enseigne à l'université du Michigan, à celle de l'Indiana, puis à Columbia jusqu'à la fin de sa carrière. Avec Saunders Mac Lane, il fonde la théorie des catégories. Il était aussi un grand collectionneur d'art d'Asie.
+
+**Lien avec le chapitre.** Son article de 1941 demande quand un espace peut être ordonné de façon continue. D'après des études récentes, Debreu y reconnaissait l'essentiel, en mathématiques, de l'un de ses propres résultats.
+
+::: {.plusloin}
+@Eilenberg1941 ; @KhanUyanik2020 ; notice de l'archive MacTutor [@MacTutorEilenberg].
+:::
+:::
+
+## Ce que le nombre veut dire {#sec-pu-sens}
+
+### Toutes les utilités d'une même personne
+
+::: {#thm-pu-ordinal}
+## Ordinalité
+
+Soit $u$ une utilité de $\succsim$ sur $X$. Une fonction $v : X \to \mathbb{R}$ représente la même préférence si et seulement s'il existe une fonction strictement croissante $\varphi : u(X) \to \mathbb{R}$ telle que $v = \varphi \circ u$. Si, de plus, $X = \mathbb{R}^n_+$ et si $u$ et $v$ sont continues, alors $\varphi$ est continue.
+:::
+
+::: {.proof}
+L'équivalence est le théorème 4.1 de *Microéconomie 1*, dont la preuve vaut pour tout ensemble $X$. En bref : si $u(x) = u(x')$, alors $x \sim x'$ et $v(x) = v(x')$ ; on peut donc définir $\varphi$ en posant $\varphi(u(x)) = v(x)$, et $u(x) > u(y)$ entraîne $x \succ y$, puis $v(x) > v(y)$.
+
+*Continuité de $\varphi$.* $\mathbb{R}^n_+$ est convexe, donc connexe. Son image par une fonction continue est un intervalle : $u(X)$ et $v(X)$ sont des intervalles. Si $\varphi$ sautait en un point, elle étant croissante, il manquerait des valeurs dans $\varphi(u(X)) = v(X)$, qui ne serait pas un intervalle.
+:::
+
+- $u(X)$ : l'ensemble des valeurs prises par $u$ ;
+- $\varphi$ : une nouvelle **graduation**. Elle déplace les nombres sans changer leur ordre ;
+- entre deux utilités continues, la nouvelle graduation ne peut ni sauter, ni se répéter.
+
+::: {#def-pu-ordinal}
+## Énoncé ordinal
+
+Un énoncé sur une utilité $u$ est **ordinal** s'il reste vrai pour toutes les utilités $\varphi \circ u$, avec $\varphi$ strictement croissante. Il décrit alors la préférence. Sinon, il ne décrit que l'écriture choisie.
+:::
+
+::: {#exm-pu-phrases}
+## Cinq phrases à trier
+
+L'utilité d'une personne est $u = x_1x_2$. Lesquelles de ces phrases ont un sens ordinal ? (a) « Elle préfère $(20, 10)$ à $(12, 12)$. » (b) « $(20, 10)$ la satisfait deux fois plus que $(10, 10)$. » (c) « Passer de $(10, 10)$ à $(15, 10)$ lui apporte autant que passer de $(15, 10)$ à $(20, 10)$. » (d) « $(10, 10)$ et $(5, 20)$ lui sont égaux. » (e) « Elle est plus satisfaite que son voisin. »
+:::
+
+**Résolution.** On essaie $\varphi(s) = s^2$. (a) $200 > 144$ devient $40\,000 > 20\,736$. (b) Le rapport $2$ devient $4$. (c) Les gains $50$ et $50$ deviennent $22\,500 - 10\,000 = 12\,500$ et $40\,000 - 22\,500 = 17\,500$. (d) $100 = 100$ devient $10\,000 = 10\,000$. (e) On peut transformer son utilité sans toucher à celle du voisin.
+
+**Résultat.** Seules (a) et (d) ont un sens. Les rapports, les différences et les comparaisons entre personnes n'en ont pas (@fig-pu-echelles).
+
+::: {#fig-pu-echelles}
+
+```{=latex}
+\begin{tikzpicture}[x=0.19cm, y=0.19cm]
+  \draw[axe] (0,0) -- (33,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,27) node[above, etiq] {$x_2$};
+  \foreach \k/\d in {100/4, 200/8, 300/12} {\draw[draw=bleuA, line width=1.2pt] plot[domain=\d:31, samples=60] ({\x},{\k/\x});}
+  \node[pt=encre] at (10,10) {}; \node[pt=encre] at (20,10) {}; \node[pt=encre] at (15,10) {};
+  \node[etiq, anchor=north east] at (10.3,10) {$(10, 10)$}; \node[etiq, anchor=south west, fill=white, inner sep=1pt] at (20.4,10.6) {$(20, 10)$};
+  \foreach \y/\a/\b/\c in {3.0/100/10\,000/4{,}61, 6.3/200/40\,000/5{,}30, 9.6/300/90\,000/5{,}70} {
+    \node[etiq, anchor=west] at (36,\y) {$\a$}; \node[etiq, anchor=west] at (43,\y) {$\b$}; \node[etiq, anchor=west] at (52,\y) {$\c$};}
+  \draw[draw=grisA!60, line width=0.4pt] (32,3.2) -- (35.6,3.0) (32,6.3) -- (35.6,6.3) (32,9.6) -- (35.6,9.6);
+  \node[etiq, text=bleuA, anchor=west] at (36,13.4) {$u$}; \node[etiq, text=vertA, anchor=west] at (43,13.4) {$u^2$}; \node[etiq, text=orangeA, anchor=west] at (52,13.4) {$\ln u$};
+  \node[etiq, anchor=west] at (36,17) {trois graduations :};
+\end{tikzpicture}
+```
+
+Les mêmes courbes, numérotées de trois façons. La carte des goûts ne change pas ; seules les étiquettes changent.
+
+:::
+
+### Ce qui survit à un changement d'échelle
+
+::: {#prp-pu-tms}
+## Le taux marginal de substitution est ordinal
+
+Soit $u$ et $v$ deux utilités de classe $C^1$ d'une même préférence, dont les gradients ne s'annulent pas sur l'ouvert des paniers $x \gg 0$. En chaque panier $x \gg 0$, il existe un nombre $\lambda > 0$ tel que $\nabla v(x) = \lambda\,\nabla u(x)$. En particulier, si les dérivées partielles sont strictement positives,
+$$\frac{\partial v / \partial x_i}{\partial v / \partial x_j} = \frac{\partial u / \partial x_i}{\partial u / \partial x_j}.$$
+:::
+
+::: {.proof}
+Soit $x \gg 0$ et $d = \nabla u(x) \ne 0$. La fonction $g(t) = u(x + td)$ est de classe $C^1$ près de $0$, et $g'(0) = \lVert d \rVert^2 > 0$ : elle a une réciproque de classe $C^1$ près de $u(x)$. D'après le @thm-pu-ordinal, $v = \varphi \circ u$, donc $v(x + td) = \varphi(g(t))$ et $\varphi(s) = v\big(x + g^{-1}(s)\,d\big)$ : $\varphi$ est de classe $C^1$ près de $u(x)$. On dérive $v = \varphi \circ u$ : $\nabla v(x) = \varphi'(u(x))\,\nabla u(x)$. Le nombre $\varphi'(u(x))$ est positif ou nul, car $\varphi$ est croissante ; il n'est pas nul, car $\nabla v(x) \ne 0$.
+:::
+
+- $\nabla u(x)$ : le vecteur des **utilités marginales**. Sa longueur dépend de l'échelle ;
+- sa **direction** n'en dépend pas : elle est perpendiculaire à la courbe d'indifférence ;
+- le rapport de deux utilités marginales est le **taux marginal de substitution** : ce que l'on accepte de céder du bien $j$ pour une unité du bien $i$.
+
+::: {#exm-pu-signes}
+## Un signe qui dépend de l'écriture
+
+Pour les utilités $x_1x_2$, $\ln x_1 + \ln x_2$ et $-\frac{1}{x_1x_2}$, calculer au panier $(20, 10)$ le TMS, la dérivée seconde $\frac{\partial^2}{\partial x_1^2}$ et la dérivée croisée $\frac{\partial^2}{\partial x_1\partial x_2}$.
+:::
+
+**Résolution.** Les trois fonctions sont $s$, $\ln s$ et $-\frac1s$ de $s = x_1x_2$, toutes trois croissantes pour $s > 0$.
+
+| Utilité | $\partial_1$ | $\partial_2$ | TMS | $\partial_{11}$ | $\partial_{12}$ |
+|:---------------|:----------:|:----------:|:-----:|:---------------:|:---------------:|
+| $x_1x_2$ | $x_2$ | $x_1$ | $1/2$ | $0$ | $1 > 0$ |
+| $\ln x_1 + \ln x_2$ | $1/x_1$ | $1/x_2$ | $1/2$ | $-1/x_1^2 < 0$ | $0$ |
+| $-1/(x_1x_2)$ | $1/(x_1^2x_2)$ | $1/(x_1x_2^2)$ | $1/2$ | $-2/(x_1^3x_2) < 0$ | $-1/(x_1^2x_2^2) < 0$ |
+
+: Trois écritures d'une même préférence {#tbl-pu-signes}
+
+**Résultat.** Dans le @tbl-pu-signes, le TMS est toujours $\frac12$. Mais la dérivée croisée est positive, nulle ou négative. On ne peut donc pas définir des biens « complémentaires » par le signe de cette dérivée. De même, « l'utilité marginale diminue » ne dit rien d'une personne.
+
+::: {#thm-pu-convexe}
+## Des goûts convexes, une utilité quasi-concave
+
+Soit $u$ une utilité de $\succsim$ sur $\mathbb{R}^n_+$. La préférence est convexe si et seulement si $u$ est quasi-concave. Elle est strictement convexe si et seulement si $u$ est strictement quasi-concave.
+:::
+
+::: {.proof}
+*Cas large.* $u$ est quasi-concave si et seulement si tous les ensembles $\{u \ge k\}$ sont convexes (*Mathématiques 2*, théorème 8.5). Si c'est vrai, $\{x : x \succsim y\} = \{u \ge u(y)\}$ est convexe pour tout $y$. Réciproquement, supposons la préférence convexe et prenons $x, x'$ dans $\{u \ge k\}$. Quitte à les échanger, $u(x') \ge u(x)$. Les deux sont dans $\{z : z \succsim x\}$, qui est convexe : tout mélange $z$ vérifie $u(z) \ge u(x) \ge k$.
+
+*Cas strict.* La quasi-concavité stricte s'écrit : $u\big((1 - t)x + tx'\big) > \min(u(x), u(x'))$ pour $x \ne x'$ et $0 < t < 1$. Si la préférence est strictement convexe et $u(x') \ge u(x)$, on prend $y = x$ dans la définition : le mélange est strictement meilleur que $x$, celui des deux dont l'utilité est la plus petite. Réciproquement, si $x \succsim y$ et $x' \succsim y$, le mélange a une utilité strictement plus grande que $\min(u(x), u(x')) \ge u(y)$.
+:::
+
+La **quasi-concavité** est donc ordinale. La concavité ne l'est pas : $x_1x_2$ n'est pas concave, et $\sqrt{x_1x_2}$ l'est. Certaines préférences convexes n'ont même aucune utilité concave ; de Finetti a posé cette question en 1949 [@deFinetti1949].
+
+::: {#exm-pu-convexe}
+## Trois biens, sans hessienne
+
+Montrer que $u = x_1x_2x_3$ est quasi-concave sur les paniers $x \gg 0$.
+:::
+
+**Résolution.** $\ln u = \ln x_1 + \ln x_2 + \ln x_3$ est une somme de fonctions concaves : elle est concave, donc quasi-concave.
+
+**Résultat.** $u$ l'est aussi, car la quasi-concavité est ordinale. On a choisi l'écriture la plus commode : c'est tout l'intérêt de l'ordinalité.
+
+::: {.methode titre="Cet énoncé a-t-il un sens ordinal ?"}
+1. Écrire l'énoncé avec l'utilité $u$.
+2. Remplacer $u$ par $u^2$, $\ln u$ ou $\sqrt u$, là où ces fonctions sont croissantes.
+3. S'il devient faux, il n'est **pas** ordinal : c'est terminé.
+4. S'il résiste, chercher une preuve : l'écrire seulement avec $\succsim$, avec les courbes d'indifférence ou avec le TMS.
+:::
+
+::: {#fig-pu-organigramme-ordinal}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=bleuA, text width=46mm] (d) {Un énoncé sur $u$};
+  \node[decision, below=of d, text width=30mm] (q1) {deux personnes ?};
+  \node[boite=rougeA, text width=50mm, right=of q1] (r1) {Pas de sens : chacun\\ a sa propre échelle};
+  \node[decision, below=of q1, text width=30mm] (q2) {une différence ou un rapport de $u$ ?};
+  \node[boite=rougeA, text width=50mm, right=of q2] (r2) {Pas ordinal :\\ essayer $u^2$};
+  \node[decision, below=of q2, text width=30mm] (q3) {une dérivée seule ?};
+  \node[boite=rougeA, text width=50mm, right=of q3] (r3) {Pas ordinal ; mais le\\ \textbf{rapport} de deux dérivées l'est};
+  \node[boite=vertA, text width=50mm, below=of q3] (r4) {Écrire l'énoncé avec $\succsim$ :\\ si c'est possible, il est ordinal};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (q3);
+  \draw[fleche] (q3) -- node[above, font=\scriptsize] {oui} (r3); \draw[fleche] (q3) -- node[right, font=\scriptsize] {non} (r4);
+\end{tikzpicture}
+```
+
+Organigramme : que peut-on dire d'une personne à partir de son utilité ?
+
+:::
+
+## Trois formes utiles {#sec-pu-formes}
+
+Une préférence générale ne se calcule pas. En pratique, on ajoute une hypothèse de **forme**. Chacune dit quelque chose de précis sur les goûts, et pas seulement sur la formule.
+
+### Quand la taille ne change pas les goûts
+
+::: {#def-pu-homothetique}
+## Préférence homothétique
+
+Une préférence sur $\mathbb{R}^n_+$ est **homothétique** si, pour tous paniers $x$ et $y$ et tout $\lambda > 0$, $x \sim y$ entraîne $\lambda x \sim \lambda y$.
+:::
+
+::: {#thm-pu-homothetique}
+## Homothétie et homogénéité
+
+Soit $\succsim$ une préférence rationnelle, continue et monotone sur $\mathbb{R}^n_+$. Elle est homothétique si et seulement si elle a une utilité homogène de degré 1, c'est-à-dire telle que $u(\lambda x) = \lambda\,u(x)$ pour tout $\lambda > 0$.
+:::
+
+::: {.proof}
+*Suffisance.* Si $u$ est homogène de degré 1 et $x \sim y$, alors $u(\lambda x) = \lambda u(x) = \lambda u(y) = u(\lambda y)$.
+
+*Nécessité.* Prenons l'utilité de la diagonale (@thm-pu-diagonale) : $x \sim u(x)\,e$. Par homothétie, $\lambda x \sim \lambda u(x)\,e$. Or le nombre $t$ tel que $\lambda x \sim te$ est unique : c'est $u(\lambda x)$. Donc $u(\lambda x) = \lambda u(x)$.
+:::
+
+- $\lambda$ : un changement de taille, le même pour tous les biens ;
+- toutes les courbes d'indifférence sont des **agrandissements** d'une seule. Le TMS ne change pas le long d'une demi-droite issue de l'origine (*Mathématiques 2*, théorème 7.8).
+
+::: {#exm-pu-homothetique}
+## Doubler le panier
+
+La préférence représentée par $x_1^2x_2$ est-elle homothétique ? Donner son utilité homogène de degré 1 et la calculer en $(20, 10)$ et en $(40, 20)$. Même question pour $x_1 + \sqrt{x_2}$.
+:::
+
+**Résolution.** *Première.* $(\lambda x_1)^2(\lambda x_2) = \lambda^3 x_1^2x_2$ : si deux paniers ont la même valeur, leurs agrandissements aussi. Sur la diagonale, $t^3 = x_1^2x_2$, donc $u = (x_1^2x_2)^{1/3}$. En $(20, 10)$, $4\,000^{1/3} \approx 15{,}87$ ; en $(40, 20)$, $32\,000^{1/3} \approx 31{,}75$.
+
+*Seconde.* $(1, 0) \sim (0, 1)$, car les deux valent $1$. Mais $(4, 0)$ vaut $4$ et $(0, 4)$ vaut $2$.
+
+**Résultat.** La première est homothétique, et doubler le panier double cette utilité. La seconde ne l'est pas. La phrase « l'utilité double » ne vaut que pour l'écriture homogène ; ce qui est ordinal, c'est la forme des courbes.
+
+### Quand la satisfaction se compte en dinars
+
+Le pain ne pèse presque rien dans un budget. Une hypothèse simple en rend compte : la valeur accordée au pain ne dépend pas de l'argent que l'on garde pour le reste. On note $(s, q)$ un panier, où $s$ est la quantité d'argent, le **numéraire**, et $q$ celle des $n - 1$ autres biens. On admet que $s$ soit négatif, pour ne pas avoir à traiter le bord : l'espace est $X = \mathbb{R} \times \mathbb{R}^{n-1}_+$.
+
+::: {#def-pu-quasilineaire}
+## Préférence quasi-linéaire
+
+Une préférence rationnelle sur $X = \mathbb{R} \times \mathbb{R}^{n-1}_+$ est **quasi-linéaire** si
+
+1. l'argent est désirable : $s > t$ entraîne $(s, q) \succ (t, q)$ ;
+2. ajouter la même somme des deux côtés ne change rien : $(s, q) \succsim (t, r)$ entraîne $(s + c, q) \succsim (t + c, r)$ pour tout $c \in \mathbb{R}$ ;
+3. tout a une valeur en argent : pour tout $q$, il existe une somme $h(q)$ telle que $(h(q), 0) \sim (0, q)$.
+:::
+
+::: {#thm-pu-quasilineaire}
+## L'utilité quasi-linéaire
+
+Une préférence sur $X$ est quasi-linéaire si et seulement si elle est représentée par une utilité de la forme
+$$u(s, q) = s + h(q), \qquad h(0) = 0.$$
+:::
+
+::: {.proof}
+*Nécessité.* D'après le point 2, appliqué dans les deux sens avec $c = s$, $(s, q) \sim (s + h(q), 0)$. Comparer $(s, q)$ et $(t, r)$ revient donc à comparer $(s + h(q), 0)$ et $(t + h(r), 0)$. D'après le point 1, le premier est au moins aussi bon si et seulement si $s + h(q) \ge t + h(r)$. Enfin, $(h(0), 0) \sim (0, 0)$ impose $h(0) = 0$.
+
+*Suffisance.* Avec $u = s + h(q)$, le point 1 est clair ; le point 2 ajoute $c$ aux deux membres d'une inégalité ; et $u(h(q), 0) = h(q) = u(0, q)$.
+:::
+
+- $h(q)$ : la somme qui vaut autant que $q$. C'est un nombre de **dinars**, que l'on peut observer ;
+- les courbes d'indifférence se déduisent les unes des autres par une **translation** dans la direction de l'argent.
+
+::: {#exm-pu-pain}
+## Le pain, en dinars
+
+Pour le pain, $h(q) = 60q - \dfrac{q^2}{4}$ tant que $q \le 120$. Comparer « $1\,000$ dinars et $20$ pains » à « $1\,500$ dinars et $10$ pains ». Combien vaut le passage de $10$ à $20$ pains ?
+:::
+
+**Résolution.** $h(20) = 1\,200 - 100 = 1\,100$ et $h(10) = 600 - 25 = 575$. Les utilités sont $1\,000 + 1\,100 = 2\,100$ et $1\,500 + 575 = 2\,075$.
+
+**Résultat.** Le premier panier est préféré. Passer de $10$ à $20$ pains vaut $1\,100 - 575 = 525$ dinars. Ici, une **différence** a un sens, parce qu'elle est une somme d'argent : l'énoncé peut s'écrire avec $\succsim$ seul, comme $(525, 10) \sim (0, 20)$. La dérivée $h'(q) = 60 - \frac q2$ sera la demande de pain de *Microéconomie 1*.
+
+::: {#fig-pu-formes}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.125cm, y=0.125cm]
+    \draw[axe] (0,0) -- (44,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,36) node[above, etiq] {$x_2$};
+    \foreach \k/\d in {100/3.1, 400/12, 900/27} {\draw[draw=bleuA, line width=1.2pt] plot[domain=\d:42, samples=70] ({\x},{\k/\x});}
+    \draw[draw=orA, line width=0.9pt] (0,0) -- (42,21); \draw[draw=orA, line width=0.9pt] (0,0) -- (17,34);
+    \foreach \a/\b in {14.142/7.071, 28.284/14.142, 7.071/14.142, 14.142/28.284} {\node[eq] at (\a,\b) {};}
+    \node[font=\footnotesize\bfseries, text=encre] at (21,41) {Homothétie : agrandir};
+  \end{scope}
+  \begin{scope}[xshift=8.1cm, x=0.0024cm, y=0.175cm]
+    \draw[axe] (0,0) -- (2350,0) node[right, etiq] {dinars}; \draw[axe] (0,0) -- (0,26) node[above, etiq] {pains};
+    \foreach \v/\m in {1200/24, 1700/24, 2200/24} {\draw[draw=vertA, line width=1.2pt] plot[domain=0:\m, samples=50, variable=\q] ({\v-60*\q+\q*\q/4},{\q});}
+    \foreach \q in {5,15} {\draw[<->, line width=0.7pt, draw=orA] ({1200-60*\q+\q*\q/4+35},\q) -- ({1700-60*\q+\q*\q/4-35},\q);}
+    \node[etiq, text=orA, anchor=south] at (1155,5) {$500$}; \node[etiq, text=orA, anchor=south] at (605,15) {$500$};
+    \node[font=\footnotesize\bfseries, text=encre] at (1150,29.3) {Quasi-linéarité : translater};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, chaque courbe est un agrandissement de la précédente : sur un rayon, la pente ne change pas. À droite, chaque courbe est la précédente, déplacée de $500$ dinars.
+
+:::
+
+### La famille CES
+
+::: {#def-pu-ces}
+## Utilité CES
+
+Soit $a_1, \dots, a_n > 0$ de somme $1$ et $\rho < 1$, $\rho \ne 0$. L'**utilité CES** est définie pour $x \gg 0$ par
+$$u_\rho(x) = \left(a_1x_1^\rho + \dots + a_nx_n^\rho\right)^{1/\rho}.$$
+Le nombre $\sigma = \dfrac{1}{1 - \rho} > 0$ est son **élasticité de substitution**.
+:::
+
+- $a_i$ : le poids du bien $i$ dans les goûts ;
+- $\rho$ : la facilité avec laquelle un bien en remplace un autre. Proche de $1$ : très facile. Très négatif : presque impossible ;
+- CES est l'abréviation de *constant elasticity of substitution* : c'est ce que montre le point 2 ci-dessous.
+
+::: {#prp-pu-ces}
+## Propriétés de la famille CES
+
+1. $u_\rho$ est homogène de degré 1 et quasi-concave.
+2. Son taux marginal de substitution est $T_{ij} = \dfrac{a_i}{a_j}\left(\dfrac{x_j}{x_i}\right)^{1 - \rho}$, de sorte que $\dfrac{x_j}{x_i} = \left(\dfrac{a_j}{a_i}\,T_{ij}\right)^{\sigma}$.
+3. Quand $\rho \to 0$, $u_\rho(x) \to x_1^{a_1}\cdots x_n^{a_n}$ : c'est l'utilité de Cobb-Douglas.
+4. Quand $\rho \to -\infty$, $u_\rho(x) \to \min(x_1, \dots, x_n)$.
+:::
+
+::: {.proof}
+*1.* Multiplier $x$ par $\lambda$ multiplie la somme par $\lambda^\rho$, donc $u_\rho$ par $\lambda$. Pour la quasi-concavité, soit $S(x) = \sum a_ix_i^\rho$. Si $0 < \rho < 1$, chaque $x_i^\rho$ est concave, donc $S$ aussi ; et $u_\rho = S^{1/\rho}$ est une fonction croissante de $S$. Si $\rho < 0$, chaque $x_i^\rho$ est convexe, donc $S$ aussi ; et $S^{1/\rho}$ décroît avec $S$ : pour $k > 0$, $\{u_\rho \ge k\} = \{S \le k^\rho\}$ est convexe.
+
+*2.* La dérivée partielle est $\frac{1}{\rho}S^{\frac1\rho - 1}\,a_i\,\rho\,x_i^{\rho - 1}$. Dans le rapport des dérivées $i$ et $j$, le facteur en $S$ disparaît : il reste $\frac{a_i}{a_j}\left(\frac{x_i}{x_j}\right)^{\rho - 1}$. On résout ensuite en $\frac{x_j}{x_i}$, avec $\frac{1}{1 - \rho} = \sigma$.
+
+*3.* Soit $g(\rho) = \ln\left(\sum a_i\,\mathrm{e}^{\rho\ln x_i}\right)$. Comme $\sum a_i = 1$, $g(0) = 0$, et $\ln u_\rho = \frac{g(\rho) - g(0)}{\rho}$ tend vers $g'(0) = \sum a_i\ln x_i$.
+
+*4.* Soit $m = \min_i x_i = x_k$ et $\rho < 0$. Comme $x_i^\rho \le m^\rho$, on a $a_km^\rho \le S(x) \le m^\rho$. On élève à la puissance $\frac1\rho$, qui est négative : $m \le u_\rho(x) \le a_k^{1/\rho}\,m$. Quand $\rho \to -\infty$, $a_k^{1/\rho} \to 1$.
+:::
+
+Le point 2 explique le nom : si le TMS augmente de $1\,\%$, le rapport des quantités augmente d'environ $\sigma\,\%$, partout. La famille vient de l'étude des techniques de production [@ArrowEtAl1961] ; le chapitre 8 l'y retrouvera.
+
+::: {#exm-pu-ces}
+## Cinq degrés de souplesse
+
+Avec $a_1 = a_2 = \frac12$, calculer $u_\rho(20, 10)$ pour $\rho = 1$, $\frac12$, $0$, $-1$ et $-\infty$ (les cas $1$, $0$ et $-\infty$ désignent la somme pondérée et les deux limites).
+:::
+
+```{=latex}
+\needspace{13\baselineskip}
+```
+
+**Résolution.** On calcule chaque formule en $x_1 = 20$, $x_2 = 10$.
+
+| $\rho$ | $\sigma$ | Formule | $u_\rho(20, 10)$ |
+|:------:|:------:|:-----------------------------------------|:------:|
+| $1$ | $+\infty$ | $(x_1 + x_2)/2$ | $15$ |
+| $1/2$ | $2$ | $\big((\sqrt{x_1} + \sqrt{x_2})/2\big)^2$ | $14{,}57$ |
+| $0$ | $1$ | $\sqrt{x_1x_2}$ | $14{,}14$ |
+| $-1$ | $1/2$ | $2/(1/x_1 + 1/x_2)$ | $13{,}33$ |
+| $-\infty$ | $0$ | $\min(x_1, x_2)$ | $10$ |
+
+: La famille CES au panier du fil rouge {#tbl-pu-ces}
+
+**Résultat.** Ces cinq nombres se comparent, car tous se lisent sur la diagonale : $u_\rho(t, t) = t$. Dans le @tbl-pu-ces, moins les biens se remplacent, plus le déséquilibre entre $20$ et $10$ coûte cher (@fig-pu-ces).
+
+::: {#fig-pu-ces}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.2cm]
+  \draw[axe] (0,0) -- (33,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,33) node[above, etiq] {$x_2$};
+  \draw[draw=orA, line width=0.8pt] (0,0) -- (27,27);
+  \draw[draw=rougeA, line width=1.2pt] (10,31) -- (10,10) -- (31,10);
+  \draw[draw=orangeA, line width=1.2pt] plot[domain=5.96:31, samples=90] ({\x},{1/(0.2-1/\x)});
+  \draw[draw=bleuA, line width=1.2pt] plot[domain=3.23:31, samples=90] ({\x},{100/\x});
+  \draw[draw=violetA, line width=1.2pt] plot[domain=0.6:31, samples=90] ({\x},{(2*sqrt(10)-sqrt(\x))^2});
+  \draw[draw=vertA, line width=1.2pt] (0,20) -- (20,0);
+  \node[eq, inner sep=2.2pt] at (10,10) {};
+  \node[etiq, text=rougeA, anchor=west] at (31.3,10.6) {$\rho \to -\infty$}; \node[etiq, text=orangeA, anchor=west] at (31.3,6.6) {$\rho = -1$}; \node[etiq, text=bleuA, anchor=west] at (31.3,3.6) {$\rho \to 0$};
+  \node[etiq, text=violetA, anchor=east] at (-0.4,28) {$\rho = \frac12$};
+  \node[etiq, text=vertA, anchor=east] at (-0.4,20) {$\rho = 1$};
+\end{tikzpicture}
+```
+
+Cinq personnes, toutes indifférentes à $(10, 10)$. Quand $\rho$ diminue, la courbe se plie : de la droite, où un bien remplace l'autre, au coude, où il ne le remplace pas.
+
+:::
+
+## Que peut-on observer ? {#sec-pu-observer}
+
+Le chapitre a employé la continuité partout. Peut-on vérifier qu'une personne a des goûts continus ? On ne pourra jamais lui poser qu'un **nombre fini** de questions.
+
+::: {#prp-pu-fini}
+## Un nombre fini de réponses ne contredit pas la continuité
+
+Soit $x^1, \dots, x^m$ des paniers distincts de $\mathbb{R}^n_+$, classés par une préférence rationnelle. Il existe une utilité continue sur tout $\mathbb{R}^n_+$ qui donne le même classement de ces $m$ paniers.
+:::
+
+::: {.proof}
+Si $m = 1$, une constante suffit. Sinon, soit $v_1, \dots, v_m$ des utilités de ces paniers, données par le @thm-pu-denombrable. On pose
+$$w_k(x) = \prod_{j \ne k} \lVert x - x^j \rVert, \qquad u(x) = \frac{\sum_k v_k\,w_k(x)}{\sum_k w_k(x)}.$$
+Le dénominateur n'est jamais nul : si $x$ n'est aucun des paniers, tous les $w_k(x)$ sont positifs ; si $x = x^k$, $w_k(x) > 0$ et tous les autres poids sont nuls. Donc $u$ est continue, et $u(x^k) = v_k$.
+:::
+
+La continuité ne se teste donc pas : c'est une hypothèse de travail. Les autres hypothèses n'ont pas ce statut.
+
+::: {#exm-pu-tests}
+## Ce que des réponses peuvent réfuter
+
+Une personne déclare : (a) $(5, 5) \succ (10, 10)$ ; (b) $(10, 10) \succ (20, 5)$, $(20, 5) \succ (5, 20)$ et $(5, 20) \succ (10, 10)$ ; (c) $(0, 20) \succ (10, 10)$ et $(20, 0) \succ (10, 10)$. Quelle hypothèse chaque réponse contredit-elle ?
+:::
+
+**Résolution.** (a) $(10, 10) \gg (5, 5)$. (b) Les trois préférences forment un cercle. (c) $(10, 10)$ est le milieu des deux paniers préférés.
+
+**Résultat.** (a) contredit la monotonie, (b) la transitivité, (c) la convexité : l'ensemble des paniers au moins aussi bons que le moins bon des deux extrêmes ne contient pas leur milieu. Une, trois ou deux réponses suffisent. Le chapitre 6 fera de même avec des achats, et non plus des déclarations.
+
+::: {.donnees titre="Les gens sont-ils transitifs ?"}
+En 1969, Tversky construit des loteries telles que les écarts entre voisines soient à peine visibles, et observe des choix circulaires chez certains participants [@Tversky1969]. Dès 1956, Luce avait proposé une théorie où l'indifférence n'est pas transitive [@Luce1956] : c'est la situation de l'@exm-pu-seuil.
+
+En 2011, Regenwetter, Dana et Davis-Stober reprennent ces données et celles de plus de vingt autres études. Une même personne ne répond pas toujours la même chose à la même question. Une fois cette variation prise en compte, la plupart des données leur paraissent compatibles avec des préférences transitives [@RegenwetterEtAl2011]. La question reste discutée. Les articles ont été consultés par leurs résumés.
+:::
+
+::: {.critique titre="Ce que le chapitre ne dit pas"}
+**Une utilité n'est pas une explication.** Le théorème dit que des goûts cohérents et continus peuvent s'écrire avec un nombre. Il ne dit pas que les gens calculent, ni d'où viennent leurs goûts.
+
+**Les goûts sont supposés donnés.** Ils ne dépendent ici ni des prix, ni de la publicité, ni de ce que font les autres.
+
+**Comparer deux personnes demande autre chose.** Rien, dans une préférence, ne permet de dire qui est le plus satisfait. Le chapitre 10 en tirera les conséquences.
+:::
+
+## Sur ordinateur {#sec-pu-numerique}
+
+### Mesurer sur la diagonale
+
+La méthode de l'@exm-pu-questions ne demande qu'une chose : une réponse à la question « lequel préférez-vous ? ». Le programme fait comme l'enquêteur : il propose un panier de la diagonale, écoute, et coupe l'intervalle en deux.
+
+1. On part de $[0, \max_i x_i]$, qui contient $u(x)$.
+2. On propose le milieu $t$. Si $te \succsim x$, on garde la moitié basse ; sinon, la moitié haute.
+3. On s'arrête quand l'intervalle est plus court que la précision voulue.
+
+```{r}
+#| label: pu-diagonale-r
+# prefere(x, y) : TRUE si x est au moins aussi bon que y
+diagonale <- function(prefere, x, eps = 1e-8) {
+  bas <- 0; haut <- max(x); k <- 0
+  while (haut - bas > eps) {
+    t <- (bas + haut) / 2; k <- k + 1
+    if (prefere(rep(t, length(x)), x)) haut <- t else bas <- t }
+  c(u = haut, questions = k) }
+selon <- function(v) function(x, y) v(x) >= v(y)     # une préférence
+round(diagonale(selon(prod), c(20, 10)), 2)          # attendu : 14.14 31
+round(diagonale(selon(prod), c(20, 10), 0.01), 2)    # attendu : 14.15 11
+gouts <- list(function(x) x[1] + 2 * x[2], function(x) sum(sqrt(x)),
+              function(x) min(2 * x[1], x[2]))
+round(sapply(gouts, function(v) diagonale(selon(v), c(20, 10))[["u"]]), 2)
+# attendu : 13.33 14.57 10
+round(diagonale(selon(prod), c(20, 10, 6))[["u"]], 2)  # attendu : 10.63
+```
+
+Avec une précision de $0{,}01$, il faut bien onze questions. Le programme n'a jamais vu la formule de l'utilité : il n'emploie que des réponses « oui » ou « non ».
+
+### Une liste, puis une famille
+
+On programme la formule du @thm-pu-denombrable, puis les limites de la famille CES.
+
+```{python}
+#| label: pu-liste-ces-python
+import numpy as np
+
+def utilite_liste(liste, bat):
+    """u(x) = somme des 2^-k sur les options strictement moins bonnes."""
+    return {x: sum(2.0**-(k + 1) for k, y in enumerate(liste) if bat(x, y))
+            for x in liste}
+
+rang = {"c": 2, "a": 1, "d": 1, "b": 0}              # c > a ~ d > b
+bat = lambda x, y: rang[x] > rang[y]
+print(utilite_liste(list("abcd"), bat))
+# attendu : 0.25 0 0.8125 0.25
+print(utilite_liste(list("dcba"), bat))
+# attendu : 0.125 0.6875 0 0.125
+
+def ces(x, rho, a=(0.5, 0.5)):
+    x, a = np.asarray(x, float), np.asarray(a)
+    return (a @ x**rho)**(1 / rho)
+
+print([round(float(ces((20, 10), r)), 3) for r in (1, 0.5, -1)])
+# attendu : 15 14.571 13.333
+print([round(float(ces((20, 10), r)), 3) for r in (1e-6, -100)])
+# attendu : 14.142 10.07
+```
+
+La dernière ligne montre les deux limites : $\rho = 10^{-6}$ donne déjà $\sqrt{200}$, et $\rho = -100$ s'approche de $\min(20, 10) = 10$.
+
+## Synthèse {#sec-pu-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Utilité** : $x \succsim y$ si et seulement si $u(x) \ge u(y)$. Il faut une préférence **rationnelle** ; cela ne suffit pas toujours.
+- **Liste** : si les options peuvent être numérotées, une utilité existe toujours.
+- **Continuité** : entre deux paniers rangés, il y en a toujours un troisième, à coordonnées rationnelles. Une utilité existe donc, pour $n$ biens.
+- **Diagonale** : si, de plus, « plus de tout » est mieux, $u(x)$ est le nombre d'unités de **chaque** bien qui vaut autant que $x$. Elle est continue.
+- **Cas général** : une utilité continue existe même sans monotonie.
+- **Ordinalité** : seuls comptent le classement, le TMS et la quasi-concavité. Les rapports, les différences, les signes des dérivées secondes ne disent rien de la personne.
+- **Formes** : homothétique (agrandir), quasi-linéaire (translater ; les différences sont en dinars), CES (un paramètre, de la somme au minimum).
+:::
+
+La @fig-pu-demonstrations montre l'ordre des démonstrations, et le @tbl-pu-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:------------------------------|:------------------------------------|:------------------------|
+| Rationnelle ? | Chercher un cercle, un seuil (@exm-pu-seuil) | |
+| Utilité d'une liste | Additionner les poids des options battues (@thm-pu-denombrable) | `utilite_liste()` |
+| Continue ? | Chercher une suite dont la limite trahit (@exm-pu-dictionnaire) | |
+| Utilité continue | Résoudre $te \sim x$ (@thm-pu-diagonale) | `diagonale()` |
+| Même préférence ? | Exprimer l'une en fonction croissante de l'autre (@thm-pu-ordinal) | |
+| Sens ordinal ? | Essayer $u^2$, $\ln u$ (@fig-pu-organigramme-ordinal) | |
+| Homothétique ? | Comparer deux paniers indifférents, agrandis (@exm-pu-homothetique) | |
+| Valeur en argent | $h(q') - h(q)$ (@exm-pu-pain) | |
+
+: Méthodes du chapitre {#tbl-pu-methodes}
+
+::: {#fig-pu-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (cx) {Un segment est connexe\\ (\emph{Math 2}, th. 4.7)};
+  \node[boite=bleuA, text width=37mm, right=of cx] (en) {\textbf{Lemme « entre deux »}};
+  \node[boite=vertA, text width=37mm, right=of en] (ex) {\textbf{Une utilité existe}};
+  \node[boite=vertA, text width=37mm, below=of cx] (di) {\textbf{Diagonale}\\ utilité continue};
+  \node[boite=orA, text width=37mm, below=of en] (ca) {Théorème de Cantor};
+  \node[boite=vertA, text width=37mm, below=of ex] (ge) {\textbf{Cas général}\\ utilité continue};
+  \node[boite=violetA, text width=37mm, below=of di] (ho) {Homothétie};
+  \node[boite=bleuA, text width=37mm, below=of ca] (li) {\textbf{Une liste a}\\ \textbf{une utilité}};
+  \node[boite=orangeA, text width=37mm, below=of ge] (fi) {La continuité\\ ne se teste pas};
+  \draw[fleche] (cx) -- (en); \draw[fleche] (en) -- (ex); \draw[fleche] (cx) -- (di); \draw[fleche] (di) -- (ho);
+  \draw[fleche] (en.south east) -- (ge.north west); \draw[fleche] (ca) -- (ge); \draw[fleche] (li) -- (fi);
+  \draw[fleche] (li.east) -- ++(5.5mm,0) |- ([yshift=-2mm]ex.west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Deux idées suffisent : numéroter, et suivre un segment sans saut.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 2.** Une préférence continue a un meilleur panier dans tout budget : la demande.
+- **Chapitres 3 et 5.** La valeur en dinars $h(q)$ mesure un gain ; sans quasi-linéarité, il faudra la fonction de dépense.
+- **Chapitre 6.** Tester la rationalité avec des achats.
+- **Chapitre 10.** Comparer des situations sans comparer les personnes.
+- ***Microéconomie avancée*.** Le choix dans l'incertain, où l'utilité n'est plus seulement ordinale.
+:::
+
+**Retour au problème.** *Peut-on toujours remplacer un classement par un nombre ? Et que veut dire ce nombre ?* Pas toujours : l'ordre du dictionnaire n'a pas d'utilité. Mais la cohérence et la continuité suffisent, pour un nombre quelconque de biens et sans que « plus » soit « mieux ». Ce nombre ne mesure pas un plaisir. Il range ; et, sur la diagonale ou en dinars, il répond à une question précise : « combien vaudrait autant ? »
+
+## Questions de compréhension {#sec-pu-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une personne rationnelle a toujours une fonction d'utilité. »
+
+*Réponse.* Faux. L'ordre du dictionnaire est complet et transitif, mais n'a pas d'utilité (@exm-pu-lexico). C'est vrai si les options forment une liste.
+
+**Question 2.** « Si $u$ est discontinue, la préférence l'est aussi. »
+
+*Réponse.* Faux (@exm-pu-marche). Une préférence continue a des utilités continues et d'autres qui ne le sont pas.
+
+**Question 3.** « La règle de la diagonale demande que chaque bien soit désirable. »
+
+*Réponse.* Faux. Il suffit qu'avoir plus de tout soit mieux et qu'avoir plus d'un bien ne nuise pas : $\min(2x_1, x_2)$ convient (@exm-pu-diagonale).
+
+**Question 4.** « L'utilité marginale du pain diminue, donc la personne préfère les mélanges. »
+
+*Réponse.* Faux. Le signe d'une dérivée seconde change avec l'écriture (@exm-pu-signes). Le goût des mélanges se lit sur la quasi-concavité.
+
+**Question 5.** « Si $u$ et $v$ représentent la même préférence, elles donnent le même taux marginal de substitution. »
+
+*Réponse.* Vrai, si elles sont de classe $C^1$ et si leurs gradients ne s'annulent pas (@prp-pu-tms).
+
+**Question 6.** « Avec une utilité quasi-linéaire, on peut dire qu'un pain vaut deux fois plus qu'un autre. »
+
+*Réponse.* Vrai, au sens de sommes d'argent : $h$ se mesure en dinars. Cela compare des sommes, non des plaisirs.
+
+## Exercices corrigés {#sec-pu-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Préférences
+
+::: {#exr-pu-1}
+## Deux critères sur trois
+
+Un acheteur compare trois voitures sur trois critères. Il préfère celle qui l'emporte sur au moins deux critères. Les rangs, du meilleur au moins bon, sont : prix $A, B, C$ ; confort $B, C, A$ ; sécurité $C, A, B$. Sa préférence est-elle rationnelle ?
+:::
+
+**Solution.** $A$ bat $B$ sur le prix et la sécurité. $B$ bat $C$ sur le prix et le confort. $C$ bat $A$ sur le confort et la sécurité. Donc $A \succ B \succ C \succ A$ : elle est complète, mais pas transitive.
+
+**Interprétation.** Chaque critère est cohérent ; la règle de majorité ne l'est pas. Le même cercle apparaît quand trois personnes votent.
+
+::: {#exr-pu-2}
+## L'accord de tous
+
+Une famille dit qu'un panier est au moins aussi bon qu'un autre si **chacun** de ses deux membres le pense. Leurs utilités sont $x_1x_2$ et $x_1 + 2x_2$. La préférence de la famille est-elle transitive ? complète ? Comparer $(20, 10)$ à $(10, 18)$ et à $(10, 10)$.
+:::
+
+**Solution.** *Transitive* : si chacun pense $x \succsim y$ et $y \succsim z$, chacun pense $x \succsim z$. *Complète* : $(20, 10)$ vaut $200$ et $40$ ; $(10, 18)$ vaut $180$ et $46$. Le premier membre préfère $(20, 10)$, le second $(10, 18)$ : la famille ne peut pas les comparer. En revanche $(10, 10)$ vaut $100$ et $30$ : tous préfèrent $(20, 10)$.
+
+**Interprétation.** L'unanimité est transitive mais incomplète ; la majorité est complète mais non transitive. Le chapitre 10 emploiera la première.
+
+::: {#exr-pu-3}
+## Vendu à l'unité
+
+Une personne ne compte que les unités entières : $u = \lfloor x_1 \rfloor + \lfloor x_2 \rfloor$, où $\lfloor t \rfloor$ est la partie entière de $t$. Sa préférence est-elle monotone ? localement non satiée ? continue ?
+:::
+
+**Solution.** $(1{,}5\,;1{,}5) \gg (1{,}2\,;1{,}2)$, mais les deux valent $2$ : elle n'est pas monotone. Tous les paniers à moins de $0{,}1$ de $(1{,}5\,;1{,}5)$ valent $2$ : elle n'est pas localement non satiée. Enfin $\left(1 - \frac1k,\ 0\right)$ est au plus aussi bon que $(0, 0)$ pour tout $k \ge 1$, mais la limite $(1, 0)$ est meilleure : elle n'est pas continue.
+
+::: {#exr-pu-4}
+## Convexe ou non
+
+La préférence représentée par $\max(x_1, x_2)$ est-elle convexe ? Et celle que représente $\min(x_1 + 2x_2,\ 2x_1 + x_2)$ ?
+:::
+
+**Solution.** *Première.* $(10, 0)$ et $(0, 10)$ valent $10$, leur milieu $(5, 5)$ vaut $5$ : non. *Seconde.* $\{u \ge k\}$ est l'intersection de deux demi-plans, $\{x_1 + 2x_2 \ge k\}$ et $\{2x_1 + x_2 \ge k\}$ : oui.
+
+**Interprétation.** La première personne se spécialise, la seconde accepte les mélanges. Le minimum de fonctions quasi-concaves est toujours quasi-concave.
+
+::: {#exr-pu-5}
+## Garder de l'argent
+
+La personne de l'@exm-pu-satiete a pour panier idéal $(20, 10)$. Les prix sont $30$ et $60$. Que choisit-elle avec un revenu de $2\,000$ ? Dépense-t-elle tout ? Est-ce contraire à l'@exm-pu-budget ?
+:::
+
+**Solution.** L'idéal coûte $600 + 600 = 1\,200 \le 2\,000$ : elle l'achète et garde $800$. Rien de contradictoire : en $(20, 10)$, aucun panier n'est meilleur, donc la préférence n'est pas localement non satiée.
+
+**Interprétation.** Un revenu non dépensé signale soit un point de satiété, soit un bien oublié, comme l'épargne (chapitre 7).
+
+::: {#exr-pu-6}
+## Des groupes d'indifférence
+
+Soit $\succsim$ une préférence rationnelle. Montrer que deux groupes d'indifférence $\{z : z \sim x\}$ et $\{z : z \sim y\}$ sont soit égaux, soit disjoints. Qu'en déduire pour les courbes d'indifférence ?
+:::
+
+**Solution.** Supposons un $z$ commun : $z \sim x$ et $z \sim y$. Par transitivité, $x \sim y$. Si $w \sim x$, alors $w \sim y$, et réciproquement : les groupes sont égaux.
+
+**Interprétation.** Deux courbes d'indifférence différentes ne se coupent jamais. Seule la transitivité est en jeu.
+
+### Exister
+
+::: {#exr-pu-7}
+## Une autre liste
+
+Reprendre les quatre métiers de l'@exm-pu-quatre-metiers avec la liste $d, c, b, a$. Calculer la nouvelle utilité et donner la fonction croissante $\varphi$ qui fait passer de l'ancienne à la nouvelle.
+:::
+
+**Solution.** Les poids sont $\frac12$ pour $d$, $\frac14$ pour $c$, $\frac18$ pour $b$, $\frac{1}{16}$ pour $a$. $u(b) = 0$ ; $u(a) = u(d) = \frac18 = 0{,}125$ ; $u(c) = \frac12 + \frac18 + \frac{1}{16} = 0{,}6875$. La fonction vérifie $\varphi(0) = 0$, $\varphi(0{,}25) = 0{,}125$, $\varphi(0{,}8125) = 0{,}6875$ : elle est strictement croissante sur ces trois valeurs, comme le veut le @thm-pu-ordinal.
+
+::: {#exr-pu-8}
+## Le dictionnaire en unités entières
+
+On applique l'ordre du dictionnaire à des paniers de deux biens vendus à l'unité. A-t-il une utilité ? En donner une simple.
+:::
+
+**Solution.** Oui : les paniers à coordonnées entières forment une liste (@thm-pu-denombrable). Par exemple $u = x_1 + \dfrac{x_2}{1 + x_2}$ : le second terme augmente avec $x_2$ et reste sous $1$. Une unité de plus du bien 1 l'emporte donc toujours ; à égalité, le bien 2 départage.
+
+**Interprétation.** L'échec de l'@exm-pu-lexico vient de la divisibilité du bien 1, non de l'ordre lui-même.
+
+::: {#exr-pu-9}
+## Une utilité qui saute
+
+Un seul bien, et « plus » est « mieux ». On applique la @prp-pu-dense à une liste $r^1, r^2, \dots$ de tous les rationnels positifs ou nuls. Montrer que l'utilité obtenue saute en chaque $r^m$.
+:::
+
+**Solution.** $u(x) = \sum_{k\,:\,r^k < x} 2^{-k}$. Si $x > r^m$, le terme $2^{-m}$ compte pour $x$ mais pas pour $r^m$ : $u(x) \ge u(r^m) + 2^{-m}$, aussi proche que $x$ soit de $r^m$. La fonction saute d'au moins $2^{-m}$.
+
+**Interprétation.** La même préférence a une utilité toute simple, $u(x) = x$. La formule générale prouve l'existence ; elle ne donne pas la meilleure écriture.
+
+::: {#exr-pu-10}
+## Lire sur la diagonale
+
+Calculer l'utilité de la diagonale : (a) de $(5, 20)$ pour $x_1x_2$, $x_1 + 2x_2$ et $\min(2x_1, x_2)$ ; (b) de $(8, 27, 1)$ pour $x_1x_2x_3$. Dans (a), lesquelles de ces personnes préfèrent $(5, 20)$ à $(20, 10)$ ?
+:::
+
+**Solution.** (a) $\sqrt{100} = 10$ ; $\frac{45}{3} = 15$ ; $t = \min(10, 20) = 10$. (b) $t^3 = 216$ : $t = 6$. D'après le @tbl-pu-diagonale, $(20, 10)$ valait $14{,}14$, $13{,}33$ et $10$. La première personne préfère $(20, 10)$, la deuxième $(5, 20)$, la troisième est indifférente.
+
+::: {#exr-pu-11}
+## Le seuil
+
+Une personne ne regarde qu'une chose : a-t-elle au moins $5$ unités du bien 1 ? Donner une utilité. La préférence est-elle continue ? A-t-elle une utilité continue ?
+:::
+
+**Solution.** $u(x) = 1$ si $x_1 \ge 5$, et $0$ sinon. Les paniers au plus aussi bons que $(0, 0)$ sont ceux où $x_1 < 5$ : cet ensemble n'est pas fermé, car $\left(5 - \frac1k,\ 0\right) \to (5, 0)$. Elle n'est donc pas continue, et la @prp-pu-u-continue exclut toute utilité continue.
+
+**Interprétation.** Une utilité peut exister sans continuité : celle-ci est suffisante, pas nécessaire.
+
+::: {#exr-pu-12}
+## Un rationnel entre les deux
+
+Pour $u = x_1x_2$, trouver un panier à coordonnées rationnelles strictement entre $(\sqrt2, 1)$ et $(1, 1)$, puis un autre strictement entre $(\sqrt2, 1)$ et $(1{,}4\,;1)$.
+:::
+
+**Solution.** $(1{,}2\,;1)$ : $1 < 1{,}2 < \sqrt2$. Puis $(1{,}41\,;1)$, car $1{,}41^2 = 1{,}9881 < 2$, donc $1{,}4 < 1{,}41 < \sqrt2$. On peut recommencer sans fin (@lem-pu-entre).
+
+::: {#exr-pu-13}
+## Le prix de la précision
+
+Combien de questions faut-il pour mesurer $u(20, 10)$ à $0{,}001$ près par la méthode de l'@exm-pu-questions ? Et $u(20, 10, 6)$ ?
+:::
+
+**Solution.** Il faut $\frac{20}{2^k} \le 0{,}001$, soit $2^k \ge 20\,000$. Or $2^{14} = 16\,384$ et $2^{15} = 32\,768$ : quinze questions. Pour trois biens, l'intervalle de départ est encore $[0, 20]$ : quinze aussi.
+
+**Interprétation.** Le nombre de questions ne dépend pas du nombre de biens. Dix fois plus de précision ne coûte que trois ou quatre questions.
+
+::: {#exr-pu-14}
+## Une diagonale ambiguë
+
+Une personne a pour idéal $(10, 10)$ et préfère s'en approcher. Trouver tous les paniers de la diagonale indifférents à $(14, 13)$. Quelle hypothèse du @thm-pu-diagonale manque ?
+:::
+
+**Solution.** La distance de $(14, 13)$ à l'idéal est $\sqrt{16 + 9} = 5$. Celle de $(t, t)$ est $\sqrt2\,\lvert t - 10 \rvert$. Donc $t = 10 \pm \frac{5}{\sqrt2}$, soit $6{,}46$ et $13{,}54$. Il manque la monotonie : l'existence tient encore ici, mais pas l'unicité.
+
+### Le sens du nombre
+
+::: {#exr-pu-15}
+## Quatre formules, combien de personnes ?
+
+Sur les paniers $x \gg 0$, lesquelles de ces utilités représentent la même préférence : $x_1x_2$ ; $x_1^2x_2^2$ ; $\ln x_1 + \ln x_2$ ; $x_1x_2 + x_1$ ?
+:::
+
+**Solution.** Avec $s = x_1x_2 > 0$, les trois premières sont $s$, $s^2$ et $\ln s$, toutes croissantes en $s$ : même préférence. Pour la quatrième, $(2, 1)$ donne $4$ et $(1, 2)$ donne $3$, alors que les deux paniers ont $s = 2$ : c'est une autre personne.
+
+::: {#exr-pu-16}
+## Un même TMS
+
+Calculer le taux marginal de substitution en $(20, 10)$ pour $\ln x_1 + 2\ln x_2$ et pour $x_1x_2^2$. L'interpréter.
+:::
+
+**Solution.** *Première* : $\dfrac{1/20}{2/10} = \dfrac14$. *Seconde* : $\dfrac{x_2^2}{2x_1x_2} = \dfrac{100}{400} = \dfrac14$. C'est normal : la première est le logarithme de la seconde (@prp-pu-tms).
+
+**Interprétation.** Au panier $(20, 10)$, une petite quantité supplémentaire du bien 1 vaut le quart de la même quantité du bien 2.
+
+::: {#exr-pu-17}
+## Le signe que l'on veut
+
+Soit $k > 0$. Montrer que $(x_1x_2)^k$ et $-(x_1x_2)^{-k}$ représentent, pour $x \gg 0$, la même préférence que $x_1x_2$. Calculer leurs dérivées croisées et conclure.
+:::
+
+**Solution.** $s^k$ et $-s^{-k}$ sont croissantes pour $s > 0$. En dérivant $(x_1x_2)^k$ par rapport à $x_1$, puis à $x_2$ : $k\,x_1^{k-1}x_2^k$, puis $k^2(x_1x_2)^{k-1} > 0$. Pour la seconde, on remplace $k$ par $-k$ et on change le signe : $-k^2(x_1x_2)^{-k-1} < 0$.
+
+**Interprétation.** Aucune idée de complémentarité ne peut reposer sur ce signe. Le chapitre 4 en donnera une définition ordinale, par la demande compensée.
+
+::: {#exr-pu-18}
+## Strictement quasi-concave
+
+Montrer que la préférence représentée par $u = x_1 + \sqrt{x_2}$ sur $\mathbb{R}^2_+$ est strictement convexe.
+:::
+
+**Solution.** Soit $x \ne x'$ et $z = (1 - t)x + tx'$ avec $0 < t < 1$. Si $x_2 \ne x'_2$, la racine est strictement concave : $u(z) > (1 - t)u(x) + tu(x') \ge \min(u(x), u(x'))$. Si $x_2 = x'_2$, alors $x_1 \ne x'_1$, donc $u(x) \ne u(x')$ et $u(z) = (1 - t)u(x) + tu(x')$ est strictement plus grand que le plus petit des deux. Dans les deux cas, $u$ est strictement quasi-concave, et le @thm-pu-convexe conclut.
+
+::: {#exr-pu-19}
+## Additionner deux personnes
+
+Deux projets donnent aux personnes 1 et 2 les utilités $(1, 4)$ pour le projet $A$ et $(3, 1)$ pour le projet $B$. Un ministre choisit la plus grande somme. Lequel choisit-il ? On remplace l'utilité de la personne 1 par son carré. Lequel choisit-il maintenant ?
+:::
+
+**Solution.** $A$ : $1 + 4 = 5$ ; $B$ : $3 + 1 = 4$ : il choisit $A$. Avec le carré, $A$ : $1 + 4 = 5$ ; $B$ : $9 + 1 = 10$ : il choisit $B$. La personne 1 n'a pourtant pas changé de goûts.
+
+**Interprétation.** Une somme d'utilités dépend d'échelles que rien ne fixe. Pour l'employer, il faut une hypothèse de plus : que les gains de chacun soient comparables.
+
+### Formes
+
+::: {#exr-pu-20}
+## Homothétique ou non
+
+Dire si ces préférences sont homothétiques, et donner l'utilité homogène de degré 1 quand elle existe : $\ln x_1 + \ln x_2$ sur $x \gg 0$ ; $\min(2x_1, x_2)$ ; $x_1x_2 + x_1$.
+:::
+
+**Solution.** *Première* : même préférence que $\sqrt{x_1x_2}$, homogène de degré 1 : oui. *Deuxième* : elle l'est déjà elle-même : oui. *Troisième* : $(2, 1)$ et $(1, 3)$ valent $4$. Doublés, $(4, 2)$ vaut $12$ et $(2, 6)$ vaut $14$ : non.
+
+::: {#exr-pu-21}
+## La famille CES en un autre point
+
+Avec $a_1 = a_2 = \frac12$, calculer $u_\rho(16, 4)$ pour $\rho = 1$, $\frac12$, $0$, $-1$, $-\infty$. Laquelle de ces cinq personnes préfère $(16, 4)$ à $(9, 9)$ ?
+:::
+
+**Solution.** $10$ ; $\left(\frac{4 + 2}{2}\right)^2 = 9$ ; $\sqrt{64} = 8$ ; $\dfrac{2}{1/16 + 1/4} = 6{,}4$ ; $4$. Toutes donnent $9$ à $(9, 9)$. La première préfère $(16, 4)$, la deuxième est indifférente, les trois autres préfèrent $(9, 9)$.
+
+**Interprétation.** Le panier $(16, 4)$ contient plus d'unités, mais il est déséquilibré. La valeur de $\rho$ décide lequel des deux effets l'emporte.
+
+::: {#exr-pu-22}
+## Dix pains de plus
+
+Avec $h(q) = 60q - \frac{q^2}{4}$, combien valent le passage de $10$ à $20$ pains et celui de $20$ à $30$ ? L'énoncé « le deuxième vaut moins que le premier » est-il ordinal ?
+:::
+
+**Solution.** $h(30) = 1\,800 - 225 = 1\,575$. Le premier vaut $1\,100 - 575 = 525$ dinars, le second $1\,575 - 1\,100 = 475$. L'énoncé se dit sans utilité : $(525, 10) \sim (0, 20)$ et $(475, 20) \sim (0, 30)$. Ces indifférences ne dépendent pas de l'écriture : oui.
+
+**Interprétation.** « L'utilité marginale décroît » n'a pas de sens en général ; « je paierais moins pour les dix suivants » en a un.
+
+::: {#exr-pu-23}
+## Trois réponses, une courbe
+
+Un seul bien. Une personne déclare $1 \succ 0 \succ 2$ pour les quantités $0$, $1$, $2$. Construire l'utilité continue de la @prp-pu-fini avec $v_0 = 1$, $v_1 = 2$, $v_2 = 0$. La calculer en $x = \frac12$.
+:::
+
+**Solution.** $w_0 = \lvert x - 1 \rvert\lvert x - 2 \rvert$, $w_1 = \lvert x \rvert\lvert x - 2 \rvert$, $w_2 = \lvert x \rvert\lvert x - 1 \rvert$. En $\frac12$ : $0{,}75$, $0{,}75$ et $0{,}25$. Donc $u = \dfrac{1 \times 0{,}75 + 2 \times 0{,}75 + 0}{1{,}75} = \dfrac{2{,}25}{1{,}75} \approx 1{,}29$.
+
+**Interprétation.** Ces réponses excluent la monotonie ($0 \succ 2$), mais pas la continuité.
+
+::: {#exr-pu-24}
+## Synthèse : une personne à ρ = ½
+
+Soit $u = \left(\dfrac{\sqrt{x_1} + \sqrt{x_2}}{2}\right)^2$.
+
+1. Montrer que $(16, 4)$, $(9, 9)$, $(25, 1)$ et $(36, 0)$ sont indifférents.
+2. Calculer $u$ au milieu de $(16, 4)$ et $(25, 1)$. Conclure.
+3. Calculer le TMS en $(16, 4)$, $(9, 9)$ et $(25, 1)$.
+4. « $(36, 0)$ lui plaît quatre fois plus que $(9, 0)$. » Discuter.
+:::
+
+**Solution.** *1.* La somme des racines vaut $4 + 2$, $3 + 3$, $5 + 1$ et $6 + 0$ : toujours $6$, donc $u = 9$. *2.* Le milieu est $(20{,}5\,;2{,}5)$ : $\sqrt{20{,}5} + \sqrt{2{,}5} \approx 4{,}528 + 1{,}581 = 6{,}109$ et $u \approx 9{,}33 > 9$ : elle préfère le mélange, comme le veut la quasi-concavité. *3.* Le TMS est $\sqrt{x_2/x_1}$ : $\frac12$, $1$ et $\frac15$. *4.* $u(36, 0) = 9$ et $u(9, 0) = 2{,}25$ : le rapport est bien $4$. Mais avec $\sqrt u$, il vaut $2$. La phrase ne dit rien de la personne. En revanche, « $(36, 0)$ vaut $9$ unités de chaque bien, et $(9, 0)$ en vaut $2{,}25$ » a un sens (@fig-pu-synthese).
+
+::: {#fig-pu-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.235cm, y=0.235cm]
+  \draw[axe] (0,0) -- (39,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,20) node[above, etiq] {$x_2$};
+  \draw[draw=orA, line width=0.9pt] (0,0) -- (17,17);
+  \draw[draw=violetA, line width=1.3pt] plot[domain=0:4.2, samples=80, variable=\t] ({(6-\t)^2},{\t*\t});
+  \draw[draw=violetA!55, line width=1.1pt] plot[domain=0:3, samples=60, variable=\t] ({(3-\t)^2},{\t*\t});
+  \draw[draw=vertA, line width=0.8pt] (16,4) -- (25,1);
+  \foreach \a/\b in {16/4, 25/1, 36/0, 9/0} {\node[pt=encre] at (\a,\b) {};}
+  \node[eq] at (9,9) {}; \node[eq] at (2.25,2.25) {}; \node[pt=vertA, inner sep=1.8pt] at (20.5,2.5) {};
+  \node[etiq, anchor=west] at (9.6,9.2) {$(9, 9)$}; \node[etiq, anchor=south west] at (16,4) {$(16, 4)$}; \node[etiq, text=vertA, anchor=south west] at (21.6,2.4) {milieu, $9{,}33$};
+  \node[etiq, anchor=south west] at (25.6,0.4) {$(25, 1)$}; \node[etiq, anchor=north] at (36,-0.2) {$(36, 0)$}; \node[etiq, anchor=north] at (9,-0.2) {$(9, 0)$};
+\end{tikzpicture}
+```
+
+Deux courbes d'indifférence de la même personne. Elles se lisent sur la diagonale : $9$ et $2{,}25$.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-pu-c1}
+## Compter les classements
+
+Combien y a-t-il de préférences rationnelles sur trois options ?
+:::
+
+*Réponse.* $13$ : $6$ sans ex æquo, $3$ avec deux ex æquo en tête, $3$ avec deux ex æquo en queue, $1$ où tout est indifférent.
+
+::: {#exr-pu-c2}
+## De la stricte à la large
+
+On ne connaît que $\succ$. Comment retrouver $\sim$ et $\succsim$ quand la préférence est rationnelle ?
+:::
+
+*Réponse.* $x \succsim y$ si et seulement si $y \succ x$ est faux ; $x \sim y$ si aucune des deux préférences strictes n'est vraie.
+
+::: {#exr-pu-c3}
+## Toutes les valeurs intermédiaires
+
+Soit $u$ une utilité continue sur $\mathbb{R}^n_+$, avec $u(x) = 100$ et $u(y) = 200$. Montrer qu'un mélange de $x$ et $y$ a exactement l'utilité $150$.
+:::
+
+*Réponse.* La fonction $t \mapsto u\big((1 - t)x + ty\big)$ est continue sur $[0, 1]$ : théorème des valeurs intermédiaires.
+
+::: {#exr-pu-c4}
+## Cobb-Douglas sur la diagonale
+
+Calculer l'utilité de la diagonale pour $x_1^ax_2^b$, avec $a, b > 0$. Est-elle homogène de degré 1 ?
+:::
+
+*Réponse.* $\left(x_1^ax_2^b\right)^{1/(a + b)}$ ; oui.
+
+::: {#exr-pu-c5}
+## La moitié de la monotonie suffit
+
+Une préférence rationnelle et continue vérifie : $x \gg y$ entraîne $x \succ y$. Montrer que $x \ge y$ entraîne $x \succsim y$.
+:::
+
+*Réponse.* $x + \frac1k e \gg y$, donc $x + \frac1k e \succ y$ ; on fait tendre $k$ vers l'infini.
+
+::: {#exr-pu-c6}
+## De σ à ρ
+
+Quelles valeurs de $\rho$ correspondent à $\sigma = 2$, $\sigma = 1$ et $\sigma = \frac12$ ? Pour chacune, si le TMS est multiplié par $4$, par combien le rapport $\frac{x_2}{x_1}$ est-il multiplié ?
+:::
+
+*Réponse.* $\rho = 1 - \frac1\sigma$ : $\frac12$, $0$ et $-1$. Le rapport est multiplié par $4^\sigma$ : $16$, $4$ et $2$.
+
+::: {#exr-pu-c7}
+## Les deux à la fois
+
+Une préférence sur $\mathbb{R} \times \mathbb{R}_+$, représentée par $s + h(q)$, est aussi homothétique. Montrer que $h(q) = h(1)\,q$.
+:::
+
+*Réponse.* $(h(q), 0) \sim (0, q)$ donne $(\lambda h(q), 0) \sim (0, \lambda q)$, donc $h(\lambda q) = \lambda h(q)$ ; on prend $q = 1$.
+
+::: {#exr-pu-c8}
+## Programmer l'enquêteur
+
+Écrire en Python la fonction `diagonale()` de la @sec-pu-numerique. La tester sur $x_1x_2x_3$ en $(20, 10, 6)$, puis sur la préférence de l'@exm-pu-satiete en $(20, 10)$. Que se passe-t-il dans le second cas ?
+:::
+
+*Réponse.* $10{,}63$. Dans le second cas, aucun panier de la diagonale n'est au moins aussi bon que $(20, 10)$ : toutes les réponses sont « non », et le programme renvoie $20$, la borne de départ, sans signaler que ce nombre est faux.
