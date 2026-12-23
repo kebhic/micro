@@ -141,7 +141,7 @@ for s, (t, st) in SERIES.items():
 portes = [("parcours.html", "parcours", "Choisir un parcours", "De la première année de licence au doctorat : quoi lire, et dans quel ordre."),
           ("enonces.html", "enonces", "Retrouver un énoncé", f"{fr(tot('def', 'thm', 'prp', 'lem', 'cor'))} définitions et résultats, {fr(tot('exm'))} exemples, {fr(tot('exr'))} exercices, chacun avec son lien."),
           ("laboratoire.html", "labo", "Manipuler un modèle", "Déplacer une taxe, un prix, une dotation, et voir l'équilibre changer."),
-          ("classe.html", "classe", "Préparer un cours", "Les modèles à projeter, puis les diaporamas et les films à venir."),
+          ("classe.html", "classe", "Préparer un cours", "Les modèles et les diaporamas à projeter devant la salle."),
           ("histoire.html", "histoire", "Lire l'histoire", "Les textes qui ont fait la théorie, de Cournot à aujourd'hui, et leurs auteurs."),
           ("codes.html", "code", "Calculer en R et en Python", "Le même calcul dans les deux langages, toujours après la main.")]
 journal = yaml.safe_load((D / "journal.yml").read_text())
@@ -247,9 +247,18 @@ cartes = "".join(f'<a class="porte" href="laboratoire/{k}.html">{ICO["labo"]}<di
 page("laboratoire.html", "Laboratoire", "Six modèles de microéconomie à manipuler dans le navigateur.", f"""<div class="cadre page"><h1>Laboratoire</h1><p class="chapo">Six modèles à manipuler. Chacun commence par la formule et le calcul à la main ; on bouge ensuite les curseurs pour comprendre ce qui change. Les nombres de départ sont ceux des manuels.</p><div class="grille">{cartes}</div></div>""")
 
 # ---------------------------------------------------------------- en classe
+def expose(x):
+    if "pdf" not in x:
+        return f'<li><div class="vide">à venir</div><div><h3>{e(x["titre"])}</h3><p>{e(x["resume"])}</p></div></li>'
+    b = f'pdf/diaporamas/{x["pdf"]}'
+    n = re.search(r"Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(R / f"{b}-imprimer.pdf")], capture_output=True, text=True).stdout)[1]
+    return f'''<li><a href="{b}.pdf"><img src="assets/vignettes/{x["pdf"]}.png" alt="Première diapositive : {e(x["titre"])}" width="630" height="354" loading="lazy"></a><div><h3><a href="{b}.pdf">{e(x["titre"])}</a></h3><p>{e(x["resume"])}</p>
+<p class="liens"><a class="btn plein" href="{b}.pdf">Projeter (PDF)</a> <a class="btn" href="{b}-imprimer.pdf">Imprimer ({n} pages)</a></p></div></li>'''
+DIA = yaml.safe_load((D / "diaporamas.yml").read_text())
+dia = "".join(f'<h3 class="chap"><a href="{c["lien"]}">{e(c["chapitre"])}</a></h3><ul class="exposes">{"".join(map(expose, c["exposes"]))}</ul>' for c in DIA)
 page("classe.html", "En classe", "Modèles animés à projeter, diaporamas et films de cours.", f"""<div class="cadre page"><h1>En classe</h1><p class="chapo">Ce qui se projette devant des étudiants. Les manuels donnent la démonstration ; ici, on montre et on fait réagir.</p>
 <h2>Modèles animés</h2><p>Chaque modèle a un bouton « Projeter en classe » : le texte disparaît, la figure et les curseurs occupent tout l'écran.</p><div class="grille">{cartes}</div>
-<h2>Diaporamas</h2><p>Aucun diaporama n'est encore en ligne. Ils suivront les chapitres de <a href="volumes/micro1.html">Microéconomie 1</a>, un par chapitre : le problème, la formule, le calcul à la main, puis le code.</p>
+<h2>Diaporamas</h2><p>Des exposés de moins de quinze minutes : le problème, la formule, le calcul à la main, puis le code. La version à projeter avance par étapes. Les <a href="telechargements/diaporamas-sources.zip">sources Quarto</a> sont à télécharger.</p>{dia}
 <h2>Films</h2><p>Aucun film n'est encore en ligne. Les premiers montreront ce qu'une page imprimée montre mal : un équilibre qui se déplace, une boîte d'Edgeworth qui se remplit, un simplexe qui avance.</p></div>""")
 
 # ---------------------------------------------------------------- histoire

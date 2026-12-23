@@ -27,6 +27,12 @@ La collection « Reconstruire la théorie microéconomique » compte 42 volumes 
 5. Refaire le portail : `python3 outils/site.py`. Il faut les modules Python `pyyaml` et `beautifulsoup4`.
 6. Envoyer sur la branche `main` : GitHub Pages publie la racine du dépôt.
 
+### Ajouter un diaporama
+
+1. Déposer la source dans `sources/diaporamas/` (la compilation est décrite dans son `LISEZMOI.md`).
+2. Déposer `<nom>.pdf` et `<nom>-imprimer.pdf` dans `pdf/diaporamas/`, et l'image de la première page dans `assets/vignettes/<nom>.png`.
+3. Le déclarer dans `donnees/diaporamas.yml`, puis refaire le portail.
+
 ## Règles
 
 - Une référence n'entre dans la bibliographie du site qu'une fois sa notice confirmée.
