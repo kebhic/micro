@@ -1,0 +1,1295 @@
+# Préférences révélées {#sec-pr}
+
+```{r}
+#| label: pr-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+L'épicière du chapitre 4 savait juger un cahier rempli de dérivées. Mais personne ne lui apporte de dérivées. On lui apporte des **tickets de caisse** : en mars, à ces prix, cette famille a pris ce panier ; en avril, à ces autres prix, cet autre panier.
+
+Peut-on juger une famille sur deux tickets ? Sur trois ? Sans rien supposer sur ses goûts, sans même demander s'ils existent ? L'idée est simple. Celui qui achète un panier alors qu'il pouvait s'offrir l'autre a **montré** ce qu'il préfère. S'il montre plus tard le contraire, il se contredit.
+
+::: {.enonce titre="Le problème du chapitre"}
+Un acheteur est-il cohérent ? Comment le savoir avec quelques tickets de caisse ?
+:::
+
+*Microéconomie 1* avait donné l'idée, dans un exercice. Nous en faisons une théorie, et nous retrouvons presque tout ce que l'utilité nous avait appris (@fig-pr-carte).
+
+**Statut des résultats.** Tout ce qui est énoncé comme théorème ou proposition est démontré. Le théorème d'Afriat, qui fournit une utilité continue, croissante et concave, est seulement signalé à la @sec-pr-utilite ; sa preuve appartient à *Microéconomie avancée*.
+
+**Outils mathématiques.** Très peu : des additions, une droite, un raisonnement sur des listes finies. La matrice $S$ (chapitre 4) sert une seule fois.
+
+::: {#fig-pr-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-pr-reveler} Révéler}\\ deux tickets,\\ l'axiome faible};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-pr-loi} La loi}\\ de la demande,\\ sans utilité};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-pr-cycles} Les cycles}\\ trois tickets,\\ l'axiome fort};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-pr-utilite} L'utilité}\\ retrouvée à partir\\ des achats};
+  \node[boite=orA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-pr-indices} Les indices}\\ Laspeyres, Paasche :\\ deux tests};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-pr-mesurer} Mesurer}\\ l'incohérence, et la\\ force du test};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1874" lieu="Halle"}
+Paasche calcule un indice des prix avec le panier de l'année d'arrivée ; Drobisch avait déjà écrit la formule [@Auer2010].
+:::
+
+::: {.jalon an="1938" lieu="États-Unis"}
+Samuelson propose de fonder la théorie sur les seuls choix observés, et énonce l'axiome faible [@Samuelson1938].
+:::
+
+::: {.jalon an="1950" lieu="Cambridge"}
+Houthakker étend l'idée aux chaînes d'achats : c'est l'axiome fort, qui suffit à retrouver l'utilité [@Houthakker1950].
+:::
+
+::: {.jalon an="1958" lieu="Grande-Bretagne"}
+Rose montre qu'avec deux biens l'axiome faible suffit [@Rose1958]. Gale donne, en 1960, un contre-exemple à trois biens [@Gale1960].
+:::
+
+::: {.jalon an="1967" lieu="États-Unis"}
+Afriat part d'une liste **finie** d'achats et construit l'utilité [@Afriat1967].
+:::
+
+::: {.jalon an="1982" lieu="États-Unis"}
+Varian en fait une méthode d'analyse des données [@Varian1982].
+:::
+
+::: {.sources}
+@Varian2006, qui retrace toute cette histoire et sur lequel repose notre lecture. Les articles originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Ce qu'un achat révèle {#sec-pr-reveler}
+
+### Lire un ticket
+
+Un **ticket** $t$ contient des prix $p^t \gg 0$ et un panier acheté $x^t \in \mathbb{R}^n_+$. La somme payée est $m_t = p^t \cdot x^t$. L'exposant est une **date**, pas une puissance. On suppose que l'acheteur a dépensé tout ce qu'il voulait consacrer à ces biens : son budget était $B^t = \{y \ge 0 : p^t \cdot y \le m_t\}$.
+
+::: {#def-pr-revele}
+## Révélé préféré
+
+Le panier $x^t$ est **révélé préféré** au panier $y$ si $y \ne x^t$ et
+$$p^t \cdot y \le p^t \cdot x^t.$$
+On écrit $x^t \mathrel{R} y$.
+:::
+
+- $p^t \cdot y$ : ce que $y$ **aurait coûté** ce jour-là ;
+- la définition dit seulement ceci : $y$ était à portée de main, et il a été laissé ;
+- si $y$ coûtait plus cher, le ticket ne dit **rien**. Peut-être $y$ est-il préféré, peut-être non.
+
+::: {#def-pr-faible}
+## Axiome faible
+
+Des tickets vérifient l'**axiome faible** si l'on n'a jamais à la fois $x^t \mathrel{R} x^s$ et $x^s \mathrel{R} x^t$.
+:::
+
+::: {#exm-pr-deux}
+## Deux tickets qui se contredisent
+
+Avec $1\,200$ dinars chaque fois, une famille achète $(10, 15)$ aux prix $(30, 60)$, puis $(15, 10)$ aux prix $(60, 30)$. Est-elle cohérente ?
+:::
+
+**Résolution.** On calcule ce que chaque panier coûtait à **l'autre** date.
+
+| Prix | coût de $(10, 15)$ | coût de $(15, 10)$ |
+|:-------------|:--------:|:--------:|
+| $(30, 60)$ | **$1\,200$** | $1\,050$ |
+| $(60, 30)$ | $1\,050$ | **$1\,200$** |
+
+: Le tableau des coûts croisés {#tbl-pr-deux}
+
+**Résultat.** Dans le @tbl-pr-deux, le premier ticket révèle $(10, 15)$ préféré à $(15, 10)$ ; le second révèle le contraire. Elle se contredit (@fig-pr-deux). On le voit d'ailleurs sans calcul : elle prend chaque fois surtout du bien **cher**.
+
+::: {#exm-pr-coherent}
+## Deux tickets d'accord
+
+La famille du fil rouge achète $(20, 10)$ aux prix $(30, 60)$, puis $(10, 20)$ aux prix $(60, 30)$. Est-elle cohérente ?
+:::
+
+**Résolution.** Aux prix $(30, 60)$, $(10, 20)$ coûte $300 + 1\,200 = 1\,500$. Aux prix $(60, 30)$, $(20, 10)$ coûte $1\,500$ aussi.
+
+**Résultat.** Aucun des deux paniers n'était accessible à l'autre date. Les tickets ne se contredisent pas ; ils ne se comparent même pas.
+
+::: {#fig-pr-deux}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.125cm, y=0.125cm]
+    \fill[bleuA!10] (0,0) -- (0,20) -- (13.333,13.333) -- (20,0) -- cycle;
+    \draw[axe] (0,0) -- (45,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,45) node[above, etiq] {$x_2$};
+    \draw[draw=bleuA, line width=1.3pt] (0,20) -- (40,0); \draw[draw=orangeA, line width=1.3pt] (0,40) -- (20,0);
+    \node[eq, inner sep=2.2pt] at (10,15) {}; \node[eq, inner sep=2.2pt] at (15,10) {};
+    \node[etiq] at (8.6,7) {$(15, 10)$}; \node[etiq, anchor=west] at (11.6,17.4) {$(10, 15)$};
+    \node[etiq, text=bleuA, anchor=west] at (31,6.6) {mars}; \node[etiq, text=orangeA, anchor=west] at (4,35) {avril};
+    \node[font=\footnotesize\bfseries, text=rougeA] at (22,-7) {contradiction};
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, x=0.125cm, y=0.125cm]
+    \draw[axe] (0,0) -- (45,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,45) node[above, etiq] {$x_2$};
+    \draw[draw=bleuA, line width=1.3pt] (0,20) -- (40,0); \draw[draw=orangeA, line width=1.3pt] (0,40) -- (20,0);
+    \node[eq, inner sep=2.2pt] at (20,10) {}; \node[eq, inner sep=2.2pt] at (10,20) {};
+    \node[etiq, anchor=west] at (21,12) {$(20, 10)$}; \node[etiq, anchor=west] at (11.3,21.4) {$(10, 20)$};
+    \node[etiq, text=bleuA, anchor=west] at (31,6.6) {mars}; \node[etiq, text=orangeA, anchor=west] at (4,35) {avril};
+    \node[font=\footnotesize\bfseries, text=vertA] at (22,-7) {rien à redire};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les mêmes budgets, deux familles. À gauche, chaque panier est dans l'autre budget. À droite, chacun est en dehors.
+
+:::
+
+### Ce que la théorie exige
+
+::: {#thm-pr-faible}
+## Un acheteur rationnel vérifie l'axiome faible
+
+Soit une préférence rationnelle. Si, à chaque date, $x^t$ est l'**unique** meilleur panier du budget $B^t$, les tickets vérifient l'axiome faible.
+:::
+
+::: {.proof}
+Si $x^t \mathrel{R} x^s$, alors $x^s$ est un autre panier de $B^t$ : $x^t \succ x^s$. Si l'on avait aussi $x^s \mathrel{R} x^t$, on aurait $x^s \succ x^t$. Les deux s'excluent.
+:::
+
+- la conclusion se vérifie sur des tickets ; l'hypothèse, non. C'est tout l'intérêt ;
+- *unique* compte. Un acheteur indifférent entre deux paniers peut prendre l'un, puis l'autre, sans se contredire. Avec une préférence strictement convexe, le meilleur panier est unique (@thm-de-existence).
+
+::: {#exm-pr-trois}
+## Trois biens, même méthode
+
+Une famille achète $(2, 4, 1)$ aux prix $(10, 20, 30)$, puis $(4, 2, 1)$ aux prix $(20, 10, 30)$. Est-elle cohérente ?
+:::
+
+**Résolution.** Elle dépense $130$ dinars chaque fois. À l'autre date, chaque panier coûte $40 + 40 + 30 = 110$.
+
+**Résultat.** Non. Aucun graphique n'est nécessaire : le tableau des coûts suffit, quel que soit le nombre de biens.
+
+### Des budgets qui ne disent rien
+
+::: {#prp-pr-emboites}
+## Des budgets emboîtés ne testent rien
+
+Soit deux tickets $s$ et $t$. Si tout panier du budget $B^s$ coûte **strictement** moins que $m_t$ aux prix $p^t$, les deux tickets vérifient l'axiome faible, quels que soient les paniers achetés.
+:::
+
+::: {.proof}
+$x^t$ coûte exactement $m_t$ aux prix $p^t$. Il n'est donc pas dans $B^s$ : $x^s \mathrel{R} x^t$ est impossible.
+:::
+
+::: {#exm-pr-emboites}
+## Une famille qui s'enrichit
+
+Aux mêmes prix $(30, 60)$, une famille achète $(20, 10)$ avec $1\,200$ dinars, puis $(10, 20)$ avec $1\,500$ dinars. Que peut-on conclure ?
+:::
+
+**Résolution.** Le premier budget est strictement à l'intérieur du second.
+
+**Résultat.** Rien, sinon que le second panier est révélé préféré au premier. Le bien 1 est inférieur pour elle ; ce n'est pas une contradiction. Seuls des budgets qui **se croisent** peuvent prendre un acheteur en défaut (@fig-pr-organigramme-ticket).
+
+::: {#fig-pr-organigramme-ticket}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=46mm] (d) {Deux tickets, deux paniers différents};
+  \node[decision, below=of d, text width=30mm] (q1) {l'un des paniers était-il\\ accessible à l'autre date ?};
+  \node[boite=grisA, text width=50mm, right=of q1] (r1) {Les tickets ne disent \textbf{rien}};
+  \node[decision, below=of q1, text width=30mm] (q2) {et l'autre aussi ?};
+  \node[boite=vertA, text width=50mm, right=of q2] (r2) {Une \textbf{préférence} est révélée};
+  \node[boite=rougeA, text width=50mm, below=of q2] (r3) {\textbf{Contradiction}};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {non} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : que disent deux tickets ?
+
+:::
+
+## La loi de la demande, sans utilité {#sec-pr-loi}
+
+### Le théorème
+
+Au chapitre 3, la loi de la demande compensée venait de la dépense minimale, donc de l'utilité. En voici une autre version. On compense à la façon de Slutsky, en rendant l'ancien **panier** : il suffit d'un ticket.
+
+::: {#thm-pr-loi}
+## L'axiome faible est la loi de la demande
+
+Soit $x(p, m)$ une fonction de demande, définie pour $p \gg 0$ et $m > 0$, qui dépense tout le revenu. Les deux énoncés suivants sont équivalents.
+
+1. La demande vérifie l'axiome faible, pour tous les couples de budgets.
+2. Pour tous les prix $p$ et $q$ et tout revenu $m$, en notant $x = x(p, m)$ et $y = x(q,\ q \cdot x)$,
+$$(q - p) \cdot (y - x) \le 0,$$
+et l'inégalité est stricte si $y \ne x$.
+
+De plus, une telle demande est homogène de degré 0.
+:::
+
+::: {.proof}
+*Un calcul.* Dans l'énoncé 2, $q \cdot y = q \cdot x$, donc
+$$(q - p) \cdot (y - x) = p \cdot x - p \cdot y.$$
+L'énoncé 2 dit donc : si $y \ne x$, alors $p \cdot y > p \cdot x$.
+
+*1 implique 2.* Aux prix $q$ et au revenu $q \cdot x$, le panier $x$ est accessible. Si $y \ne x$, alors $y \mathrel{R} x$. L'axiome faible interdit $x \mathrel{R} y$ : $p \cdot y > p \cdot x$.
+
+*2 implique 1.* Supposons l'axiome faible violé : $x = x(p, m)$ et $y = x(q, m')$ sont différents, avec $p \cdot y \le m$ et $q \cdot x \le m'$.
+
+Si $q \cdot x = m'$, alors $y = x(q, q \cdot x)$ et l'énoncé 2 donne $p \cdot y > m$ : contradiction. De même si $p \cdot y = m$.
+
+Reste le cas $p \cdot y < m$ et $q \cdot x < m'$. Le nombre $\big(\alpha p + (1 - \alpha)q\big) \cdot (x - y)$ est négatif pour $\alpha = 0$ et positif pour $\alpha = 1$ : il s'annule pour un $\alpha \in {]0, 1[}$. Aux prix $r = \alpha p + (1 - \alpha)q$, les paniers $x$ et $y$ coûtent donc la même somme $\mu$. Soit $z = x(r, \mu)$. On a
+$$\alpha\,p \cdot z + (1 - \alpha)\,q \cdot z = \mu = \alpha\,p \cdot x + (1 - \alpha)\,q \cdot x < \alpha\,m + (1 - \alpha)\,m'.$$
+Donc $p \cdot z < m$ ou $q \cdot z < m'$. Dans le premier cas, $z \ne x$, et $z = x(r, r \cdot x)$ : l'énoncé 2 donne $p \cdot z > p \cdot x = m$, contradiction. Dans le second, on raisonne de même avec $y$.
+
+*Homogénéité.* Les budgets $(p, m)$ et $(tp, tm)$ sont le même ensemble. Les deux paniers choisis y sont accessibles ; s'ils étaient différents, l'axiome faible serait violé.
+:::
+
+::: {#cor-pr-slutsky-fini}
+## La loi compensée à la Slutsky
+
+La demande d'une préférence rationnelle qui a toujours un seul meilleur panier vérifie la loi du théorème, même pour de **grandes** variations de prix, dès qu'elle dépense tout le revenu.
+:::
+
+::: {.proof}
+C'est le @thm-pr-faible, puis le @thm-pr-loi.
+:::
+
+::: {#exm-pr-loi}
+## Le fil rouge, compensé
+
+Le prix 1 passe de $30$ à $43{,}2$ et l'on rend à la famille de quoi racheter $(20, 10)$. Vérifier la loi.
+:::
+
+**Résolution.** Elle reçoit $1\,464$ dinars et achète $y = \left(\frac{1\,464}{86{,}4}\,;\frac{1\,464}{120}\right) \approx (16{,}94\,;12{,}2)$. $(q - p) \cdot (y - x) = 13{,}2 \times (-3{,}06) \approx -40{,}3$.
+
+**Résultat.** C'est négatif. Et $y$ aurait coûté $1\,240{,}3$ dinars aux anciens prix : la famille ne pouvait pas se l'offrir. Les deux phrases disent la même chose (@fig-pr-loi).
+
+::: {#fig-pr-loi}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.21cm]
+  \draw[axe] (0,0) -- (44,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,27) node[above, etiq] {$x_2$};
+  \draw[draw=orangeA!35, line width=5pt] (0,24.4) -- (20,10);
+  \draw[draw=bleuA, line width=1.4pt] (0,20) -- (40,0); \draw[draw=orangeA, line width=1.4pt] (0,24.4) -- (33.889,0);
+  \node[eq, inner sep=2.2pt] at (20,10) {}; \node[eq, inner sep=2.2pt] at (16.944,12.2) {};
+  \node[etiq, anchor=west] at (20.8,11) {$x$, ancien panier}; \node[etiq, anchor=west] at (17.7,13.4) {$y$, nouveau choix};
+  \node[etiq, text=bleuA, anchor=west] at (34.5,3.6) {avant}; \node[etiq, text=orangeA, anchor=north] at (30.5,-0.3) {après, compensé};
+  \draw[draw=grisA, line width=0.5pt] (4,21.7) -- (9,24.2); \node[etiq, anchor=west] at (9,24.4) {choix permis};
+\end{tikzpicture}
+```
+
+Le budget pivote autour de $x$. À droite de $x$, la nouvelle droite passe sous l'ancienne : ces paniers étaient déjà accessibles et refusés. Le nouveau choix est donc à gauche.
+
+:::
+
+::: {#exm-pr-giffen}
+## Un acheteur de Giffen est cohérent
+
+L'acheteur du chapitre 4 dépense $1\,350$ dinars. Quand le pain passe de $30$ à $37{,}5$, il passe de $(15, 15)$ à $(16\,;12{,}5)$. La viande vaut $60$. Se contredit-il ?
+:::
+
+**Résolution.** Aux anciens prix, $(16\,;12{,}5)$ coûtait $480 + 750 = 1\,230$ : accessible. Aux nouveaux, $(15, 15)$ coûte $562{,}5 + 900 = 1\,462{,}5$ : trop cher.
+
+**Résultat.** Non. Acheter plus de pain quand il est plus cher est surprenant, pas incohérent.
+
+### Ce que l'axiome faible ne voit pas
+
+::: {#cor-pr-signe}
+## Le signe de la matrice de Slutsky
+
+Soit une demande de classe $C^1$ qui dépense tout le revenu et vérifie l'axiome faible. Sa matrice de Slutsky vérifie $\sum_{i, j}z_iS_{ij}z_j \le 0$ pour tout $z \in \mathbb{R}^n$.
+:::
+
+::: {.proof}
+Soit $x = x(p, m)$, $q = p + \tau z$ et $y(\tau) = x(q, q \cdot x)$. La dérivée de $y_i$ en $\tau = 0$ est $\sum_j\left(\frac{\partial x_i}{\partial p_j} + x_j\frac{\partial x_i}{\partial m}\right)z_j = \sum_jS_{ij}z_j$. La loi s'écrit $\tau\sum_iz_i\big(y_i(\tau) - x_i\big) \le 0$. On divise par $\tau^2$ et l'on fait tendre $\tau$ vers $0$.
+:::
+
+La **symétrie**, elle, n'apparaît pas. La demande circulaire du chapitre 4 (@exm-sl-circulaire) a une matrice de bon signe et n'a pas d'utilité. L'axiome faible compare les paniers deux à deux ; il manque quelque chose qui se voit à **trois**.
+
+## Les cycles : l'axiome fort {#sec-pr-cycles}
+
+### Tourner en rond
+
+::: {#exm-pr-cycle}
+## Trois tickets, trois paniers
+
+Une famille dépense $100$ dinars chaque mois pour trois biens.
+
+| Mois | Prix | Panier acheté | coût du 1 | coût du 2 | coût du 3 |
+|:----:|:-------------:|:-----------:|:-----:|:-----:|:-----:|
+| 1 | $(10, 20, 30)$ | $(2, 1, 2)$ | **$100$** | $90$ | $110$ |
+| 2 | $(30, 10, 20)$ | $(2, 2, 1)$ | $110$ | **$100$** | $90$ |
+| 3 | $(20, 30, 10)$ | $(1, 2, 2)$ | $90$ | $110$ | **$100$** |
+
+: Trois tickets et leurs coûts croisés {#tbl-pr-cycle}
+
+L'axiome faible est-il vérifié ? La famille est-elle rationnelle ?
+:::
+
+**Résolution.** On lit le @tbl-pr-cycle ligne par ligne. Mois 1 : le panier 2 était accessible, pas le 3. Donc $x^1 \mathrel{R} x^2$. Mois 2 : $x^2 \mathrel{R} x^3$. Mois 3 : $x^3 \mathrel{R} x^1$. Aucune de ces flèches n'a son contraire : l'axiome faible est **vérifié**.
+
+**Résultat.** Et pourtant elle préfère 1 à 2, 2 à 3, et 3 à 1. Aucun classement n'est possible (@fig-pr-cycle). Deux à deux, tout va bien ; à trois, elle tourne en rond.
+
+::: {#fig-pr-cycle}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[boite=bleuA, text width=30mm] (a) at (0,3) {mois 1\\ $(2, 1, 2)$}; \node[boite=vertA, text width=30mm] (b) at (4.2,0) {mois 2\\ $(2, 2, 1)$}; \node[boite=orangeA, text width=30mm] (c) at (-4.2,0) {mois 3\\ $(1, 2, 2)$};
+  \draw[->, draw=rougeA, line width=1.5pt] (a) -- node[right=2mm, etiq] {le 2 coûtait $90$} (b); \draw[->, draw=rougeA, line width=1.5pt] (b) -- node[below, etiq] {le 3 coûtait $90$} (c); \draw[->, draw=rougeA, line width=1.5pt] (c) -- node[left=2mm, etiq] {le 1 coûtait $90$} (a);
+\end{tikzpicture}
+```
+
+Une flèche va du panier acheté vers un panier laissé. Les flèches forment une ronde.
+
+:::
+
+::: {#def-pr-chaine}
+## Chaîne, cycle
+
+Une **chaîne** est une suite de paniers achetés $b_1, b_2, \dots, b_k$ telle que $b_1 \mathrel{R} b_2$, $b_2 \mathrel{R} b_3$, …, $b_{k - 1} \mathrel{R} b_k$. C'est un **cycle** si, de plus, $b_k \mathrel{R} b_1$, avec $k \ge 2$.
+:::
+
+::: {#def-pr-fort}
+## Axiome fort
+
+Des tickets vérifient l'**axiome fort** s'ils ne contiennent aucun cycle.
+:::
+
+L'axiome faible n'interdit que les cycles de longueur $2$. L'axiome fort les interdit tous.
+
+::: {#thm-pr-fort}
+## Un acheteur rationnel vérifie l'axiome fort
+
+Aux hypothèses du @thm-pr-faible, les tickets vérifient l'axiome fort.
+:::
+
+::: {.proof}
+$b_i \mathrel{R} b_{i + 1}$ entraîne $b_i \succ b_{i + 1}$. Le long d'un cycle, la transitivité donnerait $b_1 \succ b_1$ : impossible.
+:::
+
+Ici encore, une propriété des goûts, la **transitivité**, devient visible dans les achats.
+
+::: {#exm-pr-chaine}
+## Comparer sans avoir comparé
+
+Une famille achète $(10, 15)$ aux prix $(30, 60)$, $(14, 4)$ aux prix $(60, 30)$, et $(1, 20)$ aux prix $(80, 10)$. Que peut-on dire de ses goûts entre le premier et le dernier panier ?
+:::
+
+**Résolution.** *Ticket 1*, $1\,200$ dinars : $(14, 4)$ coûtait $660$, $(1, 20)$ coûtait $1\,230$. *Ticket 2*, $960$ dinars : $(1, 20)$ coûtait $660$, $(10, 15)$ coûtait $1\,050$. *Ticket 3*, $280$ dinars : les deux autres coûtaient $950$ et $1\,160$.
+
+**Résultat.** $x^1 \mathrel{R} x^2$ et $x^2 \mathrel{R} x^3$. Si elle est rationnelle, elle préfère le premier panier au dernier, bien qu'aucun ticket ne les compare directement. C'est la force des chaînes.
+
+### Avec deux biens, l'axiome faible suffit
+
+L'@exm-pr-cycle a trois biens. Ce n'est pas un hasard.
+
+::: {#thm-pr-rose}
+## Théorème de Rose
+
+Avec **deux** biens, des tickets qui vérifient l'axiome faible vérifient l'axiome fort.
+:::
+
+::: {.proof}
+Supposons l'axiome faible vérifié et qu'il existe un cycle. Prenons-en un **le plus court** possible : $b_1, \dots, b_k$, tous différents, avec $k \ge 3$. On note $L_i$ la droite de budget d'un ticket où $b_i$ est acheté et où le suivant $b_{i + 1}$ est accessible ($b_1$ suit $b_k$). Alors :
+
+- $b_i$ est **sur** $L_i$, et son suivant est sur $L_i$ ou au-dessous ;
+- tous les autres points du cycle sont **strictement au-dessus** de $L_i$ : le précédent, à cause de l'axiome faible ; les autres, sinon on aurait un raccourci, donc un cycle plus court.
+
+*Étape 1 : deux points n'ont jamais la même abscisse.* Supposons $b$ juste au-dessus de $c$. Alors $c$ est sous la droite de $b$ : $c$ est le suivant de $b$. Soit $a$ le précédent de $b$ : $b$ est sur sa droite ou au-dessous, donc $c$ est strictement au-dessous. Ainsi $c$ est le suivant de $a$, ou $c = a$. Le suivant de $a$ est $b$ ; donc $c = a$, et $b$ devrait être sur la droite de $c$ ou au-dessous. Or il est juste au-dessus de $c$ : contradiction.
+
+*Étape 2 : chaque point est strictement au-dessous de la corde de deux autres qui l'encadrent.* Soit $b$ un point, $a$ son précédent. $b$ est sur la droite de $a$ ou au-dessous. Les deux autres points sont sur cette droite ou au-dessus, et l'un des deux au moins est strictement au-dessus. Leur corde passe donc strictement au-dessus de $b$.
+
+*Étape 3 : le suivant d'un point est son voisin.* Rangeons les points par abscisse. Si un point $c$ était entre $b$ et son suivant $b'$, il serait strictement sous la corde de $b$ à $b'$. Cette corde part de la droite de $b$ et arrive sur elle ou au-dessous. Donc $c$ serait sous la droite de $b$ : ce serait le suivant de $b$. Contradiction.
+
+*Étape 4.* Le point le plus à gauche n'a qu'un voisin. C'est donc à la fois son suivant et son précédent : le cycle a pour longueur $2$. Contradiction.
+:::
+
+::: {#exm-pr-rose}
+## Essayer de fabriquer un cycle
+
+À deux biens, une famille achète $(20, 10)$ aux prix $(30, 60)$, $(10, 14)$ aux prix $(60, 40)$ et $(4, 19)$ aux prix $(10, 20)$. Chercher les flèches.
+:::
+
+**Résolution.** Dépenses : $1\,200$, $1\,160$ et $420$. *Ligne 1* : $(10, 14)$ coûte $1\,140$, $(4, 19)$ coûte $1\,260$ : $1 \to 2$. *Ligne 2* : $1\,600$ et $1\,000$ : $2 \to 3$. *Ligne 3* : $400$ et $380$ : $3 \to 1$ et $3 \to 2$.
+
+**Résultat.** Le cycle $1 \to 2 \to 3 \to 1$ est là, mais il n'est pas venu seul : $2 \to 3$ et $3 \to 2$ se contredisent. L'axiome faible avait déjà échoué. La figure suivante montre pourquoi c'est inévitable.
+
+::: {#fig-pr-rose}
+
+```{=latex}
+\begin{tikzpicture}[x=0.95cm, y=0.62cm]
+  \draw[axe] (0,0) -- (10.6,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,8) node[above, etiq] {$x_2$};
+  \draw[draw=bleuA!50, line width=3pt] (1.5,6.6) -- (6.5,1.9);
+  \draw[draw=orangeA, line width=1.3pt] (0.4,7.45) -- (8.2,0.75);
+  \node[eq, inner sep=2.4pt] at (1.5,6.505) {}; \node[eq, inner sep=2.4pt] at (3.6,3.6) {}; \node[eq, inner sep=2.4pt] at (6.5,1.7) {}; \node[eq, inner sep=2.4pt] at (9.3,1.1) {};
+  \node[etiq, anchor=south west] at (1.6,6.6) {$b$}; \node[etiq, anchor=north east] at (3.5,3.5) {$c$}; \node[etiq, anchor=north] at (6.4,1.4) {$b'$, suivant de $b$}; \node[etiq, anchor=south] at (9.3,1.3) {$d$};
+  \node[etiq, text=orangeA, anchor=west] at (4.5,5) {droite de budget de $b$}; \draw[draw=orangeA, line width=0.4pt] (4.5,4.9) -- (3.9,4.5);
+  \draw[draw=rougeA, line width=0.8pt, ->] (3.6,5.0) -- (3.6,3.95);
+\end{tikzpicture}
+```
+
+L'étape 3. Le point $c$, entre $b$ et $b'$, est sous la corde bleue, donc sous la droite orange : $b$ le révèle moins bon. Mais $b$ ne peut avoir qu'un suivant.
+
+:::
+
+- le théorème explique pourquoi les graphiques à deux axes ne montrent jamais de cycle ;
+- c'est l'analogue exact de la @prp-sl-deux-biens : avec deux biens, la **symétrie** ne teste rien. Le cycle est le visage de l'asymétrie quand on n'a que des tickets.
+
+::: {.portrait nom="Hendrik Houthakker" dates="1924 – 2008" lieux="Amsterdam, Cambridge, Stanford, Harvard" initiales="HH" image="images/portraits/houthakker.jpg" index="Houthakker, Hendrik Samuel"}
+**De l'occupation à Harvard.** Né à Amsterdam dans une famille juive, fils d'un marchand d'art, Houthakker survit à l'occupation nazie des Pays-Bas. Il étudie l'économie à Amsterdam, puis travaille à Cambridge sur les dépenses des familles. Il enseigne à Stanford, puis à Harvard à partir de 1960, et siège au Conseil des conseillers économiques du président Nixon.
+
+**Lien avec le chapitre.** Il a vingt-cinq ans quand paraît, en 1950, l'article qui énonce l'axiome fort et achève le programme de Samuelson. L'autre moitié de son œuvre est faite de mesures : il aura passé sa vie entre l'axiome et le ticket de caisse.
+
+::: {.plusloin}
+@Houthakker1950 ; notice de Jorgenson pour la National Academy of Sciences [@NASHouthakker] ; hommage de Harvard [@HarvardHouthakker].
+:::
+:::
+
+## De l'achat à l'utilité {#sec-pr-utilite}
+
+### Construire une utilité
+
+L'axiome fort est nécessaire. Est-il suffisant ? Des tickets sans cycle viennent-ils toujours d'une utilité ?
+
+::: {#thm-pr-utilite}
+## Pas de cycle, donc une utilité
+
+On observe un nombre fini de tickets. Les deux énoncés suivants sont équivalents.
+
+1. Les tickets vérifient l'axiome fort.
+2. Il existe une fonction $u$ sur $\mathbb{R}^n_+$ telle que, à chaque date, $x^t$ est l'unique panier du budget $B^t$ qui rend $u$ maximale.
+:::
+
+::: {.proof}
+*2 implique 1.* La fonction $u$ représente une préférence rationnelle : c'est le @thm-pr-fort.
+
+*1 implique 2.* Soit $b_1, \dots, b_K$ les paniers achetés, tous différents.
+
+*Les ranger.* L'un d'eux au moins n'est révélé préféré à aucun autre. Sinon, on pourrait suivre les flèches sans fin ; comme les paniers sont en nombre fini, on repasserait par l'un d'eux : ce serait un cycle. On lui donne le rang $1$, on le retire, et l'on recommence. À la fin, si $b \mathrel{R} b'$, le rang de $b$ est plus grand que celui de $b'$.
+
+*Donner un nombre à chaque panier.* Pour un panier acheté, $u(b)$ est son rang. Pour un autre panier $y$ :
+
+- s'il n'est accessible à aucune date, $u(y) = K + 1$ ;
+- sinon, $u(y) = r - \frac12$, où $r$ est le plus petit rang des paniers achetés aux dates où $y$ était accessible.
+
+*Vérifier.* Soit $y \ne x^t$ un panier de $B^t$. S'il a été acheté un jour, $x^t \mathrel{R} y$ et son rang est plus petit. Sinon, $u(y) \le u(x^t) - \frac12$. Dans les deux cas, $u(y) < u(x^t)$.
+:::
+
+La cohérence et l'utilité sont donc **la même chose** : dire qu'un acheteur ne tourne pas en rond, c'est dire qu'il agit *comme si* il maximisait une fonction.
+
+::: {#exm-pr-rangs}
+## Trois tickets et leur utilité
+
+Avec $1\,200$ dinars chaque fois, une famille achète $a = (20, 10)$ aux prix $(30, 60)$, $b = (10, 20)$ aux prix $(60, 30)$ et $c = (15, 15)$ aux prix $(40, 40)$. Construire $u$. Que valent $u(12, 8)$, $u(5, 22)$ et $u(30, 30)$ ?
+:::
+
+**Résolution.** Aux prix $(40, 40)$, $a$ et $b$ coûtent $1\,200$ : $c \mathrel{R} a$ et $c \mathrel{R} b$. Aux deux autres dates, les paniers non achetés coûtent $1\,500$ ou $1\,350$ : aucune flèche. Rangs : $a$ : $1$ ; $b$ : $2$ ; $c$ : $3$.
+
+- $(12, 8)$ était accessible aux trois dates : $u = 1 - \frac12 = 0{,}5$ ;
+- $(5, 22)$ coûte $1\,470$, $960$ et $1\,080$ : accessible aux deux dernières, $u = 2 - \frac12 = 1{,}5$ ;
+- $(30, 30)$ n'était jamais accessible : $u = 4$.
+
+**Résultat.** L'utilité existe. Mais l'ordre entre $a$ et $b$ est **arbitraire** : aucun ticket n'en décide (@fig-pr-rangs).
+
+::: {#fig-pr-rangs}
+
+```{=latex}
+\begin{tikzpicture}[x=0.165cm, y=0.145cm]
+  \fill[bleuA!14] (0,0) -- (0,20) -- (40,0) -- cycle; \fill[orangeA!18] (0,20) -- (0,40) -- (20,0) -- (13.333,13.333) -- cycle; \fill[vertA!18] (13.333,13.333) -- (10,20) -- (20,10) -- cycle;
+  \begin{scope}\clip (0,0) rectangle (44,42); \fill[orangeA!18] (0,20) -- (0,40) -- (13.333,13.333) -- cycle; \end{scope}
+  \draw[axe] (0,0) -- (45,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,43) node[above, etiq] {$x_2$};
+  \draw[draw=bleuA, line width=1.2pt] (0,20) -- (40,0); \draw[draw=orangeA, line width=1.2pt] (0,40) -- (20,0); \draw[draw=vertA, line width=1.2pt] (0,30) -- (30,0);
+  \node[eq, inner sep=2.2pt] at (20,10) {}; \node[eq, inner sep=2.2pt] at (10,20) {}; \node[eq, inner sep=2.2pt] at (15,15) {};
+  \node[etiq, anchor=west] at (21,11.6) {$a$ : $1$}; \node[etiq, anchor=west] at (10.9,21.8) {$b$ : $2$}; \node[etiq, anchor=west] at (16,16.7) {$c$ : $3$};
+  \node[etiq] at (8,7) {$0{,}5$}; \node[etiq] at (3.6,22.6) {$1{,}5$}; \node[etiq] at (31,29) {$4$};
+\end{tikzpicture}
+```
+
+L'utilité construite. Dans le budget bleu, $0{,}5$ ; dans le reste du budget orange, $1{,}5$ ; dans le petit triangle vert, $2{,}5$ ; ailleurs, $4$. Les trois points achetés ont leur rang.
+
+:::
+
+### Ce que vaut cette utilité
+
+Elle est faite de marches d'escalier : elle n'est ni continue ni croissante. C'est assez pour juger, trop peu pour prévoir. Afriat a démontré bien mieux : avec une condition un peu plus souple que l'axiome fort, on peut choisir $u$ **continue, croissante et concave** [@Afriat1967 ; @Varian1982]. *Mathématiques 3* l'a fait dans un cas particulier, sans effet de revenu ; *Microéconomie avancée* traitera le cas général. La conséquence est frappante : sur des tickets, la convexité et la continuité des goûts **ne se testent pas**. Seuls les cycles se voient.
+
+::: {#exm-pr-meme}
+## Une utilité plus belle
+
+Trouver une utilité continue et croissante qui explique les trois tickets de l'@exm-pr-rangs.
+:::
+
+**Résolution.** On essaie $u = x_1x_2$, dont la demande est $\left(\frac{m}{2p_1}\,;\frac{m}{2p_2}\right)$ : $(20, 10)$, $(10, 20)$ et $(15, 15)$.
+
+**Résultat.** C'est le fil rouge. Deux utilités très différentes expliquent les mêmes achats. Trois tickets ne déterminent pas des goûts.
+
+### Ce que l'on sait d'un panier jamais acheté
+
+::: {#prp-pr-bornes}
+## Des bornes sûres
+
+Soit $u$ une utilité croissante au sens large qui explique les tickets, comme dans le @thm-pr-utilite, et $y$ un panier quelconque.
+
+1. Si une chaîne va de $x^t$ à $x^s$ et si $x^s \mathrel{R} y$, alors $u(y) < u(x^t)$. C'est vrai aussi si $x^t \mathrel{R} y$ directement.
+2. Si $y \ge x^s$ et si une chaîne va de $x^s$ à $x^t$, alors $u(y) > u(x^t)$.
+:::
+
+::: {.proof}
+Chaque flèche fait baisser $u$ strictement. Dans le second cas, $u(y) \ge u(x^s) > u(x^t)$.
+:::
+
+::: {#exm-pr-bornes}
+## Encadrer une courbe d'indifférence
+
+Avec les tickets de l'@exm-pr-rangs, situer $(12, 12)$, $(16, 17)$ et $(22, 7)$ par rapport à $a = (20, 10)$.
+:::
+
+**Résolution.** $(12, 12)$ coûtait $1\,080$ quand $a$ a été acheté : moins bon. $(16, 17) \ge c$ et $c \mathrel{R} a$ : meilleur. $(22, 7)$ coûtait $660 + 420 = 1\,080$ : moins bon.
+
+**Résultat.** La courbe d'indifférence de $a$ passe entre les deux régions de la @fig-pr-bornes, sans que l'on sache où. Chaque ticket nouveau resserre l'étau.
+
+::: {#fig-pr-bornes}
+
+```{=latex}
+\begin{tikzpicture}[x=0.165cm, y=0.145cm]
+  \fill[rougeA!14] (0,0) -- (0,20) -- (40,0) -- cycle; \fill[vertA!18] (15,15) rectangle (43,40); \fill[vertA!18] (20,10) rectangle (43,15.05);
+  \draw[axe] (0,0) -- (45,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,42) node[left, etiq] {$x_2$};
+  \draw[draw=rougeA, line width=1.2pt] (0,20) -- (40,0); \draw[draw=vertA, line width=1.2pt] (15,40) -- (15,15) -- (20,15) -- (20,10) -- (43,10);
+  \draw[draw=bleuA, line width=1.2pt, dashed] plot[domain=5.2:42, samples=60] ({\x},{200/\x});
+  \node[eq, inner sep=2.2pt] at (20,10) {}; \node[eq, inner sep=2.2pt] at (15,15) {}; \node[etiq, anchor=south west] at (20.4,10.3) {$a$}; \node[etiq, anchor=south west] at (15.4,15.3) {$c$};
+  \node[etiq, text=rougeA] at (9,7) {moins bons que $a$}; \node[etiq, text=vertA] at (30,27) {meilleurs que $a$, ou égaux}; \draw[draw=grisA, line width=0.4pt] (12.4,29) -- (9.5,41); \node[etiq, anchor=south] at (10,41) {on ne sait pas}; \node[etiq, text=bleuA, anchor=west] at (33,7.9) {$x_1x_2 = 200$};
+\end{tikzpicture}
+```
+
+Ce que trois tickets disent autour de $a$, si les goûts sont croissants. La courbe du fil rouge, en pointillés, passe bien entre les deux régions.
+
+:::
+
+## Les indices de prix comme test {#sec-pr-indices}
+
+### Laspeyres et Paasche
+
+Entre l'année $0$ et l'année $1$, les prix, le revenu et le panier changent. La famille vit-elle mieux ? Le chapitre 3 répondait avec l'utilité. Deux tickets suffisent parfois.
+
+::: {#def-pr-indices}
+## Indices de Laspeyres et de Paasche
+
+L'indice de **Laspeyres** est $L = \dfrac{p^1 \cdot x^0}{p^0 \cdot x^0}$ ; l'indice de **Paasche** est $P = \dfrac{p^1 \cdot x^1}{p^0 \cdot x^1}$. L'**indice du revenu** est $M = \dfrac{p^1 \cdot x^1}{p^0 \cdot x^0}$.
+:::
+
+- $L$ suit le prix de l'**ancien** panier ; $P$, celui du **nouveau** ;
+- $M$ compare les sommes dépensées.
+
+::: {#prp-pr-vie}
+## Vit-on mieux ?
+
+Soit $x^0 \ne x^1$.
+
+1. $M \ge L$ si et seulement si $x^1 \mathrel{R} x^0$ : la situation nouvelle est révélée **meilleure**.
+2. $M \le P$ si et seulement si $x^0 \mathrel{R} x^1$ : elle est révélée **moins bonne**.
+:::
+
+::: {.proof}
+*1.* On multiplie par $p^0 \cdot x^0$ : $M \ge L$ s'écrit $p^1 \cdot x^1 \ge p^1 \cdot x^0$. *2.* $M \le P$ s'écrit $\frac{1}{p^0 \cdot x^0} \le \frac{1}{p^0 \cdot x^1}$, c'est-à-dire $p^0 \cdot x^1 \le p^0 \cdot x^0$.
+:::
+
+::: {#cor-pr-indices}
+## L'axiome faible, en indices
+
+Deux tickets dont les paniers sont différents violent l'axiome faible si et seulement si $L \le M \le P$.
+:::
+
+::: {.proof}
+C'est la réunion des deux cas de la proposition.
+:::
+
+::: {#exm-pr-fil-indices}
+## Le fil rouge, deux ans plus tard
+
+Le prix 1 passe de $30$ à $43{,}2$, et le revenu de $1\,200$ à $1\,440$. La famille achète $(16{,}67\,;12)$ au lieu de $(20, 10)$. Que disent les indices ?
+:::
+
+**Résolution.** $L = \frac{1\,464}{1\,200} = 1{,}22$. $P = \frac{1\,440}{500 + 720} \approx 1{,}180$. $M = 1{,}2$.
+
+**Résultat.** $P < M < L$ : les tickets ne tranchent pas. L'utilité, elle, répond : $16{,}67 \times 12 = 200 = 20 \times 10$. La famille vit exactement aussi bien.
+
+::: {#exm-pr-indices-deux}
+## La famille incohérente
+
+Calculer $L$, $M$ et $P$ pour l'@exm-pr-deux.
+:::
+
+**Résolution.** $L = \frac{1\,050}{1\,200} = 0{,}875$ ; $M = 1$ ; $P = \frac{1\,200}{1\,050} \approx 1{,}143$.
+
+**Résultat.** $L \le M \le P$ : on retrouve la contradiction. Avec $L$, elle vit mieux ; avec $P$, elle vit moins bien.
+
+::: {#fig-pr-organigramme-indices}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (d) {Calculer $L$, $P$ et $M$};
+  \node[decision, below=of d, text width=26mm] (q1) {$M \ge L$ ?};
+  \node[decision, right=22mm of q1, text width=26mm] (q2) {$M \le P$ ?};
+  \node[boite=rougeA, text width=34mm, below=9mm of q2] (r1) {\textbf{Incohérent}};
+  \node[boite=vertA, text width=30mm, right=12mm of q2] (r2) {Vit \textbf{mieux}};
+  \node[decision, below=9mm of q1, text width=26mm] (q3) {$M \le P$ ?};
+  \node[boite=orangeA, text width=34mm, below=9mm of q3] (r3) {Vit \textbf{moins bien}};
+  \node[boite=grisA, text width=34mm, right=22mm of r3] (r4) {On ne sait pas};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (q2); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q3);
+  \draw[fleche] (q2) -- node[right, font=\scriptsize] {oui} (r1); \draw[fleche] (q2) -- node[above, font=\scriptsize] {non} (r2);
+  \draw[fleche] (q3) -- node[right, font=\scriptsize] {oui} (r3); \draw[fleche] (q3.south east) -- node[above right, font=\scriptsize] {non} (r4.north west);
+\end{tikzpicture}
+```
+
+Organigramme : trois nombres, quatre réponses.
+
+:::
+
+### Retour à l'indice vrai
+
+::: {#prp-pr-encadre}
+## Paasche, l'indice vrai, Laspeyres
+
+Soit $u$ continue, d'une préférence localement non satiée, $x^0$ et $x^1$ des meilleurs paniers aux deux dates, de dépenses strictement positives.
+
+1. À la satisfaction d'**arrivée** $\bar u^1 = u(x^1)$, l'indice vrai $\frac{e(p^1, \bar u^1)}{e(p^0, \bar u^1)}$ est au moins égal à $P$.
+2. À la satisfaction de **départ**, il est au plus égal à $L$.
+3. Si les goûts sont homothétiques, il n'y a qu'un indice vrai $C$, et $P \le C \le L$.
+:::
+
+::: {.proof}
+*1.* $e(p^1, \bar u^1) = p^1 \cdot x^1$ par dualité, et $e(p^0, \bar u^1) \le p^0 \cdot x^1$ puisque $x^1$ donne $\bar u^1$. *2.* C'est le @thm-du-laspeyres. *3.* L'indice vrai ne dépend plus de la satisfaction (@prp-du-homothetique).
+:::
+
+Pour le fil rouge, $1{,}180 \le 1{,}2 \le 1{,}22$. Sans l'homothétie, rien n'oblige $P$ à être plus petit que $L$ : l'@exr-pr-19 en donne un exemple.
+
+::: {#exm-pr-indexation}
+## Une pension indexée
+
+La pension du fil rouge suit l'indice de Laspeyres. Le prix 1 passe de $30$ à $43{,}2$. Le retraité vit-il mieux ? Peut-on le dire sans son utilité ?
+:::
+
+**Résolution.** Il reçoit $1\,200 \times 1{,}22 = 1\,464$ dinars. Alors $M = L$.
+
+**Résultat.** $M \ge L$ : s'il change de panier, le nouveau est révélé préféré. Une indexation sur l'ancien panier ne fait jamais perdre, quels que soient les goûts. C'est aussi le trop-versé du chapitre 4, vu par les tickets.
+
+::: {.portrait nom="Hermann Paasche" dates="1851 – 1925" lieux="Burg, Halle, Rostock, Berlin" initiales="HP" image="images/portraits/paasche.jpg" index="Paasche, Hermann"}
+**Un professeur au parlement.** Paasche étudie à Halle, puis enseigne à Aix-la-Chapelle, Rostock, Marburg et Berlin. Spécialiste du sucre, il quitte l'université en 1906 pour la politique. Député national-libéral, il est vice-président du Reichstag de 1903 à 1909, puis de 1912 à 1918. Il a aussi été vice-président de la Société coloniale allemande.
+
+**Lien avec le chapitre.** Son nom reste attaché à un indice de 1874, œuvre de jeunesse dont Drobisch avait déjà publié la formule. Le nom d'une formule n'est pas un éloge : Paasche était vice-président du Reichstag pendant la guerre d'extermination menée contre les Herero en Afrique du Sud-Ouest, et l'un des dirigeants d'une société qui défendait l'empire colonial.
+
+::: {.plusloin}
+@Auer2010 pour l'histoire des indices ; notice de Nonn dans la *Neue Deutsche Biographie* [@NDBPaasche], qui ne parle pas de son rôle colonial ; fiche de la Bibliothèque nationale allemande, reprise par EconBiz [@EconBizPaasche], qui le mentionne.
+:::
+:::
+
+## Mesurer l'incohérence, et le test {#sec-pr-mesurer}
+
+### De petites et de grandes fautes
+
+Une famille qui se trompe d'un dinar viole l'axiome autant qu'une famille qui achète n'importe quoi. Il faut une **mesure**.
+
+::: {#def-pr-efficacite}
+## Indice d'efficacité
+
+Soit $\epsilon \in [0, 1]$. On écrit $x^t \mathrel{R_\epsilon} y$ si $y \ne x^t$ et $p^t \cdot y \le \epsilon\,m_t$. L'**indice d'efficacité** des tickets est la borne supérieure $\epsilon^*$ des $\epsilon$ pour lesquels $R_\epsilon$ n'a pas de cycle.
+:::
+
+- on ne compte une préférence comme révélée que si l'autre panier était **nettement** moins cher ;
+- $\epsilon^* = 1$ pour des tickets sans cycle (la réciproque est fausse : @exm-pr-limite) ; $1 - \epsilon^*$ est la part du budget que l'on peut dire gaspillée. L'idée est due à Afriat [@Varian1993].
+
+::: {#prp-pr-efficacite}
+## Calculer l'indice
+
+À chaque flèche $x^t \mathrel{R} y$, on attache le rapport $\frac{p^t \cdot y}{m_t} \le 1$. L'indice $\epsilon^*$ est le plus petit, parmi tous les cycles, du plus grand rapport du cycle. Il vaut $1$ s'il n'y a pas de cycle.
+:::
+
+::: {.proof}
+Un cycle de $R$ est encore un cycle de $R_\epsilon$ exactement quand $\epsilon$ est au moins égal à tous ses rapports, donc à leur maximum. $R_\epsilon$ n'a pas de cycle si et seulement si $\epsilon$ est strictement plus petit que ce maximum, pour chaque cycle. (Les paniers achetés sont en nombre fini, donc aussi les cycles sans répétition, qui suffisent.)
+:::
+
+::: {#exm-pr-efficacite}
+## Combien de gaspillage ?
+
+Calculer $\epsilon^*$ pour les deux tickets de l'@exm-pr-deux, puis pour les trois de l'@exm-pr-cycle.
+:::
+
+**Résolution.** *Deux tickets* : les deux rapports valent $\frac{1\,050}{1\,200} = 0{,}875$. *Trois tickets* : les trois rapports valent $\frac{90}{100} = 0{,}9$.
+
+**Résultat.** $\epsilon^* = 0{,}875$, puis $0{,}9$. La première famille a payé $1\,200$ dinars un panier, alors qu'elle en a montré un meilleur à $1\,050$ : $12{,}5\,\%$ du budget est perdu (@fig-pr-efficacite).
+
+::: {#fig-pr-efficacite}
+
+```{=latex}
+\begin{tikzpicture}[x=0.15cm, y=0.13cm]
+  \draw[axe] (0,0) -- (45,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,43) node[above, etiq] {$x_2$};
+  \draw[draw=bleuA, line width=1.2pt] (0,20) -- (40,0); \draw[draw=orangeA, line width=1.2pt] (0,40) -- (20,0);
+  \draw[draw=bleuA, line width=1pt, dashed] (0,17.5) -- (35,0); \draw[draw=orangeA, line width=1pt, dashed] (0,35) -- (17.5,0);
+  \node[eq, inner sep=2.2pt] at (10,15) {}; \node[eq, inner sep=2.2pt] at (15,10) {}; \node[etiq, anchor=west] at (12.2,17.4) {$(10, 15)$}; \node[etiq] at (8,6.4) {$(15, 10)$};
+  \draw[draw=grisA, line width=0.4pt] (30,2.6) -- (33,9); \node[etiq, anchor=south west] at (30,9) {budgets réduits à $87{,}5\,\%$};
+\end{tikzpicture}
+```
+
+On réduit les deux budgets jusqu'à ce que la contradiction disparaisse. À $87{,}5\,\%$, chaque budget réduit touche tout juste l'autre panier.
+
+:::
+
+::: {#exm-pr-limite}
+## Une limite de l'indice
+
+Aux prix $(30, 60)$, une famille achète $(20, 10)$. Le prix 1 passe à $40$ et on lui donne $1\,400$ dinars, juste de quoi racheter ce panier. Elle achète $(20{,}6\,;9{,}6)$. Calculer $\epsilon^*$.
+:::
+
+**Résolution.** Le nouveau panier coûtait $618 + 576 = 1\,194$ : rapport $0{,}995$. L'ancien coûte exactement $1\,400$ : rapport $1$. Le plus grand des deux est $1$.
+
+**Résultat.** $\epsilon^* = 1$, alors que les tickets se contredisent. Il suffit d'ôter un centime au second budget pour que la contradiction disparaisse. L'indice mesure la **taille** des fautes ; il ne remplace pas le verdict.
+
+### La force du test
+
+Un élève qui réussit un examen trop facile n'a rien prouvé. Combien d'acheteurs **sans aucun goût** réussiraient le nôtre ?
+
+::: {#exm-pr-puissance}
+## Un acheteur qui tire au sort
+
+À chaque date, un acheteur choisit au hasard un point de sa droite de budget, toutes les positions étant également probables, et indépendamment d'une date à l'autre. Avec les budgets de l'@exm-pr-deux, quelle est la probabilité qu'il viole l'axiome faible ?
+:::
+
+**Résolution.** Les droites se croisent en $\left(\frac{40}{3}, \frac{40}{3}\right)$. Le panier de mars est dans le budget d'avril si $x_1 \le \frac{40}{3}$, sur une droite où $x_1$ va de $0$ à $40$ : probabilité $\frac13$. De même pour l'autre. Il faut les deux : $\frac13 \times \frac13 = \frac19$.
+
+**Résultat.** Huit fois sur neuf, le hasard **réussit** le test (@fig-pr-puissance). Avec cinq budgets qui se croisent bien, une simulation (@sec-pr-numerique) montre qu'il échoue environ $69$ fois sur $100$.
+
+::: {#fig-pr-puissance}
+
+```{=latex}
+\begin{tikzpicture}[x=0.15cm, y=0.13cm]
+  \draw[axe] (0,0) -- (45,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,43) node[above, etiq] {$x_2$};
+  \draw[draw=bleuA!45, line width=1.2pt] (13.333,13.333) -- (40,0); \draw[draw=orangeA!45, line width=1.2pt] (13.333,13.333) -- (0,40);
+  \draw[draw=bleuA, line width=3.5pt] (0,20) -- (13.333,13.333); \draw[draw=orangeA, line width=3.5pt] (13.333,13.333) -- (20,0);
+  \node[eq, inner sep=2.2pt] at (13.333,13.333) {};
+  \node[etiq, text=bleuA, anchor=west] at (27,9) {mars : $\frac13$ en trait épais}; \node[etiq, text=orangeA, anchor=west] at (7,31) {avril : $\frac13$ en trait épais};
+\end{tikzpicture}
+```
+
+Le hasard n'est pris que si ses deux points tombent sur les traits épais : une fois sur neuf.
+
+:::
+
+La **puissance** d'un test est la probabilité de prendre en défaut un acheteur sans goûts. Bronars a proposé de la calculer ainsi [@Bronars1987]. Elle dépend des budgets, pas des acheteurs. On retiendra une règle : ne jamais annoncer « $95\,\%$ des familles sont cohérentes » sans dire combien de **hasards** l'auraient été.
+
+::: {.methode titre="Juger une liste de tickets"}
+1. Dresser le **tableau des coûts croisés** : ligne $t$, colonne $s$, le coût $p^t \cdot x^s$. La diagonale donne les dépenses.
+2. Dans chaque ligne, marquer les nombres au plus égaux à celui de la diagonale : ce sont les **flèches**.
+3. Chercher deux marques symétriques : l'axiome **faible** échoue.
+4. Avec trois biens ou plus, chercher les **cycles** plus longs.
+5. Pas de cycle : donner les **rangs**. Un cycle : calculer l'**indice d'efficacité**.
+6. Dans tous les cas, donner la **puissance** du test.
+:::
+
+::: {#fig-pr-organigramme-verdict}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[decision, text width=30mm] (q1) {les budgets\\ se croisent-ils ?};
+  \node[boite=grisA, text width=54mm, right=of q1] (r1) {Test sans force : ne rien conclure};
+  \node[decision, below=of q1, text width=30mm] (q2) {deux flèches opposées ?};
+  \node[boite=rougeA, text width=54mm, right=of q2] (r2) {Axiome \textbf{faible} violé :\\ calculer $\epsilon^*$};
+  \node[decision, below=of q2, text width=30mm] (q3) {trois biens, et un cycle ?};
+  \node[boite=rougeA, text width=54mm, right=of q3] (r3) {Axiome \textbf{fort} violé :\\ calculer $\epsilon^*$};
+  \node[boite=vertA, text width=62mm, below=of q3] (f) {Une utilité explique les achats\\ (th.~\ref*{thm-pr-utilite}) ; donner la puissance};
+  \draw[fleche] (q1) -- node[above, font=\scriptsize] {non} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {oui} (q2);
+  \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (q3);
+  \draw[fleche] (q3) -- node[above, font=\scriptsize] {oui} (r3); \draw[fleche] (q3) -- node[right, font=\scriptsize] {non} (f);
+\end{tikzpicture}
+```
+
+Organigramme : du ticket au verdict.
+
+:::
+
+## Regards et données {#sec-pr-regards}
+
+::: {.donnees titre="À quel âge devient-on cohérent ?"}
+Harbaugh, Krause et Berry ont proposé des choix de biens à des enfants de $7$ et $11$ ans, et à des étudiants [@HarbaughKrauseBerry2001]. Ils ont compté les violations des axiomes.
+
+À $7$ ans, les enfants font déjà bien mieux que le hasard. À $11$ ans, mieux encore. Les étudiants, eux, ne font pas mieux que les enfants de $11$ ans. Et l'aisance en mathématiques n'est pas liée à la cohérence des choix. Les auteurs en concluent que cette aptitude n'est pas innée, mais qu'elle vient vite.
+
+On notera la comparaison choisie : non pas « $0$ faute », mais « moins de fautes que le **hasard** ». C'est la leçon de l'@exm-pr-puissance.
+
+Une expérience plus large, aux Pays-Bas, a calculé l'indice d'efficacité de nombreux adultes : les ménages dont les choix sont plus cohérents ont aussi plus de patrimoine, de $15$ à $19\,\%$ en plus pour un écart-type de cohérence [@ChoiEtAl2014]. C'est une **association** ; elle ne dit pas ce qui cause quoi. (Résumés des deux articles consultés.)
+:::
+
+::: {.critique titre="Ce qu'une contradiction ne prouve pas"}
+**Les goûts changent.** Entre mars et avril, un enfant est né, l'hiver a fini. Le test suppose des goûts fixes : il réunit deux hypothèses et ne dit pas laquelle est fausse.
+
+**Un ménage n'est pas une personne.** Deux personnes cohérentes peuvent former un ménage qui ne l'est pas (chapitre 4).
+
+**Cohérent ne veut pas dire sage.** Celui qui choisit toujours le pire est parfaitement cohérent. L'axiome juge l'accord des choix **entre eux**, ni leur bonté, ni l'information de celui qui choisit.
+:::
+
+## Sur ordinateur {#sec-pr-numerique}
+
+### Du tableau au verdict
+
+La fonction suit la méthode à la main : coûts croisés, flèches, puis chaînes. Pour les chaînes, elle ajoute une flèche de $i$ à $j$ dès qu'il existe un relais $k$, en essayant tous les relais l'un après l'autre. Un cycle apparaît quand un panier devient relié à lui-même.
+
+```{r}
+#| label: pr-verdict-r
+fleches <- function(p, x, eps = 1) {              # une ligne par ticket
+  couts <- p %*% t(x)
+  R <- couts <= eps * diag(couts) + 1e-9
+  R & !(as.matrix(dist(x)) < 1e-9) }              # paniers différents
+chaines <- function(R) {
+  for (k in seq_len(nrow(R))) R <- R | outer(R[, k], R[k, ], "&")
+  R }
+verdict <- function(p, x) { R <- fleches(p, x)
+  c(faible = !any(R & t(R)), fort = !any(diag(chaines(R)))) }
+p2 <- rbind(c(30, 60), c(60, 30)); x2 <- rbind(c(10, 15), c(15, 10))
+p3 <- rbind(c(10, 20, 30), c(30, 10, 20), c(20, 30, 10))
+x3 <- rbind(c(2, 1, 2), c(2, 2, 1), c(1, 2, 2))
+p3 %*% t(x3)              # attendu : 100 90 110 110 100 90 90 110 100
+as.integer(verdict(p2, x2))                       # attendu : 0 0
+as.integer(verdict(p3, x3))                       # attendu : 1 0
+```
+
+Le premier acheteur échoue aux deux axiomes. Le second passe l'axiome faible et échoue à l'axiome fort.
+
+### L'efficacité et la puissance
+
+L'indice se cherche en coupant l'intervalle en deux, encore et encore. La puissance s'obtient en faisant acheter au hasard un très grand nombre de fois.
+
+```{python}
+#| label: pr-puissance-python
+import numpy as np
+
+def cycle(p, x, eps=1.0):
+    c = p @ x.T
+    R = c <= eps * np.diag(c)[:, None] + 1e-9
+    R &= np.abs(x[:, None] - x[None]).sum(2) > 1e-9
+    for k in range(len(p)):                       # chaînes, relais par relais
+        R |= np.outer(R[:, k], R[k])
+    return bool(np.diag(R).any())
+
+def efficacite(p, x):
+    if not cycle(p, x): return 1.0
+    bas, haut = 0.0, 1.0
+    for _ in range(40):
+        milieu = (bas + haut) / 2
+        if cycle(p, x, milieu): haut = milieu
+        else: bas = milieu
+    return round(haut, 3)
+
+p2, x2 = np.array([[30, 60], [60, 30.]]), np.array([[10, 15], [15, 10.]])
+p3 = np.array([[10, 20, 30], [30, 10, 20], [20, 30, 10.]])
+x3 = np.array([[2, 1, 2], [2, 2, 1], [1, 2, 2.]])
+print(efficacite(p2, x2), efficacite(p3, x3))     # attendu : 0.875 0.9
+
+def puissance(p, m, essais=20000):
+    tirage = np.random.default_rng(1).random((essais, len(p), 1))
+    parts = np.concatenate([tirage, 1 - tirage], 2)
+    return round(np.mean([cycle(p, m * s / p) for s in parts]), 1)
+
+p5 = np.array([[30, 60], [60, 30], [40, 40], [24, 80], [80, 24.]])
+print(puissance(p2, 1200), puissance(p5, 1200))   # attendu : 0.1 0.7
+```
+
+## Synthèse {#sec-pr-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Révéler** : $x^t \mathrel{R} y$ si $y$ était accessible et n'a pas été pris.
+- **Axiome faible** : jamais deux flèches opposées. Pour une fonction de demande, c'est la loi de la demande compensée à la Slutsky.
+- **Axiome fort** : jamais de cycle. Avec deux biens, l'axiome faible suffit ; avec trois, non.
+- **Utilité** : des tickets sans cycle viennent d'une utilité, que l'on construit par rangs. Elle n'est pas unique.
+- **Indices** : $M \ge L$, on vit mieux ; $M \le P$, on vit moins bien ; entre $P$ et $L$, on ne sait pas. $L \le M \le P$ est une contradiction.
+- **Mesurer** : $\epsilon^*$, l'indice d'efficacité, donne la taille des fautes.
+- **Puissance** : réussir un test que le hasard réussit ne prouve rien.
+:::
+
+La @fig-pr-demonstrations montre l'ordre des démonstrations, et le @tbl-pr-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:------------------------------|:------------------------------------|:------------------------|
+| Deux tickets d'accord ? | Coûts croisés (@exm-pr-deux) | `verdict()` |
+| Un cycle caché ? | Flèches, puis chaînes (@exm-pr-cycle) | `verdict()` |
+| Une utilité ? | Rangs (@exm-pr-rangs) | |
+| Vit-on mieux ? | $L$, $P$, $M$ (@fig-pr-organigramme-indices) | |
+| Faute légère ou grave ? | Plus grand rapport du cycle (@prp-pr-efficacite) | `efficacite()` |
+| Le test est-il exigeant ? | Part des droites (@exm-pr-puissance) | `puissance()` |
+
+: Méthodes du chapitre {#tbl-pr-methodes}
+
+::: {#fig-pr-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (ra) {Préférence rationnelle,\\ meilleur panier unique};
+  \node[boite=bleuA, text width=37mm, right=of ra] (fa) {\textbf{Axiome faible}};
+  \node[boite=violetA, text width=37mm, right=of fa] (lo) {Loi de la demande ;\\ signe de $S$};
+  \node[boite=vertA, text width=37mm, below=of ra] (fo) {\textbf{Axiome fort}};
+  \node[boite=bleuA, text width=37mm, below=of fa] (ro) {Deux biens :\\ théorème de Rose};
+  \node[boite=orA, text width=37mm, below=of lo] (in) {Indices $L$, $P$, $M$};
+  \node[boite=vertA, text width=37mm, below=of fo] (ut) {Une utilité,\\ construite par rangs};
+  \node[boite=orangeA, text width=37mm, below=of ro] (ef) {Efficacité, puissance};
+  \draw[fleche] (ra) -- (fa); \draw[<->, line width=0.8pt, draw=grisA] (fa) -- (lo); \draw[fleche] (ra) -- (fo); \draw[fleche] (fa) -- (ro); \draw[fleche] (ro) -- (fo); \draw[fleche] (fa.south east) -- (in.north west); \draw[<->, line width=0.8pt, draw=grisA] (fo) -- (ut); \draw[fleche] (fo.south east) -- (ef.north west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les flèches doubles sont des équivalences.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 7.** Des tickets à des dates différentes : quand l'épargne relie les budgets.
+- **Chapitre 9.** Un marché vérifie-t-il l'axiome faible ? Pas toujours, même si chaque acheteur est cohérent.
+- **Chapitre 10.** Comparer des situations pour plusieurs personnes à la fois.
+- ***Microéconomie avancée*.** Le théorème d'Afriat ; de la demande à l'utilité.
+:::
+
+**Retour au problème.** *Un acheteur est-il cohérent ?* On le sait en comparant ce qu'il a pris à ce qu'il aurait pu prendre. Deux flèches opposées, ou une ronde de flèches, et la réponse est non. Aucune, et la réponse est oui au sens le plus fort : une utilité explique tout ce qu'il a fait. Reste à se demander si la question était assez difficile.
+
+## Questions de compréhension {#sec-pr-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si $x$ est acheté et que $y$ coûtait plus cher, alors $y$ est préféré. »
+
+*Réponse.* Faux. $y$ n'était pas accessible : le ticket ne dit rien.
+
+**Question 2.** « Un acheteur qui vérifie l'axiome faible maximise une utilité. »
+
+*Réponse.* Vrai pour une liste finie de tickets à deux biens (@thm-pr-rose et @thm-pr-utilite). Faux en général dès trois biens (@exm-pr-cycle).
+
+**Question 3.** « Acheter plus de pain quand le pain augmente viole l'axiome faible. »
+
+*Réponse.* Faux si le revenu n'est pas compensé (@exm-pr-giffen). Vrai si l'on a rendu de quoi racheter l'ancien panier et que seul le prix du pain a augmenté.
+
+**Question 4.** « Si le revenu augmente plus vite que l'indice de Laspeyres, on vit mieux. »
+
+*Réponse.* Vrai, si l'on est cohérent et si l'on change de panier : l'ancien était encore accessible.
+
+**Question 5.** « Dix tickets sans contradiction prouvent la rationalité. »
+
+*Réponse.* Faux. Ils prouvent qu'une utilité pourrait les expliquer. Si les budgets ne se croisent pas, le hasard aurait fait aussi bien.
+
+**Question 6.** « L'utilité construite à partir des tickets est celle de l'acheteur. »
+
+*Réponse.* Faux. Beaucoup d'utilités expliquent les mêmes tickets (@exm-pr-meme).
+
+## Exercices corrigés {#sec-pr-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré. Dans chaque ticket, la dépense est le coût du panier acheté.
+
+### Deux tickets
+
+::: {#exr-pr-1}
+## Vérifier un accord
+
+Une famille achète $(24, 8)$ aux prix $(30, 60)$, puis $(8, 24)$ aux prix $(60, 30)$. Dresser le tableau des coûts croisés. Conclure.
+:::
+
+**Solution.** Les dépenses sont $1\,200$ chaque fois. À l'autre date, chaque panier coûte $240 + 1\,440 = 1\,680$. Aucune flèche : les tickets vérifient l'axiome faible, sans rien révéler.
+
+::: {#exr-pr-2}
+## Des tickets muets
+
+Une famille achète $(15, 8)$ aux prix $(20, 50)$, puis $(10, 12)$ aux prix $(40, 30)$. Que révèlent ces achats ?
+:::
+
+**Solution.** Dépenses : $700$ et $760$. Le second panier coûtait $200 + 600 = 800$ à la première date ; le premier, $600 + 240 = 840$ à la seconde. Rien n'est révélé.
+
+::: {#exr-pr-3}
+## Le ticket manquant
+
+Une famille achète $(10, 15)$ aux prix $(30, 60)$ avec $1\,200$ dinars. Elle dépense ensuite $1\,200$ dinars aux prix $(60, 30)$. Quels achats la mettraient en contradiction ?
+:::
+
+**Solution.** Le premier panier coûte $1\,050$ à la seconde date : il est accessible. Le second panier $(a, b)$ vérifie $b = 40 - 2a$. Il coûtait $30a + 60(40 - 2a) = 2\,400 - 90a$ à la première date, soit au plus $1\,200$ si $a \ge \frac{40}{3}$. Elle se contredit si elle achète $13{,}33$ unités du bien 1 ou plus.
+
+::: {#exr-pr-4}
+## Tout double
+
+Aux prix $(30, 60)$ et au revenu $1\,200$, une personne achète $(20, 10)$. Les prix et le revenu doublent ; elle achète $(24, 8)$. Est-ce cohérent ?
+:::
+
+**Solution.** Les deux budgets sont le même ensemble. $(24, 8)$ coûtait $1\,200$ : accessible. $(20, 10)$ coûte $2\,400$ : accessible aussi. Elle se contredit. C'est l'illusion monétaire, vue par les tickets.
+
+::: {#exr-pr-5}
+## Trois biens
+
+Une famille achète $(4, 3, 2)$ aux prix $(10, 20, 30)$, puis $(3, 5, 1)$ aux prix $(20, 10, 30)$. Que peut-on conclure ?
+:::
+
+**Solution.** Dépenses : $160$ et $140$. À la première date, le second panier coûtait $30 + 100 + 30 = 160$ : juste accessible. À la seconde, le premier coûte $80 + 30 + 60 = 170$ : trop cher. Le premier panier est révélé préféré au second ; pas de contradiction.
+
+::: {#exr-pr-6}
+## Un bien inférieur
+
+Aux mêmes prix $(30, 60)$, une famille achète $(20, 10)$ avec $1\,200$ dinars et $(4, 23)$ avec $1\,500$ dinars. Un voisin y voit une contradiction, « puisqu'elle achète moins de bien 1 en étant plus riche ». Lui répondre.
+:::
+
+**Solution.** Les budgets sont emboîtés (@prp-pr-emboites) : aucune contradiction n'est possible. Le second panier est révélé préféré au premier. Le bien 1 est inférieur, ce que la théorie permet.
+
+### La loi de la demande
+
+::: {#exr-pr-7}
+## Des compléments parfaits
+
+Une personne achète toujours autant de chaque bien. Aux prix $(30, 60)$ et au revenu $1\,200$, elle achète $\left(\frac{40}{3}, \frac{40}{3}\right)$. Le prix 1 passe à $43{,}2$ et on la compense à la Slutsky. Que vaut $(q - p) \cdot (y - x)$ ?
+:::
+
+**Solution.** Elle reçoit $\frac{40}{3} \times 103{,}2 = 1\,376$ et rachète exactement le même panier : $y = x$ et le produit est nul. C'est le cas d'égalité du @thm-pr-loi.
+
+::: {#exr-pr-8}
+## Une compensation qui trahit
+
+Aux prix $(30, 60)$, une famille achète $(12, 14)$. Le prix 1 passe à $40$ et on lui donne de quoi racheter ce panier. Elle achète $(15, 12)$. Est-elle cohérente ? Le vérifier de deux façons.
+:::
+
+**Solution.** *Par la loi* : $(q - p) \cdot (y - x) = 10 \times 3 = 30 > 0$ : interdit. *Par les tickets* : elle reçoit $480 + 840 = 1\,320$ ; l'ancien panier est accessible. Et $(15, 12)$ coûtait $450 + 720 = 1\,170 \le 1\,200$ à la première date. Contradiction.
+
+::: {#exr-pr-9}
+## Toujours le plus cher
+
+Un acheteur dépense tout son revenu, $1\,200$ dinars, pour le bien le plus cher. Donner ses tickets aux prix $(30, 60)$ et $(60, 30)$. Conclure.
+:::
+
+**Solution.** $(0, 20)$, puis $(20, 0)$. À l'autre date, chaque panier ne coûte que $600$. Il se contredit, avec $\epsilon^* = 0{,}5$ : la moitié du budget est perdue. S'il aime le bien **parce qu'il est cher**, ses goûts dépendent des prix, et la théorie ne s'applique plus.
+
+::: {#exr-pr-10}
+## Un coefficient de trop
+
+On estime une demande et l'on trouve $S_{11} = +0{,}2$. Peut-elle vérifier l'axiome faible ?
+:::
+
+**Solution.** Non. Avec $z = (1, 0, \dots, 0)$, $\sum z_iS_{ij}z_j = 0{,}2 > 0$, ce que le @cor-pr-signe interdit. Il n'est pas besoin de parler d'utilité.
+
+::: {#exr-pr-11}
+## Giffen, plus loin
+
+L'acheteur de l'@exm-pr-giffen achète $(17\,;8{,}33)$ quand le pain vaut $50$, et $(18, 0)$ quand il vaut $75$. Comparer ces deux tickets.
+:::
+
+**Solution.** Dépense : $1\,350$ chaque fois. À $50$ dinars, $(18, 0)$ coûte $900$ : accessible. À $75$ dinars, $(17\,;8{,}33)$ coûte $1\,275 + 500 = 1\,775$ : trop cher. Le premier est révélé préféré ; tout est cohérent.
+
+### Les cycles
+
+::: {#exr-pr-12}
+## Une autre ronde
+
+Aux prix $(1, 3, 2)$, $(2, 1, 3)$ et $(3, 2, 1)$, une personne achète $(1, 1, 2)$, $(2, 1, 1)$ et $(1, 2, 1)$. Dresser le tableau, chercher les flèches, conclure. Calculer $\epsilon^*$.
+:::
+
+**Solution.** La première ligne est $8, 7, 9$ ; la deuxième, $9, 8, 7$ ; la troisième, $7, 9, 8$. Flèches : $1 \to 2$, $2 \to 3$, $3 \to 1$. L'axiome faible est vérifié, l'axiome fort non. $\epsilon^* = \frac78 = 0{,}875$.
+
+::: {#exr-pr-13}
+## Des flèches à ranger
+
+On a trouvé les flèches $1 \to 2$ (rapport $0{,}7$), $2 \to 3$ ($0{,}9$), $3 \to 4$ ($0{,}8$) et $4 \to 2$ ($0{,}95$). Y a-t-il un cycle ? Que vaut $\epsilon^*$ ? Quels sont les rangs si l'on apprend que la flèche $4 \to 2$ venait d'une erreur ?
+:::
+
+**Solution.** $2 \to 3 \to 4 \to 2$ est un cycle ; $1$ n'en fait pas partie. $\epsilon^* = \max(0{,}9\,;0{,}8\,;0{,}95) = 0{,}95$. Sans la dernière flèche : $4$ a le rang $1$, $3$ le rang $2$, $2$ le rang $3$, $1$ le rang $4$.
+
+::: {#exr-pr-14}
+## Trois tickets, deux biens
+
+Une famille achète $(10, 15)$ aux prix $(30, 60)$, $(20, 4)$ aux prix $(40, 60)$ et $(24, 1)$ aux prix $(40, 100)$. Vérifier l'axiome faible. Faut-il chercher un cycle de longueur $3$ ? Donner les rangs.
+:::
+
+**Solution.** Dépenses : $1\,200$, $1\,040$, $1\,060$. *Ligne 1* : $(20, 4)$ coûte $840$, $(24, 1)$ coûte $780$ : $1 \to 2$ et $1 \to 3$. *Ligne 2* : $(10, 15)$ coûte $1\,300$, $(24, 1)$ coûte $1\,020$ : $2 \to 3$. *Ligne 3* : $1\,900$ et $1\,200$ : rien. L'axiome faible est vérifié ; avec deux biens, il est inutile de chercher plus loin (@thm-pr-rose). Rangs : $3$, $2$, $1$.
+
+::: {#exr-pr-15}
+## Combien de vérifications ?
+
+Avec dix tickets, combien y a-t-il de couples à comparer ? Combien de cycles possibles de longueur $3$ ? Pourquoi vaut-il mieux chercher par chaînes ?
+:::
+
+**Solution.** $\frac{10 \times 9}{2} = 45$ couples. On choisit trois tickets, $120$ façons, et un sens de rotation : $240$ cycles. Les cycles plus longs sont encore plus nombreux. La méthode des relais fait $10 \times 10 \times 10 = 1\,000$ opérations et les trouve **tous**.
+
+### L'utilité
+
+::: {#exr-pr-16}
+## Des rangs à l'utilité
+
+Pour les trois tickets de l'@exm-pr-chaine, donner les rangs, puis $u(5, 5)$ et $u(20, 20)$.
+:::
+
+**Solution.** $x^1 \to x^2 \to x^3$ : rangs $3$, $2$, $1$. $(5, 5)$ coûtait $450$ aux trois dates, pour des dépenses de $1\,200$, $960$ et $280$ : accessible aux deux premières. Le plus petit rang est $2$ : $u = 1{,}5$. $(20, 20)$ n'était jamais accessible : $u = 4$.
+
+::: {#exr-pr-17}
+## Situer des paniers
+
+Avec les tickets de l'@exm-pr-rangs et des goûts croissants, que peut-on dire de $(14, 14)$ par rapport à $c = (15, 15)$ ? De $(12, 21)$ par rapport à $b = (10, 20)$ ? De $(12, 21)$ par rapport à $a = (20, 10)$ ?
+:::
+
+**Solution.** $(14, 14)$ coûtait $1\,120$ quand $c$ a été acheté : moins bon. $(12, 21) \ge b$ : au moins aussi bon que $b$. Face à $a$ : il coûtait $360 + 1\,260 = 1\,620$ ce jour-là ; il ne dépasse ni $a$ ni $c$. On ne sait pas.
+
+::: {#exr-pr-18}
+## Deviner une utilité
+
+Une personne achète $(40, 0)$ aux prix $(30, 60)$, $(0, 40)$ aux prix $(60, 30)$ et $(0, 24)$ aux prix $(60, 50)$. Vérifier l'axiome faible et proposer une utilité simple.
+:::
+
+**Solution.** Dépenses : $1\,200$ chaque fois. *Ligne 1* : $2\,400$ et $1\,440$. *Ligne 2* : $(40, 0)$ coûte $2\,400$, $(0, 24)$ coûte $720$ : $2 \to 3$. *Ligne 3* : $2\,400$ et $2\,000$. Pas de contradiction. Elle achète toujours le moins cher : $u = x_1 + x_2$ explique tout.
+
+### Indices et mesures
+
+::: {#exr-pr-19}
+## Paasche au-dessus de Laspeyres
+
+Une famille achète $(15, 8)$ aux prix $(20, 50)$, puis $(16, 7)$ aux prix $(30, 60)$. Calculer $L$, $P$ et $M$. Vit-elle mieux ?
+:::
+
+**Solution.** $L = \frac{930}{700} \approx 1{,}329$ ; $P = \frac{900}{670} \approx 1{,}343$ ; $M = \frac{900}{700} \approx 1{,}286$. $M < L$ et $M \le P$ : elle vit **moins bien**. $P > L$ n'est pas une contradiction ; cela prouve seulement que ses goûts ne sont pas homothétiques, si elle est rationnelle (@prp-pr-encadre).
+
+::: {#exr-pr-20}
+## La pension trop généreuse
+
+Le retraité de l'@exm-pr-indexation reçoit $1\,464$ dinars. Calculer son panier, et vérifier avec l'utilité qu'il vit mieux.
+:::
+
+**Solution.** $\left(\frac{1\,464}{86{,}4}\,;\frac{1\,464}{120}\right) \approx (16{,}94\,;12{,}2)$. $16{,}94 \times 12{,}2 \approx 206{,}7 > 200$.
+
+::: {#exr-pr-21}
+## L'indice de Fisher
+
+Irving Fisher propose la moyenne géométrique $F = \sqrt{LP}$. La calculer pour l'@exm-pr-fil-indices. Comparer à l'indice vrai.
+:::
+
+**Solution.** $L = \frac{1 + 1{,}44}{2}$ et $P = \frac{2}{1 + \frac{1}{1{,}44}}$ : leur produit est exactement $1{,}44$, donc $F = 1{,}2$. C'est l'indice vrai. Pour cette utilité et ces parts égales, la moyenne tombe juste ; en général, elle n'est qu'une bonne approximation.
+
+::: {#exr-pr-22}
+## Entre les deux
+
+Une famille achète $(20, 10)$ aux prix $(30, 60)$. L'année suivante, les prix sont $(43{,}2\,;60)$. À partir de quel revenu peut-on affirmer, sans rien savoir de ses goûts, qu'elle vit mieux ? Et si elle dépense $1\,440$ dinars, quels achats prouveraient qu'elle vit moins bien ?
+:::
+
+**Solution.** Il faut pouvoir racheter $(20, 10)$ : $1\,464$ dinars. Avec $1\,440$, le nouveau panier $(a, b)$ vérifie $43{,}2a + 60b = 1\,440$ ; il était accessible avant si $30a + 60b \le 1\,200$, soit $1\,440 - 13{,}2a \le 1\,200$ : $a \ge 18{,}18$. Elle vit moins bien si elle achète au moins $18{,}18$ unités du bien 1.
+
+::: {#exr-pr-23}
+## Une petite faute
+
+Une famille achète $(10, 15)$ aux prix $(20, 40)$, puis $(14, 12)$ aux prix $(40, 20)$. Montrer qu'elle se contredit et calculer $\epsilon^*$. La faute est-elle grave ?
+:::
+
+**Solution.** Dépenses : $800$ et $800$. Le second panier coûtait $280 + 480 = 760$ ; le premier coûte $400 + 300 = 700$. Rapports : $0{,}95$ et $0{,}875$. $\epsilon^* = 0{,}95$ : au plus $5\,\%$ du budget est perdu. Un prix mal noté suffirait à l'expliquer.
+
+::: {#exr-pr-24}
+## Synthèse : quatre mois d'un ménage
+
+Un ménage a rapporté quatre tickets de trois biens.
+
+| Mois | Prix | Panier |
+|:----:|:-------------:|:-----------:|
+| 1 | $(10, 20, 30)$ | $(2, 1, 2)$ |
+| 2 | $(30, 10, 20)$ | $(2, 2, 1)$ |
+| 3 | $(20, 30, 10)$ | $(1, 2, 2)$ |
+| 4 | $(20, 20, 20)$ | $(2, 2, 2)$ |
+
+1. Dresser le tableau des coûts croisés et dessiner les flèches. L'axiome faible est-il vérifié ? L'axiome fort ?
+2. Calculer l'indice d'efficacité.
+3. On retrouve l'original du troisième ticket : le ménage avait acheté $(1, 1, 2)$. Reprendre la question 1.
+4. Donner alors les rangs, puis l'utilité du panier $(3, 0, 2)$.
+:::
+
+**Solution.** *1.* Les trois premiers mois sont ceux de l'@exm-pr-cycle. Le panier 4 leur coûte $120$ : trop cher. Au mois 4, la dépense est $120$ et chacun des autres paniers coûte $100$. Flèches : $1 \to 2 \to 3 \to 1$, et $4$ vers tous les autres (@fig-pr-synthese). Axiome faible vérifié, axiome fort violé. *2.* $\epsilon^* = 0{,}9$.
+
+*3.* Le nouveau panier 3 coûte $70$ au mois 3. Les autres y coûtent $90$, $110$ et $120$ : la flèche $3 \to 1$ disparaît. Il coûte $90$ au mois 1 et $80$ au mois 2 : flèches $1 \to 3$ et $2 \to 3$. Avec $1 \to 2$ et les flèches de $4$, il n'y a plus de cycle. *4.* Rangs : panier 3 : $1$ ; panier 2 : $2$ ; panier 1 : $3$ ; panier 4 : $4$. $(3, 0, 2)$ coûte $90$, $130$, $80$ et $100$ : accessible aux mois 1 et 4 seulement. $u = 3 - \frac12 = 2{,}5$.
+
+**Interprétation.** Une unité mal recopiée faisait passer ce ménage pour incohérent. Avant d'accuser l'acheteur, on relit le ticket.
+
+::: {#fig-pr-synthese}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \begin{scope}
+    \node[boite=grisA, text width=9mm] (d) at (0,2.7) {4}; \node[boite=bleuA, text width=9mm] (a) at (0,1.1) {1}; \node[boite=vertA, text width=9mm] (b) at (1.9,-0.9) {2}; \node[boite=orangeA, text width=9mm] (c) at (-1.9,-0.9) {3};
+    \draw[->, draw=rougeA, line width=1.3pt] (a) -- (b); \draw[->, draw=rougeA, line width=1.3pt] (b) -- (c); \draw[->, draw=rougeA, line width=1.3pt] (c) -- (a);
+    \draw[fleche] (d) -- (a); \draw[fleche] (d) to[bend left=25] (b); \draw[fleche] (d) to[bend right=25] (c); \node[font=\footnotesize\bfseries, text=rougeA] at (0,-1.9) {ticket mal recopié};
+  \end{scope}
+  \begin{scope}[xshift=7.2cm]
+    \node[boite=grisA, text width=9mm] (d) at (0,2.7) {4}; \node[boite=bleuA, text width=9mm] (a) at (0,1.1) {1}; \node[boite=vertA, text width=9mm] (b) at (1.9,-0.9) {2}; \node[boite=orangeA, text width=9mm] (c) at (-1.9,-0.9) {3};
+    \draw[->, draw=vertA, line width=1.3pt] (a) -- (b); \draw[->, draw=vertA, line width=1.3pt] (b) -- (c); \draw[->, draw=vertA, line width=1.3pt] (a) -- (c);
+    \draw[fleche] (d) -- (a); \draw[fleche] (d) to[bend left=25] (b); \draw[fleche] (d) to[bend right=25] (c); \node[font=\footnotesize\bfseries, text=vertA] at (0,-1.9) {ticket corrigé};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Une flèche retournée, et la ronde devient un classement : $4$, puis $1$, puis $2$, puis $3$.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-pr-c1}
+## Des prix qui ne bougent pas
+
+Montrer que des tickets pris tous aux mêmes prix, avec des dépenses toutes différentes, vérifient toujours l'axiome fort.
+:::
+
+*Réponse.* Une flèche va toujours d'une dépense vers une dépense plus petite : on ne peut pas revenir.
+
+::: {#exr-pr-c2}
+## La puissance de deux budgets
+
+Deux droites de budget se croisent. Une part $\alpha$ de la première est dans l'autre budget, et une part $\beta$ de la seconde. Quelle est la puissance du test ?
+:::
+
+*Réponse.* $\alpha\beta$. Elle ne dépasse pas la plus petite des deux parts.
+
+::: {#exr-pr-c3}
+## Un acheteur indifférent
+
+Une personne d'utilité $x_1 + x_2$ achète $(10, 14)$, puis $(14, 10)$, aux prix $(50, 50)$. Viole-t-elle l'axiome faible ? Est-elle rationnelle ?
+:::
+
+*Réponse.* Oui aux deux questions. Les deux paniers sont des meilleurs choix : l'hypothèse d'unicité du @thm-pr-faible n'est pas vérifiée. Afriat emploie un axiome un peu plus souple pour cette raison.
+
+::: {#exr-pr-c4}
+## Ajouter un ticket
+
+Un nouveau ticket peut-il faire disparaître un cycle ? En créer un ?
+:::
+
+*Réponse.* Non : les anciennes flèches restent. Oui.
+
+::: {#exr-pr-c5}
+## Le plus de flèches possible
+
+Combien de flèches au plus entre $K$ paniers différents, sans cycle ?
+:::
+
+*Réponse.* $\frac{K(K - 1)}{2}$ : une seule par couple. C'est atteint si chaque panier est révélé préféré à tous ceux de rang inférieur.
+
+::: {#exr-pr-c6}
+## Toujours $P \le L$ pour le fil rouge
+
+Le prix 1 est multiplié par $k$, le prix 2 par $l$, et la famille du fil rouge garde des parts égales. Montrer que $L = \frac{k + l}{2}$ et $P = \frac{2kl}{k + l}$, puis que $P \le L$.
+:::
+
+*Réponse.* $P \le L$ équivaut à $4kl \le (k + l)^2$, soit $(k - l)^2 \ge 0$.
+
+::: {#exr-pr-c7}
+## Le pire acheteur
+
+Un acheteur choisit toujours le panier qu'il aime le moins sur sa droite de budget. Pour $u = x_1x_2$, donner un ticket. Peut-il vérifier l'axiome fort ?
+:::
+
+*Réponse.* Il achète $\left(\frac{m}{p_1}, 0\right)$ ou $\left(0, \frac{m}{p_2}\right)$. S'il prend toujours du bien 1, oui : l'axiome ne voit que l'accord des choix entre eux.
+
+::: {#exr-pr-c8}
+## Programmer la synthèse
+
+Employer `verdict()` sur les deux versions de l'@exr-pr-24.
+:::
+
+*Réponse.* Faible `TRUE`, fort `FALSE` ; puis `TRUE` et `TRUE`.
