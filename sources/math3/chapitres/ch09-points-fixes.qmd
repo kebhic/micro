@@ -1,0 +1,1461 @@
+# Points fixes en dimension $n$ {#sec-pn}
+
+```{r}
+#| label: pn-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+L'atelier vendait ses produits $5$ et $4$. Personne n'a demandé d'où venaient ces deux nombres. Ce sont des prix : ils dépendent de ce que des clients veulent acheter, donc de leurs revenus, donc du prix des heures, donc des marges. Tout dépend de tout.
+
+*Mathématiques 2* a résolu ce problème pour **trois** biens, en coloriant un triangle. Ici, il y a déjà quatre prix, et une économie en compte des milliers. Aucun dessin ne suffit plus.
+
+::: {.enonce titre="Le problème du chapitre"}
+Un équilibre existe-t-il quel que soit le nombre de biens, quand on produit autant que l'on consomme ?
+:::
+
+La réponse est oui, sous des hypothèses que l'on peut discuter une par une. Le chemin a quatre étapes : un coloriage, un point immobile, des prix, une économie (@fig-pn-carte).
+
+**Statut des résultats.** Tout est démontré, y compris le théorème de Brouwer en dimension $n$, admis au chapitre 12 de *Mathématiques 2*. Le théorème de Sonnenschein, Mantel et Debreu est seulement cité, à la @sec-pn-unicite. **En première lecture**, on peut admettre le @thm-pn-brouwer et le @thm-pn-kkm, et passer directement de la @sec-pn-atelier à la @sec-pn-kakutani.
+
+**Outils mathématiques.** Projection (chapitre 1) ; théorème de Carathéodory (chapitre 3) ; suites dans un compact, théorème du graphe fermé et théorème du maximum (*Mathématiques 2*, chapitres 4 et 11).
+
+::: {#fig-pn-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-pn-atelier} L'atelier}\\ quatre prix\\ à trouver};
+  \node[boite=grisA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-pn-colorier} Colorier}\\ lemme de Sperner\\ (facultatif)};
+  \node[boite=grisA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-pn-brouwer} Brouwer},\\ KKM\\ (facultatif)};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-pn-kakutani} Kakutani}\\ et les jeux\\ à $n$ joueurs};
+  \node[boite=vertA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-pn-prix} Des prix}\\ lemme de Gale,\\ Nikaido et Debreu};
+  \node[boite=vertA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-pn-production} L'économie}\\ avec production};
+  \node[boite=orangeA, text width=36mm, below=of f] (g) {\textbf{\ref*{sec-pn-unicite} Un seul}\\ équilibre ?};
+  \node[boite=orangeA, text width=36mm, below=of e] (h) {\textbf{\ref*{sec-pn-numerique} Le calculer}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+\end{tikzpicture}
+```
+
+Carte du chapitre. Les deux cases grises peuvent être sautées en première lecture.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1911" lieu="Amsterdam"}
+Brouwer publie son étude des transformations continues, d'où vient le théorème qui porte son nom [@Brouwer1911].
+:::
+
+::: {.jalon an="1928-1929" lieu="Hambourg, Varsovie"}
+Sperner démontre son lemme de coloriage [@Sperner1928]. Knaster, Kuratowski et Mazurkiewicz en tirent une preuve courte du théorème de Brouwer [@KnasterKuratowskiMazurkiewicz1929].
+:::
+
+::: {.jalon an="1941" lieu="Princeton"}
+Kakutani étend le théorème aux correspondances [@Kakutani1941].
+:::
+
+::: {.jalon an="1950" lieu="Princeton"}
+Nash démontre en deux pages l'existence d'un équilibre dans tout jeu fini à $n$ joueurs [@Nash1950].
+:::
+
+::: {.jalon an="1954" lieu="États-Unis"}
+Arrow et Debreu, puis McKenzie, démontrent l'existence d'un équilibre pour une économie entière [@ArrowDebreu1954 ; @McKenzie1954].
+:::
+
+::: {.jalon an="1955-1956" lieu="États-Unis, Japon"}
+Gale et Nikaido isolent, chacun de son côté, le lemme sur les prix qui rend la preuve plus simple [@Gale1955 ; @Nikaido1956].
+:::
+
+::: {.jalon an="1967" lieu="Yale"}
+Scarf transforme la preuve en méthode de calcul [@Scarf1967].
+:::
+
+::: {.sources}
+Notices et résumés des articles cités ; notices de l'archive MacTutor [@MacTutorGale ; @MacTutorNash]. Les textes originaux n'ont pas été étudiés ici.
+:::
+
+:::
+
+## Quand les marges sont elles-mêmes des prix {#sec-pn-atelier}
+
+### Fermer le circuit
+
+Jusqu'ici, l'atelier recevait ses marges et payait des heures dont il disposait. Donnons un propriétaire aux heures, et des goûts aux propriétaires.
+
+- Le **propriétaire de la machine** possède les $100$ heures de machine. Il dépense $42\,\%$ de son revenu en produit 1, et le reste en produit 2.
+- Le **travailleur** possède les $110$ heures de travail. Il en dépense $60\,\%$ en produit 1.
+- L'atelier transforme des heures en produits : $2$ heures de machine et $1$ de travail pour une unité du produit 1 ; $1$ et $2$ pour une unité du produit 2.
+
+Il y a donc quatre marchés, et quatre prix : $p_1$ et $p_2$ pour les produits, $w_1$ et $w_2$ pour les heures.
+
+::: {#exm-pn-atelier}
+## Les anciens prix étaient un équilibre
+
+Vérifier que les prix $(p_1, p_2, w_1, w_2) = (5, 4, 2, 1)$ équilibrent les quatre marchés.
+:::
+
+**Résolution.** *L'atelier.* Une unité du produit 1 coûte $2 \times 2 + 1 \times 1 = 5$, son prix ; une unité du produit 2 coûte $2 + 2 = 4$, son prix. Le profit est nul, et tout programme convient à l'atelier. *Les revenus.* Le propriétaire reçoit $100 \times 2 = 200$, le travailleur $110 \times 1 = 110$. *Les achats* sont dans le @tbl-pn-atelier.
+
+| | Revenu | Dépense en 1 | Quantité de 1 | Dépense en 2 | Quantité de 2 |
+|:---------------|:----:|:----:|:----:|:----:|:----:|
+| Propriétaire | $200$ | $84$ | $16{,}8$ | $116$ | $29$ |
+| Travailleur | $110$ | $66$ | $13{,}2$ | $44$ | $11$ |
+| Total | $310$ | $150$ | $\mathbf{30}$ | $160$ | $\mathbf{40}$ |
+
+: Les achats aux prix $(5, 4, 2, 1)$ {#tbl-pn-atelier}
+
+*Les heures.* Produire $(30, 40)$ demande $60 + 40 = 100$ heures de machine et $30 + 80 = 110$ heures de travail : tout est utilisé.
+
+**Résultat.** C'est un équilibre. Le programme $(30, 40)$, la marge $310$ et les prix des heures n'ont pas changé depuis le chapitre 2 ; mais les marges $5$ et $4$ sont maintenant **expliquées** (@fig-pn-circuit).
+
+::: {#fig-pn-circuit}
+
+```{=latex}
+\begin{tikzpicture}[font=\small, x=1cm, y=1cm]
+  \node[boite=bleuA, text width=33mm] (m) at (0,1.5) {\textbf{Propriétaire}\\ $100$ h de machine};
+  \node[boite=bleuA, text width=33mm] (t) at (0,-1.5) {\textbf{Travailleur}\\ $110$ h de travail};
+  \node[boite=orangeA, text width=30mm, minimum height=22mm] (a) at (9,0) {\textbf{Atelier}\\ $30$ unités de 1,\\ $40$ unités de 2};
+  \draw[->, line width=1.2pt, draw=vertA] (m.10) -- node[above, sloped, etiq, text=vertA] {heures, valeur $200$} (a.150);
+  \draw[->, line width=1.2pt, draw=vertA] (t.-10) -- node[below, sloped, etiq, text=vertA] {heures, valeur $110$} (a.210);
+  \draw[->, line width=1.2pt, draw=orangeA] (a.168) -- node[below, sloped, etiq, text=orangeA] {produits, valeur $84 + 116$} (m.-10);
+  \draw[->, line width=1.2pt, draw=orangeA] (a.192) -- node[above, sloped, etiq, text=orangeA] {produits, valeur $66 + 44$} (t.10);
+\end{tikzpicture}
+```
+
+Le circuit fermé. Ce que chacun reçoit pour ses heures est exactement ce qu'il dépense.
+
+:::
+
+::: {#exm-pn-gouts}
+## Un goût change, quatre prix changent
+
+Le travailleur dépense maintenant $80\,\%$ de son revenu en produit 1. Trouver le nouvel équilibre.
+:::
+
+**Résolution.** Si les heures sont toutes utilisées, le programme reste $(30, 40)$ : c'est la seule solution de $2q_1 + q_2 = 100$ et $q_1 + 2q_2 = 110$. Le profit est nul : $p_1 = 2w_1 + w_2$ et $p_2 = w_1 + 2w_2$. Il reste à égaler les dépenses en produit 1 :
+$$0{,}42 \times 100w_1 + 0{,}8 \times 110w_2 = 30\,(2w_1 + w_2), \qquad\text{soit}\qquad 58w_2 = 18w_1.$$
+On prend $w_1 = 29$ et $w_2 = 9$ ; alors $p_1 = 67$ et $p_2 = 47$.
+
+**Résultat.** Les quantités n'ont pas bougé, et pourtant tout a changé : le salaire est passé de $\dfrac12$ à $\dfrac{9}{29} \approx 0{,}31$ heure de machine. En demandant davantage du produit qui utilise surtout la machine, le travailleur a fait baisser son propre salaire.
+
+Seuls les **rapports** de prix comptent : $(5, 4, 2, 1)$ et $(10, 8, 4, 2)$ donnent les mêmes choix. On peut donc imposer que leur somme soit $1$.
+
+### L'ensemble des prix
+
+::: {#def-pn-simplexe}
+## Simplexe
+
+Le **simplexe** des systèmes de $n$ prix est
+$$\Delta = \{p \in \mathbb{R}^n : p_i \ge 0 \text{ pour tout } i, \ p_1 + \dots + p_n = 1\}.$$
+Ses **sommets** sont les points $e_1, \dots, e_n$ ; en $e_i$, seul le bien $i$ a un prix. Le **support** de $p$ est l'ensemble des biens $i$ tels que $p_i > 0$. Pour $I \subset \{1, \dots, n\}$, la **face** $\Delta_I$ est l'ensemble des $p \in \Delta$ dont le support est contenu dans $I$.
+:::
+
+- $n = 2$ : un segment ; $n = 3$ : un triangle ; $n = 4$ : un tétraèdre ;
+- $\Delta$ est convexe et compact ; sa dimension est $n - 1$, car le dernier prix se déduit des autres.
+
+Dans l'exemple, une astuce a tout simplifié : avec un profit nul et des coefficients fixes, les deux prix des produits se déduisent de ceux des heures. On n'a cherché qu'un seul nombre. Dès que les techniques ou les biens se multiplient, l'astuce disparaît, et il faut affronter $\Delta$ tout entier.
+
+::: {#exm-pn-quatre}
+## Quatre personnes, quatre biens
+
+La personne $j$ possède $10$ unités du bien $j$. Elle répartit son revenu entre les quatre biens selon la colonne $j$ de
+$$M = \begin{pmatrix} 0{,}5 & 0{,}4 & 0{,}3 & 0{,}2 \\ 0{,}2 & 0{,}3 & 0{,}4 & 0{,}5 \\ 0{,}2 & 0{,}2 & 0{,}2 & 0{,}2 \\ 0{,}1 & 0{,}1 & 0{,}1 & 0{,}1 \end{pmatrix}.$$
+Écrire la condition d'équilibre et trouver les prix.
+:::
+
+**Résolution.** La personne $j$ reçoit $10p_j$. La dépense totale en bien $i$ est $10\sum_j M_{ij}p_j = 10\,(Mp)_i$. Elle doit être égale à la valeur du bien $i$ disponible, $10p_i$. La condition est donc $Mp = p$ : $p$ est un **point fixe** de l'application $p \mapsto Mp$, qui va de $\Delta$ dans $\Delta$, puisque chaque colonne a pour somme $1$. Comme la somme des prix est $1$, les deux dernières lignes donnent $p_3 = 0{,}2$ et $p_4 = 0{,}1$. La première donne $p_1 = 0{,}5p_1 + 0{,}4(0{,}7 - p_1) + 0{,}06 + 0{,}02$, soit $0{,}9p_1 = 0{,}36$.
+
+**Résultat.** $p^* = (0{,}4\,;0{,}3\,;0{,}2\,;0{,}1)$. Cette économie servira d'essai à toutes les méthodes du chapitre.
+
+## Colorier en dimension $n$ {#sec-pn-colorier}
+
+*Section facultative en première lecture.*
+
+Au chapitre 12 de *Mathématiques 2*, on découpait un triangle en petits triangles. Découper un tétraèdre, ou un simplexe à dix sommets, demande une règle que l'on puisse suivre sans dessin.
+
+### Un découpage que l'on peut parcourir
+
+On compte en unités de $\dfrac1N$. Un point $\dfrac{k}{N}$ de $\Delta$, avec des entiers $k_i \ge 0$ de somme $N$, est un **partage** de $N$ jetons entre $n$ cases. Le **mouvement** $j$, pour $j = 1, \dots, n - 1$, fait passer un jeton de la case $j$ à la case $j + 1$.
+
+::: {#def-pn-piece}
+## Découpage régulier, pièce
+
+Une **pièce** du découpage d'ordre $N$ est une suite de $n$ partages $v^0, v^1, \dots, v^{n-1}$, à coordonnées positives ou nulles, où l'on passe de chacun au suivant par un mouvement, chaque mouvement $1, \dots, n - 1$ étant utilisé **une seule fois**, dans un ordre quelconque. Une **paroi** est une pièce à laquelle on a retiré un sommet. Une paroi est **au bord** si l'une des coordonnées $k_i$ est nulle en tous ses points.
+:::
+
+Une pièce est donc un **chemin** : un jeton par case fait un pas vers la droite, dans un ordre ou dans un autre. Le @tbl-pn-huit donne le découpage d'ordre $2$ du tétraèdre.
+
+| Départ | Ordre des mouvements | Pièce |
+|:-----:|:------:|:---------------------------------|
+| $2000$ | $1, 2, 3$ | $2000 \to 1100 \to 1010 \to 1001$ |
+| $1100$ | $1, 2, 3$ | $1100 \to 0200 \to 0110 \to 0101$ |
+| $1100$ | $2, 1, 3$ | $1100 \to 1010 \to 0110 \to 0101$ |
+| $1100$ | $2, 3, 1$ | $1100 \to 1010 \to 1001 \to 0101$ |
+| $1010$ | $1, 2, 3$ | $1010 \to 0110 \to 0020 \to 0011$ |
+| $1010$ | $1, 3, 2$ | $1010 \to 0110 \to 0101 \to 0011$ |
+| $1010$ | $3, 1, 2$ | $1010 \to 1001 \to 0101 \to 0011$ |
+| $1001$ | $1, 2, 3$ | $1001 \to 0101 \to 0011 \to 0002$ |
+
+: Les huit pièces d'un tétraèdre coupé à l'ordre $2$ ; $1100$ désigne le partage $(1, 1, 0, 0)$ {#tbl-pn-huit}
+
+::: {#fig-pn-tetraedre}
+
+```{=latex}
+\begin{tikzpicture}[x=1.05cm, y=1.05cm, font=\footnotesize]
+  \coordinate (a) at (0,0); \coordinate (b) at (3.3,-1.5); \coordinate (c) at (6.6,0.3); \coordinate (d) at (3.2,4.4);
+  \coordinate (ab) at ($(a)!.5!(b)$); \coordinate (ac) at ($(a)!.5!(c)$); \coordinate (ad) at ($(a)!.5!(d)$);
+  \coordinate (bc) at ($(b)!.5!(c)$); \coordinate (bd) at ($(b)!.5!(d)$); \coordinate (cd) at ($(c)!.5!(d)$);
+  \draw[dashed, draw=grisA!70] (a) -- (c); \draw[dashed, draw=grisA!60] (ab) -- (ac) -- (bc) (ac) -- (ad) (ac) -- (cd);
+  \fill[orangeA!28] (ad) -- (bd) -- (cd) -- (d) -- cycle;
+  \draw[line width=0.9pt, draw=encre] (a) -- (b) -- (c) -- (d) -- cycle (b) -- (d);
+  \draw[draw=grisA] (ab) -- (ad) -- (bd) -- (ab) (bc) -- (bd) -- (cd) -- (bc); \draw[dashed, draw=orangeA] (ad) -- (cd); \draw[line width=1.2pt, draw=orangeA] (ad) -- (bd) -- (cd) -- (d) -- (ad) (bd) -- (d);
+  \foreach \p/\k in {a/bleuA,ab/bleuA,ac/bleuA,ad/bleuA,b/rougeA,bc/rougeA,bd/rougeA,c/vertA,cd/vertA,d/violetA} \node[circle, fill=\k, inner sep=2.1pt, draw=white] at (\p) {};
+  \node[left=3pt] at (a) {$2000$ : $1$}; \node[below=3pt] at (b) {$0200$ : $2$}; \node[right=3pt] at (c) {$0020$ : $3$}; \node[above=3pt] at (d) {$0002$ : $4$};
+  \node[left=3pt] at (ad) {$1001$ : $1$}; \node[right=4pt, fill=white, inner sep=1pt] at (bd) {$0101$ : $2$}; \node[right=4pt] at (cd) {$0011$ : $3$};
+  \node[below left=1pt] at (ab) {$1100$ : $1$}; \node[below right=1pt] at (bc) {$0110$ : $2$}; \node[above=2pt, fill=white, inner sep=1pt] at (ac) {$1010$ : $1$};
+  \begin{scope}[shift={(9.2,3.6)}]
+    \foreach \i/\k/\t in {0/bleuA/couleur 1,1/rougeA/couleur 2,2/vertA/couleur 3,3/violetA/couleur 4} {\node[circle, fill=\k, inner sep=2.1pt] at (0,-.5*\i) {}; \node[right] at (.15,-.5*\i) {\t};}
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le tétraèdre des prix coupé en huit. Chaque sommet porte la couleur donnée par l'@exm-pn-colorier. Une seule pièce, celle du haut, porte les quatre couleurs.
+
+:::
+
+::: {#prp-pn-decoupage}
+## Traverser une paroi
+
+1. Une paroi appartient à **une seule** pièce si elle est au bord, et à **deux** pièces exactement sinon.
+2. Les parois où $k_n = 0$ partout sont exactement les pièces du découpage d'ordre $N$ pour les cases $1, \dots, n - 1$.
+3. Deux points d'une même pièce sont à une distance d'au plus $\dfrac{\sqrt n}{N}$.
+:::
+
+::: {.proof}
+*Une remarque.* Dans une pièce, la coordonnée $k_i$ perd $1$ au mouvement $i$ et gagne $1$ au mouvement $i - 1$. Elle ne prend donc que deux valeurs, qui se suivent : c'est vrai aussi si l'on autorise des coordonnées négatives. Le point 3 en découle : deux points d'une pièce diffèrent d'au plus $1$ sur chacune des $n$ coordonnées, avant la division par $N$.
+
+*Point 1.* On retire $v^r$. Quelles pièces, à coordonnées peut-être négatives, contiennent les points restants ?
+
+- Si $0 < r < n - 1$, on passe de $v^{r-1}$ à $v^{r+1}$ par deux mouvements, $a$ puis $b$. On peut aussi faire $b$ puis $a$ : il y a exactement deux façons de compléter. L'autre point est $v^{r-1} + v^{r+1} - v^r$.
+- Si $r = 0$, il manque le premier mouvement, $a$. On peut le faire avant $v^1$, c'est $v^0$, ou après $v^{n-1}$ : l'autre point est $v^{n-1} + v^1 - v^0$.
+- Si $r = n - 1$, de même, l'autre point est $v^0 + v^{n-2} - v^{n-1}$.
+
+Dans les trois cas, le point retiré $v$ et l'autre point $w$ vérifient $v + w = u + u'$, où $u$ et $u'$ sont deux points de la paroi. Il y a une seconde pièce si et seulement si $w$ n'a pas de coordonnée négative.
+
+*Si $w_i < 0$ pour un $i$* : dans la suite complétée par $w$, la coordonnée $i$ prend deux valeurs qui se suivent, et elle est positive ou nulle sur la paroi. Ces valeurs sont $-1$ et $0$ : $k_i = 0$ sur toute la paroi, qui est au bord. *Si la paroi est au bord*, avec $k_i = 0$ partout : la pièce contient le mouvement $i$ ou le mouvement $i - 1$, donc $k_i$ y varie, et $v_i = 1$. Alors $w_i = 0 + 0 - 1 < 0$ : il n'y a pas de seconde pièce.
+
+*Point 2.* Si $k_n = 0$ sur la paroi, seul le point retiré a $k_n = 1$. Or $k_n$ passe de $0$ à $1$ au mouvement $n - 1$, et ne redescend pas : ce mouvement est le dernier, et le point retiré est le dernier. Les points restants forment un chemin avec les mouvements $1, \dots, n - 2$ : une pièce des $n - 1$ premières cases. Réciproquement, une telle pièce se complète par le mouvement $n - 1$, qui est possible : au dernier point, la case $n - 1$ contient au moins un jeton, reçu au mouvement $n - 2$ (ou tous les jetons, si $n = 2$).
+:::
+
+- Le découpage n'a pas besoin d'être dessiné : pour passer dans la pièce voisine, une **addition** suffit.
+- Ce découpage est dû à Freudenthal ; Kuhn l'a relié au lemme de Sperner [@Freudenthal1942 ; @Kuhn1960].
+
+::: {#exm-pn-voisines}
+## Les voisines d'une pièce
+
+Trouver les pièces voisines de $2000 \to 1100 \to 1010 \to 1001$.
+:::
+
+**Résolution.** On retire chaque sommet à tour de rôle.
+
+| Sommet retiré | L'autre point | Conclusion |
+|:------:|:-------------------------------:|:-----------------------------|
+| $2000$ | $1001 + 1100 - 2000 = (0, 1, 0, 1)$ | une voisine : $1100 \to 1010 \to 1001 \to 0101$ |
+| $1100$ | $2000 + 1010 - 1100 = (2, -1, 1, 0)$ | au bord : $k_2 = 0$ |
+| $1010$ | $1100 + 1001 - 1010 = (1, 1, -1, 1)$ | au bord : $k_3 = 0$ |
+| $1001$ | $2000 + 1010 - 1001 = (2, 0, 1, -1)$ | au bord : $k_4 = 0$ |
+
+**Résultat.** Cette pièce est le coin du tétraèdre autour de $e_1$ : une seule paroi mène vers l'intérieur.
+
+### Le lemme de Sperner
+
+::: {#def-pn-coloriage}
+## Coloriage admissible
+
+On donne à chaque partage $k$ une **couleur** $c(k) \in \{1, \dots, n\}$. Le coloriage est **admissible** si la couleur choisie est celle d'une case non vide : $k_{c(k)} > 0$. Une pièce est **complète** si ses $n$ sommets portent les $n$ couleurs.
+:::
+
+Au sommet $N e_i$, une seule case n'est pas vide : la couleur $i$ est imposée. Sur une face, on ne peut employer que les couleurs de cette face.
+
+::: {#thm-pn-sperner}
+## Lemme de Sperner
+
+Dans tout coloriage admissible du découpage d'ordre $N$, le nombre de pièces complètes est **impair**. Il y en a donc au moins une.
+:::
+
+::: {.proof}
+On raisonne par récurrence sur $n$. Pour $n = 1$, il y a une seule pièce, réduite au point $N$, de couleur $1$ : elle est complète.
+
+Supposons le résultat vrai pour $n - 1$ cases. On appelle **porte** une paroi dont les sommets portent exactement les couleurs $1, \dots, n - 1$. On compte les couples (pièce, porte de cette pièce) de deux façons.
+
+*Vu des pièces.* Une pièce complète a une porte : on retire le sommet de couleur $n$. Une pièce qui porte exactement les couleurs $1, \dots, n - 1$ a une couleur répétée ; on peut retirer l'un ou l'autre des deux sommets concernés : elle a deux portes. Les autres pièces n'en ont pas. Le total a donc la parité du nombre de pièces complètes.
+
+*Vu des portes.* Une porte qui n'est pas au bord compte pour deux (@prp-pn-decoupage). Une porte au bord compte pour une ; sur cette porte, une coordonnée $k_i$ est nulle, donc la couleur $i$ est absente, ce qui impose $i = n$. D'après le point 2 de la @prp-pn-decoupage, les portes au bord sont les pièces complètes des $n - 1$ premières cases. Il y en a un nombre impair, par hypothèse de récurrence.
+
+Le nombre de pièces complètes est donc impair.
+:::
+
+- **Où sert l'admissibilité ?** Une seule fois : pour dire que les portes au bord sont toutes sur la même face.
+- **Où sert la parité ?** Compter exactement est impossible ; savoir que le nombre n'est pas pair suffit pour qu'il ne soit pas nul.
+
+::: {#exm-pn-colorier}
+## Colorier avec une économie
+
+Dans l'économie de l'@exm-pn-quatre, on donne au partage $k$ la plus petite couleur $i$ telle que $(Mk)_i < k_i$. Colorier les dix sommets d'ordre $2$, et trouver la pièce complète.
+:::
+
+**Résolution.** Aux sommets $2000$, $0200$, $0020$ et $0002$, la couleur est imposée. Pour les milieux d'arêtes, par exemple $0101$ : $Mk = (0{,}6\,;0{,}8\,;0{,}4\,;0{,}2)$ ; les cases 2 et 4 baissent ; on choisit $2$. Pour $0011$ : $Mk = (0{,}5\,;0{,}9\,;0{,}4\,;0{,}2)$ ; couleur $3$. Les trois milieux $1100$, $1010$ et $1001$ ont la couleur $1$, et $0110$ la couleur $2$.
+
+**Résultat.** Parmi les huit pièces du @tbl-pn-huit, seule la dernière est complète : $1001$, $0101$, $0011$, $0002$ portent $1, 2, 3, 4$ (@fig-pn-tetraedre). Elle est encore loin de $p^*$ : le découpage est grossier.
+
+### Trouver la pièce sans tout visiter
+
+La preuve compte des portes ; elle ne dit pas où est la pièce. Mais les portes se suivent, comme les pièces d'une maison.
+
+::: {#prp-pn-chemin}
+## Le chemin des portes
+
+On part du sommet $N e_1$. On applique la règle suivante à une pièce $\sigma$ des $m$ premières cases.
+
+1. Si $\sigma$ porte les $m$ couleurs $1, \dots, m$ et vient d'être obtenue **depuis** une pièce des mêmes cases ou de moins de cases : si $m = n$, on s'arrête ; sinon, on lui ajoute un point par le mouvement $m$, ce qui donne une pièce des $m + 1$ premières cases.
+2. Si le nouveau point répète une couleur, on retire l'**ancien** point de cette couleur, et l'on traverse la paroi.
+3. Si cette paroi est au bord, elle est elle-même une pièce des $m - 1$ premières cases, qui porte les couleurs $1, \dots, m - 1$ ; on y descend, puis on y retire le point de couleur $m - 1$, et l'on traverse.
+
+Ce chemin ne repasse jamais par la même pièce, et il s'arrête sur une pièce complète.
+:::
+
+::: {.proof}
+On considère toutes les pièces des $m$ premières cases, pour $m = 1, \dots, n$, qui portent au moins les couleurs $1, \dots, m - 1$. On relie deux d'entre elles si elles partagent une paroi de couleurs $1, \dots, m - 1$, ou si l'une est une paroi de l'autre et porte toutes ses propres couleurs. Comptons les liens.
+
+- Une pièce de couleurs exactement $1, \dots, m - 1$ a deux portes. Chacune mène à une pièce voisine ou, si elle est au bord, à la pièce plus petite qu'elle est elle-même : **deux** liens.
+- Une pièce qui porte les couleurs $1, \dots, m$, avec $1 < m < n$, a une porte, donc un lien ; et elle est la paroi au bord d'une seule pièce des $m + 1$ premières cases, d'où un second : **deux** liens.
+- Le point $N e_1$ ($m = 1$) n'a que le second : **un** lien. Une pièce complète ($m = n$) n'a que le premier : **un** lien.
+
+Un chemin qui part d'un point à un seul lien ne peut ni se croiser, ni s'arrêter à une pièce qui a deux liens. Comme les pièces sont en nombre fini, il s'arrête, à une autre pièce qui n'a qu'un lien : une pièce complète.
+:::
+
+::: {#exm-pn-chemin}
+## Dix pièces, à la main
+
+Suivre le chemin des portes pour le coloriage de l'@exm-pn-colorier.
+:::
+
+**Résolution.** Les couleurs sont $1$ pour tout partage dont la première case n'est pas vide, $2$ pour $0200$, $0110$, $0101$, $3$ pour $0020$, $0011$, et $4$ pour $0002$.
+
+| Étape | Pièce | Couleurs | Ce que l'on fait |
+|:--:|:-----------------------|:------:|:-------------------------------|
+| 1 | $2000$ | $1$ | on ajoute $1100$ |
+| 2 | $2000$, $1100$ | $1, 1$ | on retire $2000$ |
+| 3 | $1100$, $0200$ | $1, 2$ | complète sur deux cases : on ajoute $0110$ |
+| 4 | $1100$, $0200$, $0110$ | $1, 2, 2$ | on retire $0200$ |
+| 5 | $1100$, $1010$, $0110$ | $1, 1, 2$ | on retire $1100$ |
+| 6 | $1010$, $0110$, $0020$ | $1, 2, 3$ | complète sur trois cases : on ajoute $0011$ |
+| 7 | $1010$, $0110$, $0020$, $0011$ | $1, 2, 3, 3$ | on retire $0020$ |
+| 8 | $1010$, $0110$, $0101$, $0011$ | $1, 2, 2, 3$ | on retire $0110$ |
+| 9 | $1010$, $1001$, $0101$, $0011$ | $1, 1, 2, 3$ | on retire $1010$ |
+| 10 | $1001$, $0101$, $0011$, $0002$ | $1, 2, 3, 4$ | **complète** |
+
+**Résultat.** On retrouve la pièce de l'@exm-pn-colorier. À l'ordre $2$, le chemin ne fait rien gagner. À l'ordre $1\,000$, il visite $1\,515$ pièces, sur un milliard (@sec-pn-numerique).
+
+::: {#fig-pn-chemin}
+
+```{=latex}
+\begin{tikzpicture}[x=1.42cm, y=1.25cm, font=\footnotesize]
+  \fill[bleuA!7] (0.4,-0.45) rectangle (1.5,0.45); \fill[vertA!8] (1.5,0.55) rectangle (3.5,1.45); \fill[orangeA!8] (3.5,1.55) rectangle (6.5,2.45); \fill[violetA!8] (6.5,2.55) rectangle (10.5,3.45);
+  \node[etiq, anchor=west] at (1.6,0) {une case}; \node[etiq, anchor=west] at (3.6,1) {deux cases}; \node[etiq, anchor=west] at (6.6,2) {trois cases}; \node[etiq, anchor=east] at (6.4,3) {quatre cases};
+  \foreach \i/\x/\y/\k in {1/1/0/orangeA,2/2/1/grisA,3/3/1/orangeA,4/4/2/grisA,5/5/2/grisA,6/6/2/orangeA,7/7/3/grisA,8/8/3/grisA,9/9/3/grisA} \node[circle, draw=\k, fill=white, line width=1pt, minimum size=6.4mm, inner sep=0] (n\i) at (\x,\y) {$\i$};
+  \node[circle, draw=orangeA, fill=orangeA, text=white, line width=1pt, minimum size=6.8mm, inner sep=0] (n10) at (10,3) {$10$};
+  \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6,6/7,7/8,8/9,9/10} \draw[fleche] (n\i) -- (n\j);
+\end{tikzpicture}
+```
+
+Le chemin de l'@exm-pn-chemin. En orange, les pièces qui portent toutes les couleurs de leur étage : elles font monter à l'étage suivant.
+
+:::
+
+## Brouwer, puis des prix en trois lignes {#sec-pn-brouwer}
+
+*Section facultative en première lecture, sauf les énoncés.*
+
+### Le théorème
+
+::: {#thm-pn-brouwer}
+## Théorème de Brouwer
+
+Soit $C$ une partie convexe, compacte et non vide de $\mathbb{R}^m$, et $f : C \to C$ une fonction continue. Il existe $x \in C$ tel que $f(x) = x$.
+:::
+
+::: {.proof}
+*Quand $C$ est le simplexe $\Delta$ de $\mathbb{R}^n$.* Soit $N \ge 1$. Si l'un des sommets du découpage d'ordre $N$ est un point fixe, c'est fini. Sinon, soit $x$ un sommet. Les coordonnées de $x$ et de $f(x)$ ont la même somme, et $f(x) \ne x$ : il existe $i$ tel que $f_i(x) < x_i$. On donne à $x$ le plus petit $i$ de ce type. Comme $x_i > f_i(x) \ge 0$, le coloriage est admissible.
+
+D'après le @thm-pn-sperner, il y a une pièce complète : des points $a^{1,N}, \dots, a^{n,N}$, tels que $f_i(a^{i,N}) < a^{i,N}_i$ pour chaque $i$. $\Delta$ est compact : une sous-suite de $(a^{1,N})_N$ converge vers un point $x^*$. Les autres sommets de la pièce sont à une distance d'au plus $\dfrac{\sqrt n}{N}$ : ils tendent vers le même point. Par continuité, $f_i(x^*) \le x^*_i$ pour tout $i$. Les deux membres ont la même somme, $1$ : toutes ces inégalités sont des égalités, et $f(x^*) = x^*$.
+
+*Cas général.* $C$ est borné : il est contenu dans un ensemble $T = \{x \in \mathbb{R}^m : x_i \ge -R,\ x_1 + \dots + x_m \le mR\}$. En posant $q_i = \dfrac{x_i + R}{2mR}$ pour $i \le m$ et $q_{m+1} = 1 - q_1 - \dots - q_m$, on fait correspondre $T$ et le simplexe de $\mathbb{R}^{m+1}$, point par point, continûment dans les deux sens. Le théorème vaut donc pour $T$. Soit $P_C$ la projection sur $C$, continue (@prp-ps-contraction). $f \circ P_C$ est continue de $T$ dans $C \subset T$ : il existe $x = f(P_C(x))$. Ce point est dans $C$, donc $P_C(x) = x$ et $f(x) = x$.
+:::
+
+**La dette de *Mathématiques 2* est remboursée.** Tous les résultats de son chapitre 12 valent désormais pour un nombre quelconque de biens.
+
+::: {#exm-pn-perron}
+## Une croissance équilibrée
+
+Trois branches se fournissent les unes les autres. Avec les niveaux d'activité $x \ge 0$, elles peuvent atteindre à la période suivante les niveaux $Ax$, où tous les coefficients de $A$ sont strictement positifs. Existe-t-il des **proportions** que la croissance conserve ?
+:::
+
+**Résolution.** On pose $f(x) = \dfrac{Ax}{\sum_i (Ax)_i}$. Le dénominateur est strictement positif sur $\Delta$ : $f$ est continue de $\Delta$ dans $\Delta$. Elle a un point fixe $x^*$.
+
+**Résultat.** $Ax^* = \lambda x^*$, avec $\lambda = \sum_i (Ax^*)_i > 0$ : toutes les branches croissent au même taux. De plus $x^* = \dfrac{Ax^*}{\lambda}$ a toutes ses coordonnées strictement positives. L'argument vaut pour trois branches ou pour trois cents.
+
+::: {#exm-pn-hypotheses}
+## Chaque hypothèse sert, la dimension finie aussi
+
+Dans l'espace des suites $x = (x_1, x_2, \dots)$ dont la somme des carrés est finie, avec $\lVert x \rVert^2 = \sum_i x_i^2$, on pose sur la boule $\lVert x \rVert \le 1$
+$$f(x) = \left(\sqrt{1 - \lVert x \rVert^2},\ x_1,\ x_2,\ \dots\right).$$
+Montrer que $f$ est continue, qu'elle va de la boule dans elle-même, et qu'elle n'a pas de point fixe.
+:::
+
+**Résolution.** $\lVert f(x) \rVert^2 = 1 - \lVert x \rVert^2 + \lVert x \rVert^2 = 1$ : $f(x)$ est dans la boule. $f$ est continue, car $\lVert x \rVert$ l'est et le décalage conserve les distances. Si $f(x) = x$, alors $\lVert x \rVert = 1$, donc $x_1 = \sqrt{1 - 1} = 0$, puis $x_2 = x_1 = 0$, et ainsi de suite : $x = 0$, ce qui contredit $\lVert x \rVert = 1$.
+
+**Résultat.** La boule est convexe, fermée et bornée, et pourtant il n'y a pas de point fixe : en dimension infinie, fermé et borné ne suffisent plus pour être compact. En dimension finie, les contre-exemples de *Mathématiques 2* (exemple 12.10) montrent que chaque autre hypothèse sert aussi.
+
+### Le lemme de Knaster, Kuratowski et Mazurkiewicz
+
+Le lemme de Sperner parle de couleurs, le théorème de Brouwer de fonctions. Entre les deux, un énoncé sur des **ensembles** est souvent plus commode.
+
+::: {#thm-pn-kkm}
+## Lemme KKM
+
+Soient $F_1, \dots, F_n$ des parties **fermées** de $\Delta$. On suppose que tout $x \in \Delta$ appartient à l'un des $F_i$ pour un $i$ de son support. Alors il existe un point commun à tous les $F_i$.
+:::
+
+::: {.proof}
+On colorie le découpage d'ordre $N$ : au sommet $x$, on donne une couleur $i$ du support de $x$ telle que $x \in F_i$. C'est possible par hypothèse, et le coloriage est admissible. Une pièce complète a un sommet dans chaque $F_i$. Quand $N \to \infty$, une sous-suite de ces pièces se resserre autour d'un point $x^*$. Chaque $F_i$ est fermé : $x^* \in F_i$ pour tout $i$.
+:::
+
+::: {#thm-pn-prix}
+## Existence de prix d'équilibre, $n$ biens
+
+Soit $z : \Delta \to \mathbb{R}^n$ une fonction continue telle que $p \cdot z(p) \le 0$ pour tout $p \in \Delta$. Il existe $p^* \in \Delta$ tel que $z(p^*) \le 0$.
+:::
+
+::: {.proof}
+Soit $F_i = \{p \in \Delta : z_i(p) \le 0\}$, fermé car $z_i$ est continue. Soit $p \in \Delta$. Si l'on avait $z_i(p) > 0$ pour tout $i$ du support de $p$, on aurait $p \cdot z(p) > 0$ : c'est exclu. Donc $p \in F_i$ pour un $i$ du support. Le @thm-pn-kkm donne un point commun $p^*$ : $z_i(p^*) \le 0$ pour tout $i$.
+:::
+
+Trois lignes : une par hypothèse. La loi de Walras dit que tout ce qui a un prix ne peut pas manquer à la fois ; KKM fait le reste (@fig-pn-kkm).
+
+::: {#fig-pn-kkm}
+
+```{=latex}
+\begin{tikzpicture}[x=5.4cm, y=5.4cm, font=\footnotesize]
+  \coordinate (A) at (0,0); \coordinate (B) at (1,0); \coordinate (C) at (0.5,0.866);
+  \coordinate (O) at (0.35,0.1732);
+  \fill[bleuA!22] (A) -- (0.42,0) -- (O) -- (0.31,0.537) -- cycle;
+  \fill[rougeA!20] (B) -- (0.42,0) -- (O) -- (0.70,0.5196) -- cycle;
+  \fill[vertA!22] (C) -- (0.31,0.537) -- (O) -- (0.70,0.5196) -- cycle;
+  \draw[line width=0.9pt, draw=encre] (A) -- (B) -- (C) -- cycle; \draw[draw=grisA] (O) -- (0.42,0) (O) -- (0.31,0.537) (O) -- (0.70,0.5196);
+  \node[eq] at (O) {}; \node[anchor=west, fill=white, inner sep=1.5pt] at (0.375,0.165) {$p^*$};
+  \node[text=bleuA] at (0.19,0.17) {$F_1$}; \node[text=rougeA] at (0.72,0.16) {$F_2$}; \node[text=vertA] at (0.49,0.58) {$F_3$};
+  \node[below left] at (A) {$e_1$}; \node[below right] at (B) {$e_2$}; \node[above] at (C) {$e_3$};
+  \node[etiq, anchor=west, text width=52mm] at (1.15,0.45) {Dans $F_i$, le bien $i$ ne manque pas. En $e_1$, seul le bien 1 a un prix : $e_1 \in F_1$. Sur le côté $e_1e_2$, chaque point est dans $F_1$ ou dans $F_2$. Trois régions fermées ainsi placées se touchent forcément toutes les trois.};
+\end{tikzpicture}
+```
+
+Le lemme KKM pour trois biens. Au point commun $p^*$, aucun bien ne manque.
+
+:::
+
+::: {#exm-pn-seuils}
+## Des seuils trop hauts
+
+Dans $\Delta \subset \mathbb{R}^n$, on pose $F_i = \{x : x_i \ge s\}$. Pour quelles valeurs de $s$ le lemme s'applique-t-il ? Quel est le point commun ?
+:::
+
+**Résolution.** Si $x$ a un support de $m \le n$ éléments, sa plus grande coordonnée vaut au moins $\dfrac1m \ge \dfrac1n$ : pour $s \le \dfrac1n$, l'hypothèse est vérifiée. Un point commun vérifie $x_i \ge s$ pour tout $i$. Pour $s = \dfrac1n$, c'est le centre, et lui seul. Pour $s > \dfrac1n$, le centre n'est dans aucun $F_i$ : l'hypothèse tombe, et la somme des coordonnées d'un point commun dépasserait $1$.
+
+**Résultat.** Le lemme donne exactement la bonne limite, $\dfrac1n$.
+
+## Kakutani, et les jeux à $n$ joueurs {#sec-pn-kakutani}
+
+### Le théorème de Kakutani
+
+Souvent, la meilleure réponse n'est pas unique. On cherche alors $x$ tel que $x \in F(x)$, où $F$ est une correspondance.
+
+::: {#thm-pn-kakutani}
+## Théorème de Kakutani
+
+Soit $C$ une partie convexe, compacte et non vide de $\mathbb{R}^m$, et $F : C \rightrightarrows C$ une correspondance hcs, à valeurs **non vides, convexes** et fermées. Il existe $x \in C$ tel que $x \in F(x)$.
+:::
+
+::: {.proof}
+L'idée est de remplacer $F$ par une fonction continue qui la suit de près.
+
+*Une moyenne de réponses.* Soit $N \ge 1$. $C$ est compact : il existe des points $s_1, \dots, s_K$ de $C$ tels que tout point de $C$ soit à moins de $\dfrac1N$ de l'un d'eux. On choisit une réponse $y_k \in F(s_k)$ pour chacun. On donne à $s_k$, vu de $x$, le poids $\varphi_k(x) = \max\left(0,\ \dfrac2N - \lVert x - s_k \rVert\right)$, et l'on pose
+$$f_N(x) = \frac{\sum_k \varphi_k(x)\,y_k}{\sum_k \varphi_k(x)}.$$
+Le dénominateur est strictement positif, car un $s_k$ est à moins de $\dfrac1N$ de $x$. $f_N$ est donc continue, et ses valeurs sont dans $C$, convexe.
+
+*Un point fixe.* Le @thm-pn-brouwer donne $x^N = f_N(x^N)$. Ce point est une combinaison convexe de réponses $y_k$ choisies en des points $s_k$ à moins de $\dfrac2N$ de $x^N$. D'après le @thm-dc-caratheodory, $m + 1$ réponses suffisent :
+$$x^N = \sum_{i=0}^{m} \lambda_i^N y_i^N, \qquad y_i^N \in F(s_i^N), \quad \lVert s_i^N - x^N \rVert < \frac2N.$$
+
+*La limite.* Tout reste dans des compacts. Le long d'une sous-suite, $x^N \to x$, $\lambda_i^N \to \lambda_i$ et $y_i^N \to y_i$ ; donc $s_i^N \to x$ aussi. Le graphe de $F$ est fermé (*Mathématiques 2*, théorème 11.2) : $y_i \in F(x)$ pour chaque $i$. À la limite, $x = \sum_i \lambda_i y_i$, avec des poids positifs de somme $1$. Comme $F(x)$ est convexe, $x \in F(x)$.
+:::
+
+::: {#exm-pn-quartiers}
+## Trois quartiers et un marché
+
+Trois quartiers décident chacun de la part $x_i \in [0, 1]$ de l'année où ils ouvrent un marché. Un quartier ouvre toute l'année si la moyenne des deux autres est inférieure à $\frac12$, jamais si elle est supérieure, et tout lui est égal si elle vaut $\frac12$. Montrer qu'il existe des décisions compatibles, et en trouver.
+:::
+
+**Résolution.** La réponse du quartier $i$ est $\{1\}$, $\{0\}$ ou $[0, 1]$ : ses valeurs sont convexes et fermées, et son graphe est fermé, puisque le cas d'égalité contient les deux autres réponses. Le cube $[0, 1]^3$ est convexe et compact : le @thm-pn-kakutani s'applique.
+
+**Résultat.** $\left(\frac12, \frac12, \frac12\right)$ convient : chacun est indifférent. $(1, 0, 0)$ aussi : le premier voit une moyenne nulle, et les deux autres une moyenne de $\frac12$. De même $(1, 1, 0)$. Une fonction aurait dû choisir une seule réponse au seuil, et aurait été discontinue.
+
+- **Carathéodory** garde un nombre fixe de réponses quand $N$ augmente ; sans lui, on ne pourrait pas passer à la limite.
+- La **convexité** des valeurs ne sert qu'à la dernière phrase, et elle y est indispensable : $x$ n'est d'abord qu'une moyenne de réponses.
+
+### L'équilibre de Nash
+
+::: {#def-pn-nash}
+## Jeu à $n$ joueurs, équilibre de Nash
+
+Le joueur $i$ choisit $x_i$ dans un ensemble $X_i$ et reçoit $u_i(x_1, \dots, x_n)$. On note $x_{-i}$ les choix des autres. Un choix $x^* = (x_1^*, \dots, x_n^*)$ est un **équilibre de Nash** si, pour chaque joueur $i$, $x_i^*$ maximise $u_i(x_i, x^*_{-i})$ sur $X_i$.
+:::
+
+Personne ne regrette son choix, **étant donné** celui des autres. Cela ne veut pas dire que le résultat est bon pour eux.
+
+::: {#thm-pn-nash}
+## Existence d'un équilibre de Nash
+
+On suppose que chaque $X_i \subset \mathbb{R}^{m_i}$ est convexe, compact et non vide, que chaque $u_i$ est continue, et que $u_i$ est quasi-concave par rapport à $x_i$. Alors il existe un équilibre de Nash.
+:::
+
+::: {.proof}
+Soit $R_i(x_{-i})$ l'ensemble des meilleurs choix du joueur $i$ face à $x_{-i}$. $X_i$ est compact, convexe et ne dépend pas des autres : le théorème du maximum et la quasi-concavité disent que $R_i$ est hcs, à valeurs non vides, compactes et convexes (*Mathématiques 2*, théorèmes 11.6 et 11.7). Sur $C = X_1 \times \dots \times X_n$, convexe et compact, on pose $F(x) = R_1(x_{-1}) \times \dots \times R_n(x_{-n})$. $F$ vérifie les hypothèses du @thm-pn-kakutani. Un point $x^* \in F(x^*)$ est un équilibre.
+:::
+
+::: {#exm-pn-cournot}
+## Trois producteurs
+
+Trois entreprises vendent le même produit au prix $120 - Q$, où $Q$ est la quantité totale. Chacune produit au coût unitaire $20$, au plus $100$ unités. Un équilibre existe-t-il ? Le trouver.
+:::
+
+**Résolution.** $X_i = [0, 100]$, et le profit $q_i(100 - Q)$ est continu et concave en $q_i$ : le théorème s'applique. La meilleure réponse vérifie $100 - Q - q_i = 0$ : $q_i = 100 - Q$ est la même pour les trois. Donc $q = 100 - 3q$.
+
+**Résultat.** Chacune produit $25$, pour un prix de $45$ et un profit de $625$. Pour un profit total aussi grand que possible, elles produiraient ensemble $50$, au prix $70$ : l'équilibre n'est pas ce qu'elles choisiraient d'un commun accord.
+
+Dans beaucoup de jeux, les choix sont en petit nombre : appeler ou ne pas appeler. $X_i$ n'est alors pas convexe. On l'agrandit, en permettant de tirer au sort.
+
+::: {#cor-pn-fini}
+## Théorème de Nash pour les jeux finis
+
+Un jeu où chacun des $n$ joueurs a un nombre fini de choix possède un équilibre, si l'on permet à chacun de choisir au hasard, avec les probabilités qu'il veut, et si chacun s'intéresse à son gain moyen.
+:::
+
+::: {.proof}
+Le joueur $i$ choisit un vecteur de probabilités, dans un simplexe $X_i$, convexe et compact. Son gain moyen est la somme, sur toutes les combinaisons de choix, du gain multiplié par le produit des probabilités : c'est un polynôme, donc une fonction continue, et il est linéaire par rapport aux probabilités du joueur $i$, donc quasi-concave. Le @thm-pn-nash conclut.
+:::
+
+::: {#exm-pn-voisins}
+## Qui appelle le réparateur ?
+
+L'éclairage de l'immeuble est en panne. Trois voisins gagnent chacun $8$ s'il est réparé. Il suffit que l'un d'eux appelle, ce qui lui coûte $2$. Trouver l'équilibre où tous appellent avec la même probabilité $x$. Que se passe-t-il quand les voisins sont plus nombreux ?
+:::
+
+**Résolution.** Celui qui appelle gagne $8 - 2 = 6$. Celui qui n'appelle pas gagne $8$ si l'un des deux autres appelle, soit en moyenne $8\,[1 - (1 - x)^2]$. S'il accepte de tirer au sort, les deux gains sont égaux : $(1 - x)^2 = \dfrac14$, donc $x = \dfrac12$. La réparation n'a pas lieu avec la probabilité $\left(\dfrac12\right)^3 = \dfrac18$.
+
+Avec $n$ voisins, $(1 - x)^{n-1} = \dfrac14$, et personne n'appelle avec la probabilité $\left(\dfrac14\right)^{\frac{n}{n-1}}$ : $0{,}063$ à deux, $0{,}125$ à trois, $0{,}214$ à dix.
+
+**Résultat.** Plus il y a de témoins, **moins** l'appel est probable (@fig-pn-voisins). Le jeu a d'autres équilibres : l'un appelle à coup sûr, et les autres jamais. Le théorème garantit qu'il y en a au moins un ; il ne dit pas lequel se produit. Ce jeu est connu sous le nom de « dilemme du volontaire » [@Diekmann1985].
+
+::: {#fig-pn-voisins}
+
+```{=latex}
+\begin{tikzpicture}[x=0.85cm, y=13cm]
+  \draw[axe] (1.5,0) -- (13,0) node[right, etiq] {voisins}; \draw[axe] (1.5,0) -- (1.5,0.3) node[above, etiq, align=center] {probabilité que\\ personne n'appelle};
+  \draw[repere] (1.5,0.25) -- (12.6,0.25); \node[left, etiq] at (1.5,0.25) {$\frac14$};
+  \node[left, etiq] at (1.5,0.125) {$\frac18$}; \draw[repere] (1.5,0.125) -- (3,0.125) -- (3,0);
+  \foreach \n in {2,...,12} {\pgfmathsetmacro\v{0.25^(\n/(\n-1))} \fill[orangeA] (\n,\v) circle (2pt); \node[below, etiq] at (\n,0) {$\n$};}
+  \draw[draw=orangeA!60, line width=0.8pt, domain=2:12.4, samples=60] plot (\x, {0.25^(\x/(\x-1))});
+\end{tikzpicture}
+```
+
+L'équilibre symétrique de l'@exm-pn-voisins. Quand le nombre de voisins augmente, la probabilité que personne n'appelle monte vers $\dfrac14$.
+
+:::
+
+## Trouver des prix {#sec-pn-prix}
+
+### Un joueur nommé « le marché »
+
+Le @thm-pn-prix demande une demande excédentaire qui soit une **fonction**. L'atelier n'en a pas : quand son profit est nul, tous les programmes lui conviennent. Il faut un énoncé pour les correspondances. L'idée est d'ajouter un joueur, qui choisit les prix.
+
+::: {#thm-pn-gnd}
+## Lemme de Gale, Nikaido et Debreu
+
+Soit $K$ une partie convexe et compacte de $\mathbb{R}^n$, et $Z : \Delta \rightrightarrows K$ une correspondance hcs, à valeurs non vides, convexes et fermées, telle que
+$$p \cdot z \le 0 \qquad \text{pour tout } p \in \Delta \text{ et tout } z \in Z(p).$$
+Il existe $p^* \in \Delta$ et $z^* \in Z(p^*)$ tels que $z^* \le 0$.
+:::
+
+::: {.proof}
+Pour $z \in K$, soit $M(z)$ l'ensemble des $q \in \Delta$ qui maximisent $q \cdot z$. D'après le théorème du maximum, $M$ est hcs, à valeurs non vides, compactes et convexes. On pose, sur le convexe compact $\Delta \times K$,
+$$F(p, z) = M(z) \times Z(p).$$
+Le @thm-pn-kakutani donne $p^* \in M(z^*)$ et $z^* \in Z(p^*)$. Alors, pour tout $q \in \Delta$,
+$$q \cdot z^* \le p^* \cdot z^* \le 0.$$
+Avec $q = e_i$, on obtient $z_i^* \le 0$ pour chaque bien $i$.
+:::
+
+- $M(z)$ met tout le poids sur les biens qui manquent le plus : c'est la loi « ce qui manque devient cher », poussée à l'extrême.
+- Ce joueur est une **fiction de démonstration**. Personne, dans l'économie, n'a intérêt à choisir ainsi les prix. Le lemme prouve que des prix existent ; il ne raconte pas comment ils se forment.
+
+::: {#exm-pn-marche}
+## Ce que choisit le marché
+
+Trouver $M(z)$ pour $z = (2\,;-1\,;0\,;2)$, pour $z = (-3\,;-1\,;-4\,;-1)$ et pour $z = (0\,;0\,;0\,;0)$.
+:::
+
+**Résultat.** *Premier cas* : les biens 1 et 4 manquent le plus ; $M(z)$ est l'arête de $e_1$ à $e_4$. *Deuxième cas* : aucun bien ne manque ; $M(z)$ est l'arête de $e_2$ à $e_4$, et le maximum, $-1$, est négatif. *Troisième cas* : $M(z) = \Delta$ tout entier. À l'équilibre, le marché est donc indifférent, comme les voisins de l'@exm-pn-voisins.
+
+### Un détour nécessaire ?
+
+Pour trouver des prix, on est passé par un théorème de topologie. Pouvait-on l'éviter ? Non : les deux énoncés disent la même chose.
+
+::: {#prp-pn-uzawa}
+## Les prix d'équilibre redonnent Brouwer
+
+Si le @thm-pn-prix est vrai, alors toute fonction continue $f : \Delta \to \Delta$ a un point fixe.
+:::
+
+::: {.proof}
+On fabrique une économie à partir de $f$. Soit $\mu(p) = \dfrac{p \cdot f(p)}{p \cdot p}$ et $z(p) = f(p) - \mu(p)\,p$. $z$ est continue et $p \cdot z(p) = p \cdot f(p) - \mu(p)\,(p \cdot p) = 0$. Le @thm-pn-prix donne $p^*$ avec $z(p^*) \le 0$. La somme $p^* \cdot z(p^*)$ est nulle et tous ses termes sont négatifs ou nuls : chacun est nul. Si $p_i^* > 0$, alors $z_i(p^*) = 0$, soit $f_i(p^*) = \mu p_i^*$. Si $p_i^* = 0$, alors $f_i(p^*) = z_i(p^*) \le 0$, donc $f_i(p^*) = 0 = \mu p_i^*$. Ainsi $f(p^*) = \mu p^*$. Les deux membres ont pour somme $1$ et $\mu$ : $\mu = 1$, et $f(p^*) = p^*$.
+:::
+
+Cette équivalence est due à Uzawa [@Uzawa1962]. Elle a une conséquence pratique : démontrer l'existence d'un équilibre **pour toutes** les demandes excédentaires continues est exactement aussi difficile que démontrer le théorème de Brouwer.
+
+::: {#exm-pn-uzawa}
+## Une demande excédentaire fabriquée
+
+Appliquer cette construction à $f(p) = Mp$, de l'@exm-pn-quatre, au centre $p = \left(\frac14, \frac14, \frac14, \frac14\right)$.
+:::
+
+**Résolution.** $f(p) = (0{,}35\,;0{,}35\,;0{,}2\,;0{,}1)$. $p \cdot f(p) = \dfrac14$ et $p \cdot p = \dfrac14$ : $\mu = 1$ et $z(p) = f(p) - p = (0{,}1\,;0{,}1\,;-0{,}05\,;-0{,}15)$.
+
+**Résultat.** Les biens 1 et 2 manquent, le bien 4 est en trop, et $p \cdot z(p) = \dfrac14 \times 0 = 0$. À l'équilibre, les prix des deux premiers sont bien au-dessus de $\dfrac14$, et celui du dernier au-dessous.
+
+## Une économie avec production {#sec-pn-production}
+
+### Tout mettre ensemble
+
+On note une production par un vecteur $y$ : $y_i > 0$ si le bien $i$ est **produit**, $y_i < 0$ s'il est **utilisé**. Aux prix $p$, le profit est $p \cdot y$ : les recettes moins les coûts, en une seule écriture.
+
+::: {#def-pn-economie}
+## Économie de propriété privée, équilibre
+
+Une **économie** à $n$ biens est la donnée de :
+
+- **consommateurs** $h = 1, \dots, H$, chacun avec une utilité $u^h$ sur $\mathbb{R}^n_+$, une dotation $\omega^h \in \mathbb{R}^n_+$ et des parts $\theta^{hj} \ge 0$ dans les profits ;
+- **entreprises** $j = 1, \dots, J$, chacune avec un ensemble de productions possibles $Y_j \subset \mathbb{R}^n$, telles que $\sum_h \theta^{hj} = 1$.
+
+Un **équilibre** est un système de prix $p^* \in \Delta$, des productions $y^j \in Y_j$ et des paniers $x^h \ge 0$ tels que :
+
+1. chaque $y^j$ maximise le profit $p^* \cdot y$ sur $Y_j$ ;
+2. chaque $x^h$ maximise $u^h$ sous le budget $p^* \cdot x \le p^* \cdot \omega^h + \sum_j \theta^{hj}\,(p^* \cdot y^j)$ ;
+3. pour chaque bien, $\sum_h x^h \le \sum_h \omega^h + \sum_j y^j$, et un bien dont il reste une partie a un prix nul.
+:::
+
+::: {#exm-pn-ecrire}
+## L'atelier est une économie
+
+Écrire l'économie de la @sec-pn-atelier sous cette forme, dans l'ordre (produit 1, produit 2, machine, travail).
+:::
+
+**Résolution.** Les dotations sont $(0, 0, 100, 0)$ et $(0, 0, 0, 110)$. L'atelier a pour productions possibles
+$$Y = \{(q_1,\ q_2,\ -2q_1 - q_2,\ -q_1 - 2q_2) : q_1, q_2 \ge 0\}.$$
+Aux prix $(5, 4, 2, 1)$, le profit est $5q_1 + 4q_2 - 2(2q_1 + q_2) - (q_1 + 2q_2) = 0$ pour tous $q_1$ et $q_2$.
+
+**Résultat.** $Y$ est un cône convexe fermé. Au point $(30, 40)$, $y = (30, 40, -100, -110)$. Les parts de profit n'ont pas d'importance ici, puisque le profit est nul.
+
+::: {#exm-pn-profit}
+## Un profit, et celui qui le reçoit
+
+Une personne dispose de $12$ heures et possède la boulangerie. Avec $\ell$ heures de travail, celle-ci produit $2\sqrt{\ell}$ pains. L'utilité est le produit du nombre de pains et du nombre d'heures de repos. Trouver l'équilibre.
+:::
+
+**Résolution.** On fixe à $1$ le prix de l'heure, et l'on note $p$ celui du pain. La boulangerie maximise $2p\sqrt{\ell} - \ell$ : $\ell = p^2$, avec $2p$ pains et un profit de $2p^2 - p^2 = p^2$. La personne a pour revenu $12 + p^2$, et en dépense la moitié en repos : il lui reste $12 - \dfrac{12 + p^2}{2} = 6 - \dfrac{p^2}{2}$ heures à travailler. On égale : $p^2 = 6 - \dfrac{p^2}{2}$, donc $p^2 = 4$.
+
+**Résultat.** $p = 2$ : $4$ heures de travail, $4$ pains, un profit de $4$. Contrôle sur le pain : la moitié du revenu $16$, soit $8$, achète $4$ pains. Le profit n'est plus nul, car la production n'est plus proportionnelle aux heures. Si on l'oubliait dans le revenu, une partie du pain ne trouverait pas d'acheteur : c'est pourquoi la définition dit **à qui** vont les profits.
+
+### Le théorème d'existence
+
+::: {#thm-pn-existence}
+## Existence d'un équilibre avec production
+
+On suppose que, pour chaque consommateur $h$ :
+
+- **(C1)** $u^h$ est continue et quasi-concave ; si $u^h(x') > u^h(x)$, alors $u^h\big((1 - t)x + tx'\big) > u^h(x)$ pour $0 < t \le 1$ ;
+- **(C2)** aucun panier ne le satisfait entièrement : pour tout $x$, il existe $x'$ avec $u^h(x') > u^h(x)$ ;
+- **(C3)** il possède un peu de tout : $\omega^h_i > 0$ pour chaque bien $i$ ;
+
+et que, pour les entreprises :
+
+- **(P1)** chaque $Y_j$ est convexe, fermé et contient $0$ ;
+- **(P2)** l'ensemble $\mathcal{A}$ des paniers $x^h \ge 0$ et des productions $y^j \in Y_j$ tels que $\sum_h x^h \le \sum_h \omega^h + \sum_j y^j$ est **borné**.
+
+Alors l'économie a un équilibre.
+:::
+
+- (C1) est vraie pour toute utilité concave ;
+- (P2) dit qu'avec des ressources limitées, on ne peut ni produire ni consommer sans limite.
+
+::: {.proof}
+*Étape 1 : borner.* On choisit $R$ strictement plus grand que toutes les coordonnées, en valeur absolue, des éléments de $\mathcal{A}$. On remplace provisoirement $Y_j$ par $\hat Y_j = Y_j \cap [-R, R]^n$, et l'on n'autorise que les paniers de $[0, R]^n$.
+
+*Étape 2 : les réponses aux prix.* Soit $p \in \Delta$. $\hat Y_j$ est convexe, compact et contient $0$ : le profit maximal $\pi_j(p)$ existe, il est positif ou nul et continu, et l'ensemble $\eta_j(p)$ des meilleures productions est convexe et compact ; $\eta_j$ est hcs. Le revenu $m^h(p) = p \cdot \omega^h + \sum_j \theta^{hj}\pi_j(p)$ est continu. Il est **strictement positif** d'après (C3), puisque les prix ne sont pas tous nuls. Donc le budget $\{x \in [0, R]^n : p \cdot x \le m^h(p)\}$ varie continûment (*Mathématiques 2*, proposition 11.3), et l'ensemble $\xi^h(p)$ des meilleurs paniers définit une correspondance hcs, à valeurs non vides, convexes et compactes (théorèmes 11.6 et 11.7).
+
+*Étape 3 : les prix.* On pose $Z(p) = \sum_h \xi^h(p) - \sum_h \omega^h - \sum_j \eta_j(p)$. $Z$ est hcs, à valeurs non vides, convexes et compactes, contenues dans un convexe compact fixe. Pour $z \in Z(p)$, les budgets donnent
+$$p \cdot z \le \sum_h m^h(p) - \sum_h p \cdot \omega^h - \sum_j \pi_j(p) = 0,$$
+car les parts de chaque entreprise ont pour somme $1$. Le @thm-pn-gnd donne $p^*$, des paniers $x^h \in \xi^h(p^*)$ et des productions $y^j \in \eta_j(p^*)$ tels que $\sum_h x^h \le \sum_h \omega^h + \sum_j y^j$.
+
+*Étape 4 : enlever les bornes.* Ces paniers et ces productions sont dans $\mathcal{A}$ : leurs coordonnées sont **strictement** plus petites que $R$. Si $y \in Y_j$ rapportait plus que $y^j$, alors $y^j + t(y - y^j)$ serait dans $Y_j$, convexe, et rapporterait plus que $y^j$ ; pour $t > 0$ petit, il serait dans $\hat Y_j$ : c'est exclu. De même, si $x$ respectait le budget avec $u^h(x) > u^h(x^h)$, alors $x^h + t(x - x^h)$ respecterait le budget, serait dans $[0, R]^n$ pour $t$ petit, et serait préféré à $x^h$ d'après (C1) : c'est exclu.
+
+*Étape 5 : équilibrer.* Si un consommateur ne dépensait pas tout, il y aurait, d'après (C2), un panier $x'$ préféré à $x^h$ ; pour $t$ petit, $x^h + t(x' - x^h)$ serait accessible et préféré : c'est exclu. Tous les budgets sont donc saturés, et $p^* \cdot z^* = 0$. C'est une somme de termes négatifs ou nuls : chacun est nul. Un bien dont il reste une partie a donc un prix nul.
+:::
+
+::: {#fig-pn-preuve}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 9mm, font=\small]
+  \node[boite=orA, text width=39mm] (h1) {\textbf{(P2)} : borner\\ paniers et productions};
+  \node[boite=orA, text width=39mm, right=of h1] (h2) {\textbf{(C3)} : le revenu\\ n'est jamais nul};
+  \node[boite=orA, text width=39mm, right=of h2] (h3) {\textbf{(C1), (P1)} : réponses\\ à valeurs convexes};
+  \node[boite=vertA, text width=60mm, below=9mm of h2] (z) {Demande excédentaire $Z(p)$ :\\ hcs, convexe, $p \cdot z \le 0$};
+  \node[boite=violetA, text width=60mm, below=of z] (g) {\textbf{Gale, Nikaido, Debreu} :\\ des prix où rien ne manque};
+  \node[boite=vertA, text width=39mm, below left=9mm and -12mm of g] (b) {Convexité : les bornes\\ ne servaient à rien};
+  \node[boite=vertA, text width=39mm, below right=9mm and -12mm of g] (c) {\textbf{(C2)} : tout est dépensé,\\ le surplus est gratuit};
+  \draw[fleche] (h1) -- (z.170); \draw[fleche] (h2) -- (z); \draw[fleche] (h3) -- (z.10); \draw[fleche] (z) -- (g); \draw[fleche] (g) -- (b); \draw[fleche] (g) -- (c);
+\end{tikzpicture}
+```
+
+La preuve du @thm-pn-existence, et la place de chaque hypothèse.
+
+:::
+
+L'hypothèse (P2) parle du résultat, non des techniques. Voici une condition plus facile à contrôler.
+
+::: {#prp-pn-borne}
+## Quand les possibilités sont-elles bornées ?
+
+Soit $Y = \sum_j Y_j$, où chaque $Y_j$ est convexe, fermé et contient $0$. L'hypothèse (P2) est vérifiée si :
+
+1. on ne produit **rien à partir de rien** : le seul $y \in Y$ avec $y \ge 0$ est $0$ ;
+2. on ne peut pas **revenir en arrière** : si $y$ et $-y$ sont dans $Y$, alors $y = 0$.
+:::
+
+::: {.proof}
+Supposons $\mathcal{A}$ non borné. Si toutes les productions étaient bornées, les paniers le seraient aussi, puisque $0 \le x^h \le \sum \omega + \sum_j y^j$. Il existe donc une suite d'éléments de $\mathcal{A}$ telle que $t_k = \max_j \lVert y^{j,k} \rVert$ tende vers l'infini. Pour $t_k \ge 1$, $\dfrac{y^{j,k}}{t_k}$ est dans $Y_j$, convexe, qui contient $0$. Ces points sont bornés : le long d'une sous-suite, ils tendent vers des $\bar y^j \in Y_j$, dont l'un au moins n'est pas nul.
+
+On divise $\sum_j y^{j,k} \ge -\sum_h \omega^h$ par $t_k$ : à la limite, $\sum_j \bar y^j \ge 0$. D'après la condition 1, $\sum_j \bar y^j = 0$. Soit $j$ quelconque. $\bar y^j$ est dans $Y$, en prenant $0$ pour les autres entreprises ; et $-\bar y^j = \sum_{l \ne j} \bar y^l$ aussi. D'après la condition 2, $\bar y^j = 0$. C'est vrai pour tout $j$ : contradiction.
+:::
+
+Pour l'atelier, les deux conditions sont vraies : produire demande toujours des heures, et l'on ne transforme pas des produits en heures.
+
+### Hypothèse par hypothèse
+
+::: {#exm-pn-fixe}
+## Un four à chauffer
+
+Un boulanger chauffe son four pendant $4$ heures, puis chaque pain demande $1$ heure. Une seule personne possède $10$ heures et l'entreprise ; elle n'aime que le pain. Y a-t-il un équilibre ?
+:::
+
+**Résolution.** On fixe le prix d'une heure à $1$, et l'on note $p$ celui du pain. Produire $q > 0$ pains rapporte $pq - 4 - q$ ; ne rien produire rapporte $0$. *Si $p \le 1$*, toute production fait perdre au moins $4$ : l'entreprise ferme, et la personne, qui a un revenu de $10$, demande du pain qui n'existe pas. *Si $p > 1$*, le profit augmente sans limite avec $q$ : aucune production n'est la meilleure. *Si l'heure ne vaut rien*, on demande sans limite des heures pour produire.
+
+**Résultat.** Aucun prix ne convient, et pourtant on peut produire $6$ pains. L'ensemble des productions n'est pas convexe : (P1) est fausse (@fig-pn-fixe). Un coût fixe, une usine ou un réseau posent un vrai problème à la concurrence parfaite.
+
+::: {#fig-pn-fixe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.62cm, y=0.62cm]
+  \fill[orangeA!15] (-4,0) -- (-11,0) -- (-11,7) -- cycle;
+  \draw[axe] (-11.5,0) -- (1.2,0) node[right, etiq] {heures}; \draw[axe] (0,-0.6) -- (0,7.6) node[above, etiq] {pains};
+  \draw[line width=1.3pt, draw=orangeA] (-11,7) -- (-4,0) -- (-11,0); \draw[line width=1.3pt, draw=orangeA] (-4,0) -- (0,0);
+  \node[pt=encre] at (0,0) {}; \node[eq] at (-10,6) {}; \draw[repere] (-10,0) -- (-10,6) -- (0,6);
+  \node[below, etiq] at (-10,0) {$-10$}; \node[below, etiq] at (-4,0) {$-4$}; \node[right, etiq] at (0,6) {$6$};
+  \draw[line width=1pt, draw=rougeA, dashed] (0,0) -- (-11,6.6); \node[etiq, text=rougeA, anchor=west] at (1.2,3.6) {en moyenne, $0{,}6$ pain par heure}; \draw[draw=rougeA!60, line width=0.4pt] (1.2,3.6) -- (-5.8,3.6);
+  \node[etiq, text=orangeA, anchor=west] at (-9.8,0.75) {possible};
+\end{tikzpicture}
+```
+
+Le boulanger de l'@exm-pn-fixe. Les heures utilisées sont comptées négativement. Le segment entre $0$ et le point $(-10, 6)$ sort de l'ensemble : il n'est pas convexe.
+
+:::
+
+::: {#exm-pn-salaire}
+## Un salaire nul
+
+Dans l'atelier, les deux personnes dépensent maintenant $70\,\%$ de leur revenu en produit 1. Trouver l'équilibre. Quelle hypothèse du @thm-pn-existence n'est pas vérifiée ?
+:::
+
+**Résolution.** Essayons un salaire nul : $w_1 = 1$, $w_2 = 0$, donc $p_1 = 2$ et $p_2 = 1$. Le propriétaire reçoit $100$ : il achète $35$ unités du produit 1 et $30$ du produit 2. Le travailleur ne reçoit rien et n'achète rien. Il faut $70 + 30 = 100$ heures de machine et $35 + 60 = 95$ heures de travail.
+
+**Résultat.** C'est un équilibre : il reste $15$ heures de travail, et leur prix est nul, comme le veut la troisième condition. Le travailleur ne possède que du travail : (C3) est fausse. Un équilibre existe ici, mais il montre ce qu'un équilibre ne garantit pas : que chacun ait de quoi vivre.
+
+Le @tbl-pn-hypotheses résume. Ces hypothèses **suffisent** ; aucune n'est nécessaire dans chaque cas particulier.
+
+| Hypothèse | Son rôle | Ce qui peut arriver sans elle |
+|:-------------------------|:-------------------------------|:-------------------------------|
+| (C1) goûts convexes | un ensemble convexe de meilleurs paniers | la demande saute d'un panier à un autre |
+| (C2) jamais satisfait | tout le revenu est dépensé | un bien en trop garde un prix |
+| (C3) un peu de tout | un revenu positif, un budget continu | aucun équilibre (*Mathématiques 2*, exemple 12.19) |
+| (P1) production convexe | profit maximal, réponses convexes | le four de l'@exm-pn-fixe |
+| (P2) possibilités bornées | un choix compact | un profit sans limite |
+
+: À quoi sert chaque hypothèse {#tbl-pn-hypotheses}
+
+::: {.attention titre="Ce que le théorème ne dit pas"}
+Il ne dit pas que l'équilibre est juste (@exm-pn-salaire), ni qu'il est le seul (@exm-pn-trois), ni que les prix y conduisent (chapitre 10). Il ne dit pas non plus que les marchés réels vérifient les hypothèses. Il dit que le modèle n'est pas vide : les conditions de l'équilibre ne se contredisent pas.
+:::
+
+::: {.portrait nom="David Gale" dates="1921 – 2008" lieux="New York, Princeton, Providence, Berkeley" initiales="DG" image="images/portraits/gale.jpg" index="Gale, David"}
+**Des preuves courtes pour de grandes questions.** Né à Manhattan, Gale soutient sa thèse à Princeton en 1949, sur les jeux à deux joueurs. Il enseigne à l'université Brown pendant quinze ans, puis à Berkeley à partir de 1966, où il appartient à la fois aux mathématiques, à la recherche opérationnelle et à l'économie. Il passe l'année 1953-1954 au Danemark ; son article sur l'offre et la demande paraît en 1955 dans une revue scandinave. Avec Lloyd Shapley, il invente aussi une méthode pour former des couples stables, utilisée depuis pour affecter des élèves à des écoles.
+
+**Lien avec le chapitre.** Le lemme de la @sec-pn-prix, et la dualité du chapitre 8, avec Kuhn et Tucker.
+
+::: {.plusloin}
+@Gale1955 ; notice de l'archive MacTutor [@MacTutorGale] ; hommage de l'université de Californie [@InMemoriamGale].
+:::
+:::
+
+::: {.portrait nom="John Nash" dates="1928 – 2015" lieux="Bluefield, Princeton, Cambridge (Massachusetts)" initiales="JN" image="images/portraits/nash.jpg" index="Nash, John"}
+**Deux pages, puis une vie.** Né en Virginie-Occidentale, Nash écrit son travail sur les jeux pendant sa thèse, soutenue à Princeton en 1950 sous le titre *Non-Cooperative Games*. Il enseigne ensuite au Massachusetts Institute of Technology et se tourne vers la géométrie et les équations aux dérivées partielles. Il partage en 1994, avec John Harsanyi et Reinhard Selten, le prix d'économie en mémoire d'Alfred Nobel, puis en 2015, avec Louis Nirenberg, le prix Abel de mathématiques. Il meurt quelques jours après l'avoir reçu.
+
+**Lien avec le chapitre.** Le @cor-pn-fini : dans un jeu fini, un équilibre existe toujours, quel que soit le nombre de joueurs.
+
+::: {.plusloin}
+@Nash1950 ; @Nash1951 ; notice de l'archive MacTutor [@MacTutorNash].
+:::
+:::
+
+## Un seul équilibre ? {#sec-pn-unicite}
+
+### Trois équilibres pour une même économie
+
+::: {#exm-pn-trois}
+## Deux personnes, trois équilibres
+
+Deux biens. La première personne possède $\left(2, \frac27\right)$ et a l'utilité $x_1 - \dfrac{1}{2x_2^2}$. La seconde possède $\left(\frac27, 2\right)$ et a l'utilité $x_2 - \dfrac{1}{2x_1^2}$. Pour que ces utilités soient continues jusqu'à $0$, on remplace $-\dfrac{1}{2x^2}$ par sa tangente en $\frac14$ quand $x < \frac14$. Trouver tous les équilibres.
+:::
+
+**Résolution.** Soit $P = \dfrac{p_1}{p_2}$ le prix relatif, et $t = P^{1/3}$. La première personne achète du bien 2 jusqu'à ce que son utilité marginale $x_2^{-3}$ soit égale à $\dfrac{p_2}{p_1}$ : $x_2 = t$. Pour la seconde, de même, $x_1 = \dfrac1t$ ; avec le reste de son revenu, elle achète $2 + \dfrac27P - \dfrac Pt$ unités du bien 2. Le marché du bien 2 est équilibré si
+$$t + 2 + \frac27t^3 - t^2 = 2 + \frac27, \qquad\text{soit}\qquad \frac27(t^3 - 1) = t(t - 1).$$
+Donc $t = 1$, ou $2(t^2 + t + 1) = 7t$, c'est-à-dire $2t^2 - 5t + 2 = 0$ : $t = 2$ ou $t = \dfrac12$. Les quantités achetées sont positives, et celles des termes $\dfrac{1}{2x^2}$, $\frac12$, $1$ ou $2$, sont plus grandes que $\frac14$. Quand $t < \frac14$, le bien 2 est en trop ; quand $t > 4$, c'est le bien 1 : il n'y a pas d'autre équilibre.
+
+**Résultat.** Trois équilibres : $P = \dfrac18$, $P = 1$ et $P = 8$ (@fig-pn-trois). Les utilités sont concaves et croissantes, les dotations strictement positives : toutes les hypothèses du @thm-pn-existence sont vérifiées. Quand $P = 8$, la première personne, qui vend le bien 1, vit bien mieux que quand $P = \dfrac18$. Le même marché, avec les mêmes gens, peut donc donner trois répartitions très différentes.
+
+::: {#fig-pn-trois}
+
+```{=latex}
+\begin{tikzpicture}[x=3.7cm, y=9.5cm]
+  \draw[axe] (0,0) -- (2.75,0) node[right, etiq] {$t = P^{1/3}$}; \draw[axe] (0,-0.19) -- (0,0.24) node[above, etiq] {$z_2$};
+  \draw[line width=1.3pt, draw=bleuA, domain=0.3:2.36, samples=90, smooth] plot (\x, {\x + 0.285714*\x*\x*\x - \x*\x - 0.285714});
+  \foreach \t/\n in {0.5/{P = \frac18},1/{P = 1},2/{P = 8}} \node[eq] at (\t,0) {};
+  \node[below right=2pt, etiq] at (0.5,0) {$P = \frac18$}; \node[above right=2pt, etiq] at (1,0) {$P = 1$}; \node[below right=2pt, etiq] at (2,0) {$P = 8$};
+  \node[left, etiq] at (0,0) {$0$}; \node[etiq, text=bleuA, anchor=west] at (2.36,0.16) {il manque du bien 2}; \node[etiq, text=bleuA] at (1.55,-0.155) {il en reste};
+\end{tikzpicture}
+```
+
+La demande excédentaire du bien 2 dans l'@exm-pn-trois. Elle s'annule trois fois.
+
+:::
+
+### Une condition d'unicité
+
+::: {#def-pn-substituts}
+## Substituts bruts
+
+On considère une demande excédentaire $z$, définie pour des prix strictement positifs, et qui ne dépend que des rapports de prix. Les biens sont **substituts bruts** si, quand le prix d'un bien $j$ augmente seul, la demande excédentaire $z_i$ de **chaque autre** bien $i$ augmente strictement.
+:::
+
+« Brut » veut dire : effets de revenu compris. Quand le bien $j$ devient plus cher, on se reporte sur tous les autres.
+
+::: {#thm-pn-unicite}
+## Unicité sous les substituts bruts
+
+Si les biens sont substituts bruts, il y a au plus un équilibre à prix strictement positifs, à un facteur près.
+:::
+
+::: {.proof}
+Soient $p$ et $q$ deux équilibres : $z(p) = z(q) = 0$. Supposons qu'ils ne soient pas proportionnels. Soit $\mu = \max_i \dfrac{q_i}{p_i}$, atteint pour le bien $i_0$. On pose $p' = \mu p$. Alors $p' \ge q$, $p'_{i_0} = q_{i_0}$, et $p' \ne q$. Comme $z$ ne dépend que des rapports, $z(p') = z(p) = 0$.
+
+On passe de $q$ à $p'$ en augmentant, l'un après l'autre, les prix qui diffèrent. Le prix du bien $i_0$ ne bouge pas, et au moins un autre augmente : à chaque pas, $z_{i_0}$ augmente strictement. Donc $z_{i_0}(p') > z_{i_0}(q) = 0$ : contradiction.
+:::
+
+::: {#fig-pn-unicite}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[axe] (0,0) -- (7,0) node[right, etiq] {$p_1$}; \draw[axe] (0,0) -- (0,5) node[above, etiq] {$p_2$};
+  \draw[repere] (0,0) -- (6.6,4.4); \draw[repere] (0,0) -- (3.9,4.68);
+  \node[pt=bleuA] at (3,2) {}; \node[etiq, text=bleuA, below right] at (3,2) {$p$};
+  \node[pt=orangeA] at (3,3.6) {}; \node[etiq, text=orangeA, above left] at (3,3.6) {$q$};
+  \node[pt=bleuA] at (5.4,3.6) {}; \node[etiq, text=bleuA, below right] at (5.4,3.6) {$p' = \mu p$};
+  \draw[->, line width=1.2pt, draw=vertA] (3.12,3.6) -- (5.28,3.6); \node[etiq, text=vertA, below] at (4.05,3.55) {$p_1$ augmente};
+  \node[etiq, anchor=west, text width=50mm] at (8.1,3) {En $q$ et en $p'$, le marché du bien 2 devrait être équilibré. Mais de $q$ à $p'$, seul $p_1$ augmente : la demande du bien 2 augmente.};
+\end{tikzpicture}
+```
+
+La preuve du @thm-pn-unicite, pour deux biens. Deux équilibres sur deux demi-droites différentes se contredisent.
+
+:::
+
+::: {#exm-pn-substituts}
+## Des parts de budget constantes
+
+Montrer que l'économie de l'@exm-pn-quatre n'a qu'un équilibre. L'économie de l'@exm-pn-trois vérifie-t-elle l'hypothèse ?
+:::
+
+**Résolution.** $z_i(p) = 10\left(\dfrac{\sum_j M_{ij}p_j}{p_i} - 1\right)$. Si $p_j$ augmente seul, avec $j \ne i$, le numérateur augmente de $M_{ij}$ par unité, et $M_{ij} > 0$ : $z_i$ augmente strictement. Les biens sont substituts bruts.
+
+**Résultat.** $(0{,}4\,;0{,}3\,;0{,}2\,;0{,}1)$ est le seul équilibre. Dans l'@exm-pn-trois, $z_2$ **diminue** entre $t \approx 0{,}73$ et $t \approx 1{,}61$, alors que le prix relatif du bien 1 augmente : l'hypothèse est fausse, et il y a trois équilibres.
+
+Peut-on espérer mieux ? Si les consommateurs sont seulement rationnels, presque rien : Sonnenschein, Mantel et Debreu ont montré que toute fonction continue qui vérifie la loi de Walras est, loin des prix nuls, la demande excédentaire d'une économie de consommateurs ordinaires [@Sonnenschein1973 ; @Debreu1974]. Ce théorème est seulement cité ici ; sa place est dans *Théorie de l'équilibre général*. L'unicité ne vient donc pas de la rationalité : elle demande une hypothèse sur les **goûts** ou sur les revenus.
+
+## Calculer un équilibre {#sec-pn-numerique}
+
+*À la main d'abord.* À l'ordre $2$, le chemin des portes passe par dix pièces et s'arrête sur $1001$, $0101$, $0011$, $0002$ (@exm-pn-chemin). Le programme suit exactement le tableau : il ne garde que la liste des sommets de la pièce et l'indice du dernier arrivé.
+
+```{r}
+#| label: pn-portes-r
+portes <- function(couleur, n, N) {
+  pousse <- function(v, j) { v[j] <- v[j] - 1; v[j + 1] <- v[j + 1] + 1; v }
+  V <- list(c(N, rep(0, n - 1))); neuf <- 1; etapes <- 1
+  repeat {
+    m <- length(V); C <- sapply(V, couleur)
+    if (neuf > 0 && all(sort(C) == 1:m)) {      # pièce complète
+      if (m == n) return(list(piece = do.call(rbind, V), etapes = etapes))
+      V <- c(V, list(pousse(V[[m]], m))); neuf <- m + 1
+      etapes <- etapes + 1; next }
+    r <- if (neuf == 0) which(C == m)           # on descend
+         else setdiff(which(C == C[neuf]), neuf)
+    u <- if (r == 1) c(2, m) else
+         if (r == m) c(1, m - 1) else c(r - 1, r + 1)
+    w <- V[[u[1]]] + V[[u[2]]] - V[[r]]         # on traverse
+    etapes <- etapes + 1
+    if (min(w) < 0) { V <- V[-m]; neuf <- 0 }   # au bord
+    else if (r == 1) { V <- c(V[-1], list(w)); neuf <- m }
+    else if (r == m) { V <- c(list(w), V[-m]); neuf <- 1 }
+    else { V[[r]] <- w; neuf <- r } } }
+
+M <- rbind(c(5, 4, 3, 2), c(2, 3, 4, 5), c(2, 2, 2, 2), c(1, 1, 1, 1))
+economie <- function(k) {       # la première part qui baisse
+  baisse <- which(M %*% k < 10 * k)
+  if (length(baisse)) baisse[1] else which(k > 0)[1] }
+
+a <- portes(economie, 4, 2); a$etapes; a$piece
+# attendu : 10 1 0 0 0 0 1 0 0 0 0 1 0 1 1 1 2
+b <- portes(economie, 4, 1000); b$etapes; round(colMeans(b$piece) / 1000, 4)
+# attendu : 1515 0.3992 0.3002 0.2002 0.1003
+```
+
+En Python, la même fonction sert à vérifier le lemme sur des coloriages tirés au hasard : le chemin doit toujours aboutir à une pièce complète.
+
+```{python}
+#| label: pn-portes-python
+import numpy as np, random
+from math import comb
+
+def portes(couleur, n, N):
+    def pousse(v, j):
+        w = list(v); w[j] -= 1; w[j + 1] += 1; return tuple(w)
+    V, neuf, etapes = [(N,) + (0,) * (n - 1)], 0, 1
+    while True:
+        m, C = len(V) - 1, [couleur(v) for v in V]
+        if neuf is not None and sorted(C) == list(range(m + 1)):
+            if m == n - 1:
+                return V, etapes
+            V, neuf, etapes = V + [pousse(V[-1], m)], m + 1, etapes + 1
+            continue
+        r = C.index(m) if neuf is None else \
+            next(i for i in range(m + 1) if C[i] == C[neuf] and i != neuf)
+        u, v = (1, m) if r == 0 else (0, m - 1) if r == m else (r - 1, r + 1)
+        w = tuple(x + y - z for x, y, z in zip(V[u], V[v], V[r]))
+        etapes += 1
+        if min(w) < 0:      V, neuf = V[:-1], None
+        elif r == 0:        V, neuf = V[1:] + [w], m
+        elif r == m:        V, neuf = [w] + V[:-1], 0
+        else:               V, neuf = V[:r] + [w] + V[r + 1:], r
+
+M = np.array([[5, 4, 3, 2], [2, 3, 4, 5], [2, 2, 2, 2], [1, 1, 1, 1]])
+def economie(k):
+    k = np.array(k); baisse = np.flatnonzero(M @ k < 10 * k)
+    return int(baisse[0]) if len(baisse) else int(np.flatnonzero(k)[0])
+print([portes(economie, 4, N)[1] for N in (2, 10, 50, 1000)])
+# attendu : 10 19 77 1515
+
+random.seed(9); reussites = 0
+for essai in range(200):
+    n, N, carnet = random.randint(2, 6), random.randint(1, 8), {}
+    def hasard(k):
+        pleines = [i for i in range(n) if k[i]]
+        return carnet.setdefault(k, random.choice(pleines))
+    V, _ = portes(hasard, n, N)
+    reussites += sorted(map(hasard, V)) == list(range(n))
+print(reussites, comb(10 + 9, 9))
+# attendu : 200 92378
+```
+
+- Le nombre d'étapes augmente ici à peu près comme $N$, et non comme le nombre de pièces, $N^3$. Ce n'est pas garanti : il existe des coloriages où le chemin est très long.
+- La pièce trouvée contient des prix où chaque règle est **presque** satisfaite. Cela ne dit pas à quelle distance se trouve un vrai point fixe.
+- Pour une grande économie, on emploie d'autres méthodes, plus rapides mais sans garantie d'arriver.
+
+## Synthèse {#sec-pn-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Sperner** : dans tout découpage régulier, colorié de façon admissible, le nombre de pièces complètes est impair.
+- **Brouwer** : une fonction continue d'un convexe compact de $\mathbb{R}^m$ dans lui-même a un point fixe. C'est maintenant démontré pour tout $m$.
+- **Kakutani** : de même pour une correspondance hcs à valeurs convexes.
+- **Nash** : gains continus, quasi-concaves dans son propre choix, ensembles de choix convexes et compacts : un équilibre existe. Dans un jeu fini, il faut autoriser le hasard.
+- **Gale, Nikaido et Debreu** : une demande excédentaire hcs, à valeurs convexes, avec $p \cdot z \le 0$, a des prix où rien ne manque.
+- **Équilibre avec production** : goûts convexes et jamais satisfaits, un peu de tout pour chacun, production convexe et bornée.
+- **Unicité** : garantie par les substituts bruts, pas par les hypothèses d'existence.
+:::
+
+La @fig-pn-demonstrations montre l'ordre des démonstrations, et le @tbl-pn-methodes rassemble les méthodes.
+
+::: {#fig-pn-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 11mm, font=\small]
+  \node[boite=orA, text width=37mm] (sp) {\textbf{Sperner}\\ colorier, compter};
+  \node[boite=orA, text width=37mm, right=of sp] (pr) {Projection\\ (chapitre 1)};
+  \node[boite=orA, text width=37mm, right=of pr] (ca) {Carathéodory\\ (chapitre 3)};
+  \node[boite=violetA, text width=37mm, below=of sp] (kk) {\textbf{KKM}\\ des ensembles fermés};
+  \node[boite=bleuA, text width=37mm, below=of pr] (br) {\textbf{Brouwer}\\ une fonction};
+  \node[boite=bleuA, text width=37mm, below=of ca] (ka) {\textbf{Kakutani}\\ une correspondance};
+  \node[boite=vertA, text width=37mm, below=of kk] (px) {Prix pour une\\ demande \textbf{fonction}};
+  \node[boite=vertA, text width=37mm, below=of br] (gn) {\textbf{Gale, Nikaido,}\\ \textbf{Debreu}};
+  \node[boite=orangeA, text width=37mm, below=of ka] (na) {\textbf{Nash}\\ $n$ joueurs};
+  \node[boite=vertA, text width=37mm, below=of gn] (ex) {\textbf{Équilibre}\\ avec production};
+  \draw[fleche] (sp) -- (kk); \draw[fleche] (sp) -- (br); \draw[fleche] (pr) -- (br); \draw[fleche] (br) -- (ka); \draw[fleche] (ca) -- (ka); \draw[fleche] (kk) -- (px); \draw[fleche] (ka) -- (gn); \draw[fleche] (ka) -- (na); \draw[fleche] (gn) -- (ex);
+  \draw[fleche, dashed] (px.north east) -- node[below, sloped, etiq, pos=0.5] {Uzawa} (br.south west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. La flèche en pointillé remonte : des prix d'équilibre, on retrouve le théorème de Brouwer.
+
+:::
+
+| Question | Méthode à la main | R / Python |
+|:-----------------------------|:---------------------------------------|:-----------------|
+| Passer à la pièce voisine ? | $v^{r-1} + v^{r+1} - v^r$ (@prp-pn-decoupage) | |
+| Trouver une pièce complète ? | Le chemin des portes (@prp-pn-chemin) | `portes()` |
+| Un équilibre de jeu existe-t-il ? | Convexe, compact, quasi-concave (@thm-pn-nash) | |
+| Un équilibre en probabilités ? | Égaliser les gains (@exm-pn-voisins) | |
+| Des prix d'équilibre existent-ils ? | Les cinq hypothèses du @thm-pn-existence | |
+| Les trouver ? | Profit nul, marchés un par un (@exm-pn-gouts) | |
+| Sont-ils les seuls ? | Substituts bruts (@thm-pn-unicite) | |
+
+: Méthodes du chapitre {#tbl-pn-methodes}
+
+::: {.passerelles}
+- **Chapitre 10.** L'équilibre existe ; les prix y vont-ils ? Les substituts bruts y serviront une seconde fois.
+- ***Microéconomie avancée*.** L'économie d'échange et de production en détail.
+- ***Théorie de l'équilibre général*.** Des hypothèses plus faibles que (C3) ; le nombre d'équilibres ; le théorème de Sonnenschein, Mantel et Debreu.
+- ***Théorie des jeux*.** Choisir entre plusieurs équilibres de Nash.
+:::
+
+**Retour au problème.** *Un équilibre existe-t-il quel que soit le nombre de biens ?* Oui, si les goûts et les techniques sont convexes, si chacun a quelque chose à vendre, et si l'on ne produit rien à partir de rien. Le nombre de biens ne joue aucun rôle. Mais l'existence est le début de l'histoire : l'équilibre peut être injuste, il peut y en avoir plusieurs, et rien ici ne dit que les prix y conduisent.
+
+## Questions de compréhension {#sec-pn-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Le lemme de Sperner donne exactement une pièce complète. »
+
+*Réponse.* Faux : il en donne un nombre impair. Il peut y en avoir trois, ou cent une.
+
+**Question 2.** « Si une règle continue n'a pas de point fixe, l'ensemble où elle agit n'est pas convexe et compact. »
+
+*Réponse.* Vrai en dimension finie : c'est la contraposée du théorème de Brouwer. Faux en dimension infinie, si l'on dit seulement « convexe, fermé et borné » (@exm-pn-hypotheses).
+
+**Question 3.** « Dans un équilibre de Nash, personne ne peut améliorer son gain en changeant seul. »
+
+*Réponse.* Vrai : c'est la définition. À plusieurs, ils le peuvent souvent (@exm-pn-cournot).
+
+**Question 4.** « Dans le lemme de Gale, Nikaido et Debreu, le joueur « marché » représente l'État. »
+
+*Réponse.* Faux : c'est un outil de démonstration. Personne ne choisit les prix.
+
+**Question 5.** « Si une hypothèse du théorème d'existence est fausse, il n'y a pas d'équilibre. »
+
+*Réponse.* Faux : les hypothèses suffisent, elles ne sont pas nécessaires. L'atelier ne vérifie pas (C3), et il a un équilibre.
+
+**Question 6.** « Un équilibre unique est forcément atteint. »
+
+*Réponse.* Faux : l'unicité ne parle pas de mouvement. C'est la question du chapitre 10.
+
+## Exercices corrigés {#sec-pn-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Découper et colorier
+
+::: {#exr-pn-1}
+## Compter
+
+Dans le découpage d'ordre $3$ du tétraèdre, combien y a-t-il de sommets ? Combien sont sur la face où $k_4 = 0$ ? Combien ont leurs quatre coordonnées strictement positives ?
+:::
+
+**Solution.** Partager $3$ jetons entre $4$ cases : $\binom{6}{3} = 20$ façons. Entre les trois premières cases : $\binom{5}{2} = 10$. Quatre cases non vides demandent au moins $4$ jetons : aucun sommet n'est à l'intérieur.
+
+::: {#exr-pn-2}
+## Deux ordres, deux pièces
+
+À l'ordre $3$ avec trois cases, écrire les deux pièces qui partent de $(2, 1, 0)$. Quelle paroi ont-elles en commun ?
+:::
+
+**Solution.** Mouvement $1$ puis $2$ : $210 \to 120 \to 111$. Mouvement $2$ puis $1$ : $210 \to 201 \to 111$. La paroi commune est formée de $210$ et $111$. On contrôle l'addition : $210 + 111 - 120 = 201$.
+
+::: {#exr-pn-3}
+## Les voisines d'une pièce
+
+Trouver les voisines de la pièce $1100 \to 1010 \to 0110 \to 0101$ du @tbl-pn-huit.
+:::
+
+**Solution.** Sans $1100$ : $0101 + 1010 - 1100 = (0, 0, 1, 1)$, d'où la pièce $1010 \to 0110 \to 0101 \to 0011$. Sans $1010$ : $1100 + 0110 - 1010 = (0, 2, 0, 0)$, d'où $1100 \to 0200 \to 0110 \to 0101$. Sans $0110$ : $1010 + 0101 - 0110 = (1, 0, 0, 1)$, d'où $1100 \to 1010 \to 1001 \to 0101$. Sans $0101$ : $1100 + 0110 - 0101 = (1, 1, 1, -1)$ : la paroi est au bord. Cette pièce a trois voisines.
+
+::: {#exr-pn-4}
+## Un coloriage à une seule pièce complète
+
+On donne à chaque partage la couleur de sa **première** case non vide. Montrer que, pour tout $n$ et tout $N$, il y a une seule pièce complète. La trouver.
+:::
+
+**Solution.** Le coloriage est admissible. Une pièce complète contient un sommet de couleur $n$ : toutes ses cases sauf la dernière sont vides, c'est $N e_n$. Aucun mouvement ne part de ce point : il est le dernier du chemin. En remontant, il faut défaire chaque mouvement une fois. Avant $N e_n$, le seul mouvement possible était $n - 1$, puis $n - 2$, et ainsi de suite, puisque les autres cases sont vides. Il n'y a qu'une pièce, qui part de $(1, 0, \dots, 0, N - 1)$ ; ses couleurs sont $1, 2, \dots, n$. Elle est complète.
+
+**Interprétation.** Un est impair : le lemme est vérifié. Et cet exemple montre qu'on ne peut pas promettre trois pièces, ou cinq.
+
+::: {#exr-pn-5}
+## Suivre les portes
+
+Pour le coloriage de l'@exr-pn-4, avec $n = 3$ et $N = 3$, suivre le chemin des portes depuis $300$. Combien de pièces visite-t-il ?
+:::
+
+**Solution.** Sur deux cases : $300$ ; $300, 210$ ; $210, 120$ ; $120, 030$, qui porte $1$ et $2$. On monte : $120, 030, 021$, couleurs $1, 2, 2$ ; on retire $030$ : $120, 111, 021$, couleurs $1, 1, 2$ ; on retire $120$ : $111, 021, 012$ ; on retire $021$ : $111, 102, 012$ ; on retire $111$ : $102, 012, 003$, couleurs $1, 2, 3$. Neuf pièces, en comptant le point de départ.
+
+### Brouwer et KKM
+
+::: {#exr-pn-6}
+## Une croissance équilibrée à la main
+
+Deux branches ont pour matrice $A = \begin{pmatrix} 1 & 2 \\ 3 & 2 \end{pmatrix}$. Trouver les proportions conservées par la croissance, et le taux.
+:::
+
+**Solution.** On cherche $x = (s, 1 - s)$ avec $Ax = \lambda x$. $Ax = (2 - s,\ 2 + s)$, de somme $4$ : $\lambda = 4$. Donc $2 - s = 4s$ : $s = \dfrac25$. Les proportions sont $\left(\frac25, \frac35\right)$, et l'activité est multipliée par $4$ à chaque période.
+
+::: {#exr-pn-7}
+## Des réponses bornées
+
+Montrer que toute fonction continue et **bornée** $f : \mathbb{R}^m \to \mathbb{R}^m$ a un point fixe. Application : montrer que le système $x = \cos(y + z)$, $y = \dfrac{1}{1 + x^2}$, $z = \sin(x - y)$ a une solution.
+:::
+
+**Solution.** Si $\lVert f(x) \rVert \le R$ pour tout $x$, $f$ envoie la boule de rayon $R$ dans elle-même ; cette boule est convexe et compacte : on applique le théorème de Brouwer. Pour le système, chaque membre de droite est continu et compris entre $-1$ et $1$.
+
+::: {#exr-pn-8}
+## Des forces qui ramènent vers l'intérieur
+
+Soit $g : \mathbb{R}^m \to \mathbb{R}^m$ continue telle que $x \cdot g(x) < 0$ dès que $\lVert x \rVert = R$. Montrer que $g$ s'annule dans la boule de rayon $R$.
+:::
+
+**Solution.** Soit $B$ cette boule et $f(x) = P_B\big(x + g(x)\big)$, continue de $B$ dans $B$ : elle a un point fixe $x$. D'après le @thm-ps-angle, $g(x) \cdot (y - x) \le 0$ pour tout $y \in B$. *Si $\lVert x \rVert < R$*, on peut prendre $y = x + \varepsilon g(x)$ : $g(x) = 0$. *Si $\lVert x \rVert = R$*, on prend $y = 0$ : $-x \cdot g(x) \le 0$, ce qui contredit l'hypothèse.
+
+::: {#exr-pn-9}
+## De KKM à Brouwer
+
+Démontrer le théorème de Brouwer sur $\Delta$ à partir du lemme KKM, avec $F_i = \{x \in \Delta : f_i(x) \le x_i\}$.
+:::
+
+**Solution.** $F_i$ est fermé. Soit $x \in \Delta$ de support $I$. Si $f_i(x) > x_i$ pour tout $i \in I$, alors $\sum_{i \in I} f_i(x) > 1$, ce qui est impossible. L'hypothèse est vérifiée : il existe $x^*$ avec $f_i(x^*) \le x_i^*$ pour tout $i$. Les sommes sont égales : $f(x^*) = x^*$.
+
+### Kakutani et les jeux
+
+::: {#exr-pn-10}
+## De plus en plus de producteurs
+
+Reprendre l'@exm-pn-cournot avec $n$ entreprises. Justifier l'existence, trouver l'équilibre symétrique, et le prix quand $n$ devient grand.
+:::
+
+**Solution.** Les hypothèses du @thm-pn-nash ne dépendent pas de $n$. $q = 100 - nq$ : $q = \dfrac{100}{n + 1}$ et le prix est $20 + \dfrac{100}{n + 1}$. Pour $n = 9$ : $q = 10$ et un prix de $30$. Quand $n \to \infty$, le prix tend vers le coût, $20$.
+
+::: {#exr-pn-11}
+## Un appel plus coûteux
+
+Dans l'@exm-pn-voisins, l'appel coûte $6$ au lieu de $2$. Trouver la probabilité d'appeler à trois voisins, et la probabilité que personne n'appelle. Et si l'appel coûte $9$ ?
+:::
+
+**Solution.** $(1 - x)^2 = \dfrac68$ : $x = 1 - \dfrac{\sqrt3}{2} \approx 0{,}134$. Personne n'appelle avec la probabilité $\left(\dfrac{\sqrt3}{2}\right)^3 \approx 0{,}65$. Si l'appel coûte plus que le gain, $9 > 8$, ne pas appeler est toujours meilleur : le seul équilibre est que personne n'appelle, même si l'éclairage vaut $24$ pour l'immeuble.
+
+**Interprétation.** Un équilibre peut laisser tout le monde dans le noir. Partager le coût changerait le jeu, et le résultat.
+
+::: {#exr-pn-12}
+## Se retrouver
+
+Deux amis choisissent séparément le café ou le stade. S'ils se retrouvent au café, ils gagnent $2$ et $1$ ; au stade, $1$ et $2$ ; sinon, rien. Trouver tous les équilibres. Avec quelle probabilité se retrouvent-ils dans l'équilibre au hasard ?
+:::
+
+**Solution.** Deux équilibres sans hasard : tous deux au café, tous deux au stade. *Avec hasard* : le premier va au café avec la probabilité $p$, le second avec la probabilité $q$. Le second est indifférent si $p = 2(1 - p)$ : $p = \dfrac23$. Le premier si $2q = 1 - q$ : $q = \dfrac13$. Ils se retrouvent avec la probabilité $\dfrac23 \times \dfrac13 + \dfrac13 \times \dfrac23 = \dfrac49$. Chacun gagne $\dfrac23$ en moyenne, moins que dans l'un ou l'autre des deux premiers équilibres.
+
+::: {#exr-pn-13}
+## Retrouver le minimax
+
+Déduire le théorème du minimax (@thm-pl-minimax) du @thm-pn-nash.
+:::
+
+**Solution.** Les gains sont $p^\top Mq$ et $-p^\top Mq$, bilinéaires : un équilibre $(p^*, q^*)$ existe. Soit $v = p^{*\top}Mq^*$. Le premier ne peut pas mieux faire face à $q^*$ : $p^\top Mq^* \le v$ pour tout $p$, donc le second garantit que le gain ne dépasse pas $v$. De même $p^{*\top}Mq \ge v$ pour tout $q$. Le premier garantit $v$, le second aussi : la valeur est $v$. Pour des intérêts opposés, le chapitre 8 donnait en plus une méthode de calcul.
+
+::: {#exr-pn-14}
+## Un jeu où tous ont le même rôle
+
+Tous les joueurs ont le même ensemble de choix $X$, convexe et compact, et la même fonction de gain, continue et quasi-concave dans son propre choix ; le gain d'un joueur ne change pas si l'on échange les autres entre eux. Montrer qu'il existe un équilibre où tous font le **même** choix.
+:::
+
+**Solution.** Soit $F(x)$ l'ensemble des meilleurs choix d'un joueur quand tous les autres choisissent $x$. $F : X \rightrightarrows X$ est hcs, à valeurs non vides, convexes et compactes, comme dans la preuve du @thm-pn-nash. Le @thm-pn-kakutani donne $x^* \in F(x^*)$ : si tous choisissent $x^*$, personne n'a intérêt à changer. C'est ce qui justifie la recherche d'équilibres symétriques.
+
+### Des prix pour une économie
+
+::: {#exr-pn-15}
+## Une récolte double
+
+Dans l'@exm-pn-quatre, la personne 4 possède maintenant $20$ unités du bien 4. Trouver les nouveaux prix, puis ce qu'elle consomme.
+:::
+
+**Solution.** Soit $r_j$ le revenu de la personne $j$. L'équilibre s'écrit $Mr = r$ : les revenus restent proportionnels à $(4, 3, 2, 1)$. Le bien 4 a la même valeur totale pour deux fois plus d'unités : $p$ est proportionnel à $(4\,;3\,;2\,;0{,}5)$. Le revenu relatif de la personne 4 n'a pas changé : elle consomme autant des biens 1, 2 et 3, et deux fois plus du bien 4.
+
+**Interprétation.** Avec des parts de budget fixes, le prix baisse exactement autant que la quantité augmente. Tout le monde profite de la récolte, chacun par sa consommation du bien 4.
+
+::: {#exr-pn-16}
+## Les goûts qui ne changent rien
+
+Dans l'atelier, le propriétaire dépense la part $a$ de son revenu en produit 1, le travailleur la part $b$. Pour quels couples $(a, b)$ les prix restent-ils $(5, 4, 2, 1)$ ?
+:::
+
+**Solution.** Il faut que la dépense en produit 1 soit $150$ : $200a + 110b = 150$. Par exemple $(0{,}42\,;0{,}6)$, $(0{,}2\,;1)$ ou $\left(\frac{15}{31}, \frac{15}{31}\right)$. Seule compte la dépense **totale** : deux personnes différentes peuvent être remplacées par deux personnes identiques sans changer les prix.
+
+::: {#exr-pn-17}
+## Quand le travail devient-il gratuit ?
+
+Dans l'@exm-pn-salaire, le propriétaire dépense la part $a$ en produit 1. À partir de quelle valeur de $a$ un salaire nul est-il un équilibre ?
+:::
+
+**Solution.** Avec $w = (1, 0)$ et $p = (2, 1)$ : $q_1 = 50a$ et $q_2 = 100(1 - a)$. Heures de travail : $50a + 200(1 - a) = 200 - 150a$. Il faut que ce nombre ne dépasse pas $110$ : $a \ge 0{,}6$. Les goûts du travailleur n'interviennent pas : il n'a rien à dépenser.
+
+::: {#exr-pn-18}
+## Payer le four autrement
+
+Dans l'@exm-pn-fixe, l'État prend $4$ heures à la personne, quoi qu'elle fasse, et les donne au boulanger pour chauffer le four. Trouver l'équilibre.
+:::
+
+**Solution.** Le boulanger ne paie plus que $1$ heure par pain : production convexe, prix $1$, profit nul. La personne dispose de $6$ heures, et achète $6$ pains. Le four et les pains utilisent $4 + 6 = 10$ heures. Le prix est égal au coût d'un pain **de plus**, et le coût fixe est payé par un impôt. C'est une réponse classique ; elle suppose que l'État sache que le four mérite d'être chauffé.
+
+::: {#exr-pn-19}
+## Deux façons de borner
+
+Une entreprise transforme une heure en deux pains, une autre un pain en une heure. Écrire $Y_1$, $Y_2$ et montrer que la condition 1 de la @prp-pn-borne est fausse. Que devient l'équilibre ?
+:::
+
+**Solution.** Dans l'ordre (pain, heure), $Y_1 = \{(2t, -t)\}$ et $Y_2 = \{(-s, s)\}$, avec $s, t \ge 0$. Avec $t = 1$ et $s = 1$ : $(2, -1) + (-1, 1) = (1, 0)$. On obtient un pain à partir de rien. Un prix d'équilibre devrait annuler les gains possibles : $2p_1 \le p_2$ et $p_2 \le p_1$, donc $p_1 = p_2 = 0$, ce qui est exclu. Il n'y a pas d'équilibre.
+
+### Un ou plusieurs équilibres
+
+::: {#exr-pn-20}
+## Des biens qui vont ensemble
+
+Une personne possède $(1, 0)$ et une autre $(0, 1)$. Chacune consomme les deux biens en quantités égales. Écrire la demande excédentaire. Les biens sont-ils substituts bruts ? Trouver les équilibres à prix strictement positifs.
+:::
+
+**Solution.** La première achète $\dfrac{p_1}{p_1 + p_2}$ de chaque bien, la seconde $\dfrac{p_2}{p_1 + p_2}$. La demande totale est $1$ pour chaque bien : $z = 0$ pour **tous** les prix. Tous les prix sont des équilibres. Les biens ne sont pas substituts bruts : $z_1$ ne change pas quand $p_2$ augmente. L'inégalité **stricte** de la définition compte.
+
+::: {#exr-pn-21}
+## De trois à un
+
+Dans l'@exm-pn-trois, on remplace $\dfrac27$ par un nombre $r > 0$. Pour quelles valeurs de $r$ l'équation donne-t-elle trois équilibres ?
+:::
+
+**Solution.** $r(t^3 - 1) = t(t - 1)$ donne $t = 1$, ou $rt^2 + (r - 1)t + r = 0$. Il faut deux racines positives distinctes : $r < 1$ et $(1 - r)^2 > 4r^2$, soit $1 - r > 2r$ : $r < \dfrac13$. Pour $r = \dfrac13$, la racine double est $t = 1$. Au-delà, $t = 1$ est la seule solution. $\dfrac27 < \dfrac13$ : on retrouve les trois équilibres. Quand chacun possède assez de l'autre bien, les effets de revenu sont trop faibles pour créer plusieurs équilibres.
+
+::: {#exr-pn-22}
+## Unicité et bien gratuit
+
+Montrer que si les biens sont substituts bruts, on ne peut pas avoir deux équilibres $p$ et $q$ avec $p \le q$, $p \ne q$ et $p_i = q_i$ pour un bien $i$.
+:::
+
+**Solution.** De $p$ à $q$, des prix augmentent et $p_i$ ne bouge pas : $z_i$ augmente strictement, donc $z_i(q) > z_i(p) = 0$. C'est le cœur de la preuve du @thm-pn-unicite : le facteur $\mu$ ne sert qu'à se ramener à ce cas.
+
+::: {#exr-pn-23}
+## Un impôt et une subvention
+
+Dans l'économie de l'@exm-pn-quatre, l'État prend à la personne 1 le quart de son revenu et le donne à la personne 4. L'équilibre existe-t-il encore ? Écrire l'équation des prix, et dire qui voit son bien monter.
+:::
+
+**Solution.** Les revenus deviennent $0{,}75p_1$, $p_2$, $p_3$ et $p_4 + 0{,}25p_1$ (multipliés par $10$). La dépense en bien $i$ est $M_{i1}(0{,}75p_1) + M_{i2}p_2 + M_{i3}p_3 + M_{i4}(p_4 + 0{,}25p_1)$ : c'est $M'p$, où la première colonne de $M'$ est $0{,}75\,(0{,}5\,;0{,}2\,;0{,}2\,;0{,}1) + 0{,}25\,(0{,}2\,;0{,}5\,;0{,}2\,;0{,}1) = (0{,}425\,;0{,}275\,;0{,}2\,;0{,}1)$. $M'$ envoie encore $\Delta$ dans $\Delta$ : un équilibre existe. $p_3 = 0{,}2$ et $p_4 = 0{,}1$ ne changent pas. $p_1 = 0{,}425p_1 + 0{,}4(0{,}7 - p_1) + 0{,}08$ donne $0{,}975p_1 = 0{,}36$ : $p_1 \approx 0{,}369$ et $p_2 \approx 0{,}331$. Le bien 2, que la personne 4 préfère, monte ; le bien 1, que la personne 1 préfère, baisse.
+
+### Problème de synthèse
+
+::: {#exr-pn-24}
+## Vingt heures de plus, et plus pauvre
+
+Le propriétaire de la @sec-pn-atelier reçoit $20$ heures de machine de plus : il en a $120$. Le travailleur a toujours $110$ heures, et les goûts n'ont pas changé.
+
+1. Aux chapitres 4 et 7, avec les marges $5$ et $4$, que rapportaient ces $20$ heures ?
+2. Écrire les conditions d'équilibre et trouver les quantités produites.
+3. Trouver le rapport des prix des heures, puis tous les prix.
+4. Comparer les consommations des deux personnes avant et après.
+5. Pour $h$ heures de machine, montrer que $\dfrac{w_1}{w_2} = \dfrac{308 - 2h}{2{,}74h - 220}$ tant que ces deux nombres sont positifs. Le propriétaire aurait-il intérêt à n'en offrir que $90$ ?
+6. Pourquoi ce résultat ne contredit-il pas le chapitre 7 ?
+:::
+
+**Solution.** *Question 1.* La marge passe de $310$ à $5 \times \dfrac{130}{3} + 4 \times \dfrac{100}{3} = 350$ : $40$ de plus, soit $2$ par heure. Le prix $2$ est valable jusqu'à $220$ heures.
+
+*Question 2.* Profit nul : $p_1 = 2w_1 + w_2$ et $p_2 = w_1 + 2w_2$. Si les deux sortes d'heures ont un prix, elles sont toutes utilisées : $2q_1 + q_2 = 120$ et $q_1 + 2q_2 = 110$, donc $q_1 = \dfrac{130}{3}$ et $q_2 = \dfrac{100}{3}$.
+
+*Question 3.* Dépense en produit 1 : $0{,}42 \times 120w_1 + 0{,}6 \times 110w_2 = \dfrac{130}{3}(2w_1 + w_2)$. On multiplie par $3$ : $151{,}2w_1 + 198w_2 = 260w_1 + 130w_2$, soit $68w_2 = 108{,}8w_1$ : $\dfrac{w_1}{w_2} = \dfrac58$. On prend $w = (5, 8)$ et $p = (18, 21)$. *Contrôle sur le produit 2* : $0{,}58 \times 600 + 0{,}4 \times 880 = 700 = 21 \times \dfrac{100}{3}$.
+
+*Question 4.* Les revenus sont $600$ et $880$.
+
+| | Produit 1, avant | après | Produit 2, avant | après |
+|:---------------|:-----:|:-----:|:-----:|:-----:|
+| Propriétaire | $16{,}8$ | $\mathbf{14}$ | $29$ | $\mathbf{16{,}6}$ |
+| Travailleur | $13{,}2$ | $29{,}3$ | $11$ | $16{,}8$ |
+| Total | $30$ | $43{,}3$ | $40$ | $33{,}3$ |
+
+: Avant et après les vingt heures {#tbl-pn-vingt}
+
+Le propriétaire a moins des **deux** produits. Il possède davantage, et il est plus pauvre. L'heure de machine valait deux heures de travail ; elle n'en vaut plus que $0{,}625$.
+
+*Question 5.* On refait le calcul avec $q_1 = \dfrac{2h - 110}{3}$. Après multiplication par $3$ : $1{,}26h\,w_1 + 198w_2 = (2h - 110)(2w_1 + w_2)$, soit $(308 - 2h)\,w_2 = (2{,}74h - 220)\,w_1$. On obtient la formule annoncée. Pour $h = 100$ : $\dfrac{108}{54} = 2$ ; pour $h = 120$ : $\dfrac{68}{108{,}8} = 0{,}625$. Pour $h = 90$ : $\dfrac{128}{26{,}6} \approx 4{,}81$, et le propriétaire consomme $17{,}1$ et $36{,}9$ unités, plus qu'avec $100$ heures. Il aurait donc intérêt à en cacher dix. Mais il se comporterait alors en **monopole**, qui choisit les prix, et non en concurrent, qui les subit : ce n'est plus l'équilibre de ce chapitre.
+
+*Question 6.* Au chapitre 7, les marges étaient données : l'atelier vendait au prix du marché, quoi qu'il fasse. Le prix $2$ mesurait la valeur d'**une** heure de plus à ces prix. Ici, vingt heures de plus changent les prix eux-mêmes. Un multiplicateur est une dérivée, à prix fixés ; il ne prédit pas l'effet d'un grand changement dans une économie fermée.
+
+**Interprétation.** En commerce international, ce mécanisme s'appelle une croissance appauvrissante [@Bhagwati1958] : un pays qui augmente sa production d'un bien peut en faire tellement baisser le prix qu'il y perd. L'exemple est construit pour que l'effet soit fort : les coefficients sont fixes, et le propriétaire vend toute sa ressource. Il montre une possibilité, pas une règle.
+
+::: {#fig-pn-synthese}
+
+```{=latex}
+\begin{tikzpicture}[x=0.135cm, y=0.095cm]
+  \draw[axe] (82,0) -- (147,0) node[right, etiq] {heures de machine $h$}; \draw[axe] (82,0) -- (82,48) node[above, etiq] {consommation du propriétaire};
+  \foreach \y in {10,20,30,40} \node[left, etiq] at (82,\y) {$\y$};
+  \foreach \x in {90,100,120,140} \node[below, etiq] at (\x,0) {$\x$};
+  \draw[line width=1.2pt, draw=coulD, domain=84:145, samples=70, smooth] plot (\x, {0.42*\x*((308-2*\x)/(2.74*\x-220))/(2*((308-2*\x)/(2.74*\x-220))+1)});
+  \draw[line width=1.2pt, draw=coulS, domain=84:145, samples=70, smooth] plot (\x, {0.58*\x*((308-2*\x)/(2.74*\x-220))/(((308-2*\x)/(2.74*\x-220))+2)});
+  \draw[repere] (100,0) -- (100,29); \draw[repere] (120,0) -- (120,16.571);
+  \foreach \x/\y in {100/16.8,100/29,120/14,120/16.571} \node[eq] at (\x,\y) {};
+  \node[etiq, text=coulS, anchor=west] at (95,37) {produit 2}; \node[etiq, text=coulD, anchor=west] at (127,14.5) {produit 1};
+  \draw[draw=coulD!60, line width=0.4pt] (127,14.3) -- (124.6,13);
+\end{tikzpicture}
+```
+
+Ce que consomme le propriétaire selon le nombre d'heures qu'il apporte. Au-delà de $90$ heures, une heure de plus l'appauvrit.
+
+:::
+
+```{r}
+#| label: pn-synthese-r
+atelier <- function(h, a = 0.42, b = 0.6, t = 110) {
+  q <- solve(rbind(c(2, 1), c(1, 2)), c(h, t))
+  # dépense en produit 1 : a h w1 + b t w2 = q1 (2 w1 + w2), avec w2 = 1
+  w1 <- (q[1] - b * t) / (a * h - 2 * q[1])
+  p <- c(2 * w1 + 1, w1 + 2)
+  c(w1 = w1, proprietaire = c(a, 1 - a) * h * w1 / p,
+    travailleur = c(b, 1 - b) * t / p) }
+round(sapply(c(90, 100, 120), atelier), 3)
+# attendu : 4.812 17.121 36.874 6.212 6.459 2 16.8 29 13.2 11
+# attendu : 0.625 14 16.571 29.333 16.762
+```
+
+```{python}
+#| label: pn-synthese-python
+def equilibre(h, a=0.42, b=0.6, t=110):
+    """Contrôle direct : les quatre marchés, sans formule toute faite."""
+    q1, q2 = (2 * h - t) / 3, (2 * t - h) / 3
+    f = lambda w: a * h * w + b * t - q1 * (2 * w + 1)   # marché du produit 1
+    bas, haut = 1e-6, 1e3
+    for _ in range(200):                                 # dichotomie
+        m = (bas + haut) / 2
+        bas, haut = (m, haut) if f(bas) * f(m) > 0 else (bas, m)
+    w = bas; p1, p2 = 2 * w + 1, w + 2
+    x = np.array([[a * h * w / p1, (1 - a) * h * w / p2],
+                  [b * t / p1, (1 - b) * t / p2]])
+    return w, x, x.sum(0) - [q1, q2]
+
+for h in (100, 120):
+    w, x, reste = equilibre(h)
+    print(round(w, 3), x.round(3), np.abs(reste).max() < 1e-9)
+# attendu : 2 16.8 29 13.2 11
+# attendu : 0.625 14 16.571 29.333 16.762
+```
+
+## Exercices complémentaires {#sec-pn-complements}
+
+Ces exercices sont donnés avec leur réponse, sans corrigé rédigé.
+
+::: {#exr-pn-c1}
+## Cinq biens
+
+Combien de sommets et combien de pièces a le découpage d'ordre $10$ pour cinq biens ?
+:::
+
+*Réponse.* $\binom{14}{4} = 1\,001$ sommets ; $10^4$ pièces.
+
+::: {#exr-pn-c2}
+## Sur la sphère
+
+Donner une fonction continue de la sphère $\lVert x \rVert = 1$ dans elle-même qui n'a pas de point fixe. Quelle hypothèse manque ?
+:::
+
+*Réponse.* $x \mapsto -x$. La sphère est compacte, mais pas convexe.
+
+::: {#exr-pn-c3}
+## L'ensemble des points fixes
+
+Montrer que l'ensemble des points fixes d'une fonction continue de $C$ dans $C$, avec $C$ compact, est compact. Est-il convexe ?
+:::
+
+*Réponse.* Il est fermé dans un compact. Il n'est pas toujours convexe : dans l'@exm-pn-trois, il y a trois équilibres isolés.
+
+::: {#exr-pn-c4}
+## Kakutani contient Brouwer
+
+Déduire le théorème de Brouwer du théorème de Kakutani.
+:::
+
+*Réponse.* On prend $F(x) = \{f(x)\}$ : hcs, à valeurs convexes et fermées.
+
+::: {#exr-pn-c5}
+## Trois coûts différents
+
+Dans l'@exm-pn-cournot, les coûts unitaires sont $10$, $20$ et $30$. Trouver l'équilibre.
+:::
+
+*Réponse.* Prix $45$ ; quantités $35$, $25$ et $15$.
+
+::: {#exr-pn-c6}
+## Une part de profit
+
+Une entreprise a un profit strictement positif à l'équilibre. Pourquoi faut-il dire à qui elle appartient ? Que devient la loi de Walras si personne ne reçoit ce profit ?
+:::
+
+*Réponse.* Le profit est un revenu. S'il se perd, $p \cdot z$ est strictement négatif : à la fin, un bien dont le prix est positif reste en trop.
+
+::: {#exr-pn-c7}
+## Des goûts plus différents
+
+Les goûts de l'atelier deviennent $(0{,}31\,;0{,}8)$. Les prix changent-ils ? Que consomme le propriétaire ?
+:::
+
+*Réponse.* Non : $62 + 88 = 150$. Il consomme $12{,}4$ unités du produit 1 et $34{,}5$ du produit 2.
+
+::: {#exr-pn-c8}
+## Programmer un contrôle
+
+Écrire en R et en Python une fonction qui reçoit une matrice $M$ de parts de budget et des prix $p$, et qui dit si $p$ est un équilibre de l'@exm-pn-quatre. L'essayer sur $(0{,}4\,;0{,}3\,;0{,}2\,;0{,}1)$ puis sur le centre.
+:::
+
+*Réponse.* Vrai, puis faux : au centre, $Mp - p = (0{,}1\,;0{,}1\,;-0{,}05\,;-0{,}15)$.

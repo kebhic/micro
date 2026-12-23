@@ -47,6 +47,8 @@ def page(chemin, titre, desc, corps, scripts=(), actif=None):
     s = "".join(f'<script src="{h}assets/{x}" defer></script>' for x in ("site.js", *scripts))
     t = titre if chemin == "index.html" else f"{titre} · Bibliothèque de microéconomie"
     (R / chemin).parent.mkdir(exist_ok=True)
+    if "MathJax" not in corps:  # formules courtes hors MathJax : \\(n\\) devient n en italique
+        corps = re.sub(r"\\\((\w)\\\)", r"<i>\1</i>", corps)
     corps = "".join(x if x.startswith("<") else re.sub(r" ([:;?!»])|(«) ", lambda m: "\u00a0" + m[1] if m[1] else "«\u00a0", x) for x in re.split(r"(<script.*?</script>|<[^>]+>)", corps, flags=re.S))
     (R / chemin).write_text(f"""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
