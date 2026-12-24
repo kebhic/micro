@@ -1,0 +1,1208 @@
+# Comparer des risques {#sec-cr}
+
+```{r}
+#| label: cr-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Une coopérative doit choisir une semence pour deux cents familles. Elle a les chances de chaque récolte. Elle ne connaît pas les goûts de chacun : les uns craignent beaucoup le risque, d'autres moins. Peut-elle dire qu'une semence est meilleure **pour tous**, sans rien leur demander ?
+
+Au chapitre 5, le risque était fixé, et l'on comparait des personnes. Ici, on fait l'inverse : on compare des risques, devant toutes les personnes à la fois.
+
+::: {.enonce titre="Le problème du chapitre"}
+Quand un risque est-il pire qu'un autre pour tous ceux qui craignent le risque ? Et que fait-on quand l'avenir devient plus incertain ?
+:::
+
+La réponse que l'on donne souvent, « quand la variance est plus grande », est fausse. La @fig-cr-carte montre ce qui la remplace.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, théorème ou corollaire est démontré, pour des lois à nombre fini de valeurs.
+
+**Outils mathématiques.** Inégalité de Jensen (*Mathématiques 2*, proposition 2.7) ; lemme de Farkas (*Mathématiques 3*, théorème 2.2) ; théorème de Pratt (chapitre 5).
+
+**Un mot à fixer.** Au chapitre 5, « plus prudente » voulait dire « qui craint davantage le risque ». Les économistes emploient aussi *prudence* dans un autre sens, celui de Kimball, que l'on verra à la fin. Pour éviter toute confusion, nous dirons ici **craindre le risque** pour le premier sens, et **précaution** pour le second.
+
+::: {#fig-cr-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-cr-ordre1} Pour tous}\\ ceux qui aiment\\ avoir plus};
+  \node[boite=orangeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-cr-eclater}, \ref*{sec-cr-aires}}\\ éclater un risque,\\ mesurer des aires};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-cr-theoreme} Le théorème}\\ trois façons\\ de dire « pire »};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-cr-variance}, \ref*{sec-cr-inegalite}}\\ la variance,\\ l'inégalité};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-cr-epargne} Épargner}\\ quand l'avenir\\ s'assombrit};
+  \node[boite=grisA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-cr-precaution} La précaution}\\ une autre mesure};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1929" lieu="Oxford, Cambridge, Zurich"}
+Hardy, Littlewood et Pólya comparent des sommes de fonctions convexes [@HardyLittlewoodPolya1929]. Aucun économiste ne le remarque.
+:::
+
+::: {.jalon an="1953" lieu="Washington"}
+Blackwell compare des expériences : l'une est l'autre, brouillée par un bruit [@Blackwell1953].
+:::
+
+::: {.jalon an="1968" lieu="Harvard"}
+Leland montre qu'un avenir incertain peut faire épargner davantage [@Leland1968].
+:::
+
+::: {.jalon an="1969" lieu="États-Unis, Jérusalem"}
+Hadar et Russell, Hanoch et Levy donnent des règles pour ranger des risques sans connaître l'utilité [@HadarRussell1969 ; @HanochLevy1969].
+:::
+
+::: {.jalon an="1970" lieu="Harvard, Yale"}
+Rothschild et Stiglitz définissent ce qu'est un risque « plus grand » [@RothschildStiglitz1970]. La même année et dans la même revue, Atkinson fait le même travail pour l'inégalité [@Atkinson1970].
+:::
+
+::: {.jalon an="1990" lieu="Ann Arbor"}
+Kimball mesure la précaution comme Pratt mesurait l'aversion au risque [@Kimball1990].
+:::
+
+::: {.sources}
+Sur l'histoire du théorème et l'erreur de sa première preuve, @LeshnoLevySpector1997, @MachinaPratt1997 et @Rasmusen2019. Les articles sont décrits d'après leurs résumés, des extraits et ces études. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Mieux pour tout le monde {#sec-cr-ordre1}
+
+::: {#def-cr-repartition}
+## Fonction de répartition
+
+La **fonction de répartition** d'un gain incertain $X$ est $F_X(t) = \mathrm{P}(X \le t)$ : la chance de recevoir $t$ ou moins.
+:::
+
+C'est un escalier, qui monte de $0$ à $1$. Plus il est **bas**, mieux c'est : une petite chance d'avoir peu.
+
+::: {#def-cr-ordre1}
+## Dominance d'ordre 1
+
+$X$ **domine $Y$ à l'ordre 1** si $F_X(t) \le F_Y(t)$ pour tout $t$.
+:::
+
+::: {#lem-cr-tranches}
+## Compter par tranches
+
+Soit $z_1 < \dots < z_n$ une liste de nombres qui contient toutes les valeurs de $X$. Pour toute fonction $u$,
+$$\mathrm{E}[u(X)] = u(z_1) + \sum_{k = 1}^{n - 1}\big(1 - F_X(z_k)\big)\big(u(z_{k + 1}) - u(z_k)\big).$$
+:::
+
+::: {.proof}
+Si $X = z_j$, alors $u(X)$ est $u(z_1)$ plus les marches de $k = 1$ à $j - 1$. La marche $k$ est donc franchie quand $X > z_k$, avec la probabilité $1 - F_X(z_k)$.
+:::
+
+::: {#thm-cr-ordre1}
+## Trois façons de dire « mieux pour tous »
+
+Les affirmations suivantes sont équivalentes.
+
+1. **Les goûts.** $\mathrm{E}[u(X)] \ge \mathrm{E}[u(Y)]$ pour toute fonction $u$ croissante.
+2. **Les chances.** $X$ domine $Y$ à l'ordre 1.
+3. **Les gains.** On peut réaliser les deux risques avec un même tirage, de sorte que $X \ge Y$ **à chaque fois**.
+:::
+
+::: {.proof}
+*1 implique 2.* On prend $u(x) = 0$ si $x \le t$, et $1$ si $x > t$ : elle est croissante, et $\mathrm{E}[u(X)] = 1 - F_X(t)$.
+
+*2 implique 3.* On tire un point $s$ au hasard sur le segment $]0, 1]$, et l'on donne à chacun le plus petit $z$ tel que $F(z) \ge s$. Le gain est au plus $z$ quand $s \le F(z)$, ce qui arrive avec la probabilité $F(z)$ : chacun reçoit bien sa loi. Si $F_X(z) \ge s$, alors $F_Y(z) \ge s$ : $Y$ s'arrête au plus tard là où $X$ s'arrête, donc $X \ge Y$.
+
+*3 implique 1.* $u(X) \ge u(Y)$ à chaque tirage, donc en moyenne.
+:::
+
+La troisième affirmation est la plus parlante : à l'ordre 1, il n'y a plus vraiment de choix. Tout le monde serait d'accord, le craintif et le joueur.
+
+::: {#exm-cr-irrigation}
+## Irriguer
+
+Un champ sec rapporte $100$, $500$ ou $900$, avec les probabilités $0{,}4$, $0{,}4$ et $0{,}2$. Irrigué : $0{,}2$, $0{,}4$ et $0{,}4$. Comparer. Réaliser les deux avec un même tirage.
+:::
+
+**Résolution.** $F_{\text{sec}}$ vaut $0{,}4$, puis $0{,}8$, puis $1$ ; $F_{\text{irr}}$ vaut $0{,}2$, $0{,}6$, $1$ : plus bas partout. *Tirage commun* : on coupe $]0, 1]$ en cinq parts de $0{,}2$.
+
+| part | $1$ | $2$ | $3$ | $4$ | $5$ |
+|:---------|:---:|:---:|:---:|:---:|:---:|
+| sec | $100$ | $100$ | $500$ | $500$ | $900$ |
+| irrigué | $100$ | $500$ | $500$ | $900$ | $900$ |
+
+**Résultat.** L'irrigation domine : dans deux cas sur cinq, elle fait gagner $400$, et ne fait jamais perdre (@fig-cr-ordre1). Si l'eau est gratuite, la question est réglée sans connaître personne.
+
+::: {#fig-cr-ordre1}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0092cm, y=3.9cm]
+  \draw[axe] (0,0) -- (1090,0) node[right, etiq] {gain}; \draw[axe] (0,0) -- (0,1.15) node[above, etiq] {chance d'avoir moins};
+  \foreach \y/\t in {0.2/{0{,}2},0.4/{0{,}4},0.6/{0{,}6},0.8/{0{,}8},1/1} {\draw[draw=grisA!22] (0,\y) -- (1040,\y); \node[etiq, anchor=east] at (0,\y) {$\t$};} \foreach \x in {100,500,900} {\node[etiq, anchor=north] at (\x,-0.01) {$\x$};}
+  \fill[vertA!15] (100,0.2) rectangle (500,0.4); \fill[vertA!15] (500,0.6) rectangle (900,0.8);
+  \draw[draw=orangeA, line width=1.8pt] (0,0) -- (100,0) -- (100,0.4) -- (500,0.4) -- (500,0.8) -- (900,0.8) -- (900,1) -- (1040,1);
+  \draw[draw=bleuA, line width=1.8pt] (100,0.2) -- (500,0.2) -- (500,0.6) -- (900,0.6) -- (900,0.8);
+  \node[etiq, text=orangeA, anchor=south] at (300,0.41) {sec}; \node[etiq, text=bleuA, anchor=north] at (300,0.19) {irrigué};
+\end{tikzpicture}
+```
+
+Le champ irrigué a la courbe la plus basse. La surface entre les deux est l'écart des moyennes, $160$.
+
+:::
+
+::: {#exm-cr-moyenne}
+## Une moyenne plus haute ne suffit pas
+
+Comparer $500$ sûrs, et $X$ : $1\,000$ avec $0{,}9$, $100$ avec $0{,}1$.
+:::
+
+**Résolution.** $\mathrm{E}[X] = 910$. Mais $F_X(100) = 0{,}1$, alors que la somme sûre n'a aucune chance de tomber à $100$. Les courbes se croisent.
+
+**Résultat.** Pas de dominance. Presque tout le monde prendrait $X$ ; « presque » n'est pas « tous ». La dominance implique une moyenne plus haute, jamais l'inverse.
+
+## Éclater un risque {#sec-cr-eclater}
+
+On cherche à présent ce qui déplaît à tous ceux qui **craignent** le risque. Voici le geste élémentaire.
+
+::: {#def-cr-eclatement}
+## Éclatement
+
+On **éclate** un gain incertain $X$ en remplaçant un ou plusieurs de ses lots par des loteries de **même moyenne** que le lot remplacé. Le résultat s'écrit $Y = X + B$, où le **bruit** $B$ vérifie $\mathrm{E}[B \mid X = x] = 0$ pour chaque valeur $x$ de $X$.
+:::
+
+$\mathrm{E}[B \mid X = x]$ est la moyenne de $B$ dans les cas où $X = x$. Le bruit peut dépendre de $X$, mais il est juste en moyenne, quel que soit $X$.
+
+::: {#exm-cr-eclater}
+## Trois récoltes
+
+$A$ rapporte $300$ ou $700$, à chances égales. On remplace $300$ par « $100$ ou $500$ », et $700$ par « $500$ ou $900$ », à pile ou face. Qu'obtient-on ? On éclate ensuite le lot $500$ en « $100$ ou $900$ ».
+:::
+
+**Résolution.** *Premier éclatement*, $B$ : $100$ avec $\frac14$, $500$ avec $\frac14 + \frac14 = \frac12$, $900$ avec $\frac14$. *Second*, $C$ : $100$ avec $\frac14 + \frac14 = \frac12$, $900$ avec $\frac12$.
+
+**Résultat.** La moyenne reste $500$. Les masses s'éloignent du centre (@fig-cr-eclater).
+
+::: {#fig-cr-eclater}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0042cm, y=2.7cm]
+  \foreach \o/\n/\l in {0/A/{300/0.5,700/0.5}, 1250/B/{100/0.25,500/0.5,900/0.25}, 2500/C/{100/0.5,900/0.5}} {\begin{scope}[shift={(\o,0)}]
+    \draw[axe] (0,0) -- (1040,0); \foreach \x in {100,500,900} {\node[etiq, anchor=north] at (\x,-0.02) {$\x$};}
+    \foreach \x/\y in \l {\draw[draw=bleuA, line width=5pt] (\x,0) -- (\x,\y);} \draw[draw=rougeA, line width=0.9pt, dashed] (500,0) -- (500,0.66); \node[etiq] at (500,0.75) {$\n$};
+  \end{scope}}
+  \draw[->, draw=orangeA, line width=1.3pt] (1060,0.4) -- (1230,0.4); \draw[->, draw=orangeA, line width=1.3pt] (2310,0.4) -- (2480,0.4);
+\end{tikzpicture}
+```
+
+Deux éclatements. La moyenne, en rouge, ne bouge pas.
+
+:::
+
+::: {#exm-cr-equivalents}
+## Ce qu'en pensent deux personnes
+
+Calculer les équivalents certains de $A$, $B$ et $C$, avec $\sqrt x$ et avec $\ln x$.
+:::
+
+**Résolution.** *Racine* : $\left(\frac{\sqrt{300} + \sqrt{700}}{2}\right)^2 \approx 479$ ; $449$ ; $400$. *Logarithme* : $\sqrt{210\,000} \approx 458$ ; $387$ ; $300$.
+
+**Résultat.** Toutes deux rangent $A$, puis $B$, puis $C$. L'inégalité de Jensen, lot par lot, l'annonçait : un éclatement ne plaît à personne qui craigne le risque. La vraie question est l'inverse : si **tous** préfèrent $X$ à $Y$, est-ce toujours un éclatement ?
+
+## Des aires {#sec-cr-aires}
+
+Pour le savoir, il faut un test. Comparer les répartitions ne suffit plus : elles se croisent.
+
+::: {#def-cr-ordre2}
+## Aire cumulée, dominance d'ordre 2
+
+L'**aire cumulée** de $X$ est $S_X(t)$, l'aire sous l'escalier $F_X$, à gauche de $t$. $X$ **domine $Y$ à l'ordre 2** si $S_X(t) \le S_Y(t)$ pour tout $t$.
+:::
+
+::: {#lem-cr-aires}
+## Deux formules
+
+1. $S_X(t) = \mathrm{E}[\max(t - X, 0)]$ : c'est le **manque moyen** par rapport à $t$.
+2. Soit $\varphi$ une fonction convexe, et $z_1 < \dots < z_n$. Il existe un nombre $\beta$ et des nombres $c_2, \dots, c_{n - 1} \ge 0$ tels que, pour chaque $z$ de la liste,
+$$\varphi(z) = \varphi(z_n) + \beta(z - z_n) + \sum_{k = 2}^{n - 1}c_k\max(z_k - z, 0).$$
+:::
+
+::: {.proof}
+*1.* Un lot $x$ de probabilité $p$ ajoute une marche de hauteur $p$ à partir de $x$. À gauche de $t$, elle a pour aire $p\max(t - x, 0)$. On additionne les lots.
+
+*2.* Soit $s_k = \frac{\varphi(z_{k + 1}) - \varphi(z_k)}{z_{k + 1} - z_k}$. Comme $\varphi$ est convexe, ces pentes augmentent avec $k$. On pose $\beta = s_{n - 1}$ et $c_k = s_k - s_{k - 1} \ge 0$. Le membre de droite est affine entre deux points voisins, et vaut $\varphi(z_n)$ en $z_n$. Entre $z_k$ et $z_{k + 1}$, sa pente est $s_{n - 1} - \sum_{j > k}c_j = s_k$ : c'est celle qu'il faut.
+:::
+
+La seconde formule dit que toute fonction convexe est faite de **briques** très simples, les manques. Pour comparer deux risques devant toutes les fonctions convexes, il suffira donc de regarder les manques.
+
+::: {#exm-cr-aires}
+## Trois aires
+
+Calculer $S(300)$, $S(500)$, $S(700)$ et $S(900)$ pour $A$, $B$ et $C$.
+:::
+
+**Résolution.** Pour $A$ à $700$ : $\frac12(700 - 300) + 0 = 200$. De même pour les autres.
+
+| $t$ | $300$ | $500$ | $700$ | $900$ |
+|:-----|:-----:|:-----:|:-----:|:-----:|
+| $A$ | $0$ | $100$ | $200$ | $400$ |
+| $B$ | $50$ | $100$ | $250$ | $400$ |
+| $C$ | $100$ | $200$ | $300$ | $400$ |
+
+**Résultat.** $S_A \le S_B \le S_C$ (@fig-cr-aires). À droite, les trois se rejoignent : $S(900) = 900 - 500$. C'est la marque d'une moyenne commune.
+
+::: {#fig-cr-aires}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0092cm, y=0.0115cm]
+  \draw[axe] (0,0) -- (1060,0) node[right, etiq] {$t$}; \draw[axe] (0,0) -- (0,460) node[above, etiq] {manque moyen};
+  \foreach \x in {100,300,500,700,900} {\draw (\x,0) -- (\x,-6); \node[etiq, anchor=north] at (\x,-8) {$\x$};} \foreach \y in {100,200,300,400} {\draw[draw=grisA!22] (0,\y) -- (1000,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \draw[draw=rougeA, line width=1.7pt] (100,0) -- (900,400); \draw[draw=orangeA, line width=1.7pt] (100,0) -- (500,100) -- (900,400); \draw[draw=bleuA, line width=1.7pt] (0,0) -- (300,0) -- (700,200) -- (900,400) -- (940,440);
+  \node[eq] at (500,100) {}; \node[eq] at (900,400) {};
+  \node[etiq, text=rougeA, anchor=south east] at (480,195) {$C$}; \node[etiq, text=orangeA, anchor=south east] at (330,58) {$B$}; \node[etiq, text=bleuA, anchor=north west] at (610,152) {$A$};
+\end{tikzpicture}
+```
+
+Les aires cumulées. Plus la courbe est haute, plus le risque est grand, pour tous.
+
+:::
+
+## Le théorème {#sec-cr-theoreme}
+
+::: {#thm-cr-hlp}
+## Un risque plus grand (d'après Hardy, Littlewood et Pólya, Blackwell, Rothschild et Stiglitz)
+
+Soit $X$ et $Y$ deux gains de **même moyenne**. Les affirmations suivantes sont équivalentes.
+
+1. **Les goûts.** $\mathrm{E}[u(X)] \ge \mathrm{E}[u(Y)]$ pour toute fonction concave $u$.
+2. **Les aires.** $S_X(t) \le S_Y(t)$ pour tout $t$.
+3. **Le bruit.** $Y$ a la loi d'un éclatement de $X$ : $X + B$, avec $\mathrm{E}[B \mid X = x] = 0$ pour tout $x$.
+:::
+
+::: {.proof}
+*3 implique 1.* Quand $X = x$, $x + B$ a pour moyenne $x$. L'inégalité de Jensen donne $\mathrm{E}[u(x + B) \mid X = x] \le u(x)$. On prend la moyenne sur les valeurs $x$.
+
+*1 implique 2.* La fonction $u(x) = -\max(t - x, 0)$ est concave, et $\mathrm{E}[u(X)] = -S_X(t)$.
+
+*2 implique 1.* Soit $\varphi = -u$, convexe, et $z_1 < \dots < z_n$ toutes les valeurs de $X$ et de $Y$. Le @lem-cr-aires donne
+$$\mathrm{E}[\varphi(X)] = \varphi(z_n) + \beta\big(\mathrm{E}[X] - z_n\big) + \sum_kc_kS_X(z_k).$$
+La même formule vaut pour $Y$. Les moyennes sont égales, $c_k \ge 0$ et $S_X(z_k) \le S_Y(z_k)$ : $\mathrm{E}[\varphi(X)] \le \mathrm{E}[\varphi(Y)]$.
+
+*1 implique 3.* Soit $x_i$ les valeurs de $X$, de probabilités $p_i > 0$, et $y_j$ celles de $Y$, de probabilités $q_j > 0$. On cherche la probabilité $k_{ij} \ge 0$ d'avoir ensemble $X = x_i$ et $Y = y_j$, avec
+$$\sum_jk_{ij} = p_i, \qquad \sum_jk_{ij}\,y_j = p_ix_i, \qquad \sum_ik_{ij} = q_j.$$
+Les deux premières conditions disent que $Y$, sachant $X = x_i$, a pour moyenne $x_i$. Supposons que ce système linéaire n'ait pas de solution positive. Le lemme de Farkas donne des nombres $a_i$, $b_i$, $c_j$ tels que
+$$a_i + b_iy_j + c_j \ge 0 \ \text{ pour tous } i, j, \qquad \sum_ip_i(a_i + b_ix_i) + \sum_jq_jc_j < 0.$$
+On pose $\varphi(z) = \max_i(-a_i - b_iz)$ : c'est un maximum de fonctions affines, donc une fonction convexe. La première inégalité dit que $c_j \ge \varphi(y_j)$, et la définition de $\varphi$, que $a_i + b_ix_i \ge -\varphi(x_i)$. Donc
+$$0 > \sum_ip_i(a_i + b_ix_i) + \sum_jq_jc_j \ge -\mathrm{E}[\varphi(X)] + \mathrm{E}[\varphi(Y)].$$
+La fonction concave $u = -\varphi$ préfère $Y$ à $X$, ce que l'affirmation 1 interdit.
+:::
+
+Trois langues disent donc la même chose : celle des **goûts**, que l'on ne peut pas vérifier un par un ; celle des **aires**, que l'on calcule ; celle du **bruit**, que l'on comprend. La @fig-cr-theoreme montre le circuit.
+
+::: {#fig-cr-theoreme}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[boite=vertA, text width=54mm] (g) at (0,0) {\textbf{Les goûts}\\ toute utilité concave préfère $X$};
+  \node[boite=orangeA, text width=44mm] (a) at (-4.5,-3) {\textbf{Les aires}\\ $S_X \le S_Y$ : on calcule};
+  \node[boite=violetA, text width=44mm] (b) at (4.5,-3) {\textbf{Le bruit}\\ $Y = X + B$ : on comprend};
+  \draw[fleche] ([xshift=-22mm]g.south) -- node[left=2pt, etiq] {une brique} ([xshift=-9mm]a.north); \draw[fleche] ([xshift=9mm]a.north) -- node[right=3pt, etiq, align=left] {toutes les\\ briques} ([xshift=-7mm]g.south);
+  \draw[fleche] ([xshift=7mm]g.south) -- node[left=3pt, etiq] {Farkas} ([xshift=-9mm]b.north); \draw[fleche] ([xshift=9mm]b.north) -- node[right=2pt, etiq] {Jensen} ([xshift=22mm]g.south);
+\end{tikzpicture}
+```
+
+Organigramme du théorème : quatre implications, toutes par les goûts.
+
+:::
+
+::: {#exm-cr-bruit}
+## Écrire le bruit
+
+Pour $A$ et $B$ de l'@exm-cr-eclater, écrire le tableau des $k_{ij}$ et vérifier les trois conditions.
+:::
+
+**Résolution.** Chaque ligne partage la probabilité de $A$ entre les deux lots qui le remplacent.
+
+| | $100$ | $500$ | $900$ | total |
+|:------|:-----:|:-----:|:-----:|:-----:|
+| $A = 300$ | $0{,}25$ | $0{,}25$ | $0$ | $0{,}5$ |
+| $A = 700$ | $0$ | $0{,}25$ | $0{,}25$ | $0{,}5$ |
+| total | $0{,}25$ | $0{,}5$ | $0{,}25$ | $1$ |
+
+Première ligne : $\frac{0{,}25 \times 100 + 0{,}25 \times 500}{0{,}5} = 300$. Seconde : $700$.
+
+**Résultat.** Le bruit est $\pm 200$, à pile ou face, quel que soit $A$. $B$ est la récolte $A$, à laquelle on ajoute un pari juste.
+
+::: {#exm-cr-faux}
+## Plus étalé, et pourtant
+
+$X$ rapporte $200$ ou $600$, à chances égales. $Y$ rapporte $100$, $400$ ou $700$, avec $\frac14$, $\frac12$, $\frac14$. $Y$ est-il un éclatement de $X$ ?
+:::
+
+**Résolution.** Les moyennes sont $400$. $Y$ va plus loin des deux côtés, et sa variance est plus grande : $45\,000$ contre $40\,000$. Mais $S_X(400) = \frac12 \times 200 = 100$, et $S_Y(400) = \frac14 \times 300 = 75$.
+
+**Résultat.** Non : à $400$, l'ordre des aires se renverse. Il existe quelqu'un qui craint le risque et préfère $Y$ : celui qui veut avant tout ne pas manquer de $400$. L'œil se trompe ; l'aire, non.
+
+::: {.portrait nom="Godfrey Harold Hardy" dates="1877 – 1947" lieux="Cranleigh, Cambridge, Oxford" initiales="GH" image="images/portraits/hardy.jpg" index="Hardy, Godfrey Harold"}
+**La beauté d'abord.** Né dans le Surrey, élève à Winchester puis à Trinity College, il enseigne à Cambridge et à Oxford. Il travaille trente-cinq ans avec John Littlewood. En 1913, il reçoit une lettre d'un inconnu, Ramanujan, reconnaît un génie et le fait venir d'Inde. Dans *A Mathematician's Apology*, en 1940, il défend une mathématique sans utilité pratique, et écrit qu'il n'y a pas de place durable pour ce qui est laid.
+
+**Lien avec le chapitre.** L'article de 1929, écrit avec Littlewood et Pólya, contient l'idée du @thm-cr-hlp. Une page de mathématique « pure » sert aujourd'hui à comparer des récoltes et des impôts.
+
+::: {.plusloin}
+@HardyLittlewoodPolya1929 ; notice de l'archive MacTutor [@MacTutorHardy].
+:::
+:::
+
+### Quand les moyennes diffèrent
+
+::: {#prp-cr-moyennes}
+## Pour tous ceux qui aiment avoir plus et craignent le risque
+
+Soit $X$ et $Y$ deux gains quelconques. $\mathrm{E}[u(X)] \ge \mathrm{E}[u(Y)]$ pour toute fonction $u$ **croissante et concave**, si et seulement si $X$ domine $Y$ à l'ordre 2.
+:::
+
+::: {.proof}
+*Nécessité* : $-\max(t - x, 0)$ est croissante et concave en $x$. *Suffisance* : si $u$ est croissante, $\varphi = -u$ est décroissante, donc $\beta \le 0$ dans le @lem-cr-aires. Pour $z \le z_n$, $\beta(z - z_n) = |\beta|\max(z_n - z, 0)$ : c'est encore une brique. Donc $\mathrm{E}[\varphi(X)] = \varphi(z_n) + |\beta|S_X(z_n) + \sum_kc_kS_X(z_k)$, et chaque terme est plus petit pour $X$.
+:::
+
+::: {#exm-cr-moyennes}
+## Deux comparaisons
+
+$A$ rapporte $300$ ou $700$. La comparer à $D'$ : $100$ ou $800$, à chances égales ; puis à $400$ sûrs.
+:::
+
+**Résolution.** *$D'$* : $S_A$ vaut $0$, $200$, $300$ en $300$, $700$, $800$ ; $S_{D'}$ vaut $100$, $300$, $350$. $A$ domine. *$400$ sûrs* : $S(400) = 0$ contre $50$ pour $A$ ; mais $S(700) = 300$ contre $200$.
+
+**Résultat.** $A$ bat $D'$ pour tous ceux qui craignent le risque : moyenne plus haute et risque plus petit. Contre $400$ sûrs, il n'y a pas de réponse commune : le plus craintif renonce à $100$ en moyenne, l'autre non.
+
+## La variance ne suffit pas {#sec-cr-variance}
+
+::: {#cor-cr-variance}
+## Un éclatement augmente la variance
+
+Si $Y$ est un éclatement de $X$, alors $\mathrm{Var}(Y) = \mathrm{Var}(X) + \mathrm{E}[B^2]$.
+:::
+
+::: {.proof}
+Les moyennes sont égales, et $\mathrm{E}[(X + B)^2] = \mathrm{E}[X^2] + 2\mathrm{E}[XB] + \mathrm{E}[B^2]$. Or $\mathrm{E}[XB] = \sum_ip_ix_i\,\mathrm{E}[B \mid X = x_i] = 0$.
+:::
+
+La réciproque est fausse, et c'est important : beaucoup de rapports ne donnent que la moyenne et la variance.
+
+::: {#exm-cr-jumeaux}
+## Deux faux jumeaux
+
+$D$ rapporte $100$ avec $0{,}2$, $600$ avec $0{,}8$. $E$ rapporte $400$ avec $0{,}8$, $900$ avec $0{,}2$. Calculer moyennes, variances, équivalents certains et aires.
+:::
+
+**Résolution.** *Moyennes* : $500$ et $500$. *Variances* : $0{,}2 \times 400^2 + 0{,}8 \times 100^2 = 40\,000$, et de même pour $E$. *Équivalents certains* : racine, $466$ et $484$ ; logarithme, $419$ et $470$. *Aires* : $S_D(400) = 60$ contre $0$ ; $S_D(600) = 100$ contre $160$.
+
+**Résultat.** Mêmes moyennes, mêmes variances, deux risques très différents : l'un cache une catastrophe, l'autre une bonne surprise. Aucun ne domine (@fig-cr-jumeaux). Les deux personnes préfèrent $E$ ; on verra pourquoi à la @sec-cr-precaution.
+
+::: {#fig-cr-jumeaux}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0092cm, y=0.0115cm]
+  \draw[axe] (0,0) -- (1060,0) node[right, etiq] {$t$}; \draw[axe] (0,0) -- (0,460) node[above, etiq] {manque moyen};
+  \foreach \x in {100,400,500,600,900} {\draw (\x,0) -- (\x,-6); \node[etiq, anchor=north] at (\x,-8) {$\x$};} \foreach \y in {100,200,300,400} {\draw[draw=grisA!22] (0,\y) -- (1000,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \fill[orangeA!16] (100,0) -- (400,0) -- (500,80) -- cycle; \fill[bleuA!14] (500,80) -- (600,100) -- (900,400) -- cycle;
+  \draw[draw=orangeA, line width=1.7pt] (100,0) -- (600,100) -- (900,400) -- (940,440); \draw[draw=bleuA, line width=1.7pt] (0,0) -- (400,0) -- (900,400);
+  \node[eq] at (500,80) {}; \node[etiq, text=orangeA, anchor=south] at (240,62) {$D$ : le pire possible}; \node[etiq, text=bleuA, anchor=south east] at (690,240) {$E$};
+\end{tikzpicture}
+```
+
+Les aires de $D$ et de $E$ se croisent. Leurs surfaces d'écart sont égales : c'est l'égalité des variances.
+
+:::
+
+::: {#exm-cr-variance-inverse}
+## Une variance plus grande, et préférée
+
+$E'$ rapporte $390$ avec $0{,}8$, $940$ avec $0{,}2$. La comparer à $D$.
+:::
+
+**Résolution.** Moyenne $500$, variance $0{,}8 \times 110^2 + 0{,}2 \times 440^2 = 48\,400$, plus grande que $40\,000$. Équivalents certains : $481$ contre $466$ (racine), $465$ contre $419$ (logarithme).
+
+**Résultat.** Deux personnes qui craignent le risque préfèrent la plus grande variance. « Plus de variance, donc plus de risque » est faux.
+
+Il existe un cas où la variance dit vrai : quand les deux risques ont la **même forme**.
+
+::: {#def-cr-forme}
+## Même forme
+
+Deux gains ont la **même forme** s'ils s'écrivent $m + \sigma Z$ et $m' + \sigma'Z$, avec le même $Z$, de moyenne nulle et de variance $1$, et $\sigma, \sigma' \ge 0$.
+:::
+
+::: {#prp-cr-forme}
+## Le cas où la variance suffit
+
+Si deux gains ont la même forme et la même moyenne $m$, celui qui a la plus petite variance domine l'autre à l'ordre 2.
+:::
+
+::: {.proof}
+Soit $X = m + \sigma Z$, $Y = m + \sigma'Z$, $\sigma < \sigma'$ et $\lambda = \frac{\sigma}{\sigma'}$. Alors $X = (1 - \lambda)m + \lambda Y$. Si $u$ est concave, $\mathrm{E}[u(X)] \ge (1 - \lambda)u(m) + \lambda\mathrm{E}[u(Y)]$. Comme $u(m) \ge \mathrm{E}[u(Y)]$, le membre de droite est au moins $\mathrm{E}[u(Y)]$.
+:::
+
+C'est le cas de deux placements dans le **même** actif, en quantités différentes. Ce n'est pas celui de deux semences.
+
+::: {#exm-cr-doses}
+## Des doses
+
+Un pari donne $\pm 1$, à pile ou face. Comparer $500 \pm 200$, $500 \pm 400$, et $D$.
+:::
+
+**Résolution.** $500 \pm 200$ est $A$, et $500 \pm 400$ est $C$ : même forme, $A$ domine. $D$ n'a que deux valeurs, mais avec d'autres chances : ce n'est pas la même forme. Et $S_A(400) = 50 < 60 = S_D(400)$, $S_A(600) = 150 > 100 = S_D(600)$.
+
+**Résultat.** $A$ et $D$ ont la même variance, $40\,000$, et ne se comparent pas.
+
+::: {#fig-cr-comparer}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5.5mm and 12mm, font=\small]
+  \node[boite=bleuA, text width=56mm] (a) {Écrire les deux répartitions $F_X$, $F_Y$};
+  \node[decision, below=of a, text width=24mm, inner sep=1pt] (b) {L'une est-elle\\ toujours en\\ dessous ?};
+  \node[boite=vertA, text width=50mm, right=of b] (b1) {Ordre 1 : tout le monde\\ est d'accord};
+  \node[decision, below=of b, text width=24mm, inner sep=1pt] (c) {Une aire est-elle\\ toujours en\\ dessous ?};
+  \node[boite=vertA, text width=50mm, right=of c] (c1) {Ordre 2 : d'accord, tous ceux\\ qui craignent le risque};
+  \node[boite=orangeA, text width=56mm, below=of c] (d) {Pas de réponse commune :\\ il faut demander les goûts};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : comparer deux risques. La variance n'y figure pas.
+
+:::
+
+La @fig-cr-comparer résume la méthode. Pour les aires, il suffit de comparer aux valeurs prises par $X$ et $Y$ : entre elles, les deux courbes sont des segments.
+
+## L'inégalité {#sec-cr-inegalite}
+
+Remplaçons les chances par des personnes. Une répartition de revenus entre $n$ personnes est comme une loterie qui donnerait chaque revenu avec la probabilité $\frac1n$. Un éclatement devient un transfert du pauvre vers le riche.
+
+::: {#cor-cr-inegalite}
+## Quand tous les juges sont d'accord
+
+Soit deux répartitions du même total entre $n$ personnes. Pour chaque $k$, soit $L_k$ la somme des $k$ plus petits revenus. Tous les juges qui évaluent une répartition par $\sum_hU(x_h)$, avec $U$ concave, préfèrent la première, ou y sont indifférents, si et seulement si $L_k \ge L_k'$ pour tout $k$.
+:::
+
+::: {.proof}
+D'après le @thm-cr-hlp, la condition est $S \le S'$. Il reste à passer des aires aux sommes. Soit $M(t) = \sum_h\max(t - x_h, 0) = nS(t)$. Pour tous $k$ et $t$, la somme des $t - x_h$ sur les $k$ plus pauvres est au plus $M(t)$ : $kt - L_k \le M(t)$. Il y a égalité si $t$ est le $k$-ième revenu, et, à $t$ fixé, si $k$ est le nombre de personnes sous $t$. Donc
+$$M(t) = \max_{0 \le k \le n}(kt - L_k), \qquad L_k = \max_t\big(kt - M(t)\big) \text{ pour } k \ge 1.$$
+De grandes sommes $L_k$ donnent un petit $M$, et réciproquement.
+:::
+
+La courbe des $L_k$, rapportée au total, est la **courbe de Lorenz**. Quand deux courbes ne se croisent pas, tous les indices d'Atkinson de *Microéconomie 2* (chapitre 10) donnent le même classement.
+
+::: {#exm-cr-inegalite}
+## Trois villages
+
+Quatre personnes se partagent $1\,600$. Village 1 : $200$, $200$, $500$, $700$. Village 2 : $100$, $300$, $500$, $700$. Village 3 : $150$, $150$, $650$, $650$. Comparer.
+:::
+
+**Résolution.** Sommes cumulées : $200$, $400$, $900$, $1\,600$ ; $100$, $400$, $900$, $1\,600$ ; $150$, $300$, $950$, $1\,600$.
+
+**Résultat.** Le village 1 est plus égal que le 2, pour tous les juges. Le 1 et le 3 se croisent : le 1 traite mieux les pauvres, le 3 resserre le haut (@fig-cr-inegalite). Aucun calcul ne dispensera de dire ce qui compte le plus.
+
+::: {#fig-cr-inegalite}
+
+```{=latex}
+\begin{tikzpicture}[x=2.2cm, y=0.0031cm]
+  \draw[axe] (0,0) -- (4.4,0) node[right, etiq] {personnes}; \draw[axe] (0,0) -- (0,1750) node[above, etiq] {revenu cumulé};
+  \foreach \x in {1,2,3,4} {\draw (\x,0) -- (\x,-25); \node[etiq, anchor=north] at (\x,-30) {$\x$};} \foreach \y/\t in {400/400,800/800,1200/{1\,200},1600/{1\,600}} {\draw[draw=grisA!22] (0,\y) -- (4.2,\y); \node[etiq, anchor=east] at (0,\y) {$\t$};}
+  \draw[draw=grisA, line width=1pt, dashed] (0,0) -- (4,1600); \node[etiq, text=grisA, anchor=south east] at (2.55,1030) {égalité};
+  \draw[draw=bleuA, line width=1.7pt] (0,0) -- (1,200) -- (2,400) -- (3,900) -- (4,1600); \draw[draw=rougeA, line width=1.3pt, densely dashed] (0,0) -- (1,100) -- (2,400); \draw[draw=orangeA, line width=1.7pt] (0,0) -- (1,150) -- (2,300) -- (3,950) -- (4,1600);
+  \node[etiq, text=bleuA, anchor=west] at (0.25,1480) {village 1}; \node[etiq, text=rougeA, anchor=west] at (0.25,1330) {village 2 (tirets)}; \node[etiq, text=orangeA, anchor=west] at (0.25,1080) {village 3};
+\end{tikzpicture}
+```
+
+Les revenus cumulés des trois villages, des plus pauvres aux plus riches. Les courbes 1 et 3 se croisent.
+
+:::
+
+## Épargner par précaution {#sec-cr-epargne}
+
+Que fait-on quand l'avenir devient plus incertain ? On dit : « on épargne ». Est-ce une conséquence de la crainte du risque ?
+
+::: {#def-cr-epargne}
+## Épargne et précaution
+
+Une personne gagne $y_1$ aujourd'hui et $Y_2$ demain, un revenu incertain. Elle épargne $s$, positif ou négatif, pour maximiser $u(y_1 - s) + \mathrm{E}[u(Y_2 + s)]$. Son **épargne de précaution** est ce qu'elle épargne de plus que si $Y_2$ était remplacé par sa moyenne.
+:::
+
+Pour simplifier, l'épargne ne rapporte rien, et demain compte autant qu'aujourd'hui.
+
+::: {#prp-cr-epargne}
+## La condition (d'après Leland et Sandmo)
+
+On suppose $u'' < 0$. Éclater le revenu futur fait épargner plus, ou autant, dans **toutes** les situations, si et seulement si $u'$ est convexe.
+:::
+
+::: {.proof}
+L'épargne optimale annule $G(s) = -u'(y_1 - s) + \mathrm{E}[u'(Y_2 + s)]$, qui est décroissante en $s$.
+
+*Si $u'$ est convexe*, éclater $Y_2$ augmente $\mathrm{E}[u'(Y_2 + s)]$, d'après le @thm-cr-hlp appliqué à la fonction concave $-u'$. À l'ancienne épargne, $G$ devient positive ou nulle : la nouvelle est au moins aussi grande.
+
+*Si $u'$ n'est pas convexe*, il existe une loterie $Z$, de moyenne $m$, telle que $\mathrm{E}[u'(Z)] < u'(m)$. On prend $y_1 = m$. Avec $Y_2 = m$, l'épargne est nulle. Avec $Y_2 = Z$, $G(0) < 0$ : l'épargne devient négative.
+:::
+
+Craindre le risque, c'est $u'' \le 0$ : le hasard rend **malheureux**. Épargner par précaution, c'est $u'$ convexe : le hasard rend le dinar de demain plus **précieux** (@fig-cr-epargne). Ce sont deux choses différentes.
+
+::: {#fig-cr-epargne}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0056cm, y=1.55cm]
+  \draw[axe] (0,0) -- (1900,0) node[right, etiq] {revenu de demain}; \draw[axe] (0,0) -- (0,3.25) node[above, etiq] {$1\,000 \times u'$};
+  \draw[draw=bleuA, line width=1.8pt] plot[domain=330:1800, samples=90] ({\x},{1000/\x}); \draw[draw=orangeA, line width=1.4pt] (400,2.5) -- (1600,0.625);
+  \foreach \x/\y in {400/2.5,1600/0.625,1000/1,1000/1.5625} {\node[eq] at (\x,\y) {};} \draw[repere] (400,0) -- (400,2.5) -- (0,2.5); \draw[repere] (1600,0) -- (1600,0.625); \draw[repere] (1000,0) -- (1000,1.5625) -- (0,1.5625); \draw[repere] (1000,1) -- (0,1);
+  \foreach \x/\t in {400/400,1000/{1\,000},1600/{1\,600}} {\node[etiq, anchor=north] at (\x,-0.02) {$\t$};} \foreach \y/\t in {1/1,1.5625/{1{,}56},2.5/{2{,}5}} {\node[etiq, anchor=east] at (0,\y) {$\t$};}
+  \draw[<->, draw=vertA, line width=1.2pt] (1040,1.02) -- (1040,1.53); \node[etiq, text=vertA, anchor=west] at (1060,1.75) {le dinar de demain vaut plus}; \draw[draw=vertA!80] (1060,1.7) -- (1045,1.35); \node[etiq, text=bleuA, anchor=north east] at (690,1.42) {$u' = \frac1x$};
+\end{tikzpicture}
+```
+
+Avec un logarithme, un revenu de $400$ ou $1\,600$ donne au dinar de demain plus de valeur qu'un revenu sûr de $1\,000$.
+
+:::
+
+::: {#exm-cr-epargne}
+## Quatre cents ou mille six cents
+
+$y_1 = 1\,000$, et $Y_2$ vaut $400$ ou $1\,600$, à chances égales. Combien épargne-t-on, avec $u = \ln x$ ?
+:::
+
+**Résolution.** $\frac{1}{1\,000 - s} = \frac12\left(\frac{1}{400 + s} + \frac{1}{1\,600 + s}\right) = \frac{1\,000 + s}{(400 + s)(1\,600 + s)}$. Donc $(400 + s)(1\,600 + s) = (1\,000 - s)(1\,000 + s)$, soit $s^2 + 1\,000s - 180\,000 = 0$, et $s \approx 156$.
+
+**Résultat.** Avec un revenu sûr de $1\,000$, elle n'épargnerait rien. L'incertitude seule lui fait mettre de côté un sixième de son revenu.
+
+::: {#exm-cr-epargnes}
+## Quatre tempéraments
+
+Refaire avec $\sqrt x$, $-\mathrm{e}^{-0{,}002x}$ et $x - \frac{x^2}{4\,000}$.
+:::
+
+**Résolution.** *Racine* : $126$. *Exponentielle* : $\mathrm{e}^{-0{,}002(1\,000 - s)} = \mathrm{e}^{-0{,}002(1\,000 + s)}\cosh(1{,}2)$, donc $s = \frac{\ln\cosh 1{,}2}{0{,}004} \approx 148$. *Second degré* : $u'$ est affine, donc $\mathrm{E}[u'(Y_2 + s)] = u'(1\,000 + s)$, et $s = 0$.
+
+**Résultat.** La dernière personne craint le risque : elle paierait pour l'éviter. Mais elle n'épargne pas un dinar de plus. L'utilité du second degré, si commode, efface la précaution.
+
+::: {.portrait nom="Agnar Sandmo" dates="1938 – 2019" lieux="Tønsberg, Bergen" initiales="AS" image="images/portraits/sandmo.jpg" index="Sandmo, Agnar"}
+**Relier deux théories.** Né à Tønsberg, il fait ses études à l'école norvégienne d'économie, à Bergen, et y passe toute sa carrière. À la fin des années 1960, la théorie de l'épargne ignore le risque, et celle du placement ignore l'épargne ; sa thèse, en 1970, les réunit. Il travaille ensuite sur l'impôt, la fraude fiscale et l'environnement, puis écrit une histoire de la pensée économique. Il meurt le jour où l'on présente ses mémoires.
+
+**Lien avec le chapitre.** La @prp-cr-epargne : à quelle condition l'incertitude fait épargner.
+
+::: {.plusloin}
+@Sandmo1970 ; notice de la grande encyclopédie norvégienne [@SNLSandmo].
+:::
+:::
+
+## La précaution, mesurée {#sec-cr-precaution}
+
+Kimball remarque que la condition porte sur $u'$ comme l'aversion au risque portait sur $u$. Tout le chapitre 5 peut resservir.
+
+::: {#def-cr-kimball}
+## Mesure de précaution, prime de précaution
+
+On suppose $u$ trois fois dérivable, à dérivée troisième continue, et $u'' < 0$. La **mesure de précaution** (« prudence » de Kimball) est $P(x) = -\dfrac{u'''(x)}{u''(x)}$. La **prime de précaution** d'une fortune incertaine $X$ est le nombre $\psi(X)$ tel que $u'\big(\mathrm{E}[X] - \psi(X)\big) = \mathrm{E}[u'(X)]$.
+:::
+
+$\psi$ se lit ainsi : devant l'incertitude, on épargne comme si le revenu de demain avait baissé de $\psi$, à coup sûr.
+
+::: {#thm-cr-kimball}
+## Kimball
+
+Soit $u$ et $v$ deux telles utilités. $P_u(x) \ge P_v(x)$ en tout point si et seulement si $\psi_u(X) \ge \psi_v(X)$ pour toute fortune incertaine $X$. Dans ce cas, si les deux personnes n'épargnent rien avec un revenu futur sûr, $u$ épargne au moins autant que $v$ quand il devient incertain.
+:::
+
+::: {.proof}
+La fonction $\hat u = -u'$ est strictement croissante, car $u'' < 0$. Son équivalent certain est $\mathrm{E}[X] - \psi_u(X)$ : la prime de précaution de $u$ est la prime de risque de $\hat u$. Et l'aversion absolue de $\hat u$ est $-\frac{\hat u''}{\hat u'} = -\frac{-u'''}{-u''} = P_u$. Le théorème de Pratt (@thm-ar-pratt) donne l'équivalence.
+
+*Épargne.* Si l'on n'épargne rien avec un revenu sûr, c'est que $y_1 = \mathrm{E}[Y_2]$. L'épargne vérifie $u'(y_1 - s) = \mathrm{E}[u'(Y_2 + s)]$, c'est-à-dire $y_1 - s = y_1 + s - \psi_u(Y_2 + s)$, ou $2s = \psi_u(Y_2 + s)$. Soit $s_v$ l'épargne de $v$ : $\psi_u(Y_2 + s_v) \ge \psi_v(Y_2 + s_v) = 2s_v$, donc $\mathrm{E}[u'(Y_2 + s_v)] \ge u'(y_1 - s_v)$. L'épargne de $u$ est au moins $s_v$.
+:::
+
+::: {#cor-cr-decroissante}
+## Aversion décroissante, donc précaution
+
+On suppose $u' > 0$ et $u'' < 0$. L'aversion absolue $A$ est décroissante si et seulement si $P(x) \ge A(x)$ en tout point.
+:::
+
+::: {.proof}
+$\ln A = \ln(-u'') - \ln u'$, donc $\frac{A'}{A} = \frac{u'''}{u''} - \frac{u''}{u'} = -P + A$.
+:::
+
+Voilà pourquoi la précaution est si répandue. Dès que l'on craint un peu moins le risque en s'enrichissant, $P \ge A > 0$ : $u'$ est convexe, et l'on épargne.
+
+::: {#exm-cr-kimball}
+## Quatre mesures
+
+Calculer $P$ pour les quatre utilités de l'@exm-cr-epargnes, puis la prime de précaution de « $400$ ou $1\,600$ » pour le logarithme.
+:::
+
+**Résolution.** *Logarithme* : $u'' = -\frac{1}{x^2}$, $u''' = \frac{2}{x^3}$, $P = \frac2x$. *Racine* : $P = \frac{3}{2x}$. *Exponentielle* : $P = 0{,}002$. *Second degré* : $P = 0$. *Prime* : $\frac{1}{1\,000 - \psi} = \frac12\left(\frac{1}{400} + \frac{1}{1\,600}\right) = \frac{1}{640}$, donc $\psi = 360$.
+
+**Résultat.** La prime de risque, elle, était $200$. L'incertitude agit sur l'épargne comme une perte de $360$, et sur le bien-être comme une perte de $200$.
+
+### Où ranger ses malheurs
+
+::: {#prp-cr-ranger}
+## Un autre visage de la précaution (d'après Eeckhoudt et Schlesinger)
+
+Une personne subira, à pile ou face, **soit** une perte sûre $k$, **soit** un risque $Z$ de moyenne nulle. On lui propose à la place : à pile ou face, les deux ensemble, ou rien. Elle préfère séparer les deux malheurs, ou y est indifférente, pour toute fortune, tout $k > 0$ et tout $Z$, si et seulement si $u'$ est convexe.
+:::
+
+::: {.proof}
+Soit $g(x) = u(x) - \mathrm{E}[u(x + Z)]$ : ce que le risque fait perdre à la fortune $x$. Séparer est préféré quand
+$$\tfrac12u(x - k) + \tfrac12\mathrm{E}[u(x + Z)] \ge \tfrac12u(x) + \tfrac12\mathrm{E}[u(x - k + Z)],$$
+c'est-à-dire $g(x - k) \ge g(x)$. Cela a lieu partout si et seulement si $g$ décroît, donc si $g'(x) = u'(x) - \mathrm{E}[u'(x + Z)] \le 0$ pour tout $x$ et tout $Z$. D'après Jensen et sa réciproque (chapitre 5), c'est la convexité de $u'$.
+:::
+
+On ne parle plus ni d'épargne, ni de dérivée troisième [@EeckhoudtSchlesinger2006]. La précaution, c'est vouloir porter ses risques les bonnes années.
+
+::: {#exm-cr-ranger}
+## Séparer
+
+Fortune $1\,000$, perte $400$, risque $\pm 300$, $u = \ln x$. Comparer les deux façons.
+:::
+
+**Résolution.** *Séparés* : $600$ avec $\frac12$, $700$ ou $1\,300$ avec $\frac14$ chacun ; équivalent certain $757$. *Ensemble* : $1\,000$ avec $\frac12$, $300$ ou $900$ avec $\frac14$ chacun ; $721$.
+
+**Résultat.** On gagne $36$ à séparer, alors que la moyenne ($800$) et la variance sont les mêmes. C'est aussi ce qui distinguait $D$ de $E$ : dans $D$, tout le malheur est concentré au même endroit.
+
+### Plus risqué, et plus demandé
+
+On croit qu'un placement devenu plus risqué attire moins. Rothschild et Stiglitz ont montré que ce n'est pas toujours vrai [@RothschildStiglitz1971].
+
+::: {#exm-cr-demande}
+## Miser davantage
+
+Une personne a l'utilité $-\mathrm{e}^{-0{,}002x}$. Un placement perd la moitié de la mise une fois sur dix, et rapporte sinon $+200\,\%$. Combien y met-elle ? On éclate le gain en « $+100\,\%$ ou $+300\,\%$ », à pile ou face. Que devient la mise ?
+:::
+
+**Résolution.** *Avant* : $0{,}1 \times 0{,}5\,\mathrm{e}^{0{,}001z} = 0{,}9 \times 2\,\mathrm{e}^{-0{,}004z}$, donc $\mathrm{e}^{0{,}005z} = 36$ et $z = \frac{\ln 36}{0{,}005} \approx 717$. *Après* : l'équation $0{,}05\,\mathrm{e}^{0{,}001z} = 0{,}45\,\mathrm{e}^{-0{,}002z} + 1{,}35\,\mathrm{e}^{-0{,}006z}$ se résout par le calcul : $z \approx 775$.
+
+**Résultat.** Elle mise **plus**, alors que l'équivalent certain de son gain tombe de $681$ à $575$ (@fig-cr-demande). L'@exr-cr-23 explique pourquoi.
+
+::: {#fig-cr-demande}
+
+```{=latex}
+\begin{tikzpicture}[x=8.2cm, y=0.0165cm]
+  \begin{scope}[shift={(0,-550)}]
+  \draw[axe] (0,550) -- (1.12,550) node[right, etiq] {écart $h$}; \draw[axe] (0,550) -- (0,812) node[above, etiq] {dinars};
+  \foreach \x/\t in {0/0,0.25/{0{,}25},0.5/{0{,}5},0.75/{0{,}75},1/1} {\draw (\x,550) -- (\x,547); \node[etiq, anchor=north] at (\x,546) {$\t$};} \foreach \y in {600,650,700,750,800} {\draw[draw=grisA!22] (0,\y) -- (1.05,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \draw[draw=orangeA, line width=1.8pt] plot[smooth] coordinates {(0,716.7) (0.25,720.6) (0.5,732.2) (0.75,751) (1,774.7)}; \draw[draw=bleuA, line width=1.8pt] plot[smooth] coordinates {(0,681.4) (0.25,674.9) (0.5,655.5) (0.75,622.4) (1,574.6)};
+  \node[eq] at (1,774.7) {}; \node[eq] at (1,574.6) {}; \node[etiq, text=orangeA, anchor=south east] at (0.72,752) {la somme placée}; \node[etiq, text=bleuA, anchor=north east] at (0.62,640) {l'équivalent certain du gain};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le gain $2$ devient $2 - h$ ou $2 + h$. Le risque augmente vers la droite : on est moins heureux, et l'on mise davantage.
+
+:::
+
+La @fig-cr-precaution met en ordre ce que dit chaque dérivée.
+
+::: {#fig-cr-precaution}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=22mm, inner sep=1pt] (a) {$u' > 0$ ?};
+  \node[boite=bleuA, text width=62mm, right=of a] (a1) {Aime avoir plus : suit l'ordre 1};
+  \node[decision, below=of a, text width=22mm, inner sep=1pt] (b) {$u'' < 0$ ?};
+  \node[boite=vertA, text width=62mm, right=of b] (b1) {Craint le risque : suit l'ordre 2 ;\\ paie une prime, s'assure};
+  \node[decision, below=of b, text width=22mm, inner sep=1pt] (c) {$u''' > 0$ ?};
+  \node[boite=violetA, text width=62mm, right=of c] (c1) {Prend des précautions : épargne davantage\\ quand l'avenir est plus incertain};
+  \node[boite=grisA, text width=48mm, below=of c] (d) {Craint le risque,\\ mais n'épargne pas pour lui};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : ce que dit chaque dérivée de l'utilité.
+
+:::
+
+## Regards et données {#sec-cr-regards}
+
+::: {.donnees titre="Les gens prennent-ils des précautions ?"}
+**Par des loteries.** Noussair, Trautmann et van de Kuilen proposent à un grand échantillon, représentatif de la population, des choix du type de la @prp-cr-ranger. La plupart des décisions vont dans le sens de la crainte du risque **et** de la précaution [@NoussairEtAl2014]. Dans une version antérieure de leur étude, ils estimaient la précaution relative, $xP(x)$, à environ $2$ : c'est la valeur du logarithme.
+
+**Une définition qui a voyagé.** Rothschild et Stiglitz publient leur définition en 1970. Un lemme de leur preuve est faux ; il faudra vingt ans pour que des lecteurs le remarquent et le corrigent [@LeshnoLevySpector1997]. Le théorème, lui, est juste. Le @thm-cr-hlp suit un autre chemin, qui évite cette construction.
+:::
+
+::: {.critique titre="Ce que « plus risqué » ne veut pas dire"}
+**Un ordre qui se tait souvent.** Deux risques pris au hasard se croisent, le plus souvent. La dominance dit peu, mais ce qu'elle dit est sûr. Un indice, comme la variance, répond toujours ; il faut alors demander au nom de qui.
+
+**Le bien-être et la conduite.** Un risque plus grand fait toujours baisser le bien-être de ceux qui le craignent. Il ne dit pas dans quel sens ils agissent : ils peuvent épargner plus, moins, ou même miser davantage (@exm-cr-demande).
+
+**Le tirage commun n'existe pas.** La troisième affirmation du @thm-cr-ordre1 ne dit pas que le champ irrigué rapporte plus **chaque année** que le champ sec. Elle dit qu'on **pourrait** organiser les tirages ainsi. Une dominance porte sur des chances, non sur des faits.
+:::
+
+## Sur ordinateur {#sec-cr-numerique}
+
+### Répartitions et aires
+
+```{r}
+#| label: cr-aires-r
+# F : répartition ; S : aire cumulée
+F <- function(x, p, t) sapply(t, function(s) sum(p[x <= s]))
+S <- function(x, p, t) sapply(t, function(s) sum(p * pmax(s - x, 0)))
+A <- list(x = c(300, 700), p = c(.5, .5))
+B <- list(x = c(100, 500, 900), p = c(.25, .5, .25))
+C <- list(x = c(100, 900), p = c(.5, .5))
+D <- list(x = c(100, 600), p = c(.2, .8))
+E <- list(x = c(400, 900), p = c(.8, .2))
+sapply(list(A = A, B = B, C = C),
+       function(l) S(l$x, l$p, c(300, 500, 700, 900)))
+# attendu : 0 100 200 400 50 100 250 400 100 200 300 400
+
+comparer <- function(X, Y) {        # le premier domine-t-il ?
+  t <- sort(unique(c(X$x, Y$x)))
+  if (all(F(X$x, X$p, t) <= F(Y$x, Y$p, t) + 1e-12)) return("ordre 1")
+  if (all(S(X$x, X$p, t) <= S(Y$x, Y$p, t) + 1e-9)) return("ordre 2")
+  "non" }
+sec <- list(x = c(100, 500, 900), p = c(.4, .4, .2))
+irrigue <- list(x = c(100, 500, 900), p = c(.2, .4, .4))
+c(comparer(irrigue, sec), comparer(A, B), comparer(B, C),
+  comparer(D, E), comparer(E, D))
+```
+
+L'irrigation domine à l'ordre 1 ; $A$ domine $B$, qui domine $C$, à l'ordre 2 ; $D$ et $E$ ne se comparent dans aucun sens.
+
+### Trouver le bruit, calculer l'épargne
+
+Le tableau des $k_{ij}$ de la preuve est la solution d'un système linéaire avec des inconnues positives. On le demande à un programme linéaire. S'il n'y a pas de solution, il n'y a pas d'éclatement.
+
+```{python}
+#| label: cr-bruit-python
+import numpy as np
+from scipy.optimize import linprog, brentq
+
+def bruit(x, p, y, q):
+    m, n = len(x), len(y); lignes, droite = [], []
+    for i in range(m):
+        k = np.zeros((m, n)); k[i] = 1
+        lignes.append(k.ravel()); droite.append(p[i])
+        k = np.zeros((m, n)); k[i] = y
+        lignes.append(k.ravel()); droite.append(p[i] * x[i])
+    for j in range(n):
+        k = np.zeros((m, n)); k[:, j] = 1
+        lignes.append(k.ravel()); droite.append(q[j])
+    r = linprog(np.zeros(m * n), A_eq=np.array(lignes), b_eq=droite)
+    return r.x.reshape(m, n).round(3) if r.status == 0 else None
+
+print(bruit([300, 700], [.5, .5], [100, 500, 900], [.25, .5, .25]))
+# attendu : 0.25 0.25 0 0 0.25 0.25
+print(bruit([200, 600], [.5, .5], [100, 400, 700], [.25, .5, .25]))
+
+def epargne(du, y1, y2, p):                         # du : dérivée de u
+    G = lambda s: -du(y1 - s) + np.dot(p, [du(y + s) for y in y2])
+    return brentq(G, -.99 * min(y2), .99 * y1)
+derivees = [lambda c: c**-.5, lambda c: np.exp(-.002 * c), lambda c: 1 / c]
+print([int(round(epargne(d, 1000, [400, 1600], [.5, .5])))
+       for d in derivees])
+# attendu : 126 148 156
+
+def placement(gains, p, a=.002):                    # exponentielle
+    f = lambda z: np.dot(p, [g * np.exp(-a * z * g) for g in gains])
+    return brentq(f, 1, 5000)
+print(round(placement([-.5, 2], [.1, .9])),
+      round(placement([-.5, 1, 3], [.1, .45, .45])))   # attendu : 717 775
+```
+
+## Synthèse {#sec-cr-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Ordre 1** : une répartition toujours plus basse $\iff$ préféré par tous ceux qui aiment avoir plus.
+- **Éclater** : ajouter un bruit de moyenne nulle. La moyenne reste, le risque grandit.
+- **Aire cumulée** : le manque moyen, $\mathrm{E}[\max(t - X, 0)]$.
+- **Le théorème**, à moyenne égale : les goûts $\iff$ les aires $\iff$ le bruit.
+- **La variance** augmente avec le risque, mais ne le mesure pas, sauf entre risques de même forme.
+- **L'inégalité** : le même ordre, avec des personnes ; c'est la courbe de Lorenz.
+- **Épargne de précaution** $\iff$ $u'$ convexe. Craindre le risque ne suffit pas.
+- **Kimball** : $P = -\frac{u'''}{u''}$ joue pour l'épargne le rôle que $A$ joue pour la prime.
+:::
+
+La @fig-cr-demonstrations montre l'ordre des démonstrations, et le @tbl-cr-methodes rassemble les méthodes.
+
+::: {#fig-cr-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Compter par tranches};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Ordre 1}};
+  \node[boite=grisA, text width=37mm, right=of b1] (c1) {Irriguer ou non};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Des briques, Jensen,\\ Farkas};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Goûts, aires, bruit}};
+  \node[boite=grisA, text width=37mm, below=of c1] (c2) {Variance, inégalité};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Le théorème,\\ appliqué à $-u'$};
+  \node[boite=violetA, text width=37mm, below=of b2] (b3) {\textbf{Épargne\\ de précaution}};
+  \node[boite=grisA, text width=37mm, below=of c2] (c3) {Fixer une réserve};
+  \node[boite=orA, text width=37mm, below=of a3] (a4) {Pratt,\\ appliqué à $-u'$};
+  \node[boite=violetA, text width=37mm, below=of b3] (b4) {\textbf{Kimball}};
+  \node[boite=grisA, text width=37mm, below=of c3] (c4) {Séparer ses malheurs};
+  \foreach \i in {1,2,3,4} {\draw[fleche] (a\i) -- (b\i); \draw[fleche] (b\i) -- (c\i);} \draw[fleche] (b2) -- (b3); \draw[fleche] (b3) -- (b4);
+\end{tikzpicture}
+```
+
+Qui démontre quoi : quatre outils, quatre résultats, quatre usages.
+
+:::
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Mieux pour tous ? | Comparer les $F$ (@exm-cr-irrigation) | `comparer()` |
+| Plus risqué ? | Comparer les $S$ (@exm-cr-aires) | `comparer()` |
+| Quel bruit ? | Tableau des $k_{ij}$ (@exm-cr-bruit) | `bruit()` |
+| Plus inégal ? | Sommes cumulées (@exm-cr-inegalite) | — |
+| Combien épargner ? | $G(s) = 0$ (@exm-cr-epargne) | `epargne()` |
+
+: Méthodes du chapitre {#tbl-cr-methodes}
+
+::: {.passerelles}
+- **Chapitre 5.** Comparer des personnes ; ici, des risques. Les deux questions se répondent.
+- **Chapitre 8.** Partager un risque, c'est retirer du bruit à chacun.
+- ***Microéconomie 2*, chapitre 10.** Atkinson, transferts et courbe de Lorenz.
+- ***Théorie de l'information*.** Blackwell : une information est meilleure qu'une autre si l'autre en est une version brouillée.
+- ***Mathématiques 4*.** Les mêmes résultats, pour des lois à densité.
+:::
+
+**Retour au problème.** *Quand un risque est-il pire pour tous ceux qui le craignent ?* Quand il est l'autre, avec du bruit ; on le vérifie en comparant des aires. La coopérative a donc un test. S'il répond, elle peut choisir au nom de tous. S'il ne répond pas, elle doit leur demander, et non s'abriter derrière une variance. *Que fait-on quand l'avenir s'assombrit ?* On met de côté, si le dinar des mauvais jours compte assez.
+
+## Questions de compréhension {#sec-cr-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si $X$ domine $Y$ à l'ordre 1, $X$ rapporte toujours plus que $Y$. »
+
+*Réponse.* Non. On **peut** réaliser les deux de cette façon ; mais si les tirages sont séparés, $Y$ gagne parfois.
+
+**Question 2.** « L'ordre 1 implique l'ordre 2. »
+
+*Réponse.* Vrai : si $F_X \le F_Y$ partout, les aires sont rangées aussi.
+
+**Question 3.** « À moyenne égale, la plus petite variance est préférée par tous ceux qui craignent le risque. »
+
+*Réponse.* Faux (@exm-cr-variance-inverse). C'est vrai pour des risques de même forme.
+
+**Question 4.** « Ajouter un bruit de moyenne nulle déplaît toujours. »
+
+*Réponse.* À ceux qui craignent le risque, oui, si le bruit est de moyenne nulle **quel que soit** $X$. Un bruit qui rapporte quand $X$ est bas et coûte quand $X$ est haut est une assurance.
+
+**Question 5.** « Celui qui craint le risque épargne davantage quand l'avenir est incertain. »
+
+*Réponse.* Pas forcément : avec une utilité du second degré, non (@exm-cr-epargnes).
+
+**Question 6.** « On peut dire lequel de deux pays est le plus inégal. »
+
+*Réponse.* Seulement si leurs courbes de Lorenz ne se croisent pas. Sinon, la réponse dépend du juge.
+
+## Exercices corrigés {#sec-cr-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### L'ordre 1
+
+::: {#exr-cr-01}
+## Deux escaliers
+
+$X$ rapporte $200$ avec $0{,}3$ et $400$ avec $0{,}7$. $Y$ rapporte $200$, $400$ ou $600$, avec $0{,}5$, $0{,}3$ et $0{,}2$. Y a-t-il dominance d'ordre 1 ? Comparer les moyennes.
+:::
+
+**Solution.** $F_X$ : $0{,}3$ puis $1$. $F_Y$ : $0{,}5$, $0{,}8$, $1$. En $200$, $X$ est plus bas ; en $400$, c'est $Y$. Non. Les moyennes sont toutes deux $340$.
+
+::: {#exr-cr-02}
+## Une prime pour tous
+
+On ajoute $50$ à chaque lot de $X$. Montrer que le nouveau gain domine l'ancien à l'ordre 1, de deux façons.
+:::
+
+**Solution.** *Par les gains* : $X + 50 \ge X$ à chaque tirage. *Par les chances* : $F_{X + 50}(t) = F_X(t - 50) \le F_X(t)$.
+
+::: {#exr-cr-03}
+## Changer d'unité
+
+Soit $\varphi$ une fonction croissante. Montrer que si $X$ domine $Y$ à l'ordre 1, $\varphi(X)$ domine $\varphi(Y)$. Est-ce vrai à l'ordre 2 ?
+:::
+
+**Solution.** Si $u$ est croissante, $u \circ \varphi$ l'est aussi : le @thm-cr-ordre1 conclut. À l'ordre 2, il faut que $u \circ \varphi$ soit concave dès que $u$ l'est : c'est vrai si $\varphi$ est croissante et concave, faux en général.
+
+::: {#exr-cr-04}
+## Le même tirage
+
+$Y$ rapporte $100$ ou $300$, à chances égales. $X$ rapporte $100$, $300$ ou $500$, avec $\frac14$, $\frac12$, $\frac14$. Réaliser les deux avec un même tirage, de sorte que $X \ge Y$.
+:::
+
+**Solution.** Quatre cas de probabilité $\frac14$. $Y$ : $100$, $100$, $300$, $300$. $X$ : $100$, $300$, $300$, $500$.
+
+::: {#exr-cr-05}
+## Garder le meilleur
+
+On sème deux parcelles semblables et indépendantes, et l'on ne garde que la meilleure récolte. Montrer que l'on fait mieux, à l'ordre 1, qu'avec une seule.
+:::
+
+**Solution.** La meilleure est au plus $t$ si les deux le sont : $F(t)^2 \le F(t)$. Ou bien : la meilleure des deux est au moins la première, à chaque tirage. Le choix a une valeur.
+
+::: {#exr-cr-06}
+## La médiane
+
+Montrer que, si $X$ domine $Y$ à l'ordre 1, la médiane de $X$ est au moins celle de $Y$. La réciproque est-elle vraie ?
+:::
+
+**Solution.** La médiane est le plus petit $z$ tel que $F(z) \ge \frac12$. Si $F_X(z) \ge \frac12$, alors $F_Y(z) \ge \frac12$. Réciproque fausse : $400$ sûrs, et « $100$ avec $0{,}4$, $500$ avec $0{,}6$ ».
+
+### Éclater, mesurer
+
+::: {#exr-cr-07}
+## Un test au milieu
+
+$Y$ rapporte $100$, $500$ ou $900$, avec $0{,}2$, $0{,}6$, $0{,}2$. Est-ce un éclatement de $A$ ($300$ ou $700$) ? Comparer les variances.
+:::
+
+**Solution.** $S_Y(300) = 40 > 0$, mais $S_Y(500) = 0{,}2 \times 400 = 80 < 100 = S_A(500)$. Non. Pourtant, $\mathrm{Var}(Y) = 0{,}4 \times 160\,000 = 64\,000 > 40\,000$.
+
+::: {#exr-cr-08}
+## Trouver le bruit
+
+$X$ rapporte $200$ ou $600$, à chances égales ; $Y$ rapporte $0$, $400$ ou $800$, avec $\frac14$, $\frac12$, $\frac14$. Écrire $Y$ comme un éclatement de $X$.
+:::
+
+**Solution.** $200$ devient $0$ ou $400$ ; $600$ devient $400$ ou $800$, à pile ou face. Le bruit est $\pm 200$. On retrouve $400$ avec $\frac14 + \frac14$.
+
+::: {#exr-cr-09}
+## Mêmes aires, même loi
+
+Montrer que si $S_X = S_Y$ partout, $X$ et $Y$ ont la même loi. En déduire que deux risques différents ne peuvent pas être chacun un éclatement de l'autre.
+:::
+
+**Solution.** La pente de $S_X$ juste à droite de $t$ est $F_X(t)$. Des aires égales donnent donc la même répartition. Si chacun éclatait l'autre, on aurait $S_X \le S_Y \le S_X$.
+
+::: {#exr-cr-10}
+## Le champ partagé
+
+Soit $X_1$ et $X_2$ deux récoltes indépendantes et semblables, et $\bar X = \frac{X_1 + X_2}{2}$. Montrer que $X_1$ est un éclatement de $\bar X$.
+:::
+
+**Solution.** $X_1 = \bar X + \frac{X_1 - X_2}{2}$. Échanger les deux récoltes ne change ni les lois ni $\bar X$, mais change le signe du second terme. Sa moyenne, sachant $\bar X$, est donc nulle. Ne pas partager son champ, c'est s'ajouter du bruit.
+
+::: {#exr-cr-11}
+## La franchise, pour tous
+
+Une fortune de $1\,000$ risque de perdre $100$ ou $900$, avec $\frac14$ et $\frac14$. Le contrat $1$ rembourse la moitié de la perte ; le contrat $2$, ce qui dépasse $400$. Comparer les fortunes, cotisation mise à part, à l'ordre 2.
+:::
+
+**Solution.** Contrat $1$ : $550$, $950$, $1\,000$ avec $\frac14$, $\frac14$, $\frac12$. Contrat $2$ : $600$, $900$, $1\,000$. Moyennes égales, $875$. Aires en $600$, $900$, $950$, $1\,000$ : $12{,}5$ ; $87{,}5$ ; $100$ ; $125$, contre $0$ ; $75$ ; $100$ ; $125$. Le contrat $2$ domine : l'@exr-ar-17 ne le montrait que pour le logarithme.
+
+::: {#exr-cr-12}
+## Deux fois plus de bruit
+
+Montrer que l'ordre 2 est transitif. Que devient-il quand on éclate deux fois ?
+:::
+
+**Solution.** $S_X \le S_Y \le S_Z$. Deux éclatements de suite en font un : $Z = X + B + B'$, et la moyenne de $B + B'$ sachant $X$ est nulle.
+
+### Variance et inégalité
+
+::: {#exr-cr-13}
+## Renoncer à cinquante
+
+Comparer $450$ sûrs et $A$ ($300$ ou $700$), à l'ordre 2. Que choisissent $\sqrt x$ et $-\frac1x$ ?
+:::
+
+**Solution.** En $450$ : $0$ contre $75$. En $700$ : $250$ contre $200$. Pas de dominance. Équivalents certains de $A$ : $479$ pour la racine, qui prend $A$ ; $\frac{2}{\frac{1}{300} + \frac{1}{700}} = 420$ pour l'autre, qui prend les $450$.
+
+::: {#exr-cr-14}
+## Une règle qui se trompe
+
+Un comité note chaque projet par : moyenne $-\ 0{,}0025 \times$ variance. Noter « $300$ ou $700$ » et « $300$ ou $900$ », à chances égales. Que penser de la règle ?
+:::
+
+**Solution.** $500 - 100 = 400$ ; $600 - 0{,}0025 \times 90\,000 = 375$. Le comité préfère le premier, alors que le second domine à l'ordre 1 : même mauvais cas, meilleur bon cas. La règle punit une bonne nouvelle.
+
+::: {#exr-cr-15}
+## Le sens de la surprise
+
+Calculer $\mathrm{E}[(X - 500)^3]$ pour $D$ et $E$ de l'@exm-cr-jumeaux. Quel signe préfère-t-on, si $u''' > 0$ ?
+:::
+
+**Solution.** $D$ : $0{,}2 \times (-400)^3 + 0{,}8 \times 100^3 = -12$ millions. $E$ : $+12$ millions. La formule de Taylor à l'ordre 3 ajoute $\frac{u'''}{6}\mathrm{E}[(X - m)^3]$ : à moyenne et variance égales, on préfère la surprise vers le haut.
+
+::: {#exr-cr-16}
+## Un transfert
+
+Quatre revenus : $100$, $200$, $600$, $700$. On prend $50$ au plus riche pour les donner au plus pauvre. Vérifier que tous les juges du @cor-cr-inegalite approuvent.
+:::
+
+**Solution.** Sommes cumulées avant : $100$, $300$, $900$, $1\,600$. Après ($150$, $200$, $600$, $650$) : $150$, $350$, $950$, $1\,600$. Elles sont toutes au moins aussi grandes.
+
+::: {#exr-cr-17}
+## Deux villes
+
+Ville 1 : $100$, $400$, $400$, $700$. Ville 2 : $200$, $200$, $600$, $600$. Laquelle est la plus égale ? Comparer les variances.
+:::
+
+**Solution.** Sommes : $100$, $500$, $900$, $1\,600$ ; $200$, $400$, $1\,000$, $1\,600$. Elles se croisent : pas de réponse commune. Variances : $45\,000$ et $40\,000$. Un indice trancherait, sans dire qu'il tranche.
+
+### Épargne et précaution
+
+::: {#exr-cr-18}
+## Une baisse certaine
+
+$y_1 = 1\,000$ et $Y_2 = 640$, à coup sûr. Combien épargne-t-on ? Comparer à l'@exm-cr-kimball.
+:::
+
+**Solution.** $u'(1\,000 - s) = u'(640 + s)$ donne $s = 180$. La prime de précaution de « $400$ ou $1\,600$ » est $360$, et une baisse certaine de $360$ ferait épargner $180$. On a trouvé $156$ : en épargnant, on s'enrichit pour demain, et la prime diminue un peu.
+
+::: {#exr-cr-19}
+## Rien ne change
+
+Montrer que, pour une utilité du second degré, l'épargne ne dépend que de la moyenne de $Y_2$. Que devient alors le bien-être quand le risque augmente ?
+:::
+
+**Solution.** $u'$ est affine : $\mathrm{E}[u'(Y_2 + s)] = u'(\mathrm{E}[Y_2] + s)$. Le bien-être baisse, sans que le comportement le montre. Observer que les gens n'épargnent pas ne prouve pas qu'ils ne souffrent pas.
+
+::: {#exr-cr-20}
+## La formule rapide
+
+Pour un petit risque de variance $\sigma^2$, la prime de précaution est proche de $\frac12\sigma^2P$. Avec $u = \ln x$, $y_1 = 1\,000$ et $Y_2 = 1\,000 \pm 400$, estimer l'épargne, puis la calculer.
+:::
+
+**Solution.** $P = 0{,}002$ : $\psi \approx \frac12 \times 160\,000 \times 0{,}002 = 160$, donc $s \approx 80$. Exactement : $(600 + s)(1\,400 + s) = 1\,000^2 - s^2$, soit $s^2 + 1\,000s - 80\,000 = 0$ et $s \approx 74$.
+
+::: {#exr-cr-21}
+## Puissances
+
+Calculer $P$ pour une utilité d'aversion relative constante $r$. Vérifier le @cor-cr-decroissante.
+:::
+
+**Solution.** $u' = x^{-r}$, $u'' = -rx^{-r - 1}$, $u''' = r(r + 1)x^{-r - 2}$ : $P = \frac{r + 1}{x}$. C'est plus que $A = \frac rx$, et $A$ décroît.
+
+::: {#exr-cr-22}
+## Le jour de la réparation
+
+Une famille perdra $200$ un mois sur deux, pour une réparation. Un petit commerce lui rapporte $\pm 100$, au hasard, un mois sur deux aussi. Elle peut choisir le mois du commerce. Lequel, si $u'$ est convexe ? Est-ce que cela change sa moyenne, ou sa variance ?
+:::
+
+**Solution.** Le mois **sans** réparation (@prp-cr-ranger). Ni la moyenne, ni la variance ne changent. La plupart des gens le feraient sans calcul : on ne prend pas de risque quand on est déjà en difficulté.
+
+::: {#exr-cr-23}
+## Plus risqué, plus demandé
+
+Pour $u = -\mathrm{e}^{-ax}$ et un placement de rendement $\rho$, l'optimum vérifie $\mathrm{E}[\rho\,\mathrm{e}^{-az\rho}] = 0$, où $z$ est la somme placée. Montrer que $h(\rho) = \rho\,\mathrm{e}^{-az\rho}$ est convexe pour $\rho > \frac{2}{az}$. En déduire l'@exm-cr-demande, avec $a = 0{,}002$ et $z = 717$.
+:::
+
+**Solution.** $h''(\rho) = az\,\mathrm{e}^{-az\rho}(az\rho - 2)$. Ici $\frac{2}{az} \approx 1{,}39$. Le gain $2$ est dans la zone convexe. L'éclater en $1$ et $3$ augmente la moyenne de $h$ : la somme $\mathrm{E}[h]$ devient positive, et l'on place plus. En mots : les très bons gains comptent peu pour quelqu'un de déjà comblé ; ce sont les gains moyens, devenus possibles, qui le poussent à miser davantage.
+
+::: {#exr-cr-24}
+## Synthèse : la coopérative
+
+Une coopérative hésite entre trois semences. Revenu d'une famille, en milliers de dinars :
+
+- $V_1$ : $400$ ou $600$, à chances égales ;
+- $V_2$ : $200$, $500$ ou $800$, avec $\frac14$, $\frac12$, $\frac14$ ;
+- $V_3$ : $300$ ou $850$, à chances égales.
+
+1. Calculer les moyennes et les aires en $200$, $300$, $400$, $500$, $600$, $800$ et $850$.
+2. Que peut-elle dire au nom de tous ceux qui craignent le risque ?
+3. Pour départager $V_1$ et $V_3$, elle interroge deux familles : l'une a l'utilité $\ln x$, l'autre $-\frac1x$. Que répondent-elles ?
+4. Et si chaque famille semait la moitié de chaque, les deux récoltes étant indépendantes ?
+5. Une famille gagne $500$ cette année. Combien met-elle de côté si la récolte prochaine est $V_1$ ? $V_2$ ? (Utilité $\ln x$.)
+:::
+
+**Solution.** *1.* Moyennes : $500$, $500$, $575$.
+
+| $t$ | $200$ | $300$ | $400$ | $500$ | $600$ | $800$ | $850$ |
+|:------|:----:|:----:|:----:|:----:|:----:|:----:|:----:|
+| $V_1$ | $0$ | $0$ | $0$ | $50$ | $100$ | $300$ | $350$ |
+| $V_2$ | $0$ | $25$ | $50$ | $75$ | $150$ | $300$ | $350$ |
+| $V_3$ | $0$ | $0$ | $50$ | $100$ | $150$ | $250$ | $275$ |
+
+*2.* $V_1$ domine $V_2$ : elle peut écarter $V_2$ sans rien demander à personne. $V_1$ et $V_3$ se croisent, entre $600$ et $800$ : pas de réponse commune (@fig-cr-semences).
+
+*3.* Logarithme : $490$ contre $\sqrt{300 \times 850} \approx 505$ : $V_3$. $-\frac1x$ : $480$ contre $443$ : $V_1$. Elles ne sont pas d'accord.
+
+*4.* Le revenu est $350$, $450$, $625$ ou $725$, à chances égales, de moyenne $537{,}5$. Avec le logarithme, l'équivalent certain est $517$ : mieux que chacune des deux semences seule.
+
+*5.* Avec $V_1$ : $(400 + s)(600 + s) = (500 - s)(500 + s)$, donc $s^2 + 500s - 5\,000 = 0$ et $s \approx 10$. Avec $V_2$, on résout $\frac{1}{500 - s} = \frac14\frac{1}{200 + s} + \frac12\frac{1}{500 + s} + \frac14\frac{1}{800 + s}$ : $s \approx 48$.
+
+**Interprétation.** Une même moyenne, et cinq fois plus de réserves. Une mauvaise semence ne coûte pas seulement les mauvaises années : elle immobilise chaque année de l'argent qui aurait pu servir à autre chose.
+
+::: {#fig-cr-semences}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0098cm, y=0.0125cm]
+  \draw[axe] (100,0) -- (960,0) node[right, etiq] {$t$}; \draw[axe] (100,0) -- (100,410) node[above, etiq] {manque moyen};
+  \foreach \x in {200,300,400,500,600,800} {\draw (\x,0) -- (\x,-6); \node[etiq, anchor=north] at (\x,-8) {$\x$};} \foreach \y in {100,200,300} {\draw[draw=grisA!22] (100,\y) -- (900,\y); \node[etiq, anchor=east] at (100,\y) {$\y$};}
+  \draw[draw=rougeA, line width=1.7pt] (200,0) -- (500,75) -- (800,300) -- (850,350); \draw[draw=bleuA, line width=1.7pt] (400,0) -- (600,100) -- (850,350); \draw[draw=orangeA, line width=1.7pt] (300,0) -- (850,275) -- (880,305);
+  \node[eq] at (700,200) {}; \draw[repere] (700,0) -- (700,200); \node[etiq, anchor=north] at (700,-8) {$700$};
+  \node[etiq, text=rougeA, anchor=south east] at (330,34) {$V_2$}; \node[etiq, text=bleuA, anchor=north west] at (520,60) {$V_1$}; \node[etiq, text=orangeA, anchor=north west] at (800,248) {$V_3$};
+\end{tikzpicture}
+```
+
+Les trois semences. $V_1$ est toujours sous $V_2$ ; $V_1$ et $V_3$ se croisent en $700$.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-cr-c1}
+## Une aire
+
+Calculer $S(1\,000)$ pour un gain de $0$ ou $1\,000$, à chances égales.
+:::
+
+*Réponse.* $500$ : c'est $1\,000$ moins la moyenne.
+
+::: {#exr-cr-c2}
+## Le moins risqué de tous
+
+Parmi tous les gains de moyenne $m$, lequel domine tous les autres à l'ordre 2 ? Et parmi ceux dont les valeurs sont entre $0$ et $1$, lequel est dominé par tous ?
+:::
+
+*Réponse.* $m$ à coup sûr ; $1$ avec la probabilité $m$, $0$ sinon.
+
+::: {#exr-cr-c3}
+## La pire valeur
+
+Si $X$ domine $Y$ à l'ordre 2, la plus petite valeur de $X$ est au moins celle de $Y$. Pourquoi ?
+:::
+
+*Réponse.* Sinon, juste au-dessus du minimum de $X$, on aurait $S_X > 0 = S_Y$.
+
+::: {#exr-cr-c4}
+## Un bruit qui rassure
+
+$X$ vaut $300$ ou $700$, à chances égales. $B$ vaut $+100$ si $X = 300$, $-100$ si $X = 700$. $\mathrm{E}[B] = 0$. $X + B$ est-il plus risqué ?
+:::
+
+*Réponse.* Non, moins : $400$ ou $600$. La moyenne de $B$ **sachant** $X$ n'est pas nulle.
+
+::: {#exr-cr-c5}
+## Trois personnes
+
+$100$, $200$, $300$ ou $150$, $150$, $300$ : quelle répartition est la plus égale, pour tous ?
+:::
+
+*Réponse.* La seconde : $150$, $300$, $600$ contre $100$, $300$, $600$.
+
+::: {#exr-cr-c6}
+## Précaution constante
+
+Quelles utilités, croissantes et concaves, ont $P$ constante et strictement positive ?
+:::
+
+*Réponse.* $u' = \alpha + \beta\mathrm{e}^{-Px}$, avec $\alpha \ge 0$, $\beta > 0$ : une exponentielle, plus une partie linéaire.
+
+::: {#exr-cr-c7}
+## L'autre sens
+
+Si $u'$ est concave et $u'' < 0$, que fait la personne quand l'avenir devient plus incertain ?
+:::
+
+*Réponse.* Elle épargne moins, ou autant.
+
+::: {#exr-cr-c8}
+## Programmer la dominance
+
+Tirer au hasard mille paires de gains à trois valeurs, de même moyenne, et compter avec `comparer()` la part des paires que l'ordre 2 sait ranger.
+:::
+
+*Réponse.* Elle dépend de la façon de tirer ; dans tous les cas, une part notable reste sans réponse.
