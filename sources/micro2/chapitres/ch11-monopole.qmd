@@ -1,0 +1,1158 @@
+# Un seul vendeur, un seul acheteur {#sec-mp}
+
+```{r}
+#| label: mp-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Deux voyageurs, deux sièges voisins, deux prix. Un abonnement de téléphone, trois formules. Une place de cinéma, moins chère pour un étudiant. Dans un marché concurrentiel, un même bien n'a qu'un prix. Ici, il en a plusieurs, et ce n'est pas une erreur : c'est un calcul.
+
+Le vendeur seul gagne à faire payer chacun selon ce qu'il est prêt à donner. Il en est empêché par ce qu'il **ignore**. Tout le chapitre tient dans cette idée : ce que le vendeur sait de ses clients décide de la forme des prix.
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi le même bien a-t-il plusieurs prix ? Est-ce un mal ? Et que se passe-t-il quand c'est l'acheteur qui est seul ?
+:::
+
+Le chemin suit l'information du vendeur : il reconnaît des groupes, puis il ne reconnaît plus personne. Viennent ensuite le vendeur qui doit seulement couvrir ses coûts, et l'employeur unique (@fig-mp-carte).
+
+**Statut des résultats.** Tout est démontré. Le menu est traité avec deux types de clients ; le cas général est laissé à *Microéconomie avancée*. On ne parle que d'**un** vendeur : le chapitre 12 en mettra plusieurs.
+
+**Outils mathématiques.** Inégalité des fonctions concaves (*Mathématiques 2*) ; multiplicateurs (*Mathématiques 3*, chapitre 5) ; surplus et utilité quasi-linéaire (chapitre 5).
+
+::: {#fig-mp-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-mp-rappel} Un prix}\\ simple,\\ mais trop haut};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-mp-groupes} Un par groupe}\\ le vendeur voit\\ un signe};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-mp-abonnement} Abonnement}\\ une entrée,\\ puis un prix};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-mp-menu}, \ref*{sec-mp-lots} Menu, lot}\\ le client se\\ classe lui-même};
+  \node[boite=orA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-mp-ramsey} Coût fixe}\\ couvrir les coûts,\\ sans plus};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-mp-monopsone} Un acheteur}\\ l'employeur seul\\ et le salaire};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1849" lieu="Paris"}
+Dupuit étudie les péages et explique pourquoi un même passage peut avoir plusieurs prix [@Dupuit1849].
+:::
+
+::: {.jalon an="1920" lieu="Cambridge"}
+Pigou distingue trois degrés de discrimination par les prix [@Pigou1920].
+:::
+
+::: {.jalon an="1927" lieu="Cambridge"}
+Ramsey cherche les impôts qui coûtent le moins aux consommateurs [@Ramsey1927].
+:::
+
+::: {.jalon an="1933" lieu="Cambridge"}
+Robinson étudie l'acheteur unique et lui donne un nom, le monopsone [@Robinson1933].
+:::
+
+::: {.jalon an="1956" lieu="Paris"}
+Boiteux applique une règle semblable aux entreprises publiques [@Boiteux1956].
+:::
+
+::: {.jalon an="1971" lieu="Rochester"}
+Oi analyse le tarif en deux parties, à partir d'un parc d'attractions [@Oi1971].
+:::
+
+::: {.jalon an="1978 – 1984" lieu="États-Unis"}
+Mussa et Rosen, puis Maskin et Riley, étudient le menu offert à des clients que l'on ne reconnaît pas [@MussaRosen1978; @MaskinRiley1984].
+:::
+
+::: {.sources}
+Sur Dupuit, @Ekelund2000 ; sur le mot « monopsone », @Thornton2004 ; sur Boiteux, la notice de la Société d'économétrie [@RochetBoiteux]. Les articles cités sont décrits d'après leurs résumés, des extraits et des études.
+:::
+
+:::
+
+## Un prix, et ce qu'il laisse échapper {#sec-mp-rappel}
+
+*Microéconomie 1* (chapitre 10) a étudié le monopole à prix unique. Trois résultats suffisent ici.
+
+- Il produit jusqu'à ce que sa **recette marginale** égale son coût marginal.
+- Son taux de marge est l'inverse de l'élasticité : $\frac{p - c}{p} = \frac{1}{|\varepsilon|}$.
+- Il vend trop peu. Des clients prêts à payer plus que le coût ne sont pas servis.
+
+Ce troisième point est une perte pour tous, **y compris pour lui**. Il aimerait servir ces clients, mais il devrait baisser le prix pour les autres. Un seul exemple va nous accompagner.
+
+::: {#exm-mp-club}
+## Le club de sport : un prix unique
+
+Un club a trois clients. Deux « petits » demandent $q = 8 - p$ séances par mois ; un « gros » demande $q = 12 - p$. Une séance coûte $2$ au club. Quel prix unique choisit-il ? Que perd-on ?
+:::
+
+**Résolution.** Pour $p \le 8$, la demande est $28 - 3p$ et le profit $(p - 2)(28 - 3p)$, maximal en $p = \frac{17}{3} \approx 5{,}67$ : il vaut $\frac{121}{3} \approx 40{,}3$. (En ne gardant que le gros client : $p = 7$, profit $25$.)
+
+*Surplus total.* Une séance de plus vaut $8 - q$ ou $12 - q$, et coûte $2$. Avec $q = \frac73$ et $\frac{19}{3}$ : $2 \times 11{,}3 + 43{,}3 \approx 65{,}8$.
+
+*Le mieux possible.* Au prix $2$, les clients prennent $6$, $6$ et $10$ séances : $2 \times 18 + 50 = 86$.
+
+**Résultat.** Il manque $20{,}2$. C'est ce que tous les tarifs du chapitre vont essayer de rattraper, au profit du club.
+
+Dans tout le chapitre, l'utilité d'un client est quasi-linéaire : $u(q) - T$, où $T$ est ce qu'il paie, avec $u(0) = 0$, $u$ croissante et concave. Sa demande au prix $p$ vérifie $u'(q) = p$. Ici, $u(q) = 8q - \frac{q^2}{2}$ ou $12q - \frac{q^2}{2}$.
+
+::: {#def-mp-information}
+## Trois degrés d'information
+
+Le vendeur peut :
+
+- connaître la demande de **chaque** client et la lui faire payer (premier degré) ;
+- ne connaître personne, mais proposer **plusieurs formules** entre lesquelles chacun choisit (deuxième degré) ;
+- voir un **signe**, comme l'âge ou le lieu, et fixer un prix par groupe (troisième degré).
+:::
+
+Les noms viennent de Pigou. Une condition est commune aux trois : **la revente doit être impossible**. Sinon, celui qui paie peu achète pour celui qui paierait beaucoup. C'est pourquoi l'on discrimine sur des transports, des soins ou des abonnements, et rarement sur du blé.
+
+::: {#fig-mp-organigramme-tarif}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=52mm] (d) {Quel tarif choisir ?};
+  \node[decision, below=of d, text width=26mm] (q1) {revente\\ possible ?};
+  \node[boite=grisA, text width=54mm, right=of q1] (r1) {Un prix unique\\ (section~\ref*{sec-mp-rappel})};
+  \node[decision, below=of q1, text width=26mm] (q2) {un signe\\ visible ?};
+  \node[boite=bleuA, text width=54mm, right=of q2] (r2) {Un prix par groupe\\ (section~\ref*{sec-mp-groupes})};
+  \node[decision, below=of q2, text width=26mm] (q3) {clients tous\\ semblables ?};
+  \node[boite=vertA, text width=54mm, right=of q3] (r3) {Un abonnement, et le prix\\ au coût marginal (th.~\ref*{thm-mp-identiques})};
+  \node[boite=orA, text width=52mm, below=of q3] (r4) {Un menu : le client se classe\\ lui-même (th.~\ref*{thm-mp-menu})};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2); \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (q3); \draw[fleche] (q3) -- node[above, font=\scriptsize] {oui} (r3); \draw[fleche] (q3) -- node[right, font=\scriptsize] {non} (r4);
+\end{tikzpicture}
+```
+
+Organigramme : la forme du tarif dépend de ce que le vendeur peut voir.
+
+:::
+
+## Un prix par groupe {#sec-mp-groupes}
+
+*Microéconomie 1* a donné la règle : sur chaque marché, recette marginale égale au coût ; le prix est plus élevé là où la demande est moins élastique. Deux exemples presque identiques y donnaient des réponses opposées : discriminer réduisait le surplus total dans l'un, l'augmentait dans l'autre. Voici le théorème qui les range.
+
+::: {#thm-mp-varian}
+## Encadrer l'effet de la discrimination
+
+Un vendeur de coût marginal constant $c$ passe d'un prix unique $p_0$ à des prix $p_1, \dots, p_n$, un par groupe. Soit $\Delta q_i$ la variation des ventes au groupe $i$. La variation $\Delta W$ du surplus total vérifie
+$$\sum_i (p_i - c)\,\Delta q_i \;\le\; \Delta W \;\le\; (p_0 - c)\sum_i\Delta q_i.$$
+:::
+
+::: {.proof}
+Soit $u_i$ l'utilité du groupe $i$, concave, et $q_i^0$, $q_i$ ses achats avant et après. Alors
+$$\Delta W = \sum_i\left[u_i(q_i) - u_i(q_i^0) - c\,\Delta q_i\right].$$
+
+*À droite.* Une fonction concave est sous ses tangentes : $u_i(q_i) - u_i(q_i^0) \le u_i'(q_i^0)\,\Delta q_i$. Si $q_i^0 > 0$, $u_i'(q_i^0) = p_0$. Si $q_i^0 = 0$, alors $u_i'(0) \le p_0$ et $\Delta q_i \ge 0$. Dans les deux cas, le membre de droite est au plus $p_0\,\Delta q_i$.
+
+*À gauche.* On échange les rôles : $u_i(q_i^0) - u_i(q_i) \le -u_i'(q_i)\,\Delta q_i$, donc $u_i(q_i) - u_i(q_i^0) \ge u_i'(q_i)\,\Delta q_i$. Si $q_i > 0$, $u_i'(q_i) = p_i$ ; si $q_i = 0$, $u_i'(0) \le p_i$ et $\Delta q_i \le 0$. On obtient au moins $p_i\,\Delta q_i$. On additionne.
+:::
+
+L'inégalité est due à Varian [-@Varian1985], après un résultat de Schmalensee [-@Schmalensee1981]. Elle se lit d'un coup d'œil (@fig-mp-encadrement) : le gain est une aire comprise entre deux rectangles.
+
+::: {#fig-mp-encadrement}
+
+```{=latex}
+\begin{tikzpicture}[x=0.135cm, y=0.13cm]
+  \fill[vertA!14] (20,10) rectangle (48,30); \fill[bleuA!30] (20,10) -- (20,30) -- (48,16) -- (48,10) -- cycle; \fill[vertA!45] (20,10) rectangle (48,16);
+  \draw[axe] (0,0) -- (72,0) node[right, etiq] {quantité du groupe}; \draw[axe] (0,0) -- (0,44) node[above, etiq] {prix};
+  \draw[draw=bleuA, line width=1.5pt] (0,40) -- (66,7) node[right, etiq, text=bleuA] {demande $u_i'$}; \draw[draw=rougeA, line width=1.2pt] (0,10) -- (66,10); \node[etiq, anchor=east] at (0,10) {$c$};
+  \draw[repere] (0,30) -- (48,30) -- (48,0); \draw[repere] (0,16) -- (48,16); \draw[repere] (20,30) -- (20,0);
+  \node[etiq, anchor=east] at (0,30) {$p_0$}; \node[etiq, anchor=east] at (0,16) {$p_i$}; \node[etiq, anchor=north] at (20,0) {$q_i^0$}; \node[etiq, anchor=north] at (48,0) {$q_i$};
+  \node[eq] at (20,30) {}; \node[eq] at (48,16) {}; \node[etiq] at (34,13) {borne basse}; \node[etiq, anchor=south] at (34,30.5) {borne haute : tout le rectangle};
+\end{tikzpicture}
+```
+
+Un groupe dont le prix baisse. Le gain de surplus (en bleu et en vert) contient le petit rectangle et tient dans le grand.
+
+:::
+
+::: {#cor-mp-quantite}
+## Vendre plus, ou perdre
+
+Si $p_0 \ge c$ et si la quantité totale n'augmente pas, le surplus total n'augmente pas.
+:::
+
+::: {.proof}
+Le membre de droite est alors négatif ou nul.
+:::
+
+La raison est simple. À quantité donnée, un prix unique la répartit au mieux : chacun s'arrête à la même valeur. Plusieurs prix la répartissent mal. Il faut vendre **davantage** pour compenser.
+
+::: {#prp-mp-lineaire}
+## Demandes linéaires, tous servis
+
+Si $q_i = a_i - b_ip$ et si le prix unique choisi par le monopole sert tous les groupes, la discrimination laisse la quantité totale **inchangée**. Le surplus total baisse donc, ou reste le même.
+:::
+
+::: {.proof}
+Groupe par groupe, $(p - c)(a_i - b_ip)$ est maximal en $p_i = \frac12\left(\frac{a_i}{b_i} + c\right)$, avec $q_i = \frac{a_i - b_ic}{2}$. Avec un prix unique, la demande totale est $A - Bp$, où $A = \sum a_i$ et $B = \sum b_i$ : la quantité est $\frac{A - Bc}{2} = \sum_iq_i$.
+:::
+
+::: {#exm-mp-deux-cas}
+## Les deux exemples de *Microéconomie 1*
+
+Coût marginal $10$ ; groupe $A$ : $P_A = 60 - \frac{q}{2}$. (a) $P_B = 40 - \frac q2$ : prix unique $30$, puis $35$ et $25$. (b) $P_B = 30 - \frac q2$ : prix unique $35$, qui exclut $B$, puis $35$ et $20$. Encadrer $\Delta W$.
+:::
+
+**Résolution.** *(a)* $\Delta q = (-10, +10)$. Bornes : $25 \times (-10) + 15 \times 10 = -100$ et $20 \times 0 = 0$. La valeur exacte était $-50$.
+
+*(b)* $\Delta q = (0, +20)$. Bornes : $10 \times 20 = 200$ et $25 \times 20 = 500$. La valeur exacte était $300$.
+
+**Résultat.** Le signe est connu sans calculer une seule aire. Discriminer est utile quand cela **ouvre** un marché, nuisible quand cela ne fait que déplacer des ventes.
+
+::: {.attention titre="Surplus total et clients"}
+Le théorème parle du total. Dans le cas (a), les clients du groupe $B$ gagnent et ceux de $A$ perdent. Un tarif réduit pour les étudiants est aussi, vu de l'autre côté, un tarif majoré pour les autres.
+:::
+
+## Un abonnement et un prix {#sec-mp-abonnement}
+
+Un prix unique fait payer toutes les séances au même tarif. Le club peut faire mieux : faire payer l'**entrée**, puis chaque séance.
+
+::: {#def-mp-deuxparties}
+## Tarif en deux parties
+
+Un **tarif en deux parties** fait payer $T(q) = F + pq$ pour $q > 0$ : un abonnement $F$, et un prix $p$ par unité.
+:::
+
+On note $D(p)$ la demande d'un client et $V(p)$ son surplus au prix $p$, avant l'abonnement. On sait que $V'(p) = -D(p)$ (chapitre 5). Il s'abonne si $F \le V(p)$.
+
+::: {#thm-mp-identiques}
+## Clients identiques
+
+Si tous les clients sont identiques, aucun tarif ne rapporte plus que $p = c$ et $F = V(c)$. La quantité est alors efficace, et le vendeur prend tout le surplus.
+:::
+
+::: {.proof}
+Quel que soit le tarif, un client qui consomme $q$ garde au moins $0$, donc paie au plus $u(q)$. Le profit par client est au plus $u(q) - cq \le \max_q\left[u(q) - cq\right] = V(c)$. Le tarif proposé atteint ce maximum.
+:::
+
+Le vendeur ne gagne **rien** sur les séances. Il vend le droit d'en profiter. Et il n'y a plus de gaspillage : son intérêt est de créer le plus grand surplus, puisqu'il le prend.
+
+::: {#exm-mp-identiques}
+## Un club de petits clients
+
+Tous les clients demandent $q = 8 - p$ ; coût $2$. Quel tarif ? Comparer au prix unique.
+:::
+
+**Résolution.** $p = 2$, $F = \frac{(8 - 2)^2}{2} = 18$. Avec un prix unique : $p = 5$, profit $3 \times 3 = 9$.
+
+**Résultat.** Le profit double, et le client ne garde rien. L'efficacité et l'équité ne vont pas ensemble : c'est la leçon du chapitre 10.
+
+Quand les clients diffèrent, l'abonnement est limité par le plus petit d'entre eux. Le prix des séances reprend alors un rôle.
+
+::: {#prp-mp-differents}
+## Clients différents : au-dessus du coût
+
+Il y a $n_s$ petits clients et $n_b$ gros clients, avec $D_b(p) > D_s(p)$. Si le vendeur garde tout le monde, $F = V_s(p)$, et le meilleur prix vérifie
+$$p - c = \frac{\bar D(p) - D_s(p)}{|\bar D'(p)|} > 0,$$
+où $\bar D$ est la demande moyenne par client.
+:::
+
+::: {.proof}
+Soit $n = n_s + n_b$. Le gros client profite plus que le petit, donc $F = V_s(p)$ garde les deux. Le profit est $\Pi(p) = n\left[V_s(p) + (p - c)\bar D(p)\right]$, et
+$$\Pi'(p) = n\left[-D_s(p) + \bar D(p) + (p - c)\bar D'(p)\right].$$
+Pour $p \le c$, $\Pi'(p) \ge n\left[\bar D(p) - D_s(p)\right] > 0$ : le maximum est au-dessus de $c$, et $\Pi'(p) = 0$ donne la formule.
+:::
+
+::: {#exm-mp-abonnement}
+## Le club, avec un abonnement
+
+Reprendre l'@exm-mp-club. Quel abonnement et quel prix par séance ? Que se passe-t-il s'il n'y a qu'un petit client et un gros ?
+:::
+
+**Résolution.** $\bar D - D_s = \frac{n_b}{n}(12 - 8) = \frac43$ et $|\bar D'| = 1$ : $p = \frac{10}{3}$. $F = \frac12\left(8 - \frac{10}{3}\right)^2 = \frac{98}{9} \approx 10{,}9$. Profit : $3F + \frac43 \times 18 \approx 56{,}7$.
+
+Au coût marginal ($p = 2$, $F = 18$) : $54$. En ne gardant que le gros client ($p = 2$, $F = 50$) : $50$. On garde tout le monde.
+
+*Un de chaque.* $p = 2 + 2 = 4$, $F = 8$, profit $16 + 2 \times 12 = 40 < 50$. Le club préfère **exclure** le petit client.
+
+**Résultat.** Avec trois clients, le profit passe de $40{,}3$ à $56{,}7$. Faire payer les séances un peu cher est une façon de faire payer davantage le gros client, sans le reconnaître (@fig-mp-abonnement).
+
+::: {#fig-mp-abonnement}
+
+```{=latex}
+\begin{tikzpicture}[x=0.72cm, y=0.44cm]
+  \fill[vertA!38] (0,3.333) -- (0,8) -- (4.667,3.333) -- cycle; \fill[bleuA!18] (0,8) -- (0,12) -- (8.667,3.333) -- (4.667,3.333) -- cycle; \fill[orA!45] (0,2) rectangle (8.667,3.333);
+  \draw[axe] (0,0) -- (13.2,0) node[right, etiq] {séances}; \draw[axe] (0,0) -- (0,13.2) node[above, etiq] {prix};
+  \draw[draw=vertA, line width=1.5pt] (0,8) -- (8,0); \draw[draw=bleuA, line width=1.5pt] (0,12) -- (12,0); \draw[draw=rougeA, line width=1.1pt] (0,2) -- (12.4,2);
+  \draw[repere] (0,3.333) -- (8.667,3.333); \node[etiq, anchor=east] at (0,3.333) {$\frac{10}{3}$}; \node[etiq, anchor=east] at (0,2) {$c = 2$}; \node[etiq, anchor=east] at (0,8) {$8$}; \node[etiq, anchor=east] at (0,12) {$12$};
+  \node[eq] at (4.667,3.333) {}; \node[eq] at (8.667,3.333) {}; \node at (1.35,4.75) {$F$}; \node[etiq, align=center] at (4.05,5.75) {gardé par le\\ gros client}; \node[etiq] at (7.1,2.62) {marge};
+  \node[etiq, text=bleuA, anchor=west] at (9.7,2.75) {gros client}; \node[etiq, text=vertA, anchor=north east] at (7.0,0.95) {petit client};
+\end{tikzpicture}
+```
+
+Le même abonnement $F$ pour tous (en vert). Le gros client paie davantage par la marge sur ses séances (en jaune), mais il garde l'aire bleue.
+
+:::
+
+L'article de Oi porte sur un parc d'attractions : faut-il faire payer l'entrée, les manèges, ou les deux ? La même question se pose pour une imprimante et son encre, un téléphone et son forfait.
+
+::: {.portrait nom="Walter Oi" dates="1929 – 2013" lieux="Los Angeles, Chicago, Rochester" initiales="WO" image="images/portraits/oi.jpg" index="Oi, Walter Y."}
+**Compter ce qui ne se voit pas.** Né à Los Angeles, Oi a treize ans quand sa famille est internée, avec d'autres Américains d'origine japonaise, pendant la Seconde Guerre mondiale. Il soutient sa thèse à Chicago en 1961 et enseigne à Rochester à partir de 1967. Il perd peu à peu la vue dans les années 1960. Il est surtout connu pour avoir calculé ce que le service militaire obligatoire coûtait à ceux qu'il enrôlait, travail qui a pesé dans son abandon aux États-Unis.
+
+**Lien avec le chapitre.** Le tarif en deux parties avec des clients différents (@prp-mp-differents).
+
+::: {.plusloin}
+@Oi1971 ; hommage de l'université de Rochester [@RochesterOi].
+:::
+:::
+
+## Un menu {#sec-mp-menu}
+
+### Laisser le client se classer
+
+Le club sait qu'il existe des petits et des gros clients. Il ne sait pas qui est qui, et le gros client ne le dira pas. Il peut proposer **deux formules** et observer laquelle chacun prend.
+
+::: {#def-mp-menu}
+## Menu, participation, incitation
+
+Un **menu** est une paire de formules $(q_s, T_s)$ et $(q_b, T_b)$ : une quantité, un paiement total. Il faut que chacun accepte la sienne (**participation**) et ne préfère pas l'autre (**incitation**) :
+$$
+\begin{aligned}
+u_s(q_s) - T_s &\ge 0, & u_s(q_s) - T_s &\ge u_s(q_b) - T_b,\\
+u_b(q_b) - T_b &\ge 0, & u_b(q_b) - T_b &\ge u_b(q_s) - T_s.
+\end{aligned}
+$$
+:::
+
+On suppose que le gros client tient plus à chaque unité : $u_b'(q) > u_s'(q)$. Soit $R(q) = u_b(q) - u_s(q)$ : c'est ce que la quantité $q$ vaut **de plus** pour lui. $R(0) = 0$, et $R$ est strictement croissante.
+
+::: {#prp-mp-menu-suffit}
+## Aucun tarif ne fait mieux qu'un menu
+
+Quel que soit le tarif $T(q)$ proposé, il existe un menu qui rapporte autant.
+:::
+
+::: {.proof}
+Face à $T$, le petit client choisit $q_s$ et le gros $q_b$. Posons $T_s = T(q_s)$, $T_b = T(q_b)$. Chacun a préféré son choix à l'achat nul et au choix de l'autre : les quatre contraintes sont vérifiées. Les paiements et les coûts sont les mêmes.
+:::
+
+Le meilleur menu bat donc le prix unique, le tarif en deux parties, et tout autre barème. Quatre contraintes, c'est beaucoup. Deux suffisent.
+
+::: {#lem-mp-contraintes}
+## Les deux contraintes qui comptent
+
+On oublie la participation du gros client et l'incitation du petit. Le meilleur choix est alors
+$$T_s = u_s(q_s), \qquad T_b = u_b(q_b) - R(q_s).$$
+Si $q_b \ge q_s$, les deux contraintes oubliées sont vérifiées.
+:::
+
+::: {.proof}
+Le vendeur augmente $T_s$ jusqu'à la participation du petit : $T_s = u_s(q_s)$. (Cela relâche aussi l'incitation du gros.) Il augmente ensuite $T_b$ jusqu'à l'incitation du gros : $u_b(q_b) - T_b = u_b(q_s) - u_s(q_s) = R(q_s)$.
+
+*Participation du gros* : il garde $R(q_s) \ge 0$. *Incitation du petit* : avec la grande formule, il aurait $u_s(q_b) - T_b = R(q_s) - R(q_b) \le 0$, car $R$ est croissante.
+:::
+
+Le gros client garde donc une **rente** $R(q_s)$. Elle ne dépend pas de sa propre formule, mais de celle du **petit** : plus la petite formule est généreuse, plus il est tenté de la prendre, et plus il faut le payer pour qu'il y renonce.
+
+::: {#thm-mp-menu}
+## Le meilleur menu
+
+On suppose $u_s$ et $u_b$ strictement concaves et dérivables, et l'on note $q_s^*$ et $q_b^*$ les quantités efficaces, supposées strictement positives : $u_s'(q_s^*) = u_b'(q_b^*) = c$. Au meilleur menu :
+
+1. le gros client reçoit la quantité **efficace** : $q_b = q_b^*$ ;
+2. le petit client reçoit **moins** : $q_s < q_s^*$, avec, si $q_s > 0$,
+$$u_s'(q_s) - c = \frac{n_b}{n_s}\,R'(q_s)\;;$$
+3. le petit client ne garde rien ; le gros garde $R(q_s)$.
+:::
+
+::: {.proof}
+D'après le @lem-mp-contraintes, le profit à maximiser est
+$$n_s\left[u_s(q_s) - cq_s\right] + n_b\left[u_b(q_b) - cq_b\right] - n_bR(q_s).$$
+Le terme en $q_b$ est maximal en $q_b^*$. Pour $q_s \ge q_s^*$, le premier terme décroît et la rente croît : on peut se limiter à $[0, q_s^*]$, où un maximum existe. En $q_s^*$, la dérivée est $-n_bR'(q_s^*) < 0$ : le maximum est strictement avant. S'il est strictement positif, la dérivée y est nulle : c'est la formule. Enfin $q_s < q_s^* < q_b^*$, car $u_b' > u_s'$ : le lemme s'applique.
+:::
+
+« Rien n'est déformé en haut, tout est déformé en bas. » Le vendeur ne maltraite pas le petit client parce qu'il lui en veut, mais parce que la petite formule est **regardée par le gros**.
+
+::: {#exm-mp-menu}
+## Le menu du club
+
+Trouver le meilleur menu pour deux petits clients et un gros, puis pour un de chaque.
+:::
+
+**Résolution.** $R(q) = 4q$. $u_s'(q_s) - c = 6 - q_s$. *Deux petits* : $6 - q_s = \frac12 \times 4$, donc $q_s = 4$. $T_s = 32 - 8 = 24$. $q_b = 10$, $T_b = 120 - 50 - 16 = 54$. Profit : $2(24 - 8) + (54 - 20) = 66$.
+
+*Un de chaque* : $6 - q_s = 4$, $q_s = 2$, $T_s = 14$, $T_b = 70 - 8 = 62$. Profit : $10 + 42 = 52$.
+
+**Résultat.** Deux formules : « $4$ séances pour $24$ » et « $10$ séances pour $54$ ». *Vérification* : le gros client garde $70 - 54 = 16$ avec la sienne, et $40 - 24 = 16$ avec la petite. Le petit perdrait $24$ avec la grande.
+
+::: {#fig-mp-menu}
+
+```{=latex}
+\begin{tikzpicture}[x=0.72cm, y=0.44cm]
+  \fill[vertA!32] (0,0) -- (0,8) -- (4,4) -- (4,0) -- cycle; \fill[bleuA!22] (0,8) -- (0,12) -- (4,8) -- (4,4) -- cycle; \fill[orA!38] (4,0) -- (4,8) -- (10,2) -- (10,0) -- cycle;
+  \draw[axe] (0,0) -- (13.2,0) node[right, etiq] {séances}; \draw[axe] (0,0) -- (0,13.2) node[above, etiq] {valeur};
+  \draw[draw=vertA, line width=1.5pt] (0,8) -- (8,0); \draw[draw=bleuA, line width=1.5pt] (0,12) -- (12,0); \draw[draw=rougeA, line width=1.1pt] (0,2) -- (12.4,2) node[right, etiq, text=rougeA] {$c = 2$};
+  \draw[repere] (4,0) -- (4,8); \draw[repere] (10,0) -- (10,2); \draw[repere] (6,0) -- (6,2);
+  \node[etiq, anchor=north] at (4,0) {$q_s = 4$}; \node[etiq, anchor=north] at (6,0) {$6$}; \node[etiq, anchor=north] at (10,0) {$q_b = 10$}; \node[etiq, anchor=east] at (0,8) {$8$}; \node[etiq, anchor=east] at (0,12) {$12$};
+  \node[eq] at (4,4) {}; \node[eq] at (10,2) {}; \node[align=center] at (1.75,3.9) {$T_s = 24$}; \node[align=center] at (1.95,8.1) {rente $16$}; \node[align=center] at (5.6,3.6) {$30$};
+\end{tikzpicture}
+```
+
+Le meilleur menu. Le petit client paie l'aire verte. Le gros paie l'aire verte et l'aire jaune, soit $24 + 30 = 54$ ; il garde l'aire bleue. Avancer $q_s$ de $4$ vers $6$ rapporterait peu et agrandirait la rente.
+
+:::
+
+::: {#exm-mp-exclure}
+## Quand la petite formule disparaît
+
+Dans le club, à partir de quelle proportion de gros clients la petite formule est-elle supprimée ?
+:::
+
+**Résolution.** $q_s = 6 - 4\frac{n_b}{n_s}$, nul dès que $\frac{n_b}{n_s} \ge \frac32$.
+
+**Résultat.** À partir de trois gros pour deux petits, les petits ne sont plus servis. Non parce qu'ils ne paieraient pas leur coût, mais parce que leur formule coûterait trop de rente.
+
+### Le bilan des quatre tarifs
+
+Plus le vendeur en sait, ou plus il est habile, plus il gagne. Mais la perte ne suit pas le même ordre : le menu gaspille ici un peu **plus** que l'abonnement ($4$ contre $2{,}7$). Ce qui est bon pour le vendeur ne se confond ni avec ce qui est bon pour le total, ni avec ce qui est bon pour les clients (@tbl-mp-bilan).
+
+| Tarif | Profit | Gardé par les clients | Perdu |
+|:-------------------------------------|:------:|:------:|:------:|
+| Prix unique (@exm-mp-club) | $40{,}3$ | $25{,}5$ | $20{,}2$ |
+| Abonnement et prix (@exm-mp-abonnement) | $56{,}7$ | $26{,}7$ | $2{,}7$ |
+| Menu (@exm-mp-menu) | $66$ | $16$ | $4$ |
+| Un tarif pour chacun | $86$ | $0$ | $0$ |
+
+: Le même club, quatre tarifs {#tbl-mp-bilan}
+
+Ce raisonnement vaut aussi pour la **qualité**. Remplaçons « nombre de séances » par « confort du siège ». Le voyageur aisé reçoit le bon confort. Le voyageur modeste en reçoit moins que ce qu'il accepterait de payer, pour que l'autre ne soit pas tenté. Dupuit l'avait vu dès 1849 à propos des classes de chemin de fer, et l'on a parlé depuis de qualité volontairement dégradée [@Ekelund2000].
+
+## Vendre ensemble {#sec-mp-lots}
+
+Un dernier outil : le **lot**. On vend deux biens ensemble, à un prix unique.
+
+::: {#prp-mp-lot}
+## Quand le lot prend tout
+
+Chaque client achète au plus une unité de chacun de deux biens, de coûts $c_1$ et $c_2$. Le client $h$ les estime $v_1^h \ge c_1$ et $v_2^h \ge c_2$, et leur somme $S = v_1^h + v_2^h$ est **la même pour tous**. Alors le lot, au prix $S$, rapporte au moins autant que toute vente séparée, et strictement plus dès que les clients n'ont pas tous les mêmes valeurs.
+:::
+
+::: {.proof}
+Avec le lot, chaque client rapporte $S - c_1 - c_2$ : tout le surplus possible. Aucune vente ne peut faire mieux. En vente séparée, l'égalité demanderait que chaque prix soit égal à la valeur de chaque client, donc que ces valeurs soient les mêmes pour tous.
+:::
+
+Le lot profite de goûts **opposés** : les différences se compensent dans la somme, et le vendeur retrouve des clients identiques.
+
+::: {#exm-mp-lot}
+## Deux chaînes, deux familles
+
+Une famille estime le sport $9$ et le cinéma $3$ ; l'autre, $3$ et $9$. Rien ne coûte à produire. Séparément ou ensemble ? Et si chaque chaîne coûtait $4$ par abonné ?
+:::
+
+**Résolution.** *Coût nul.* Séparément, chaque chaîne se vend $9$ à une famille : $18$ en tout (à $3$, on n'aurait que $12$). En lot, à $12$, les deux achètent : $24$.
+
+*Coût $4$.* Séparément : $2 \times (9 - 4) = 10$. En lot : $2 \times (12 - 8) = 8$.
+
+**Résultat.** Le lot gagne quand produire ne coûte rien. Quand il coûte, il oblige à fournir une chaîne à quelqu'un qui l'estime $3$ alors qu'elle coûte $4$ (@fig-mp-lot). L'étude classique est celle d'Adams et Yellen [-@AdamsYellen1976].
+
+::: {#fig-mp-lot}
+
+```{=latex}
+\begin{tikzpicture}[x=0.44cm, y=0.44cm]
+  \fill[vertA!16] (12,0) -- (12.6,0) -- (12.6,12.6) -- (0,12.6) -- (0,12) -- cycle;
+  \draw[axe] (0,0) -- (13.6,0) node[right, etiq] {valeur du sport}; \draw[axe] (0,0) -- (0,13.6) node[above, etiq] {valeur du cinéma};
+  \draw[draw=vertA, line width=1.5pt] (12,0) -- (0,12); \draw[draw=orangeA, dashed, line width=1pt] (9,0) -- (9,12.6); \draw[draw=orangeA, dashed, line width=1pt] (0,9) -- (12.6,9);
+  \fill[bleuA] (9,3) circle (3pt); \fill[bleuA] (3,9) circle (3pt); \node[etiq, anchor=north east] at (8.8,2.8) {famille 1}; \node[etiq, anchor=south west] at (3.1,9.1) {famille 2};
+  \node[etiq, anchor=north] at (9,0) {$9$}; \node[etiq, anchor=north] at (12,0) {$12$}; \node[etiq, anchor=east] at (0,9) {$9$}; \node[etiq, anchor=east] at (0,12) {$12$}; \node[etiq, text=vertA, anchor=west] at (12.8,6) {achètent le lot à $12$}; \node[etiq, text=orangeA, anchor=west] at (12.8,9) {prix séparés : $9$};
+\end{tikzpicture}
+```
+
+Chaque famille est un point. Le lot au prix $12$ les atteint toutes deux ; les prix séparés n'en atteignent qu'une chacun.
+
+:::
+
+## Couvrir un coût fixe {#sec-mp-ramsey}
+
+Le vendeur est maintenant une entreprise publique : l'eau, le rail, l'électricité. Elle ne cherche pas le profit, mais elle doit couvrir un coût fixe $K$. Vendre au coût marginal la met en perte (*Microéconomie 1*, chapitre 10). Avec **plusieurs** biens, sur lesquels faut-il prendre la marge ?
+
+::: {#thm-mp-ramsey}
+## Règle de Ramsey et Boiteux
+
+Des biens de demandes indépendantes et décroissantes $P_i(q_i)$ ont des coûts marginaux constants $c_i$. On suppose que chaque recette $P_i(q_i)q_i$ est concave et que le monopole couvrirait plus que $K > 0$. Au choix qui maximise le surplus total en couvrant $K$, avec toutes les quantités positives, il existe $\kappa \in\, ]0, 1[$, le même pour tous les biens, tel que
+$$\frac{p_i - c_i}{p_i} = \frac{\kappa}{|\varepsilon_i|}.$$
+:::
+
+::: {.proof}
+On maximise $\sum_i\left[\int_0^{q_i}P_i - c_iq_i\right]$ sous $\sum_i\left[P_i(q_i) - c_i\right]q_i \ge K$. L'objectif et la contrainte sont concaves, et la contrainte peut être satisfaite strictement : il existe un multiplicateur $\lambda \ge 0$ (*Mathématiques 3*, chapitre 5) avec, pour chaque $i$,
+$$(p_i - c_i) + \lambda\left(p_i - c_i + P_i'q_i\right) = 0.$$
+Si $\lambda = 0$, on aurait $p_i = c_i$ partout, et $K$ ne serait pas couvert : $\lambda > 0$. On divise par $p_i$, avec $\frac{P_i'q_i}{p_i} = -\frac{1}{|\varepsilon_i|}$ : on obtient la formule, avec $\kappa = \frac{\lambda}{1 + \lambda}$.
+:::
+
+Avec $\kappa = 1$, c'est la marge du **monopole**. L'entreprise publique discrimine comme lui, mais moins fort : elle prend, elle aussi, davantage là où la demande réagit peu.
+
+::: {#prp-mp-proportion}
+## Demandes linéaires : réduire tout de la même proportion
+
+Si les demandes sont linéaires, la règle réduit toutes les quantités efficaces de la même proportion.
+:::
+
+::: {.proof}
+Soit $P_i = \alpha_i - \beta_iq$, et $q_i^* = \frac{\alpha_i - c_i}{\beta_i}$. La condition devient $(1 + \lambda)(\alpha_i - c_i - \beta_iq_i) = \lambda\beta_iq_i$, donc $q_i = \frac{1 + \lambda}{1 + 2\lambda}\,q_i^*$.
+:::
+
+::: {#exm-mp-ramsey}
+## Deux services, un coût fixe
+
+Demandes $P_A = 60 - \frac q2$ et $P_B = 40 - \frac q2$, coût marginal $10$, coût fixe $1\,088$. Trouver les meilleurs prix. Comparer à un prix unique qui couvre les coûts.
+:::
+
+**Résolution.** $q^* = (100, 60)$. Avec $q = (1 - k)q^*$, la marge totale est $k(1 - k)\left[\frac{100^2}{2} + \frac{60^2}{2}\right] = 6\,800\,k(1 - k) = 1\,088$ : $k = 0{,}2$. Quantités $80$ et $48$, prix $20$ et $16$. Perte : $\frac{k^2}{2} \times 6\,800 = 136$.
+
+*Vérification.* Taux de marge $0{,}5$ et $0{,}375$ ; élasticités $\frac{20}{40} = 0{,}5$ et $\frac{16}{24} \approx 0{,}667$. Les produits sont égaux : $\kappa = 0{,}25$.
+
+*Prix unique.* $(p - 10)(200 - 4p) = 1\,088$ donne $p \approx 18{,}7$. Perte : $2(p - 10)^2 \approx 150{,}9$.
+
+**Résultat.** Deux prix différents coûtent moins à l'ensemble qu'un prix unique (@fig-mp-ramsey). Mais les clients de $A$ paient plus.
+
+::: {#fig-mp-ramsey}
+
+```{=latex}
+\begin{tikzpicture}[x=0.05cm, y=0.085cm]
+  \begin{scope}
+    \fill[orA!42] (0,10) rectangle (80,20); \fill[rougeA!30] (80,10) -- (80,20) -- (100,10) -- cycle;
+    \draw[axe] (0,0) -- (128,0) node[below, etiq] {$q_A$}; \draw[axe] (0,0) -- (0,68) node[above, etiq] {$p_A$}; \draw[draw=bleuA, line width=1.5pt] (0,60) -- (120,0); \draw[draw=rougeA, line width=1.1pt] (0,10) -- (122,10);
+    \draw[repere] (80,0) -- (80,20); \draw[repere] (100,0) -- (100,10); \node[eq] at (80,20) {}; \node[etiq, anchor=east] at (0,20) {$20$}; \node[etiq, anchor=east] at (0,10) {$10$}; \node[etiq, anchor=north] at (80,0) {$80$}; \node[etiq, anchor=north] at (100,0) {$100$}; \node[etiq] at (40,15) {marge $800$};
+  \end{scope}
+  \begin{scope}[xshift=8cm]
+    \fill[orA!42] (0,10) rectangle (48,16); \fill[rougeA!30] (48,10) -- (48,16) -- (60,10) -- cycle;
+    \draw[axe] (0,0) -- (100,0) node[below, etiq] {$q_B$}; \draw[axe] (0,0) -- (0,68) node[above, etiq] {$p_B$}; \draw[draw=bleuA, line width=1.5pt] (0,40) -- (80,0); \draw[draw=rougeA, line width=1.1pt] (0,10) -- (88,10);
+    \draw[repere] (48,0) -- (48,16); \draw[repere] (60,0) -- (60,10); \node[eq] at (48,16) {}; \node[etiq, anchor=east] at (0,16) {$16$}; \node[etiq, anchor=east] at (0,10) {$10$}; \node[etiq, anchor=north] at (46,0) {$48$}; \node[etiq, anchor=north] at (63,0) {$60$}; \node[etiq] at (24,13) {marge $288$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Chaque quantité est réduite d'un cinquième. Les deux marges couvrent le coût fixe : $800 + 288 = 1\,088$. Les triangles rouges sont la perte.
+
+:::
+
+::: {.attention titre="Qui paie ?"}
+Un bien dont on ne peut pas se passer a une demande peu élastique : l'eau, le pain. La règle lui donne la marge la **plus forte**. Elle minimise la perte totale, sans regarder qui la supporte. Avec les poids du chapitre 10, la réponse changerait : la règle est un calcul d'efficacité, non de justice.
+:::
+
+::: {.portrait nom="Marcel Boiteux" dates="1922 – 2023" lieux="Paris" initiales="MB" image="images/portraits/boiteux.jpg" index="Boiteux, Marcel"}
+**Un théorème sur la facture.** Élève de l'École normale supérieure, il quitte la France en 1943 par l'Espagne pour rejoindre les Forces françaises libres. Après la guerre, il étudie l'économie auprès de Maurice Allais, dont il est l'assistant. En 1948, Gérard Debreu et lui espèrent la même bourse pour les États-Unis ; Debreu l'obtient, et Boiteux entre à Électricité de France. Il y refond les tarifs, puis en devient directeur général (1967) et président (1979 – 1987). Il préside la Société d'économétrie en 1959.
+
+**Lien avec le chapitre.** Le @thm-mp-ramsey : comment une entreprise publique doit s'écarter du coût marginal quand son budget doit être équilibré.
+
+::: {.plusloin}
+@Boiteux1956 ; notice de la Société d'économétrie [@RochetBoiteux] ; portraits d'Allais (chapitre 10) et de Ramsey (chapitre 5).
+:::
+:::
+
+## Un seul acheteur {#sec-mp-monopsone}
+
+### L'employeur de la vallée
+
+Tournons le miroir. Une mine est le seul employeur d'une vallée. Pour attirer plus de monde, elle doit payer mieux, et payer mieux **tout le monde**.
+
+::: {#def-mp-cmt}
+## Monopsone, coût marginal du travail
+
+Un **monopsone** est un acheteur unique. S'il faut payer le salaire $w(L)$ pour embaucher $L$ personnes, avec $w' > 0$, le **coût marginal du travail** est la dérivée de $w(L)L$ : $w(L) + w'(L)L > w(L)$. On note $V(L)$ la valeur produite, $V'(L)$ la **valeur marginale** du travail, et $\eta = \frac{w}{w'L}$ l'élasticité de l'offre de travail.
+:::
+
+Le mot « monopsone » a été forgé par un helléniste de Cambridge, Hallward, à la demande de Robinson [@Thornton2004].
+
+::: {#thm-mp-monopsone}
+## Le salaire d'un employeur unique
+
+Si l'employeur choisit $L > 0$ qui maximise $V(L) - w(L)L$, alors
+$$\frac{V'(L) - w}{w} = \frac{1}{\eta}.$$
+Le salaire est inférieur à la valeur marginale. Si $V$ est strictement concave, l'emploi est inférieur à celui de la concurrence, où $V' = w$.
+:::
+
+::: {.proof}
+La dérivée est nulle : $V'(L) = w + w'L = w\left(1 + \frac1\eta\right)$. En concurrence, $V'(L_c) = w(L_c)$. La fonction $V' - w$ est strictement décroissante ; elle est positive en $L$ et nulle en $L_c$ : $L < L_c$.
+:::
+
+C'est l'indice de Lerner vu dans un miroir. Moins les travailleurs peuvent partir, plus l'écart est grand.
+
+::: {#exm-mp-mine}
+## La mine
+
+Offre de travail $w = 10 + L$, valeur marginale $V'(L) = 70 - L$. Comparer le monopsone et la concurrence.
+:::
+
+**Résolution.** Coût marginal du travail : $10 + 2L$. $70 - L = 10 + 2L$ : $L = 20$, $w = 30$, valeur marginale $50$. *Vérification* : $\eta = \frac{30}{20} = 1{,}5$ et $\frac{50 - 30}{30} = \frac23$. En concurrence : $70 - L = 10 + L$, soit $L = 30$ et $w = 40$.
+
+**Résultat.** Dix emplois de moins, un salaire plus bas de $10$. La perte est $\frac12(50 - 30) \times 10 = 100$ (@fig-mp-monopsone).
+
+::: {#fig-mp-monopsone}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.082cm]
+  \fill[rougeA!28] (20,30) -- (20,50) -- (30,40) -- cycle;
+  \draw[axe] (0,0) -- (56,0) node[right, etiq] {emploi $L$}; \draw[axe] (0,0) -- (0,82) node[above, etiq] {salaire, valeur};
+  \draw[draw=bleuA, line width=1.5pt] (0,70) -- (48,22) node[right, etiq, text=bleuA] {valeur marginale $V'$}; \draw[draw=vertA, line width=1.5pt] (0,10) -- (48,58) node[right, etiq, text=vertA] {offre de travail $w(L)$}; \draw[draw=orangeA, line width=1.4pt] (0,10) -- (33,76) node[right, etiq, text=orangeA] {coût marginal du travail};
+  \draw[repere] (0,30) -- (20,30); \draw[repere] (20,0) -- (20,50); \draw[repere] (0,50) -- (20,50); \draw[repere] (0,40) -- (30,40) -- (30,0);
+  \node[eq] at (20,50) {}; \node[eq] at (20,30) {}; \node[eq] at (30,40) {}; \foreach \y in {30,40,50} {\node[etiq, anchor=east] at (0,\y) {$\y$};} \node[etiq, anchor=north] at (20,0) {$20$}; \node[etiq, anchor=north] at (30,0) {$30$}; \node[etiq] at (22.4,43.4) {$100$};
+\end{tikzpicture}
+```
+
+La mine embauche là où le coût marginal du travail coupe la valeur marginale, puis descend sur l'offre pour lire le salaire.
+
+:::
+
+### Un salaire minimum
+
+En concurrence, un salaire minimum au-dessus de l'équilibre réduit l'emploi. Ici, il peut l'augmenter.
+
+::: {#thm-mp-minimum}
+## Salaire minimum et monopsone
+
+On suppose $V$ strictement concave et $w(L)L$ convexe. Soit $(L_m, w_m)$ le choix du monopsone et $(L_c, w_c)$ l'équilibre concurrentiel. Quand un salaire minimum $m$ augmente :
+
+1. de $w_m$ à $w_c$, l'emploi **augmente** de $L_m$ à $L_c$ ;
+2. au-delà de $w_c$, l'emploi baisse ; il reste supérieur à $L_m$ tant que $m < V'(L_m)$.
+:::
+
+::: {.proof}
+*1.* Soit $S(m)$ le nombre de personnes prêtes à travailler au salaire $m$ : $w(S(m)) = m$, avec $L_m \le S(m) \le L_c$. Jusqu'à $S(m)$, une embauche coûte exactement $m$, et rapporte $V'(L) \ge V'(S(m)) \ge w(S(m)) = m$, car $S(m) \le L_c$ : on embauche jusque-là. Au-delà, il faut payer $w(L) > m$ à tous : on retrouve le problème sans minimum, dont le profit, concave, décroît après $L_m \le S(m)$. L'emploi est $S(m)$, qui augmente avec $m$.
+
+*2.* Si $m > w_c$, il y a plus de candidats que d'emplois rentables : l'employeur s'arrête quand $V'(L) = m$. Cet emploi diminue avec $m$, et vaut $L_m$ quand $m = V'(L_m)$.
+:::
+
+Le mécanisme tient en une phrase : le minimum rend le salaire **fixe**, et embaucher une personne de plus n'oblige plus à augmenter les autres.
+
+::: {#exm-mp-minimum}
+## La mine et le salaire minimum
+
+Calculer l'emploi et le profit de la mine pour $m = 40$, $50$ et $60$. (Valeur produite : $V(L) = 70L - \frac{L^2}{2}$.)
+:::
+
+**Résolution.** Sans minimum : profit $1\,400 - 200 - 600 = 600$. $m = 40$ : $L = 30$, profit $2\,100 - 450 - 1\,200 = 450$. $m = 50$ : $L = 20$, profit $1\,200 - 1\,000 = 200$. $m = 60$ : $L = 10$, profit $650 - 600 = 50$.
+
+**Résultat.** À $40$, dix emplois de plus. À $50$, autant qu'au départ, mieux payés. À $60$, dix de moins (@fig-mp-minimum). Le bon niveau existe ; encore faut-il connaître les deux courbes.
+
+::: {#fig-mp-minimum}
+
+```{=latex}
+\begin{tikzpicture}[x=0.16cm, y=0.13cm]
+  \fill[vertA!16] (30,20) -- (40,30) -- (50,20) -- cycle;
+  \draw[axe] (0,0) -- (76,0) node[right, etiq] {$m$}; \draw[axe] (0,0) -- (0,37) node[above, etiq] {emploi};
+  \draw[draw=bleuA, line width=1.7pt] (0,20) -- (30,20) -- (40,30) -- (70,0); \draw[repere] (30,20) -- (50,20);
+  \foreach \x/\y in {30/20,40/30,50/20,60/10} {\node[eq] at (\x,\y) {}; \draw[repere] (\x,0) -- (\x,\y); \node[etiq, anchor=north] at (\x,0) {$\x$};} \foreach \y in {20,30} {\node[etiq, anchor=east] at (0,\y) {$\y$};} \draw[repere] (0,30) -- (40,30);
+  \node[etiq, anchor=south] at (14,20.6) {minimum sans effet}; \node[etiq, anchor=west] at (41,31) {emploi de la concurrence}; \node[etiq, anchor=west] at (56,16) {emploi perdu};
+\end{tikzpicture}
+```
+
+L'emploi dans la mine selon le salaire minimum $m$. Dans la zone verte, l'emploi **et** le salaire sont plus élevés que sans minimum.
+
+:::
+
+::: {#fig-mp-organigramme-minimum}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=52mm] (d) {Effet d'un salaire minimum $m$ ?};
+  \node[decision, below=of d, text width=26mm] (q1) {$m \le$ salaire\\ actuel ?};
+  \node[boite=grisA, text width=54mm, right=of q1] (r1) {Aucun effet};
+  \node[decision, below=of q1, text width=26mm] (q2) {l'employeur\\ fixe-t-il $w$ ?};
+  \node[boite=rougeA, text width=54mm, right=of q2] (r2) {\textbf{Non} : concurrence,\\ l'emploi baisse};
+  \node[decision, below=of q2, text width=26mm] (q3) {$m < V'(L_m)$ ?};
+  \node[boite=rougeA, text width=54mm, right=of q3] (r3) {\textbf{Non} : l'emploi baisse,\\ ou reste le même};
+  \node[boite=vertA, text width=52mm, below=of q3] (r4) {L'emploi augmente\\ (th.~\ref*{thm-mp-minimum})};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2); \draw[fleche] (q2) -- node[above, font=\scriptsize] {non} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {oui} (q3); \draw[fleche] (q3) -- node[above, font=\scriptsize] {non} (r3); \draw[fleche] (q3) -- node[right, font=\scriptsize] {oui} (r4);
+\end{tikzpicture}
+```
+
+Organigramme : la réponse dépend de qui fixe le salaire, puis du niveau choisi.
+
+:::
+
+## Regards et données {#sec-mp-regards}
+
+### Un vrai menu : l'électricité des ménages en Algérie
+
+La commission algérienne de régulation (CREG) fixe les tarifs. Un ménage peut choisir entre plusieurs formules, selon son mode de consommation [@CregTarifs]. En voici deux, hors taxes, selon la décision de décembre 2015 que la CREG cite toujours comme base de la tarification :
+
+- **progressif (54 M)** : par trimestre, $1{,}7787$ DA le kWh jusqu'à $125$ kWh, $4{,}1789$ jusqu'à $250$, $4{,}812$ jusqu'à $1\,000$, $5{,}4796$ au-delà ; puissance $4{,}37$ DA par kW et par mois ;
+- **double (52 M)** : $8{,}1147$ DA le kWh de $17$ h à $21$ h, $1{,}7807$ le reste du temps ; puissance $29{,}85$ DA par kW et par mois ; redevance $66{,}40$ DA par mois.
+
+::: {#exm-mp-creg}
+## Quelle formule choisir ?
+
+Puissance supposée : $6$ kW. Calculer la facture trimestrielle hors taxes pour (a) $250$ kWh, dont $20\,\%$ en pointe ; (b) $1\,000$ kWh, dont $20\,\%$ en pointe ; (c) $1\,000$ kWh, dont $35\,\%$ en pointe.
+:::
+
+**Résolution.** *Parties fixes.* Progressif : $3 \times 6 \times 4{,}37 \approx 78{,}7$. Double : $3 \times (6 \times 29{,}85 + 66{,}40) = 736{,}5$.
+
+*Progressif.* $250$ kWh : $125 \times 1{,}7787 + 125 \times 4{,}1789 \approx 744{,}7$. $1\,000$ kWh : $744{,}7 + 750 \times 4{,}812 = 4\,353{,}7$.
+
+*Double.* (a) $50 \times 8{,}1147 + 200 \times 1{,}7807 \approx 761{,}9$. (b) $200 \times 8{,}1147 + 800 \times 1{,}7807 \approx 3\,047{,}5$. (c) $350 \times 8{,}1147 + 650 \times 1{,}7807 \approx 3\,997{,}6$.
+
+| Ménage | Progressif | Double | Meilleur choix |
+|:----------------------------------|:--------:|:--------:|:-----------|
+| (a) $250$ kWh, $20\,\%$ en pointe | $823$ | $1\,498$ | progressif |
+| (b) $1\,000$ kWh, $20\,\%$ en pointe | $4\,432$ | $3\,784$ | double |
+| (c) $1\,000$ kWh, $35\,\%$ en pointe | $4\,432$ | $4\,734$ | progressif |
+
+: Factures trimestrielles, en dinars, hors taxes {#tbl-mp-creg}
+
+**Résultat.** Le petit consommateur et le gros ne choisissent pas la même formule, et le gros qui consomme le soir ne choisit pas comme celui qui consomme la nuit (@tbl-mp-creg). Pour $1\,000$ kWh, le double tarif l'emporte tant que la part en pointe est inférieure à $30\,\%$ environ. Chacun se classe lui-même.
+
+**Prudence.** Ce n'est pas le menu de la @sec-mp-menu. Le prix est fixé par une autorité, non par un monopole qui maximise son profit. La première tranche, bon marché, a un but social ; les prix de pointe visent les heures où la consommation est la plus forte. Même forme, autre intention.
+
+::: {.donnees titre="Le salaire minimum : un même cas, deux réponses"}
+En avril 1992, le New Jersey porte son salaire minimum de $4{,}25$ à $5{,}05$ dollars l'heure ; la Pennsylvanie voisine n'y touche pas. Card et Krueger interrogent $410$ restaurants des deux côtés, avant et après. L'emploi augmente d'environ $13\,\%$ dans le New Jersey, relativement à la Pennsylvanie [@CardKrueger1994]. Neumark et Wascher reprennent la question avec des registres de paie : ils trouvent une **baisse** de $4{,}6\,\%$ [@NeumarkWascher1995; @NeumarkWascher2000]. Card et Krueger répondent avec des données officielles : une croissance semblable ou légèrement plus rapide dans le New Jersey [@CardKrueger2000].
+
+Une synthèse de $53$ études et de $1\,320$ estimations de l'élasticité $\eta$ conclut que le pouvoir des employeurs dépend beaucoup de la méthode de mesure, et que les résultats inattendus sont trop peu publiés [@SokolovaSorensen2021]. Le théorème dit que les deux réponses sont possibles. Il ne dit pas laquelle est vraie, ni où.
+:::
+
+::: {.critique titre="Ce que le modèle laisse de côté"}
+**La petite formule abîmée.** Le menu rend la petite formule moins bonne qu'elle ne pourrait l'être, exprès. Est-ce acceptable quand il s'agit d'un siège de train ? D'un soin ?
+
+**Des prix faits sur mesure.** Un vendeur qui observe tout se rapproche du premier degré : plus aucun gaspillage, et plus aucun gain pour l'acheteur. Le surplus total approuve ; les clients, moins.
+
+**Le vendeur sait-il compter ?** Le modèle lui donne la connaissance exacte des deux demandes et de leur nombre. Une vraie entreprise les devine, essaie, et se trompe.
+
+**D'où vient le monopole ?** Le chapitre le prend pour donné. Or le profit attire. Que se passe-t-il quand un second vendeur arrive ? C'est le chapitre suivant.
+:::
+
+## Sur ordinateur {#sec-mp-numerique}
+
+### Le menu et le coût fixe
+
+```{r}
+#| label: mp-menu-r
+menu <- function(ns, nb, ts = 8, tb = 12, c = 2) {   # demandes ts - p, tb - p
+  profit <- function(q) ns * (ts * q - q^2 / 2 - c * q) - nb * (tb - ts) * q
+  qs <- optimize(profit, c(0, ts - c), maximum = TRUE)$maximum
+  qb <- tb - c
+  Ts <- ts * qs - qs^2 / 2
+  Tb <- tb * qb - qb^2 / 2 - (tb - ts) * qs
+  c(qs = qs, Ts = Ts, qb = qb, Tb = Tb,
+    profit = ns * (Ts - c * qs) + nb * (Tb - c * qb)) }
+round(rbind(menu(2, 1), menu(1, 1)), 1)
+# attendu : 4 24 10 54 66 ; 2 14 10 62 52
+
+marge <- function(k) 6800 * k * (1 - k) - 1088       # coût fixe à couvrir
+k <- uniroot(marge, c(0, .5))$root
+round(c(k = k, pA = 10 + 50 * k, pB = 10 + 30 * k, perte = 3400 * k^2), 1)
+# attendu : 0.2 20 16 136
+```
+
+### L'encadrement et la mine
+
+```{python}
+#| label: mp-mine-python
+import numpy as np
+
+c, p0 = 10, 30                                  # cas (a) : prix unique 30
+p, dq = np.array([35, 25]), np.array([-10, 10])
+print((p - c) @ dq, (p0 - c) * dq.sum())        # attendu : -100 0
+
+L = np.linspace(0, 70, 70001)
+V = 70 * L - L**2 / 2
+for m in [0, 40, 50, 60]:                       # salaire minimum
+    w = np.maximum(10 + L, m)                   # salaire à payer pour L
+    i = np.argmax(V - w * L)
+    print(m, L[i].round(1), w[i].round(1), (V - w * L)[i].round(1))
+# attendu : 0 20 30 600 ; 40 30 40 450 ; 50 20 50 200 ; 60 10 60 50
+```
+
+## Synthèse {#sec-mp-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **L'information fait le tarif.** Un signe : un prix par groupe. Rien : un menu. Et jamais de revente.
+- **Encadrement** : sans hausse de la quantité totale, discriminer réduit le surplus total.
+- **Clients identiques** : prix au coût marginal, tout le profit dans l'abonnement.
+- **Clients différents** : prix au-dessus du coût, abonnement réglé sur le plus petit.
+- **Menu** : quantité efficace pour le gros client, réduite pour le petit ; le gros garde une rente $R(q_s)$.
+- **Lot** : utile quand les goûts s'opposent et que produire coûte peu.
+- **Ramsey et Boiteux** : des marges inversement proportionnelles aux élasticités.
+- **Monopsone** : $\frac{V' - w}{w} = \frac1\eta$. Un salaire minimum modéré peut augmenter l'emploi.
+:::
+
+La @fig-mp-demonstrations montre l'ordre des démonstrations, et le @tbl-mp-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Discriminer nuit-il ? | Signe de $\sum\Delta q_i$ (@thm-mp-varian) | `(p - c) @ dq` |
+| Quel abonnement ? | $p - c = (\bar D - D_s)/\lvert\bar D'\rvert$ | |
+| Quel menu ? | $u_s' - c = \frac{n_b}{n_s}R'$, puis les paiements | `menu()` |
+| Quels prix pour couvrir $K$ ? | Réduire tout de $k$ (@exm-mp-ramsey) | `uniroot(marge)` |
+| Quel emploi ? | $V' = w + w'L$ (@exm-mp-mine) | boucle sur `m` |
+
+: Méthodes du chapitre {#tbl-mp-methodes}
+
+::: {#fig-mp-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (co) {Concavité : la courbe\\ sous ses tangentes};
+  \node[boite=bleuA, text width=37mm, right=of co] (va) {\textbf{Encadrement}};
+  \node[boite=grisA, text width=37mm, right=of va] (li) {Quantité totale ;\\ demandes linéaires};
+  \node[boite=orA, text width=37mm, below=of co] (cq) {Deux contraintes\\ sur quatre};
+  \node[boite=vertA, text width=37mm, below=of va] (me) {\textbf{Le meilleur menu}};
+  \node[boite=grisA, text width=37mm, below=of li] (ex) {Rente, exclusion};
+  \node[boite=orA, text width=37mm, below=of cq] (mu) {Multiplicateur\\ (Math.~3)};
+  \node[boite=violetA, text width=37mm, below=of me] (ra) {\textbf{Ramsey et Boiteux}};
+  \node[boite=grisA, text width=37mm, below=of ex] (pr) {Même proportion\\ pour tous les biens};
+  \node[boite=orA, text width=37mm, below=of mu] (de) {Coût marginal\\ du travail};
+  \node[boite=orangeA, text width=37mm, below=of ra] (mo) {\textbf{Monopsone}};
+  \node[boite=grisA, text width=37mm, below=of pr] (sm) {Salaire minimum};
+  \foreach \a/\b/\c in {co/va/li, cq/me/ex, mu/ra/pr, de/mo/sm} {\draw[fleche] (\a) -- (\b); \draw[fleche] (\b) -- (\c);}
+\end{tikzpicture}
+```
+
+Qui démontre quoi : quatre outils, quatre résultats, quatre conséquences.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 12.** Un second vendeur arrive : que devient le prix ?
+- **Chapitre 10.** Pondérer les clients changerait la règle de Ramsey.
+- ***Microéconomie avancée*.** Un nombre quelconque de types ; les enchères ; les contrats.
+- **Réglementer.** Une autorité qui ne connaît pas les coûts propose, elle aussi, un menu.
+:::
+
+**Retour au problème.** *Pourquoi plusieurs prix ?* Parce que les clients sont différents et que le vendeur cherche à le découvrir. *Est-ce un mal ?* Pas toujours : si l'on vend davantage, le total peut y gagner ; si l'on ne fait que déplacer des ventes, il y perd. *Et l'acheteur unique ?* Il paie trop peu et embauche trop peu ; et une règle qui serait nuisible ailleurs peut lui faire faire mieux.
+
+## Questions de compréhension {#sec-mp-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Faire payer deux prix pour le même bien réduit toujours le surplus total. »
+
+*Réponse.* Faux. S'il ouvre un marché, il l'augmente (@exm-mp-deux-cas).
+
+**Question 2.** « Un vendeur qui prend tout le surplus produit trop peu. »
+
+*Réponse.* Faux. Il a intérêt à le rendre le plus grand possible (@thm-mp-identiques).
+
+**Question 3.** « Dans un menu, le gros client est celui qui paie sans rien garder. »
+
+*Réponse.* Faux, c'est le petit. Le gros garde la rente $R(q_s)$.
+
+**Question 4.** « La petite formule est réduite parce que le petit client coûte cher. »
+
+*Réponse.* Faux. Elle est réduite pour que le gros client ne la prenne pas.
+
+**Question 5.** « Une entreprise publique doit appliquer le même taux de marge à tous ses produits. »
+
+*Réponse.* Faux, si l'on veut perdre le moins de surplus : les taux suivent l'inverse des élasticités. Si l'on tient compte de qui paie, il faut des poids.
+
+**Question 6.** « Un salaire minimum détruit des emplois. »
+
+*Réponse.* Vrai en concurrence. Face à un employeur unique, cela dépend du niveau (@thm-mp-minimum).
+
+## Exercices corrigés {#sec-mp-exercices}
+
+Tous les nombres sont fictifs, sauf mention contraire. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Un prix par groupe
+
+::: {#exr-mp-1}
+## Encadrer, puis calculer
+
+Coût marginal $2$ ; demandes $q_A = 20 - p$ et $q_B = 10 - p$. Trouver le meilleur prix unique, puis les deux prix. Encadrer $\Delta W$ et le calculer.
+:::
+
+**Solution.** *Prix unique* : demande $30 - 2p$, $p = 8{,}5$, profit $84{,}5$ (en ne servant que $A$ : $81$). Ventes $11{,}5$ et $1{,}5$. *Deux prix* : $11$ et $6$, ventes $9$ et $4$, profit $97$.
+
+$\Delta q = (-2{,}5\,;+2{,}5)$. Bornes : $9 \times (-2{,}5) + 4 \times 2{,}5 = -12{,}5$ et $0$. *Exactement* : de $11{,}5$ à $9$, une unité vaut en moyenne $9{,}75$ ; de $1{,}5$ à $4$, $7{,}25$. $\Delta W = -7{,}75 \times 2{,}5 + 5{,}25 \times 2{,}5 = -6{,}25$.
+
+::: {#exr-mp-2}
+## Deux élasticités
+
+Un musée a un coût marginal de $12$ par visiteur. L'élasticité vaut $-3$ pour les étudiants et $-1{,}5$ pour les autres. Quels prix ?
+:::
+
+**Solution.** $p = \frac{c}{1 - 1/|\varepsilon|}$ : $\frac{12}{2/3} = 18$ et $\frac{12}{1/3} = 36$.
+
+::: {#exr-mp-3}
+## La menace de revente
+
+Dans l'@exm-mp-deux-cas (a), transporter une unité de $B$ vers $A$ coûte $4$. Quels prix le vendeur peut-il pratiquer ? Quel est son profit ?
+:::
+
+**Solution.** L'écart ne peut dépasser $4$ ; il voudrait $10$ : la contrainte est serrée, $p_A = p_B + 4$. Avec $x = p_B$ : profit $2(x - 6)(56 - x) + 2(x - 10)(40 - x)$, de dérivée $2(112 - 4x)$ : $x = 28$, $p_A = 32$. Profit : $22 \times 56 + 18 \times 24 = 1\,664$, entre $1\,600$ (un prix) et $1\,700$ (deux prix libres).
+
+::: {#exr-mp-4}
+## Quand personne n'y perd
+
+Au prix unique, le vendeur ne sert que le groupe $A$. Son coût marginal est constant. Montrer que la discrimination ne lèse personne.
+:::
+
+**Solution.** Le prix unique était le meilleur prix pour $A$ : il ne change pas. $B$ n'achetait rien : il ne peut que gagner. Le vendeur gagne le profit fait sur $B$. C'est une amélioration de Pareto.
+
+### Abonnements
+
+::: {#exr-mp-5}
+## Un club de clients semblables
+
+Chaque client demande $q = 10 - p$ ; une séance coûte $4$. Quel tarif ? Quel profit par client ? Combien avec un prix seul ?
+:::
+
+**Solution.** $p = 4$, $F = \frac{6^2}{2} = 18$ : profit $18$. Prix seul : $p = 7$, profit $9$.
+
+::: {#exr-mp-6}
+## Garder ou exclure
+
+Petits clients : $q = 10 - p$ ; gros : $q = 14 - p$ ; coût $2$. Trouver le meilleur tarif en deux parties pour (a) un de chaque ; (b) trois petits et un gros.
+:::
+
+**Solution.** *(a)* $p = 2 + 2 = 4$, $F = 18$ : profit $36 + 2 \times 16 = 68$. Le gros seul : $F = \frac{12^2}{2} = 72$. On exclut le petit.
+
+*(b)* $\bar D - D_s = 1$ : $p = 3$, $F = 24{,}5$ ; profit $98 + 1 \times (21 + 11) = 130 > 72$. On garde tout le monde.
+
+::: {#exr-mp-7}
+## L'imprimante et l'encre
+
+Dans le cas (b) précédent, chaque client a besoin d'une machine qui coûte $20$ au vendeur. Le prix de l'encre change-t-il ? Et la décision d'exclure ?
+:::
+
+**Solution.** Le prix par unité ne change pas : le coût des machines est fixe si l'on garde tout le monde. Mais le profit devient $130 - 80 = 50$, contre $72 - 20 = 52$ avec le gros seul. On exclut : un petit client doit désormais rapporter plus que sa machine.
+
+::: {#exr-mp-8}
+## Le buffet à volonté
+
+Un restaurant vend l'entrée $F$ et sert à volonté. Chaque client demande $q = 10 - p$ ; un plat coûte $2$. Comparer au meilleur tarif en deux parties.
+:::
+
+**Solution.** À volonté : $q = 10$, $F = 50$, profit $50 - 20 = 30$. Avec $p = 2$ : $F = 32$, profit $32$. Le buffet gaspille $2$ : les deux derniers plats valent moins que leur coût. Si faire payer chaque plat coûte plus de $2$ en temps, le buffet est préférable.
+
+### Menus
+
+::: {#exr-mp-9}
+## Un menu à construire
+
+Petits clients : $u_s(q) = 10q - \frac{q^2}{2}$ ; gros : $14q - \frac{q^2}{2}$ ; coût $2$ ; deux petits, un gros. Trouver le menu et vérifier les deux incitations.
+:::
+
+**Solution.** $8 - q_s = \frac12 \times 4$ : $q_s = 6$, $T_s = 60 - 18 = 42$. $q_b = 12$, $T_b = 168 - 72 - 24 = 72$. Profit : $2 \times 30 + 48 = 108$.
+
+*Gros* : $96 - 72 = 24$ avec sa formule, $66 - 42 = 24$ avec l'autre. *Petit* : $0$ avec la sienne, $48 - 72 = -24$ avec l'autre.
+
+::: {#exr-mp-10}
+## Le seuil d'exclusion
+
+Avec les mêmes clients, pour quelle proportion $\frac{n_b}{n_s}$ les petits sont-ils exclus ?
+:::
+
+**Solution.** $q_s = 8 - 4\frac{n_b}{n_s}$ : dès que la proportion atteint $2$.
+
+::: {#exr-mp-11}
+## Le menu naïf
+
+Le club de l'@exm-mp-club propose les quantités efficaces à leur pleine valeur : « $6$ séances pour $30$ » et « $10$ séances pour $70$ ». Que choisit chacun ? Quel est le profit ?
+:::
+
+**Solution.** Avec la petite formule, le gros client garde $54 - 30 = 24$ ; avec la sienne, $0$. Tous prennent la petite. Profit : $3 \times (30 - 12) = 54$, au lieu de $66$.
+
+::: {#exr-mp-12}
+## Une remise de quantité
+
+Calculer le prix moyen d'une séance dans les deux formules de l'@exm-mp-menu. La remise vient-elle d'une économie de coût ?
+:::
+
+**Solution.** $\frac{24}{4} = 6$ et $\frac{54}{10} = 5{,}4$. Le coût par séance est le même : la remise ne sert qu'à séparer les clients.
+
+::: {#exr-mp-13}
+## Toujours dans le même ordre
+
+Montrer que, dans tout menu qui vérifie les deux incitations, $q_b \ge q_s$.
+:::
+
+**Solution.** Les deux incitations donnent $u_b(q_b) - u_b(q_s) \ge T_b - T_s \ge u_s(q_b) - u_s(q_s)$, donc $R(q_b) \ge R(q_s)$. $R$ est strictement croissante : $q_b \ge q_s$.
+
+### Lots
+
+::: {#exr-mp-14}
+## Trois familles
+
+Trois familles estiment deux chaînes $(10, 2)$, $(6, 6)$ et $(2, 10)$ ; rien ne coûte. Comparer vente séparée et lot.
+:::
+
+**Solution.** Une chaîne rapporte $10$ au prix $10$, $12$ au prix $6$, $6$ au prix $2$ : au mieux $24$ pour les deux. Le lot à $12$ : $36$.
+
+::: {#exr-mp-15}
+## Le lot et le détail
+
+Mêmes familles, mais chaque chaîne coûte $5$ par abonné. Comparer trois offres : au détail ; en lot ; le lot à $12$ **et** chaque chaîne à $10$.
+:::
+
+**Solution.** *Détail*, au prix $10$ : $5 + 5 = 10$ (au prix $6$ : $2 + 2 = 4$). *Lot* : $3 \times (12 - 10) = 6$. *Les deux* : les familles extrêmes prennent une seule chaîne ($5 + 5$), celle du milieu prend le lot ($2$) : $12$. L'offre mixte est la meilleure. (Les familles extrêmes sont indifférentes ; un prix à peine inférieur à $10$ les décide.)
+
+::: {#exr-mp-16}
+## Des goûts qui vont ensemble
+
+Deux familles estiment les chaînes $(10, 10)$ et $(4, 4)$, sans coût. Le lot est-il utile ?
+:::
+
+**Solution.** Séparément : $10$ par chaîne (au prix $10$ ; à $4$ : $8$), soit $20$. Lot : $20$ au prix $20$, $16$ au prix $8$. Rien de gagné : les différences ne se compensent pas.
+
+### Couvrir un coût fixe
+
+::: {#exr-mp-17}
+## Deux lignes de bus
+
+Demandes $q_1 = 10 - p$ et $q_2 = 18 - p$, coût marginal $2$, coût fixe $51{,}2$. Trouver les prix de Ramsey et la perte.
+:::
+
+**Solution.** $q^* = (8, 16)$. Marge : $k(1 - k)(64 + 256) = 51{,}2$, donc $k = 0{,}2$. $q = (6{,}4\,;12{,}8)$, $p = (3{,}6\,;5{,}2)$. Perte : $\frac{k^2}{2} \times 320 = 6{,}4$.
+
+::: {#exr-mp-18}
+## Un seul bien
+
+Produire $y$ coûte $100 + 2y$, comme dans l'@exr-tc-23 ; la demande est $P(q) = 14 - \frac q5$. Que devient la règle de Ramsey ? Comparer au monopole et à l'optimum.
+:::
+
+**Solution.** Un seul bien : il faut $p$ égal au **coût moyen**. $\left(12 - \frac q5\right)q = 100$ donne $q = 10$ ou $50$ ; on retient $q = 50$, $p = 4$. Optimum : $q = 60$, $p = 2$, d'où une perte de $\frac12 \times 2 \times 10 = 10$. Monopole : $q = 30$, $p = 8$, profit $80$, perte $90$.
+
+::: {#exr-mp-19}
+## Le pain et le parfum
+
+Deux biens ont des élasticités $-0{,}5$ et $-2$, et $\kappa = 0{,}1$. Quels taux de marge ? Commenter.
+:::
+
+**Solution.** $20\,\%$ et $5\,\%$. Si le premier est le pain, la règle fait payer surtout les ménages modestes. Elle minimise la perte totale ; elle ne dit rien de la répartition.
+
+::: {#exr-mp-20}
+## Le plus gros coût fixe
+
+Dans l'@exm-mp-ramsey, quel est le plus grand coût fixe que l'on puisse couvrir ? À quoi correspondent les prix ?
+:::
+
+**Solution.** $6\,800\,k(1 - k)$ est maximal en $k = \frac12$ : $1\,700$. Les prix sont alors $35$ et $25$ : ceux du monopole qui discrimine.
+
+### Un seul acheteur
+
+::: {#exr-mp-21}
+## Une plantation
+
+Offre de travail $w = 4 + \frac L2$, valeur marginale $40 - L$. Trouver l'emploi et le salaire du monopsone, puis ceux de la concurrence, et la perte.
+:::
+
+**Solution.** Coût marginal du travail : $4 + L$. $L = 18$, $w = 13$, valeur marginale $22$. Concurrence : $40 - L = 4 + \frac L2$, $L = 24$, $w = 16$. Perte : $\frac12(22 - 13) \times 6 = 27$.
+
+::: {#exr-mp-22}
+## Régler le minimum
+
+Dans la plantation, quel salaire minimum donne le plus d'emplois ? Quel est l'emploi pour $m = 14$ et $m = 19$ ? À partir de quel niveau détruit-on des emplois ?
+:::
+
+**Solution.** $16$, avec $24$ emplois. $m = 14$ : $S(m) = 20$. $m = 19$ : $40 - L = 19$, $L = 21$. Au-delà de $22$, l'emploi passe sous $18$.
+
+::: {#exr-mp-23}
+## Lire une élasticité
+
+L'offre de travail a une élasticité constante $\eta$. Quelle part de sa valeur marginale un salarié reçoit-il si $\eta = 4$ ? Si $\eta = 1$ ?
+:::
+
+**Solution.** $w = \frac{\eta}{1 + \eta}V'$ : $80\,\%$, puis $50\,\%$.
+
+::: {#exr-mp-24}
+## Synthèse : deux classes dans un train
+
+Une compagnie choisit le confort $q$ de ses sièges ; un siège de confort $q$ lui coûte $\frac{q^2}{2}$. Un voyageur modeste estime ce siège $4q$, un voyageur aisé $6q$. Il y a deux modestes pour un aisé, et la compagnie ne les distingue pas.
+
+1. Quels conforts seraient efficaces ? Quel est le surplus total ?
+2. Trouver les deux classes et leurs prix. Que gagne la compagnie ? Que perd-on ?
+3. Et avec une seule classe ?
+4. L'État impose un confort minimal de $4$. Qui y gagne ? Que se passe-t-il si les deux groupes sont aussi nombreux ?
+:::
+
+**Solution.** *1.* $4 - q = 0$ et $6 - q = 0$ : $4$ et $6$. Surplus : $2 \times 8 + 18 = 34$.
+
+*2.* $R(q) = 2q$. $4 - q_s = \frac12 \times 2$ : $q_s = 3$, prix $12$. $q_b = 6$, prix $36 - 6 = 30$. Profit : $2(12 - 4{,}5) + (30 - 18) = 27$. L'aisé garde $6$. Total $33$ : on perd $1$.
+
+*3.* Une classe pour tous, au prix $4q$ : $3\left(4q - \frac{q^2}{2}\right)$, maximal en $q = 4$ : $24$. Pour l'aisé seul : $18$. Deux classes rapportent davantage.
+
+*4.* $q_s = 4$, prix $16$ ; $q_b = 6$, prix $36 - 8 = 28$. Profit $16 + 10 = 26$ ; l'aisé garde $8$. Total $34$ : plus aucune perte. Le voyageur **modeste** n'y gagne rien : son siège est meilleur, mais il le paie à sa pleine valeur. C'est l'aisé qui en profite.
+
+*Avec autant de modestes que d'aisés* : sans norme, $q_s = 2$, profit $6 + 14 = 20$. Avec la norme : $8 + 10 = 18$, autant que de ne servir que l'aisé. Une norme un peu plus exigeante, et la compagnie supprime la seconde classe (@fig-mp-train).
+
+**Interprétation.** Une règle bien intentionnée corrige la qualité, mais pas le prix. Et si les voyageurs modestes sont peu nombreux, elle peut les faire descendre du train. L'effet dépend des nombres, qu'il faut mesurer avant de légiférer.
+
+::: {#fig-mp-train}
+
+```{=latex}
+\begin{tikzpicture}[x=1.35cm, y=0.155cm]
+  \draw[axe] (0,0) -- (7.4,0) node[right, etiq] {confort $q$}; \draw[axe] (0,0) -- (0,40) node[above, etiq] {prix};
+  \draw[draw=grisA, line width=1.2pt] plot[domain=0:7, samples=50] ({\x},{\x*\x/2}); \draw[draw=vertA, line width=1.5pt] (0,0) -- (7,28); \draw[draw=bleuA, line width=1.5pt] (1,0) -- (7,36);
+  \draw[repere] (3,0) -- (3,12) -- (0,12); \draw[repere] (6,0) -- (6,30) -- (0,30); \node[eq] at (3,12) {}; \node[eq] at (6,30) {};
+  \node[etiq, anchor=north] at (3,0) {$3$}; \node[etiq, anchor=north] at (6,0) {$6$}; \node[etiq, anchor=east] at (0,12) {$12$}; \node[etiq, anchor=east] at (0,30) {$30$};
+  \node[etiq, text=bleuA, anchor=west] at (7.05,36) {l'aisé garde $6$}; \node[etiq, text=vertA, anchor=west] at (7.05,28.5) {le modeste garde $0$}; \node[etiq, text=grisA, anchor=west] at (7.05,24) {coût $q^2/2$}; \node[etiq, anchor=south east] at (2.95,12.6) {seconde classe}; \node[etiq, anchor=south east] at (5.9,30.8) {première classe};
+\end{tikzpicture}
+```
+
+Les deux classes. Le modeste paie sa pleine valeur ; l'aisé est juste indifférent entre les deux points, sur sa droite bleue.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-mp-c1}
+## L'employeur qui sait tout
+
+La mine paie chacun exactement le salaire qui le décide à venir. Emploi ? Profit ?
+:::
+
+*Réponse.* $L = 30$, comme en concurrence. Salaires versés : $300 + 450 = 750$ ; profit $1\,650 - 750 = 900$.
+
+::: {#exr-mp-c2}
+## Même élasticité
+
+Deux groupes ont la même élasticité constante. Le vendeur a-t-il intérêt à les distinguer ?
+:::
+
+*Réponse.* Non : les deux prix seraient égaux.
+
+::: {#exr-mp-c3}
+## Un club sans coût
+
+Dans l'@exm-mp-menu, une séance ne coûte plus rien. Trouver le menu.
+:::
+
+*Réponse.* $q_s = 8 - 2 = 6$, $T_s = 30$ ; $q_b = 12$, $T_b = 72 - 24 = 48$.
+
+::: {#exr-mp-c4}
+## Reconnaître les clients
+
+Combien le club paierait-il pour savoir qui est qui ?
+:::
+
+*Réponse.* Jusqu'à $86 - 66 = 20$ : la rente ($16$) et la perte ($4$).
+
+::: {#exr-mp-c5}
+## Une subvention à l'embauche
+
+Quelle subvention par emploi conduirait la mine à $30$ emplois ?
+:::
+
+*Réponse.* $70 - 30 + s = 10 + 60$ : $s = 30$. Le salaire serait $40$. Le salaire minimum obtient le même emploi sans argent public.
+
+::: {#exr-mp-c6}
+## Les étudiants et les autres
+
+Un cinéma supprime son tarif étudiant et garde un prix unique. Les étudiants y perdent-ils toujours ? Et les autres ?
+:::
+
+*Réponse.* Les étudiants, oui, si leur demande était la plus élastique : leur prix monte. Les autres y gagnent, sauf si le vendeur renonce aux étudiants : leur prix ne change pas alors.
+
+::: {#exr-mp-c7}
+## Prix de pointe
+
+Avec les tarifs de l'@exm-mp-creg, pour $1\,000$ kWh et $6$ kW, à partir de quelle part en pointe le tarif progressif devient-il préférable ?
+:::
+
+*Réponse.* $736{,}5 + 1\,780{,}7 + 6\,334\,s = 4\,432{,}4$ : $s \approx 30{,}2\,\%$.
+
+::: {#exr-mp-c8}
+## Programmer l'exclusion
+
+Avec la fonction `menu()`, trouver à partir de quel $n_b$ la petite formule disparaît quand $n_s = 10$.
+:::
+
+*Réponse.* `qs` devient nul (à la précision du calcul près) dès $n_b = 15$.
