@@ -1,0 +1,147 @@
+# Python pour la microéconomie avancée {#sec-ax-python}
+
+```{r}
+#| include: false
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Python sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-r fait la même chose avec R : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe C de *Microéconomie 1*. Il faut ici deux bibliothèques : `pip install numpy scipy`.
+
+## La boîte à outils {#sec-pb-outils}
+
+Quatorze fonctions rassemblent les calculs du livre. Elles sont dans le fichier `code/micro3.py`, livré avec les sources ; `test_micro3.py` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:-------------------------------------------------|:------------------------|
+| `generalise` | l'axiome généralisé sur des tickets | @thm-af-afriat |
+| `afriat` | niveaux et poids qui expliquent les tickets | @thm-af-afriat |
+| `certain` | équivalent certain, aversion relative constante | @thm-ar-familles |
+| `couvrir` | meilleure couverture d'assurance | @prp-ar-mossin |
+| `comparer` | dominance d'ordre 1, d'ordre 2, ou aucune | @thm-cr-hlp |
+| `pire` | utilité du pire cas, pour une liste de probabilités | @thm-sp-gs |
+| `partage` | équilibre de marchés contingents, logarithmes | @thm-mc-bienetre |
+| `arbre` | prix d'un titre dans un arbre à $n$ périodes | @prp-ti-arbre |
+| `dons` | équilibre de dons à un bien collectif | @prp-bc-equilibre |
+| `clarke` | décision et paiements de Clarke | @thm-bc-clarke |
+| `menu` | meilleur menu à plusieurs types | @thm-in-menu |
+| `recette` | recette d'une enchère avec réserve | @thm-in-myerson |
+| `contrat` | meilleur contrat quand l'effort est caché | @thm-ff-indice |
+| `part` | fixe et part de la production | @thm-ff-part |
+
+: Les fonctions de la boîte à outils {#tbl-pb-outils}
+
+Le @tbl-pb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier.
+
+```{python}
+#| label: pb-outils
+#| file: ../code/micro3.py
+```
+
+Pour les employer ailleurs, écrire en tête du programme `from micro3 import *`.
+
+## Expliquer des tickets {#sec-pb-tickets}
+
+**À la main.** Trois tickets : aux prix $(30, 60)$, on achète $(20, 10)$ ; aux prix $(60, 30)$, $(10, 20)$ ; aux prix $(40, 40)$, $(18, 18)$. Le troisième panier coûte $1\,620$ aux premiers prix, contre $1\,200$ dépensés : écart $420$. Au troisième ticket, chacun des deux autres paniers coûtait $240$ de moins que les $1\,440$ dépensés. Le troisième panier est donc le meilleur : niveau $0$ ; les deux autres sont à $-240$, avec des poids de $1$ (@thm-af-afriat).
+
+```{python}
+#| label: pb-tickets
+U, l = afriat([[30, 60], [60, 30], [40, 40]],
+              [[20, 10], [10, 20], [18, 18]])
+print(U.round(6), l.round(6))               # attendu : -240 -240 0 1 1 1
+print(generalise([[10, 20, 30], [30, 10, 20], [20, 30, 10]],
+                 [[2, 1, 2], [2, 2, 1], [1, 2, 2]]))
+```
+
+Le second jeu tourne en rond : aucune utilité ne l'explique. Dans ce cas, `afriat` s'arrête au lieu de rendre des nombres sans valeur.
+
+## Mesurer la crainte du risque {#sec-pb-risque}
+
+**À la main.** Une fortune de $100$ ou de $900$, à chances égales. Pour $\sqrt x$ (aversion relative $\frac12$), l'équivalent certain est $\left(\frac{10 + 30}2\right)^2 = 400$ ; pour $\ln x$, $\sqrt{90\,000} = 300$ ; pour $-\frac1x$, $\frac{2}{0{,}01 + 0{,}0011} = 180$ (@thm-ar-familles). *Assurance* : avec $900$, une perte de $800$ une fois sur quatre et un prix de $0{,}30$ par dinar couvert, l'utilité logarithmique demande $642{,}9$ (@exm-ar-assurance).
+
+```{python}
+#| label: pb-risque
+print([round(float(certain([100, 900], [.5, .5], r)), 2)
+       for r in (.5, 1, 2)])                # attendu : 400 300 180
+print(round(float(couvrir(900, 800, .25, .3, 1)), 1))   # attendu : 642.9
+```
+
+Les gains doivent être strictement positifs. Et l'aversion relative constante est une hypothèse, non un fait : essayer deux ou trois valeurs de $r$.
+
+## Comparer deux risques, prendre le pire cas {#sec-pb-comparer}
+
+**À la main.** $A$ rapporte $300$ ou $700$ ; $B$ rapporte $100$, $500$ ou $900$, avec les chances $\frac14$, $\frac12$, $\frac14$. Même moyenne, $500$. Aires cumulées de $A$ en $300$, $500$, $700$, $900$ : $0$, $100$, $200$, $400$ ; de $B$ : $50$, $100$, $250$, $400$. $A$ domine à l'ordre 2 (@thm-cr-hlp). *Pire cas* : si la bonne année a entre $40\,\%$ et $80\,\%$ de chances, la tomate, qui rapporte $900$ ou $50$, vaut $0{,}4 \times 900 + 0{,}6 \times 50 = 390$ (@thm-sp-gs).
+
+```{python}
+#| label: pb-comparer
+print(comparer([300, 700], [.5, .5],
+               [100, 500, 900], [.25, .5, .25]))    # attendu : 2
+D = [[.8, .2], [.4, .6]]                    # les probabilités extrêmes
+print(pire([900, 50], D).round(6), pire([400, 400], D).round(6))
+# attendu : 390 400
+```
+
+La réponse $0$ veut dire que la première loi ne domine pas la seconde ; il faut encore essayer dans l'autre sens. Pour `pire`, donner les **sommets** de l'ensemble des probabilités.
+
+## Partager, puis évaluer {#sec-pb-partage}
+
+**À la main.** Aïcha récolte $900$ ou $300$, Bachir $300$ ou $500$ ; la bonne année a $60\,\%$ de chances. Totaux : $1\,200$ et $800$. Avec des logarithmes, les prix sont proportionnels à $\frac{0{,}6}{1\,200}$ et $\frac{0{,}4}{800}$ : ils sont égaux. Le revenu d'Aïcha vaut $600$ sur $1\,000$ : elle reçoit $60\,\%$ du total chaque année, soit $720$ et $480$ (@thm-mc-bienetre). *Une option* : l'action vaut $100$, puis $120$ ou $90$ ; le placement rapporte $5\,\%$. La probabilité ajustée est $\frac{105 - 90}{30} = 0{,}5$, et l'option d'achat à $105$ vaut $\frac{0{,}5 \times 15}{1{,}05} \approx 7{,}14$ (@prp-ti-arbre).
+
+```{python}
+#| label: pb-partage
+prix, parts = partage([[900, 300], [300, 500]], [[.6, .4], [.6, .4]])
+print(prix.round(3), parts.round())
+# attendu : 0.5 0.5 720 480 480 320
+achat = lambda s: np.maximum(s - 105, 0)
+print([round(arbre(100, 1.2, .9, .05, n, achat), 2) for n in (1, 2, 3)])
+# attendu : 7.14 10.2 15.29
+```
+
+`partage` accepte des croyances différentes, une ligne par famille. `arbre` suppose qu'il n'y a pas d'arbitrage : $d < 1 + r < u$.
+
+## Financer ce qui sert à tous {#sec-pb-commun}
+
+**À la main.** Deux personnes ont $120$ et $80$, d'utilité $\ln x + \ln G$. Si les deux donnent, $200 - 2G = G$ : $G \approx 66{,}7$, et les dons sont $53{,}3$ et $13{,}3$ (@prp-bc-equilibre). *Le pont* : valeurs nettes $40$, $-10$, $-20$ ; la somme est $10$, on construit ; sans la première, elle serait $-30$ : elle paie $30$ (@thm-bc-clarke).
+
+```{python}
+#| label: pb-commun
+G, g = dons([120, 80])
+print(round(G, 1), g.round(1))              # attendu : 66.7 53.3 13.3
+print(*clarke([40, -10, -20]))              # attendu : 1 30 0 0
+```
+
+L'argument `k` règle le goût pour le bien collectif : plus il est grand, moins on l'aime. L'argument `public` ajoute ce que l'État verse.
+
+## Vendre à des inconnus {#sec-pb-vendre}
+
+**À la main.** *Le club* : trois clients de goût $8$, deux de goût $10$, un de goût $12$, coût $2$. Valeurs nettes $6$, $9$ et $12$ ; quantités $4$, $7$ et $10$ ; paiements $24$, $37{,}5$ et $48$ ; profit $123$ (@thm-in-menu). *L'enchère* : deux acheteurs, valeurs entre $0$ et $100$. Sans réserve, $33{,}3$ ; avec une réserve de $50$, $41{,}7$ (@thm-in-myerson).
+
+```{python}
+#| label: pb-vendre
+print(*menu([8, 10, 12], [3, 2, 1], 2))
+# attendu : 4 7 10 24 37.5 48 123
+print([round(v, 1) for v in (recette(2), recette(2, 50), recette(3))])
+# attendu : 33.3 41.7 50
+```
+
+Les goûts doivent être rangés du plus petit au plus grand. `menu` regroupe de lui-même les types mal rangés.
+
+## Payer un effort {#sec-pb-effort}
+
+**À la main.** Le gérant réussit huit fois sur dix s'il travaille, quatre fois sinon ; l'effort coûte $2$, et il aurait $10$ ailleurs. Écart d'utilité $\frac2{0{,}4} = 5$ : utilités $13$ et $8$, salaires $169$ et $64$ ; le secret coûte $4$ (@thm-ff-deux). *Une part* : $\theta = 20$, $k = 1$, $r = 0{,}01$, $\sigma = 100$ donnent $\frac{400}{500} = 80\,\%$, un effort de $16$ et un gain de $160$ (@thm-ff-part).
+
+```{python}
+#| label: pb-effort
+w, secret = contrat([.8, .2], [.4, .6], 2, 10)
+print(w.round(3), round(float(secret), 3))  # attendu : 169 64 4
+print(part(20, 1, .01, 100))                # attendu : 0.8 16 160
+```
+
+`contrat` accepte autant de résultats que l'on veut. Il s'arrête si une utilité devient négative : il faut alors une optimisation avec bornes, comme au chapitre 12.
+
+## Trois précautions {#sec-pb-precautions}
+
+1. **Calculer d'abord un cas à la main.** Si la fonction ne le retrouve pas, elle est fausse, ou mal employée.
+2. **Lire les hypothèses.** Toutes ces fonctions supposent une forme d'utilité. Aucune ne sait si elle décrit la personne que l'on étudie.
+3. **Changer un nombre, et prévoir le sens de l'effet.** Le risque augmente : la part doit baisser. Un acheteur de plus : la recette doit monter. Un résultat qui bouge à l'envers est plus instructif qu'un résultat juste.

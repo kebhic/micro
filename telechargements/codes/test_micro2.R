@@ -1,0 +1,33 @@
+# Tests de micro2.R : chaque valeur attendue est calculée à la main
+# dans le livre. À lancer depuis ce dossier : Rscript test_micro2.R
+source("micro2.R", encoding = "UTF-8")
+n <- 0
+verifie <- function(nom, obtenu, attendu, tol = 1e-6) {
+  obtenu <- as.vector(unname(unlist(obtenu)))
+  ok <- length(obtenu) == length(attendu) && all(abs(obtenu - attendu) < tol)
+  if (!ok) stop(nom, " : obtenu ", paste(round(obtenu, 5), collapse = " "))
+  n <<- n + 1 }
+p <- c(30, 60, 100)
+verifie("demande (ch. 2)", demande(c(1, 1, 1), c(0, 0, 0), p, 1800), c(20, 10, 6))
+x <- function(p, m) demande(c(1, 1, 1), c(0, 0, 0), p, m)
+S <- slutsky(x, p, 1800)
+verifie("Slutsky (ch. 4)", S, c(-4/9, 1/9, 1/15, 1/9, -1/9, 1/30, 1/15, 1/30, -1/25), 1e-5)
+verifie("trois tests (ch. 4)", juger(S, p), c(0, 0, 0), 1e-5)
+tourne <- function(p, m) m * p[c(2, 3, 1)] / (p * sum(p))
+verifie("asymétrie (ch. 4)", juger(slutsky(tourne, c(1, 1, 1), 9), c(1, 1, 1))[2], 3, 1e-5)
+verifie("mesures (ch. 5)", mesures(function(s, m) m / (2 * s), 30, 43.2, 1200), c(200, 600 * log(1.44), 240), 1e-3)
+p2 <- rbind(c(30, 60), c(60, 30)); x2 <- rbind(c(10, 15), c(15, 10))
+p3 <- rbind(c(10, 20, 30), c(30, 10, 20), c(20, 30, 10)); x3 <- rbind(c(2, 1, 2), c(2, 2, 1), c(1, 2, 2))
+verifie("efficacité (ch. 6)", c(efficacite(p2, x2), efficacite(p3, x3)), c(.875, .9))
+verifie("profit (ch. 8)", test_profit(rbind(c(8, 1, 1), c(8, 4, 1)), rbind(c(32, -64, -64), c(16, -8, -32))), 1)
+verifie("artisan (ch. 8)", test_profit(rbind(c(10, 5), c(10, 4)), rbind(c(20, -10), c(22, -13))), 0)
+parts <- rbind(c(.6, .2, .2), c(.4, .4, .2), c(.4, .2, .4))
+verifie("marchés (ch. 9)", marches(parts, c(100, 50, 25)), c(.5, .25, .25, 1, 1, 2))
+A <- matrix(c(.2, .4, .3, .1), 2)
+verifie("Leontief (ch. 9)", leontief(A, c(1.2, .3), c(10, 20)), c(2, 1, 25, 100 / 3))
+verifie("Atkinson (ch. 10)", c(atkinson(c(10, 40), 1), atkinson(c(10, 40), 2)), c(.2, .36))
+verifie("menu (ch. 11)", menu(2, 1, 8, 12, 2), c(4, 24, 10, 54, 66))
+verifie("exclusion (ch. 11)", menu(2, 3, 8, 12, 2)[1], 0)
+verifie("Cournot (ch. 12)", cournot(c(30, 45), 120), c(65, 35, 20, 65 / 121))
+verifie("vendeur absent (ch. 12)", cournot(c(10, 20, 60), 120)$q, c(40, 30, 0))
+cat(n, "tests réussis\n")
