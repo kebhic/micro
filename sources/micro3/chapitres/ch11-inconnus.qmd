@@ -1,0 +1,1251 @@
+# Vendre à des inconnus {#sec-in}
+
+```{r}
+#| label: in-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un antiquaire a un tableau à vendre. Une personne entre. Peut-être en donnerait-elle $90$ ; peut-être $20$. Il ne le sait pas, et elle ne le lui dira pas. Quel prix écrire sur l'étiquette ?
+
+S'il demande peu, il vend presque sûrement, mais mal. S'il demande beaucoup, il vend bien, mais rarement. Et s'il y avait trois personnes dans la boutique ? Il pourrait les laisser se disputer le tableau. Est-ce mieux ? Avec quelle règle ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Que coûte au vendeur de ne pas savoir ce que l'acheteur est prêt à payer ? Et comment vendre au mieux malgré cela ?
+:::
+
+Une seule idée sert du début à la fin. Quand on vend à quelqu'un qui aime moyennement l'objet, on doit laisser quelque chose à ceux qui l'aiment davantage : ils pourraient faire semblant de l'aimer moyennement, eux aussi. Ce que rapporte un acheteur, c'est donc sa valeur **moins** ce cadeau. La @fig-in-carte montre où cela mène.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, théorème ou corollaire est démontré. L'enchère optimale est démontrée pour des acheteurs semblables ; le cas d'acheteurs différents est renvoyé au volume *Théorie des mécanismes*.
+
+**Outils mathématiques.** Densité, espérance, intégration par parties. Un menu pour deux clients (*Microéconomie 2*, chapitre 11). Mécanisme de Clarke (chapitre 10). Craindre le risque (chapitre 5).
+
+::: {#fig-in-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=vertA, text width=36mm] (a) {\textbf{\ref*{sec-in-un} Un acheteur}\\ un prix\\ à prendre ou à laisser};
+  \node[boite=orangeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-in-menu} Un menu}\\ des clients\\ de plusieurs types};
+  \node[boite=bleuA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-in-quatre} Enchères}\\ quatre règles,\\ dont une franche};
+  \node[boite=bleuA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-in-premier} Premier prix}\\ offrir moins\\ que sa valeur};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-in-revenu}, \ref*{sec-in-reserve}}\\ le même revenu,\\ puis la réserve};
+  \node[boite=rougeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-in-limites} Limites}\\ risque, erreurs,\\ ententes};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1961" lieu="New York"}
+Vickrey analyse les enchères comme des jeux, et propose de faire payer au gagnant l'offre du deuxième [@Vickrey1961].
+:::
+
+::: {.jalon an="1971" lieu="États-Unis"}
+Trois ingénieurs du pétrole, Capen, Clapp et Campbell, expliquent pourquoi celui qui gagne une enchère a souvent trop payé [@CapenClappCampbell1971].
+:::
+
+::: {.jalon an="1978" lieu="Chicago"}
+Mussa et Rosen cherchent la meilleure gamme de qualités à proposer à des clients que l'on ne sait pas distinguer [@MussaRosen1978]. Maskin et Riley étendent la question en 1984 [@MaskinRiley1984].
+:::
+
+::: {.jalon an="1981" lieu="Evanston ; Los Angeles, Boston"}
+Myerson trouve la meilleure façon de vendre un objet [@Myerson1981]. Riley et Samuelson (William, et non Paul) y parviennent la même année par une autre voie [@RileySamuelson1981].
+:::
+
+::: {.jalon an="1989" lieu="Stanford"}
+Bulow et Roberts relient les enchères au problème, bien plus ancien, du monopole [@BulowRoberts1989].
+:::
+
+::: {.jalon an="1996" lieu="Stanford, Oxford"}
+Bulow et Klemperer comparent une habile négociation et un acheteur de plus [@BulowKlemperer1996].
+:::
+
+::: {.sources}
+Les articles sont décrits d'après leurs résumés, des extraits et des travaux postérieurs. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Un objet, un acheteur {#sec-in-un}
+
+L'objet vaut $v$ pour l'acheteur. Le vendeur ignore $v$ ; il sait seulement que $v$ est tiré entre $0$ et $V$ selon une loi de fonction de répartition $F$, de densité $f$ continue et strictement positive. Vendre lui coûte $c$, avec $0 \le c < V$ : c'est ce que l'objet vaut pour lui. Il affiche un prix $p$. Son gain moyen est
+$$(p - c)\,\big(1 - F(p)\big).$$
+
+::: {#def-in-nette}
+## Valeur nette de rente
+
+La **valeur nette de rente** d'un acheteur de valeur $v$ est
+$$\psi(v) = v - \frac{1 - F(v)}{f(v)}.$$
+On dit que la loi est **régulière** si $\psi$ est continue et strictement croissante.
+:::
+
+D'où vient cette formule ? Baissons un peu le prix, de $p$ à $p - \mathrm dp$. On gagne les acheteurs de valeur voisine de $p$ : une chance $f(p)\,\mathrm dp$, qui rapporte $p$. Mais tous ceux qui auraient payé davantage, une proportion $1 - F(p)$, économisent $\mathrm dp$. Par acheteur gagné, il reste $p - \frac{1 - F(p)}{f(p)}$. Le second terme est la **rente** laissée aux autres. Les livres anglais disent *virtual value*.
+
+::: {#prp-in-prix}
+## Le meilleur prix
+
+Si la loi est régulière, il y a un seul meilleur prix, et il vérifie $\psi(p) = c$. De plus, pour tout prix $p$, la recette moyenne est la valeur nette de rente moyenne de ceux qui achètent :
+$$p\,\big(1 - F(p)\big) = \int_p^V\psi(v)f(v)\,\mathrm dv.$$
+:::
+
+::: {.proof}
+La dérivée du gain est $1 - F(p) - (p - c)f(p) = -f(p)\,\big(\psi(p) - c\big)$. Or $\psi(0) = -\frac{1}{f(0)} < c$, $\psi(V) = V > c$, et $\psi$ croît : le gain augmente jusqu'à la solution de $\psi(p) = c$, puis diminue.
+
+Pour l'intégrale : $\psi(v)f(v) = vf(v) - \big(1 - F(v)\big)$ est la dérivée de $-v\,\big(1 - F(v)\big)$. Cette fonction est nulle en $V$, et vaut $-p(1 - F(p))$ en $p$.
+:::
+
+::: {#exm-in-cinquante}
+## Le prix du tableau
+
+Toutes les valeurs entre $0$ et $100$ sont également probables, et le tableau ne vaut rien pour l'antiquaire. Quel prix afficher ? Combien cela rapporte-t-il en moyenne ?
+:::
+
+**Résolution.** $F(v) = \frac{v}{100}$ et $f(v) = \frac1{100}$, donc $\psi(v) = v - (100 - v) = 2v - 100$. Elle s'annule en $50$.
+
+**Résultat.** Prix $50$, recette moyenne $25$. Une fois sur deux, le tableau reste dans la boutique, alors qu'il aurait fait plaisir à l'acheteur. En moyenne, il pouvait créer $50$ ; le vendeur en prend $25$, l'acheteur en garde $12{,}5$, et $12{,}5$ sont perdus (@fig-in-prix).
+
+::: {#fig-in-prix}
+
+```{=latex}
+\begin{tikzpicture}[x=7.2cm, y=0.042cm]
+  \fill[orA!35] (0,0) rectangle (0.5,50); \fill[bleuA!22] (0,50) -- (0.5,50) -- (0,100) -- cycle; \fill[grisA!28] (0.5,50) -- (1,0) -- (0.5,0) -- cycle;
+  \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {chance de vendre}; \draw[axe] (0,-42) -- (0,112) node[above, etiq] {prix};
+  \draw[draw=bleuA, line width=1.7pt] (0,100) -- (1,0); \draw[draw=rougeA, line width=1.7pt] (0,100) -- (0.7,-40); \draw[repere] (0,50) -- (0.5,50) -- (0.5,0);
+  \node[eq] at (0.5,50) {}; \node[eq] at (0.5,0) {}; \node[etiq, anchor=east] at (-0.01,50) {$50$}; \node[etiq, anchor=east] at (-0.01,100) {$100$}; \node[etiq, anchor=north east] at (0.495,-1.5) {$\tfrac12$}; \node[etiq, anchor=north] at (1,-2) {$1$};
+  \node[etiq] at (0.2,20) {vendeur}; \node[etiq, anchor=west] at (0.012,56.5) {acheteur}; \node[etiq] at (0.645,15) {perdu}; \node[etiq, text=bleuA, anchor=west] at (0.76,31) {valeur}; \node[etiq, text=rougeA, anchor=west] at (0.68,-30) {valeur nette de rente};
+\end{tikzpicture}
+```
+
+C'est la figure du monopole. La chance de vendre joue le rôle de la quantité, et la valeur nette de rente celui de la recette marginale.
+
+:::
+
+Le rapprochement est dû à Bulow et Roberts. Un vendeur face à **un** acheteur inconnu est un monopole face à une foule d'acheteurs connus.
+
+::: {#exm-in-cout}
+## Un tableau auquel on tient
+
+Même loi, mais l'antiquaire aimerait assez garder le tableau : il vaut $20$ pour lui.
+:::
+
+**Résolution.** $2p - 100 = 20$ : $p = 60$. Gain moyen : $(60 - 20) \times 0{,}4 = 16$.
+
+**Résultat.** Quand le coût monte de $20$, le prix ne monte que de $10$. L'antiquaire ne vend plus que quatre fois sur dix.
+
+## Un menu pour plusieurs types {#sec-in-menu}
+
+L'objet peut souvent se vendre en petite ou en grande quantité. On peut alors proposer plusieurs formules, et laisser chacun choisir. *Microéconomie 2*, au chapitre 11, l'a fait pour deux types de clients. Voici le cas général.
+
+Il y a $K$ types, rangés par goût : $\theta_1 < \dots < \theta_K$, et $n_i > 0$ clients de type $i$. Une quantité $q$ vaut $\theta_iq - h(q)$ pour le type $i$, où $h$ est dérivable, strictement convexe, et $h(0) = h'(0) = 0$. Chaque unité coûte $c$.
+
+::: {#def-in-menu}
+## Menu
+
+Un **menu** est une liste de formules $(q_i, T_i)$, une par type : la quantité et le paiement. Le client de type $i$ y gagne $U_i = \theta_iq_i - h(q_i) - T_i$, sa **rente**. Le menu doit vérifier :
+
+- la **participation** : $U_i \ge 0$ ;
+- l'**incitation** : aucun type ne préfère la formule d'un autre.
+:::
+
+Avec $K$ types, cela fait $K^2$ contraintes. Il en reste très peu.
+
+::: {#lem-in-menu}
+## Seuls les voisins comptent
+
+Dans un menu, $q_1 \le q_2 \le \dots \le q_K$. Réciproquement, étant donné des quantités ainsi rangées, les paiements les plus élevés possible sont ceux qui donnent
+$$U_1 = 0 \quad\text{et}\quad U_{i + 1} = U_i + (\theta_{i + 1} - \theta_i)\,q_i.$$
+:::
+
+::: {.proof}
+Avec la formule $j$, le type $i$ obtiendrait $\theta_iq_j - h(q_j) - T_j = U_j + (\theta_i - \theta_j)q_j$. L'incitation s'écrit donc $U_i \ge U_j + (\theta_i - \theta_j)\,q_j$, pour tous $i$ et $j$.
+
+*Le rang.* On écrit cette inégalité pour $(i, j)$ et pour $(j, i)$, et l'on additionne : $(\theta_i - \theta_j)(q_i - q_j) \ge 0$.
+
+*Les paiements.* La participation du premier type et l'incitation de chacun envers son voisin du dessous donnent $U_1 \ge 0$ et $U_{i + 1} \ge U_i + (\theta_{i + 1} - \theta_i)q_i$. Les rentes du lemme sont donc les plus petites possible. Vérifions qu'elles conviennent. Pour $j < i$, $U_i - U_j = \sum_{k = j}^{i - 1}(\theta_{k + 1} - \theta_k)q_k \ge (\theta_i - \theta_j)\,q_j$, puisque $q_k \ge q_j$. Pour $j > i$, la même somme, prise de $i$ à $j - 1$, donne $U_j - U_i \le (\theta_j - \theta_i)\,q_j$. Toutes les contraintes sont vérifiées.
+:::
+
+Chaque unité donnée au type $i$ oblige ainsi à laisser $\theta_{i + 1} - \theta_i$ à **tous** les clients placés au-dessus.
+
+::: {#def-in-nettetype}
+## Valeur nette de rente d'un type
+
+Soit $M_i = n_{i + 1} + \dots + n_K$ le nombre de clients placés au-dessus du type $i$. Sa **valeur nette de rente** est
+$$\psi_i = \theta_i - (\theta_{i + 1} - \theta_i)\,\frac{M_i}{n_i}, \qquad \psi_K = \theta_K.$$
+:::
+
+C'est la @def-in-nette, avec des sauts au lieu d'une densité.
+
+::: {#thm-in-menu}
+## Le meilleur menu (d'après Mussa et Rosen, Maskin et Riley)
+
+Avec les paiements du @lem-in-menu, le profit est
+$$\sum_{i = 1}^Kn_i\,\Big[(\psi_i - c)\,q_i - h(q_i)\Big].$$
+Si $\psi_1 \le \dots \le \psi_K$, le meilleur menu donne à chaque type la quantité qui serait efficace si son goût était $\psi_i$ au lieu de $\theta_i$ : celle qui rend $(\psi_i - c)q - h(q)$ maximal.
+:::
+
+::: {.proof}
+Le type $i$ paie $T_i = \theta_iq_i - h(q_i) - U_i$, et $U_i = \sum_{k < i}(\theta_{k + 1} - \theta_k)q_k$. Dans $\sum_in_iU_i$, le terme $(\theta_{k + 1} - \theta_k)q_k$ apparaît une fois pour chaque client au-dessus de $k$, soit $M_k$ fois. Donc $\sum_in_iU_i = \sum_kM_k(\theta_{k + 1} - \theta_k)q_k$, et l'on obtient la formule.
+
+On maximise chaque crochet séparément. Comme $h$ est strictement convexe, la solution est unique et croît avec $\psi_i$ (au sens large). Les quantités sont donc bien rangées, et le @lem-in-menu s'applique.
+:::
+
+::: {#cor-in-sommet}
+## Le plus gros client, et les autres
+
+Quand les $\psi_i$ sont rangés, le type le plus élevé reçoit la quantité efficace. Tout autre type reçoit moins que sa quantité efficace, ou rien.
+:::
+
+::: {.proof}
+$\psi_K = \theta_K$, et $\psi_i < \theta_i$ pour $i < K$. Si $q_i > 0$, alors $h'(q_i) = \psi_i - c < \theta_i - c$, donc $q_i$ est plus petit que la quantité efficace.
+:::
+
+::: {#exm-in-club}
+## Le club de sport, à trois types
+
+Le club de *Microéconomie 2* a trois petits clients, deux moyens et un gros. Pour eux, $q$ séances valent $\theta q - \frac{q^2}2$, avec $\theta = 8$, $10$ et $12$. Une séance coûte $2$. Quel menu proposer ?
+:::
+
+**Résolution.** *Valeurs nettes* : $\psi_1 = 8 - 2 \times \frac33 = 6$ ; $\psi_2 = 10 - 2 \times \frac12 = 9$ ; $\psi_3 = 12$. Elles sont rangées. *Quantités* : $q_i = \psi_i - 2$, soit $4$, $7$ et $10$. *Rentes* : $0$ ; $2 \times 4 = 8$ ; $8 + 2 \times 7 = 22$. *Paiements* : $32 - 8 = 24$ ; $70 - 24{,}5 - 8 = 37{,}5$ ; $120 - 50 - 22 = 48$.
+
+**Résultat.** « $4$ séances pour $24$, $7$ pour $37{,}5$, $10$ pour $48$. » Profit : $3 \times 16 + 2 \times 23{,}5 + 28 = 123$. *Vérification* : le gros client gagnerait $16$ avec la petite formule, et $22$ avec la moyenne comme avec la sienne. La séance coûte $6$, puis $5{,}36$, puis $4{,}80$ : le tarif dégressif sort tout seul du calcul.
+
+::: {#exm-in-ignorance}
+## Ce que coûte l'ignorance
+
+Que gagnerait le club s'il lisait dans les pensées ? Où va la différence ?
+:::
+
+**Résolution.** Il vendrait les quantités efficaces, $6$, $8$ et $10$, et prendrait tout le surplus : $3 \times 18 + 2 \times 32 + 50 = 168$. *Avec le menu*, le surplus créé est $3 \times 16 + 2 \times 31{,}5 + 50 = 161$.
+
+**Résultat.** Il perd $168 - 123 = 45$. Sur ces $45$, les clients gardent $38$ de rente, et $7$ sont perdus pour tous (@fig-in-club). L'ignorance du vendeur coûte surtout **au vendeur**.
+
+::: {#fig-in-club}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.36cm]
+  \draw[axe] (0,0) -- (10.4,0); \draw[axe] (0,0) -- (0,12.3) node[above, etiq] {séances};
+  \foreach \y in {2,4,6,8,10} {\draw[draw=grisA!22] (0,\y) -- (10.1,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \o/\n/\e/\m/\t in {0.6/petit client/6/4/{$24$},3.9/client moyen/8/7/{$37{,}5$},7.2/gros client/10/10/{$48$}} {\begin{scope}[shift={(\o,0)}]
+    \fill[grisA!45] (0,0) rectangle (1.05,\e); \fill[orangeA!75] (1.15,0) rectangle (2.2,\m); \node[etiq, fill=white, inner sep=1.5pt] at (1.675,1.2) {\t}; \node[etiq, anchor=north] at (1.1,-0.2) {\n};
+  \end{scope}}
+  \fill[grisA!45] (0.7,11.2) rectangle (1.05,11.8); \node[etiq, anchor=west] at (1.1,11.5) {quantité efficace}; \fill[orangeA!75] (4.3,11.2) rectangle (4.65,11.8); \node[etiq, anchor=west] at (4.7,11.5) {menu, et son prix};
+\end{tikzpicture}
+```
+
+Le menu du club. Seul le gros client reçoit la quantité efficace.
+
+:::
+
+### Quand l'ordre se renverse
+
+Il arrive que $\psi_1 > \psi_2$ : un type rare, placé sous beaucoup de gros clients, coûte très cher en rentes. La formule donnerait alors plus au premier type qu'au deuxième, ce que le @lem-in-menu interdit.
+
+::: {#prp-in-regrouper}
+## Regrouper
+
+Si $\psi_i > \psi_{i + 1}$, alors, dans tout meilleur menu, les types $i$ et $i + 1$ reçoivent la même formule.
+:::
+
+::: {.proof}
+Supposons $q_i < q_{i + 1}$. On peut augmenter un peu $q_i$, ou diminuer un peu $q_{i + 1}$, sans déranger l'ordre. Le menu étant le meilleur, aucun des deux changements ne rapporte : $\psi_i - c - h'(q_i) \le 0$ et $\psi_{i + 1} - c - h'(q_{i + 1}) \ge 0$. Donc $h'(q_{i + 1}) \le \psi_{i + 1} - c < \psi_i - c \le h'(q_i)$. C'est impossible, car $h'$ est croissante. À quantités égales, l'incitation impose des paiements égaux.
+:::
+
+Le groupe se traite ensuite comme un seul type, de valeur nette égale à la **moyenne** des $\psi$, pondérée par le nombre de clients. S'il est encore mal rangé, on recommence.
+
+::: {#exm-in-regrouper}
+## Un club de champions
+
+Le club a maintenant trois petits clients, un moyen et quatre gros. Quel est le meilleur menu ?
+:::
+
+**Résolution.** $\psi_1 = 8 - 2 \times \frac53 \approx 4{,}67$, $\psi_2 = 10 - 2 \times 4 = 2$, $\psi_3 = 12$. Les deux premiers sont renversés. *Moyenne* : $\frac{3 \times 4{,}67 + 2}{4} = 4$. *Quantités* : $2$, $2$ et $10$. *Paiements* : $16 - 2 = 14$ pour la petite formule. La rente du gros client est $2 \times 2 + 2 \times 2 = 8$ ; il paie $70 - 8 = 62$.
+
+**Résultat.** Deux formules seulement : « $2$ pour $14$ » et « $10$ pour $62$ ». Profit : $4 \times 10 + 4 \times 42 = 208$. Le client moyen n'a pas de formule à lui : elle aurait trop attiré les gros. La @fig-in-orgmenu résume la marche à suivre.
+
+::: {#fig-in-orgmenu}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=50mm] (z) {Ranger les types par goût ;\\ calculer les $\psi_i$};
+  \node[decision, below=of z, text width=27mm, inner sep=0pt] (a) {Les $\psi_i$ sont-ils rangés ?};
+  \node[boite=orangeA, text width=56mm, right=of a] (a1) {Regrouper les deux voisins renversés :\\ moyenne pondérée des $\psi$};
+  \node[boite=vertA, text width=50mm, below=of a] (b) {Quantités : $h'(q_i) = \psi_i - c$,\\ ou zéro si $\psi_i \le c$};
+  \node[boite=bleuA, text width=50mm, below=of b] (c) {Rentes, de bas en haut ;\\ puis paiements};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a1) |- (z); \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (b) -- (c);
+\end{tikzpicture}
+```
+
+Organigramme : construire le meilleur menu.
+
+:::
+
+## Quatre façons de vendre aux enchères {#sec-in-quatre}
+
+Il y a maintenant $n \ge 2$ acheteurs pour un seul objet.
+
+::: {#def-in-cadre}
+## Valeurs privées et indépendantes
+
+Chacun connaît sa propre valeur $v_i$, et elle ne dépend pas de ce que savent les autres. Les valeurs sont tirées **indépendamment**, selon la même loi $F$ sur $[0, V]$. Le gain de l'acheteur est $v_i$ moins ce qu'il paie s'il obtient l'objet, et la perte de ce qu'il paie sinon.
+:::
+
+La dernière phrase dit qu'il ne craint pas le risque. On reviendra sur chacune de ces hypothèses à la @sec-in-limites.
+
+::: {#def-in-quatre}
+## Quatre enchères
+
+- **Montante** : le prix monte ; on se retire quand on veut ; le dernier resté achète, au prix où l'avant-dernier s'est retiré.
+- **Descendante** : le prix part de très haut et baisse ; le premier qui parle achète, à ce prix.
+- **Au premier prix** : chacun remet une offre sous pli fermé ; la plus haute gagne, et paie **son** offre.
+- **Au second prix** : de même, mais la plus haute gagne et paie la **deuxième** offre.
+:::
+
+::: {#thm-in-vickrey}
+## Vickrey
+
+Dans une enchère au second prix, offrir exactement sa valeur est une stratégie dominante.
+:::
+
+::: {.proof}
+Soit $m$ la plus haute offre des autres. Celui dont la valeur est $v$ choisit seulement **s'il gagne** ; s'il gagne, il paie $m$, quoi qu'il ait écrit. Il veut donc gagner quand $v > m$, et perdre quand $v < m$. En offrant $v$, c'est exactement ce qui arrive. Si $v = m$, tout lui est égal.
+:::
+
+C'est le mécanisme de Clarke pour un seul objet : le gagnant paie le tort fait aux autres, c'est-à-dire ce que l'objet aurait valu pour le deuxième.
+
+::: {#prp-in-deux}
+## Quatre règles, deux jeux
+
+Dans une enchère montante, rester jusqu'à sa valeur est une stratégie dominante ; l'objet va à la même personne, au même prix, que dans l'enchère au second prix. L'enchère descendante et l'enchère au premier prix sont **le même jeu**.
+:::
+
+::: {.proof}
+*Montante.* Se retirer quand le prix est encore inférieur à $v$, c'est renoncer à un gain possible ; rester au-delà, c'est risquer d'acheter trop cher. Chacun reste jusqu'à sa valeur, et le prix s'arrête à la deuxième.
+
+*Descendante.* Tant que personne ne parle, on n'apprend rien d'utile : seulement que l'enchère continue. Une stratégie se réduit donc à un nombre, le prix auquel on parlera. Celui dont le nombre est le plus grand gagne, et le paie. C'est la règle du premier prix.
+:::
+
+::: {#exm-in-tableau}
+## Le tableau du chapitre 10
+
+Trois personnes, pour qui le tableau vaut $50$, $80$ et $65$. Que donnent l'enchère montante et l'enchère au second prix ?
+:::
+
+**Résolution.** *Montante* : la première se retire à $50$, la troisième à $65$. *Second prix* : les offres sont $50$, $80$ et $65$.
+
+**Résultat.** Le tableau va à la deuxième, pour $65$, dans les deux cas (@fig-in-montante). Elle gagne $15$. Un vendeur qui aurait tout su aurait demandé $80$.
+
+::: {#fig-in-montante}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=0.8cm]
+  \draw[axe] (0,0) -- (96,0) node[right, etiq] {le prix monte}; \foreach \x in {20,40,50,65,80} {\draw (\x,0) -- (\x,-0.1); \node[etiq, anchor=north] at (\x,-0.12) {$\x$};}
+  \foreach \y/\x/\k/\n in {3/50/orangeA/première,2/65/bleuA/deuxième,1/65/violetA/troisième} {\draw[draw=\k, line width=4pt] (0,\y) -- (\x,\y); \node[etiq, anchor=east] at (-1.5,\y) {\n};}
+  \draw[draw=bleuA, dashed, line width=1pt] (65,2) -- (80,2); \draw[repere] (50,0) -- (50,3); \draw[repere] (65,0) -- (65,2.5); \draw[repere] (80,0) -- (80,2);
+  \node[etiq, anchor=west] at (52,3) {se retire à $50$}; \node[etiq, anchor=west, fill=white, inner sep=2pt] at (67,1) {se retire à $65$}; \node[etiq, anchor=west] at (81.5,2) {achète à $65$};
+\end{tikzpicture}
+```
+
+Une enchère montante. Personne ne saura que la deuxième serait allée jusqu'à $80$.
+
+:::
+
+::: {#exm-in-mentir}
+## Offrir plus, offrir moins
+
+Au second prix, la troisième personne ($65$) offre $90$ « pour être sûre de gagner ». Que lui arrive-t-il ? Et si la deuxième ($80$) offrait $60$ « pour payer moins » ?
+:::
+
+**Résolution.** La troisième gagne, et paie $80$ un tableau qui en vaut $65$ pour elle : elle perd $15$. La deuxième, avec $60$, laisse le tableau à la troisième : elle perd le gain de $15$ qu'elle aurait eu.
+
+**Résultat.** On ne change jamais son prix, seulement ses chances, et dans le mauvais sens.
+
+::: {.portrait nom="William Vickrey" dates="1914 – 1996" lieux="Victoria, New Haven, New York" initiales="WV" image="images/portraits/vickrey.jpg" index="Vickrey, William"}
+**Le prix juste des choses rares.** Né à Victoria, au Canada, il étudie les mathématiques à Yale, puis l'économie à Columbia, où il enseigne à partir de 1946. Objecteur de conscience pendant la guerre, il travaille alors à un impôt sur les successions pour Porto Rico. Sa thèse porte sur l'impôt progressif. Le prix Nobel lui est attribué le 8 octobre 1996, avec James Mirrlees. Il meurt trois jours plus tard.
+
+**Lien avec le chapitre.** L'article de 1961 contient presque tout : les quatre enchères, la règle du second prix, et un premier cas d'égalité des recettes.
+
+::: {.plusloin}
+@Vickrey1961 ; notice de la fondation Nobel [@NobelVickrey].
+:::
+:::
+
+## Offrir moins que sa valeur {#sec-in-premier}
+
+Au premier prix, offrir sa valeur est absurde : si l'on gagne, on ne gagne rien. Il faut offrir moins. De combien ? Cela dépend de ce que feront les autres.
+
+::: {#def-in-equilibre}
+## Équilibre d'offres
+
+Un **équilibre d'offres** est une fonction strictement croissante $b$ telle que, si tous les autres offrent $b(v_j)$, offrir $b(v)$ est le meilleur choix de celui dont la valeur est $v$, pour toute valeur $v$.
+:::
+
+Notons $G(v) = F(v)^{n - 1}$ la probabilité que les $n - 1$ autres aient tous une valeur inférieure à $v$.
+
+::: {#prp-in-premier}
+## Offrir ce que vaudrait le deuxième
+
+Au premier prix,
+$$b(v) = v - \frac{1}{G(v)}\int_0^vG(x)\,\mathrm dx$$
+est un équilibre d'offres. $b(v)$ est la valeur moyenne du plus sérieux rival, sachant qu'elle est inférieure à $v$.
+:::
+
+::: {.proof}
+Offrir plus que $b(V)$ est inutile. Toute autre offre utile est de la forme $b(z)$ : on se comporte comme si l'on avait la valeur $z$. On gagne alors avec la probabilité $G(z)$, et le gain moyen est
+$$\big(v - b(z)\big)G(z) = (v - z)\,G(z) + \int_0^zG(x)\,\mathrm dx.$$
+Sa dérivée en $z$ est $(v - z)\,G'(z)$ : positive avant $v$, négative après. Le meilleur choix est $z = v$.
+
+*L'interprétation.* La plus grande valeur des autres a pour fonction de répartition $G$. Sachant qu'elle est inférieure à $v$, sa moyenne est $\frac{1}{G(v)}\int_0^vx\,G'(x)\,\mathrm dx$. Une intégration par parties donne $b(v)$. Enfin, $b$ est strictement croissante : c'est la moyenne d'une variable dont on repousse la borne.
+:::
+
+::: {#exm-in-offres}
+## Quatre-vingts
+
+Les valeurs sont également réparties entre $0$ et $100$. Combien doit offrir celui pour qui le tableau vaut $80$, s'il y a deux, trois ou dix acheteurs ?
+:::
+
+**Résolution.** $G(x) = \left(\frac{x}{100}\right)^{n - 1}$, donc $\frac{1}{G(v)}\int_0^vG = \frac vn$ et $b(v) = \frac{n - 1}n\,v$.
+
+**Résultat.** $40$, $53{,}3$ et $72$ (@fig-in-offres). À deux, on offre la moitié de sa valeur. Plus on est nombreux, moins on peut se permettre d'être modeste.
+
+::: {#fig-in-offres}
+
+```{=latex}
+\begin{tikzpicture}[x=0.066cm, y=0.046cm]
+  \draw[axe] (0,0) -- (108,0) node[right, etiq] {valeur}; \draw[axe] (0,0) -- (0,110) node[above, etiq] {offre};
+  \foreach \y in {20,40,60,80,100} {\draw[draw=grisA!18] (0,\y) -- (103,\y); \node[etiq, anchor=east] at (0,\y) {$\y$}; \node[etiq, anchor=north] at (\y,-1.5) {$\y$};}
+  \draw[draw=grisA, dashed, line width=1pt] (0,0) -- (100,100); \draw[draw=vertA, line width=1.6pt] (0,0) -- (100,90); \draw[draw=bleuA, line width=1.6pt] (0,0) -- (100,66.67); \draw[draw=orangeA, line width=1.6pt] (0,0) -- (100,50);
+  \draw[repere] (80,0) -- (80,72); \foreach \y in {40,53.33,72} {\node[eq] at (80,\y) {};}
+  \node[etiq, anchor=west] at (101,103) {sa valeur}; \node[etiq, text=vertA, anchor=west] at (101,89) {dix acheteurs}; \node[etiq, text=bleuA, anchor=west] at (101,67) {trois}; \node[etiq, text=orangeA, anchor=west] at (101,50) {deux};
+\end{tikzpicture}
+```
+
+Les offres au premier prix, selon le nombre d'acheteurs.
+
+:::
+
+::: {#exm-in-verifier}
+## Vérifier à la main
+
+Deux acheteurs. L'autre offre la moitié de sa valeur. Comparer, pour une valeur de $80$, les offres $30$, $40$, $50$ et $80$.
+:::
+
+**Résolution.** L'offre $x \le 50$ gagne si la valeur de l'autre est inférieure à $2x$, donc avec la probabilité $\frac{2x}{100} = \frac{x}{50}$. Le gain moyen est $(80 - x)\frac x{50}$.
+
+**Résultat.** $30$ ; $32$ ; $30$ ; $0$ (@fig-in-gain). L'offre $40$ est la meilleure. Autour d'elle, se tromper de $10$ ne coûte que $2$.
+
+::: {#fig-in-gain}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=0.095cm]
+  \draw[axe] (0,0) -- (90,0) node[right, etiq] {offre}; \draw[axe] (0,0) -- (0,39) node[above, etiq] {gain moyen};
+  \foreach \y in {10,20,30} {\draw[draw=grisA!18] (0,\y) -- (85,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};} \foreach \x in {20,30,40,50,60,80} {\node[etiq, anchor=north] at (\x,-0.7) {$\x$};}
+  \draw[draw=bleuA, line width=1.8pt, domain=0:50, samples=60] plot (\x,{(80-\x)*\x/50}) -- (80,0); \draw[repere] (40,0) -- (40,32); \foreach \x/\y in {30/30,40/32,50/30,80/0} {\node[eq] at (\x,\y) {};}
+  \node[etiq, anchor=south] at (40,33) {le meilleur choix}; \node[etiq, anchor=west] at (67,18) {on gagne toujours,}; \node[etiq, anchor=west] at (67,14.6) {mais trop cher};
+\end{tikzpicture}
+```
+
+Le gain moyen de celui dont la valeur est $80$, face à un seul rival.
+
+:::
+
+## Le même revenu {#sec-in-revenu}
+
+Au second prix, on offre toute sa valeur, mais on paie l'offre d'un autre. Au premier prix, on paie son offre, mais on offre moins. Lequel rapporte le plus ? Ni l'un ni l'autre.
+
+::: {#def-in-vente}
+## Ce qu'une vente fait à un acheteur
+
+On considère une façon de vendre quelconque, et un équilibre entre les acheteurs. Pour un acheteur de valeur $v$, on note $P(v)$ sa **probabilité d'obtenir** l'objet, $t(v)$ son **paiement moyen**, et $U(v) = vP(v) - t(v)$ son gain moyen.
+:::
+
+::: {#lem-in-enveloppe}
+## Le gain se lit sur les chances
+
+Dans tout équilibre, $P$ est croissante (au sens large), et
+$$U(v) = U(0) + \int_0^vP(x)\,\mathrm dx.$$
+:::
+
+::: {.proof}
+Celui dont la valeur est $v$ peut toujours agir **comme si** elle était $z$. Il obtiendrait $vP(z) - t(z) = U(z) + (v - z)P(z)$. À l'équilibre, il n'y gagne pas : $U(v) \ge U(z) + (v - z)P(z)$. En échangeant $v$ et $z$, on obtient, pour $z < v$,
+$$(v - z)\,P(z)\ \le\ U(v) - U(z)\ \le\ (v - z)\,P(v).$$
+Donc $P$ est croissante. On découpe $[0, v]$ en petits intervalles et l'on additionne : $U(v) - U(0)$ est encadré par les sommes inférieure et supérieure de $P$. Une fonction monotone est intégrable : les deux tendent vers $\int_0^vP$.
+:::
+
+C'est le @lem-in-menu, sans sauts : on laisse à chacun de quoi ne pas se faire passer pour son voisin.
+
+::: {#thm-in-revenu}
+## Revenu équivalent
+
+Si deux façons de vendre donnent à chaque acheteur la même probabilité $P(v)$ d'obtenir l'objet, et $U(0) = 0$, alors chaque acheteur fait en moyenne le même paiement dans les deux, et le vendeur touche en moyenne la même recette.
+:::
+
+::: {.proof}
+$t(v) = vP(v) - U(v) = vP(v) - \int_0^vP(x)\,\mathrm dx$ : le paiement ne dépend que de $P$. La recette moyenne est la somme des paiements moyens.
+:::
+
+::: {#cor-in-quatre}
+## Les quatre enchères se valent
+
+Les quatre enchères de la @def-in-quatre, aux équilibres décrits plus haut, rapportent en moyenne la même somme : la valeur moyenne du **deuxième** acheteur.
+:::
+
+::: {.proof}
+Dans toutes, l'objet va à celui qui a la plus grande valeur, donc $P(v) = F(v)^{n - 1}$, et celui dont la valeur est nulle ne gagne rien. Au second prix, la recette est la deuxième valeur.
+:::
+
+::: {#exm-in-recettes}
+## Combien, à plusieurs ?
+
+Valeurs également réparties entre $0$ et $100$. Calculer la recette moyenne avec $n$ acheteurs.
+:::
+
+**Résolution.** *Premier prix* : la plus grande valeur est en moyenne $\frac{100n}{n + 1}$, et l'offre en est la fraction $\frac{n - 1}n$. La recette est $\frac{100(n - 1)}{n + 1}$.
+
+| Acheteurs | $2$ | $3$ | $5$ | $10$ |
+|:-------------|:----:|:----:|:----:|:----:|
+| Recette moyenne | $33{,}3$ | $50$ | $66{,}7$ | $81{,}8$ |
+| Meilleure valeur, en moyenne | $66{,}7$ | $75$ | $83{,}3$ | $90{,}9$ |
+
+**Résultat.** À trois, l'enchère rapporte $50$, sans que le vendeur ait eu à deviner quoi que ce soit. La concurrence remplace la connaissance.
+
+::: {#exm-in-tous}
+## Tout le monde paie
+
+Pour attribuer un marché, deux entreprises dépensent en cadeaux. Celle qui a dépensé le plus l'obtient ; l'autre ne récupère rien. Combien dépensent-elles ?
+:::
+
+**Résolution.** On cherche un équilibre où la plus grande valeur gagne : $P(v) = \frac{v}{100}$. Chacun paie toujours son offre, donc $b(v) = t(v) = \frac{v^2}{100} - \frac{v^2}{200} = \frac{v^2}{200}$. *Vérification* : le gain en se faisant passer pour $z$ est $\frac{vz}{100} - \frac{z^2}{200}$, maximal en $z = v$.
+
+**Résultat.** Pour une valeur de $80$, une dépense de $32$, perdue ou non. En tout, $2 \times \frac{100}{6} \approx 33{,}3$ en moyenne : encore la même somme. Le théorème a donné l'équilibre, sans qu'on ait eu à le chercher.
+
+::: {#exm-in-memegain}
+## Trois règles, un même gain
+
+Deux acheteurs, dont l'un a la valeur $80$. Calculer son gain moyen au premier prix, au second prix, et quand tout le monde paie.
+:::
+
+**Résolution.** Il gagne $80$ fois sur $100$. *Premier prix* : $0{,}8 \times (80 - 40) = 32$. *Second prix* : le rival, quand il perd, vaut $40$ en moyenne ; $0{,}8 \times (80 - 40) = 32$. *Tout le monde paie* : $0{,}8 \times 80 - 32 = 32$.
+
+**Résultat.** Toujours $32 = \int_0^{80}\frac{x}{100}\,\mathrm dx$. Les règles changent la façon de payer, pas ce que l'on paie en moyenne.
+
+::: {.portrait nom="Roger Myerson" dates="né en 1951" lieux="Boston, Evanston, Chicago" initiales="RM" image="images/portraits/myerson.jpg" index="Myerson, Roger"}
+**Les règles comme inconnues.** Né à Boston, il étudie à Harvard, où un cours de théorie des jeux, en 1972, décide de sa voie. Il y soutient en 1976 une thèse de mathématiques appliquées. Il enseigne à l'université Northwestern de 1976 à 2001, puis à Chicago. Il reçoit le prix Nobel en 2007, avec Leonid Hurwicz et Eric Maskin, pour avoir posé les bases de la théorie des mécanismes.
+
+**Lien avec le chapitre.** Avant lui, on comparait des enchères connues. Il prend la question à l'envers : parmi **toutes** les règles imaginables, laquelle est la meilleure ? Le @lem-in-enveloppe rend la question soluble : peu importe la règle, seul compte qui obtient l'objet.
+
+::: {.plusloin}
+@Myerson1981 ; notice de la fondation Nobel [@NobelMyerson].
+:::
+:::
+
+## Fixer un prix de réserve {#sec-in-reserve}
+
+Il reste une liberté au vendeur : refuser de vendre.
+
+::: {#def-in-reserve}
+## Prix de réserve
+
+Un **prix de réserve** $r$ est un prix au-dessous duquel le vendeur garde l'objet. Dans une enchère au second prix avec réserve, le gagnant paie la plus grande des deux sommes : la deuxième offre, ou $r$.
+:::
+
+La réserve se comporte comme l'offre d'un acheteur de plus. Offrir sa valeur reste donc une stratégie dominante.
+
+::: {#thm-in-myerson}
+## La meilleure vente (d'après Myerson)
+
+On suppose la loi régulière, et que l'objet vaut $c$ pour le vendeur, avec $0 \le c < V$.
+
+1. Dans toute vente, la recette moyenne est la valeur nette de rente moyenne de celui qui obtient l'objet, moins la somme des $U(0)$.
+2. Aucune vente à laquelle chacun participe librement ne rapporte plus, en moyenne, que l'enchère au second prix avec la réserve $r$ telle que $\psi(r) = c$. Cette réserve ne dépend pas du nombre d'acheteurs.
+:::
+
+::: {.proof}
+*1.* Le paiement moyen d'un acheteur, avant de connaître sa valeur, est $\int_0^V\Big(vP(v) - \int_0^vP(x)\,\mathrm dx - U(0)\Big)f(v)\,\mathrm dv$. Dans l'intégrale double, $P(x)$ est compté pour toutes les valeurs $v \ge x$, soit une masse $1 - F(x)$. On obtient $\int_0^V\psi(v)P(v)f(v)\,\mathrm dv - U(0)$. On additionne sur les acheteurs.
+
+*2.* La participation libre impose $U(0) \ge 0$. Le gain du vendeur, par rapport à garder l'objet, est donc au plus la moyenne de $\psi(v_i) - c$, où $i$ est celui qui obtient l'objet, et de $0$ si personne ne l'obtient. Pour chaque liste de valeurs, le mieux est de donner l'objet à celui dont $\psi(v_i)$ est le plus grand, si ce nombre dépasse $c$. Comme $\psi$ est croissante et la même pour tous, c'est celui qui a la plus grande valeur, si elle dépasse $r$. L'enchère au second prix avec la réserve $r$ fait exactement cela, et $U(0) = 0$ : elle atteint la borne.
+:::
+
+Avec un seul acheteur, le théorème dit que le prix affiché de la @prp-in-prix était déjà la meilleure méthode. Ni loterie, ni marchandage ne fait mieux.
+
+::: {#exm-in-reservedeux}
+## Deux acheteurs et une réserve
+
+Valeurs également réparties entre $0$ et $100$ ; l'objet ne vaut rien pour le vendeur. Trouver la réserve et la recette.
+:::
+
+**Résolution.** $2r - 100 = 0$ : $r = 50$. *Une fois sur quatre*, les deux valeurs sont sous $50$ : recette $0$. *Une fois sur deux*, une seule dépasse : recette $50$. *Une fois sur quatre*, les deux dépassent : la plus petite est en moyenne $66{,}7$. Recette moyenne : $25 + 16{,}7 = 41{,}7$.
+
+**Résultat.** $41{,}7$ au lieu de $33{,}3$ (@fig-in-carre). La réserve sert quand il y a un acheteur sérieux et un seul : elle joue le rôle du concurrent absent.
+
+::: {#fig-in-carre}
+
+```{=latex}
+\begin{tikzpicture}[x=0.058cm, y=0.058cm]
+  \fill[grisA!30] (0,0) rectangle (50,50); \fill[orangeA!35] (50,0) rectangle (100,50); \fill[orangeA!35] (0,50) rectangle (50,100); \fill[vertA!28] (50,50) rectangle (100,100);
+  \draw[draw=bleuA, line width=1.2pt] (50,0) -- (50,100) (0,50) -- (100,50); \draw[draw=grisA, dashed] (0,0) -- (100,100); \draw[axe] (0,0) -- (110,0) node[right, etiq] {valeur du premier}; \draw[axe] (0,0) -- (0,110) node[above, etiq] {valeur du second};
+  \foreach \x in {50,100} {\node[etiq, anchor=north] at (\x,-1.5) {$\x$}; \node[etiq, anchor=east] at (-1,\x) {$\x$};}
+  \node[etiq] at (31,14) {pas de vente}; \node[etiq, align=center] at (76,25) {au premier,\\ $50$}; \node[etiq, align=center] at (24,76) {au second,\\ $50$}; \node[etiq, align=center] at (79,60) {au premier}; \node[etiq, align=center] at (68,92) {au second};
+  \node[etiq, anchor=west] at (112,75) {carré vert : on paie}; \node[etiq, anchor=west] at (112,67) {la plus petite valeur};
+\end{tikzpicture}
+```
+
+Qui obtient l'objet, et à quel prix, avec une réserve de $50$. Le carré gris est ce que coûte la réserve.
+
+:::
+
+::: {#exm-in-gaspille}
+## Ce que la réserve gaspille
+
+Dans l'@exm-in-reservedeux, comparer ce que la vente crée en tout, avec et sans réserve.
+:::
+
+**Résolution.** *Sans réserve* : la plus grande valeur, $66{,}7$ en moyenne. *Avec* : une fois sur quatre, on ne vend pas, et l'on perd une valeur moyenne de $33{,}3$, soit $8{,}3$. Il reste $58{,}3$.
+
+**Résultat.** Le vendeur gagne $8{,}3$, les acheteurs perdent $16{,}7$, et $8{,}3$ disparaissent. La meilleure vente **pour le vendeur** n'est pas la meilleure vente. Un État qui vend un terrain peut avoir de bonnes raisons de ne pas mettre de réserve.
+
+::: {#prp-in-unplus}
+## Un acheteur de plus (Bulow et Klemperer)
+
+On suppose la loi régulière, et que l'objet ne vaut rien pour le vendeur. Une simple enchère, sans réserve, avec $n + 1$ acheteurs rapporte en moyenne au moins autant que la meilleure vente possible avec $n$ acheteurs.
+:::
+
+::: {.proof}
+Avec $n + 1$ acheteurs, voici une vente possible : on applique aux $n$ premiers la meilleure vente pour $n$ ; si l'objet reste invendu, on le **donne** au dernier. Elle rapporte autant que la meilleure vente à $n$ acheteurs, et l'objet est toujours attribué. Or, parmi les ventes qui attribuent toujours l'objet, aucune ne rapporte plus que l'enchère sans réserve : d'après le @thm-in-myerson, la recette est au plus la moyenne du plus grand $\psi(v_i)$, et l'enchère l'atteint.
+:::
+
+::: {#exm-in-unplus}
+## Chercher un troisième acheteur
+
+Calculer les recettes avec et sans réserve, de un à cinq acheteurs. Que vaut-il mieux faire de son temps : étudier la loi des valeurs, ou passer une annonce ?
+:::
+
+**Résolution.** À trois avec réserve : $\frac18 \times 0 + \frac38 \times 50 + \frac38 \times 66{,}7 + \frac18 \times 75 = 53{,}1$. Les autres nombres se calculent de même.
+
+| Acheteurs | $1$ | $2$ | $3$ | $4$ | $5$ |
+|:-----------|:----:|:----:|:----:|:----:|:----:|
+| sans réserve | $0$ | $33{,}3$ | $50$ | $60$ | $66{,}7$ |
+| réserve $50$ | $25$ | $41{,}7$ | $53{,}1$ | $61{,}3$ | $67{,}2$ |
+
+**Résultat.** Passer une annonce. Chaque nombre de la première ligne dépasse celui de la seconde, une colonne plus tôt (@fig-in-recettes). Et la réserve devient presque inutile dès qu'il y a cinq acheteurs.
+
+::: {#fig-in-recettes}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.058cm]
+  \draw[axe] (0,0) -- (11,0); \draw[axe] (0,0) -- (0,84) node[above, etiq] {recette moyenne};
+  \foreach \y in {20,40,60} {\draw[draw=grisA!22] (0,\y) -- (10.7,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \i/\a/\b/\ta/\tb in {1/0/25/{0}/{25},2/33.3/41.7/{33{,}3}/{41{,}7},3/50/53.1/{50}/{53{,}1},4/60/61.25/{60}/{61{,}3},5/66.7/67.2/{66{,}7}/{67{,}2}} {\begin{scope}[shift={(\i*2.1-1.75,0)}]
+    \fill[bleuA!70] (0,0) rectangle (0.8,\a); \fill[orangeA!75] (0.85,0) rectangle (1.65,\b); \node[etiq, anchor=south] at (0.38,\a) {$\ta$}; \node[etiq, anchor=south] at (1.27,\b) {$\tb$}; \node[etiq, anchor=north] at (0.82,-1) {$n = \i$};
+  \end{scope}}
+  \fill[bleuA!70] (1.2,76) rectangle (1.5,81); \node[etiq, anchor=west] at (1.55,78.5) {sans réserve}; \fill[orangeA!75] (4.6,76) rectangle (4.9,81); \node[etiq, anchor=west] at (4.95,78.5) {avec la meilleure réserve};
+\end{tikzpicture}
+```
+
+Chaque barre bleue dépasse la barre orange du groupe précédent.
+
+:::
+
+::: {#fig-in-orgvente}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=27mm, inner sep=0pt] (a) {Peut-on trouver un acheteur de plus ?};
+  \node[boite=vertA, text width=60mm, right=of a] (a1) {Le chercher d'abord : cela vaut mieux\\ que la meilleure réserve};
+  \node[decision, below=of a, text width=27mm, inner sep=0pt] (b) {N'y a-t-il qu'un acheteur ?};
+  \node[boite=bleuA, text width=60mm, right=of b] (b1) {Prix affiché $p$, avec $\psi(p) = c$};
+  \node[decision, below=of b, text width=27mm, inner sep=0pt] (c) {Veut-on surtout la recette ?};
+  \node[boite=orangeA, text width=60mm, right=of c] (c1) {Enchère, avec la réserve $\psi(r) = c$};
+  \node[boite=grisA, text width=60mm, below=of c1] (d) {Enchère, avec la réserve $c$ : l'objet va\\ à qui l'aime le plus, vendeur compris};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) |- node[near start, right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : quelle vente choisir ?
+
+:::
+
+## Quand le théorème ne vaut plus {#sec-in-limites}
+
+Le revenu équivalent est un théorème : s'il échoue dans la réalité, c'est qu'une hypothèse y est fausse. En voici trois.
+
+### On craint le risque
+
+Au premier prix, offrir un peu plus, c'est acheter une assurance : on gagne un peu moins, un peu plus souvent.
+
+::: {#prp-in-risque}
+## Craindre le risque fait monter les offres
+
+Les valeurs sont également réparties entre $0$ et $100$, et chaque acheteur a l'utilité $x^a$ de son gain, avec $0 < a \le 1$. Au premier prix, $b(v) = \dfrac{n - 1}{n - 1 + a}\,v$ est un équilibre d'offres. Au second prix, on offre toujours sa valeur.
+:::
+
+::: {.proof}
+Notons $k$ le coefficient. En offrant $kz$, on obtient l'utilité moyenne $(v - kz)^a\left(\frac{z}{100}\right)^{n - 1}$. Son logarithme est concave en $z$ ; sa dérivée est $\frac{n - 1}{z} - \frac{ak}{v - kz}$. En $z = v$, elle vaut $\frac1v\left(n - 1 - \frac{ak}{1 - k}\right)$. Or $1 - k = \frac{a}{n - 1 + a}$, donc $\frac{ak}{1 - k} = n - 1$ : elle est nulle, et $z = v$ est le maximum. Au second prix, la preuve du @thm-in-vickrey ne parle que de gagner ou de perdre : elle vaut pour toute utilité croissante.
+:::
+
+::: {#exm-in-racine}
+## Deux acheteurs prudents
+
+$n = 2$ et $a = \frac12$. Comparer les recettes.
+:::
+
+**Résolution.** *Premier prix* : on offre les deux tiers de sa valeur, et $\frac23 \times 66{,}7 = 44{,}4$. *Second prix* : $33{,}3$.
+
+**Résultat.** Un tiers de plus au premier prix. Plus $a$ est petit, plus on craint le risque, et plus l'offre s'approche de la valeur. Le vendeur profite de la crainte des acheteurs.
+
+### On ignore ce que vaut l'objet
+
+Un gisement contient ce qu'il contient, le même pétrole pour tous. Chaque compagnie n'en a qu'une **estimation**.
+
+::: {#prp-in-malediction}
+## Le plus optimiste se trompe
+
+Soit $X_1, \dots, X_n$ des estimations d'une même valeur $w$, chacune juste en moyenne : $\mathbb E(X_i) = w$. Alors $\mathbb E(\max_iX_i) \ge w$, avec égalité seulement si toutes les estimations sont égales, presque sûrement.
+:::
+
+::: {.proof}
+$\max_iX_i \ge X_j$ pour tout $j$, donc sa moyenne est au moins $w$. S'il y a égalité, $\max_iX_i - X_j$ est positif ou nul, et de moyenne nulle : il est nul presque sûrement, pour chaque $j$.
+:::
+
+Celui qui gagne l'enchère est celui dont l'estimation était la plus haute. Gagner est donc une **mauvaise nouvelle** sur la valeur de l'objet. On appelle cela la **malédiction du gagnant**.
+
+::: {#exm-in-gisement}
+## Le gisement
+
+Un gisement vaut $w$. Chaque compagnie l'estime avec une erreur également répartie entre $-20$ et $20$, indépendante des autres. Chacune offre son estimation. Que perd le gagnant en moyenne, au premier prix, à trois compagnies ? À dix ?
+:::
+
+**Résolution.** La plus grande de $n$ erreurs est en moyenne $-20 + 40 \times \frac{n}{n + 1}$. *À trois* : $10$. *À dix* : $16{,}4$.
+
+**Résultat.** Le gagnant perd $10$, puis $16{,}4$ (@fig-in-malediction). Chaque estimation est honnête, et pourtant celle qui gagne est fausse, du mauvais côté. Avec des valeurs **privées**, plus de rivaux pousse à offrir plus ; ici, il faut au contraire se méfier davantage.
+
+::: {#fig-in-malediction}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=30cm]
+  \fill[bleuA!18] (-20,0) rectangle (20,0.025); \draw[draw=bleuA, line width=1.6pt] (-20,0) -- (-20,0.025) -- (20,0.025) -- (20,0);
+  \fill[rougeA!18, domain=-20:20, samples=50] plot (\x,{0.075*((\x+20)/40)^2}) -- (20,0) -- cycle; \draw[draw=rougeA, line width=1.6pt, domain=-20:20, samples=50] plot (\x,{0.075*((\x+20)/40)^2}) -- (20,0);
+  \draw[axe] (-24,0) -- (25,0) node[right, etiq] {erreur}; \draw[repere] (0,0) -- (0,0.07); \draw[repere] (10,0) -- (10,0.07);
+  \foreach \x/\t in {-20/{-20},0/0,10/10,20/20} {\node[etiq, anchor=north] at (\x,-0.0015) {$\t$};}
+  \node[etiq, text=bleuA, anchor=south] at (-13,0.0265) {une compagnie quelconque}; \node[etiq, text=rougeA, anchor=west] at (20.5,0.06) {la gagnante}; \node[etiq, anchor=south] at (0,0.071) {moyenne}; \node[etiq, anchor=south west] at (9.4,0.071) {moyenne de la gagnante};
+\end{tikzpicture}
+```
+
+La loi de l'erreur d'une compagnie quelconque, et celle de la gagnante parmi trois.
+
+:::
+
+La théorie complète, où chacun corrige son offre en conséquence, est due à Milgrom et Weber [@MilgromWeber1982]. Elle est renvoyée au volume *Théorie des mécanismes*.
+
+### On s'entend
+
+::: {#exm-in-entente}
+## Deux acheteurs se parlent
+
+Au tableau de l'@exm-in-tableau ($50$, $80$, $65$), les deux plus intéressés se rencontrent avant l'enchère montante. Que peuvent-ils faire ? Que change une réserve de $60$ ?
+:::
+
+**Résolution.** Le troisième promet de se taire. Le prix s'arrête à $50$ au lieu de $65$. Ils ont $15$ à se partager. S'il trahit et enchérit quand même, il n'y gagne rien : la deuxième ira jusqu'à $80$. *Avec une réserve de $60$*, le prix est $60$, et l'entente ne rapporte plus que $5$.
+
+**Résultat.** Une enchère montante est fragile : l'entente y tient toute seule. Au premier prix, elle est plus difficile : pour profiter de l'entente, la deuxième devrait offrir peu, et le troisième serait tenté de la dépasser. La réserve, elle, protège le vendeur même quand il ne voit rien.
+
+::: {#fig-in-orglimites}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=27mm, inner sep=0pt] (a) {Chacun connaît-il sa valeur ?};
+  \node[boite=rougeA, text width=60mm, right=of a] (a1) {Malédiction du gagnant :\\ publier toute l'information que l'on a};
+  \node[decision, below=of a, text width=27mm, inner sep=0pt] (b) {Peut-on se parler avant ?};
+  \node[boite=orangeA, text width=60mm, right=of b] (b1) {Plis fermés, et une réserve};
+  \node[decision, below=of b, text width=27mm, inner sep=0pt] (c) {Craint-on le risque ?};
+  \node[boite=bleuA, text width=60mm, right=of c] (c1) {Le premier prix rapporte davantage};
+  \node[boite=vertA, text width=60mm, below=of c1] (d) {Acheteurs semblables : le théorème vaut,\\ choisir la règle la plus simple};
+  \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) |- node[near start, right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : que vérifier avant d'appliquer le théorème ?
+
+:::
+
+## Regards et données {#sec-in-regards}
+
+::: {.donnees titre="Des enchères, au laboratoire et sur Internet"}
+**Le revenu est-il équivalent ?** Lucking-Reiley a vendu des cartes à collectionner sur Internet, sous les quatre règles. La montante et le second prix rapportent à peu près la même chose, comme prévu. Mais la descendante rapporte $30\,\%$ de plus que le premier prix, alors que la @prp-in-deux dit que c'est le même jeu [@LuckingReiley1999].
+
+**Offre-t-on sa valeur ?** Au second prix, c'est le meilleur choix, quoi que fassent les autres. Au laboratoire, beaucoup de participants offrent pourtant **plus** que leur valeur. Kagel et Levin concluent que la théorie manque souvent les nombres, mais prévoit le bon sens des effets quand on change la règle du prix [@KagelLevin1993].
+
+**La réserve rapporte-t-elle ?** Ostrovsky et Schwarz ont changé les réserves d'un grand nombre d'enchères d'annonces en ligne, en suivant la théorie de la vente optimale. Les recettes ont nettement augmenté [@OstrovskySchwarz2023].
+
+**La malédiction existe-t-elle ?** Capen, Clapp et Campbell, trois ingénieurs, l'ont décrite pour expliquer les rendements étonnamment bas, année après année, des concessions pétrolières en mer aux États-Unis [@CapenClappCampbell1971].
+:::
+
+::: {.critique titre="Ce que le vendeur est censé savoir"}
+**La loi des valeurs.** Le vendeur ignore la valeur de chacun, mais il connaît **la loi** dont elle est tirée. C'est beaucoup. Une enchère sans réserve ne demande rien de tel, et la @prp-in-unplus montre que l'on n'y perd guère : c'est peut-être la meilleure raison de l'aimer.
+
+**Le vendeur tient parole.** Avec une réserve de $50$, il doit garder un objet que quelqu'un achèterait $40$. Saura-t-il s'y tenir le lendemain ? Si les acheteurs en doutent, ils attendront.
+
+**Bon pour qui ?** Tout le chapitre cherche la recette. Un hôpital, une école, un logement social ne se mettent pas aux enchères : ceux qui paieraient le plus ne sont pas toujours ceux qui en ont le plus besoin.
+:::
+
+## Sur ordinateur {#sec-in-numerique}
+
+### Le menu et la réserve
+
+La fonction `menu()` suit l'organigramme : valeurs nettes, regroupement si nécessaire, quantités, rentes, paiements.
+
+```{r}
+#| label: in-menu-r
+menu <- function(theta, n, cout = 2) {        # utilité : theta q - q^2 / 2
+  K <- length(theta); M <- rev(cumsum(rev(n))) - n
+  psi <- theta - c(diff(theta), 0) * M / n
+  g <- seq_len(K)                             # un groupe par type, au départ
+  repeat {
+    m <- tapply(n * psi, g, sum) / tapply(n, g, sum); u <- unique(g)
+    i <- which(diff(m) < 0)[1]; if (is.na(i)) break
+    g[g == u[i + 1]] <- u[i]                  # deux voisins renversés
+  }
+  q <- pmax(as.vector(m[as.character(g)]) - cout, 0)
+  rente <- cumsum(c(0, diff(theta) * q[-K]))
+  paie <- theta * q - q^2 / 2 - rente
+  list(q = q, paie = paie, profit = sum(n * (paie - cout * q)))
+}
+club <- menu(c(8, 10, 12), c(3, 2, 1))
+c(club$q, club$paie, club$profit)           # attendu : 4 7 10 24 37.5 48 123
+champions <- menu(c(8, 10, 12), c(3, 1, 4))
+c(champions$q, champions$paie, champions$profit)
+# attendu : 2 2 10 14 14 62 208
+
+# recette avec réserve r : la valeur nette moyenne du gagnant
+recette <- function(n, r) integrate(function(v)
+  (2 * v - 100) * n * (v / 100)^(n - 1) / 100, r, 100)$value
+round(sapply(1:5, recette, r = 0), 1)       # attendu : 0 33.3 50 60 66.7
+round(sapply(1:5, recette, r = 50), 1)      # attendu : 25 41.7 53.1 61.3 67.2
+round(sapply(c(2, 5), function(n)
+  optimize(recette, c(0, 99), n = n, maximum = TRUE)$maximum), 1)
+# attendu : 50 50
+```
+
+La meilleure réserve est la même à deux et à cinq acheteurs.
+
+### Un million de ventes
+
+```{python}
+#| label: in-encheres-python
+import numpy as np
+h = np.random.default_rng(11)
+v = np.sort(100 * h.random((1_000_000, 2)), axis=1)
+bas, haut = v[:, 0], v[:, 1]
+ventes = {"second prix": bas, "premier prix": haut / 2,
+          "tous paient": (v**2 / 200).sum(1),
+          "réserve 50": np.where(haut < 50, 0, np.maximum(bas, 50))}
+for nom, r in ventes.items():
+    print(f"{nom} : {r.mean():.0f} ({r.std():.0f})")
+# attendu : 33 24 33 12 33 21 50 42 26
+
+# chercher une meilleure offre : valeur 80, un rival qui offre la moitié
+offre = np.arange(0, 80.5, .5)
+neutre = (80 - offre) * np.minimum(offre / 50, 1)
+print(offre[neutre.argmax()])                 # attendu : 40.0
+# rival et joueur prudents : le rival offre les deux tiers
+prudent = np.sqrt(80 - offre) * np.minimum(offre / (200 / 3), 1)
+print(offre[prudent.argmax()])                # attendu : 53.5
+```
+
+Trois ventes ont la même moyenne, $33$, mais pas le même écart-type, entre parenthèses. Le théorème ne parle que de la moyenne. Un vendeur qui craint le risque préférera le premier prix.
+
+## Synthèse {#sec-in-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Valeur nette de rente** : ce que rapporte un acheteur, une fois ôté ce qu'il faut laisser à ceux qui aiment davantage l'objet. $\psi(v) = v - \frac{1 - F(v)}{f(v)}$.
+- **Un prix** : $\psi(p) = c$. **Un menu** : la quantité efficace pour $\psi_i$, au lieu de $\theta_i$ ; on regroupe les types mal rangés.
+- **Vickrey** : au second prix, offrir sa valeur est une stratégie dominante.
+- **Premier prix** : on offre ce que vaudrait le deuxième, si l'on était le premier.
+- **Revenu équivalent** : si l'objet va aux mêmes personnes, et que la valeur nulle ne gagne rien, la recette moyenne est la même.
+- **Myerson** : la meilleure vente est une enchère avec une réserve, $\psi(r) = c$, qui ne dépend pas du nombre d'acheteurs.
+- **Bulow et Klemperer** : un acheteur de plus vaut mieux que la meilleure réserve.
+- **Limites** : la crainte du risque, l'objet de valeur commune, les ententes.
+:::
+
+La @fig-in-demonstrations montre l'ordre des démonstrations, et le @tbl-in-methodes rassemble les méthodes.
+
+::: {#fig-in-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=38mm] (a) {Se faire passer\\ pour son voisin};
+  \node[boite=orangeA, text width=38mm, right=of a] (b) {Rentes de proche\\ en proche};
+  \node[boite=orangeA, text width=38mm, right=of b] (c) {\textbf{Meilleur menu}};
+  \node[boite=bleuA, text width=38mm, below=of b] (d) {Le gain se lit\\ sur les chances};
+  \node[boite=bleuA, text width=38mm, right=of d] (e) {\textbf{Revenu équivalent}};
+  \node[boite=vertA, text width=38mm, below=of a, yshift=-18mm] (f) {\textbf{Vickrey}};
+  \node[boite=violetA, text width=38mm, right=of f] (g) {\textbf{Myerson}};
+  \node[boite=grisA, text width=38mm, right=of g] (h) {Un acheteur de plus};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (a) |- (d); \draw[fleche] (d) -- (e); \draw[fleche] (d) -- (g); \draw[fleche] (f) -- (g); \draw[fleche] (g) -- (h);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Une seule idée au départ : personne ne doit gagner à imiter son voisin.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Quel prix ? | Résoudre $\psi(p) = c$ (@exm-in-cinquante) | `optimize()` |
+| Quel menu ? | $\psi_i$, quantités, rentes (@exm-in-club) | `menu()` |
+| Combien offrir ? | Le deuxième, sachant qu'on est premier (@exm-in-offres) | meilleure offre sur une grille |
+| Quelle recette ? | La deuxième valeur (@exm-in-recettes) | un million de ventes |
+| Quelle réserve ? | $\psi(r) = c$ (@exm-in-reservedeux) | `recette()` |
+
+: Méthodes du chapitre {#tbl-in-methodes}
+
+::: {.passerelles}
+- **Chapitre 5.** Craindre le risque ; ici, cela enrichit le vendeur.
+- **Chapitre 10.** Le mécanisme de Clarke, dont l'enchère au second prix est le cas le plus simple.
+- **Chapitre 12.** Après ce que l'autre **sait**, ce que l'autre **fait**.
+- ***Microéconomie 1*, chapitre 10, et *Microéconomie 2*, chapitre 11.** Le monopole, ses tarifs, le menu pour deux clients.
+- ***Théorie des mécanismes*.** Acheteurs différents, plusieurs objets, valeurs communes.
+:::
+
+**Retour au problème.** *Que coûte l'ignorance ?* À l'antiquaire face à un inconnu, la moitié de ce que le tableau pouvait lui rapporter : $25$ au lieu de $50$. *Comment vendre au mieux ?* Seul face à lui, un prix ferme. Face à plusieurs, une enchère, et peu importe laquelle si personne ne craint le risque. Et s'il a une heure devant lui, qu'il ne la passe pas à chercher le prix parfait. Qu'il aille chercher un client de plus.
+
+## Questions de compréhension {#sec-in-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Au second prix, le vendeur perd de l'argent, puisque le gagnant ne paie pas son offre. »
+
+*Réponse.* Faux. Au premier prix, on paie son offre, mais on offre moins. En moyenne, c'est la même somme.
+
+**Question 2.** « Le meilleur menu donne à chaque client la quantité efficace, et joue seulement sur les prix. »
+
+*Réponse.* Faux, sauf pour le plus gros client. Réduire la petite formule la rend moins tentante pour les gros.
+
+**Question 3.** « Plus il y a d'acheteurs, plus la réserve doit être haute. »
+
+*Réponse.* Faux. Elle vérifie $\psi(r) = c$, où $n$ n'apparaît pas. Elle devient seulement moins utile.
+
+**Question 4.** « Le revenu équivalent dit que toutes les ventes rapportent la même chose. »
+
+*Réponse.* Non : seulement celles qui donnent l'objet aux mêmes personnes. Une réserve change cela, et la recette.
+
+**Question 5.** « La malédiction du gagnant frappe aussi l'acheteur d'un tableau qu'il garde pour son plaisir. »
+
+*Réponse.* Non, si sa valeur est privée : il sait ce que le tableau vaut **pour lui**. Oui, s'il compte le revendre.
+
+**Question 6.** « Un acheteur de valeur nette de rente négative ne doit jamais être servi. »
+
+*Réponse.* Par un vendeur qui cherche la recette, et pour qui l'objet ne vaut rien : en effet. Pour la société, il devrait l'être dès que sa valeur est positive et que personne ne l'aime davantage.
+
+## Exercices corrigés {#sec-in-exercices}
+
+Tous les nombres sont fictifs. Sauf indication contraire, les valeurs sont également réparties entre $0$ et $100$, et l'objet ne vaut rien pour le vendeur. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Un prix, un menu
+
+::: {#exr-in-01}
+## Deux fois plus
+
+Un seul acheteur, dont la valeur est également répartie entre $0$ et $200$. Quel prix ? Quelle recette ?
+:::
+
+**Solution.** $\psi(v) = v - (200 - v) = 2v - 200$ : prix $100$, recette $50$. Tout double.
+
+::: {#exr-in-02}
+## Un objet coûteux
+
+Un seul acheteur ; l'objet vaut $40$ pour le vendeur. Prix, chance de vendre, gain moyen ?
+:::
+
+**Solution.** $2p - 100 = 40$ : $p = 70$. On vend trois fois sur dix, et l'on gagne $30 \times 0{,}3 = 9$.
+
+::: {#exr-in-03}
+## Deux valeurs possibles
+
+L'acheteur donnerait $100$ avec la probabilité $\alpha$, et $40$ sinon. Quel prix afficher ? Retrouver le résultat avec les valeurs nettes de rente.
+:::
+
+**Solution.** $40$ se vend toujours ; $100$ rapporte $100\alpha$. On demande $100$ si $\alpha > 0{,}4$, $40$ si $\alpha < 0{,}4$. *Valeur nette du petit type* : $40 - 60\,\frac{\alpha}{1 - \alpha}$, positive si et seulement si $\alpha < 0{,}4$. On le sert exactement quand il rapporte quelque chose.
+
+::: {#exr-in-04}
+## Quand la règle s'arrête au bord
+
+La valeur est également répartie entre $60$ et $100$. Quel est le meilleur prix ?
+:::
+
+**Solution.** $\psi(v) = v - (100 - v) = 2v - 100$, qui vaut déjà $20$ en $60$. Tous rapportent : on vend à tous, à $60$. Ici, $\psi(p) = 0$ n'a pas de solution entre $60$ et $100$ ; la @prp-in-prix supposait des valeurs partant de $0$.
+
+::: {#exr-in-05}
+## Retrouver *Microéconomie 2*
+
+Le club n'a que deux petits clients ($\theta = 8$) et un gros ($\theta = 12$). Calculer le menu et le profit.
+:::
+
+**Solution.** $\psi_1 = 8 - 4 \times \frac12 = 6$ : $q_1 = 4$, $T_1 = 24$. $q_2 = 10$ ; la rente est $4 \times 4 = 16$, donc $T_2 = 70 - 16 = 54$. Profit : $2 \times 16 + 34 = 66$. C'est bien le menu de *Microéconomie 2*.
+
+::: {#exr-in-06}
+## Un de chaque
+
+Le club a un client de chaque type : $8$, $10$ et $12$. Calculer le menu et le profit.
+:::
+
+**Solution.** $\psi_1 = 8 - 2 \times 2 = 4$, $\psi_2 = 10 - 2 = 8$, $\psi_3 = 12$. Quantités : $2$, $6$, $10$. Rentes : $0$, $4$, $16$. Paiements : $14$, $38$, $54$. Profit : $10 + 26 + 34 = 70$.
+
+::: {#exr-in-07}
+## Laisser les petits dehors
+
+Le club a un petit client, deux moyens et trois gros. Calculer le menu. Qui n'est pas servi, et pourquoi ?
+:::
+
+**Solution.** $\psi_1 = 8 - 2 \times 5 = -2$ ; $\psi_2 = 10 - 2 \times \frac32 = 7$ ; $\psi_3 = 12$. Quantités : $0$, $5$, $10$. Rentes : $0$, $0$, $10$. Paiements : $37{,}5$ et $60$. Profit : $2 \times 27{,}5 + 3 \times 40 = 175$. Le petit paierait bien plus que le coût d'une séance ; mais sa formule obligerait à laisser une rente à cinq personnes.
+
+### Offrir
+
+::: {#exr-in-08}
+## Lire une enchère
+
+Au second prix, les offres sont $30$, $90$, $70$ et $55$. Qui paie combien ? Et avec une réserve de $80$ ? De $95$ ?
+:::
+
+**Solution.** La deuxième personne paie $70$. Avec une réserve de $80$, elle paie $80$. Avec $95$, l'objet n'est pas vendu, alors que quelqu'un en donnait $90$.
+
+::: {#exr-in-09}
+## Deux objets pareils
+
+On vend deux objets identiques à trois personnes qui en veulent un chacune, et pour qui il vaut $80$, $65$ et $50$. Les deux meilleures offres gagnent. Quel prix rend la franchise dominante ? Vérifier avec Clarke.
+:::
+
+**Solution.** La **troisième** offre, $50$, pour les deux gagnants : aucun ne peut la modifier. *Clarke* : sans la première, les deux autres auraient $65 + 50$ ; avec elle, $65$. Le tort est $50$. De même pour la deuxième.
+
+::: {#exr-in-10}
+## Soixante, à trois
+
+Au premier prix, à trois acheteurs, qu'offre celui dont la valeur est $60$ ? Quelles sont ses chances ? Son gain moyen ? Retrouver ce gain par le @lem-in-enveloppe.
+:::
+
+**Solution.** $\frac23 \times 60 = 40$. Il gagne si les deux autres sont sous $60$ : $0{,}36$. Gain moyen : $20 \times 0{,}36 = 7{,}2$. *Lemme* : $\int_0^{60}\left(\frac{x}{100}\right)^2\mathrm dx = \frac{60^3}{30\,000} = 7{,}2$.
+
+::: {#exr-in-11}
+## Des rivaux plus sérieux
+
+Deux acheteurs, avec $F(v) = \left(\frac{v}{100}\right)^2$. Trouver les offres au premier prix, et vérifier que la recette est la même qu'au second prix.
+:::
+
+**Solution.** $b(v) = v - \frac{1}{v^2}\int_0^vx^2\,\mathrm dx = \frac23v$. La plus grande valeur a pour loi $\left(\frac{v}{100}\right)^4$, de moyenne $80$ : recette $53{,}3$. *Second prix* : la somme des deux valeurs est en moyenne $133{,}3$ ; la plus petite, $133{,}3 - 80 = 53{,}3$.
+
+::: {#exr-in-12}
+## Un rival naïf
+
+Au premier prix, à deux, le rival offre toute sa valeur. Quelle est la meilleure réponse ? Le gain moyen, pour une valeur de $80$ ?
+:::
+
+**Solution.** Une offre $x$ gagne avec la probabilité $\frac{x}{100}$ : on maximise $(v - x)x$, donc $x = \frac v2$, la même offre qu'à l'équilibre. Gain : $40 \times 0{,}4 = 16$, moitié moins : le rival naïf gagne plus souvent, et pour rien.
+
+::: {#exr-in-13}
+## Un vendeur prudent
+
+Deux acheteurs. Comparer l'écart-type de la recette au premier et au second prix. Lequel préfère un vendeur qui craint le risque ?
+:::
+
+**Solution.** La plus grande et la plus petite de deux valeurs ont la même variance, $\frac{100^2}{18}$, soit un écart-type de $23{,}6$. Au second prix, la recette est la plus petite : $23{,}6$. Au premier prix, la moitié de la plus grande : $11{,}8$. Même moyenne, deux fois moins de dispersion : il préfère le premier prix.
+
+### La recette et la réserve
+
+::: {#exr-in-14}
+## Combien d'acheteurs ?
+
+Sans réserve, combien d'acheteurs faut-il pour que la recette moyenne atteigne $75$ ?
+:::
+
+**Solution.** $\frac{n - 1}{n + 1} = 0{,}75$ donne $n = 7$.
+
+::: {#exr-in-15}
+## Ce que paie quatre-vingts
+
+Trois acheteurs, sans réserve. Calculer le paiement moyen de celui dont la valeur est $80$, au premier et au second prix.
+:::
+
+**Solution.** Il gagne avec la probabilité $0{,}64$. *Premier prix* : $\frac23 \times 80 \times 0{,}64 \approx 34{,}1$. *Second prix* : quand il gagne, la meilleure des deux autres valeurs, inférieures à $80$, est en moyenne $\frac23 \times 80$. Même nombre.
+
+::: {#exr-in-16}
+## Faire payer l'entrée
+
+Deux acheteurs. Au lieu d'une réserve, le vendeur demande un droit d'entrée $e$, puis organise un second prix ; celui qui est seul à entrer a l'objet pour rien. Quel droit attire exactement les valeurs supérieures à $50$ ? Quelle est la recette ?
+:::
+
+**Solution.** Celui dont la valeur est $50$ ne gagne que s'il est seul : une fois sur deux. Il hésite si $e = 0{,}5 \times 50 = 25$. *Droits* : chacun entre une fois sur deux, donc $25$ en moyenne. *Enchère* : une fois sur quatre, $66{,}7$. Recette : $25 + 16{,}7 = 41{,}7$. L'objet va aux mêmes personnes qu'avec la réserve : le @thm-in-revenu l'annonçait.
+
+::: {#exr-in-17}
+## Tenir à l'objet
+
+Deux acheteurs ; l'objet vaut $20$ pour le vendeur. Quelle réserve choisir ? Calculer le gain par rapport à garder l'objet, et le comparer à une réserve de $20$.
+:::
+
+**Solution.** $2r - 100 = 20$ : $r = 60$. Le gain est la moyenne de $\psi - c = 2x - 120$ pour la plus grande valeur, de densité $\frac{2x}{100^2}$ : $\int_{60}^{100}(2x - 120)\frac{2x}{100^2}\,\mathrm dx \approx 27{,}7$. *Réserve $20$* : la même intégrale à partir de $20$ donne $17{,}1$.
+
+::: {#exr-in-18}
+## Offrir face à une réserve
+
+Au premier prix, à deux, avec une réserve de $50$, montrer que $b(v) = \frac v2 + \frac{1\,250}{v}$ pour $v \ge 50$. Calculer l'offre pour $50$, $80$ et $100$.
+:::
+
+**Solution.** Pour $v \ge 50$, $P(v) = \frac v{100}$, et $P = 0$ au-dessous. Donc $U(v) = \int_{50}^v\frac{x}{100}\,\mathrm dx = \frac{v^2 - 2\,500}{200}$. Comme $U(v) = \big(v - b(v)\big)\frac{v}{100}$, $b(v) = v - \frac{v^2 - 2\,500}{2v}$. Offres : $50$ ; $55{,}6$ ; $62{,}5$. La réserve pousse même les offres de ceux qu'elle ne gêne pas.
+
+::: {#exr-in-19}
+## Se tromper de réserve
+
+Deux acheteurs. Calculer la recette avec une réserve de $40$. Combien perd-on par rapport à $50$ ?
+:::
+
+**Solution.** *Un seul dépasse $40$* : probabilité $2 \times 0{,}6 \times 0{,}4 = 0{,}48$, recette $40$. *Les deux* : $0{,}36$ ; la plus petite est en moyenne $60$. Total : $19{,}2 + 21{,}6 = 40{,}8$. On perd $0{,}9$. Près du meilleur choix, l'erreur coûte peu.
+
+::: {#exr-in-20}
+## Pourquoi donner l'objet ?
+
+Dans la preuve de la @prp-in-unplus, on donne l'objet au dernier acheteur. Montrer, avec $n = 1$, les trois nombres en jeu.
+:::
+
+**Solution.** *Meilleure vente à un acheteur* : prix $50$, recette $25$. *La vente de la preuve* : prix $50$ au premier ; s'il refuse, cadeau au second ; recette $25$ encore. *Enchère à deux* : $33{,}3$. La deuxième sert de pont : autant que la première, et toujours attribuée, comme la troisième.
+
+### Les limites
+
+::: {#exr-in-21}
+## Trois prudents
+
+Trois acheteurs d'utilité $\sqrt x$. Offres et recette au premier prix ? Comparer au second prix.
+:::
+
+**Solution.** $\frac{2}{2{,}5} = 0{,}8$ de la valeur. Recette : $0{,}8 \times 75 = 60$, contre $50$.
+
+::: {#exr-in-22}
+## Trop haut ou trop bas
+
+Chaque compagnie estime un gisement en se trompant de $+10$ ou de $-10$, à chances égales, indépendamment des autres. De combien la plus haute estimation se trompe-t-elle en moyenne, à deux compagnies ? À trois ?
+:::
+
+**Solution.** Elle ne vaut $-10$ que si toutes se trompent vers le bas. *À deux* : $\frac34 \times 10 - \frac14 \times 10 = 5$. *À trois* : $\frac78 \times 10 - \frac18 \times 10 = 7{,}5$.
+
+::: {#exr-in-23}
+## La réserve contre l'entente
+
+Dans l'@exm-in-entente, donner ce que rapporte l'entente selon la réserve $r$, de $0$ à $80$.
+:::
+
+**Solution.** Sans entente, le prix est le plus grand de $65$ et $r$ ; avec, de $50$ et $r$. L'entente rapporte $15$ pour $r \le 50$, puis $65 - r$ jusqu'à $65$, puis rien. Une réserve de $65$ la rend inutile ; au-delà de $80$, elle empêcherait la vente.
+
+::: {#exr-in-24}
+## Synthèse : le kiosque de la commune
+
+Une commune loue un kiosque pour un an. Deux candidats se présentent. Leurs valeurs, en milliers de dinars, sont indépendantes et également réparties entre $0$ et $100$. Vide, le kiosque ne rapporte rien.
+
+1. La commune affiche un loyer $p$ ; si les deux acceptent, on tire au sort. Quel est le meilleur loyer ? La recette ?
+2. Elle organise une enchère sans réserve. Recette ? Est-ce mieux ?
+3. Quelle réserve choisir ? Recette ?
+4. Une annonce dans le journal attirerait un troisième candidat. Combien peut-elle payer cette annonce, avec la meilleure réserve ?
+5. La commune pourrait utiliser le kiosque elle-même, ce qui vaudrait $20$. Quelle réserve choisir ?
+6. Le conseil municipal demande : « Voulons-nous la recette, ou un kiosque ouvert ? » Que répondre ?
+:::
+
+**Solution.** *1.* On loue si l'un au moins accepte : la recette est $p\left(1 - \frac{p^2}{100^2}\right)$. La dérivée s'annule en $p = \frac{100}{\sqrt3} \approx 57{,}7$ ; recette $38{,}5$.
+
+*2.* $33{,}3$ : moins bien que le loyer affiché. Une enchère sans réserve, avec si peu de monde, laisse trop souvent le kiosque pour presque rien.
+
+*3.* $50$ ; recette $41{,}7$. C'est le maximum possible : le loyer affiché ne peut pas faire mieux, puisqu'il attribue parfois le kiosque à celui qui en veut le moins.
+
+*4.* À trois, avec la réserve : $53{,}1$. L'annonce vaut jusqu'à $11{,}5$.
+
+*5.* $2r - 100 = 20$ : $60$.
+
+*6.* Avec la réserve de $50$, le kiosque reste fermé une année sur quatre. Sans réserve, il est toujours ouvert, et tenu par celui qui l'aime le plus ; la commune perd $8{,}3$ en moyenne. Avec un troisième candidat et **sans** réserve, elle a les deux : toujours ouvert, et $50$ de recette (@fig-in-kiosque).
+
+**Interprétation.** L'annonce est le meilleur choix, quel que soit l'avis du conseil sur la dernière question. C'est la leçon de Bulow et Klemperer : avant de perfectionner la règle, élargir le cercle.
+
+::: {#fig-in-kiosque}
+
+```{=latex}
+\begin{tikzpicture}[x=0.098cm, y=0.78cm]
+  \foreach \x in {0,10,20,30,40,50} {\draw[draw=grisA!22] (\x,0.3) -- (\x,5.6); \node[etiq, anchor=north] at (\x,0.25) {$\x$};}
+  \foreach \y/\n/\v/\t/\k in {5/{loyer affiché, deux candidats}/38.5/{38{,}5}/grisA!60,4/{enchère, deux candidats}/33.3/{33{,}3}/bleuA!70,3/{avec réserve, deux candidats}/41.7/{41{,}7}/orangeA!75,2/{enchère, trois candidats}/50/{50}/bleuA!70,1/{avec réserve, trois candidats}/53.1/{53{,}1}/orangeA!75} {\fill[\k] (0,\y-0.3) rectangle (\v,\y+0.3); \node[etiq, anchor=east] at (-1,\y) {\n}; \node[etiq, anchor=west] at (\v+0.5,\y) {$\t$};}
+  \draw[axe] (0,0.3) -- (62,0.3) node[right, etiq] {recette};
+\end{tikzpicture}
+```
+
+Cinq façons de louer le même kiosque.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-in-c1}
+## Un petit objet
+
+Un acheteur, valeur également répartie entre $0$ et $60$. Prix et recette ?
+:::
+
+*Réponse.* $30$ ; $15$.
+
+::: {#exr-in-c2}
+## Un objet très coûteux
+
+Un acheteur, valeur entre $0$ et $100$ ; l'objet vaut $60$ pour le vendeur. Prix et gain moyen ?
+:::
+
+*Réponse.* $80$ ; $4$.
+
+::: {#exr-in-c3}
+## Deux clients
+
+Le club a un client de type $8$ et un de type $10$. Menu et profit ?
+:::
+
+*Réponse.* $4$ séances pour $24$, $8$ pour $40$ ; profit $40$.
+
+::: {#exr-in-c4}
+## Trois offres
+
+Au second prix, les offres sont $45$, $90$ et $60$. Prix ? Et avec une réserve de $70$ ?
+:::
+
+*Réponse.* $60$ ; $70$.
+
+::: {#exr-in-c5}
+## Cinq acheteurs
+
+Au premier prix, à cinq, qu'offre celui dont la valeur est $50$ ?
+:::
+
+*Réponse.* $40$.
+
+::: {#exr-in-c6}
+## Neuf acheteurs
+
+Recette moyenne d'une enchère sans réserve, à neuf acheteurs ?
+:::
+
+*Réponse.* $80$.
+
+::: {#exr-in-c7}
+## Un acheteur plus sérieux
+
+Un acheteur, avec $F(v) = \left(\frac{v}{100}\right)^2$. Quel prix ? Pourquoi est-ce le loyer de l'@exr-in-24 ?
+:::
+
+*Réponse.* $57{,}7$ : la plus grande de deux valeurs a exactement cette loi.
+
+::: {#exr-in-c8}
+## Programmer une réserve
+
+Simuler un million d'enchères à quatre acheteurs, avec et sans réserve de $50$. Comparer au tableau de l'@exm-in-unplus.
+:::
+
+*Réponse.* Environ $61{,}3$ et $60$.
