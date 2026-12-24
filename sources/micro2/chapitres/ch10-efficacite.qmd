@@ -1,0 +1,1085 @@
+# Efficacité et répartition {#sec-op}
+
+```{r}
+#| label: op-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Une économie est en équilibre. Tous les marchés sont servis. Est-ce une bonne nouvelle ?
+
+La question en cache deux. *Gaspille-t-on ?* Pourrait-on faire mieux pour l'un sans faire moins bien pour un autre ? Et *qui a quoi ?* Un équilibre peut ne rien gaspiller et laisser quelqu'un sans rien. La première question a une réponse mathématique. La seconde demande un jugement, et ce chapitre ne le portera pas à la place du lecteur. Il montrera ce que chaque jugement implique, et ce qu'il coûte.
+
+::: {.enonce titre="Le problème du chapitre"}
+L'équilibre est-il efficace ? Tout partage efficace est-il un équilibre ? Est-il juste ?
+:::
+
+Les deux premières questions ont leur théorème. Le premier dit qu'un marché ne gaspille pas ; le second, qu'il peut soutenir le partage que l'on veut, à condition de savoir déplacer les revenus. Tout le débat économique sur la répartition tient dans cette condition (@fig-op-carte).
+
+**Statut des résultats.** Tout est démontré. Le second théorème du bien-être, seulement énoncé dans *Microéconomie 1*, reçoit ici sa preuve générale ; la séparation des convexes vient de *Mathématiques 3* (chapitre 1). Le choix collectif par le vote est laissé à un autre volume.
+
+**Outils mathématiques.** Séparation de deux convexes (*Mathématiques 3*, théorème 1.5) ; multiplicateur d'un programme concave (*Mathématiques 3*, chapitre 5) ; équilibre et matrice des dépenses (chapitre 9).
+
+::: {#fig-op-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-op-gaspiller}, \ref*{sec-op-premier} Efficace}\\ un équilibre\\ ne gaspille pas};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-op-second} L'inverse}\\ tout optimum,\\ après transferts};
+  \node[boite=rougeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-op-compenser} Compenser}\\ un critère qui\\ se contredit};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-op-ponderer} Pondérer}\\ qui compte,\\ et pour combien ?};
+  \node[boite=vertA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-op-juste} Juste}\\ sans envie ;\\ trois juges};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-op-corriger} Corriger}\\ mesurer l'inégalité,\\ taxer, perdre un peu};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1939" lieu="Londres"}
+Kaldor propose de juger une mesure en demandant si les gagnants pourraient dédommager les perdants [@Kaldor1939].
+:::
+
+::: {.jalon an="1941" lieu="Londres"}
+Scitovszky montre que ce critère peut approuver une mesure, puis son contraire [@Scitovszky1941].
+:::
+
+::: {.jalon an="1943" lieu="Paris"}
+Allais établit les deux théorèmes du bien-être dans un traité d'environ neuf cents pages [@Allais1943].
+:::
+
+::: {.jalon an="1951" lieu="États-Unis"}
+Arrow et Debreu les démontrent avec des ensembles convexes, sans dérivée [@Arrow1951Welfare; @Debreu1951].
+:::
+
+::: {.jalon an="1960" lieu="Tokyo"}
+Negishi montre qu'un équilibre maximise une somme pondérée des satisfactions [@Negishi1960].
+:::
+
+::: {.jalon an="1970" lieu="Cambridge"}
+Atkinson montre que mesurer l'inégalité, c'est déjà juger [@Atkinson1970].
+:::
+
+::: {.jalon an="1971" lieu="Harvard"}
+Rawls n'accepte les inégalités que si elles profitent aux moins favorisés [@Rawls1971].
+:::
+
+::: {.sources}
+Communiqué et notice de la fondation Nobel sur Allais [@AllaisNobel] ; notices d'Oxford et de Cambridge sur Atkinson [@AtkinsonOxford]. Les textes cités sont décrits d'après leurs résumés, des extraits et des études.
+:::
+
+:::
+
+## Ne rien gaspiller {#sec-op-gaspiller}
+
+### Une définition prudente
+
+On garde l'économie du chapitre 9 (@def-eq-economie).
+
+::: {#def-op-optimum}
+## Allocation réalisable, optimum de Pareto
+
+Une **allocation** donne à chaque personne un panier $x^h \ge 0$ et à chaque entreprise une production $y^j \in Y_j$. Elle est **réalisable** si $\sum_hx^h \le \sum_h\omega^h + \sum_jy^j$. Une allocation réalisable en **domine** une autre si chacun y est au moins aussi satisfait, et quelqu'un strictement plus. Un **optimum de Pareto** est une allocation réalisable qu'aucune autre ne domine.
+:::
+
+La définition ne compare jamais deux personnes. Elle est donc prudente, et **muette** : tout donner à un seul est souvent un optimum.
+
+::: {#prp-op-marginale}
+## Ce que tout optimum égalise
+
+Un bien (le blé) est produit avec du travail par une entreprise, selon $f$ dérivable, avec $f' > 0$. Les utilités $u^h(x^h, \ell^h)$ du blé et du repos sont de classe $C^1$, à dérivées strictement positives. À un optimum où toutes les quantités sont strictement positives,
+$$\frac{\partial u^h/\partial x}{\partial u^h/\partial \ell} = \frac{1}{f'(L)} \qquad \text{pour chaque personne } h.$$
+:::
+
+::: {.proof}
+Soit $T_h$ le membre de gauche : les heures que $h$ accepte de donner pour un peu plus de blé, par unité. Produire une petite quantité $\varepsilon$ de blé demande environ $\frac{\varepsilon}{f'(L)}$ heures. Si $T_h > \frac{1}{f'(L)}$, $h$ travaille ce temps de plus et mange le blé : sa satisfaction augmente d'environ $\varepsilon\frac{\partial u^h}{\partial \ell}\left(T_h - \frac{1}{f'}\right) > 0$, et personne d'autre n'est touché. Si $T_h < \frac{1}{f'(L)}$, on fait l'inverse.
+:::
+
+En particulier, tous les $T_h$ sont égaux entre eux. Le prix fait ce travail : à l'équilibre, chacun égalise son taux au **même** rapport de prix.
+
+::: {#exm-op-ferme}
+## La ferme, à l'équilibre
+
+Dans l'@exm-eq-robinson, vérifier la condition à l'équilibre : $4$ unités de blé, $8$ heures de repos, $f(L) = 2\sqrt L$.
+:::
+
+**Résolution.** $u = x\ell$ : le taux est $\frac{\ell}{x} = 2$. $f'(4) = \frac{1}{\sqrt 4} = \frac12$, donc $\frac{1}{f'} = 2$.
+
+**Résultat.** Égaux, et égaux au prix du blé en heures.
+
+::: {#exm-op-gaspillage}
+## La ferme, à moitié endormie
+
+On ne travaille qu'une heure : $2$ unités de blé, $11$ heures de repos. Que montre la condition ?
+:::
+
+**Résolution.** Le taux est $\frac{11}{2} = 5{,}5$ ; une unité de blé ne coûte que $\frac{1}{f'(1)} = 1$ heure.
+
+**Résultat.** Travailler plus améliore tout. La satisfaction est $22$, au lieu de $32$ à l'équilibre. Le repos aussi peut être un gaspillage.
+
+## Le premier théorème {#sec-op-premier}
+
+::: {#thm-op-premier}
+## Premier théorème du bien-être, avec production
+
+On suppose que près de tout panier, chaque personne en trouve un qu'elle préfère strictement. **Tout équilibre est un optimum de Pareto.**
+:::
+
+::: {.proof}
+Soit $(p, x, y)$ un équilibre, et $m_h$ le revenu de $h$. Un panier strictement préféré à $x^h$ coûte plus que $m_h$, sinon il aurait été choisi. Un panier au moins aussi bon coûte au moins $m_h$ : s'il coûtait moins, un panier voisin encore meilleur serait accessible. En particulier, $p \cdot x^h = m_h$.
+
+Supposons qu'une allocation réalisable $(x', y')$ domine. Alors $p \cdot x'^h \ge m_h$ pour chacun, avec une inégalité stricte. On additionne :
+$$\sum_hp \cdot x'^h > \sum_hm_h = p \cdot \sum_h\omega^h + \sum_jp \cdot y^j \ge p \cdot \sum_h\omega^h + \sum_jp \cdot y'^j \ge \sum_hp \cdot x'^h.$$
+La deuxième inégalité vient du profit maximal, la dernière de $p \ge 0$ et de la réalisabilité. Un nombre serait plus grand que lui-même.
+:::
+
+**Où chaque hypothèse a servi.**
+
+- *Les mêmes prix pour tous*, que personne ne manipule : c'est ce qui permet d'additionner.
+- *Chacun ne se soucie que de son panier*, et l'entreprise ne touche que son profit : l'hypothèse est dans la notation $u^h(x^h)$.
+- *Tout a un marché* : la somme porte sur tous les biens.
+- **La convexité n'a pas servi.** Mais sans elle, il se peut qu'il n'y ait pas d'équilibre : le théorème est alors vrai et vide.
+
+### Trois façons d'échouer
+
+::: {#exm-op-dommage}
+## Une usine et une rivière
+
+Une usine produit $y$ au coût $\frac{y^2}{2}$ et vend au prix $10$. Chaque unité cause aux pêcheurs une perte de $4$ dinars. Comparer le marché et l'optimum.
+:::
+
+**Résolution.** *Marché* : prix égal au coût marginal, $y = 10$. Bilan : $100 - 50 - 40 = 10$. *Meilleur total* : $10 = y + 4$, $y = 6$. Bilan : $60 - 18 - 24 = 18$.
+
+**Résultat.** À $10$, on peut faire mieux pour **tous** : l'usine réduit à $6$, et $8$ dinars de plus sont à partager. L'équilibre n'est pas un optimum : le dommage n'a pas de prix (*Microéconomie 1*, chapitre 12).
+
+::: {#exm-op-deux-prix}
+## Deux prix pour un même bien
+
+Un vendeur fait payer le même livre $20$ dinars à $A$ et $10$ à $B$. $B$ en achète un de plus pour lui, qu'il estime à $10{,}5$ ; $A$ y renonce, bien qu'il l'estime à $19$. Que manque-t-il ?
+:::
+
+**Résolution.** Si $B$ cédait son livre à $A$ pour $15$, il gagnerait $4{,}5$ et $A$ gagnerait $4$.
+
+**Résultat.** Il y a une amélioration pour les deux, donc un gaspillage. Quand les prix diffèrent, les taux diffèrent, et la @prp-op-marginale est violée. Le chapitre 11 étudiera ce vendeur.
+
+::: {#fig-op-organigramme-echec}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (d) {Un équilibre : est-il efficace ?};
+  \node[decision, below=of d, text width=26mm] (q1) {quelqu'un fixe-t-il\\ son prix ?};
+  \node[boite=rougeA, text width=52mm, right=of q1] (r1) {Pas garanti : pouvoir de marché\\ (ch.~11 et 12)};
+  \node[decision, below=of q1, text width=26mm] (q2) {un effet sans\\ marché ?};
+  \node[boite=rougeA, text width=52mm, right=of q2] (r2) {Pas garanti : dommage,\\ bien public};
+  \node[boite=vertA, text width=52mm, below=of q2] (r3) {Oui (th.~\ref*{thm-op-premier})};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2); \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : peut-on invoquer le premier théorème ?
+
+:::
+
+## Le second théorème {#sec-op-second}
+
+### Choisir d'abord le partage
+
+Le marché conduit à **un** optimum, celui que commandent les dotations. S'il déplaît, faut-il renoncer au marché ?
+
+::: {#def-op-transferts}
+## Équilibre avec transferts
+
+Un **équilibre avec transferts** est un équilibre où le revenu de chaque personne $h$ est augmenté d'une somme $T_h$, positive ou négative, fixée d'avance, avec $\sum_hT_h = 0$.
+:::
+
+*Fixée d'avance* : $T_h$ ne dépend d'aucun choix de la personne. C'est un forfait, non un impôt sur le travail ou sur les achats.
+
+::: {#thm-op-second}
+## Second théorème du bien-être
+
+On suppose que chaque $Y_j$ est convexe, et que chaque utilité $u^h$ est continue, quasi-concave et strictement croissante en chaque bien. Soit $(x^*, y^*)$ un optimum de Pareto sans reste, $\sum_hx^{*h} = \sum_h\omega^h + \sum_jy^{*j}$, où chacun reçoit un peu de chaque bien. Il existe des prix $p \ge 0$, non tous nuls, et des transferts pour lesquels $(x^*, y^*)$ est un équilibre.
+:::
+
+::: {.proof}
+*Deux ensembles.* Soit $P_h = \{x \ge 0 : u^h(x) > u^h(x^{*h})\}$, convexe par quasi-concavité, et $P = \sum_hP_h$ : les totaux avec lesquels on peut faire **mieux pour tous**. Soit $R = \sum_h\omega^h + \sum_jY_j$ : les totaux **réalisables**. $P$ et $R$ sont convexes, comme sommes de convexes. Ils sont disjoints : un total commun donnerait une allocation réalisable qui domine $x^*$.
+
+*Des prix.* D'après le théorème de séparation de Minkowski (*Mathématiques 3*, théorème 1.5), il existe $p \ne 0$ et $c$ tels que $p \cdot r \le c \le p \cdot z$ pour tout $r \in R$ et tout $z \in P$. Soit $X = \sum_hx^{*h}$. $X \in R$, donc $p \cdot X \le c$. Pour tout vecteur $e \gg 0$, même très petit, $X + e \in P$, car les utilités sont croissantes. À la limite, $p \cdot X \ge c$. Donc $p \cdot X = c$. De même, $X + te_i + e \in P$ pour tout $t > 0$, où $e_i$ est une unité du bien $i$ : $tp_i \ge 0$, d'où $p \ge 0$.
+
+*Les entreprises.* On change la seule production de $j$ en $y \in Y_j$ : le total reste dans $R$, donc $p \cdot y \le p \cdot y^{*j}$.
+
+*Les personnes.* Soit $x \in P_h$. En donnant $x$ à $h$ et $x^{*k} + e$ aux autres, on obtient un total de $P$ ; à la limite, $p \cdot x \ge p \cdot x^{*h}$. Il faut une inégalité **stricte**. Comme $x^{*h} \gg 0$, $p \cdot x^{*h} > 0$. Si l'on avait $p \cdot x = p \cdot x^{*h}$, alors $tx$, pour $t < 1$ proche de $1$, serait encore dans $P_h$ par continuité et coûterait moins : impossible. Donc $x^{*h}$ est un meilleur panier pour le revenu $p \cdot x^{*h}$.
+
+*Les transferts.* $T_h = p \cdot x^{*h} - \left(p \cdot \omega^h + \sum_j\theta^{hj}\,p \cdot y^{*j}\right)$. Leur somme est $p \cdot X - p \cdot \left(\sum_h\omega^h + \sum_jy^{*j}\right) = 0$.
+:::
+
+Toute la preuve tient dans une image (@fig-op-separation) : deux ensembles qui se touchent sans se couper, et une droite entre eux. Sa pente est le système de prix.
+
+::: {#fig-op-separation}
+
+```{=latex}
+\begin{tikzpicture}[x=0.82cm, y=0.62cm]
+  \fill[bleuA!13] plot[domain=0:8, samples=60] ({\x},{8-\x*\x/8}) -- (0,0) -- cycle; \fill[vertA!14] plot[domain=1.75:9.4, samples=60] ({\x},{2+16/\x}) -- (9.4,11) -- (1.75,11) -- cycle;
+  \draw[axe] (0,0) -- (10,0) node[right, etiq] {bien 1}; \draw[axe] (0,0) -- (0,11.5) node[above, etiq] {bien 2};
+  \draw[draw=bleuA, line width=1.4pt] plot[domain=0:8, samples=60] ({\x},{8-\x*\x/8}); \draw[draw=vertA, line width=1.4pt, dashed] plot[domain=1.78:9.4, samples=60] ({\x},{2+16/\x}); \draw[draw=orangeA, line width=1.5pt] (0.2,9.8) -- (9.6,0.4);
+  \draw[->, draw=orangeA, line width=1.1pt] (7,3) -- (8.1,4.45) node[above right, etiq, text=orangeA] {$p$}; \node[eq, inner sep=2.4pt] at (4,6) {}; \node[etiq, anchor=north east] at (3.9,5.85) {$X$};
+  \node[etiq, text=bleuA] at (3,2.6) {$R$ : réalisable}; \node[etiq, text=vertA] at (6.4,8) {$P$ : mieux pour tous};
+\end{tikzpicture}
+```
+
+Un optimum : ce que l'on peut faire et ce que tous préféreraient ne se touchent qu'au bord. La droite qui les sépare donne les prix.
+
+:::
+
+::: {#exm-op-egaux}
+## Des revenus égaux, par le marché
+
+Dans l'économie de l'@exm-eq-trois, on veut que les trois personnes aient le même revenu, $1$. Quels prix ? Quels transferts ?
+:::
+
+**Résolution.** Les dépenses en bien $j$ sont la somme des parts : $0{,}6 + 0{,}4 + 0{,}4 = 1{,}4$ ; puis $0{,}8$ et $0{,}8$. Prix : $\frac{1{,}4}{100} = 0{,}014$ ; $\frac{0{,}8}{50} = 0{,}016$ ; $\frac{0{,}8}{25} = 0{,}032$. La dotation de la première personne vaut $1{,}4$, celles des autres $0{,}8$.
+
+**Résultat.** La première verse $0{,}4$ ; chacune des autres reçoit $0{,}2$. Ensuite, on laisse faire le marché. Les prix relatifs ne sont plus $(1, 1, 2)$ mais environ $(1\,;1{,}14\,;2{,}29)$ : une redistribution **déplace** les prix, et il faut calculer les transferts aux nouveaux.
+
+### Quand il échoue
+
+::: {#exm-op-convexe}
+## Des goûts non convexes
+
+Une personne seule possède $(4, 4)$ et a l'utilité $x_1^2 + x_2^2$. Son panier est un optimum : elle est seule. Est-ce un équilibre ?
+:::
+
+**Résolution.** Aux prix $(p_1, p_2)$, avec $p_1 \le p_2$ par exemple, tout dépenser en bien 1 donne au moins $8$ unités, soit $64 > 32$.
+
+**Résultat.** Non, à aucun prix. Avec des goûts « extrêmes », la droite de prix coupe toujours l'ensemble préféré.
+
+::: {#exm-op-arrow}
+## Le cas exceptionnel d'Arrow
+
+Dans l'@exm-eq-coin, l'allocation de départ, $(1, 0)$ pour $A$ et $(0, 1)$ pour $B$, est-elle un optimum ? Un équilibre avec transferts ?
+:::
+
+**Résolution.** $B$ n'aime que le bien 2 : lui en prendre le lèse, et il n'a rien d'autre à donner. C'est un optimum. Mais on a vu qu'aucun prix ne le soutient : si $p_2 > 0$ et $p_1 > 0$, $A$ veut un peu du bien 2.
+
+**Résultat.** Un optimum hors d'atteinte. $A$ ne reçoit pas de bien 2 : l'hypothèse « un peu de chaque bien » n'est pas vérifiée. C'est à ce cas que sert l'étape de l'inégalité **stricte**.
+
+::: {.portrait nom="Maurice Allais" dates="1911 – 2010" lieux="Paris, Nantes" initiales="MA" image="images/portraits/allais.jpg" index="Allais, Maurice"}
+**Un ingénieur sous l'Occupation.** Fils de petits commerçants parisiens, Allais sort premier de Polytechnique et devient ingénieur des mines. Il dirige à Nantes un service des mines et des chemins de fer. De janvier 1941 à juillet 1943, il écrit son traité, *À la recherche d'une discipline économique*. Il enseigne à l'École des mines à partir de 1944. Debreu, Malinvaud et Boiteux suivent son séminaire. Il reçoit en 1988 le prix de la Banque de Suède en sciences économiques.
+
+**Lien avec le chapitre.** Son traité contient une formulation générale des deux théorèmes, huit ans avant Arrow et Debreu.
+
+::: {.plusloin}
+@Allais1943 ; communiqué, autobiographie et conférence sur le site de la fondation Nobel [@AllaisNobel].
+:::
+:::
+
+### Le poids du mot « forfait »
+
+Le théorème sépare deux questions : *produire bien*, laissé au marché ; *partager bien*, laissé à la politique. Mais les transferts doivent dépendre de ce que chacun **est**, et non de ce qu'il fait. Or on ne voit pas les talents : on voit des salaires. Dès qu'on taxe le salaire, on taxe un choix, et la @sec-op-corriger montrera ce que cela coûte.
+
+## Des gagnants et des perdants {#sec-op-compenser}
+
+### Compenser, sans payer
+
+Presque toute mesure fait des perdants. Le critère de Pareto se tait. Celui de Kaldor veut parler quand même.
+
+::: {#def-op-compensation}
+## Critère de compensation
+
+On passe d'une situation $A$ à une situation $B$. Le critère **approuve** ce passage si, avec les biens de $B$ **redistribués** entre les personnes, on peut rendre chacun strictement plus satisfait qu'en $A$.
+:::
+
+La redistribution n'a pas lieu : il suffit qu'elle soit possible. Dans *Microéconomie 1*, avec des utilités quasi-linéaires, le critère revenait à comparer les surplus totaux. Sans cette hypothèse, il réserve une surprise.
+
+::: {#exm-op-scitovsky}
+## Six pains, ou six litres de lait
+
+$A$ a l'utilité $2x + y$ et $B$ l'utilité $x + 2y$, où $x$ est le pain et $y$ le lait. *Situation I* : $6$ pains, dont $1$ pour $A$ et $5$ pour $B$. *Situation II* : $6$ litres de lait, dont $5$ pour $A$ et $1$ pour $B$. Que dit le critère du passage de I à II ? De II à I ?
+:::
+
+**Résolution.** Satisfactions : $(2, 5)$ en I, $(5, 2)$ en II. *De I à II* : avec $6$ litres partagés en deux, on obtient $(3, 6)$, mieux que $(2, 5)$ pour les deux. Approuvé. *De II à I* : avec $6$ pains partagés en deux, on obtient $(6, 3)$, mieux que $(5, 2)$ pour les deux. Approuvé.
+
+**Résultat.** Il faut passer de I à II, puis revenir (@fig-op-scitovsky). Un critère qui approuve une réforme et son abrogation ne peut pas servir de guide.
+
+::: {#fig-op-scitovsky}
+
+```{=latex}
+\begin{tikzpicture}[x=0.62cm, y=0.5cm]
+  \draw[axe] (0,0) -- (13,0) node[right, etiq] {satisfaction de $A$}; \draw[axe] (0,0) -- (0,13) node[above, etiq] {satisfaction de $B$};
+  \draw[draw=orangeA, line width=1.5pt] (0,6) -- (12,0); \draw[draw=bleuA, line width=1.5pt] (0,12) -- (6,0);
+  \node[eq, inner sep=2.3pt, fill=orangeA] at (2,5) {}; \node[eq, inner sep=2.3pt, fill=bleuA] at (5,2) {}; \fill[bleuA] (3,6) circle (2pt); \fill[orangeA] (6,3) circle (2pt);
+  \draw[->, draw=bleuA, line width=0.9pt] (2.1,5.1) -- (2.88,5.88); \draw[->, draw=orangeA, line width=0.9pt] (5.1,2.1) -- (5.88,2.88);
+  \node[etiq, anchor=north] at (1.75,4.85) {I}; \node[etiq, anchor=north east] at (4.95,1.95) {II}; \node[etiq, anchor=west, text=bleuA] at (3.1,6.3) {$(3, 6)$}; \node[etiq, anchor=west, text=orangeA] at (6.1,3.35) {$(6, 3)$};
+  \node[etiq, text=orangeA, anchor=west] at (9.2,1.9) {avec $6$ pains}; \node[etiq, text=bleuA, anchor=west] at (1.1,10.4) {avec $6$ litres de lait};
+\end{tikzpicture}
+```
+
+Chaque droite montre les satisfactions possibles avec un même total. Elles se croisent : chaque situation est sous la droite de l'autre.
+
+:::
+
+::: {#prp-op-accord}
+## Quand le critère ne se contredit pas
+
+Supposons que, dans chaque situation $S$, les satisfactions que l'on peut atteindre par redistribution soient toutes celles dont la somme ne dépasse pas un nombre $V(S)$. Alors le critère approuve le passage de $A$ à $B$ si, et seulement si, la somme des satisfactions en $A$ est inférieure à $V(B)$. Si de plus aucune des deux situations ne gaspille, il n'approuve jamais un passage et son contraire.
+:::
+
+::: {.proof}
+Si l'on fait mieux pour tous, la somme augmente : elle est inférieure à $V(B)$. Réciproquement, si $\sum_hu^h_A < V(B)$, on ajoute à chacun la même part de la différence. Sans gaspillage, $\sum_hu^h_A = V(A)$ et $\sum_hu^h_B = V(B)$ : les deux approbations demanderaient $V(A) < V(B)$ et $V(B) < V(A)$.
+:::
+
+C'est le cas des utilités quasi-linéaires : les frontières sont parallèles et ne se croisent pas. Le surplus total a donc un sens **quand** les effets de revenu sont négligeables. Pour le prix du ticket de bus, peut-être ; pour celui du pain dans un ménage pauvre, non.
+
+## Pondérer {#sec-op-ponderer}
+
+### Dire qui compte
+
+::: {#def-op-social}
+## Fonction de bien-être social
+
+Des utilités $u^h$ étant choisies, une **somme pondérée** est $W = \sum_h\lambda_hu^h(x^h)$, avec des poids $\lambda_h \ge 0$, non tous nuls.
+:::
+
+Les poids sont un jugement. L'échelle de chaque $u^h$ aussi : rien, dans des choix, ne permet de la fixer (chapitre 1). Écrire $W$, c'est **assumer** une comparaison entre les personnes.
+
+::: {#thm-op-poids}
+## Optimums et poids
+
+1. Si tous les poids sont strictement positifs, une allocation réalisable qui rend $W$ maximal est un optimum de Pareto.
+2. Si les $u^h$ sont concaves et les $Y_j$ convexes, tout optimum de Pareto rend $W$ maximal pour certains poids $\lambda_h \ge 0$, non tous nuls.
+:::
+
+::: {.proof}
+*1.* Une allocation qui la dominerait donnerait un $W$ strictement plus grand.
+
+*2.* Soit $U$ l'ensemble des vecteurs $v$ tels que $v_h \le u^h(x^h)$ pour une allocation réalisable. $U$ est convexe : le mélange de deux allocations réalisables est réalisable, et les $u^h$ sont concaves. Soit $v^*$ le vecteur de l'optimum. L'ensemble des $w \gg v^*$ est convexe et disjoint de $U$. Le théorème de Minkowski donne $\lambda \ne 0$ et $c$ avec $\lambda \cdot v \le c \le \lambda \cdot w$. On fait tendre $w$ vers $v^*$ : $c = \lambda \cdot v^*$, donc $v^*$ maximise $\lambda \cdot v$ sur $U$. En augmentant une seule coordonnée de $w$, $\lambda_h \ge 0$.
+:::
+
+### Pour qui le marché vote-t-il ?
+
+Un équilibre est un optimum. Il maximise donc une somme pondérée. **Laquelle ?**
+
+::: {#thm-op-negishi}
+## Negishi
+
+Soit un équilibre où les $u^h$ sont concaves, sans satiété, et où chaque revenu $m_h$ est strictement positif. Soit $\mu_h$ l'**utilité marginale du revenu** de $h$, le multiplicateur de son budget. Alors $\mu_h > 0$, et l'équilibre rend $\sum_h\frac{1}{\mu_h}u^h(x^h)$ maximal parmi toutes les allocations réalisables.
+:::
+
+::: {.proof}
+Le programme de $h$ est concave et son budget contient un panier de coût inférieur à $m_h$ : il existe $\mu_h \ge 0$ tel que, pour **tout** $x \ge 0$, $u^h(x) - \mu_h(p \cdot x - m_h) \le u^h(x^h)$ (*Mathématiques 3*, chapitre 5). Si $\mu_h$ était nul, $x^h$ serait un point de satiété. Donc, pour une allocation réalisable $(x', y')$,
+$$\sum_h\frac{1}{\mu_h}u^h(x'^h) \le \sum_h\frac{1}{\mu_h}u^h(x^h) + \sum_h(p \cdot x'^h - m_h).$$
+La dernière somme est négative ou nulle : $\sum_hp \cdot x'^h \le p \cdot \sum_h\omega^h + \sum_jp \cdot y'^j \le \sum_hm_h$.
+:::
+
+Un riche a une utilité marginale du revenu **faible**, donc un poids **fort**. Le marché ne choisit pas les poids ; il les hérite des dotations.
+
+::: {#exm-op-negishi}
+## Les poids de trois personnes
+
+Dans l'@exm-eq-trois, on écrit les goûts $u^h = \sum_j\alpha_{hj}\ln x_j$. Quels poids le marché utilise-t-il ? Et après le changement de goût de l'@exm-eq-gout ?
+:::
+
+**Résolution.** $x_j = \frac{\alpha_{hj}m_h}{p_j}$, donc $u^h = \ln m_h + \text{constante}$ et $\mu_h = \frac{1}{m_h}$ : le poids est le revenu.
+
+**Résultat.** $(2, 1, 1)$, puis $(1, 1, 1)$. Avec le premier équilibre, on fait comme si la première personne comptait double. Rien n'oblige à approuver ces poids ; il est utile de les connaître.
+
+## Est-ce juste ? {#sec-op-juste}
+
+### Ne pas envier
+
+Peut-on parler de justice sans comparer les satisfactions ? Oui, en demandant à chacun de comparer des **paniers**, avec ses propres goûts.
+
+::: {#def-op-envie}
+## Absence d'envie
+
+La personne $h$ **envie** $k$ si elle préfère strictement le panier de $k$ au sien : $u^h(x^k) > u^h(x^h)$. Une allocation est **sans envie** si personne n'envie personne.
+:::
+
+::: {#thm-op-envie}
+## Des revenus égaux
+
+Si toutes les personnes ont le même revenu à l'équilibre, l'allocation est sans envie. Sous l'hypothèse du @thm-op-premier, elle est aussi un optimum de Pareto.
+:::
+
+::: {.proof}
+Aux mêmes prix et avec le même revenu, $h$ pouvait acheter le panier de $k$ et a choisi le sien. L'optimalité est le premier théorème.
+:::
+
+L'idée est due à Foley, et le lien avec les revenus égaux a été développé par Varian [@Foley1967; @Varian1974].
+
+::: {#exm-op-couper}
+## Couper en deux
+
+On partage $12$ pains et $12$ litres de lait entre $A$, d'utilité $x^{3/4}y^{1/4}$, et $B$, d'utilité $x^{1/4}y^{3/4}$. Comparer la moitié pour chacun et l'équilibre à revenus égaux.
+:::
+
+**Résolution.** *Moitié* : $(6, 6)$ chacun, satisfaction $6$. *Équilibre* : prix $(1, 1)$, revenus $12$ ; $A$ prend $(9, 3)$ et $B$ $(3, 9)$. Satisfaction de $A$ : $9^{3/4} \times 3^{1/4} \approx 6{,}84$ ; celle de $B$ est la même. $A$ estime le panier de $B$ à $3^{3/4} \times 9^{1/4} \approx 3{,}95$.
+
+**Résultat.** Couper en deux est sans envie, mais on gaspille. Le marché, **parti de l'égalité**, fait mieux pour les deux (@fig-op-envie). Donner la même chose à tous n'est pas la seule façon de traiter également.
+
+::: {#fig-op-envie}
+
+```{=latex}
+\begin{tikzpicture}[x=0.52cm, y=0.52cm]
+  \draw[line width=0.9pt] (0,0) rectangle (12,12); \draw[draw=orangeA, line width=1.4pt] (0,12) -- (12,0);
+  \begin{scope} \clip (0,0) rectangle (12,12);
+    \draw[draw=bleuA, line width=1.3pt] plot[domain=5.7:12, samples=60] ({\x},{2187/(\x*\x*\x)}); \draw[draw=bleuA!50, line width=0.9pt] plot[domain=4.8:12, samples=60] ({\x},{1296/(\x*\x*\x)});
+    \draw[draw=vertA, line width=1.3pt] plot[domain=5.7:12, samples=60, variable=\t] ({12-2187/(\t*\t*\t)},{12-\t}); \draw[draw=vertA!50, line width=0.9pt] plot[domain=4.8:12, samples=60, variable=\t] ({12-1296/(\t*\t*\t)},{12-\t});
+  \end{scope}
+  \node[eq, inner sep=2.4pt] at (9,3) {}; \node[eq, inner sep=2.4pt, fill=grisA] at (6,6) {}; \draw[->, line width=0.9pt] (6.25,5.75) -- (8.75,3.25);
+  \node[etiq, anchor=north east] at (0,0) {$A$}; \node[etiq, anchor=south west] at (12,12) {$B$}; \node[etiq, anchor=north] at (6,0) {pain de $A$}; \node[etiq, anchor=south, rotate=90] at (0,6) {lait de $A$};
+  \node[etiq, anchor=south west, fill=white, inner sep=1pt] at (6.5,6.5) {moitié}; \node[etiq, anchor=west] at (9.25,3.3) {$(9, 3)$}; \node[etiq, text=orangeA, anchor=south west] at (-0.2,12) {revenus égaux};
+\end{tikzpicture}
+```
+
+De la moitié à l'équilibre à revenus égaux, dans la boîte d'Edgeworth : les deux courbes d'indifférence s'améliorent.
+
+:::
+
+::: {#exm-op-talents}
+## Et si les talents diffèrent ?
+
+Deux personnes ont l'utilité $c - \frac{L^2}{2}$ : consommation, moins la peine de $L$ heures. L'une gagne $10$ par heure, l'autre $20$. Chacune garde ce qu'elle gagne. Y a-t-il de l'envie ?
+:::
+
+**Résolution.** $L = w$ : la première a $(c, L) = (100, 10)$ et la satisfaction $50$ ; la seconde $(400, 20)$ et $200$. La première, devant le panier $(400, 20)$ : $400 - 200 = 200 > 50$.
+
+**Résultat.** Oui, et le marché est pourtant efficace. Les heures ne sont pas des pains : on ne peut pas échanger son talent. Pazner et Schmeidler ont montré que, dans certaines économies avec production, **aucun** optimum n'est sans envie [@PaznerSchmeidler1974].
+
+### Trois juges
+
+::: {#def-op-juges}
+## Trois règles
+
+Entre des vecteurs de satisfactions $(u^1, \dots, u^H)$, la règle de la **somme** choisit la plus grande $\sum_hu^h$ ; la règle du **plus mal loti**, le plus grand $\min_hu^h$ ; la règle du **partage égal** donne à chacun les mêmes ressources, sans regarder les satisfactions.
+:::
+
+- *La somme* : une satisfaction vaut une satisfaction, où qu'elle soit. Sa force : elle compte tout le monde. Sa faiblesse : elle peut sacrifier un petit nombre ;
+- *le plus mal loti* : on associe cette règle à Rawls, qui l'applique à des biens de base et non à des satisfactions. Sa force : elle protège les plus faibles. Sa faiblesse : elle peut refuser un grand gain pour tous les autres ;
+- *le partage égal* : il ne demande aucune comparaison des satisfactions, mais il ignore les besoins.
+
+::: {#prp-op-voile}
+## Le voile d'ignorance
+
+Une personne doit choisir entre plusieurs sociétés sans savoir quelle place elle y occupera, avec la même chance pour chacune des $H$ places. Si elle juge un risque par la **moyenne** des satisfactions possibles, elle suit la règle de la somme. Si elle le juge par le **pire** résultat possible, elle suit celle du plus mal loti.
+:::
+
+::: {.proof}
+Sa satisfaction moyenne est $\frac1H\sum_hu^h$, qui classe comme la somme ; le pire résultat est $\min_hu^h$.
+:::
+
+Le désaccord entre deux grandes philosophies devient un désaccord sur la **prudence**. Harsanyi défend la moyenne, Rawls une prudence extrême [@Harsanyi1955; @Rawls1971]. La proposition ne les départage pas : elle montre où ils divergent.
+
+::: {#exm-op-juges}
+## Cent dinars, deux personnes
+
+On partage $100$ dinars. Avec $x$ dinars, la première obtient la satisfaction $\sqrt x$, la seconde $2\sqrt x$. (La première est malade : tout lui coûte plus cher.) Que décide chaque juge ?
+:::
+
+**Résolution.** *Somme* : $\frac{1}{2\sqrt{x_1}} = \frac{1}{\sqrt{x_2}}$, donc $x_2 = 4x_1$ : $(20, 80)$. *Plus mal loti* : $\sqrt{x_1} = 2\sqrt{x_2}$ : $(80, 20)$. *Partage égal* : $(50, 50)$.
+
+| Juge | Dinars | Satisfactions | Somme | La plus petite |
+|:-----------|:------:|:------:|:------:|:------:|
+| Somme | $(20, 80)$ | $(4{,}5\,;17{,}9)$ | $22{,}4$ | $4{,}5$ |
+| Plus mal loti | $(80, 20)$ | $(8{,}9\,;8{,}9)$ | $17{,}9$ | $8{,}9$ |
+| Partage égal | $(50, 50)$ | $(7{,}1\,;14{,}1)$ | $21{,}2$ | $7{,}1$ |
+
+: Trois juges, trois partages, tous efficaces {#tbl-op-juges}
+
+**Résultat.** Le @tbl-op-juges surprend souvent : la règle de la somme donne **moins** au malade, parce qu'il « rapporte » peu. Les trois partages sont des optimums (@fig-op-juges) : l'efficacité ne choisit pas entre eux.
+
+::: {#fig-op-juges}
+
+```{=latex}
+\begin{tikzpicture}[x=0.72cm, y=0.36cm]
+  \fill[bleuA!9] (0,0) -- plot[domain=0:90, samples=60] ({10*cos(\x)},{20*sin(\x)}) -- cycle;
+  \draw[axe] (0,0) -- (11.6,0) node[right, etiq] {satisfaction du malade}; \draw[axe] (0,0) -- (0,22) node[above, etiq] {satisfaction de l'autre};
+  \draw[draw=bleuA, line width=1.5pt] plot[domain=0:90, samples=80] ({10*cos(\x)},{20*sin(\x)}); \draw[draw=grisA, dashed, line width=0.8pt] (0,0) -- (11,11) node[right, etiq] {égalité des satisfactions}; \draw[draw=orangeA, line width=1pt] (2,20.36) -- (7.4,14.96);
+  \node[eq, inner sep=2.4pt, fill=orangeA] at (4.47,17.89) {}; \node[eq, inner sep=2.4pt, fill=vertA] at (8.94,8.94) {}; \node[eq, inner sep=2.4pt] at (7.07,14.14) {};
+  \node[etiq, text=orangeA, anchor=south west] at (4.6,18.3) {somme}; \node[etiq, text=vertA, anchor=west] at (9.25,8.4) {plus mal loti}; \node[etiq, anchor=west] at (7.4,14.4) {partage égal};
+\end{tikzpicture}
+```
+
+Les satisfactions possibles avec cent dinars. Chaque juge choisit un point de la frontière.
+
+:::
+
+::: {#fig-op-organigramme-juges}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=52mm] (d) {Une réforme : est-elle bonne ?};
+  \node[decision, below=of d, text width=26mm] (q1) {personne n'y\\ perd ?};
+  \node[boite=vertA, text width=54mm, right=of q1] (r1) {Oui, pour tous les juges\\ de ce chapitre};
+  \node[decision, below=of q1, text width=26mm] (q2) {on compensera\\ vraiment ?};
+  \node[boite=vertA, text width=54mm, right=of q2] (r2) {Revenir à la première question,\\ avec la compensation};
+  \node[boite=orA, text width=62mm, below=of q2] (r3) {Il faut un jugement : dire \textbf{qui} gagne,\\ \textbf{qui} perd, et quel poids on leur donne};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2); \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : jusqu'où l'économiste peut aller, et où le citoyen commence.
+
+:::
+
+## Mesurer l'inégalité, et la corriger {#sec-op-corriger}
+
+### Un chiffre qui contient un jugement
+
+On compare maintenant des revenus $y_1, \dots, y_H > 0$, de moyenne $\bar y$, avec une même fonction $U$ croissante et strictement concave.
+
+::: {#prp-op-pigou}
+## Transfert de Pigou et Dalton
+
+Prendre $d$ dinars à une personne pour les donner à une plus pauvre augmente $\sum_hU(y_h)$, si leur écart de revenu était supérieur à $d$.
+:::
+
+::: {.proof}
+Soit $a < b$ les deux revenus, et $0 < d < b - a$. Les nouveaux revenus $a + d$ et $b - d$ sont strictement entre $a$ et $b$, avec la même somme. $a + d = \lambda a + (1 - \lambda)b$ et $b - d = (1 - \lambda)a + \lambda b$, avec $\lambda = 1 - \frac{d}{b - a} \in {]0, 1[}$. La concavité stricte donne $U(a + d) + U(b - d) > U(a) + U(b)$.
+:::
+
+::: {#def-op-atkinson}
+## Revenu équivalent, indice d'Atkinson
+
+Le **revenu équivalent** $y_e$ est celui qui, donné à **tous**, produirait la même somme : $U(y_e) = \frac1H\sum_hU(y_h)$. L'**indice d'Atkinson** est $I = 1 - \frac{y_e}{\bar y}$. On prend $U'(y) = y^{-\varepsilon}$, où $\varepsilon > 0$ est l'**aversion à l'inégalité**.
+:::
+
+- $I = 0{,}2$ se lit : avec $80\,\%$ du revenu total, également réparti, on ferait aussi bien ;
+- $\varepsilon = 1$ : $U = \ln$, et $y_e$ est la moyenne géométrique. $\varepsilon = 2$ : $U = -\frac1y$, et $y_e$ est la moyenne harmonique. Quand $\varepsilon$ est très grand, $y_e$ s'approche du plus petit revenu.
+
+::: {#exm-op-atkinson}
+## Dix et quarante
+
+Deux revenus : $10$ et $40$. Calculer l'indice pour $\varepsilon = 1$ et $\varepsilon = 2$.
+:::
+
+**Résolution.** $\bar y = 25$. $\varepsilon = 1$ : $y_e = \sqrt{400} = 20$, $I = 20\,\%$. $\varepsilon = 2$ : $y_e = \frac{2}{0{,}1 + 0{,}025} = 16$, $I = 36\,\%$.
+
+**Résultat.** Les mêmes revenus, deux mesures. Aucune n'est fausse : elles n'ont pas la même aversion. Un indice qui ne dit pas la sienne la cache.
+
+::: {.portrait nom="Anthony Atkinson" dates="1944 – 2017" lieux="Caerleon, Cambridge, Londres, Oxford" initiales="AA" image="images/portraits/atkinson.jpg" index="Atkinson, Anthony Barnes"}
+**L'inégalité au centre.** Né au pays de Galles, élève de James Meade à Cambridge, Atkinson enseigne à Cambridge et à la London School of Economics, puis dirige Nuffield College, à Oxford, de 1994 à 2005. Pendant plus de quarante ans, il étudie la répartition des revenus, la pauvreté et l'impôt. Son dernier livre paru de son vivant, en 2015, demande : *Inequality: What Can Be Done?*
+
+**Lien avec le chapitre.** Son article de 1970 part d'une remarque simple : tout indice d'inégalité suppose une fonction de bien-être. Autant la choisir ouvertement.
+
+::: {.plusloin}
+@Atkinson1970 ; notice de l'université d'Oxford [@AtkinsonOxford].
+:::
+:::
+
+### Un impôt, pour de vrai
+
+On ne sait pas faire de forfaits selon les talents. On taxe donc les salaires au taux $\tau$, et l'on rend à chacun la même somme $b$ : c'est l'**impôt linéaire**. Il redistribue, et il décourage un peu.
+
+::: {#thm-op-impot}
+## Le premier pas est gratuit
+
+$H$ personnes ont l'utilité $c - k(L)$, où $k$ est de classe $C^2$ avec $k'' > 0$, et des salaires $w_h$. Sans impôt, chacune travaille $L_h > 0$ et gagne $z_h = w_hL_h$, de moyenne $\bar z$. Soit $V_h(\tau)$ sa satisfaction avec l'impôt linéaire, toute la recette étant rendue. Alors
+$$V_h'(0) = \bar z - z_h \qquad \text{et} \qquad \sum_hV_h'(0) = 0.$$
+Un petit impôt améliore donc le sort de **toute** personne qui gagne moins que la moyenne, et le total ne baisse pas au premier ordre.
+:::
+
+::: {.proof}
+$V_h(\tau) = \max_L\big((1 - \tau)w_hL - k(L)\big) + b(\tau)$, avec $b(\tau) = \tau\,\frac1H\sum_kw_kL_k(\tau)$, où $L_k(\tau)$ est dérivable (théorème des fonctions implicites, car $k'' > 0$). D'après le théorème de l'enveloppe, la dérivée du maximum en $\tau = 0$ est $-w_hL_h = -z_h$. Et $b'(0) = \bar z$, puisque le facteur $\tau$ annule l'effet du découragement. On additionne : $\sum_h(\bar z - z_h) = 0$.
+:::
+
+C'est la charge du chapitre 5, vue autrement : la perte croît comme le **carré** du taux, le gain des pauvres comme le taux. Le premier dinar redistribué ne coûte rien ; le centième, si.
+
+::: {#exm-op-impot}
+## Le taux que choisirait le plus pauvre
+
+Les deux personnes de l'@exm-op-talents, avec $k(L) = \frac{L^2}{2}$ et des salaires $10$ et $20$. Calculer leurs satisfactions selon $\tau$. Quel taux est le meilleur pour la première ?
+:::
+
+**Résolution.** $L = (1 - \tau)w$ ; recette par personne : $b = \tau(1 - \tau)\,\frac{100 + 400}{2} = 250\,\tau(1 - \tau)$. $V_1 = 50(1 - \tau)^2 + 250\tau(1 - \tau) = 50 + 150\tau - 200\tau^2$, maximal en $\tau = \frac{150}{400} = 0{,}375$.
+
+**Résultat.** D'après le @tbl-op-impot, $20\,\%$ d'impôt donnent $22$ au plus pauvre et coûtent $10$ au total. Au-delà de $37{,}5\,\%$, le plus pauvre **lui-même** y perd : la recette diminue trop (@fig-op-impot). Entre $0$ et $37{,}5\,\%$, l'économie calcule, et chaque juge choisit.
+
+| Taux | $0$ | $20\,\%$ | $37{,}5\,\%$ | $60\,\%$ |
+|:----------------|:-----:|:-----:|:-----:|:-----:|
+| Salaire $10$ | $50$ | $72$ | $78{,}1$ | $68$ |
+| Salaire $20$ | $200$ | $168$ | $136{,}7$ | $92$ |
+| Somme | $250$ | $240$ | $214{,}8$ | $160$ |
+
+: Une redistribution, son gain et son coût {#tbl-op-impot}
+
+::: {#fig-op-impot}
+
+```{=latex}
+\begin{tikzpicture}[x=0.115cm, y=0.022cm]
+  \draw[axe] (0,0) -- (88,0) node[right, etiq] {taux (\%)}; \draw[axe] (0,0) -- (0,275) node[above, etiq] {satisfaction};
+  \draw[draw=grisA, line width=1.3pt] plot[domain=0:80, samples=60] ({\x},{250-250*(\x/100)*(\x/100)}); \draw[draw=orangeA, line width=1.5pt] plot[domain=0:80, samples=60] ({\x},{200*(1-\x/100)*(1-\x/100)+250*(\x/100)*(1-\x/100)}); \draw[draw=vertA, line width=1.6pt] plot[domain=0:80, samples=60] ({\x},{50+150*(\x/100)-200*(\x/100)*(\x/100)});
+  \draw[repere] (37.5,0) -- (37.5,214.8); \foreach \y in {78.1,136.7,214.8} {\node[eq] at (37.5,\y) {};} \node[etiq, anchor=north] at (37.5,0) {$37{,}5$}; \foreach \y in {50,200,250} {\node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \node[etiq, text=grisA, anchor=south west] at (45,203) {somme}; \node[etiq, text=orangeA, anchor=south west] at (45,125) {salaire $20$}; \node[etiq, text=vertA, anchor=south west] at (45,79) {salaire $10$};
+\end{tikzpicture}
+```
+
+La somme part à l'horizontale : le premier pas est gratuit. Elle descend ensuite de plus en plus vite.
+
+:::
+
+**Un taux par juge.** Le juge qui additionne choisit $0$. Celui qui ne regarde que le plus mal loti choisit $37{,}5\,\%$. Un juge intermédiaire choisit entre les deux (@exr-op-23). Aucun ne dépasse $37{,}5\,\%$ : au-delà, les deux personnes perdent, et l'on gaspille.
+
+**Ce que ces nombres supposent.** Ici, un salaire net plus bas de $1\,\%$ réduit le travail de $1\,\%$. C'est une hypothèse, non une mesure. Si le travail réagit moins, le taux préféré du plus pauvre est plus élevé ; s'il réagit davantage, il est plus bas. La théorie dit quelle grandeur mesurer ; elle ne la mesure pas.
+
+```{=latex}
+\newpage
+```
+
+## Regards et données {#sec-op-regards}
+
+::: {.donnees titre="Un indice pour l'Algérie : ce qu'il dit, ce qu'il ne dit pas"}
+La Banque mondiale publie un indice de Gini, qui va de $0$ (égalité parfaite) à $100$ (tout à un seul). Pour l'Algérie, sa dernière valeur est $27{,}6$, en 2011 [@BanqueMondialeGini]. Elle vient de l'enquête sur la consommation des ménages de l'Office national des statistiques, menée en 2010-2011 [@BanqueMondialeAlgerie]. La valeur est faible, comparée aux autres pays.
+
+Trois précautions, qui sont l'objet de ce chapitre. *Quoi ?* Cet indice porte sur la **consommation**, plus égale que les revenus, et bien plus que les patrimoines. *Quand ?* Il a quinze ans. *Comment ?* Les séries sont révisées : pour 1988, selon l'édition, on lit $37{,}4$ ou $40{,}2$. Enfin, le Gini a lui aussi une aversion à l'inégalité, mais il ne la dit pas. Avec les données de l'enquête, on pourrait calculer l'indice d'Atkinson pour plusieurs $\varepsilon$ : un beau sujet de mémoire.
+:::
+
+::: {.critique titre="Ce que les deux théorèmes ne disent pas"}
+**Le premier ne dit pas que le marché est bon.** Il dit qu'il ne gaspille pas, quand ses hypothèses sont vraies. Une économie où l'un a tout peut être un optimum.
+
+**Le second ne dit pas que la redistribution est facile.** Il suppose des forfaits calculés sur des talents que personne n'observe, et une administration qui connaît tous les goûts.
+
+**L'unanimité protège ce qui existe.** Exiger que personne ne perde, c'est donner un droit de veto à celui que la situation présente avantage. Ce n'est pas une position neutre ; ce n'est pas non plus une position absurde : elle protège aussi le faible contre la majorité.
+
+**Les satisfactions ne sont pas tout.** On peut penser que la justice porte sur les droits, sur la façon dont les biens ont été acquis, sur ce que chacun est réellement capable de faire. Ces théories ne s'écrivent pas toutes avec des fonctions d'utilité.
+:::
+
+## Sur ordinateur {#sec-op-numerique}
+
+### L'impôt et l'indice
+
+```{r}
+#| label: op-impot-r
+w <- c(10, 20)
+V <- function(tau) {                          # L = (1 - tau) w
+  L <- (1 - tau) * w
+  (1 - tau) * w * L - L^2 / 2 + tau * mean(w * L) }
+round(sapply(c(0, .2, .375, .6), V), 1)
+# attendu : 50 72 78.1 68 ; 200 168 136.7 92
+round(optimize(function(t) V(t)[1], c(0, 1), maximum = TRUE)$maximum, 3)
+# attendu : 0.375
+atkinson <- function(y, e) {
+  ye <- if (e == 1) exp(mean(log(y))) else mean(y^(1 - e))^(1 / (1 - e))
+  1 - ye / mean(y) }
+sapply(c(1, 2), atkinson, y = c(10, 40))      # attendu : 0.2 0.36
+```
+
+### Retrouver un équilibre avec des poids
+
+Negishi donne une méthode de calcul : on essaie des poids, on maximise la somme pondérée, et l'on corrige les poids jusqu'à ce que les transferts nécessaires soient nuls. Avec des goûts de Cobb-Douglas, le maximum est explicite.
+
+```{python}
+#| label: op-negishi-python
+import numpy as np
+
+a = np.array([[.6, .2, .2], [.4, .4, .2], [.4, .2, .4]])
+total = np.array([100, 50, 25])               # h possède le bien h
+
+def optimum(poids):
+    valeur = poids @ a                        # dépense totale par bien
+    panier = poids[:, None] * a / valeur * total
+    return panier, valeur / total             # paniers, prix
+
+poids = np.ones(3) / 3
+for _ in range(60):
+    x, p = optimum(poids)
+    transferts = x @ p - p * total            # dépense moins dotation
+    poids = poids - transferts                # trop aidé : poids plus faible
+print((poids / poids[1]).round(3), (p / p[0]).round(3))
+# attendu : [2. 1. 1.] [1. 1. 2.]
+
+x, p = optimum(np.ones(3))                    # revenus égaux
+print(p.round(3), (x @ p - p * total).round(3))
+# attendu : [0.014 0.016 0.032] [-0.4  0.2  0.2]
+```
+
+## Synthèse {#sec-op-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Optimum de Pareto** : on ne peut améliorer le sort de personne sans léser quelqu'un. Tous les taux marginaux sont égaux.
+- **Premier théorème** : tout équilibre est un optimum, si chacun prend les prix et si tout a un marché.
+- **Second théorème** : avec de la convexité, tout optimum où chacun a un peu de tout est un équilibre après des transferts forfaitaires.
+- **Compensation** : le critère peut approuver une réforme et son contraire.
+- **Negishi** : le marché maximise une somme pondérée ; le poids est l'inverse de l'utilité marginale du revenu.
+- **Sans envie** : à revenus égaux, l'équilibre est sans envie et efficace.
+- **Mesurer l'inégalité** : choisir une aversion $\varepsilon$, et la dire.
+- **Impôt linéaire** : $V_h'(0) = \bar z - z_h$. Le premier pas est gratuit, les suivants non.
+:::
+
+La @fig-op-demonstrations montre l'ordre des démonstrations, et le @tbl-op-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Gaspille-t-on ? | Comparer les taux (@prp-op-marginale) | |
+| Quels transferts ? | Prix de l'optimum, puis $T_h$ (@exm-op-egaux) | `optimum()` |
+| Une réforme est-elle approuvée ? | Redistribuer, dans les deux sens (@exm-op-scitovsky) | |
+| Quels poids ? | $1/\mu_h$ (@exm-op-negishi) | boucle `poids` |
+| Quelle inégalité ? | Revenu équivalent (@exm-op-atkinson) | `atkinson()` |
+| Quel impôt ? | Dériver $V_h$ (@exm-op-impot) | `V()` |
+
+: Méthodes du chapitre {#tbl-op-methodes}
+
+::: {#fig-op-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (bu) {Somme des budgets\\ (ch.~\ref*{sec-eq})};
+  \node[boite=bleuA, text width=37mm, right=of bu] (p1) {\textbf{Premier théorème}};
+  \node[boite=vertA, text width=37mm, right=of p1] (en) {Sans envie, à revenus\\ égaux};
+  \node[boite=orA, text width=37mm, below=of bu] (se) {Séparation de deux\\ convexes (Math.~3)};
+  \node[boite=bleuA, text width=37mm, below=of p1] (p2) {\textbf{Second théorème,\\ optimums et poids}};
+  \node[boite=grisA, text width=37mm, below=of en] (po) {Prix et transferts};
+  \node[boite=orA, text width=37mm, below=of se] (mu) {Multiplicateur du\\ budget (Math.~3)};
+  \node[boite=violetA, text width=37mm, below=of p2] (ne) {\textbf{Negishi}};
+  \node[boite=orA, text width=37mm, below=of mu] (ev) {Enveloppe (Math.~2)};
+  \node[boite=orangeA, text width=37mm, below=of ne] (im) {\textbf{Le premier pas\\ est gratuit}};
+  \draw[fleche] (bu) -- (p1); \draw[fleche] (p1) -- (en); \draw[fleche] (se) -- (p2); \draw[fleche] (p2) -- (po); \draw[fleche] (mu) -- (ne); \draw[fleche] (ev) -- (im);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Chaque théorème a son outil ; aucun ne demande de dériver une utilité.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 11.** Un vendeur qui fixe son prix : le premier théorème tombe.
+- **Chapitre 12.** Quelques vendeurs : combien en faut-il pour s'en approcher ?
+- ***Microéconomie 1*, chapitre 12.** Dommages, biens publics : réparer un marché manquant.
+- **Le choix collectif.** Peut-on tirer un classement social des votes ?
+:::
+
+**Retour au problème.** *L'équilibre est-il efficace ?* Oui, quand personne ne fixe les prix et que rien n'échappe au marché. *Tout partage efficace est-il un équilibre ?* Oui, avec de la convexité et des transferts forfaitaires, que l'on ne sait pas vraiment faire. *Est-il juste ?* Les théorèmes ne répondent pas. Ils disent ce qu'il en coûte de vouloir davantage d'égalité, et ce qu'il en coûte de ne pas la vouloir ; le choix reste à ceux qui en vivent les conséquences.
+
+## Questions de compréhension {#sec-op-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une allocation efficace est meilleure qu'une allocation inefficace. »
+
+*Réponse.* Faux. Elle est meilleure que **certaines**. Tout donner à un seul est efficace ; le partage en deux de l'@exm-op-couper ne l'est pas, et beaucoup le préféreraient.
+
+**Question 2.** « Le premier théorème suppose des préférences convexes. »
+
+*Réponse.* Faux. Le second, oui.
+
+**Question 3.** « Si les gagnants peuvent dédommager les perdants, la réforme est bonne. »
+
+*Réponse.* Pas nécessairement : le dédommagement n'a pas lieu, et l'inverse peut être vrai aussi (@exm-op-scitovsky).
+
+**Question 4.** « Le marché traite tout le monde également. »
+
+*Réponse.* Il applique les mêmes prix à tous, mais il donne plus de poids à ceux qui ont plus (@thm-op-negishi).
+
+**Question 5.** « Un indice d'inégalité est une mesure objective. »
+
+*Réponse.* Le calcul est objectif, le choix de l'indice non (@exm-op-atkinson).
+
+**Question 6.** « Plus on taxe les riches, mieux vivent les pauvres. »
+
+*Réponse.* Vrai au début, faux au-delà d'un certain taux (@exm-op-impot). Ce taux dépend des réactions du travail, qu'il faut mesurer.
+
+## Exercices corrigés {#sec-op-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Gaspiller ou non
+
+::: {#exr-op-1}
+## Quatre situations
+
+Quatre situations donnent à deux personnes les satisfactions $(5, 5)$, $(7, 4)$, $(6, 6)$ et $(8, 3)$. Lesquelles sont des optimums parmi les quatre ?
+:::
+
+**Solution.** $(6, 6)$ domine $(5, 5)$. Les trois autres ne sont dominées par aucune : ce sont des optimums. $(5, 5)$ ne domine ni n'est dominée par $(8, 3)$ : ne pas être un optimum ne veut pas dire être pire que tous les optimums.
+
+::: {#exr-op-2}
+## La ferme, trop zélée
+
+Dans l'@exm-eq-robinson, on travaille $9$ heures. Comparer le taux de la personne et le coût du blé en heures. Que faut-il faire ?
+:::
+
+**Solution.** $x = 6$, $\ell = 3$ : taux $0{,}5$. $\frac{1}{f'(9)} = 3$. Une unité de blé coûte $3$ heures et n'en vaut que la moitié d'une : il faut travailler moins. Satisfaction : $18$, contre $32$.
+
+::: {#exr-op-3}
+## Un échange évident
+
+$A$ possède $(8, 2)$, $B$ possède $(2, 8)$ ; tous deux ont l'utilité $xy$. Montrer que ce n'est pas un optimum et trouver un échange utile aux deux.
+:::
+
+**Solution.** Taux $\frac yx$ : $\frac14$ et $4$. En échangeant $3$ unités de bien 1 contre $3$ de bien 2, chacun a $(5, 5)$ : $25$ au lieu de $16$.
+
+::: {#exr-op-4}
+## Deux ateliers
+
+Deux ateliers produisent en tout $30$ unités, aux coûts $\frac{y_1^2}{2}$ et $y_2^2$. Quelle répartition ne gaspille pas ? Que perd-on en partageant en deux ?
+:::
+
+**Solution.** Coûts marginaux égaux : $y_1 = 2y_2$, donc $(20, 10)$, coût $200 + 100 = 300$. Avec $(15, 15)$ : $112{,}5 + 225 = 337{,}5$. On perd $37{,}5$. Un même prix pour les deux ateliers, $20$, donne la bonne répartition sans que personne ne la calcule.
+
+::: {#exr-op-5}
+## Réparer un prix
+
+Dans l'@exm-op-dommage, quelle taxe par unité conduit l'usine à l'optimum ? Quelle est la recette ?
+:::
+
+**Solution.** $4$ dinars : $10 - 4 = y = 6$. Recette $24$, égale ici au dommage restant.
+
+::: {#exr-op-6}
+## Où sert l'hypothèse ?
+
+Dans la preuve du @thm-op-premier, quelle étape devient fausse si $A$ est heureux du panier de $B$ ? Si une entreprise ne maximise pas son profit ?
+:::
+
+**Solution.** Dans le premier cas, une allocation peut améliorer $A$ sans changer son panier : « préféré, donc plus cher » est faux. Dans le second, $p \cdot y'^j \le p \cdot y^j$ n'est plus garanti.
+
+### Choisir son optimum
+
+::: {#exr-op-7}
+## Un transfert, deux personnes
+
+$A$ possède $(5, 5)$ et $B$ $(15, 5)$ ; tous deux ont l'utilité $xy$. On veut l'allocation $(15\,;7{,}5)$ pour $A$ et $(5\,;2{,}5)$ pour $B$. Est-ce un optimum ? Quels prix, quels transferts ?
+:::
+
+**Solution.** Taux : $\frac{7{,}5}{15} = \frac{2{,}5}{5} = \frac12$ : oui. Prix $\left(\frac12, 1\right)$. Le panier de $A$ vaut $15$, sa dotation $7{,}5$ : il reçoit $7{,}5$. $B$ : $5$ contre $12{,}5$ : il verse $7{,}5$.
+
+::: {#exr-op-8}
+## Doubler le revenu de la troisième
+
+Dans l'économie de l'@exm-eq-trois, on veut des revenus $(1, 1, 2)$. Trouver les prix et les transferts.
+:::
+
+**Solution.** Dépenses par bien : $0{,}6 + 0{,}4 + 0{,}8 = 1{,}8$ ; $0{,}2 + 0{,}4 + 0{,}4 = 1$ ; $0{,}2 + 0{,}2 + 0{,}8 = 1{,}2$. Prix : $0{,}018$ ; $0{,}02$ ; $0{,}048$. Transferts : $1 - 1{,}8 = -0{,}8$ ; $0$ ; $2 - 1{,}2 = +0{,}8$.
+
+::: {#exr-op-9}
+## Au mauvais prix
+
+Dans l'@exm-op-egaux, l'État calcule les transferts aux **anciens** prix $(1, 1, 2)$, où les dotations valent $100$, $50$ et $50$, et rend tous les revenus égaux à $\frac{200}{3}$. Obtient-il l'égalité ?
+:::
+
+**Solution.** Il prend $33{,}3$ à la première et donne $16{,}7$ à chacune des autres : $T = (-33{,}3\,;16{,}7\,;16{,}7)$. Mais les prix changent. On cherche les revenus $m$ tels que $m_h = v_h + T_h$, où $v_j = \sum_h\alpha_{hj}m_h$ est la valeur du bien $j$ ; on garde un revenu total de $200$. On trouve $m \approx (58{,}3\,;70{,}8\,;70{,}8)$ : la valeur du premier bien est tombée de $100$ à $91{,}7$. La première finit **sous** les autres. Il faut calculer les transferts aux prix d'arrivée, non à ceux de départ.
+
+::: {#exr-op-10}
+## Une somme de deux ensembles
+
+Pourquoi faut-il que **chaque** $P_h$ soit convexe dans la preuve du @thm-op-second ? Que se passerait-il avec un très grand nombre de personnes ?
+:::
+
+**Solution.** Pour que leur somme le soit, et que Minkowski s'applique. Avec un grand nombre de personnes, le défaut de convexité d'une somme devient petit par rapport à sa taille (*Mathématiques 3*, théorème de Shapley et Folkman) : le théorème reste presque vrai.
+
+### Compenser, pondérer
+
+::: {#exr-op-11}
+## Le silence du critère
+
+Avec les utilités de l'@exm-op-scitovsky, comparer $6$ pains partagés en deux et $6$ litres de lait partagés en deux. Que dit le critère ?
+:::
+
+**Solution.** Satisfactions $(6, 3)$ et $(3, 6)$. *Avec du lait*, $A$ ne dépasse jamais $6$ : on ne peut pas faire mieux que $(6, 3)$ pour les deux. *Avec du pain*, si $B$ a plus de $6$, il faut plus de $6$ pains. Le critère n'approuve ni un passage ni l'autre.
+
+::: {#exr-op-12}
+## Une route
+
+Une route rapporte $30$ à $A$ et coûte $20$ à $B$ ; les utilités sont quasi-linéaires. Que disent Pareto, Kaldor, et Pareto **après** un paiement de $25$ ?
+:::
+
+**Solution.** Pareto se tait. Kaldor approuve : $30 > 20$. Après un paiement de $25$ : $(5, 5)$, et Pareto approuve. La différence entre les deux critères est un chèque.
+
+::: {#exr-op-13}
+## Un poids triple
+
+On partage $100$ dinars entre deux personnes d'utilité $\sqrt x$. La seconde a un poids triple. Quel partage ?
+:::
+
+**Solution.** $\frac{1}{\sqrt{x_1}} = \frac{3}{\sqrt{x_2}}$ : $x_2 = 9x_1$, soit $(10, 90)$. Tripler un poids multiplie ici la part par $9$.
+
+::: {#exr-op-14}
+## Un poids nul
+
+Pourquoi le @thm-op-poids demande-t-il des poids strictement positifs dans son premier point ? Donner un exemple.
+:::
+
+**Solution.** Avec un poids nul, on ne voit pas ce que subit la personne. Si seule compte $A$, qui n'aime que le pain, jeter le lait ne change pas $W$ ; or $B$ l'aurait bu.
+
+::: {#exr-op-15}
+## Les poids d'un marché à deux
+
+Dans l'économie de l'@exr-eq-10, trouver les poids de Negishi, avec des utilités logarithmiques.
+:::
+
+**Solution.** Revenus $1$ et $2$ : poids $1$ et $2$.
+
+### Juger
+
+::: {#exr-op-16}
+## Partir de l'égalité
+
+On partage $30$ pains et $30$ litres de lait entre $A$, d'utilité $x^{2/3}y^{1/3}$, et $B$, d'utilité $x^{1/3}y^{2/3}$. Trouver l'équilibre à revenus égaux. Vérifier l'absence d'envie.
+:::
+
+**Solution.** Prix $(1, 1)$, revenus $30$ : $(20, 10)$ et $(10, 20)$. $A$ : $20^{2/3} \times 10^{1/3} \approx 15{,}9$ pour son panier, $12{,}6$ pour celui de $B$. $B$ : de même.
+
+::: {#exr-op-17}
+## Les trois juges, encore
+
+On partage $100$ dinars ; les satisfactions sont $\sqrt x$ et $3\sqrt x$. Que décident les trois juges ?
+:::
+
+**Solution.** *Somme* : $x_2 = 9x_1$ : $(10, 90)$. *Plus mal loti* : $x_1 = 9x_2$ : $(90, 10)$. *Partage égal* : $(50, 50)$. Plus les personnes sont différentes, plus les juges s'opposent.
+
+::: {#exr-op-18}
+## Trois sociétés
+
+Trois sociétés donnent les satisfactions $(1, 9, 9)$, $(4, 5, 6)$ et $(5, 5, 5)$. Que choisit une personne derrière le voile, selon qu'elle regarde la moyenne ou le pire ?
+:::
+
+**Solution.** Sommes : $19$, $15$, $15$ : la première. Minimums : $1$, $4$, $5$ : la troisième. La deuxième n'est choisie par aucune des deux règles.
+
+::: {#exr-op-19}
+## Qui envie qui ?
+
+Avec l'impôt linéaire de $20\,\%$ de l'@exm-op-impot, la personne au salaire $10$ envie-t-elle encore l'autre ? Paniers : consommation et heures.
+:::
+
+**Solution.** Première : $L = 8$, consommation $64 + 40 = 104$, satisfaction $72$. Seconde : $L = 16$, consommation $256 + 40 = 296$. La première, devant ce panier : $296 - 128 = 168 > 72$ : oui. L'impôt réduit l'écart, non l'envie.
+
+### Mesurer, corriger
+
+::: {#exr-op-20}
+## Quatre et seize
+
+Deux revenus : $4$ et $16$. Calculer l'indice d'Atkinson pour $\varepsilon = 1$ et $\varepsilon = 2$. Comparer à l'@exm-op-atkinson.
+:::
+
+**Solution.** Moyenne $10$. $y_e = 8$, $I = 20\,\%$ ; $y_e = \frac{2}{0{,}25 + 0{,}0625} = 6{,}4$, $I = 36\,\%$. Les mêmes indices : ils ne dépendent que des **rapports** entre revenus.
+
+::: {#exr-op-21}
+## Un seau percé
+
+On prend un dinar à celui qui gagne $40$ pour aider celui qui gagne $10$, mais une partie se perd en route. Quelle perte maximale accepte-t-on, pour un petit transfert, si $\varepsilon = 1$ ? Si $\varepsilon = 2$ ?
+:::
+
+**Solution.** Il faut que la part reçue $s$ vérifie $sU'(10) \ge U'(40)$. $\varepsilon = 1$ : $s \ge \frac{10}{40} = 25\,\%$ : on accepte $75\,\%$ de perte. $\varepsilon = 2$ : $s \ge \frac{100}{1\,600} = 6{,}25\,\%$ : jusqu'à $93{,}75\,\%$. Interroger quelqu'un sur le seau percé, c'est mesurer son $\varepsilon$.
+
+::: {#exr-op-22}
+## Trois salaires
+
+Trois personnes, avec $k(L) = \frac{L^2}{2}$ et des salaires $10$, $20$ et $30$. Sans calculer de taux, dire qui gagne à un petit impôt linéaire. Quel taux préfère celle qui gagne $20$ ?
+:::
+
+**Solution.** Revenus $100$, $400$, $900$ ; moyenne $\approx 466{,}7$. Les deux premières. Pour $w = 20$ : $V = 200(1 - \tau)^2 + 466{,}7\,\tau(1 - \tau)$, dérivée $66{,}7 - 533{,}3\,\tau$ : $\tau = 12{,}5\,\%$. Sous la moyenne, elle veut un petit impôt.
+
+::: {#exr-op-23}
+## Le taux du juge « somme »
+
+Dans l'@exm-op-impot, quel taux rend la somme des satisfactions maximale ? Et la somme des **logarithmes** des satisfactions : est-il nul ou positif ?
+:::
+
+**Solution.** La somme est $250 - 250\tau^2$ : $\tau = 0$. Avec des logarithmes, la dérivée en $0$ est $\frac{150}{50} - \frac{150}{200} = 2{,}25 > 0$ : le taux est positif. Ici, des utilités linéaires en consommation ne donnent aucun prix à l'égalité ; le logarithme en ajoute un.
+
+::: {#exr-op-24}
+## Synthèse : le pain subventionné
+
+Le pain coûte $10$ dinars à produire ; l'État le vend $5$. Un ménage modeste, de revenu $400$, dépense la moitié de son budget en pain ; un ménage aisé, de revenu $1\,600$, un quart. (Utilités $\sqrt{xy}$ et $x^{1/4}y^{3/4}$ ; les autres biens coûtent $1$.)
+
+1. Calculer les achats de pain et le coût de la subvention. Qui en reçoit le plus ?
+2. On supprime la subvention et l'on verse la même somme, partagée également. Que devient chaque ménage ?
+3. Pour chaque ménage, quel transfert l'aurait laissé **aussi satisfait** qu'avec la subvention ? Que gaspille-t-elle ?
+4. Trouver un partage de la même somme qui améliore le sort des deux.
+:::
+
+**Solution.** *1.* Modeste : $\frac{200}{5} = 40$ pains. Aisé : $\frac{400}{5} = 80$. Coût : $5 \times 120 = 600$ dinars, dont $400$ pour le ménage **aisé**.
+
+*2.* Chacun reçoit $300$ et paie le pain $10$. *Modeste* : $\frac{350}{10} = 35$ pains et $350$ d'autres biens ; satisfaction $\sqrt{35 \times 350} \approx 110{,}7$, au lieu de $\sqrt{40 \times 200} \approx 89{,}4$. *Aisé* : $47{,}5$ pains et $1\,425$ ; satisfaction $608{,}9$, au lieu de $609{,}8$ : une perte infime.
+
+*3.* Diviser le prix du pain par $2$ équivaut à multiplier le revenu par $2^{1/2}$ ou $2^{1/4}$. *Modeste* : $400(\sqrt 2 - 1) \approx 165{,}7$. *Aisé* : $1\,600(2^{1/4} - 1) \approx 302{,}7$. Total $468{,}4$ : la subvention gaspille $131{,}6$ dinars, plus d'un cinquième de son coût.
+
+*4.* Donner un peu plus de $302{,}7$ au ménage aisé, par exemple $310$, et $290$ au modeste : les deux y gagnent (@fig-op-pain).
+
+**Interprétation.** Le total de $600$ dinars permet de faire mieux pour **tous** : c'est le premier théorème, à l'envers. Et un partage tourné vers le ménage modeste est possible si l'on accepte que l'autre perde. Le modèle ignore l'essentiel de la difficulté : savoir qui est modeste, verser l'argent à temps, et garantir qu'il suivra les prix.
+
+::: {#fig-op-pain}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0185cm, y=0.72cm, font=\small]
+  \fill[vertA!40] (0,2) rectangle (165.7,3); \fill[bleuA!32] (165.7,2) rectangle (468.4,3); \fill[rougeA!32] (468.4,2) rectangle (600,3); \draw (0,2) rectangle (600,3); \draw (165.7,2) -- (165.7,3); \draw (468.4,2) -- (468.4,3);
+  \node at (82.8,2.5) {modeste : $165{,}7$}; \node at (317,2.5) {aisé : $302{,}7$}; \node at (534.2,2.5) {perdu : $131{,}6$}; \node[anchor=east] at (-8,2.5) {valeur reçue};
+  \fill[vertA!40] (0,0.4) rectangle (200,1.4); \fill[bleuA!32] (200,0.4) rectangle (600,1.4); \draw (0,0.4) rectangle (600,1.4); \draw (200,0.4) -- (200,1.4);
+  \node at (100,0.9) {modeste : $200$}; \node at (400,0.9) {aisé : $400$}; \node[anchor=east] at (-8,0.9) {argent dépensé};
+\end{tikzpicture}
+```
+
+Les $600$ dinars de la subvention : où va l'argent, et ce qu'il vaut pour ceux qui le reçoivent.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-op-c1}
+## Tout à un seul
+
+Montrer que, si les utilités sont strictement croissantes et s'il n'y a pas de production, donner tout à une personne est un optimum.
+:::
+
+*Réponse.* Pour améliorer une autre personne, il faut prendre à la première.
+
+::: {#exr-op-c2}
+## Des prix nuls ?
+
+Montrer que, dans le @thm-op-second, les prix sont en fait tous strictement positifs.
+:::
+
+*Réponse.* Si $p_i = 0$, on augmente $x_i^{*h}$ sans dépenser : $x^{*h}$ ne serait pas le meilleur choix.
+
+::: {#exr-op-c3}
+## Envie et revenus
+
+Donner une allocation sans envie qui n'est pas un équilibre à revenus égaux.
+:::
+
+*Réponse.* La moitié pour chacun, dans l'@exm-op-couper.
+
+::: {#exr-op-c4}
+## Un transfert trop grand
+
+Dans la @prp-op-pigou, que se passe-t-il si $d$ est égal à l'écart ? Supérieur ?
+:::
+
+*Réponse.* Les revenus sont échangés : somme inchangée. Au-delà, l'inégalité augmente.
+
+::: {#exr-op-c5}
+## Une aversion très forte
+
+Montrer que le revenu équivalent de $10$ et $40$ tend vers $10$ quand $\varepsilon \to +\infty$.
+:::
+
+*Réponse.* $y_e = \left(\frac{10^{1 - \varepsilon} + 40^{1 - \varepsilon}}{2}\right)^{\frac{1}{1 - \varepsilon}} = 10\left(\frac{1 + 4^{1 - \varepsilon}}{2}\right)^{\frac{1}{1 - \varepsilon}} \to 10$.
+
+::: {#exr-op-c6}
+## Le sommet de la recette
+
+Dans l'@exm-op-impot, quel taux donne la plus grande recette ? Pourquoi le plus pauvre préfère-t-il un taux plus bas ?
+:::
+
+*Réponse.* $50\,\%$. Il paie aussi l'impôt ; seule une personne sans salaire voudrait ce maximum.
+
+::: {#exr-op-c7}
+## Un impôt sans découragement
+
+Si chacun travaille un nombre d'heures fixe, quel taux préfère toute personne sous la moyenne ?
+:::
+
+*Réponse.* $100\,\%$ : $V_h = z_h + \tau(\bar z - z_h)$, à une constante près.
+
+::: {#exr-op-c8}
+## Programmer le juge
+
+Avec la fonction `V()` du chapitre, trouver le taux qui rend maximale la somme des logarithmes des satisfactions.
+:::
+
+*Réponse.* Appeler `optimize()`, comme dans le chapitre, avec la fonction `function(t) sum(log(V(t)))`. On trouve environ $0{,}195$.
