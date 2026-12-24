@@ -1,0 +1,1303 @@
+# Sans probabilités {#sec-sp}
+
+```{r}
+#| label: sp-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+L'agriculteur des chapitres précédents connaissait les chances d'une sécheresse. Personne ne les lui a pourtant données. Il a quelques souvenirs, l'avis d'un voisin, un bulletin de météo. Il doit semer ce matin.
+
+Les chapitres 4 à 6 partaient tous de la même ligne : « avec la probabilité $p$ ». Ici, on l'efface.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que faire quand on ignore même les chances ? D'où viennent les probabilités, et peut-on s'en passer ?
+:::
+
+Il y a deux réponses. La première : une personne cohérente se conduit **comme si** elle avait des probabilités, même si elle l'ignore. La seconde : beaucoup de gens raisonnables ne font pas cela, et l'on sait décrire ce qu'ils font. La @fig-sp-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, théorème ou corollaire est démontré, pour un nombre fini d'états. Une seule exception, signalée : le théorème de Savage, que l'on énonce sans le démontrer.
+
+**Outils mathématiques.** Théorème de Gordan (*Mathématiques 3*, théorème 2.4) ; séparer un point d'un convexe fermé (théorème 1.3) ; existence d'un sur-gradient (théorème 4.3). Théorème de von Neumann et Morgenstern (chapitre 4).
+
+::: {#fig-sp-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-sp-actes} Des actes}\\ ce que l'on reçoit\\ dans chaque cas};
+  \node[boite=orangeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-sp-parier} Parier}\\ des prix cohérents\\ sont des chances};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-sp-soi} À soi}\\ une probabilité,\\ une seule};
+  \node[boite=rougeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-sp-ellsberg} Ellsberg}\\ ou bien\\ aucune};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-sp-pire} Le pire cas}\\ un ensemble\\ de probabilités};
+  \node[boite=grisA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-sp-rien}, \ref*{sec-sp-couvrir}}\\ ne rien faire,\\ ou se couvrir};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1921" lieu="Boston"}
+Knight sépare le *risque*, que l'on peut mesurer, de l'*incertitude*, que l'on ne peut pas mesurer [@Knight1921].
+:::
+
+::: {.jalon an="1926" lieu="Cambridge"}
+Ramsey propose de mesurer une croyance par les paris que l'on accepte [@Ramsey1926]. Le texte paraît après sa mort.
+:::
+
+::: {.jalon an="1937" lieu="Paris"}
+De Finetti publie son étude sur les paris cohérents : la probabilité n'est pas dans les choses, mais dans celui qui parie [@DeFinetti1937].
+:::
+
+::: {.jalon an="1954" lieu="New York"}
+Savage tire l'utilité **et** la probabilité des seuls choix d'une personne [@Savage1954].
+:::
+
+::: {.jalon an="1961" lieu="Santa Monica"}
+Ellsberg propose des paris que cette théorie n'explique pas [@Ellsberg1961].
+:::
+
+::: {.jalon an="1963" lieu="Princeton, Jérusalem"}
+Anscombe et Aumann simplifient Savage en ajoutant une roulette [@AnscombeAumann1963].
+:::
+
+::: {.jalon an="1989" lieu="Tel-Aviv"}
+Gilboa et Schmeidler donnent des axiomes à la prudence du pire cas [@GilboaSchmeidler1989 ; @Schmeidler1989].
+:::
+
+::: {.sources}
+Les articles sont décrits d'après leurs résumés, des extraits et des travaux postérieurs. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Des états et des actes {#sec-sp-actes}
+
+::: {#def-sp-acte}
+## État, événement, acte
+
+Un **état** est une description complète de ce qui peut arriver. On note $S = \{1, \dots, n\}$ l'ensemble des états ; un seul se produira. Un **événement** est une partie $E$ de $S$. Un **acte** $f$ dit ce que l'on reçoit dans chaque état : $f = (f_1, \dots, f_n)$.
+:::
+
+On choisit un acte ; le sort choisit un état. La personne ne peut pas agir sur l'état. Dans les chapitres 4 à 6, on décrivait un gain par ses **chances** ; ici, on le décrit par ses **circonstances**. On parle de **risque** quand les chances sont connues, d'**incertitude** quand elles ne le sont pas.
+
+::: {#exm-sp-semer}
+## Trois cultures
+
+Il y a deux états : bonne année, sécheresse. Revenus, en milliers de dinars :
+
+| | bonne année | sécheresse |
+|:-------|:------:|:------:|
+| blé | $400$ | $400$ |
+| tomate | $900$ | $50$ |
+| sorgho | $300$ | $500$ |
+
+Quelle culture rapporte le plus en moyenne, selon la chance $p$ d'une sécheresse ?
+:::
+
+**Résolution.** Blé : $400$. Tomate : $900 - 850p$. Sorgho : $300 + 200p$. La tomate et le sorgho se valent si $600 = 1\,050p$, soit $p = \frac47 \approx 0{,}571$.
+
+**Résultat.** La tomate si $p < 0{,}571$, le sorgho au-delà (@fig-sp-semer). Le blé, la culture sûre, n'est jamais la meilleure en moyenne : à $p = \frac47$, les deux autres rapportent $414$. Mais il faut connaître $p$, au moins à peu près. Tout le chapitre est là.
+
+::: {#fig-sp-semer}
+
+```{=latex}
+\begin{tikzpicture}[x=9.6cm, y=0.0056cm]
+  \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {$p$}; \draw[axe] (0,0) -- (0,980) node[above, etiq] {gain moyen};
+  \foreach \y in {200,400,600,800} {\draw[draw=grisA!22] (0,\y) -- (1,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};} \foreach \x/\t in {0/0,0.2/{0{,}2},0.4/{0{,}4},0.8/{0{,}8},1/1} {\node[etiq, anchor=north] at (\x,-10) {$\t$};}
+  \draw[draw=orA!60, line width=5pt, line cap=round] (0,900) -- (0.5714,414.3) -- (1,500);
+  \draw[draw=rougeA, line width=1.6pt] (0,900) -- (1,50); \draw[draw=bleuA, line width=1.6pt] (0,300) -- (1,500); \draw[draw=vertA, line width=1.6pt] (0,400) -- (1,400);
+  \draw[repere] (0.5714,0) -- (0.5714,414.3); \node[eq] at (0.5714,414.3) {}; \node[etiq, anchor=north] at (0.5714,-10) {$\frac47$};
+  \node[etiq, text=rougeA, anchor=south west] at (0.2,740) {tomate}; \node[etiq, text=bleuA, anchor=north west] at (0.07,300) {sorgho}; \node[etiq, text=vertA, anchor=south west] at (0.08,402) {blé};
+\end{tikzpicture}
+```
+
+Trois cultures. En jaune, la meilleure moyenne pour chaque chance de sécheresse.
+
+:::
+
+Certaines comparaisons se passent de chances. Si un acte rapporte au moins autant qu'un autre **dans chaque état**, il est au moins aussi bon.
+
+::: {#exm-sp-domine}
+## Un nouveau blé
+
+Un nouveau blé rapporte $410$ une bonne année, et $420$ en cas de sécheresse. Le comparer aux trois cultures, sans connaître $p$.
+:::
+
+**Résolution.** Contre l'ancien blé : $410 \ge 400$ et $420 \ge 400$. Contre la tomate : mieux en cas de sécheresse, moins bien sinon. Contre le sorgho : l'inverse.
+
+**Résultat.** Il remplace l'ancien blé, quelles que soient les chances. Face aux deux autres, on ne peut rien dire. Ces comparaisons sont les plus sûres, et elles suffisent rarement. (Dans la suite, on garde l'ancien blé.)
+
+## Parier {#sec-sp-parier}
+
+### Des prix que l'on affiche
+
+Comment savoir ce qu'une personne croit ? De Finetti répond : en lui demandant des prix.
+
+::: {#def-sp-prix}
+## Prix de pari, cohérence
+
+Un **billet** sur l'événement $E$ paie $1$ dinar si $E$ arrive, et rien sinon. Le **prix de pari** $q$ d'une personne est celui auquel elle accepte d'acheter **ou** de vendre ce billet, en n'importe quelle quantité.
+
+Des prix $q_1, \dots, q_m$ affichés sur $E_1, \dots, E_m$ sont **cohérents** si aucune combinaison d'achats et de ventes à ces prix ne fait perdre la personne **dans tous les états**.
+:::
+
+On note $\mathbf 1_E(s)$ le nombre qui vaut $1$ si $s \in E$, et $0$ sinon. Celui qui achète $c_j$ billets sur chaque $E_j$ (ou en vend, si $c_j < 0$) gagne dans l'état $s$
+$$\sum_{j = 1}^mc_j\big(\mathbf 1_{E_j}(s) - q_j\big).$$
+
+::: {#exm-sp-deux-prix}
+## Un prix de trop
+
+Une personne affiche $0{,}60$ pour « il pleuvra demain », et $0{,}50$ pour « il ne pleuvra pas ». Comment la faire perdre à coup sûr ?
+:::
+
+**Résolution.** On lui vend les deux billets. Elle paie $1{,}10$. Demain, un des deux billets paie $1$, et un seul.
+
+**Résultat.** Elle perd $0{,}10$ quoi qu'il arrive. Si la somme des prix était de $0{,}90$, on lui achèterait les deux. Il n'y a qu'une ligne sans danger : $q_1 + q_2 = 1$ (@fig-sp-prix).
+
+::: {#fig-sp-prix}
+
+```{=latex}
+\begin{tikzpicture}[x=5.4cm, y=5.4cm]
+  \fill[rougeA!12] (0,1) -- (1,1) -- (1,0) -- cycle; \fill[orangeA!13] (0,0) -- (0,1) -- (1,0) -- cycle;
+  \draw[axe] (0,0) -- (1.12,0) node[right, etiq] {prix de « pluie »}; \draw[axe] (0,0) -- (0,1.1) node[above, etiq] {prix de « pas de pluie »};
+  \draw[draw=vertA, line width=2.2pt] (0,1) -- (1,0);
+  \node[etiq, anchor=north] at (1,-0.01) {$1$}; \node[etiq, anchor=east] at (-0.01,1) {$1$};
+  \draw[repere] (0.6,0) -- (0.6,0.5) -- (0,0.5); \node[eq] at (0.6,0.5) {}; \node[etiq, anchor=north] at (0.6,-0.01) {$0{,}6$}; \node[etiq, anchor=east] at (-0.01,0.5) {$0{,}5$};
+  \node[etiq, align=center, text=rougeA] at (0.72,0.8) {trop cher : on lui\\ vend les deux}; \node[etiq, align=center, text=orangeA] at (0.27,0.25) {pas assez cher :\\ on les lui achète};
+  \node[etiq, text=vertA, anchor=west] at (1.04,0.16) {prix cohérents}; \draw[draw=vertA] (1.03,0.16) -- (0.86,0.15);
+\end{tikzpicture}
+```
+
+Deux prix. Seule la ligne verte protège d'une perte certaine.
+
+:::
+
+::: {#thm-sp-finetti}
+## Des prix cohérents sont des probabilités (d'après de Finetti)
+
+Des prix $q_1, \dots, q_m$ affichés sur $E_1, \dots, E_m$ sont cohérents si et seulement s'il existe une probabilité $p = (p_1, \dots, p_n)$ sur les états telle que, pour tout $j$,
+$$q_j = p(E_j) = \sum_{s \in E_j}p_s.$$
+:::
+
+::: {.proof}
+À chaque état $s$, on associe le vecteur $a_s \in \mathbb{R}^m$ de coordonnées $\mathbf 1_{E_j}(s) - q_j$. Les prix ne sont **pas** cohérents s'il existe $c \in \mathbb{R}^m$ tel que $a_s \cdot c < 0$ pour tout $s$. D'après le théorème de Gordan, ou bien un tel $c$ existe, ou bien il existe des poids $y_s \ge 0$, non tous nuls, tels que $\sum_sy_sa_s = 0$, et jamais les deux.
+
+Dans le second cas, on pose $p_s = y_s/\sum_ty_t$ : c'est une probabilité, et la coordonnée $j$ de $\sum_sp_sa_s = 0$ s'écrit $p(E_j) - q_j = 0$. Réciproquement, si $q_j = p(E_j)$ pour tout $j$, les poids $y_s = p_s$ conviennent.
+:::
+
+Personne n'a parlé de fréquences, ni de hasard. Celui qui affiche des prix, et ne veut pas être ruiné à coup sûr, obéit aux règles des probabilités. Le théorème ne dit pas que ses prix sont **justes** : un ignorant peut être cohérent.
+
+::: {#cor-sp-regles}
+## Les règles du calcul
+
+Soit des prix cohérents.
+
+1. $q(E) + q(\text{non } E) = 1$. Si $E$ et $F$ ne peuvent pas arriver ensemble, $q(E \text{ ou } F) = q(E) + q(F)$.
+2. On affiche aussi un prix $r$ pour un billet sur $E$ **remboursé si $H$ n'arrive pas**. Si $q(H) > 0$, alors
+$$r = \frac{q(E \text{ et } H)}{q(H)}.$$
+:::
+
+::: {.proof}
+*1.* Ce sont des propriétés de $p$. *2.* Ce billet rapporte $\mathbf 1_H(s)\big(\mathbf 1_E(s) - r\big)$. On l'ajoute à la liste ; la preuve du théorème donne une même probabilité $p$ avec, en plus, $\sum_sp_s\mathbf 1_H(s)\big(\mathbf 1_E(s) - r\big) = 0$, c'est-à-dire $p(E \text{ et } H) = r\,p(H)$.
+:::
+
+La seconde règle est la **probabilité conditionnelle**. Ce n'est pas une définition tombée du ciel : c'est le prix d'un pari que l'on annule.
+
+::: {#exm-sp-trois-prix}
+## Trois billets
+
+Une année peut être humide, moyenne ou sèche. Une personne affiche $0{,}3$ pour « humide », $0{,}3$ pour « moyenne », et $0{,}5$ pour « humide ou moyenne ». Est-elle cohérente ?
+:::
+
+**Résolution.** Il faudrait $0{,}3 + 0{,}3 = 0{,}5$. On lui vend « humide » et « moyenne », pour $0{,}6$, et on lui achète « humide ou moyenne », pour $0{,}5$.
+
+**Résultat.** Non. Les paiements s'annulent dans les trois états, et elle a perdu $0{,}10$. Le troisième prix devait être $0{,}6$.
+
+::: {#exm-sp-annule}
+## Un pari que l'on annule
+
+Un commerçant affiche $0{,}40$ pour « il pleut en mars », et $0{,}30$ pour « il pleut en mars **et** la récolte est bonne ». Quel prix doit-il afficher pour « la récolte est bonne », billet remboursé s'il ne pleut pas en mars ?
+:::
+
+**Résolution.** $r = \dfrac{0{,}30}{0{,}40} = 0{,}75$.
+
+**Résultat.** $0{,}75$ : c'est ce qu'il doit penser de la récolte s'il apprend qu'il a plu. La règle de Bayes, que l'on apprend comme une formule, est ici une protection contre la ruine.
+
+::: {.attention titre="Une hypothèse cachée"}
+La personne accepte d'acheter **et** de vendre au même prix, sans limite. C'est beaucoup demander. Celui qui ne sait rien des chances préférera peut-être acheter à $0{,}20$ et vendre à $0{,}60$. On retrouvera cet écart à la @sec-sp-rien.
+:::
+
+## Une probabilité à soi {#sec-sp-soi}
+
+De Finetti raisonne en dinars, comme si chaque dinar comptait autant. Le chapitre 5 a montré que non. Il faut donc trouver l'échelle et les probabilités **en même temps**.
+
+### Une roulette en plus
+
+Anscombe et Aumann ont une idée simple : à côté des événements sans chances connues, on dispose d'une roulette, dont les chances sont connues. Elle servira de règle graduée.
+
+::: {#def-sp-aa}
+## Acte à loteries, mélange
+
+Dans cette section et dans les suivantes, un **acte** $f = (f_1, \dots, f_n)$ donne dans chaque état $s$ une **loterie** $f_s$ sur des lots $x_1, \dots, x_m$. Il est **constant** s'il donne la même loterie dans tous les états ; on identifie alors l'acte et la loterie. Le **mélange** se fait état par état :
+$$\big(\alpha f + (1 - \alpha)g\big)_s = \alpha f_s + (1 - \alpha)g_s.$$
+:::
+
+L'état se produit d'abord, la roulette tourne ensuite (@fig-sp-arbre).
+
+::: {#fig-sp-arbre}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=1cm, font=\small]
+  \node[boite=bleuA, text width=17mm] (o) at (0,0) {acte $f$};
+  \node[boite=orangeA, text width=25mm] (a) at (4.6,1.35) {bonne année}; \node[boite=orangeA, text width=25mm] (b) at (4.6,-1.35) {sécheresse};
+  \node[boite=grisA, text width=16mm] (a1) at (9.6,2.0) {$900$}; \node[boite=grisA, text width=16mm] (a2) at (9.6,0.7) {$300$}; \node[boite=grisA, text width=16mm] (b1) at (9.6,-0.7) {$500$}; \node[boite=grisA, text width=16mm] (b2) at (9.6,-2.0) {$50$};
+  \draw[fleche] (o.east) -- node[above left=-1pt, etiq] {?} (a.west); \draw[fleche] (o.east) -- node[below left=-1pt, etiq] {?} (b.west);
+  \draw[fleche] (a.east) -- node[above, etiq] {$0{,}5$} (a1.west); \draw[fleche] (a.east) -- node[below, etiq] {$0{,}5$} (a2.west); \draw[fleche] (b.east) -- node[above, etiq] {$0{,}5$} (b1.west); \draw[fleche] (b.east) -- node[below, etiq] {$0{,}5$} (b2.west);
+  \node[etiq] at (2.2,-2.75) {chances inconnues}; \node[etiq] at (7.4,-2.75) {roulette, chances connues};
+\end{tikzpicture}
+```
+
+Le mélange, à pile ou face, de la tomate et du sorgho : un acte à deux étages.
+
+:::
+
+::: {#def-sp-axiomes}
+## Les axiomes
+
+Soit $\succsim$ une préférence sur les actes.
+
+1. **Ordre**, **continuité**, **indépendance** : ceux de la @def-ue-axiomes, avec des actes à la place des loteries.
+2. **Monotonie.** Si $f_s \succsim g_s$ pour **chaque** état $s$ (comparées comme actes constants), alors $f \succsim g$.
+3. **Sensibilité.** Il existe deux actes $f$ et $g$ tels que $f \succ g$.
+:::
+
+La **monotonie** dit deux choses. Si un acte est meilleur dans chaque état, il est meilleur. Et une loterie a la même valeur dans tous les états : le goût ne dépend pas du temps qu'il fait.
+
+::: {#exm-sp-parapluie}
+## Un parapluie
+
+Les lots sont « un parapluie » et « un chapeau ». S'il pleut, une personne préfère le parapluie ; s'il fait beau, le chapeau. Elle ignore le temps de demain, et préfère recevoir un parapluie à coup sûr plutôt qu'un chapeau à coup sûr. Vérifie-t-elle la monotonie ?
+:::
+
+**Résolution.** Soit $f$ : un chapeau s'il fait beau, un parapluie s'il pleut. Soit $g$ : un parapluie dans tous les cas. Comme acte constant, le parapluie est au moins aussi bon que le chapeau : dans chaque état, $g_s \succsim f_s$. La monotonie exige $g \succsim f$. Mais elle préfère $f$.
+
+**Résultat.** Non. Il ne faut pas en conclure qu'elle est absurde : les lots sont mal décrits. « Être mouillé » et « être au sec » en seraient de meilleurs.
+
+### Le théorème
+
+Le premier pas servira deux fois. C'est pourquoi on l'énonce avec une hypothèse plus faible : l'indépendance n'y sert que pour mélanger avec un acte **constant**.
+
+::: {#lem-sp-chance}
+## Un acte vaut une chance
+
+On suppose l'ordre, la continuité, la monotonie, la sensibilité, et l'indépendance au moins quand l'acte ajouté $r$ est constant.
+
+1. Sur les actes constants, la préférence a une utilité espérée $U$. On peut choisir l'échelle pour que le meilleur lot $b$ vaille $1$ et le pire, $w$, vaille $0$ ; on a $b \succ w$.
+2. Tout acte $f$ est équivalent à **une seule** roulette $V(f)\,b + \big(1 - V(f)\big)w$, et $f \succsim g$ si et seulement si $V(f) \ge V(g)$.
+3. $V(f)$ ne dépend que des utilités $v_s = U(f_s)$ : $V(f) = W(v_1, \dots, v_n)$. La fonction $W : [0, 1]^n \to [0, 1]$ est croissante, et $W(c, \dots, c) = c$.
+:::
+
+::: {.proof}
+*1.* Sur les actes constants, les trois axiomes de von Neumann et Morgenstern sont vérifiés : le @thm-ue-vnm s'applique. Si $b \sim w$, toutes les loteries se valent, et la monotonie rend tous les actes équivalents, ce que la sensibilité exclut.
+
+*2.* Dans chaque état, $b \succsim f_s \succsim w$, donc $b \succsim f \succsim w$. La preuve du @lem-ue-chance n'emploie que l'ordre, la continuité et des mélanges de $b$ et de $w$. Elle s'applique donc à $f$ : il existe une chance équivalente, et une seule. Les roulettes se rangent selon la chance de $b$ (@lem-ue-chances).
+
+*3.* Si $U(f_s) \ge U(g_s)$ pour tout $s$, la monotonie donne $V(f) \ge V(g)$. En particulier, des utilités égales donnent des valeurs égales : $V$ est une fonction $W$ des $v_s$, croissante. Tout point $v$ de $[0, 1]^n$ est atteint, par l'acte $f_s = v_sb + (1 - v_s)w$. Si tous les $v_s$ sont égaux à $c$, cet acte est constant, et vaut $c$.
+:::
+
+::: {#thm-sp-aa}
+## Anscombe et Aumann
+
+Une préférence sur les actes vérifie l'ordre, la continuité, l'indépendance, la monotonie et la sensibilité si et seulement s'il existe une utilité espérée $U$ non constante sur les loteries et une probabilité $p$ sur les états telles que
+$$f \succsim g \iff \sum_{s = 1}^np_s\,U(f_s) \ge \sum_{s = 1}^np_s\,U(g_s).$$
+La probabilité $p$ est **unique** ; $U$ est unique au zéro et au degré près.
+:::
+
+::: {.proof}
+**Les axiomes suffisent.** On reprend $U$, $V$ et $W$ du @lem-sp-chance.
+
+*$W$ est affine.* Soit $f$ et $g$ deux actes d'utilités $v$ et $v'$. On remplace $f$, puis $g$, par la roulette équivalente. L'indépendance l'autorise :
+$$\alpha f + (1 - \alpha)g \sim \big[\alpha W(v) + (1 - \alpha)W(v')\big]\,b + \big[1 - \alpha W(v) - (1 - \alpha)W(v')\big]\,w.$$
+Le membre de gauche a pour utilités $\alpha v + (1 - \alpha)v'$, donc $W\big(\alpha v + (1 - \alpha)v'\big) = \alpha W(v) + (1 - \alpha)W(v')$.
+
+*$W$ est une moyenne.* Soit $e_s$ le point qui vaut $1$ dans l'état $s$ et $0$ ailleurs, et $p_s = W(e_s) \ge 0$. Comme $W(0) = 0$, on a $W(tv) = tW(v)$ pour $0 \le t \le 1$. Le point $\frac1nv$ est la moyenne des $n$ points $v_se_s$. Donc
+$$\frac1nW(v) = W\Big(\frac1n\sum_sv_se_s\Big) = \frac1n\sum_sW(v_se_s) = \frac1n\sum_sv_sp_s.$$
+Ainsi $W(v) = \sum_sp_sv_s$. Avec $v = (1, \dots, 1)$ : $\sum_sp_s = 1$.
+
+**Unicité.** $U$ représente les choix entre loteries : le @thm-ue-unicite s'applique. On prend l'échelle où $b$ vaut $1$ et $w$ vaut $0$. L'acte « $b$ si $s$ arrive, $w$ sinon » vaut $p_s$ : il est équivalent à la roulette qui donne $b$ avec la chance $p_s$, et à aucune autre. Les choix fixent donc $p_s$.
+
+**Ils sont nécessaires.** $f \mapsto \sum_sp_sU(f_s)$ conserve les mélanges ; l'ordre, la continuité et l'indépendance en découlent, comme au @thm-ue-vnm. La monotonie vient de $p_s \ge 0$, et la sensibilité de ce que $U$ n'est pas constante.
+:::
+
+La @fig-sp-preuve-aa montre où sert chaque axiome. La fin de la preuve donne plus que l'énoncé : une façon de **lire** les probabilités d'une personne.
+
+::: {#fig-sp-preuve-aa}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 9mm, font=\small]
+  \node[boite=orA, text width=40mm] (o) {Ordre, continuité,\\ indépendance};
+  \node[boite=orA, text width=32mm, right=of o] (m) {Monotonie};
+  \node[boite=orA, text width=32mm, right=of m] (i) {Indépendance, encore};
+  \node[boite=bleuA, text width=40mm, below=of o] (l1) {Une utilité $U$\\ sur les loteries};
+  \node[boite=bleuA, text width=32mm, below=of m] (l2) {Un acte ne vaut que\\ par ses utilités : $W(v)$};
+  \node[boite=bleuA, text width=32mm, below=of i] (l3) {$W$ respecte\\ les mélanges};
+  \node[boite=vertA, text width=84mm, below=of l2] (t) {$W(v) = \sum p_sv_s$ : une probabilité, une seule};
+  \draw[fleche] (o) -- (l1); \draw[fleche] (m) -- (l2); \draw[fleche] (i) -- (l3); \draw[fleche] (l1) -- (l2); \draw[fleche] (l2) -- (l3); \draw[fleche] (l3) |- (t);
+\end{tikzpicture}
+```
+
+Organigramme de la preuve : de cinq axiomes à une probabilité.
+
+:::
+
+::: {#exm-sp-interroger}
+## Lire une probabilité
+
+On demande à une agricultrice : « Préférez-vous recevoir $1\,000$ s'il y a une sécheresse, ou $1\,000$ si la roulette sort un numéro gagnant, avec la chance $\alpha$ ? » Elle prend la roulette pour $\alpha = 0{,}5$, puis pour $0{,}4$ ; elle prend la sécheresse pour $\alpha = 0{,}2$ ; elle hésite pour $0{,}3$. Que sait-on ?
+:::
+
+**Résolution.** Les deux paris offrent les **mêmes** lots, $1\,000$ ou rien. L'utilité ne joue donc aucun rôle. Seules comptent les chances.
+
+**Résultat.** Sa probabilité d'une sécheresse est $0{,}3$. On l'a obtenue sans prononcer le mot « probabilité », et sans rien savoir de son goût du risque. La méthode de De Finetti, elle, aurait mélangé les deux.
+
+::: {#exm-sp-choisir}
+## Et maintenant, semer
+
+Cette agricultrice a l'utilité $\sqrt x$. Que sème-t-elle, avec les revenus de l'@exm-sp-semer ?
+:::
+
+**Résolution.** Tomate : $0{,}7\sqrt{900} + 0{,}3\sqrt{50} \approx 23{,}1$. Sorgho : $0{,}7\sqrt{300} + 0{,}3\sqrt{500} \approx 18{,}8$. Blé : $\sqrt{400} = 20$.
+
+**Résultat.** La tomate, qui vaut pour elle $535$ sûrs. Une fois $p$ connue, tout ce qui a été dit aux chapitres 4 à 6 s'applique.
+
+### Sans roulette : Savage
+
+Savage n'a pas besoin de roulette. Ses actes donnent directement des lots. Son axiome principal est le suivant.
+
+::: {#def-sp-sure}
+## Principe de la chose sûre
+
+Quand deux actes donnent le **même** résultat si un événement $E$ arrive, le choix entre eux ne dépend pas de ce résultat commun.
+:::
+
+C'est l'indépendance du chapitre 4, où un événement remplace une chance. Ce qui arrive de toute façon ne doit pas compter.
+
+::: {.enonce titre="Théorème de Savage (1954), énoncé sans démonstration"}
+On considère les actes qui ne prennent qu'un nombre fini de valeurs. Si une préférence vérifie les six premiers axiomes de Savage, dont l'ordre et le principe de la chose sûre, il existe une utilité $u$ et une **seule** probabilité $p$ sur les événements telles que $f \succsim g$ si et seulement si $\mathrm{E}_p[u(f)] \ge \mathrm{E}_p[u(g)]$.
+:::
+
+Le prix à payer est ailleurs : l'un des axiomes demande que l'on puisse découper le monde en événements aussi peu probables que l'on veut. Il faut donc une infinité d'états. La roulette d'Anscombe et Aumann évite cette difficulté ; c'est pourquoi leur preuve tient en une page.
+
+::: {.portrait nom="Leonard Jimmie Savage" dates="1917 – 1971" lieux="Detroit, Chicago, New Haven" initiales="LS" image="images/portraits/savage.jpg" index="Savage, Leonard Jimmie"}
+**Un prénom donné par une infirmière.** Il naît à Detroit sous le nom de Leonard Ogashevitz. Sa mère est gravement malade, et une infirmière inscrit « Jimmie » sur le registre de l'hôpital ; le prénom lui reste. Il change de nom pendant la guerre. Docteur en mathématiques de l'université du Michigan en 1941, il publie en 1948, avec Milton Friedman, une étude sur l'utilité et le risque. Il enseigne à Yale à la fin de sa vie.
+
+**Lien avec le chapitre.** *The Foundations of Statistics*, en 1954, réunit les idées de Ramsey, de De Finetti et de von Neumann. Des choix, et rien d'autre, on tire à la fois ce qu'une personne aime et ce qu'elle croit.
+
+::: {.plusloin}
+@Savage1954 ; @FriedmanSavage1948 ; notice de l'archive MacTutor [@MacTutorSavage].
+:::
+:::
+
+## Les urnes d'Ellsberg {#sec-sp-ellsberg}
+
+::: {#exm-sp-ellsberg}
+## Deux questions
+
+Une urne contient $90$ boules (@fig-sp-urne). Trente sont rouges. Les soixante autres sont noires ou jaunes, dans une proportion que l'on ne connaît pas. On tire une boule.
+
+- **Première question.** Recevoir $100$ si elle est **rouge**, ou si elle est **noire** ?
+- **Seconde question.** Recevoir $100$ si elle est **rouge ou jaune**, ou si elle est **noire ou jaune** ?
+
+Répondez avant de lire la suite.
+:::
+
+::: {#fig-sp-urne}
+
+```{=latex}
+\begin{tikzpicture}[x=0.56cm, y=0.56cm]
+  \foreach \j in {0,...,4} {\foreach \i in {0,...,5} {\fill[rougeA!85] (\i,\j) circle (0.21cm);} \foreach \i in {7,...,18} {\fill[grisA!28] (\i,\j) circle (0.21cm); \node[etiq, text=grisA!90] at (\i,\j) {?};}}
+  \draw[draw=bleuA, line width=1pt, rounded corners=5pt] (-0.8,-0.8) rectangle (18.8,4.8);
+  \node[etiq, text=rougeA] at (2.5,-1.4) {$30$ rouges}; \node[etiq] at (12.5,-1.4) {$60$ noires ou jaunes};
+\end{tikzpicture}
+```
+
+L'urne d'Ellsberg.
+
+:::
+
+**Résolution.** Beaucoup de gens répondent « rouge », puis « noire ou jaune ». Dans les deux cas, ils prennent le pari dont ils connaissent les chances : $30$ sur $90$, puis $60$ sur $90$.
+
+**Résultat.** Ces deux réponses semblent sages. Elles sont pourtant incompatibles avec toute probabilité, comme on va le voir.
+
+::: {#prp-sp-ellsberg}
+## Aucune probabilité
+
+Soit $u(100) > u(0)$. Il n'existe aucune probabilité sur les trois couleurs pour laquelle « rouge » est strictement préféré à « noire », et « noire ou jaune » strictement préféré à « rouge ou jaune ». Ces choix violent le principe de la chose sûre.
+:::
+
+::: {.proof}
+Un pari de $100$ sur l'événement $E$ vaut $u(0) + p(E)\big(u(100) - u(0)\big)$. Le premier choix donne $p_R > p_N$. Le second donne $p_N + p_J > p_R + p_J$, donc $p_N > p_R$ : contradiction.
+
+*Chose sûre.* Si la boule est jaune, les deux paris de chaque question donnent le même résultat : rien dans la première, $100$ dans la seconde. Si l'on efface le jaune, les deux questions sont identiques.
+:::
+
+::: {#fig-sp-ellsberg}
+
+```{=latex}
+\begin{tikzpicture}[x=0.155cm, y=5.4cm]
+  \draw[axe] (0,0) -- (66,0) node[right, etiq] {boules noires}; \draw[axe] (0,0) -- (0,1.1) node[above, etiq] {chance de gagner};
+  \foreach \y/\t in {0.3333/{\frac13},0.6667/{\frac23},1/1} {\draw[draw=grisA!22] (0,\y) -- (60,\y); \node[etiq, anchor=east] at (0,\y) {$\t$};} \foreach \x in {0,30,60} {\node[etiq, anchor=north] at (\x,-0.01) {$\x$};}
+  \draw[draw=rougeA, line width=1.8pt] (0,0.3333) -- (60,0.3333); \draw[draw=grisA!90!black, line width=1.8pt] (0,0) -- (60,0.6667);
+  \draw[draw=vertA, line width=1.8pt] (0,0.6667) -- (60,0.6667); \draw[draw=orangeA, line width=1.8pt] (0,1) -- (60,0.3333);
+  \node[etiq, text=rougeA, anchor=south west] at (3,0.335) {rouge}; \node[etiq, anchor=north west] at (15,0.14) {noire}; \node[etiq, text=vertA, anchor=north west] at (3,0.66) {noire ou jaune}; \node[etiq, text=orangeA, anchor=south west] at (12,0.88) {rouge ou jaune};
+\end{tikzpicture}
+```
+
+Les quatre paris, selon le nombre de boules noires. Les deux paris préférés sont les deux lignes plates.
+
+:::
+
+La @fig-sp-ellsberg montre ce qui se passe. À gauche, « noire » est un mauvais pari ; à droite, c'est « rouge ou jaune ». Celui qui préfère les lignes plates raisonne comme si l'urne était **à gauche** dans la première question, et **à droite** dans la seconde. Aucune urne n'est des deux côtés à la fois.
+
+::: {#exm-sp-prix-urne}
+## Afficher des prix sur l'urne
+
+Une personne donne $33$ dinars pour « $100$ si rouge », et seulement $20$ pour « $100$ si noire » comme pour « $100$ si jaune ». Elle affiche ces prix à l'achat **et** à la vente. Que lui arrive-t-il ?
+:::
+
+**Résolution.** Les trois billets lui sont achetés pour $33 + 20 + 20 = 73$. L'un d'eux paie $100$.
+
+**Résultat.** Elle perd $27$ à coup sûr. Elle a une façon simple de se défendre : refuser de **vendre** à $20$. Ne pas avoir de probabilité ne ruine personne, si l'on a le droit de ne pas jouer.
+
+**Ce n'est pas Allais.** Au chapitre 4, les chances étaient toutes connues ; c'est leur emploi qui faisait problème. Ici, ce sont les chances elles-mêmes qui manquent. On peut accepter l'indépendance sur les roulettes et la refuser sur les urnes : c'est ce que fera la @sec-sp-pire.
+
+::: {.portrait nom="Daniel Ellsberg" dates="1931 – 2023" lieux="Chicago, Harvard, Santa Monica" initiales="DE" image="images/portraits/ellsberg.jpg" index="Ellsberg, Daniel"}
+**Un théoricien de la décision.** Né à Chicago, il étudie à Harvard et à Cambridge, puis sert trois ans dans l'infanterie de marine. Il travaille à la RAND Corporation. Son article de 1961 donne l'essentiel de sa thèse, *Risk, Ambiguity and Decision*, soutenue à Harvard en 1962.
+
+**L'autre raison de sa célébrité.** En 1969, il photocopie une étude secrète du ministère de la Défense sur la guerre du Viêt Nam, à laquelle il a collaboré. La presse la publie en 1971 sous le nom de *Pentagon Papers*.
+
+**Lien avec le chapitre.** L'article ne s'arrête pas à un contre-exemple. Il propose aussi une règle de décision, qui donne du poids au pire cas quand on se fie peu à ses propres chances.
+
+::: {.plusloin}
+@Ellsberg1961 ; notice biographique de son site [@EllsbergBio] ; @Moscati2024.
+:::
+:::
+
+## La pire des chances possibles {#sec-sp-pire}
+
+### Deux axiomes plus faibles
+
+Que garde-t-on, quand on accepte les réponses d'Ellsberg ? Presque tout.
+
+::: {#def-sp-faibles}
+## Indépendance faible, goût du mélange
+
+1. **Indépendance faible.** Pour tous actes $f$, $g$, tout acte **constant** $r$ et tout $\alpha \in {]0, 1[}$ : $f \succsim g$ si et seulement si $\alpha f + (1 - \alpha)r \succsim \alpha g + (1 - \alpha)r$.
+2. **Goût du mélange.** Si $f \sim g$, alors $\alpha f + (1 - \alpha)g \succsim g$ pour tout $\alpha \in {]0, 1[}$.
+:::
+
+Mélanger avec un acte constant n'apporte aucune protection contre l'ignorance : cela ne doit rien changer. Mélanger deux actes incertains, en revanche, peut en apporter une : l'un paie quand l'autre ne paie pas.
+
+::: {#def-sp-pire}
+## Utilité du pire cas
+
+Soit $C$ un ensemble non vide, convexe et fermé de probabilités sur les états. L'**utilité du pire cas** d'un acte $f$ est
+$$V(f) = \min_{p \in C}\ \sum_{s = 1}^np_s\,U(f_s).$$
+:::
+
+$C$ est l'ensemble des probabilités que la personne tient pour possibles. Pour chaque acte, elle retient la plus défavorable. Attention : ce n'est pas la même pour tous les actes.
+
+::: {#exm-sp-pire-urne}
+## Ellsberg, expliqué
+
+$C$ est l'ensemble des urnes possibles : $p_R = \frac13$, et $p_N$ entre $0$ et $\frac23$. L'utilité de $100$ est $100$, celle de $0$ est $0$. Évaluer les quatre paris, puis le pari « on tire à pile ou face entre noire et jaune ».
+:::
+
+**Résolution.** Le minimum est atteint au bout du segment : aucune noire, ou aucune jaune.
+
+| pari | pire urne | valeur |
+|:----------------------|:-----------------|:------:|
+| rouge | toutes | $33{,}3$ |
+| noire | aucune noire | $0$ |
+| noire ou jaune | toutes | $66{,}7$ |
+| rouge ou jaune | aucune jaune | $33{,}3$ |
+| noire **ou bien** jaune, à pile ou face | toutes | $33{,}3$ |
+
+**Résultat.** Rouge bat noire, et « noire ou jaune » bat « rouge ou jaune » : ce sont les réponses observées. Le dernier pari est le mélange de deux actes de valeur nulle. Il vaut $33{,}3$ : c'est le goût du mélange, à l'état pur.
+
+### Le théorème
+
+::: {#thm-sp-gs}
+## Gilboa et Schmeidler
+
+Une préférence sur les actes vérifie l'ordre, la continuité, la monotonie, la sensibilité, l'indépendance faible et le goût du mélange si et seulement s'il existe une utilité espérée $U$ non constante et un ensemble $C$ non vide, convexe et fermé de probabilités tels que
+$$f \succsim g \iff \min_{p \in C}\sum_sp_sU(f_s) \ge \min_{p \in C}\sum_sp_sU(g_s).$$
+L'ensemble $C$ est unique.
+:::
+
+::: {.proof}
+**Les axiomes suffisent.** Le @lem-sp-chance s'applique : on dispose de $U$, de $V$ et de $W$, croissante, avec $W(c, \dots, c) = c$. On note $\mathbf 1 = (1, \dots, 1)$.
+
+*Premier pas : ajouter une constante.* Soit $c \in [0, 1]$. L'acte $f$, d'utilités $v$, équivaut à une roulette $k$ qui vaut $W(v)$. L'indépendance faible, avec un acte constant $r$ d'utilité $c$, donne $\alpha f + (1 - \alpha)r \sim \alpha k + (1 - \alpha)r$, donc
+$$W\big(\alpha v + (1 - \alpha)c\mathbf 1\big) = \alpha W(v) + (1 - \alpha)c. \qquad (*)$$
+
+*Deuxième pas : $W$ est concave.* Soit $v$, $v'$ et $\alpha$, avec $\delta = W(v) - W(v') \ge 0$. On rend les deux points équivalents : $\hat v = \frac12v$ et $\hat v' = \frac12v' + \frac12\delta\mathbf 1$. D'après $(*)$, $W(\hat v) = \frac12W(v)$ et $W(\hat v') = \frac12W(v') + \frac12\delta = \frac12W(v)$. Le goût du mélange donne $W\big(\alpha\hat v + (1 - \alpha)\hat v'\big) \ge \frac12W(v)$. Or $\alpha\hat v + (1 - \alpha)\hat v' = \frac12\big(\alpha v + (1 - \alpha)v'\big) + \frac12(1 - \alpha)\delta\mathbf 1$. D'après $(*)$,
+$$\tfrac12W\big(\alpha v + (1 - \alpha)v'\big) + \tfrac12(1 - \alpha)\delta \ge \tfrac12W(v),$$
+c'est-à-dire $W\big(\alpha v + (1 - \alpha)v'\big) \ge W(v) - (1 - \alpha)\delta = \alpha W(v) + (1 - \alpha)W(v')$.
+
+*Troisième pas : une pente est une probabilité.* Soit $v$ à l'intérieur du cube. $W$ étant concave, elle a un sur-gradient $g$ en $v$ : $W(y) \le W(v) + g \cdot (y - v)$ pour tout $y$ du cube.
+
+- Soit $c \in [0, 1]$, et $t > 0$ petit. Pour $y = v + t(c\mathbf 1 - v)$, $(*)$ donne $W(y) - W(v) = t\big(c - W(v)\big)$. Pour $y = v - t(c\mathbf 1 - v)$, $v$ est un mélange de $y$ et de $c\mathbf 1$, et $(*)$ donne $W(y) - W(v) = -t\big(c - W(v)\big)$. Le sur-gradient fournit donc deux inégalités de sens contraires, d'où $c - W(v) = g \cdot (c\mathbf 1 - v)$.
+- Avec $c = 0$ : $W(v) = g \cdot v$. Par différence avec $c = 1$ : $g \cdot \mathbf 1 = 1$.
+- $W$ est croissante, donc $0 \le W(v + te_s) - W(v) \le tg_s$, et $g_s \ge 0$.
+
+Ainsi $g$ est une probabilité, $W(v) = g \cdot v$, et $W(y) \le g \cdot y$ pour tout $y$ du cube.
+
+*Quatrième pas : l'ensemble.* Soit $C$ l'ensemble des probabilités $p$ telles que $p \cdot y \ge W(y)$ pour tout $y$ du cube. Il est convexe et fermé, et contient tous les $g$ du troisième pas. Donc $W(v) = \min_{p \in C}p \cdot v$ pour $v$ intérieur. Si $v$ est au bord, on prend $v_t = (1 - t)v + \frac t2\mathbf 1$, qui est intérieur, et $p_t \in C$ avec $p_t \cdot v_t = W(v_t) = (1 - t)W(v) + \frac t2$. Quand $t \to 0$, une suite extraite de $p_t$ tend vers $p \in C$, et $p \cdot v = W(v)$.
+
+**Unicité.** Comme au @thm-sp-aa, $U$ est fixée par les loteries, et $W$ par les choix. Supposons que $C$ et $C'$ donnent la même fonction $W$, et que $p \in C'$ ne soit pas dans $C$. On sépare $p$ de $C$ : il existe $v$ tel que $p \cdot v < \min_{q \in C}q \cdot v$. Remplacer $v$ par $av + b\mathbf 1$, avec $a > 0$, conserve cette inégalité, car $p \cdot \mathbf 1 = q \cdot \mathbf 1 = 1$ : on peut donc prendre $v$ dans le cube. Alors $W(v) \le p \cdot v < W(v)$ : contradiction.
+
+**Ils sont nécessaires.** $V$ est continue le long des mélanges, d'où l'ordre et la continuité. Si $r$ est constant, d'utilité $c$, $V\big(\alpha f + (1 - \alpha)r\big) = \alpha V(f) + (1 - \alpha)c$ : c'est l'indépendance faible. Un minimum de fonctions affines est concave : c'est le goût du mélange. La monotonie et la sensibilité sont immédiates.
+:::
+
+::: {#fig-sp-preuve-gs}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 9mm, font=\small]
+  \node[boite=orA, text width=35mm] (a1) {Indépendance faible}; \node[boite=bleuA, text width=66mm, right=of a1] (b1) {Ajouter une constante ajoute\\ cette constante à la valeur};
+  \node[boite=orA, text width=35mm, below=of a1] (a2) {Goût du mélange}; \node[boite=bleuA, text width=66mm, below=of b1] (b2) {La valeur $W$ est concave};
+  \node[boite=orA, text width=35mm, below=of a2] (a3) {Sur-gradient\\ (\emph{Mathématiques 3})}; \node[boite=bleuA, text width=66mm, below=of b2] (b3) {En chaque point, $W$ a une pente,\\ et cette pente est une probabilité};
+  \node[boite=vertA, text width=66mm, below=of b3] (b4) {$W(v)$ est la plus petite des moyennes :\\ $\min_{p \in C}\,p \cdot v$};
+  \foreach \i in {1,2,3} {\draw[fleche] (a\i) -- (b\i);} \draw[fleche] (b1) -- (b2); \draw[fleche] (b2) -- (b3); \draw[fleche] (b3) -- (b4);
+\end{tikzpicture}
+```
+
+Organigramme de la preuve de Gilboa et Schmeidler.
+
+:::
+
+Personne n'a mis un ensemble de probabilités dans les axiomes. Il sort de la preuve : ce sont les **pentes** d'une fonction concave.
+
+::: {#cor-sp-unique}
+## Quand l'ensemble se réduit à un point
+
+Sous les hypothèses du @thm-sp-gs, l'indépendance vaut pour **tous** les actes si et seulement si $C$ ne contient qu'une probabilité.
+:::
+
+::: {.proof}
+Si $C = \{p\}$, on a la formule du @thm-sp-aa, donc l'indépendance. Réciproquement, l'indépendance donne une probabilité $p$ par le @thm-sp-aa ; l'ensemble $\{p\}$ convient, et $C$ est unique.
+:::
+
+::: {#exm-sp-lire}
+## Lire un ensemble
+
+L'agricultrice de l'@exm-sp-interroger a un voisin. Il hésite entre « $1\,000$ s'il y a une sécheresse » et une roulette de chance $0{,}2$. Il hésite aussi entre « $1\,000$ s'il **n'**y a **pas** de sécheresse » et une roulette de chance $0{,}4$. Que croit-il ?
+:::
+
+**Résolution.** Soit $C$ l'ensemble des chances de sécheresse entre $\underline p$ et $\overline p$. Le premier pari vaut $\underline p$, donc $\underline p = 0{,}2$. Le second vaut $1 - \overline p$, donc $\overline p = 0{,}6$.
+
+**Résultat.** $C = [0{,}2\,; 0{,}6]$. Les deux réponses font $0{,}6$ au total, et non $1$. Ce qui manque, $0{,}4$, est la largeur de son ignorance.
+
+::: {#exm-sp-pire-cultures}
+## Semer avec un ensemble
+
+Que sème ce voisin, s'il compte en dinars ? (Revenus de l'@exm-sp-semer.)
+:::
+
+**Résolution.** Blé : $400$. Tomate : la pire chance est $0{,}6$ ; $0{,}4 \times 900 + 0{,}6 \times 50 = 390$. Sorgho : la pire chance est $0{,}2$ ; $0{,}8 \times 300 + 0{,}2 \times 500 = 340$.
+
+**Résultat.** Le blé, que personne ne choisissait avec une probabilité connue. Et pourtant, il ne craint pas le **risque** : il compte en dinars. Il craint l'**ignorance** (@fig-sp-coude).
+
+::: {#fig-sp-coude}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0088cm, y=0.0072cm]
+  \draw[axe] (0,0) -- (1060,0) node[right, etiq] {bonne année}; \draw[axe] (0,0) -- (0,800) node[above, etiq] {sécheresse};
+  \foreach \x in {200,400,600,800,1000} {\draw (\x,0) -- (\x,-8); \node[etiq, anchor=north] at (\x,-10) {$\x$};} \foreach \y in {200,400,600} {\draw (0,\y) -- (-8,\y); \node[etiq, anchor=east] at (-10,\y) {$\y$};}
+  \draw[draw=grisA!60, dashed, line width=0.8pt] (0,0) -- (740,740) node[right, etiq] {revenu sûr};
+  \draw[draw=violetA!55, line width=1.3pt] (175,800) -- (300,300) -- (750,0); \draw[draw=violetA, line width=1.7pt] (300,800) -- (400,400) -- (1000,0);
+  \draw[draw=orangeA, line width=1.1pt, dashed] (900,50) -- (300,500);
+  \node[eq] at (400,400) {}; \node[eq] at (900,50) {}; \node[eq] at (300,500) {}; \node[circle, fill=orangeA, inner sep=1.8pt] at (414.3,414.3) {};
+  \node[etiq, anchor=north] at (372,350) {blé}; \node[etiq, anchor=south west] at (905,55) {tomate}; \node[etiq, anchor=east] at (236,505) {sorgho}; \node[etiq, text=orangeA, anchor=west] at (445,430) {mélange};
+\end{tikzpicture}
+```
+
+Ce que vaut un acte pour le voisin. Chaque courbe violette joint des actes de même valeur ; elle a un coude sur la droite des revenus sûrs.
+
+:::
+
+Le coude est la signature du pire cas. Au-dessous de la diagonale, la sécheresse est la mauvaise nouvelle, et il lui donne la chance $0{,}6$ ; au-dessus, c'est l'inverse. Au chapitre 5, les courbes étaient lisses : près de la certitude, un petit risque ne coûtait presque rien. Ici, il coûte tout de suite. Voici ce que cela change.
+
+## Ne rien faire {#sec-sp-rien}
+
+::: {#def-sp-inaction}
+## Prix d'achat, prix de vente
+
+Un **titre** rapporte $z_s$ dans l'état $s$. Pour une personne dont les probabilités possibles forment l'ensemble $C$, le **prix d'achat** et le **prix de vente** sont
+$$\underline\pi = \min_{p \in C}\sum_sp_sz_s, \qquad \overline\pi = \max_{p \in C}\sum_sp_sz_s.$$
+:::
+
+::: {#prp-sp-inaction}
+## Entre les deux, rien (d'après Dow et Werlang)
+
+Une personne a une fortune sûre $w$, une utilité du pire cas, et une utilité de l'argent $u$ concave et dérivable, avec $u' > 0$. Le titre se vend et s'achète au prix $\pi$.
+
+1. Si $\underline\pi \le \pi \le \overline\pi$, ne rien faire est optimal.
+2. Si $\pi < \underline\pi$, elle achète ; si $\pi > \overline\pi$, elle vend.
+:::
+
+::: {.proof}
+Avec $x$ titres ($x < 0$ : vendus), elle reçoit $w + x(z_s - \pi)$ dans l'état $s$. Soit $V(x)$ la valeur de cette position.
+
+*1.* Soit $x > 0$, et $p \in C$ telle que $p \cdot z = \underline\pi$. L'inégalité de Jensen donne
+$$V(x) \le \sum_sp_su\big(w + x(z_s - \pi)\big) \le u\big(w + x(\underline\pi - \pi)\big) \le u(w).$$
+Pour $x < 0$, on prend $p$ telle que $p \cdot z = \overline\pi$ : $V(x) \le u\big(w + x(\overline\pi - \pi)\big) \le u(w)$.
+
+*2.* Soit $\pi < \underline\pi$. Pour $x < 0$, le même calcul avec $\overline\pi > \pi$ donne $V(x) < u(w)$. Pour $x > 0$ petit, $u\big(w + x(z_s - \pi)\big) \ge u(w) + xu'(w)(z_s - \pi) - \varepsilon x$ dans chaque état, où $\varepsilon$ est aussi petit que l'on veut. Donc $V(x) \ge u(w) + x\big[u'(w)(\underline\pi - \pi) - \varepsilon\big] > u(w)$. L'autre cas est symétrique.
+:::
+
+Avec une seule probabilité, $\underline\pi = \overline\pi$ : la zone d'inaction se réduit à un point. Le chapitre 5 disait « toujours un peu » (@prp-ar-unpeu). Ici, on peut très bien ne rien vouloir du tout.
+
+::: {#exm-sp-titre}
+## Un titre mal connu
+
+Un titre rapporte $160$ si une réforme passe, $60$ sinon. La chance qu'elle passe est entre $0{,}3$ et $0{,}6$. À quels prix achète-t-on ? Vend-on ?
+:::
+
+**Résolution.** $\underline\pi = 0{,}3 \times 160 + 0{,}7 \times 60 = 90$. $\overline\pi = 0{,}6 \times 160 + 0{,}4 \times 60 = 120$.
+
+**Résultat.** On achète sous $90$, on vend au-dessus de $120$. Entre les deux, on s'abstient (@fig-sp-inaction). Ce n'est pas de l'indécision : c'est la meilleure décision.
+
+::: {#fig-sp-inaction}
+
+```{=latex}
+\begin{tikzpicture}[x=0.105cm, y=0.095cm]
+  \fill[grisA!13] (90,-26) rectangle (120,32);
+  \draw[axe] (56,0) -- (158,0) node[right, etiq] {prix}; \draw[axe] (60,-28) -- (60,36) node[above, etiq] {gain au pire, par titre};
+  \foreach \y in {-20,20} {\draw (60,\y) -- (59,\y); \node[etiq, anchor=east] at (59,\y) {$\y$};} \node[etiq, anchor=east] at (59,0) {$0$};
+  \draw[draw=bleuA!45, line width=1.1pt, dashed] (90,0) -- (115,-25); \draw[draw=orangeA!55, line width=1.1pt, dashed] (120,0) -- (95,-25);
+  \draw[draw=bleuA, line width=1.9pt] (60,30) -- (90,0); \draw[draw=vertA, line width=2.2pt] (90,0) -- (120,0); \draw[draw=orangeA, line width=1.9pt] (120,0) -- (150,30);
+  \node[eq] at (90,0) {}; \node[eq] at (120,0) {}; \node[etiq, anchor=north east] at (89,-1) {$90$}; \node[etiq, anchor=north west] at (121,-1) {$120$};
+  \node[etiq, text=bleuA, anchor=west] at (76,19) {acheter}; \node[etiq, text=orangeA, anchor=east] at (134,19) {vendre}; \node[etiq, text=vertA] at (105,5) {ne rien faire};
+\end{tikzpicture}
+```
+
+Le gain au pire d'un titre acheté, ou vendu. Entre $90$ et $120$, les deux feraient perdre.
+
+:::
+
+::: {#exm-sp-trois-personnes}
+## Trois personnes, un prix
+
+Le titre vaut $110$ sur le marché. Amel est la personne de l'@exm-sp-titre. Badis est sûr que la chance est $0{,}7$ ; Chafia, qu'elle est $0{,}45$. Qui achète ? Qui vend ?
+:::
+
+**Résolution.** Badis : le titre vaut $0{,}7 \times 160 + 0{,}3 \times 60 = 130$. Chafia : $0{,}45 \times 160 + 0{,}55 \times 60 = 105$.
+
+**Résultat.** Badis achète, Chafia vend, Amel ne fait rien. Le prix ne lui dit rien d'utile. Si tout le monde lui ressemble, il n'y a plus d'échanges, sans que personne ait changé d'avis sur la réforme.
+
+## Se couvrir contre l'ignorance {#sec-sp-couvrir}
+
+::: {#prp-sp-couvrir}
+## Mélanger peut suffire
+
+Soit $f$ et $g$ deux actes en dinars, une personne qui compte en dinars, et $V(f) = \min_{p \in C}p \cdot f$. Pour $0 < \alpha < 1$,
+$$V\big(\alpha f + (1 - \alpha)g\big) \ge \alpha V(f) + (1 - \alpha)V(g),$$
+avec égalité si et seulement s'il existe une probabilité de $C$ qui est la pire **à la fois** pour $f$ et pour $g$.
+:::
+
+::: {.proof}
+Pour tout $p \in C$, $p \cdot \big(\alpha f + (1 - \alpha)g\big) = \alpha\,p \cdot f + (1 - \alpha)\,p \cdot g \ge \alpha V(f) + (1 - \alpha)V(g)$. On prend le minimum, atteint en un $p^*$. L'égalité a lieu si et seulement si $p^* \cdot f = V(f)$ et $p^* \cdot g = V(g)$ pour un tel $p^*$.
+:::
+
+Au chapitre 5, on mélangeait pour réduire le **risque**. Une personne neutre au risque n'y gagnait rien. Ici, même elle peut y gagner.
+
+::: {#exm-sp-melange}
+## Tomate et sorgho
+
+Le voisin de l'@exm-sp-pire-cultures peut partager son champ. Quelle part $x$ de tomate choisit-il, le reste en sorgho ?
+:::
+
+**Résolution.** Bonne année : $300 + 600x$. Sécheresse : $500 - 450x$. Si $x$ est petit, la sécheresse est la bonne nouvelle, la pire chance est $0{,}2$, et la valeur est $340 + 390x$. Si $x$ est grand, la pire chance est $0{,}6$, et la valeur est $420 - 30x$. Les deux droites se coupent en $x = \frac{4}{21} \approx 0{,}19$.
+
+**Résultat.** $19\,\%$ de tomate, $81\,\%$ de sorgho : $414$, **quoi qu'il arrive** (@fig-sp-couverture). C'est mieux que le blé. Chaque culture seule est une mauvaise réponse à l'ignorance ; ensemble, elles l'effacent.
+
+::: {#fig-sp-couverture}
+
+```{=latex}
+\begin{tikzpicture}[x=9.4cm, y=0.047cm]
+  \draw[axe] (0,330) -- (1.08,330) node[right, etiq] {part de tomate}; \draw[axe] (0,330) -- (0,438) node[above, etiq] {valeur au pire};
+  \foreach \y in {340,360,380,400,420} {\draw[draw=grisA!22] (0,\y) -- (1,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};} \foreach \x/\t in {0/0,0.5/{0{,}5},1/1} {\node[etiq, anchor=north] at (\x,328) {$\t$};}
+  \draw[draw=vertA, line width=1.3pt, dashed] (0,400) -- (1,400); \draw[draw=violetA, line width=2pt] (0,340) -- (0.1905,414.3) -- (1,390);
+  \draw[repere] (0.1905,330) -- (0.1905,414.3); \node[eq] at (0.1905,414.3) {}; \node[etiq, anchor=north] at (0.1905,328) {$0{,}19$}; \node[etiq, anchor=south] at (0.1905,417) {$414$};
+  \node[etiq, text=vertA, anchor=north] at (0.45,399) {blé}; \node[etiq, anchor=west] at (1.01,390) {tomate}; \node[etiq, anchor=west] at (0.035,344) {sorgho};
+\end{tikzpicture}
+```
+
+La valeur du champ partagé. Le sommet est le seul mélange dont le revenu ne dépend plus du temps.
+
+:::
+
+::: {#exm-sp-meme-pire}
+## Un mélange inutile
+
+Le voisin envisage la tomate et le maïs, qui rapporte $700$ ou $100$. Que gagne-t-il à partager le champ en deux ?
+:::
+
+**Résolution.** Maïs : $0{,}4 \times 700 + 0{,}6 \times 100 = 340$. Moitié-moitié : $800$ ou $75$, soit $0{,}4 \times 800 + 0{,}6 \times 75 = 365$.
+
+**Résultat.** $365$ est la moyenne de $390$ et de $340$ : rien de gagné. Les deux cultures craignent la **même** chose. Pour se couvrir, il faut des actes qui n'ont pas la même pire probabilité.
+
+Comment être sûr que $414$ est le mieux que l'on puisse faire, même en mélangeant les trois cultures ? Il suffit d'une probabilité bien choisie.
+
+::: {#prp-sp-certificat}
+## Une preuve par la chance la plus gênante
+
+Soit des actes $f^1, \dots, f^k$ en dinars, et un mélange $g$ de ces actes. S'il existe $p^* \in C$ telle que $p^* \cdot f^i \le V(g)$ pour tout $i$, aucun mélange de ces actes ne vaut plus que $g$.
+:::
+
+::: {.proof}
+Soit $h = \sum_i\alpha_if^i$ un autre mélange. Alors $V(h) \le p^* \cdot h = \sum_i\alpha_i\,p^* \cdot f^i \le V(g)$.
+:::
+
+Ici, $p^*$ donne à la sécheresse la chance $\frac47$, qui est bien entre $0{,}2$ et $0{,}6$. L'@exm-sp-semer a montré qu'alors aucune culture ne rapporte plus de $414$. Le mieux que l'on puisse **garantir** est ce que l'on aurait devant la chance la plus **gênante**.
+
+La @fig-sp-decider résume la conduite à tenir.
+
+::: {#fig-sp-decider}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=27mm, inner sep=0pt] (a) {Un acte est-il meilleur dans tous les états ?};
+  \node[boite=vertA, text width=60mm, right=of a] (a1) {Le prendre : les chances\\ ne comptent pas};
+  \node[decision, below=of a, text width=27mm, inner sep=0pt] (b) {A-t-on une seule probabilité ?};
+  \node[boite=bleuA, text width=60mm, right=of b] (b1) {Utilité espérée :\\ chapitres 4 à 6};
+  \node[decision, below=of b, text width=27mm, inner sep=0pt] (c) {Peut-on mélanger deux actes opposés ?};
+  \node[boite=violetA, text width=60mm, right=of c] (c1) {Se couvrir : chercher le mélange\\ dont la valeur au pire est la plus haute};
+  \node[boite=grisA, text width=60mm, below=of c1] (d) {Comparer les pires cas ; s'abstenir\\ si acheter et vendre font perdre};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) |- node[near start, right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : décider quand on connaît mal les chances.
+
+:::
+
+## Regards et données {#sec-sp-regards}
+
+::: {.donnees titre="Craint-on vraiment l'ignorance ?"}
+**Une moitié, pas tous.** Dimmock et ses coauteurs posent une question à la Ellsberg, avec un gain réel, à $2\,991$ Américains. $52\,\%$ préfèrent l'urne connue, $38\,\%$ l'urne inconnue, et $10\,\%$ sont indifférents [@DimmockEtAl2015].
+
+**Cela dépend de la question.** Kocher, Lahno et Trautmann retrouvent la crainte de l'ignorance pour des gains de chance moyenne. Pour des pertes, ou des chances faibles, ils observent surtout de l'indifférence, ou l'attitude contraire [@KocherLahnoTrautmann2018]. Trautmann et van de Kuilen passent en revue l'ensemble de ces travaux [@TrautmannKuilen2015].
+
+**Urnes inconnues, roulettes à deux étages.** Halevy montre que l'attitude devant une urne inconnue est très liée à l'attitude devant une loterie dont les lots sont des loteries [@Halevy2007]. Une partie de ce que l'on appelle « ignorance » est peut-être de la difficulté à calculer.
+
+**Aux champs.** Bryan étudie des agriculteurs du Malawi et du Kenya, à partir de deux expériences de terrain. Une assurance qui ne couvre qu'une partie des cas protège mal, à leurs yeux, celui qui connaît mal la technique qu'on lui propose [@Bryan2019].
+:::
+
+::: {.critique titre="Sagesse ou erreur ?"}
+**L'objection de Raiffa.** Une urne contient des boules noires et des jaunes, on ne sait combien. On vous propose de parier sur l'une des deux couleurs, à votre choix. Tirez la couleur à pile ou face : vous avez une chance sur deux de tomber juste, quelle que soit l'urne [@Raiffa1961]. Pourquoi craindre une urne que l'on peut rendre connue ? Notre modèle répond : c'est le goût du mélange, et cela marche… si la pièce est lancée **après** la boule, ou si l'on juge le tout d'avance. Une fois la pièce tombée, on tient un pari sur noire, et la crainte revient.
+
+**Changer d'avis en route.** Le pire cas change avec l'acte. On peut donc faire un plan, puis ne plus vouloir le suivre quand une information arrive, comme au chapitre 4. Epstein et Schneider cherchent quels ensembles $C$ évitent ce défaut [@EpsteinSchneider2003].
+
+**$C$ n'est pas forcément une croyance.** L'ensemble est lu dans des choix. Une personne peut connaître l'urne aussi bien qu'une autre, et avoir un $C$ plus grand parce qu'elle est plus craintive. Le modèle ne sépare pas ce que l'on **sait** de ce que l'on **craint**. Klibanoff, Marinacci et Mukerji proposent un modèle, sans coude, qui les sépare [@KlibanoffMarinacciMukerji2005].
+:::
+
+## Sur ordinateur {#sec-sp-numerique}
+
+### Le pire cas, l'inaction, la couverture
+
+Un minimum de fonctions affines sur un segment, ou sur un polygone, est atteint à un sommet. Il suffit donc de donner les **sommets** de $C$, un par ligne.
+
+```{r}
+#| label: sp-pire-r
+# C : une probabilité par ligne ; f : un acte
+pire <- function(f, C) min(C %*% f)
+haut <- function(f, C) max(C %*% f)
+urne <- rbind(c(1/3, 0, 2/3), c(1/3, 2/3, 0))       # rouge, noire, jaune
+paris <- list(rouge = c(100, 0, 0), noire = c(0, 100, 0),
+              rouge_jaune = c(100, 0, 100), noire_jaune = c(0, 100, 100),
+              pile_face = c(0, 50, 50))
+round(sapply(paris, pire, C = urne), 1)
+# attendu : 33.3 0 33.3 66.7 33.3
+
+titre <- c(160, 60)
+C <- rbind(c(.3, .7), c(.6, .4))
+c(achat = pire(titre, C), vente = haut(titre, C))    # attendu : 90 120
+
+D <- rbind(c(.8, .2), c(.4, .6))          # bonne année, sécheresse
+cultures <- list(ble = c(400, 400), tomate = c(900, 50),
+                 sorgho = c(300, 500))
+sapply(cultures, pire, C = D)             # attendu : 400 390 340
+
+champ <- function(x) pire(x * cultures$tomate + (1 - x) * cultures$sorgho, D)
+o <- optimize(champ, c(0, 1), maximum = TRUE, tol = 1e-9)
+c(part = round(o$maximum, 3), valeur = round(o$objective, 1))
+# attendu : 0.19 414.3
+```
+
+### Tester des prix, tester des choix
+
+Une question d'existence — y a-t-il une probabilité telle que… ? — est un programme linéaire. S'il n'a pas de solution, le théorème de Gordan promet une combinaison ruineuse ; un second programme la trouve.
+
+```{python}
+#| label: sp-prix-python
+import numpy as np
+from scipy.optimize import linprog
+
+def probabilite(E, q):          # E : un événement par ligne (0 ou 1)
+    E = np.array(E, float); n = E.shape[1]
+    r = linprog(np.zeros(n), A_eq=np.vstack([E, np.ones(n)]),
+                b_eq=np.append(q, 1))
+    return r.x.round(3) if r.status == 0 else None
+
+def ruine(E, q):                # au plus un billet de chaque
+    E = np.array(E, float); m, n = E.shape
+    # inconnues : c_1..c_m, perte t ; gain <= -t dans chaque état
+    A = np.column_stack([(E - np.reshape(q, (m, 1))).T, np.ones(n)])
+    r = linprog(np.append(np.zeros(m), -1), A_ub=A, b_ub=np.zeros(n),
+                bounds=[(-1, 1)] * m + [(None, None)])
+    return r.x.round(2)
+
+print(probabilite([[1, 0], [0, 1]], [.6, .5]),
+      ruine([[1, 0], [0, 1]], [.6, .5]))       # attendu : 1 1 0.1
+E = [[1, 0, 0], [0, 1, 0], [1, 1, 0]]          # humide, moyenne, sèche
+print(ruine(E, [.3, .3, .5]))                  # attendu : 1 1 -1 0.1
+print(probabilite(E, [.3, .3, .6]))            # attendu : 0.3 0.3 0.4
+
+def ecart_maximal(choix):       # choix : liste de (acte pris, acte laissé)
+    A = [np.append(np.subtract(g, f), 1.) for f, g in choix]
+    n = len(choix[0][0])
+    r = linprog(np.append(np.zeros(n), -1), A_ub=A, b_ub=np.zeros(len(A)),
+                A_eq=[np.append(np.ones(n), 0)], b_eq=[1],
+                bounds=[(0, None)] * n + [(None, None)])
+    return round(-r.fun, 3) + 0.
+R, N, J = np.eye(3)
+print(ecart_maximal([(R, N), (N + J, R + J)]))        # attendu : 0
+print(ecart_maximal([(R, N), (R + J, N + J)]))        # attendu : 1
+```
+
+La dernière fonction cherche une probabilité qui explique tous les choix avec un écart strict. Pour les réponses d'Ellsberg, le meilleur écart est $0$ : il n'y en a pas. Pour « rouge », puis « rouge ou jaune », il y en a.
+
+## Synthèse {#sec-sp-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Acte** : ce que l'on reçoit dans chaque état. Le sort choisit l'état.
+- **De Finetti** : des prix de paris qui n'exposent pas à une perte certaine sont des probabilités.
+- **Probabilité conditionnelle** : le prix d'un pari remboursé si la condition n'est pas remplie.
+- **Anscombe et Aumann** : ordre, continuité, indépendance, monotonie, sensibilité $\iff$ une utilité et **une seule** probabilité.
+- **Ellsberg** : des choix fréquents, et défendables, qu'aucune probabilité n'explique.
+- **Gilboa et Schmeidler** : une indépendance plus faible et le goût du mélange $\iff$ un ensemble $C$, dont on retient chaque fois la pire probabilité.
+- **Ne rien faire** : entre $\underline\pi$ et $\overline\pi$, ni achat ni vente.
+- **Se couvrir** : mélanger deux actes qui ne craignent pas la même chose.
+:::
+
+La @fig-sp-demonstrations montre l'ordre des démonstrations, et le @tbl-sp-methodes rassemble les méthodes.
+
+::: {#fig-sp-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Gordan};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{De Finetti}};
+  \node[boite=grisA, text width=37mm, right=of b1] (c1) {Règle de Bayes};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Von Neumann\\ et Morgenstern};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Anscombe et Aumann}};
+  \node[boite=grisA, text width=37mm, below=of c1] (c2) {Lire une probabilité};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Sur-gradient,\\ séparation};
+  \node[boite=violetA, text width=37mm, below=of b2] (b3) {\textbf{Gilboa et Schmeidler}};
+  \node[boite=grisA, text width=37mm, below=of c2] (c3) {Expliquer Ellsberg};
+  \node[boite=orA, text width=37mm, below=of a3] (a4) {Jensen};
+  \node[boite=violetA, text width=37mm, below=of b3] (b4) {\textbf{Inaction, couverture}};
+  \node[boite=grisA, text width=37mm, below=of c3] (c4) {Partager un champ};
+  \foreach \i in {1,2,3,4} {\draw[fleche] (a\i) -- (b\i); \draw[fleche] (b\i) -- (c\i);} \draw[fleche] (b2) -- (b3); \draw[fleche] (b3) -- (b4);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le deuxième et le troisième théorème partagent le même lemme.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Ces prix sont-ils cohérents ? | Chercher la combinaison (@exm-sp-trois-prix) | `probabilite()`, `ruine()` |
+| Que croit cette personne ? | Comparer à une roulette (@exm-sp-interroger) | — |
+| Ces choix ont-ils une probabilité ? | Deux inégalités (@prp-sp-ellsberg) | `ecart_maximal()` |
+| Que vaut un acte, au pire ? | Les sommets de $C$ (@exm-sp-pire-urne) | `pire()` |
+| Acheter, vendre, attendre ? | $\underline\pi$ et $\overline\pi$ (@exm-sp-titre) | `pire()`, `haut()` |
+| Quel mélange ? | Égaliser les états (@exm-sp-melange) | `optimize()` |
+
+: Méthodes du chapitre {#tbl-sp-methodes}
+
+::: {.passerelles}
+- **Chapitre 4.** Le même théorème, chances données ; les choix d'Allais.
+- **Chapitre 8.** Des paris sur les états deviennent des marchandises : les marchés contingents.
+- **Chapitre 9.** Prix sans perte certaine et prix sans arbitrage : le même calcul, avec des titres.
+- ***Mathématiques 3*, chapitres 2 et 4.** Gordan, prix d'état, sur-gradients.
+- ***Théorie des jeux*.** Garantir le plus possible devant l'adversaire le plus gênant : le théorème du minimax.
+:::
+
+**Retour au problème.** *D'où viennent les probabilités ?* Des choix : une personne cohérente en a, qu'elle le sache ou non, et l'on peut les lire. *Peut-on s'en passer ?* Oui, en renonçant à une partie de l'indépendance. On garde alors un ensemble de probabilités, et l'on se demande pour chaque acte laquelle ferait le plus mal. *Que faire ce matin ?* L'agriculteur qui connaît mal ses chances n'a pas à les inventer. Il peut partager son champ de façon que la question ne se pose plus.
+
+## Bilan de la deuxième partie {#sec-sp-bilan}
+
+Quatre chapitres, et une question par chapitre.
+
+| | Ce que l'on connaît | Question | Réponse |
+|:---------------|:--------------------|:------------------------|:---------------------------|
+| Chapitre 4 | les chances | comment évaluer un risque ? | une moyenne d'utilités |
+| Chapitre 5 | les chances et la personne | que vaut la tranquillité ? | une prime, mesurée par $A$ |
+| Chapitre 6 | les chances, pas la personne | pire pour tous ? | des aires, un bruit |
+| Chapitre 7 | ni chances, ni accord | que faire quand même ? | une probabilité à soi, ou la pire |
+
+: Décider sans savoir {#tbl-sp-bilan}
+
+Une idée revient quatre fois (@tbl-sp-bilan) : **l'indépendance**. Elle donne la moyenne au chapitre 4, la probabilité au chapitre 7. Quand on l'affaiblit, on ne tombe pas dans le désordre : on trouve une autre règle, tout aussi précise. Et une limite revient aussi : ces règles disent comment choisir en accord avec soi-même. Elles ne disent pas si l'on a raison de croire ce que l'on croit.
+
+Dans toute cette partie, la personne était seule. La troisième partie en réunit plusieurs. Quand les uns craignent la sécheresse et les autres la pluie, ils ont quelque chose à échanger.
+
+## Questions de compréhension {#sec-sp-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si mes prix de paris sont cohérents, mes prévisions sont bonnes. »
+
+*Réponse.* Faux. La cohérence protège d'une perte certaine, non d'une erreur. On peut afficher $0{,}9$ pour la pluie au Sahara, et $0{,}1$ pour son contraire.
+
+**Question 2.** « Chez Anscombe et Aumann, deux personnes qui ont les mêmes informations ont la même probabilité. »
+
+*Réponse.* Faux. La probabilité est unique **pour chaque personne** ; rien n'oblige deux personnes à s'accorder.
+
+**Question 3.** « Les réponses d'Ellsberg montrent que les gens ne savent pas calculer. »
+
+*Réponse.* Non. Elles montrent qu'ils n'ont pas **une** probabilité. Ils choisissent les paris dont ils connaissent les chances, ce qui se défend.
+
+**Question 4.** « Celui qui suit le pire cas croit que le pire va arriver. »
+
+*Réponse.* Faux. Il retient la pire **probabilité** de $C$, pas le pire **état**. Dans l'@exm-sp-pire-cultures, la tomate vaut $390$, et non $50$.
+
+**Question 5.** « Une personne neutre au risque ne gagne rien à partager son champ. »
+
+*Réponse.* Vrai avec une seule probabilité, faux avec un ensemble (@exm-sp-melange).
+
+**Question 6.** « Si personne n'échange un titre, c'est que tout le monde est d'accord sur sa valeur. »
+
+*Réponse.* Pas forcément. Le prix peut être dans la zone d'inaction de chacun.
+
+## Exercices corrigés {#sec-sp-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Parier
+
+::: {#exr-sp-01}
+## Trois récoltes
+
+Une personne affiche $0{,}5$ pour « bonne récolte », $0{,}3$ pour « moyenne » et $0{,}3$ pour « mauvaise ». Comment gagner à coup sûr contre elle ? Combien ?
+:::
+
+**Solution.** On lui vend les trois billets, pour $1{,}10$. Un seul paie $1$. On gagne $0{,}10$ par série.
+
+::: {#exr-sp-02}
+## Les prix manquants
+
+Une année est humide, moyenne ou sèche. Des prix cohérents valent $0{,}4$ pour « humide » et $0{,}7$ pour « humide ou moyenne ». Trouver les prix de « moyenne » et de « sèche ».
+:::
+
+**Solution.** $0{,}7 - 0{,}4 = 0{,}3$, et $1 - 0{,}7 = 0{,}3$.
+
+::: {#exr-sp-03}
+## Un prix encadré
+
+Des prix valent $0{,}6$ pour $A$ et $0{,}7$ pour $B$. Quels prix pour « $A$ et $B$ » restent cohérents ?
+:::
+
+**Solution.** Soit $x$ ce prix. $p(A \text{ ou } B) = 1{,}3 - x \le 1$ donne $x \ge 0{,}3$ ; et $x \le 0{,}6$, le plus petit des deux. Toute valeur de $[0{,}3\,; 0{,}6]$ convient : les quatre morceaux $x$, $0{,}6 - x$, $0{,}7 - x$ et $x - 0{,}3$ sont positifs, et leur somme est $1$. La cohérence encadre ; elle ne décide pas.
+
+::: {#exr-sp-04}
+## La marge du bookmaker
+
+Trois chevaux courent. Pour $1$ dinar misé, le bookmaker rend $2$ dinars si $A$ gagne, $3$ si c'est $B$, $4$ si c'est $C$. Quels sont ses prix ? Est-il incohérent ? Quelle part des mises garde-t-il, si les mises sont bien réparties ?
+:::
+
+**Solution.** Un billet de $1$ dinar coûte $\frac12$, $\frac13$, $\frac14$ : la somme est $\frac{13}{12}$. Il n'est pas ruiné, car il ne fait que **vendre**. S'il vend autant de billets de chaque sorte, il reçoit $\frac{13}{12}$ et rend $1$ : il garde $\frac{1}{13} \approx 7{,}7\,\%$ des mises.
+
+::: {#exr-sp-05}
+## Un prix conditionnel mal choisi
+
+Une personne affiche $q(H) = 0{,}5$ et $q(E \text{ et } H) = 0{,}2$, puis $r = 0{,}5$ pour un billet sur $E$, remboursé si $H$ n'arrive pas. Quel prix $r$ serait cohérent ? Construire un gain certain contre elle.
+:::
+
+**Solution.** $r = \frac{0{,}2}{0{,}5} = 0{,}4$. On lui vend le billet conditionnel à $0{,}5$, on lui achète un billet « $E$ et $H$ » à $0{,}2$, et on lui vend un demi-billet sur $H$, pour $0{,}25$.
+
+- *$E$ et $H$* : $(0{,}5 - 1) + (1 - 0{,}2) + (0{,}25 - 0{,}5) = 0{,}05$.
+- *$H$ sans $E$* : $0{,}5 - 0{,}2 + (0{,}25 - 0{,}5) = 0{,}05$.
+- *Sans $H$* : $0 - 0{,}2 + 0{,}25 = 0{,}05$.
+
+::: {#exr-sp-06}
+## Le ciel du soir
+
+Une agricultrice affiche $0{,}3$ pour « sécheresse ». Elle pense que le ciel de mars est rouge avec la chance $0{,}8$ les années sèches, et $0{,}2$ les autres. Le ciel est rouge. Quel est son nouveau prix ?
+:::
+
+**Solution.** $q(\text{rouge et sec}) = 0{,}3 \times 0{,}8 = 0{,}24$ ; $q(\text{rouge}) = 0{,}24 + 0{,}7 \times 0{,}2 = 0{,}38$. Donc $r = \frac{0{,}24}{0{,}38} \approx 0{,}63$.
+
+### Une probabilité à soi
+
+::: {#exr-sp-07}
+## Une question, une culture
+
+Une personne neutre au risque hésite entre « $1\,000$ s'il y a une sécheresse » et une roulette de chance $\frac14$. Que sème-t-elle, avec les revenus de l'@exm-sp-semer ?
+:::
+
+**Solution.** Sa probabilité est $0{,}25$. Tomate : $687{,}5$ ; blé : $400$ ; sorgho : $350$. Elle sème la tomate.
+
+::: {#exr-sp-08}
+## Un état qui ne compte pas
+
+Dans le @thm-sp-aa, montrer que $p_s = 0$ si et seulement si changer ce que l'on reçoit dans l'état $s$ ne change jamais le choix.
+:::
+
+**Solution.** Si $p_s = 0$, l'état $s$ disparaît des deux sommes. Réciproquement, si changer $f_s$ ne change rien, l'acte « $b$ si $s$ arrive, $w$ sinon » équivaut à $w$ : il vaut $0$, donc $p_s = 0$. « Impossible » veut dire, ici, « dont je ne tiens jamais compte ».
+
+::: {#exr-sp-09}
+## La chose sûre
+
+Montrer que l'utilité espérée, avec une probabilité $p$ sur les états, vérifie le principe de la chose sûre.
+:::
+
+**Solution.** Si $f$ et $g$ coïncident sur $E$, la différence de leurs valeurs est $\sum_{s \notin E}p_s\big(u(f_s) - u(g_s)\big)$. Ce qui se passe sur $E$ n'y figure pas.
+
+::: {#exr-sp-10}
+## Un pari entre amis
+
+Karim donne à la sécheresse la chance $0{,}3$ ; Lina, la chance $0{,}6$. Tous deux comptent en dinars. Quel billet peuvent-ils échanger ? À quel prix ? Qui a raison ?
+:::
+
+**Solution.** Un billet qui paie $100$ en cas de sécheresse vaut $30$ pour Karim et $60$ pour Lina. Il le lui vend, à tout prix entre $30$ et $60$. Chacun pense gagner en moyenne ; aucun choix ne dit qui a raison.
+
+::: {#exr-sp-11}
+## Deux échelles, une probabilité
+
+Une personne a l'utilité $\sqrt x$, une autre $x$. Toutes deux hésitent entre « $1\,000$ si $E$ » et une roulette de chance $0{,}4$. Ont-elles la même probabilité de $E$ ? Donnent-elles le même prix au billet « $1\,000$ si $E$ » ?
+:::
+
+**Solution.** Même probabilité, $0{,}4$ : les lots sont les mêmes des deux côtés. Pas le même prix : la seconde donne $400$ ; la première, sans autre fortune, a pour équivalent certain $\big(0{,}4\sqrt{1\,000}\big)^2 = 160$. Un prix mélange ce que l'on croit et ce que l'on craint.
+
+::: {#exr-sp-12}
+## Le pire état
+
+Une personne juge un acte par son pire état : $\min_sU(f_s)$. Est-ce un cas du @thm-sp-gs ? Quel axiome du @thm-sp-aa manque ?
+:::
+
+**Solution.** Oui : $C$ contient **toutes** les probabilités, et la pire met tout son poids sur le pire état. Il manque l'indépendance. Avec deux états, $f = (1, 0)$ et $g = (0, 0)$ se valent. On les mélange à moitié avec $r = (0, 1)$ : $\left(\frac12, \frac12\right)$ vaut $\frac12$, et $\left(0, \frac12\right)$ vaut $0$.
+
+### Ellsberg et le pire cas
+
+::: {#exr-sp-13}
+## Deux urnes
+
+L'urne 1 contient $50$ boules rouges et $50$ noires. L'urne 2 contient $100$ boules rouges ou noires, on ne sait pas combien. Quelle que soit la couleur, une personne préfère parier sur l'urne 1. Montrer qu'aucune probabilité ne l'explique.
+:::
+
+**Solution.** Soit $p$ sa probabilité de tirer rouge dans l'urne 2. Il faudrait $\frac12 > p$ et $\frac12 > 1 - p$, donc $1 > 1$.
+
+::: {#exr-sp-14}
+## En savoir un peu plus
+
+Dans l'urne de $90$ boules, on apprend qu'il y a au moins $10$ noires et au moins $20$ jaunes. Évaluer au pire les paris de $100$ sur noire, jaune, « noire ou jaune », « rouge ou jaune ». Les réponses d'Ellsberg changent-elles ?
+:::
+
+**Solution.** Il y a entre $10$ et $40$ noires. Noire : $\frac{10}{90} \times 100 \approx 11{,}1$ ; jaune : $22{,}2$ ; « noire ou jaune » : $66{,}7$ ; « rouge ou jaune » : $\frac{30 + 20}{90} \times 100 \approx 55{,}6$. Rouge vaut $33{,}3$. Mêmes réponses, avec des écarts plus petits.
+
+::: {#exr-sp-15}
+## Craindre deux choses à la fois
+
+Une personne a l'utilité $\sqrt x$. Un projet rapporte $900$ s'il réussit, $100$ sinon ; la chance de succès est entre $0{,}4$ et $0{,}7$. Quel est son équivalent certain ? À partir de quelle chance connue le préférerait-elle à $400$ sûrs ?
+:::
+
+**Solution.** Au pire : $0{,}4 \times 30 + 0{,}6 \times 10 = 18$, soit $324$ sûrs. Avec une chance $p$ connue, il faut $10 + 20p \ge 20$, donc $p \ge 0{,}5$.
+
+::: {#exr-sp-16}
+## Trois états
+
+$C$ est le segment qui joint $(0{,}5\,; 0{,}3\,; 0{,}2)$ à $(0{,}2\,; 0{,}3\,; 0{,}5)$. Évaluer en dinars $f = (100, 0, 60)$, $g = (0, 50, 100)$, et leur mélange à parts égales.
+:::
+
+**Solution.** $f$ : $62$ et $50$ aux deux sommets, donc $50$. $g$ : $35$ et $65$, donc $35$. Mélange $(50, 25, 80)$ : $48{,}5$ et $57{,}5$, donc $48{,}5$. La moyenne des deux valeurs est $42{,}5$ : le mélange en ajoute $6$.
+
+::: {#exr-sp-17}
+## L'optimiste
+
+Une personne retient la **meilleure** probabilité de $C$. Quel axiome du @thm-sp-gs change ? Une autre prend $\lambda$ fois la pire valeur plus $1 - \lambda$ fois la meilleure. Pour quels $\lambda$ préfère-t-elle rouge à noire, dans l'urne d'Ellsberg ?
+:::
+
+**Solution.** Le goût du mélange se renverse : un maximum de fonctions affines est convexe, et mélanger deux actes équivalents ne plaît jamais. Pour l'autre, noire vaut $(1 - \lambda) \times 66{,}7$ et rouge $33{,}3$ : elle préfère rouge si $\lambda > \frac12$. On peut donc craindre l'ignorance un peu, beaucoup, ou l'aimer.
+
+::: {#exr-sp-18}
+## Apprendre fait changer d'avis
+
+Montrer que si $C' \subset C$, tout acte vaut au moins autant avec $C'$ qu'avec $C$. Le voisin de l'@exm-sp-pire-cultures apprend que la chance d'une sécheresse ne dépasse pas $0{,}5$. Que sème-t-il, s'il ne peut pas partager son champ ?
+:::
+
+**Solution.** On prend le minimum sur un ensemble plus petit. Tomate : $0{,}5 \times 900 + 0{,}5 \times 50 = 475$. Il passe du blé à la tomate. L'information ne lui a donné aucun dinar ; elle lui a permis d'oser.
+
+### Ne rien faire, se couvrir
+
+::: {#exr-sp-19}
+## Une zone d'inaction
+
+Un titre rapporte $200$ ou $80$. La chance du bon cas est entre $0{,}25$ et $0{,}5$. À quels prix ne fait-on rien ? Que devient cette zone si l'ignorance disparaît ?
+:::
+
+**Solution.** $\underline\pi = 80 + 0{,}25 \times 120 = 110$ ; $\overline\pi = 80 + 0{,}5 \times 120 = 140$. La largeur est $120 \times 0{,}25 = 30$ : l'écart des gains, multiplié par l'écart des chances. Si la chance est connue, la zone se réduit à un prix.
+
+::: {#exr-sp-20}
+## Celui qui possède déjà
+
+La personne de l'@exm-sp-titre compte en dinars et **possède** un titre. Le prix est $100$. Que fait-elle ? Comparer à une personne qui n'en a pas.
+:::
+
+**Solution.** Garder le titre vaut, au pire, $90$ ; le vendre donne $100$, à coup sûr. En garder une part $x$ vaut $90x + 100(1 - x)$ : elle vend tout. L'autre n'achète pas. À ce prix, toutes deux finissent **sans** titre : ce n'est pas l'habitude qui les retient, c'est la certitude qui les attire.
+
+::: {#exr-sp-21}
+## S'assurer sans craindre le risque
+
+Une maison vaut $1\,000$ et peut perdre $600$. La chance du sinistre est entre $0{,}05$ et $0{,}2$. L'assurance coûte $0{,}15$ par dinar couvert. Que fait une personne qui compte en dinars ? Et si elle savait que la chance est $0{,}1$ ?
+:::
+
+**Solution.** Sans assurance : au pire, $1\,000 - 0{,}2 \times 600 = 880$. Couverture entière : $1\,000 - 90 = 910$, à coup sûr. Elle s'assure. Avec $p = 0{,}1$ connu, elle garderait $940$ en moyenne sans assurance, et ne s'assurerait pas. Au chapitre 5, il fallait craindre le risque pour s'assurer à ce prix ; ici, l'ignorance suffit.
+
+::: {#exr-sp-22}
+## Deux cultures modestes
+
+Le voisin de l'@exm-sp-pire-cultures a le choix entre le maïs ($700$ ou $100$) et les pois ($200$ ou $450$). Trouver le mélange qui ne dépend plus du temps. Vaut-il mieux que chaque culture seule ?
+:::
+
+**Solution.** Part $x$ de maïs : $200 + 500x = 450 - 350x$, donc $x = \frac{5}{17} \approx 0{,}29$, et le revenu est $347$. Seuls, au pire : maïs $340$, pois $0{,}8 \times 200 + 0{,}2 \times 450 = 250$. Oui.
+
+::: {#exr-sp-23}
+## Avec une seule probabilité
+
+Montrer qu'une personne qui compte en dinars et n'a qu'une probabilité ne préfère jamais strictement un mélange à **chacun** des deux actes. Pourquoi partage-t-elle parfois son champ, malgré tout ?
+:::
+
+**Solution.** La valeur du mélange est la moyenne des deux valeurs : elle ne dépasse pas la plus grande. Si l'on voit cette personne partager son champ, c'est qu'elle craint le risque (chapitre 5), ou l'ignorance (ce chapitre), ou que ses deux parcelles ne sont pas pareilles. Un seul choix ne permet pas de trancher.
+
+::: {#exr-sp-24}
+## Synthèse : le village et l'assurance
+
+Un village sème, avec les revenus de l'@exm-sp-semer. La chance d'une sécheresse est entre $0{,}2$ et $0{,}6$. Les familles comptent en dinars et suivent le pire cas. Un assureur vend un contrat qui paie $1$ en cas de sécheresse, au prix $\tau$, avec $0{,}2 < \tau < 0{,}6$. On n'achète pas plus que ce qu'il faut pour égaliser les deux états.
+
+1. Sans assurance, que fait une famille ? Combien obtient-elle ?
+2. Une famille sème de la tomate. Montrer qu'elle se couvre entièrement. Combien obtient-elle, selon $\tau$ ?
+3. À partir de quel prix $\tau$ ne veut-elle plus du contrat ?
+4. L'assureur propose $\tau = 0{,}5$. Que gagne le village ? Quelle est la chance de sécheresse qui compte désormais dans le choix de la culture ?
+5. Une famille est sûre que $p = 0{,}3$. Achète-t-elle le contrat à $0{,}5$ ?
+:::
+
+**Solution.** *1.* Elle partage : $\frac{4}{21}$ de tomate, le reste en sorgho, et reçoit $414$ à coup sûr (@exm-sp-melange).
+
+*2.* Avec $I$ contrats, elle reçoit $900 - \tau I$ ou $50 + (1 - \tau)I$. Tant que $I \le 850$, la sécheresse reste la mauvaise nouvelle, la pire chance est $0{,}6$, et la valeur est $390 + (0{,}6 - \tau)I$ : elle augmente avec $I$. Donc $I = 850$, et elle reçoit $900 - 850\tau$ à coup sûr.
+
+*3.* $900 - 850\tau = \frac{2\,900}{7}$ donne $\tau = \frac47 \approx 0{,}571$ : le même nombre que dans l'@exm-sp-semer (@fig-sp-village).
+
+*4.* $900 - 425 = 475$, soit $61$ de plus par famille, à coup sûr. La chance qui compte est maintenant $\tau$ : la tomate rapporte $900 - 850\tau$, le sorgho rapporterait $300 + 200\tau$ si l'on pouvait aussi **vendre** des contrats. Ce sont les moyennes de l'@exm-sp-semer, avec $\tau$ à la place de $p$.
+
+*5.* Pour elle, un contrat vaut $0{,}3$ et coûte $0{,}5$. Non : elle sème la tomate, sans se couvrir, et compte sur $645$ en moyenne.
+
+**Interprétation.** Le prix a pris la place de la probabilité. Les familles n'ont plus besoin de savoir, ni même d'être d'accord : un marché leur donne le nombre qui manque. C'est l'idée des deux chapitres qui viennent.
+
+::: {#fig-sp-village}
+
+```{=latex}
+\begin{tikzpicture}[x=17cm, y=0.0125cm]
+  \draw[axe] (0.18,360) -- (0.69,360) node[right, etiq] {prix $\tau$}; \draw[axe] (0.18,360) -- (0.18,770) node[above, etiq] {revenu sûr};
+  \foreach \y in {400,500,600,700} {\draw[draw=grisA!22] (0.18,\y) -- (0.66,\y); \node[etiq, anchor=east] at (0.179,\y) {$\y$};} \foreach \x/\t in {0.2/{0{,}2},0.3/{0{,}3},0.4/{0{,}4},0.5/{0{,}5}} {\node[etiq, anchor=north] at (\x,356) {$\t$};}
+  \draw[draw=rougeA!50, line width=1.1pt, dashed] (0.5714,414.3) -- (0.63,364.5); \draw[draw=orangeA!60, line width=1.1pt, dashed] (0.2,414.3) -- (0.5714,414.3);
+  \draw[draw=rougeA, line width=2pt] (0.2,730) -- (0.5714,414.3); \draw[draw=orangeA, line width=2pt] (0.5714,414.3) -- (0.65,414.3);
+  \draw[repere] (0.5714,360) -- (0.5714,414.3); \node[eq] at (0.5714,414.3) {}; \node[etiq, anchor=north] at (0.5714,356) {$\frac47$}; \draw[repere] (0.5,360) -- (0.5,475) -- (0.18,475); \node[eq] at (0.5,475) {}; \node[etiq, anchor=south west] at (0.503,476) {$475$};
+  \node[etiq, text=rougeA, anchor=south west] at (0.35,605) {tomate et assurance}; \node[etiq, text=orangeA, anchor=south west] at (0.585,418) {partage du champ};
+\end{tikzpicture}
+```
+
+Ce que chaque famille s'assure, selon le prix du contrat.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-sp-c1}
+## Trop bas
+
+Une personne affiche $0{,}7$ pour $A$ et $0{,}2$ pour « non $A$ ». Comment gagner à coup sûr ?
+:::
+
+*Réponse.* Lui acheter les deux billets, pour $0{,}9$ : l'un paie $1$. Gain : $0{,}1$.
+
+::: {#exr-sp-c2}
+## Deux événements
+
+Des prix cohérents valent $0{,}5$ pour $A$, $0{,}4$ pour $B$ et $0{,}7$ pour « $A$ ou $B$ ». Trouver celui de « $A$ et $B$ ».
+:::
+
+*Réponse.* $0{,}2$.
+
+::: {#exr-sp-c3}
+## Un bulletin
+
+La chance d'une bonne saison est $0{,}4$. Un bulletin favorable paraît avec la chance $0{,}9$ avant une bonne saison, $0{,}3$ avant une mauvaise. Il est favorable. Quelle est la nouvelle chance ?
+:::
+
+*Réponse.* $\frac{0{,}36}{0{,}36 + 0{,}18} = \frac23$.
+
+::: {#exr-sp-c4}
+## Une autre roulette
+
+Reprendre l'@exr-sp-07 avec une roulette de chance $\frac25$.
+:::
+
+*Réponse.* Tomate : $560$ ; blé : $400$ ; sorgho : $380$. La tomate, encore.
+
+::: {#exr-sp-c5}
+## Une urne de cent vingt boules
+
+Quarante boules sont rouges, quatre-vingts noires ou jaunes. Évaluer au pire $100$ sur « noire ou jaune », puis sur « rouge ou noire ».
+:::
+
+*Réponse.* $66{,}7$, puis $33{,}3$.
+
+::: {#exr-sp-c6}
+## Acheter, vendre
+
+Un titre rapporte $140$ ou $40$ ; la chance du bon cas est entre $0{,}4$ et $0{,}7$. Trouver $\underline\pi$ et $\overline\pi$.
+:::
+
+*Réponse.* $80$ et $110$.
+
+::: {#exr-sp-c7}
+## Une année très incertaine
+
+Deux cultures rapportent $800$ ou $0$, et $100$ ou $300$. La chance d'une sécheresse est entre $0{,}5$ et $0{,}8$. Quel partage choisir, au pire ?
+:::
+
+*Réponse.* $20\,\%$ de la première : $240$ à coup sûr, contre $160$ et $200$ pour les cultures seules.
+
+::: {#exr-sp-c8}
+## Programmer l'enquête
+
+Modifier `ecart_maximal()` pour qu'elle accepte aussi des indifférences, puis retrouver par le calcul la probabilité de l'@exm-sp-interroger.
+:::
+
+*Réponse.* Ajouter une égalité $p \cdot (f - g) = 0$ par indifférence. Avec $f = (0, 1)$ et $g = (0{,}3\,; 0{,}3)$, la seule solution est $p = (0{,}7\,; 0{,}3)$.
