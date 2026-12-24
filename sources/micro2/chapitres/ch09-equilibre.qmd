@@ -1,0 +1,1249 @@
+# L'équilibre de tous les marchés {#sec-eq}
+
+```{r}
+#| label: eq-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+L'énergie augmente. Le boulanger relève son prix. On achète moins de pain, un peu plus de semoule. Le salaire du mitron baisse peut-être, et le mitron achète moins de tout. Où cela s'arrête-t-il ?
+
+*Microéconomie 1* étudiait un marché à la fois, en supposant que rien ne bouge ailleurs. Quand un marché est petit, c'est une bonne approximation. Quand il ne l'est pas, les autres marchés répondent, et leur réponse revient. Il faut les regarder ensemble.
+
+::: {.enonce titre="Le problème du chapitre"}
+Des marchés liés s'équilibrent-ils ensemble ?
+:::
+
+Ce chapitre fait trois choses. Il pose le système complet. Il montre comment **calculer** un équilibre dans deux familles d'économies, avec une matrice et du papier. Et il demande ce que devient la rationalité de chacun quand on additionne les achats de tous (@fig-eq-carte).
+
+**Statut des résultats.** L'existence d'un équilibre, son unicité et sa stabilité sont démontrées dans *Mathématiques 3* (chapitres 9 et 10) : on les énonce ici et l'on s'en sert. Le théorème de Sonnenschein, Mantel et Debreu est **énoncé sans démonstration**. Tout le reste est démontré. L'efficacité de l'équilibre est l'objet du chapitre 10.
+
+**Outils mathématiques.** Matrices et inverses ; rendements constants et coût (chapitre 8) ; équation de Slutsky et axiome faible (chapitres 4 et 6) ; fonctions implicites (*Mathématiques 2*, chapitre 7).
+
+::: {#fig-eq-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-eq-seul} Un marché}\\ entrer, sortir :\\ le prix de long terme};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-eq-tous}, \ref*{sec-eq-existe} Tous}\\ loi de Walras,\\ existence};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-eq-depenses} Dépenses}\\ les revenus sont\\ un vecteur propre};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-eq-leontief} Techniques}\\ des prix sans\\ la demande};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-eq-addition} Additionner}\\ un marché est-il\\ une personne ?};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-eq-choc} Un choc}\\ il se propage,\\ et il revient};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1874" lieu="Lausanne"}
+Walras décrit l'économie comme un système de marchés liés, dont tous les prix se déterminent ensemble [@Walras1874].
+:::
+
+::: {.jalon an="1936" lieu="Harvard"}
+Leontief dresse le tableau des achats et des ventes entre les branches de l'économie américaine [@Leontief1936IO].
+:::
+
+::: {.jalon an="1951" lieu="États-Unis"}
+Samuelson montre que, sous certaines conditions, la demande ne change pas les prix [@Samuelson1951].
+:::
+
+::: {.jalon an="1953" lieu="Birmingham"}
+Gorman cherche quand une société peut être traitée comme une seule personne [@Gorman1953].
+:::
+
+::: {.jalon an="1954" lieu="États-Unis"}
+Arrow et Debreu démontrent l'existence d'un équilibre avec production [@ArrowDebreu1954].
+:::
+
+::: {.jalon an="1973 – 1974" lieu="États-Unis, Argentine"}
+Sonnenschein, Mantel et Debreu montrent que la demande totale peut avoir presque n'importe quelle forme [@Sonnenschein1973; @Mantel1974; @Debreu1974].
+:::
+
+::: {.jalon an="1983" lieu="Bonn"}
+Hildenbrand cherche la régularité du marché dans la diversité des revenus, et non dans la raison de chacun [@Hildenbrand1983].
+:::
+
+::: {.sources}
+Notice Nobel de Leontief [@LeontiefNobel] ; @HonohanNeary2003 sur Gorman ; @Kirman1992 sur l'individu représentatif. Les articles cités sont décrits d'après leurs résumés et des études.
+:::
+
+:::
+
+## Un marché, tout seul {#sec-eq-seul}
+
+### Entrer, sortir
+
+::: {#def-eq-long}
+## Équilibre de long terme d'une branche
+
+Des entreprises identiques, en nombre illimité, ont le coût $c(y)$, avec $c(0) = 0$. La demande est $D(p)$. Un **équilibre de long terme** est un prix $p$, une production $y > 0$ et un nombre $N > 0$ tels que $y$ rend maximal le profit $py - c(y)$, que ce profit est **nul**, et que $D(p) = Ny$.
+:::
+
+Un profit positif attirerait des concurrents ; un profit négatif en ferait partir.
+
+::: {#thm-eq-long}
+## Prix de long terme
+
+On suppose que le coût moyen $\frac{c(y)}{y}$ a un minimum $\bar p$, atteint en un seul point $\bar y > 0$, et que $D(\bar p) > 0$. Il y a un seul équilibre de long terme : $p = \bar p$, $y = \bar y$, $N = \frac{D(\bar p)}{\bar y}$.
+:::
+
+::: {.proof}
+Le profit nul donne $p = \frac{c(y)}{y} \ge \bar p$. Si $p > \bar p$, produire $\bar y$ rapporterait $(p - \bar p)\,\bar y > 0$ : le profit nul ne serait pas maximal. Donc $p = \bar p$, et $\frac{c(y)}{y} = \bar p$ impose $y = \bar y$. Réciproquement, au prix $\bar p$, $\bar py - c(y) \le 0$ pour tout $y$, avec égalité en $\bar y$.
+:::
+
+La demande fixe le **nombre** d'entreprises, la technique fixe le **prix**. Un prix qui ne dépend pas de la demande : la @sec-eq-leontief en donnera toute une économie.
+
+::: {#exm-eq-entree}
+## La demande augmente
+
+Une entreprise qui produit a le coût $100 + y^2$. La demande est $1\,000 - 20p$. Trouver l'équilibre de long terme. La demande passe à $1\,200 - 20p$ : que se passe-t-il d'abord ? Ensuite ?
+:::
+
+**Résolution.** Coût moyen : $\frac{100}{y} + y$, minimal en $\bar y = 10$, où il vaut $20$. $D(20) = 600$ : $60$ entreprises. *Ensuite, à nombre fixé* : chacune offre $\frac p2$ (prix égal au coût marginal $2y$). $60 \times \frac p2 = 1\,200 - 20p$ donne $p = 24$, $y = 12$, et un profit de $288 - 244 = 44$. *Puis* des concurrents entrent, jusqu'à $\frac{800}{10} = 80$.
+
+**Résultat.** Le prix monte de $20$ à $24$, puis revient à $20$ (@fig-eq-entree). La hausse passagère est le **signal** qui fait entrer vingt entreprises.
+
+::: {#fig-eq-entree}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0105cm, y=0.2cm]
+  \draw[axe] (0,0) -- (1020,0) node[right, etiq] {quantité}; \draw[axe] (0,0) -- (0,37) node[above, etiq] {prix};
+  \draw[draw=grisA, line width=1.1pt] (300,35) -- (940,3); \draw[draw=bleuA, line width=1.5pt] (500,35) -- (1000,10);
+  \draw[draw=orangeA, line width=1.5pt] (600,20) -- (990,33); \draw[draw=vertA, line width=1.7pt] (0,20) -- (1000,20);
+  \foreach \x/\y in {600/20, 720/24, 800/20} {\node[eq, inner sep=2.2pt] at (\x,\y) {};}
+  \draw[repere] (0,24) -- (720,24) -- (720,0); \draw[repere] (600,0) -- (600,20); \draw[repere] (800,0) -- (800,20);
+  \node[etiq, anchor=east] at (0,24) {$24$}; \node[etiq, anchor=east] at (0,20) {$20$}; \foreach \x in {600,720,800} {\node[etiq, anchor=north] at (\x,0) {$\x$};}
+  \node[etiq, text=orangeA, anchor=west] at (995,33) {offre de $60$ entreprises}; \node[etiq, text=vertA, anchor=west] at (1005,20) {long terme}; \node[etiq, text=bleuA, anchor=west] at (505,35.2) {nouvelle demande}; \node[etiq, text=grisA, anchor=east] at (300,34) {ancienne demande};
+\end{tikzpicture}
+```
+
+Tout de suite, le prix monte ; plus tard, seul le nombre d'entreprises a changé.
+
+:::
+
+### Soixante entreprises et demie
+
+$N$ doit être un nombre entier. Est-ce grave ?
+
+::: {#prp-eq-entier}
+## Un nombre entier d'entreprises
+
+On ajoute au @thm-eq-long que l'offre d'une entreprise, $s(p)$ pour $p \ge \bar p$, est croissante avec $s(\bar p) = \bar y$, et que la demande baisse d'au moins $b > 0$ unités par dinar. Soit $N \ge 1$ la partie entière de $\frac{D(\bar p)}{\bar y}$. Si $N$ entreprises sont présentes et si $D(p) = N s(p)$, alors
+$$0 \le p - \bar p < \frac{\bar y}{b}.$$
+Une entreprise de plus ferait des pertes.
+:::
+
+::: {.proof}
+$D(\bar p) \ge N\bar y = Ns(\bar p)$ : le prix qui équilibre le marché est au moins $\bar p$. Alors $D(p) = Ns(p) \ge N\bar y > D(\bar p) - \bar y$. Comme $D(\bar p) - D(p) \ge b(p - \bar p)$, on obtient $b(p - \bar p) < \bar y$. Enfin, $D(\bar p) < (N + 1)\bar y$ : avec $N + 1$ entreprises, il faudrait un prix inférieur à $\bar p$, où toute production fait perdre de l'argent.
+:::
+
+Si le marché devient $k$ fois plus grand, $b$ aussi, et l'erreur est divisée par $k$. Raisonner avec $60{,}5$ entreprises est une faute légère ; avec $1{,}5$, c'est une autre théorie (chapitre 12).
+
+::: {#exm-eq-entier}
+## Une demi-entreprise
+
+La demande est $1\,005 - 20p$. Quel est le prix, avec un nombre entier d'entreprises ?
+:::
+
+**Résolution.** $\frac{605}{10} = 60{,}5$, donc $N = 60$. $30p = 1\,005 - 20p$ : $p = 20{,}1$.
+
+**Résultat.** Dix centimes de trop. La borne garantissait moins de $\frac{10}{20} = 0{,}5$.
+
+### Ce que l'on a laissé dehors
+
+Les vingt entreprises nouvelles ont embauché. Où ? Le pain plus cher, puis moins cher, a changé la demande des autres biens. Et le coût $100 + y^2$ suppose que le prix de la farine n'a pas bougé. L'équilibre **partiel** ignore ces retours. La suite les prend tous.
+
+## Tous les marchés {#sec-eq-tous}
+
+### L'économie
+
+::: {#def-eq-economie}
+## Économie, équilibre
+
+Une **économie de propriété privée** à $n$ biens réunit des consommateurs $h$, chacun avec des goûts, une dotation $\omega^h \in \mathbb{R}^n_+$ et des parts $\theta^{hj} \ge 0$ dans les entreprises $j$, dont l'ensemble de production est $Y_j \subset \mathbb{R}^n$, avec $\sum_h\theta^{hj} = 1$. Un **équilibre** est un système de prix $p \ge 0$, $p \ne 0$, des productions $y^j$ et des paniers $x^h$ tels que :
+
+1. $y^j$ maximise le profit $p \cdot y$ sur $Y_j$ ;
+2. $x^h$ est un meilleur panier pour le revenu $p \cdot \omega^h + \sum_j\theta^{hj}\,p \cdot y^j$ ;
+3. $\sum_hx^h \le \sum_h\omega^h + \sum_jy^j$, et un bien dont il reste une partie a un prix nul.
+:::
+
+- le revenu n'est plus donné : il vient de ce que l'on possède, **aux prix du marché** (chapitre 7) ;
+- les profits vont à quelqu'un. Un profit oublié est une erreur de compte ;
+- le travail est un bien comme un autre : chacun en possède, en heures.
+
+::: {#def-eq-excedent}
+## Demande excédentaire
+
+À des prix $p$ pour lesquels chacun a un seul meilleur choix, la **demande excédentaire** est
+$$z(p) = \sum_hx^h(p) - \sum_h\omega^h - \sum_jy^j(p).$$
+:::
+
+$z_i > 0$ : il manque du bien $i$. $z_i < 0$ : il en reste.
+
+::: {#thm-eq-walras}
+## Loi de Walras, avec production
+
+Si chaque consommateur dépense tout son revenu, $p \cdot z(p) = 0$ pour **tous** les prix où $z$ est définie, d'équilibre ou non.
+:::
+
+::: {.proof}
+On additionne les budgets : $\sum_hp \cdot x^h = \sum_hp \cdot \omega^h + \sum_j\left(\sum_h\theta^{hj}\right)p \cdot y^j$, et chaque parenthèse vaut $1$.
+:::
+
+::: {#cor-eq-marches}
+## Un marché de moins, un prix de moins
+
+1. Si tous les prix sont strictement positifs et si $n - 1$ marchés sont équilibrés, le dernier l'est.
+2. Multiplier tous les prix par un même nombre ne change pas $z$ : seuls les prix relatifs comptent.
+:::
+
+::: {.proof}
+*1.* Il reste $p_nz_n = 0$, donc $z_n = 0$. *2.* Les profits et les revenus sont multipliés par ce nombre : ni les productions ni les paniers possibles ne changent.
+:::
+
+::: {#exm-eq-robinson}
+## Une personne, une entreprise
+
+Une personne dispose de $12$ heures. Elle aime le blé et le repos : $u = x\,\ell$. Une ferme, qui lui appartient, produit $2\sqrt L$ avec $L$ heures. Le salaire est $1$. Trouver le prix $p$ du blé à l'équilibre.
+:::
+
+**Résolution.** *Ferme* : $\frac{p}{\sqrt L} = 1$, donc $L = p^2$, production $2p$, profit $p^2$. *Personne* : revenu $12 + p^2$, dont la moitié va au blé, $x = \frac{12 + p^2}{2p}$. *Marché du blé* : $2p = \frac{12 + p^2}{2p}$, soit $p^2 = 4$.
+
+**Résultat.** $p = 2$ : $4$ heures de travail, $4$ unités de blé, $8$ heures de repos (@fig-eq-robinson). Le marché du travail est équilibré aussi, sans que l'on ait eu à le vérifier : $4 + 8 = 12$.
+
+::: {#exm-eq-walras}
+## Hors de l'équilibre
+
+Dans cette économie, calculer les deux demandes excédentaires au prix $p = 1$.
+:::
+
+**Résolution.** $L = 1$, production $2$, profit $1$, revenu $13$. $x = 6{,}5$ et $\ell = 6{,}5$. Blé : $6{,}5 - 2 = 4{,}5$. Heures : $6{,}5 + 1 - 12 = -4{,}5$.
+
+**Résultat.** $1 \times 4{,}5 + 1 \times (-4{,}5) = 0$. Il manque du blé, et il reste des heures **pour la même valeur**. Ce n'est pas un équilibre, mais la loi de Walras est vraie.
+
+::: {#fig-eq-robinson}
+
+```{=latex}
+\begin{tikzpicture}[x=0.72cm, y=0.62cm]
+  \draw[axe] (0,0) -- (13.4,0) node[right, etiq] {repos}; \draw[axe] (0,0) -- (0,8.8) node[above, etiq] {blé};
+  \fill[bleuA!10] plot[domain=0:12, samples=80] ({\x},{2*sqrt(12-\x)}) -- (0,0) -- cycle;
+  \draw[draw=bleuA, line width=1.5pt] plot[domain=0:12, samples=90] ({\x},{2*sqrt(12-\x)}); \draw[draw=orangeA, line width=1.3pt] (0,8) -- (12,2); \draw[draw=vertA, line width=1.3pt] plot[domain=5:12.6, samples=60] ({\x},{32/\x});
+  \draw[repere] (0,4) -- (8,4) -- (8,0); \node[eq, inner sep=2.3pt] at (8,4) {}; \node[etiq, anchor=east] at (0,4) {$4$}; \node[etiq, anchor=north] at (8,0) {$8$}; \node[etiq, anchor=north] at (12,0) {$12$};
+  \node[etiq, text=bleuA] at (3.4,2.4) {ce que l'on peut produire}; \node[etiq, text=orangeA, anchor=west] at (1,8.2) {budget : $2x + \ell = 16$}; \node[etiq, text=vertA, anchor=west] at (12.1,3.1) {$x\ell = 32$};
+\end{tikzpicture}
+```
+
+La même droite sert à la ferme, qui cherche le profit, et à la personne, qui cherche la satisfaction. Elles se rencontrent sans se parler.
+
+:::
+
+### Compter ne suffit pas
+
+$n - 1$ équations, $n - 1$ prix relatifs. Le compte est bon ; Walras s'en contentait. Mais $x^2 + 1 = 0$ est aussi une équation à une inconnue.
+
+::: {#fig-eq-organigramme-compter}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=56mm] (a) {$n$ biens : $n$ équations $z_i(p) = 0$, $n$ prix};
+  \node[boite=vertA, text width=56mm, below=of a] (b) {Loi de Walras : une équation de moins};
+  \node[boite=vertA, text width=56mm, below=of b] (c) {Prix relatifs : une inconnue de moins};
+  \node[decision, below=of c, text width=26mm] (q) {un équilibre ?};
+  \node[boite=rougeA, text width=50mm, right=of q] (r) {Compter ne le dit pas :\\ zéro, un ou plusieurs};
+  \node[boite=orA, text width=56mm, below=of q] (s) {Vérifier les hypothèses\\ du th.~\ref*{thm-eq-existence}, ou calculer};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (q); \draw[fleche] (q) -- (r); \draw[fleche] (q) -- (s);
+\end{tikzpicture}
+```
+
+Organigramme : compter les équations, puis s'en méfier.
+
+:::
+
+## Un équilibre existe-t-il ? {#sec-eq-existe}
+
+### Le théorème, et comment s'en servir
+
+::: {#thm-eq-existence}
+## Existence d'un équilibre (démontré dans *Mathématiques 3*, théorème 9.8)
+
+Une économie a au moins un équilibre si :
+
+1. *consommateurs* : les goûts sont représentés par une utilité continue, quasi-concave, sans satiété, et un mélange avec un panier préféré est toujours préféré ;
+2. *dotations* : chacun possède un peu de chaque bien ;
+3. *entreprises* : chaque $Y_j$ est convexe, fermé et contient $0$ ;
+4. *ensemble* : les paniers et les productions réalisables sont bornés.
+:::
+
+Le théorème garantit l'existence, et rien d'autre. Il peut y avoir plusieurs équilibres ; on ne sait pas comment l'économie en atteint un. Si une hausse du prix d'un bien fait augmenter la demande excédentaire de **tous les autres** (biens *substituts bruts*), l'équilibre est unique, et les prix qui suivent la demande excédentaire y conduisent (*Mathématiques 3*, théorèmes 9.9 et 10.10).
+
+### À quoi sert chaque hypothèse
+
+::: {#exm-eq-croissants}
+## Des rendements croissants
+
+Une personne a $12$ heures et l'utilité $x\,\ell$. Une entreprise produit $L^2$ avec $L$ heures. Y a-t-il un équilibre ?
+:::
+
+**Résolution.** Avec un salaire $1$ et un prix $p > 0$, le profit $pL^2 - L$ augmente sans limite avec $L$ : l'entreprise voudrait embaucher une infinité d'heures. Si $p = 0$, le blé est gratuit et la personne en veut une infinité. Si c'est le salaire qui est nul, l'entreprise veut encore une infinité d'heures.
+
+**Résultat.** Aucun. L'ensemble de production n'est pas convexe. Une telle entreprise ne peut pas **prendre** les prix ; elle les fera (chapitre 11).
+
+::: {#exm-eq-coin}
+## Ne rien avoir de ce que l'autre veut
+
+$A$ possède une unité du bien 1 et a l'utilité $\sqrt{x_1} + \sqrt{x_2}$. $B$ possède une unité du bien 2 et n'aime que le bien 2. Y a-t-il un équilibre ?
+:::
+
+**Résolution.** *Si $p_2 > 0$* : $B$ garde son unité du bien 2. Il n'en reste pas pour $A$. Or $A$ en demande : si $p_1 > 0$, la première miette lui apporte une satisfaction marginale infinie ; si $p_1 = 0$, il est ruiné, mais le bien 1, gratuit, est demandé sans limite. *Si $p_2 = 0$* : le bien 2 est demandé sans limite.
+
+**Résultat.** Aucun. $B$ ne possède pas de bien 1 et $A$ pas de bien 2 : l'hypothèse 2 n'est pas vérifiée. Des goûts parfaitement ordinaires n'y suffisent pas.
+
+| Hypothèse | Si elle manque | Exemple |
+|:-------------------------|:--------------------------------|:------------------------|
+| Goûts quasi-concaves | La demande saute | *Microéconomie 1*, exemple 11.18 |
+| Un peu de tout | La demande saute quand un revenu s'annule | @exm-eq-coin |
+| Production convexe | Pas de profit maximal | @exm-eq-croissants |
+| Réalisable borné | On produit sans limite, à partir de rien | |
+
+: Quatre hypothèses, quatre accidents {#tbl-eq-hypotheses}
+
+Le @tbl-eq-hypotheses a une lecture commune : presque toujours, c'est la **continuité** de la demande qui se perd.
+
+::: {#fig-eq-organigramme-existence}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (d) {Une économie est donnée};
+  \node[decision, below=of d, text width=28mm] (q1) {parts de budget\\ fixes ?};
+  \node[boite=vertA, text width=56mm, right=of q1] (r1) {Calculer : système linéaire\\ (th.~\ref*{thm-eq-depenses})};
+  \node[decision, below=of q1, text width=28mm] (q2) {un seul facteur,\\ rendements constants ?};
+  \node[boite=vertA, text width=56mm, right=of q2] (r2) {Calculer : prix de Leontief\\ (th.~\ref*{thm-eq-leontief})};
+  \node[boite=orA, text width=62mm, below=of q2] (r3) {Vérifier les quatre hypothèses,\\ puis chercher les prix par ordinateur};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (q2); \draw[fleche] (q2) -- node[above, font=\scriptsize] {oui} (r2); \draw[fleche] (q2) -- node[right, font=\scriptsize] {non} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : que faire d'une économie ?
+
+:::
+
+## Calculer un équilibre : qui dépense chez qui {#sec-eq-depenses}
+
+### La matrice des dépenses
+
+Prenons une économie d'échange où chaque personne $h$ consacre toujours la même part $\alpha_{hj} > 0$ de son revenu au bien $j$ : c'est la demande de Cobb-Douglas. Elle possède la part $s_{hj}$ de la quantité totale $\Omega_j > 0$ du bien $j$.
+
+::: {#def-eq-depenses}
+## Matrice des dépenses
+
+Soit $v_j = p_j\Omega_j$ la valeur totale du bien $j$. La **matrice des dépenses** est $M = (m_{jk})$, avec $m_{jk} = \sum_h\alpha_{hj}s_{hk}$.
+:::
+
+$m_{jk}$ se lit ainsi : sur un dinar gagné en vendant du bien $k$, combien va à l'achat du bien $j$ ? Chaque colonne a pour somme $1$ : un dinar gagné est un dinar dépensé.
+
+::: {#thm-eq-depenses}
+## Un équilibre, et un seul
+
+Les prix $p \gg 0$ sont des prix d'équilibre si et seulement si $v = Mv$. Ce système a une solution $v \gg 0$ et une seule, à un facteur près. À partir de n'importe quel $v^0 \ge 0$ de somme $1$, la suite $v^{t + 1} = Mv^t$ converge vers elle.
+:::
+
+::: {.proof}
+Le revenu de $h$ est $m_h = \sum_kp_ks_{hk}\Omega_k = \sum_ks_{hk}v_k$. Le marché du bien $j$ est équilibré si $\sum_h\alpha_{hj}m_h = p_j\Omega_j$, c'est-à-dire $(Mv)_j = v_j$.
+
+*Contraction.* Tous les $m_{jk}$ sont strictement positifs, car $\sum_hs_{hk} = 1$. Soit $\varepsilon > 0$ le plus petit. On note $\lVert d \rVert_1 = \sum_j\lvert d_j \rvert$. Si $\sum_jd_j = 0$, on peut retrancher $\varepsilon$ à tous les coefficients de $M$ sans changer $Md$ ; la matrice obtenue est positive, et ses colonnes ont pour somme $1 - n\varepsilon$. Donc $\lVert Md \rVert_1 \le (1 - n\varepsilon)\lVert d \rVert_1$, avec $0 \le 1 - n\varepsilon < 1$.
+
+*Unicité.* La différence de deux solutions de même somme vérifie $d = Md$ et $\sum_jd_j = 0$ : $d = 0$.
+
+*Existence et convergence.* $v^{t + 1} - v^t = M(v^t - v^{t - 1})$, de somme nulle : ces écarts décroissent comme $(1 - n\varepsilon)^t$. La suite converge ; sa limite $v$ vérifie $v = Mv$, a pour somme $1$, et $v = Mv \gg 0$.
+:::
+
+**Une histoire dans la preuve.** $v^{t + 1} = Mv^t$ : chacun dépense aujourd'hui ce qu'il a gagné hier. Les dinars circulent, et leur répartition se stabilise. Nul besoin de théorème de point fixe.
+
+::: {#exm-eq-trois}
+## Trois personnes, trois biens
+
+La personne $h$ possède tout le bien $h$ : $100$, $50$ et $25$ unités. Parts de budget : $(0{,}6\,;0{,}2\,;0{,}2)$, $(0{,}4\,;0{,}4\,;0{,}2)$, $(0{,}4\,;0{,}2\,;0{,}4)$. Trouver revenus et prix.
+:::
+
+**Résolution.** Ici $v_h$ est le revenu de $h$. $v_1 = 0{,}6v_1 + 0{,}4v_2 + 0{,}4v_3$ donne $v_1 = v_2 + v_3$. $v_2 = 0{,}2v_1 + 0{,}4v_2 + 0{,}2v_3$ et $v_3 = 0{,}2v_1 + 0{,}2v_2 + 0{,}4v_3$ donnent $v_2 = v_3$.
+
+**Résultat.** Revenus proportionnels à $(2, 1, 1)$. Prix proportionnels à $\left(\frac{2}{100}, \frac{1}{50}, \frac{1}{25}\right)$, soit $(1, 1, 2)$. La première personne est la plus riche parce que **les autres** aiment son bien.
+
+::: {#exm-eq-gout}
+## Un goût change
+
+La première personne préfère maintenant les biens des autres : ses parts deviennent $(0{,}2\,;0{,}4\,;0{,}4)$. Que deviennent les prix et les revenus ?
+:::
+
+**Résolution.** $v_1 = 0{,}2v_1 + 0{,}4v_2 + 0{,}4v_3$ donne $2v_1 = v_2 + v_3$, et $v_2 = v_3$ par symétrie : $(1, 1, 1)$.
+
+**Résultat.** Les revenus sont égaux, et les prix proportionnels à $(1, 2, 4)$. Les quantités n'ont pas changé, et personne n'a travaillé davantage. La première personne s'est **appauvrie** en changeant de goûts (@fig-eq-gout).
+
+::: {#fig-eq-gout}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.055cm, font=\small]
+  \draw[axe] (0,0) -- (12.2,0); \draw[axe] (0,0) -- (0,62) node[above, etiq] {part du revenu total (\%)};
+  \foreach \x/\a/\b/\n in {0.8/50/33.3/1, 4.6/25/33.3/2, 8.4/25/33.3/3} {\fill[bleuA!35] (\x,0) rectangle (\x+1.3,\a); \draw[draw=bleuA] (\x,0) rectangle (\x+1.3,\a); \fill[orangeA!40] (\x+1.5,0) rectangle (\x+2.8,\b); \draw[draw=orangeA] (\x+1.5,0) rectangle (\x+2.8,\b); \node[anchor=north] at (\x+1.4,-1) {personne $\n$};}
+  \node at (1.45,54) {$50$}; \node at (5.25,29) {$25$}; \node at (9.05,29) {$25$}; \foreach \x in {2.95,6.75,10.55} {\node at (\x,37.5) {$33{,}3$};}
+  \node[text=bleuA, anchor=west] at (4.6,55) {avant}; \node[text=orangeA, anchor=west] at (6.4,55) {après le changement de goût};
+\end{tikzpicture}
+```
+
+Une économie où rien n'est produit de plus, et où les revenus sont pourtant redistribués.
+
+:::
+
+::: {#exm-eq-circulation}
+## Laisser circuler l'argent
+
+Dans l'@exm-eq-trois, partir de revenus égaux et appliquer trois fois la matrice des dépenses.
+:::
+
+**Résolution.** Le premier revenu suit $v_1' = 0{,}4 + 0{,}2v_1$ (la somme vaut $1$) : $0{,}333$ ; $0{,}467$ ; $0{,}493$ ; $0{,}499$.
+
+**Résultat.** On est déjà à moins de deux millièmes de $0{,}5$. L'écart est divisé par $5$ à chaque tour ; la preuve garantissait au moins $\frac{1}{0{,}4} = 2{,}5$.
+
+::: {#prp-eq-recolte}
+## Une mauvaise récolte
+
+Dans une telle économie, si la quantité totale d'un bien est divisée par $\lambda$ sans que les parts de propriété changent, son prix est multiplié par $\lambda$ ; les revenus et les autres prix ne changent pas (à un facteur près).
+:::
+
+::: {.proof}
+$M$ ne dépend pas des $\Omega_j$ : $v$ ne change pas, et $p_j = \frac{v_j}{\Omega_j}$.
+:::
+
+::: {#exm-eq-recolte}
+## Moitié moins de blé
+
+Dans l'@exm-eq-trois, la récolte du bien 1 tombe de $100$ à $50$. Qui perd ?
+:::
+
+**Résolution.** Son prix double. Le revenu du cultivateur est le même : $50$ unités, deux fois plus chères. Chacun consomme moitié moins de bien 1.
+
+**Résultat.** Tout le monde perd, et le cultivateur ne gagne ni ne perd en dinars. Ce résultat tient à l'élasticité $-1$ de la demande de Cobb-Douglas. Avec une demande moins élastique, une mauvaise récolte **enrichirait** l'ensemble des cultivateurs.
+
+## Des prix sans la demande {#sec-eq-leontief}
+
+### Des branches qui se nourrissent les unes des autres
+
+Il faut de l'énergie pour faire de l'acier, et de l'acier pour faire de l'énergie. Un seul facteur n'est produit par personne : le travail. Les rendements sont constants.
+
+::: {#def-eq-technique}
+## Coefficients techniques
+
+Pour produire **une** unité du bien $j$, la branche $j$ emploie $a_{ij} \ge 0$ unités de chaque bien $i$ et $\ell_j > 0$ heures de travail. $A = (a_{ij})$ est la **matrice des coefficients techniques**. La technique est **productive** s'il existe un vecteur de productions $x \ge 0$ tel que $x \gg Ax$.
+:::
+
+- la colonne $j$ de $A$ est la **recette** du bien $j$ ;
+- $Ax$ est ce que les branches consomment entre elles quand elles produisent $x$ ;
+- productive : on peut produire de chaque bien plus que ce que les branches en consomment.
+
+::: {#thm-eq-leontief}
+## Prix et quantités de Leontief
+
+Si la technique est productive :
+
+1. $I - A$ est inversible, et $(I - A)^{-1} = I + A + A^2 + \cdots$ a tous ses coefficients positifs ou nuls ;
+2. pour toute demande finale $d \ge 0$, il existe une production $x \ge 0$ et une seule telle que $x - Ax = d$ ;
+3. pour un salaire $w > 0$, il existe un seul système de prix auquel toutes les branches ont un profit nul :
+$$p = w\,\ell\,(I - A)^{-1} \gg 0.$$
+
+Ces prix ne dépendent pas de $d$.
+:::
+
+::: {.proof}
+*1.* Soit $x \gg Ax \ge 0$, et $\lambda = \max_i\frac{(Ax)_i}{x_i} < 1$. Alors $Ax \le \lambda x$, et, comme $A \ge 0$, $A^kx \le \lambda^kx$ : $A^kx \to 0$. Comme $x \gg 0$, $A^k \to 0$, et la série converge puisque ses termes sont majorés, à une constante près, par $\lambda^k$. On développe : $(I - A)(I + A + \dots + A^k) = I - A^{k + 1} \to I$.
+
+*2.* $x = (I - A)^{-1}d$, positif d'après le point 1.
+
+*3.* Le profit nul s'écrit $p_j = \sum_ip_ia_{ij} + w\ell_j$, soit $p(I - A) = w\ell$, où $p$ et $\ell$ sont des vecteurs **lignes**. Et $p = w(\ell + \ell A + \ell A^2 + \cdots) \ge w\ell \gg 0$.
+:::
+
+**Lire la série.** $\ell$ : le travail direct. $\ell A$ : le travail caché dans les biens employés. $\ell A^2$ : celui caché dans les biens qui ont servi à faire ces biens. Le prix est le salaire multiplié par **tout** le travail, direct et indirect.
+
+À l'équilibre, rappelons-le, une branche à rendements constants qui produit a un profit nul (@thm-tc-constant). Ce sont donc bien des prix d'équilibre.
+
+::: {#exm-eq-leontief}
+## Deux branches
+
+Une unité d'énergie demande $0{,}2$ d'énergie, $0{,}4$ d'acier et $1{,}2$ heure. Une unité d'acier demande $0{,}3$ d'énergie, $0{,}1$ d'acier et $0{,}3$ heure. Le salaire est $1$. Trouver les prix, et la part du travail indirect.
+:::
+
+**Résolution.** $A = \begin{pmatrix} 0{,}2 & 0{,}3 \\ 0{,}4 & 0{,}1 \end{pmatrix}$, $\det(I - A) = 0{,}8 \times 0{,}9 - 0{,}12 = 0{,}6$, et
+$$(I - A)^{-1} = \frac{1}{0{,}6}\begin{pmatrix} 0{,}9 & 0{,}3 \\ 0{,}4 & 0{,}8 \end{pmatrix} = \begin{pmatrix} 1{,}5 & 0{,}5 \\ 0{,}667 & 1{,}333 \end{pmatrix}.$$
+$p_1 = 1{,}2 \times 1{,}5 + 0{,}3 \times 0{,}667 = 2$ ; $p_2 = 1{,}2 \times 0{,}5 + 0{,}3 \times 1{,}333 = 1$.
+
+**Résultat.** L'énergie vaut $2$ et l'acier $1$. Contrôle : $0{,}2 \times 2 + 0{,}4 \times 1 + 1{,}2 = 2$. Pour l'acier, $0{,}3$ heure est visible et $0{,}7$ est cachée (@fig-eq-travail).
+
+::: {#exm-eq-produire}
+## Combien d'heures pour ce panier ?
+
+Les ménages veulent $10$ unités d'énergie et $20$ d'acier. Que faut-il produire ? Combien d'heures faut-il ?
+:::
+
+**Résolution.** $x_1 = 1{,}5 \times 10 + 0{,}5 \times 20 = 25$ ; $x_2 = 6{,}67 + 26{,}67 = 33{,}3$. Heures : $1{,}2 \times 25 + 0{,}3 \times 33{,}3 = 40$.
+
+**Résultat.** $40$ heures. On les trouvait sans calculer $x$ : la valeur du panier est $2 \times 10 + 1 \times 20 = 40$. En effet $\ell x = \ell(I - A)^{-1}d = \frac1wp \cdot d$.
+
+::: {#fig-eq-travail}
+
+```{=latex}
+\begin{tikzpicture}[x=5.2cm, y=0.8cm, font=\small]
+  \fill[vertA!45] (0,2) rectangle (1.2,3); \fill[vertA!28] (1.2,2) rectangle (1.56,3); \fill[vertA!14] (1.56,2) rectangle (2,3); \draw (0,2) rectangle (2,3); \draw (1.2,2) -- (1.2,3); \draw (1.56,2) -- (1.56,3);
+  \node at (0.6,2.5) {direct : $1{,}2$}; \node at (1.38,2.5) {$0{,}36$}; \node at (1.78,2.5) {$0{,}44$}; \node[anchor=east] at (-0.03,2.5) {énergie};
+  \fill[vertA!45] (0,0.4) rectangle (0.3,1.4); \fill[vertA!28] (0.3,0.4) rectangle (0.69,1.4); \fill[vertA!14] (0.69,0.4) rectangle (1,1.4); \draw (0,0.4) rectangle (1,1.4); \draw (0.3,0.4) -- (0.3,1.4); \draw (0.69,0.4) -- (0.69,1.4);
+  \node at (0.15,0.9) {$0{,}3$}; \node at (0.495,0.9) {$0{,}39$}; \node at (0.845,0.9) {$0{,}31$}; \node[anchor=east] at (-0.03,0.9) {acier};
+  \draw[axe] (0,0) -- (2.12,0) node[right, etiq] {heures}; \foreach \x in {0,1,2} {\draw (\x,0) -- (\x,-0.08); \node[etiq, anchor=north] at (\x,-0.08) {$\x$};}
+  \node[etiq, anchor=west] at (1.05,1.15) {foncé : direct ; moyen : premier tour ;}; \node[etiq, anchor=west] at (1.05,0.7) {clair : tous les tours suivants};
+\end{tikzpicture}
+```
+
+Le travail contenu dans une unité de chaque bien : $\ell$, puis $\ell A$, puis le reste de la série.
+
+:::
+
+::: {#exm-eq-taxe}
+## Une taxe de soixante centimes
+
+L'État prélève $0{,}6$ dinar par unité d'énergie **produite**. De combien augmentent les prix, à salaire inchangé ?
+:::
+
+**Résolution.** $p = pA + \ell + t$, avec $t = (0{,}6\,;0)$ : $\Delta p = t(I - A)^{-1} = 0{,}6 \times (1{,}5\,;0{,}5)$.
+
+**Résultat.** L'énergie augmente de $0{,}9$, plus que la taxe, et l'acier, qui n'est pas taxé, de $0{,}3$. L'énergie sert à faire l'énergie et l'acier ; l'acier sert à faire l'énergie. La hausse tourne avant de s'arrêter.
+
+::: {.portrait nom="Wassily Leontief" dates="1905 – 1999" lieux="Munich, Berlin, Harvard, New York" initiales="WL" image="images/portraits/leontief.jpg" index="Leontief, Wassily"}
+**L'économie dans un tableau.** Leontief grandit à Saint-Pétersbourg et y étudie, puis soutient à Berlin une thèse sur l'économie comme circuit. Il travaille à Kiel, conseille un an le ministère chinois des chemins de fer, et arrive aux États-Unis en 1931. Il enseigne à Harvard à partir de 1932, puis à New York. Il reçoit en 1973 le prix de la Banque de Suède en sciences économiques. Beaucoup de notices le font naître en 1906 à Saint-Pétersbourg ; il est né à Munich en 1905.
+
+**Lien avec le chapitre.** Il refuse l'analyse d'un marché isolé et veut **mesurer** l'équilibre général. Son tableau montre, pour chaque branche, à qui elle achète et à qui elle vend.
+
+::: {.plusloin}
+@Leontief1936IO ; notice de la fondation Nobel [@LeontiefNobel] ; @Bjerkholt2016 sur la naissance de la méthode.
+:::
+:::
+
+### Et si l'on peut changer de technique ?
+
+On reproche souvent à ce modèle ses proportions fixes. Le reproche porte moins qu'on ne le croit.
+
+::: {#thm-eq-substitution}
+## Non-substitution (d'après Samuelson)
+
+Chaque branche $j$ choisit sa technique ; son coût unitaire $c_j(p, w)$ est croissant au sens large en $p$, homogène de degré $1$, et **strictement** croissant en $w$ (le travail est indispensable). Pour $w = 1$, il existe **au plus un** système $p \gg 0$ tel que $p_j = c_j(p, 1)$ pour toute branche.
+:::
+
+::: {.proof}
+Soient $p$ et $q$ deux solutions, et $\lambda = \max_j\frac{q_j}{p_j}$, atteint en $j$. Alors $q \le \lambda p$. Si $\lambda > 1$,
+$$q_j = c_j(q, 1) \le c_j(\lambda p, 1) = \lambda\,c_j\!\left(p, \tfrac1\lambda\right) < \lambda\,c_j(p, 1) = \lambda p_j = q_j,$$
+ce qui est absurde. Donc $q \le p$. En échangeant les rôles, $p \le q$.
+:::
+
+Si tous les biens sont produits, leurs prix sont donc fixés par la technique **seule**. La demande décide des quantités, pas des prix, et les entreprises n'ont aucune raison de changer de méthode quand elle change. C'est le @thm-eq-long, pour toute une économie.
+
+L'hypothèse décisive est qu'il y a **un seul** facteur non produit. Avec du travail **et** de la terre, demander plus de blé rend la terre plus chère, et les prix changent.
+
+::: {#prp-eq-technique}
+## La bonne technique est la moins chère pour tous les biens
+
+Soit $(A, \ell)$ une technique productive et $p$ ses prix, pour $w = 1$. Si, à ces prix, aucune branche ne peut produire moins cher autrement, alors toute autre technique productive $(A', \ell')$ a des prix $p' \ge p$.
+:::
+
+::: {.proof}
+Par hypothèse, $p \le pA' + \ell'$, soit $p(I - A') \le \ell'$. On multiplie à droite par $(I - A')^{-1}$, positive : $p \le p'$.
+:::
+
+::: {#exm-eq-technique}
+## Une nouvelle centrale
+
+Une nouvelle technique produit une unité d'énergie avec $0{,}1$ d'énergie, $1$ d'acier et $0{,}5$ heure. Sera-t-elle adoptée ? Que deviennent les prix ?
+:::
+
+**Résolution.** Aux prix $(2, 1)$, elle coûte $0{,}2 + 1 + 0{,}5 = 1{,}7 < 2$ : oui. Nouveaux prix : $0{,}9p_1 - p_2 = 0{,}5$ et $-0{,}3p_1 + 0{,}9p_2 = 0{,}3$, d'où $p_1 = \frac{0{,}75}{0{,}51} \approx 1{,}47$ et $p_2 = \frac{0{,}42}{0{,}51} \approx 0{,}82$.
+
+**Résultat.** Les **deux** prix baissent, celui de l'acier aussi, dont la recette n'a pas changé. À ces prix, l'ancienne centrale coûterait $0{,}29 + 0{,}33 + 1{,}2 = 1{,}82$ : personne n'y revient.
+
+## Un marché est-il une personne ? {#sec-eq-addition}
+
+### Ce qui survit à l'addition
+
+On fixe les revenus $m_1, \dots, m_H$. La **demande du marché** est $X(p) = \sum_hx^h(p, m_h)$.
+
+::: {#prp-eq-addition}
+## Ce que le marché garde
+
+Si chaque demande individuelle est continue, homogène de degré $0$ et dépense tout le revenu, la demande du marché est continue, ne change pas quand on multiplie tous les prix et **tous** les revenus par un même nombre, et vérifie $p \cdot X = \sum_hm_h$.
+:::
+
+::: {.proof}
+Une somme de fonctions continues est continue ; les deux autres propriétés s'additionnent terme à terme.
+:::
+
+La liste s'arrête là. L'axiome faible, lui, se perd.
+
+::: {#exm-eq-axiome}
+## Deux acheteurs cohérents, un marché qui ne l'est pas
+
+$A$ et $B$ ont chacun $8$ dinars. Aux prix $(2, 1)$, $A$ achète $(2, 4)$ et $B$ $(4, 0)$. Aux prix $(1, 2)$, $A$ achète $(0, 4)$ et $B$ $(4, 2)$. Chacun respecte-t-il l'axiome faible ? Et leur total ?
+:::
+
+**Résolution.** *$A$* : son second panier coûtait $4$ aux premiers prix, mais son premier coûte $10 > 8$ aux seconds : cohérent. *$B$* : son premier panier coûte $4$ aux seconds prix, mais son second coûtait $10$ aux premiers : cohérent. *Total* : $(6, 4)$, puis $(4, 6)$, avec $16$ dinars. Aux premiers prix, le second total coûtait $14$ ; aux seconds, le premier coûte $14$.
+
+**Résultat.** Le marché avait chaque fois les moyens de l'autre choix : il viole l'axiome faible (@fig-eq-axiome). Aucune personne rationnelle n'achète ainsi ; deux personnes rationnelles, si.
+
+::: {#fig-eq-axiome}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=0.52cm, y=0.46cm]
+    \draw[axe] (0,0) -- (9.4,0) node[right, etiq] {$x_1$}; \draw[axe] (0,0) -- (0,9.4) node[above, etiq] {$x_2$};
+    \draw[draw=bleuA, line width=1.2pt] (0,8) -- (4,0); \draw[draw=orangeA, line width=1.2pt] (0,4) -- (8,0);
+    \fill[bleuA] (2,4) circle (2.6pt); \fill[orangeA] (0,4) circle (2.6pt); \node[etiq, anchor=west] at (2.2,4.3) {$A$}; \node[etiq, anchor=south west] at (0,4.1) {$A$};
+    \node[draw=bleuA, fill=bleuA, inner sep=2pt] at (4,0) {}; \node[draw=orangeA, fill=orangeA, inner sep=2pt] at (4,2) {}; \node[etiq, anchor=south west] at (4,0.1) {$B$}; \node[etiq, anchor=west] at (4.2,2.3) {$B$};
+    \node[font=\footnotesize\bfseries] at (4.5,-1.8) {chacun : $8$ dinars};
+  \end{scope}
+  \begin{scope}[xshift=7.2cm, x=0.29cm, y=0.25cm]
+    \draw[axe] (0,0) -- (18,0) node[right, etiq] {$X_1$}; \draw[axe] (0,0) -- (0,17.5) node[above, etiq] {$X_2$};
+    \draw[draw=bleuA, line width=1.2pt] (0,16) -- (8,0); \draw[draw=orangeA, line width=1.2pt] (0,8) -- (16,0);
+    \fill[bleuA] (6,4) circle (3pt); \fill[orangeA] (4,6) circle (3pt); \draw[repere] (6,0) -- (6,4) -- (0,4); \draw[repere] (4,0) -- (4,6) -- (0,6);
+    \node[etiq, anchor=north] at (6,0) {$6$}; \node[etiq, anchor=north] at (4,0) {$4$}; \node[etiq, anchor=east] at (0,4) {$4$}; \node[etiq, anchor=east] at (0,6) {$6$};
+    \node[etiq, text=bleuA, anchor=west] at (3.2,13) {prix $(2, 1)$}; \node[etiq, text=orangeA, anchor=west] at (11,3.4) {prix $(1, 2)$};
+    \node[font=\footnotesize\bfseries] at (8.5,-3.3) {ensemble : $16$ dinars};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, chaque acheteur est cohérent. À droite, chaque total est **sous** l'autre droite de budget : le marché se contredit.
+
+:::
+
+### Quand une société est-elle une personne ?
+
+::: {#def-eq-representant}
+## Demande sans répartition
+
+La demande d'un groupe est **indépendante de la répartition** si, à prix fixés, $\sum_hx^h(p, m_h)$ ne dépend que du revenu total $\sum_hm_h$.
+:::
+
+::: {#thm-eq-gorman}
+## Gorman
+
+On suppose qu'il y a au moins deux personnes et que, aux prix $p$, chaque $x^h(p, m)$ est de classe $C^1$ pour $m$ dans un intervalle ouvert $I_h$. La demande du groupe est indépendante de la répartition, pour des revenus dans ces intervalles, si et seulement si
+$$x^h(p, m) = a^h(p) + b(p)\,m,$$
+avec la **même** pente $b(p)$ pour tous.
+:::
+
+::: {.proof}
+*Si.* La somme vaut $\sum_ha^h(p) + b(p)\sum_hm_h$.
+
+*Seulement si.* On prend un petit montant à $h$ pour le donner à $k$ : le total ne change pas, donc $\frac{\partial x^h}{\partial m}(p, m_h) = \frac{\partial x^k}{\partial m}(p, m_k)$. C'est vrai pour tous $m_h \in I_h$ et $m_k \in I_k$ : chaque membre est constant, et c'est la même constante $b(p)$. On intègre.
+:::
+
+En mots : un dinar de plus est dépensé de la même façon par le riche et par le pauvre. Les **niveaux** peuvent différer ; les **réactions**, non (@fig-eq-engel). La loi d'Engel n'y suffit pas à elle seule : des droites de même pente peuvent donner une **part** de la nourriture qui baisse avec le revenu. Ce sont des courbes qui s'aplatissent, ou des goûts différents, qui interdisent l'addition.
+
+::: {#exm-eq-transfert}
+## Prendre au riche, donner au pauvre
+
+Le blé vaut $10$. *(a)* Deux familles achètent $x = 5 + \frac{m - 50}{20}$ ; leurs revenus sont $400$ et $800$. *(b)* L'une consacre la moitié de son revenu au blé, l'autre un quart. On transfère $100$ dinars de la seconde à la première. Que devient la demande de blé ?
+:::
+
+**Résolution.** *(a)* $22{,}5 + 42{,}5 = 65$ avant ; $27{,}5 + 37{,}5 = 65$ après. *(b)* $+\frac{50}{10} - \frac{25}{10} = +2{,}5$.
+
+**Résultat.** Dans le premier cas, le marché du blé ne voit rien. Dans le second, la demande augmente de $2{,}5$ unités : une politique de redistribution change les prix, et il faut le prévoir.
+
+::: {#fig-eq-engel}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0043cm, y=0.055cm]
+  \begin{scope}
+    \draw[axe] (0,0) -- (1080,0) node[right, etiq] {revenu}; \draw[axe] (0,0) -- (0,62) node[above, etiq] {blé};
+    \draw[draw=bleuA, line width=1.4pt] (100,16) -- (1000,61); \draw[draw=vertA, line width=1.4pt] (100,5) -- (1000,50);
+    \node[eq] at (400,31) {}; \node[eq] at (800,40) {}; \draw[<-, line width=0.8pt] (500,36) -- (410,31.5); \draw[<-, line width=0.8pt] (700,35) -- (790,39.5);
+    \node[font=\footnotesize\bfseries, text=vertA] at (540,-11) {même pente : total inchangé};
+  \end{scope}
+  \begin{scope}[xshift=6.9cm]
+    \draw[axe] (0,0) -- (1080,0) node[right, etiq] {revenu}; \draw[axe] (0,0) -- (0,62) node[above, etiq] {blé};
+    \draw[draw=bleuA, line width=1.4pt] (0,0) -- (1000,50); \draw[draw=orangeA, line width=1.4pt] (0,0) -- (1000,25);
+    \node[eq] at (400,20) {}; \node[eq] at (800,20) {}; \draw[<-, line width=0.8pt] (500,25) -- (410,20.5); \draw[<-, line width=0.8pt] (700,17.5) -- (790,19.75);
+    \node[font=\footnotesize\bfseries, text=rougeA] at (540,-11) {pentes différentes : il change};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Un transfert du riche au pauvre, vu sur leurs courbes d'Engel.
+
+:::
+
+::: {.portrait nom="Terence Gorman" dates="1923 – 2003" lieux="Kesh, Dublin, Birmingham, Oxford, Londres" initiales="TG" image="images/portraits/gorman.jpg" index="Gorman, William Moore (Terence)"}
+**Un théoricien qui se croyait pratique.** Né William Gorman en Irlande du Nord, élevé en partie en Rhodésie, il doit son prénom d'usage à sa nourrice africaine, qui trouvait que William ne sonnait pas irlandais. Il étudie l'économie et les mathématiques à Trinity College, à Dublin, études que la guerre interrompt : il sert dans la Royal Navy. Il enseigne à Birmingham, à Oxford et à la London School of Economics. Il préside la Société d'économétrie en 1972.
+
+**Lien avec le chapitre.** Son premier article publié, en 1953, pose la question de cette section. Sa réponse est restée la référence : l'individu représentatif existe, mais à une condition très forte.
+
+::: {.plusloin}
+@Gorman1953 ; @HonohanNeary2003.
+:::
+:::
+
+### La diversité, à la place de la raison
+
+Faut-il désespérer du marché ? Non. L'addition détruit certaines régularités, et elle en **crée** d'autres.
+
+::: {#thm-eq-hildenbrand}
+## La loi de la demande par la diversité (d'après Hildenbrand)
+
+On suppose que tous ont la même demande $x(p, m)$, de classe $C^1$, avec $x(p, 0) = 0$ et une matrice de Slutsky semi-définie négative, et que les revenus sont répartis **uniformément** entre $0$ et $\bar m$. Alors la demande moyenne $X(p) = \frac{1}{\bar m}\int_0^{\bar m}x(p, m)\,\mathrm{d}m$ vérifie, pour tous prix $p, q \gg 0$,
+$$(p - q) \cdot \big(X(p) - X(q)\big) \le 0.$$
+:::
+
+::: {.proof}
+D'après l'équation de Slutsky, $\frac{\partial x_i}{\partial p_j} = S_{ij} - x_j\frac{\partial x_i}{\partial m}$. Soit $J$ la matrice des dérivées de $X$. Pour tout vecteur $e$,
+$$e \cdot Je = \frac{1}{\bar m}\int_0^{\bar m}e \cdot Se\,\mathrm{d}m - \frac{1}{\bar m}\int_0^{\bar m}(e \cdot x)\,\frac{\partial(e \cdot x)}{\partial m}\,\mathrm{d}m.$$
+Le premier terme est négatif ou nul. Le second intègre la dérivée de $\frac12(e \cdot x)^2$ : il vaut $-\frac{1}{2\bar m}\big(e \cdot x(p, \bar m)\big)^2 \le 0$. Donc $e \cdot Je \le 0$. On prend $e = p - q$ et l'on intègre $J$ le long du segment de $q$ à $p$.
+:::
+
+- pour une seule personne, l'effet de revenu $x_j\frac{\partial x_i}{\partial m}$ peut avoir n'importe quel signe ;
+- **en moyenne** sur des revenus uniformes, ce qui est inférieur pour les uns a d'abord été normal pour les autres. La somme est du bon côté ;
+- la conclusion subsiste si la demande a des coudes, pourvu qu'elle reste continue : on découpe les intégrales.
+
+::: {#exm-eq-giffen}
+## Le paradoxe de Giffen se dissout
+
+L'acheteur de l'@exm-sl-giffen, avec $1\,350$ dinars, mange **plus** de pain quand son prix passe de $30$ à $50$ : $17$ au lieu de $15$. Tout un village a ses goûts, avec des revenus uniformes entre $0$ et $1\,500$. Que fait la demande moyenne ?
+:::
+
+**Résolution.** Au prix $p$, celui dont le revenu est inférieur à $600 + 10p$ n'achète que du pain, $\frac mp$ ; au-dessus, il en achète $20 - \frac{m - 1\,200}{p}$. *À $30$* : $\int_0^{900}\frac{m}{30}\,\mathrm{d}m = 13\,500$, et la seconde partie donne $600 \times 20 = 12\,000$ ; moyenne $\frac{25\,500}{1\,500} = 17$. *À $50$* : $\frac{1\,100^2}{100} = 12\,100$ et $400 \times 18 = 7\,200$ ; moyenne $12{,}9$.
+
+**Résultat.** La demande moyenne **baisse**, de $17$ à $12{,}9$, alors que celle d'une partie du village augmente (@fig-eq-giffen).
+
+::: {#fig-eq-giffen}
+
+```{=latex}
+\begin{tikzpicture}[x=0.42cm, y=0.062cm]
+  \draw[axe] (0,0) -- (22,0) node[right, etiq] {pain}; \draw[axe] (0,0) -- (0,100) node[above, etiq] {prix du pain};
+  \draw[draw=rougeA, line width=1.5pt] plot[domain=30:75, samples=50, variable=\p] ({20-150/\p},{\p}) -- plot[domain=75:90, samples=20, variable=\p] ({1350/\p},{\p});
+  \draw[draw=vertA, line width=1.6pt] plot[domain=3:9, samples=70, variable=\q] ({(6+\q)*(6+\q)/(3*\q)+(9-\q)*(1+1/\q)},{10*\q});
+  \draw[repere] (0,30) -- (17,30); \draw[repere] (0,50) -- (17,50); \foreach \x/\y in {15/30, 17/50, 17/30, 12.87/50} {\node[eq] at (\x,\y) {};}
+  \node[etiq, anchor=east] at (0,30) {$30$}; \node[etiq, anchor=east] at (0,50) {$50$};
+  \node[etiq, text=rougeA, anchor=west] at (18.2,70) {l'acheteur à $1\,350$ dinars}; \node[etiq, text=vertA, anchor=east] at (9.3,76) {la moyenne du village};
+\end{tikzpicture}
+```
+
+Une demande individuelle qui monte avec le prix, une demande moyenne qui descend. Les goûts sont pourtant les mêmes.
+
+:::
+
+### Le verdict
+
+Sans hypothèse sur la répartition, que peut-on dire de la demande excédentaire d'une économie d'échange ? Elle est continue, ne dépend que des prix relatifs, et vérifie la loi de Walras. Sonnenschein, Mantel et Debreu ont montré que **c'est tout** : loin des prix nuls, toute fonction qui a ces trois propriétés est la demande excédentaire d'une économie de consommateurs parfaitement rationnels, à condition qu'il y ait au moins autant de personnes que de biens. (Énoncé ici sans démonstration ; elle appartient à *Théorie de l'équilibre général*.)
+
+La rationalité de chacun ne garantit donc ni l'unicité de l'équilibre, ni sa stabilité. Pour en dire plus, il faut des hypothèses sur la **société** : des revenus, des goûts, leur répartition.
+
+## Un choc se propage {#sec-eq-choc}
+
+Combien se trompe-t-on en regardant un seul marché ? On prend le bien $n$ comme unité de compte, $p_n = 1$. Un paramètre $t$ (une taxe, une mode) déplace la demande excédentaire $z(p, t)$.
+
+::: {#prp-eq-choc}
+## Le calcul partiel sous-estime
+
+Soit $p$ un équilibre à prix strictement positifs, où $z$ est de classe $C^1$ et où les biens sont substituts bruts : $\frac{\partial z_i}{\partial p_j} > 0$ pour $i \ne j$. Un choc augmente la demande excédentaire du seul bien 1, parmi les biens $1$ à $n - 1$, au taux $\delta > 0$. Alors, à l'équilibre :
+
+1. tous les prix $p_1, \dots, p_{n - 1}$ augmentent ;
+2. celui du bien 1 augmente au moins autant que dans le **calcul partiel**, $\frac{\delta}{\lvert\partial z_1/\partial p_1\rvert}$, qui garde les autres prix fixes.
+:::
+
+::: {.proof}
+Soit $J = \left(\frac{\partial z_i}{\partial p_j}\right)$, pour $i, j \le n - 1$. Comme $z_i$ ne dépend que des prix relatifs, $\sum_{j \le n}p_j\frac{\partial z_i}{\partial p_j} = 0$ (Euler), donc $\sum_{j < n}p_jJ_{ij} = -p_n\frac{\partial z_i}{\partial p_n} < 0$. En particulier $J_{ii} < 0$. On écrit $-J = \Delta(I - B)$, où $\Delta$ est diagonale, de termes $\lvert J_{ii} \rvert$, et $B_{ij} = \frac{J_{ij}}{\lvert J_{ii} \rvert} \ge 0$ pour $i \ne j$, $B_{ii} = 0$. L'inégalité précédente dit que $\hat p = (p_1, \dots, p_{n - 1})$ vérifie $\hat p \gg B\hat p$ : $B$ est une matrice **productive** (@def-eq-technique) !
+
+D'après le @thm-eq-leontief, $-J$ est inversible et $(-J)^{-1} = (I + B + B^2 + \cdots)\Delta^{-1}$. Le théorème des fonctions implicites donne $\frac{\mathrm{d}\hat p}{\mathrm{d}t} = (-J)^{-1}(\delta, 0, \dots, 0)$. Le terme $I$ donne le calcul partiel ; les suivants sont positifs, et $B$ touche tous les autres biens.
+:::
+
+La même matrice sert deux fois. Chez Leontief, une hausse de coût passe d'une branche à l'autre ; ici, une hausse de prix passe d'un marché à l'autre. $I$ est le premier effet, $B$ le premier retour, $B^2$ le retour du retour.
+
+::: {#exm-eq-cafe}
+## Le café et le thé
+
+Demandes excédentaires : $z_1 = 20 - 2p_1 + p_2$ pour le café et $z_2 = 20 + p_1 - 2p_2$ pour le thé. L'offre de café augmente de $1$ par dinar reçu ; on taxe le café de $3$ dinars. Comparer calcul partiel et calcul général.
+:::
+
+**Résolution.** Sans taxe : $p = (20, 20)$. Avec la taxe, le vendeur reçoit $p_1 - 3$ : l'offre baisse de $3$, donc $z_1$ augmente de $3$. *Partiel*, $p_2 = 20$ : $2p_1 = 43$, $p_1 = 21{,}5$. *Général* : $2p_1 - p_2 = 23$ et $-p_1 + 2p_2 = 20$, d'où $p = (22, 21)$.
+
+**Résultat.** Le café augmente de $2$ et non de $1{,}5$ : on s'est trompé d'un quart. Et le thé, que personne n'a taxé, augmente de $1$ (@fig-eq-cafe).
+
+::: {#fig-eq-cafe}
+
+```{=latex}
+\begin{tikzpicture}[x=2.3cm, y=2.1cm]
+  \draw[axe] (19.2,19.4) -- (23.2,19.4) node[right, etiq] {prix du café}; \draw[axe] (19.2,19.4) -- (19.2,21.9) node[above, etiq] {prix du thé};
+  \draw[draw=grisA, line width=1.1pt] (19.75,19.5) -- (20.9,21.8); \draw[draw=bleuA, line width=1.5pt] (21.27,19.54) -- (22.37,21.74); \draw[draw=vertA, line width=1.5pt] (19.3,19.65) -- (23,21.5);
+  \node[eq, inner sep=2.2pt] at (20,20) {}; \node[eq, inner sep=2.2pt] at (22,21) {}; \fill[rougeA] (21.5,20) circle (2.6pt);
+  \draw[draw=rougeA, line width=0.9pt, ->] (20.06,20) -- (21.44,20);
+  \draw[repere] (20,19.4) -- (20,20); \draw[repere] (21.5,19.4) -- (21.5,20); \draw[repere] (22,19.4) -- (22,21) -- (19.2,21); \draw[repere] (19.2,20) -- (20,20);
+  \node[etiq, anchor=north] at (20,19.4) {$20$}; \node[etiq, anchor=north] at (21.5,19.4) {$21{,}5$}; \node[etiq, anchor=north] at (22,19.4) {$22$}; \node[etiq, anchor=east] at (19.2,20) {$20$}; \node[etiq, anchor=east] at (19.2,21) {$21$};
+  \node[etiq, text=grisA, anchor=south] at (20.8,21.82) {café, avant}; \node[etiq, text=bleuA, anchor=south] at (22.4,21.78) {café, avec la taxe}; \node[etiq, text=vertA, anchor=west] at (23.02,21.45) {thé}; \node[etiq, text=rougeA, anchor=north] at (20.75,19.97) {calcul partiel};
+\end{tikzpicture}
+```
+
+Chaque droite équilibre un marché. Le calcul partiel s'arrête au point rouge ; les deux marchés s'équilibrent plus haut, à droite.
+
+:::
+
+## Regards et données {#sec-eq-regards}
+
+::: {.donnees titre="Deux façons d'observer une économie entière"}
+**Le tableau entrées-sorties.** Les comptables nationaux dressent, branche par branche, la liste des achats et des ventes. Une colonne montre ce que la branche achète ; une ligne, à qui elle vend. En divisant chaque colonne par la production de la branche, on obtient une matrice $A$, en dinars par dinar. La @sec-eq-leontief devient alors un outil : quel effet aurait une hausse du prix de l'énergie sur celui du pain ? Deux précautions s'imposent. Les coefficients d'une année ne sont pas des constantes ; et les importations doivent être traitées à part. L'Office national des statistiques publie de tels tableaux pour l'Algérie. Nous ne citons aucun de leurs chiffres, faute d'avoir consulté la publication : c'est un excellent sujet de travail pour le lecteur.
+
+**La loi de la demande.** Le @thm-eq-hildenbrand suppose des revenus uniformes, ce qui est faux. Mais il montre **quoi** mesurer : la moyenne, sur les ménages, des effets de revenu. Härdle, Hildenbrand et Jerison l'estiment avec les enquêtes britanniques sur les dépenses des familles. Elle a le signe voulu, et la raison en est instructive : les dépenses des ménages sont plus **dispersées** quand le revenu est plus élevé [@HardleEtAl1991]. (Résumé consulté.)
+:::
+
+::: {.critique titre="Ce que l'équilibre ne dit pas"}
+**Qui change les prix ?** Chacun les prend comme donnés, et pourtant ils s'ajustent. Le modèle n'a pas de personnage pour ce rôle. Avec trois biens, un ajustement naturel peut tourner sans fin [@Scarf1960].
+
+**Qui est le « représentant » ?** Bien des modèles décrivent un pays comme une seule personne. Kirman a montré qu'un tel représentant peut préférer une situation que **toutes** les personnes qu'il représente jugent moins bonne [@Kirman1992]. Le @thm-eq-gorman dit à quel prix on l'évite.
+
+**Et les personnes sans rien à vendre ?** L'hypothèse « chacun possède un peu de tout » écarte par écrit une question sociale : que vaut un équilibre où quelqu'un n'a pas de quoi vivre ? Le chapitre 10 commence à y répondre.
+:::
+
+## Sur ordinateur {#sec-eq-numerique}
+
+### Dépenses et techniques
+
+```{r}
+#| label: eq-matrices-r
+parts <- rbind(c(.6, .2, .2), c(.4, .4, .2), c(.4, .2, .4))
+v <- rep(1/3, 3)
+for (tour in 1:20) v <- as.vector(t(parts) %*% v)   # chacun dépense
+prix <- v / c(100, 50, 25)
+rbind(revenus = round(v, 3), prix = prix / prix[1])
+# attendu : 0.5 0.25 0.25 ; 1 1 2
+
+A <- matrix(c(.2, .4, .3, .1), 2); travail <- c(1.2, .3)
+round(rbind(prix = travail %*% solve(diag(2) - A),
+            taxe = c(.6, 0) %*% solve(diag(2) - A)), 3)
+# attendu : 2 1 ; 0.9 0.3
+round(solve(diag(2) - A, c(10, 20)), 2)             # attendu : 25 33.33
+```
+
+### Additionner un village
+
+La fonction donne le pain acheté par un ménage de l'@exm-eq-giffen. On fait la moyenne de cent mille revenus, puis on teste l'axiome faible sur l'@exm-eq-axiome.
+
+```{python}
+#| label: eq-village-python
+import numpy as np
+
+def pain(p, m):                               # la viande vaut 60
+    return np.where(m <= 600 + 10 * p, m / p, 20 - (m - 1200) / p)
+
+m = (np.arange(100000) + 0.5) * 1500 / 100000
+print([round(float(pain(p, m).mean()), 2) for p in (30, 50, 75)])
+# attendu : [17.0, 12.87, 9.8]
+print([round(float(pain(p, np.array(1350))), 2) for p in (30, 50, 75)])
+# attendu : [15.0, 17.0, 18.0]
+
+def viole(p, x, q, y):                        # deux tickets p:x et q:y
+    return bool(p @ y <= p @ x and q @ x <= q @ y and (x != y).any())
+
+p, q = np.array([2, 1]), np.array([1, 2])
+A, B = [np.array(t) for t in ([[2, 4], [0, 4]], [[4, 0], [4, 2]])]
+print([viole(p, t[0], q, t[1]) for t in (A, B, A + B)])
+# attendu : [False, False, True]
+```
+
+## Synthèse {#sec-eq-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Long terme** : le prix est le minimum du coût moyen ; la demande fixe le nombre d'entreprises.
+- **Loi de Walras** : $p \cdot z(p) = 0$ à tous les prix. Un marché de moins à vérifier.
+- **Existence** : goûts et techniques convexes, chacun possède un peu de tout.
+- **Parts de budget fixes** : $v = Mv$. L'équilibre est unique ; on y arrive en laissant circuler l'argent.
+- **Un seul facteur, rendements constants** : $p = w\ell(I - A)^{-1}$. La demande ne change pas les prix, même si l'on peut changer de technique.
+- **Additionner** : l'axiome faible se perd. Un représentant n'existe que si tous ont la même pente d'Engel ; mais la diversité des revenus peut rétablir la loi de la demande.
+- **Chocs** : entre substituts, le calcul sur un seul marché sous-estime.
+:::
+
+La @fig-eq-demonstrations montre l'ordre des démonstrations, et le @tbl-eq-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Prix de long terme ? | Coût moyen minimal (@exm-eq-entree) | |
+| Équilibre, parts fixes ? | $v = Mv$, puis $p_j = v_j/\Omega_j$ (@exm-eq-trois) | itérer `parts` |
+| Prix d'une économie à branches ? | $p(I - A) = w\ell$ (@exm-eq-leontief) | `solve()` |
+| Effet d'une taxe sur les coûts ? | $t(I - A)^{-1}$ (@exm-eq-taxe) | `solve()` |
+| Un marché cohérent ? | Additionner, croiser (@exm-eq-axiome) | `viole()` |
+| Un choc, plusieurs marchés ? | Résoudre ensemble (@exm-eq-cafe) | |
+
+: Méthodes du chapitre {#tbl-eq-methodes}
+
+::: {#fig-eq-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (bu) {Somme des budgets};
+  \node[boite=bleuA, text width=37mm, right=of bu] (wa) {\textbf{Loi de Walras}};
+  \node[boite=grisA, text width=37mm, right=of wa] (ex) {Existence (Math.~3)};
+  \node[boite=orA, text width=37mm, below=of bu] (po) {Matrices positives};
+  \node[boite=vertA, text width=37mm, below=of wa] (le) {\textbf{Prix de Leontief}};
+  \node[boite=orangeA, text width=37mm, below=of ex] (ch) {Propagation d'un choc};
+  \node[boite=vertA, text width=37mm, below=of po] (de) {\textbf{Matrice des dépenses}};
+  \node[boite=vertA, text width=37mm, below=of le] (su) {Non-substitution};
+  \node[boite=orA, text width=37mm, below=of de] (sl) {Équation de Slutsky\\ (ch.~\ref*{sec-sl})};
+  \node[boite=violetA, text width=37mm, below=of su] (hi) {\textbf{Loi de la demande\\ par la diversité}};
+  \node[boite=violetA, text width=37mm, below=of ch] (go) {Gorman : des transferts};
+  \draw[fleche] (bu) -- (wa); \draw[fleche] (wa) -- (ex); \draw[fleche] (po) -- (le); \draw[fleche] (po) -- (de); \draw[fleche] (le) -- (ch); \draw[fleche] (le) -- (su); \draw[fleche] (sl) -- (hi);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. En gris, ce qui est démontré ailleurs.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 10.** L'équilibre est-il une bonne chose ? Pour qui ?
+- **Chapitre 11.** Des rendements croissants : plus d'équilibre concurrentiel, mais un monopole.
+- **Chapitre 12.** Deux ou trois entreprises : ni concurrence, ni monopole.
+- ***Mathématiques 3*, chapitres 9 et 10.** Existence, unicité, mouvement des prix.
+- ***Théorie de l'équilibre général*.** Le théorème de Sonnenschein, Mantel et Debreu.
+:::
+
+**Retour au problème.** *Des marchés liés s'équilibrent-ils ensemble ?* Oui, des prix d'équilibre existent sous des hypothèses que l'on sait nommer, et on les calcule dans deux grandes familles d'économies. Mais l'équilibre ne garde presque rien de la raison de chacun, et rien n'assure que l'on y arrive. Ce que l'on peut dire de plus vient des techniques, ou de la répartition des revenus.
+
+## Questions de compréhension {#sec-eq-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « La loi de Walras dit que tous les marchés sont équilibrés. »
+
+*Réponse.* Faux. Elle dit que la valeur totale des manques est égale à celle des excédents, à tous les prix (@exm-eq-walras).
+
+**Question 2.** « Si la demande d'un bien augmente, son prix augmente. »
+
+*Réponse.* Pas toujours. À long terme, avec libre entrée et des coûts inchangés, il revient au même niveau (@thm-eq-long).
+
+**Question 3.** « Une taxe sur l'énergie n'augmente que le prix de l'énergie. »
+
+*Réponse.* Faux : elle atteint tous les biens qui en contiennent, directement ou non (@exm-eq-taxe).
+
+**Question 4.** « Si chaque acheteur est rationnel, le marché l'est aussi. »
+
+*Réponse.* Faux (@exm-eq-axiome).
+
+**Question 5.** « Autant d'équations que d'inconnues : l'équilibre existe. »
+
+*Réponse.* Faux. L'@exm-eq-coin a une équation, un prix relatif, et aucun équilibre.
+
+**Question 6.** « Une mauvaise récolte appauvrit les cultivateurs. »
+
+*Réponse.* Cela dépend de l'élasticité de la demande. Avec des parts de budget fixes, leur revenu en dinars ne bouge pas (@prp-eq-recolte).
+
+## Exercices corrigés {#sec-eq-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Un marché
+
+::: {#exr-eq-1}
+## Une autre branche
+
+Une entreprise qui produit a le coût $36 + y^2$. La demande est $360 - 10p$. Trouver l'équilibre de long terme.
+:::
+
+**Solution.** Coût moyen $\frac{36}{y} + y$, minimal en $y = 6$, où il vaut $12$. $D(12) = 240$ : $40$ entreprises.
+
+::: {#exr-eq-2}
+## La demande baisse
+
+Dans l'@exr-eq-1, la demande tombe à $240 - 10p$. Que se passe-t-il d'abord ? Ensuite ?
+:::
+
+**Solution.** *D'abord* : $40 \times \frac p2 = 240 - 10p$ : $p = 8$, $y = 4$, profit $32 - 52 = -20$. *Ensuite* : des entreprises partent, le prix remonte à $12$, et il en reste $\frac{120}{6} = 20$. La baisse du prix dure le temps que les plus fragiles ferment.
+
+::: {#exr-eq-3}
+## Un petit marché
+
+Coût $100 + y^2$, demande $105 - 4p$. Combien d'entreprises, à quel prix ? Que gagne chacune ? Comparer à la borne de la @prp-eq-entier.
+:::
+
+**Solution.** $D(20) = 25$ : $N = 2$. $2 \times \frac p2 = 105 - 4p$ : $p = 21$, $y = 10{,}5$, profit $\frac{21^2}{4} - 100 = 10{,}25$. L'écart de prix, $1$, est sous la borne $\frac{10}{4} = 2{,}5$.
+
+::: {#exr-eq-4}
+## Une taxe, à long terme
+
+Dans l'@exm-eq-entree, demande initiale, on taxe chaque unité de $2$ dinars. Qui paie à long terme ? Combien d'entreprises disparaissent ?
+:::
+
+**Solution.** Le coût moyen minimal devient $22$, toujours en $y = 10$. L'acheteur paie tout. $D(22) = 560$ : $56$ entreprises au lieu de $60$.
+
+### Tous les marchés
+
+::: {#exr-eq-5}
+## Un prix trop haut
+
+Dans l'@exm-eq-robinson, calculer les demandes excédentaires au prix $p = 3$ et vérifier la loi de Walras.
+:::
+
+**Solution.** $L = 9$, production $6$, profit $9$, revenu $21$ : $x = 3{,}5$ et $\ell = 10{,}5$. Blé : $-2{,}5$. Heures : $10{,}5 + 9 - 12 = 7{,}5$. $3 \times (-2{,}5) + 7{,}5 = 0$.
+
+::: {#exr-eq-6}
+## Le troisième marché
+
+Aux prix $(2, 1, 4)$, les demandes excédentaires des deux premiers biens sont $3$ et $-2$. Et la troisième ?
+:::
+
+**Solution.** $6 - 2 + 4z_3 = 0$ : $z_3 = -1$.
+
+::: {#exr-eq-7}
+## De l'eau à volonté
+
+Une personne possède $100$ litres d'eau et $60$ kilos de farine. Elle les consomme en quantités égales. Trouver les prix d'équilibre.
+:::
+
+**Solution.** $u = \min(x_1, x_2)$ : elle ne peut pas utiliser plus de $60$ litres. Il reste $40$ litres d'eau, dont le prix est nul. Seule la farine a un prix. Un prix nul ne veut pas dire que le bien est inutile : il veut dire qu'un litre de plus ne servirait à rien.
+
+::: {#exr-eq-8}
+## Un seuil de production
+
+Une entreprise produit $L$ unités avec $L$ heures, à condition que $L \ge 5$ ; sinon rien. Elle appartient à une personne d'utilité $x\,\ell$, qui dispose de $T$ heures. Y a-t-il un équilibre pour $T = 8$ ? Pour $T = 12$ ?
+:::
+
+**Solution.** Salaire $1$. Si $p > 1$, l'entreprise veut produire sans limite ; si $p < 1$, rien, alors que la personne veut du blé. Il faut $p = 1$, et la demande est $\frac T2$. *$T = 8$* : $4$ heures, sous le seuil : pas d'équilibre. *$T = 12$* : $6$ heures : équilibre. Un défaut de convexité gêne moins quand l'économie est grande.
+
+::: {#exr-eq-9}
+## Quelle hypothèse ?
+
+Dire quelle hypothèse du @thm-eq-existence n'est pas vérifiée : (a) l'@exr-eq-8 ; (b) une personne qui ne possède que son travail ; (c) une personne qui préfère toujours un mélange extrême ; (d) une technique qui produit du blé sans rien.
+:::
+
+**Solution.** (a) Convexité de $Y$. (b) « Un peu de tout ». Le théorème ne s'applique pas ; un équilibre peut exister quand même, comme dans la @sec-eq-leontief. (c) Quasi-concavité. (d) Possibilités bornées.
+
+### Qui dépense chez qui
+
+::: {#exr-eq-10}
+## Deux personnes
+
+$A$ possède $10$ unités du bien 1 et partage son budget en deux moitiés. $B$ possède $10$ unités du bien 2 et dépense un quart en bien 1. Trouver les prix.
+:::
+
+**Solution.** $v_1 = \frac12v_1 + \frac14v_2$ : $v_2 = 2v_1$. Le bien 2 vaut deux fois plus.
+
+::: {#exr-eq-11}
+## Un don
+
+Dans l'@exr-eq-10, $A$ donne à $B$ la moitié de son bien 1. Que deviennent les prix et les revenus ?
+:::
+
+**Solution.** $M$ a pour première colonne $\frac12(0{,}5\,;0{,}5) + \frac12(0{,}25\,;0{,}75) = (0{,}375\,;0{,}625)$, et pour seconde $(0{,}25\,;0{,}75)$. $v_1 = 0{,}375v_1 + 0{,}25v_2$ : $v_2 = 2{,}5v_1$. Avec $v_1 = 1$ : $m_A = 0{,}5$ et $m_B = 3$, au lieu de $1$ et $2$. Le don déplace **aussi** les prix, contre celui qui donne : le bien qu'il vend est moins demandé par $B$ que par lui.
+
+::: {#exr-eq-12}
+## Trois tours
+
+Dans l'@exr-eq-10, partir de $v = (0{,}5\,;0{,}5)$ et faire trois tours. De combien l'écart est-il divisé à chaque tour ?
+:::
+
+**Solution.** $v_1' = 0{,}25 + 0{,}25v_1$ : $0{,}375$ ; $0{,}344$ ; $0{,}336$, vers $\frac13$. L'écart est divisé par $4$.
+
+::: {#exr-eq-13}
+## Une récolte plus petite
+
+Dans l'@exm-eq-trois, la récolte du bien 1 passe de $100$ à $80$. Nouveaux prix ? Combien chacun consomme-t-il de bien 1, avant et après ?
+:::
+
+**Solution.** $p_1$ est multiplié par $1{,}25$ : prix $(1{,}25\,;1\,;2)$. *Avant* : parts de la dépense en bien 1, $0{,}3$, $0{,}1$ et $0{,}1$ pour un total de $0{,}5$ : $60$, $20$ et $20$. *Après* : $48$, $16$ et $16$. Chacun perd un cinquième.
+
+### Des branches
+
+::: {#exr-eq-14}
+## Une seule branche
+
+Produire une tonne de blé demande $0{,}2$ tonne de semence et $0{,}4$ heure. Prix, pour un salaire de $1$ ? Que faut-il produire pour en consommer $10$ ?
+:::
+
+**Solution.** $p = 0{,}2p + 0{,}4$ : $p = 0{,}5$. $x = \frac{10}{0{,}8} = 12{,}5$, et $12{,}5 \times 0{,}4 = 5$ heures $= 10 \times 0{,}5$.
+
+::: {#exr-eq-15}
+## Tout calculer
+
+$A = \begin{pmatrix} 0{,}1 & 0{,}4 \\ 0{,}2 & 0{,}3 \end{pmatrix}$ et $\ell = (0{,}7\,;0{,}3)$. Vérifier que $p = (1, 1)$. Que produire pour la demande $(10, 10)$ ? Combien d'heures ?
+:::
+
+**Solution.** $0{,}1 + 0{,}2 + 0{,}7 = 1$ et $0{,}4 + 0{,}3 + 0{,}3 = 1$. $\det(I - A) = 0{,}63 - 0{,}08 = 0{,}55$ ; $x_1 = \frac{0{,}7 \times 10 + 0{,}4 \times 10}{0{,}55} = 20$ et $x_2 = \frac{0{,}2 \times 10 + 0{,}9 \times 10}{0{,}55} = 20$. Heures : $14 + 6 = 20$, la valeur du panier.
+
+::: {#exr-eq-16}
+## Une technique qui se dévore
+
+$A = \begin{pmatrix} 0{,}6 & 0{,}5 \\ 0{,}5 & 0{,}6 \end{pmatrix}$ est-elle productive ? Que donne la formule des prix ?
+:::
+
+**Solution.** Il faudrait $0{,}6x_1 + 0{,}5x_2 < x_1$, soit $x_2 < 0{,}8x_1$, et $x_1 < 0{,}8x_2$ : impossible. $\det(I - A) = 0{,}16 - 0{,}25 < 0$, et la formule donnerait des prix négatifs. Un nombre sorti d'un ordinateur n'est pas toujours un prix.
+
+::: {#exr-eq-17}
+## Une nouvelle aciérie
+
+Dans l'@exm-eq-leontief, une nouvelle technique fait une unité d'acier avec $0{,}1$ d'énergie, $0{,}1$ d'acier et $0{,}5$ heure. Est-elle adoptée ? Nouveaux prix ?
+:::
+
+**Solution.** Coût aux anciens prix : $0{,}2 + 0{,}1 + 0{,}5 = 0{,}8 < 1$ : oui. $0{,}8p_1 - 0{,}4p_2 = 1{,}2$ et $-0{,}1p_1 + 0{,}9p_2 = 0{,}5$ ; déterminant $0{,}68$ ; $p_1 = \frac{1{,}28}{0{,}68} \approx 1{,}88$ et $p_2 = \frac{0{,}52}{0{,}68} \approx 0{,}76$.
+
+### Additionner
+
+::: {#exr-eq-18}
+## Qui reçoit compte
+
+Le blé vaut $10$. $A$ y consacre la moitié de son revenu, $B$ un quart. On prend $100$ dinars à $A$ pour les donner à $B$. Effet sur la demande ? Quelle condition du @thm-eq-gorman manque ?
+:::
+
+**Solution.** $-5 + 2{,}5 = -2{,}5$. Les courbes d'Engel sont des droites, mais de pentes $\frac{1}{20}$ et $\frac{1}{40}$.
+
+::: {#exr-eq-19}
+## Trois tickets
+
+Un groupe réunit deux personnes comme $A$ et une comme $B$ (@exm-eq-axiome). Sa demande viole-t-elle encore l'axiome faible ?
+:::
+
+**Solution.** Totaux : $(8, 8)$ aux prix $(2, 1)$, puis $(4, 10)$ aux prix $(1, 2)$, avec $24$ dinars. Aux premiers prix, le second total coûtait $18$ ; aux seconds, le premier coûte $24$. Les deux étaient accessibles : oui, il est violé.
+
+::: {#exr-eq-20}
+## Le village et le pain cher
+
+Pour le village de l'@exm-eq-giffen, calculer la demande moyenne de pain au prix $75$. Que fait, pendant ce temps, le ménage qui a $1\,350$ dinars ?
+:::
+
+**Solution.** Seuil : $1\,350$. $\frac{1\,350^2}{150} = 12\,150$ ; ensuite $150 \times \left(20 - \frac{225}{75}\right) = 2\,550$. Moyenne : $\frac{14\,700}{1\,500} = 9{,}8$. Le ménage en est à $18$, son maximum.
+
+::: {#exr-eq-21}
+## Un groupe sans pauvres
+
+Si tous les revenus sont égaux à $1\,350$, la demande moyenne suit-elle la loi de la demande ? Quelle hypothèse du @thm-eq-hildenbrand n'est plus vérifiée ?
+:::
+
+**Solution.** Non : elle est celle du ménage, qui monte de $15$ à $18$. Les revenus ne sont plus répartis depuis $0$. C'est la diversité qui rétablissait la loi, non le nombre.
+
+### Un choc
+
+::: {#exr-eq-22}
+## Deux marchés très liés
+
+Près de l'équilibre, $z_1$ baisse de $3$ quand $p_1$ augmente de $1$, et augmente de $1$ quand $p_2$ augmente de $1$ ; $z_2$ augmente de $2$ avec $p_1$ et baisse de $4$ avec $p_2$. Un choc augmente $z_1$ de $10$. Effets, par calcul partiel puis général ?
+:::
+
+**Solution.** *Partiel* : $\frac{10}{3} \approx 3{,}33$. *Général* : $3a - b = 10$ et $-2a + 4b = 0$ : $a = 4$ et $b = 2$.
+
+::: {#exr-eq-23}
+## Des compléments
+
+Reprendre l'@exm-eq-cafe avec du café et du sucre : $z_1 = 80 - 3p_1 - p_2$ et $z_2 = 80 - p_1 - 3p_2$. Une taxe de même effet ($+3$ sur $z_1$). Le calcul partiel sous-estime-t-il ?
+:::
+
+**Solution.** Avant : $(20, 20)$. *Partiel* : $+1$. *Général* : $3a + b = 3$ et $a + 3b = 0$ : $a = 1{,}125$ et $b = -0{,}375$. Il sous-estime encore, mais le prix du sucre **baisse**. La @prp-eq-choc suppose des substituts ; ici, seule sa première conclusion tombe.
+
+::: {#exr-eq-24}
+## Synthèse : qui paie la taxe sur l'énergie ?
+
+Une économie a trois branches : énergie, agriculture, services. Le salaire est $1$.
+$$A = \begin{pmatrix} 0{,}1 & 0{,}3 & 0{,}1 \\ 0 & 0{,}2 & 0{,}1 \\ 0{,}1 & 0{,}1 & 0{,}2 \end{pmatrix}, \qquad \ell = (0{,}8\,;0{,}4\,;0{,}6).$$
+Deux ménages dépensent chacun $100$ dinars : le premier, modeste, achète $(10, 70, 20)$ ; le second, aisé, $(10, 30, 60)$.
+
+1. Vérifier que tous les prix valent $1$.
+2. L'État taxe chaque unité d'énergie produite de $0{,}2$. Calculer les hausses de prix, sachant que la première ligne de $(I - A)^{-1}$ est $(1{,}133\,;0{,}450\,;0{,}198)$.
+3. Combien coûte la hausse à chaque ménage, s'il garde le même panier ? Combien en voit-il directement sur sa facture d'énergie ?
+4. Quelle est la recette de l'État, si les paniers ne changent pas ? S'il la partage également, qui gagne ?
+:::
+
+**Solution.** *1.* Chaque colonne de $A$, plus l'heure de travail, a pour somme $1$ : $0{,}2 + 0{,}8$ ; $0{,}6 + 0{,}4$ ; $0{,}4 + 0{,}6$.
+
+*2.* $0{,}2 \times (1{,}133\,;0{,}450\,;0{,}198) = (0{,}227\,;0{,}090\,;0{,}040)$.
+
+*3.* *Modeste* : $2{,}27 + 6{,}30 + 0{,}79 = 9{,}35$. *Aisé* : $2{,}27 + 2{,}70 + 2{,}37 = 7{,}34$. Tous deux achètent la même quantité d'énergie et ne voient que $2{,}27$ sur leur facture. Le reste est caché dans le pain et les services.
+
+*4.* Demande totale : $(20, 100, 80)$. Énergie produite : $22{,}66 + 44{,}96 + 15{,}83 = 83{,}5$, donc une recette de $16{,}7$ : exactement ce que paient les deux ménages, $9{,}35 + 7{,}34$. Partagée également, $8{,}35$ chacun : le ménage aisé gagne $1$, le modeste perd $1$.
+
+**Interprétation.** La taxe pèse davantage sur le ménage modeste, non parce qu'il consomme plus d'énergie, mais parce qu'il mange plus, et que l'agriculture en consomme (@fig-eq-energie). Un partage égal n'y suffit pas ici. La conclusion dépend des nombres : il faut, dans chaque pays, regarder le tableau.
+
+::: {#fig-eq-energie}
+
+```{=latex}
+\begin{tikzpicture}[x=1.05cm, y=0.75cm, font=\small]
+  \foreach \y/\a/\b/\c/\n/\t in {2/2.27/6.30/0.79/modeste/{9{,}35}, 0.5/2.27/2.70/2.37/aisé/{7{,}34}} {\fill[orangeA!45] (0,\y) rectangle (\a,\y+1); \fill[vertA!35] (\a,\y) rectangle (\a+\b,\y+1); \fill[bleuA!30] (\a+\b,\y) rectangle (\a+\b+\c,\y+1); \draw (0,\y) rectangle (\a+\b+\c,\y+1); \draw (\a,\y) -- (\a,\y+1); \draw (\a+\b,\y) -- (\a+\b,\y+1); \node[anchor=east] at (-0.1,\y+0.5) {\n}; \node[anchor=west] at (\a+\b+\c+0.1,\y+0.5) {$\t$};}
+  \node at (1.13,2.5) {énergie}; \node at (5.4,2.5) {agriculture}; \node at (1.13,1) {énergie}; \node at (3.62,1) {agriculture}; \node at (6.15,1) {services};
+  \node[anchor=south] at (8.97,3.05) {services}; \draw[line width=0.4pt] (8.97,3.1) -- (8.97,2.8);
+  \draw[draw=rougeA, dashed, line width=1.1pt] (8.35,0.2) -- (8.35,3.3); \node[text=rougeA, anchor=north] at (8.35,0.2) {part rendue : $8{,}35$};
+\end{tikzpicture}
+```
+
+Ce que la taxe coûte à chaque ménage, en dinars, selon le bien où elle se cache.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-eq-c1}
+## Doubler le salaire
+
+Dans l'économie de Leontief, que deviennent les prix si le salaire double ? Et le pouvoir d'achat d'une heure ?
+:::
+
+*Réponse.* Tous les prix doublent ; le pouvoir d'achat ne change pas. Seule la technique peut l'augmenter.
+
+::: {#exr-eq-c2}
+## La série, à la main
+
+Pour l'@exm-eq-leontief, calculer $\ell$, $\ell A$ et $\ell A^2$. Quelle part du prix a-t-on retrouvée ?
+:::
+
+*Réponse.* $(1{,}2\,;0{,}3)$, $(0{,}36\,;0{,}39)$, $(0{,}228\,;0{,}147)$ : en tout $1{,}788$ sur $2$ et $0{,}837$ sur $1$.
+
+::: {#exr-eq-c3}
+## Les mêmes goûts homothétiques
+
+Montrer que si tous ont la même utilité homothétique, la demande du groupe est indépendante de la répartition.
+:::
+
+*Réponse.* $x^h(p, m) = m\,x(p, 1)$ : même pente $x(p, 1)$ pour tous.
+
+::: {#exr-eq-c4}
+## Une colonne de somme inférieure à un
+
+Montrer que si, à des prix $p \gg 0$, chaque branche dépense en biens moins qu'elle ne vend ($pA \ll p$), la technique est productive.
+:::
+
+*Réponse.* Le raisonnement du @thm-eq-leontief, sur les lignes : $pA^k \to 0$, donc $(I - A)^{-1}$ existe et est positive ; on prend $x = (I - A)^{-1}(1, \dots, 1)$.
+
+::: {#exr-eq-c5}
+## Un oubli
+
+On oublie de distribuer les profits. Que devient la loi de Walras ?
+:::
+
+*Réponse.* $p \cdot z(p) = -\sum_jp \cdot y^j$ : il manque aux acheteurs la valeur des profits.
+
+::: {#exr-eq-c6}
+## Deux ordres de grandeur
+
+Dans la @prp-eq-entier, on multiplie la demande par $10$. Que devient la borne ?
+:::
+
+*Réponse.* $b$ est multiplié par $10$, la borne divisée par $10$.
+
+::: {#exr-eq-c7}
+## Le troisième bien
+
+Pour deux biens et le numéraire, montrer que $J_{11}J_{22} > J_{12}J_{21}$ sous les hypothèses de la @prp-eq-choc.
+:::
+
+*Réponse.* $p_1\lvert J_{11} \rvert > p_2J_{12}$ et $p_2\lvert J_{22} \rvert > p_1J_{21}$ ; on multiplie.
+
+::: {#exr-eq-c8}
+## Programmer la circulation
+
+Écrire en Python la boucle de l'@exm-eq-circulation et compter les tours nécessaires pour approcher la solution à $10^{-6}$ près.
+:::
+
+*Réponse.* L'écart initial, $\frac16$, est divisé par $5$ à chaque tour : $8$ tours.
