@@ -141,7 +141,7 @@ def main(code, source, rendre=True):
         "fig-align": "center", "grid": {"sidebar-width": "290px", "body-width": "800px", "margin-width": "250px"},
         "include-in-header": "entete.html", "include-before-body": "bandeau.html", "link-external-newwindow": True, "crossrefs-hover": True, "citations-hover": True}}
     shutil.copy(RACINE / "outils/encadres-web.lua", livre); shutil.copy(RACINE / "outils/livre.scss", livre)
-    serie = {"math": "b", "comp": "b", "micr": "c"}.get(code[:4], "f")
+    serie = {"math": "b", "comp": "b", "micr": "c", "jeux": "d"}.get(code[:4], "f")
     (livre / "bandeau.html").write_text((RACINE / "outils/bandeau.html").read_text().replace("CODE", code).replace("SERIE", serie))
     (livre / "entete.html").write_text('<link rel="stylesheet" href="RACINE_SITE/assets/livre.css">\n<link rel="icon" href="RACINE_SITE/assets/icone.svg" type="image/svg+xml">\n<script src="RACINE_SITE/assets/livre.js" defer></script>\n')
     yaml.safe_dump(conf, open(livre / "_quarto.yml", "w"), allow_unicode=True, sort_keys=False)

@@ -1,0 +1,1543 @@
+# Exclure {#sec-ex}
+
+```{r}
+#| label: ex-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Deux boulangers tiennent boutique dans la même rue. Hier soir, ils se sont mis d'accord : personne ne baisse ses prix. Ce matin, chacun est seul devant son ardoise, une craie à la main. Il ne voit pas ce que l'autre écrit.
+
+Que va-t-il écrire ? Cela dépend de ce que l'autre écrit. Et ce que l'autre écrit dépend de ce qu'il croit que le premier écrira. On tourne en rond. Pourtant, il y a des choses que l'on peut dire sans tourner : certains choix sont mauvais **quoi que l'autre fasse**. Commençons par les barrer.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que peut-on prévoir, si l'on sait seulement que chacun réfléchit, et sait que les autres réfléchissent ?
+:::
+
+Les volumes précédents ont déjà rencontré des situations de ce genre : des vendeurs peu nombreux (*Microéconomie 2*, chapitre 12), des enchères (*Microéconomie avancée*, chapitre 11). Ils cherchaient tout de suite un **équilibre**. Ce chapitre est plus prudent. Il ne demande pas où l'on arrive. Il demande ce que l'on peut **exclure**. L'équilibre attendra le chapitre 2.
+
+La réponse tient en une phrase, qui est le sommet du chapitre. **Barrer ce qui est toujours moins bon, et garder ce que l'on peut justifier, c'est la même chose.** La @fig-ex-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition ou théorème est démontré. Le @thm-ex-pearce s'appuie sur le théorème du minimax, démontré dans *Mathématiques 3* (théorème 8.8). Les théorèmes généraux portent sur des jeux **finis** ; les deux exemples où l'on choisit un nombre réel sont traités directement.
+
+**Outils mathématiques.** Des moyennes pondérées par des probabilités, sur un nombre fini de cas. L'utilité espérée (*Microéconomie avancée*, chapitre 4), pour donner un sens à ces moyennes.
+
+::: {#fig-ex-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-ex-decrire} Décrire}\\ joueurs, choix,\\ gains};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ex-dominer} Barrer}\\ ce qui est toujours\\ moins bon};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ex-recommencer} Recommencer}\\ l'ordre\\ ne compte pas};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ex-faible} Un piège}\\ jamais mieux, mais\\ parfois aussi bien};
+  \node[boite=bleuA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ex-justifier} Se justifier}\\ une croyance pour\\ chaque choix};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ex-reflechir} Jusqu'où ?}\\ je sais qu'il sait\\ que je sais};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1928" lieu="Allemagne"}
+John von Neumann démontre le théorème du minimax, pour deux joueurs dont l'un gagne ce que l'autre perd [@vonNeumann1928].
+:::
+
+::: {.jalon an="1935" lieu="Vienne"}
+Oskar Morgenstern remarque que tout prévoir est impossible quand les autres prévoient aussi : les réactions n'en finissent pas [@MacTutorMorgenstern].
+:::
+
+::: {.jalon an="1944" lieu="Princeton"}
+Tous deux publient *Theory of Games and Economic Behavior* (citée ici dans la deuxième édition : @vonNeumannMorgenstern1947).
+:::
+
+::: {.jalon an="1950" lieu="Rand Corporation"}
+Merrill Flood et Melvin Dresher font jouer cent fois de suite, à deux collègues, un jeu où tricher domine [@KuhnSEP; @Flood1958]. C'est le futur « dilemme du prisonnier ».
+:::
+
+::: {.jalon an="1957" lieu="New York"}
+Duncan Luce et Howard Raiffa rendent la théorie accessible, dans *Games and Decisions* [@LuceRaiffa1957].
+:::
+
+::: {.jalon an="1979" lieu="Econometrica"}
+Hervé Moulin étudie les votes que l'on résout en éliminant plusieurs fois de suite [@Moulin1979].
+:::
+
+::: {.jalon an="1984" lieu="Econometrica"}
+Douglas Bernheim et David Pearce posent, dans le même numéro, la même question : que peut-on déduire de la seule rationalité [@Bernheim1984; @Pearce1984] ?
+:::
+
+::: {.jalon an="1995" lieu="Barcelone"}
+Rosemarie Nagel mesure, au laboratoire, combien de pas les gens font vraiment [@Nagel1995].
+:::
+
+::: {.sources}
+Les articles de 1928, 1979, 1984 et 1990 sont décrits d'après leurs résumés et des travaux postérieurs. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Décrire un jeu {#sec-ex-decrire}
+
+Un jeu, au sens de ce livre, n'est pas un amusement. C'est toute situation où le sort de chacun dépend aussi de ce que font les autres. Pour la décrire, il faut répondre à trois questions : qui décide ? entre quoi et quoi ? et qu'arrive-t-il dans chaque cas ?
+
+::: {#def-ex-jeu}
+## Jeu
+
+Un **jeu** est la donnée
+
+- de $n$ **joueurs**, numérotés de $1$ à $n$ ;
+- pour chaque joueur $i$, d'un ensemble $S_i$ de **choix** possibles ;
+- pour chaque joueur $i$, d'une fonction de **gain** $u_i$, qui donne un nombre $u_i(s)$ pour chaque liste $s = (s_1, \dots, s_n)$ des choix de tous.
+
+Chacun choisit sans connaître le choix des autres. Le jeu est **fini** si tous les ensembles $S_i$ le sont.
+:::
+
+Les livres disent *stratégie* pour « choix » : c'est le même mot tant que l'on ne joue qu'une fois. On note $s_{-i}$ la liste des choix de tous **sauf** $i$, et $S_{-i}$ l'ensemble de ces listes. On écrit alors $s = (s_i, s_{-i})$ : mon choix, et le reste.
+
+::: {#exm-ex-boulangers}
+## Deux boulangers
+
+Chaque boulanger peut **tenir** l'accord ou **baisser** son prix. S'ils tiennent tous deux, chacun gagne $3$. Si un seul baisse, il prend les clients de l'autre et gagne $5$ ; l'autre n'a rien. S'ils baissent tous deux, chacun gagne $1$. Écrire le jeu.
+:::
+
+**Résolution.** Deux joueurs ; $S_1 = S_2 = \{\text{tenir}, \text{baisser}\}$. Quatre cas, donc quatre couples de gains.
+
+**Résultat.** Le tableau de la @fig-ex-tableau. Le premier joueur choisit la **ligne**, le second, la **colonne**. Dans chaque case, on lit d'abord le gain du joueur des lignes, puis celui du joueur des colonnes.
+
+::: {#fig-ex-tableau}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (4.80,-2.10);
+  \draw[draw=grisA!45] (2.40,0) -- (2.40,-2.10);
+  \draw[draw=grisA!45] (0,-1.05) -- (4.80,-1.05);
+  \node[font=\small] at (1.20,-0.53) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$3$}};
+  \node[font=\small] at (3.60,-0.53) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$5$}};
+  \node[font=\small] at (1.20,-1.58) {\textcolor{bleuA}{$5$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[font=\small] at (3.60,-1.58) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.53) {tenir};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.58) {baisser};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (1.20,0.16) {tenir};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (3.60,0.16) {baisser};
+  \node[etiq, text=rougeA, anchor=south] at (2.40,0.5) {\textbf{Boulanger 2}};
+  \node[etiq, text=bleuA, anchor=south, rotate=90] at (-1.30,-1.05) {\textbf{Boulanger 1}};
+  \end{scope}
+  \node[etiq, align=left, anchor=west] (n) at (6.1,-0.35) {si je tiens et s'il baisse :\\ $0$ pour moi, $5$ pour lui};
+  \draw[->, draw=grisA, line width=0.7pt] (n.west) to[bend right=10] (4.35,-0.5);
+  \node[etiq, align=left, anchor=west] at (6.1,-1.6) {\textcolor{bleuA}{en bleu} : le gain du joueur des lignes\\ \textcolor{rougeA}{en rouge} : celui du joueur des colonnes};
+\end{tikzpicture}
+```
+
+Comment lire un jeu à deux joueurs.
+
+:::
+
+::: {#exm-ex-route}
+## De quel côté rouler ?
+
+Deux voitures se croisent sur une route étroite. Chacune serre à **droite** ou à **gauche**. Même côté pour les deux conducteurs : elles passent, gain $1$ chacun. Sinon, accident : $-9$ chacun. Que dire de ce jeu ?
+:::
+
+**Résolution.** Si l'autre serre à droite, il faut serrer à droite. S'il serre à gauche, il faut serrer à gauche. Aucun choix n'est bon ou mauvais **par lui-même**.
+
+**Résultat.** La réflexion seule ne suffit pas : il faut un code de la route. Gardons cet exemple en tête. Il montre d'avance la limite de ce chapitre.
+
+**Que veulent dire les gains ?** Pas forcément de l'argent. Un gain est une **utilité** : il range les résultats selon les goûts du joueur, *tous* ses goûts. Si un boulanger a honte de trahir, la honte est déjà comptée dans le tableau. On ne peut donc pas dire : « les gens ne sont pas si égoïstes, le tableau a tort. » S'ils ne le sont pas, c'est un autre tableau qu'il faut écrire. Dans les trois premières sections, seul l'**ordre** des gains comptera. À partir de la @sec-ex-justifier, on fera des moyennes, et il faudra l'utilité espérée.
+
+## Un choix toujours moins bon {#sec-ex-dominer}
+
+Regardons l'ardoise du premier boulanger. Si l'autre tient, baisser rapporte $5$ au lieu de $3$. Si l'autre baisse, baisser rapporte $1$ au lieu de $0$. Il n'a pas besoin de deviner.
+
+::: {#def-ex-dominer}
+## Domination stricte, choix dominant
+
+Soit $s_i$ et $t_i$ deux choix du joueur $i$. On dit que $t_i$ **domine strictement** $s_i$ si
+$$u_i(t_i, s_{-i}) > u_i(s_i, s_{-i}) \quad\text{pour tout } s_{-i} \in S_{-i}.$$
+Un choix est **dominant** s'il domine strictement tous les autres choix du même joueur.
+:::
+
+Il faut battre l'autre choix **dans chaque cas**, pas en moyenne, ni le plus souvent. En échange, on n'a rien à savoir des autres : ni leurs goûts, ni même s'ils réfléchissent.
+
+::: {#exm-ex-tricher}
+## L'accord ne tient pas
+
+Trouver les choix dominés chez les deux boulangers. Que vont-ils faire ?
+:::
+
+**Résolution.** *Boulanger 1* : $5 > 3$ et $1 > 0$ : baisser domine tenir. *Boulanger 2* : le jeu est le même vu de l'autre côté.
+
+**Résultat.** Les deux baissent, et gagnent $1$ chacun. Ils auraient pu gagner $3$. Personne ne s'est trompé. Personne n'a été méchant : chacun a fait ce qu'il y avait de mieux à faire, seul. C'est la **somme** des deux qui est mauvaise (@fig-ex-dilemme).
+
+::: {#fig-ex-dilemme}
+
+```{=latex}
+\begin{tikzpicture}[x=1.05cm, y=0.82cm]
+  \draw[axe] (0,0) -- (6,0) node[right, etiq] {gain du boulanger 1}; \draw[axe] (0,0) -- (0,5.9) node[above, etiq] {gain du boulanger 2};
+  \foreach \i in {1,...,5} {\draw[draw=grisA!18] (\i,0) -- (\i,5.5); \draw[draw=grisA!18] (0,\i) -- (5.6,\i); \node[etiq, anchor=north] at (\i,-0.05) {$\i$}; \node[etiq, anchor=east] at (-0.05,\i) {$\i$};}
+  \fill[vertA!13] (1,1) rectangle (5.6,5.5);
+  \draw[->, draw=bleuA, line width=1.3pt] (3,3) -- (4.87,0.18); \draw[->, draw=bleuA, line width=1.3pt] (0,5) -- (0.93,1.22);
+  \draw[->, draw=rougeA, line width=1.3pt] (3,3) -- (0.17,4.87); \draw[->, draw=rougeA, line width=1.3pt] (5,0) -- (1.2,0.93);
+  \node[pt=vertA, inner sep=2.6pt] at (3,3) {}; \node[pt=rougeA, inner sep=2.6pt] at (1,1) {}; \node[pt=grisA, inner sep=2.2pt] at (5,0) {}; \node[pt=grisA, inner sep=2.2pt] at (0,5) {};
+  \node[etiq, anchor=south west] at (3.05,3.05) {tous deux tiennent}; \node[etiq, anchor=south west] at (1.05,1.12) {tous deux baissent}; \node[etiq, anchor=north east, text=vertA] at (5.5,5.4) {mieux pour les deux};
+\end{tikzpicture}
+```
+
+Quatre issues possibles. Une flèche bleue montre ce que gagne le boulanger 1 à baisser ; une flèche rouge, le boulanger 2. Toutes mènent au point rouge, alors que le point vert est meilleur pour les deux.
+
+:::
+
+Ce jeu est le plus célèbre de toute la théorie. On le raconte d'habitude avec deux prisonniers que l'on interroge séparément. Le nom de « dilemme du prisonnier » apparaît pour la première fois sous presse dans le livre de Luce et Raiffa [@KuhnSEP].
+
+::: {#prp-ex-dominants}
+## Quand chacun a un choix dominant
+
+Un joueur a au plus un choix dominant. Si tous les joueurs en ont un, il n'y a qu'une issue possible entre joueurs qui choisissent au mieux. Cette issue peut être pire, **pour tous**, qu'une autre issue du jeu.
+:::
+
+::: {.proof}
+Si $s_i$ et $t_i$ étaient tous deux dominants, chacun dominerait strictement l'autre : on aurait à la fois $u_i(s_i, s_{-i}) > u_i(t_i, s_{-i})$ et l'inverse. Un joueur qui a un choix dominant $t_i$ gagne strictement moins avec tout autre choix, quoi que fassent les autres : il prend $t_i$. L'issue est donc unique. L'@exm-ex-tricher montre qu'elle peut être mauvaise pour tous.
+:::
+
+Il y a deux façons de sortir du piège. La première est de se revoir demain : ce sera le chapitre 6. La seconde est de **changer le jeu**.
+
+::: {#exm-ex-amende}
+## Une amende
+
+Les deux boulangers signent un contrat : celui qui baisse paie une amende de $3$, versée à une association. Que font-ils ?
+:::
+
+**Résolution.** On retire $3$ à celui qui baisse. Face à qui tient : tenir $3$, baisser $5 - 3 = 2$. Face à qui baisse : tenir $0$, baisser $1 - 3 = -2$.
+
+**Résultat.** Tenir est devenu dominant. Chacun gagne $3$, et l'amende n'est **jamais payée**. Une règle qui marche ne se voit pas dans les comptes. (Pour les clients, bien sûr, c'est une mauvaise nouvelle : une entente sur les prix est interdite presque partout, et ce contrat ne vaudrait rien devant un juge.)
+
+::: {#prp-ex-ordre-gains}
+## Seul l'ordre compte
+
+Soit $f$ une fonction strictement croissante. Si l'on remplace le gain $u_i$ par $f(u_i)$, les choix dominés du joueur $i$ restent les mêmes.
+:::
+
+::: {.proof}
+Pour chaque $s_{-i}$, $u_i(t_i, s_{-i}) > u_i(s_i, s_{-i})$ équivaut à $f(u_i(t_i, s_{-i})) > f(u_i(s_i, s_{-i}))$.
+:::
+
+Il suffit donc de savoir ce que chacun **préfère**. Inutile de savoir de combien. C'est la force de la domination : elle demande très peu, et ce qu'elle affirme est solide. Sa faiblesse est la même : la plupart des jeux n'ont aucun choix dominant.
+
+::: {.portrait nom="Oskar Morgenstern" dates="1902 – 1977" lieux="Görlitz, Vienne, Princeton" initiales="OM" image="images/portraits/morgenstern.jpg" index="Morgenstern, Oskar"}
+**L'homme qui doutait des prévisions.** Il grandit à Vienne, y fait ses études, et dirige à partir de 1931 l'institut autrichien d'étude de la conjoncture, après Hayek. Son métier est de prévoir. Il en vient à se demander si c'est possible : en 1935, il soutient que des gens qui prévoiraient tout, y compris les prévisions des autres, ne s'arrêteraient jamais de réagir. En 1938, les nazis au pouvoir lui retirent le droit d'enseigner. Il est alors à Princeton, et il y reste.
+
+**Lien avec le chapitre.** « Je pense qu'il pense que je pense » : c'est sa question. Il rencontre John von Neumann à Princeton, au début de 1939. Leur livre paraît cinq ans plus tard.
+
+::: {.plusloin}
+@vonNeumannMorgenstern1947 ; notice biographique [@MacTutorMorgenstern].
+:::
+:::
+
+## Recommencer {#sec-ex-recommencer}
+
+Un choix dominé ne sera pas joué. Si je le sais, je peux le **barrer** du tableau de l'autre. Le tableau est plus petit. Peut-être qu'un de mes choix, qui se défendait encore, ne se défend plus.
+
+::: {#def-ex-eliminer}
+## Élimination répétée
+
+On barre un choix strictement dominé d'un joueur, au choix. On regarde le jeu qui reste, et l'on recommence, jusqu'à ce qu'aucun choix ne soit dominé. C'est l'**élimination répétée**. Si, à la fin, il ne reste qu'un choix à chaque joueur, on dit que le jeu est **résolu par élimination**.
+:::
+
+::: {#exm-ex-quatre}
+## Quatre coups de crayon
+
+Résoudre par élimination le jeu de la @fig-ex-quatre. Un joueur a-t-il, au départ, un choix dominant ?
+:::
+
+**Résolution.** *Au départ* : pour le joueur des lignes, *haut* donne $4, 6, 1$ et *milieu* $1, 3, 3$ : aucun ne domine l'autre. Pour celui des colonnes, chaque colonne est la meilleure d'une ligne. Personne n'a de choix dominant.
+
+1. *Bas* $(2, 2, 0)$ est dominé par *haut* $(4, 6, 1)$. On le barre.
+2. Sans *bas*, *droite* donne $(1, 0)$ au joueur des colonnes, et *gauche*, $(4, 5)$. On barre *droite*.
+3. Sans *droite*, *milieu* donne $(1, 3)$ et *haut*, $(4, 6)$. On barre *milieu*.
+4. Il reste *haut* : *gauche* donne $4$, *centre*, $6$. On barre *gauche*.
+
+**Résultat.** *Haut* et *centre*, soit $6$ chacun. Chaque coup de crayon n'est possible que grâce au précédent.
+
+::: {#fig-ex-quatre}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (4.80,-2.10);
+  \draw[draw=grisA!45] (1.60,0) -- (1.60,-2.10);
+  \draw[draw=grisA!45] (3.20,0) -- (3.20,-2.10);
+  \draw[draw=grisA!45] (0,-0.70) -- (4.80,-0.70);
+  \draw[draw=grisA!45] (0,-1.40) -- (4.80,-1.40);
+  \node[font=\small] at (0.80,-0.35) {\textcolor{bleuA}{$4$}\,;\,\textcolor{rougeA}{$4$}};
+  \node[font=\small] at (2.40,-0.35) {\textcolor{bleuA}{$6$}\,;\,\textcolor{rougeA}{$6$}};
+  \node[font=\small] at (4.00,-0.35) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (0.80,-1.05) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$5$}};
+  \node[font=\small] at (2.40,-1.05) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (4.00,-1.05) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[font=\small] at (0.80,-1.75) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$5$}};
+  \node[font=\small] at (2.40,-1.75) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (4.00,-1.75) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$6$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.35) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.05) {milieu};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.75) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.80,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.40,0.16) {centre};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (4.00,0.16) {droite};
+  \node[etiq, anchor=north, align=center] at (2.40,-2.20) {au départ};
+  \end{scope}
+  \begin{scope}[shift={(7.6,0)}]
+  \fill[grisA!14] (0,-1.40) rectangle (4.80,-2.10);
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (4.80,-2.10);
+  \draw[draw=grisA!45] (1.60,0) -- (1.60,-2.10);
+  \draw[draw=grisA!45] (3.20,0) -- (3.20,-2.10);
+  \draw[draw=grisA!45] (0,-0.70) -- (4.80,-0.70);
+  \draw[draw=grisA!45] (0,-1.40) -- (4.80,-1.40);
+  \node[font=\small] at (0.80,-0.35) {\textcolor{bleuA}{$4$}\,;\,\textcolor{rougeA}{$4$}};
+  \node[font=\small] at (2.40,-0.35) {\textcolor{bleuA}{$6$}\,;\,\textcolor{rougeA}{$6$}};
+  \node[font=\small] at (4.00,-0.35) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (0.80,-1.05) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$5$}};
+  \node[font=\small] at (2.40,-1.05) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (4.00,-1.05) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[font=\small] at (0.80,-1.75) {\textcolor{grisA!85}{$2$}\,;\,\textcolor{grisA!85}{$5$}};
+  \node[font=\small] at (2.40,-1.75) {\textcolor{grisA!85}{$2$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (4.00,-1.75) {\textcolor{grisA!85}{$0$}\,;\,\textcolor{grisA!85}{$6$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.35) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.05) {milieu};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.75) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.80,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.40,0.16) {centre};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (4.00,0.16) {droite};
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (0.1,-1.75) -- (4.70,-1.75);
+  \node[etiq, anchor=north, align=center] at (2.40,-2.20) {1. bas};
+  \end{scope}
+  \begin{scope}[shift={(0,-4)}]
+  \fill[grisA!14] (0,-1.40) rectangle (4.80,-2.10);
+  \fill[grisA!14] (3.20,0) rectangle (4.80,-2.10);
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (4.80,-2.10);
+  \draw[draw=grisA!45] (1.60,0) -- (1.60,-2.10);
+  \draw[draw=grisA!45] (3.20,0) -- (3.20,-2.10);
+  \draw[draw=grisA!45] (0,-0.70) -- (4.80,-0.70);
+  \draw[draw=grisA!45] (0,-1.40) -- (4.80,-1.40);
+  \node[font=\small] at (0.80,-0.35) {\textcolor{bleuA}{$4$}\,;\,\textcolor{rougeA}{$4$}};
+  \node[font=\small] at (2.40,-0.35) {\textcolor{bleuA}{$6$}\,;\,\textcolor{rougeA}{$6$}};
+  \node[font=\small] at (4.00,-0.35) {\textcolor{grisA!85}{$1$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (0.80,-1.05) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$5$}};
+  \node[font=\small] at (2.40,-1.05) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (4.00,-1.05) {\textcolor{grisA!85}{$3$}\,;\,\textcolor{grisA!85}{$0$}};
+  \node[font=\small] at (0.80,-1.75) {\textcolor{grisA!85}{$2$}\,;\,\textcolor{grisA!85}{$5$}};
+  \node[font=\small] at (2.40,-1.75) {\textcolor{grisA!85}{$2$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (4.00,-1.75) {\textcolor{grisA!85}{$0$}\,;\,\textcolor{grisA!85}{$6$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.35) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.05) {milieu};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.75) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.80,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.40,0.16) {centre};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (4.00,0.16) {droite};
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (0.1,-1.75) -- (4.70,-1.75);
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (4.00,-0.1) -- (4.00,-2.00);
+  \node[etiq, anchor=north, align=center] at (2.40,-2.20) {2. droite};
+  \end{scope}
+  \begin{scope}[shift={(7.6,-4)}]
+  \fill[vertA!22] (1.60,0.00) rectangle (3.20,-0.70);
+  \fill[grisA!14] (0,-0.70) rectangle (4.80,-1.40);
+  \fill[grisA!14] (0,-1.40) rectangle (4.80,-2.10);
+  \fill[grisA!14] (0.00,0) rectangle (1.60,-2.10);
+  \fill[grisA!14] (3.20,0) rectangle (4.80,-2.10);
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (4.80,-2.10);
+  \draw[draw=grisA!45] (1.60,0) -- (1.60,-2.10);
+  \draw[draw=grisA!45] (3.20,0) -- (3.20,-2.10);
+  \draw[draw=grisA!45] (0,-0.70) -- (4.80,-0.70);
+  \draw[draw=grisA!45] (0,-1.40) -- (4.80,-1.40);
+  \node[font=\small] at (0.80,-0.35) {\textcolor{grisA!85}{$4$}\,;\,\textcolor{grisA!85}{$4$}};
+  \node[font=\small] at (2.40,-0.35) {\textcolor{bleuA}{$6$}\,;\,\textcolor{rougeA}{$6$}};
+  \node[font=\small] at (4.00,-0.35) {\textcolor{grisA!85}{$1$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (0.80,-1.05) {\textcolor{grisA!85}{$1$}\,;\,\textcolor{grisA!85}{$5$}};
+  \node[font=\small] at (2.40,-1.05) {\textcolor{grisA!85}{$3$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (4.00,-1.05) {\textcolor{grisA!85}{$3$}\,;\,\textcolor{grisA!85}{$0$}};
+  \node[font=\small] at (0.80,-1.75) {\textcolor{grisA!85}{$2$}\,;\,\textcolor{grisA!85}{$5$}};
+  \node[font=\small] at (2.40,-1.75) {\textcolor{grisA!85}{$2$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (4.00,-1.75) {\textcolor{grisA!85}{$0$}\,;\,\textcolor{grisA!85}{$6$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.35) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.05) {milieu};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.75) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.80,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.40,0.16) {centre};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (4.00,0.16) {droite};
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (0.1,-1.05) -- (4.70,-1.05);
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (0.1,-1.75) -- (4.70,-1.75);
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (0.80,-0.1) -- (0.80,-2.00);
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (4.00,-0.1) -- (4.00,-2.00);
+  \node[etiq, anchor=north, align=center] at (2.40,-2.20) {3. milieu, puis 4. gauche};
+  \end{scope}
+  \draw[fleche] (5.05,-1.05) -- (6.25,-1.05); \draw[fleche] (6.9,-2.45) -- (5.05,-3.4); \draw[fleche] (5.05,-5.05) -- (6.25,-5.05);
+\end{tikzpicture}
+```
+
+Un jeu résolu en quatre éliminations.
+
+:::
+
+Au premier pas, il suffit de savoir compter. Au deuxième, le joueur des colonnes doit savoir que l'autre sait compter. Au troisième, le premier doit savoir que le second le sait. Nous y reviendrons à la @sec-ex-reflechir.
+
+### L'ordre compte-t-il ?
+
+À chaque étape, on a pu avoir le choix : barrer une ligne, ou une colonne ? Si le résultat dépendait de ces hasards, la méthode ne vaudrait rien. Heureusement, il n'en dépend pas. Tout repose sur une remarque.
+
+::: {#lem-ex-reste}
+## Dominé un jour, dominé toujours
+
+Dans un jeu fini, soit $s$ un choix strictement dominé. On barre un **autre** choix strictement dominé $r$, du même joueur ou d'un autre. Alors $s$ est encore strictement dominé.
+:::
+
+::: {.proof}
+Soit $t$ un choix qui domine $s$. Si $t \ne r$, il est toujours là, et il bat toujours $s$ dans tous les cas qui restent : il y en a moins qu'avant.
+
+Si $t = r$, ce choix est lui-même dominé, par un choix $q \ne r$. Alors $q$ bat $r$, qui bat $s$, dans tous les cas. Donc $q$ domine $s$, $q \ne s$, et $q$ est toujours là.
+:::
+
+::: {#thm-ex-ordre}
+## L'ordre ne compte pas (d'après Gilboa, Kalai et Zemel)
+
+Dans un jeu fini, l'élimination répétée des choix strictement dominés s'arrête toujours, et toujours sur le même jeu, quel que soit l'ordre suivi.
+:::
+
+::: {.proof}
+Elle s'arrête, car chaque étape barre un choix, et qu'il y en a un nombre fini.
+
+Montrons l'unicité par récurrence sur le nombre total de choix. Soit $J$ un jeu, et deux éliminations complètes de $J$. L'une commence par barrer $s$, l'autre par barrer $t$. Notons $J_s$ et $J_t$ les jeux obtenus.
+
+*Si $s = t$*, les deux continuent à partir du même jeu, plus petit : elles finissent au même endroit, par hypothèse de récurrence.
+
+*Sinon*, d'après le @lem-ex-reste, on peut encore barrer $t$ dans $J_s$, et $s$ dans $J_t$. On arrive dans les deux cas au même jeu $J_{st}$. Prenons une élimination complète de $J_{st}$, qui finit en $F$. Par hypothèse de récurrence, **toute** élimination complète de $J_s$ finit au même endroit que celle qui passe par $J_{st}$, donc en $F$. De même pour $J_t$ (@fig-ex-losange). Les deux éliminations de départ finissent donc en $F$.
+:::
+
+::: {#fig-ex-losange}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[boite=grisA] (j) at (0,0) {$J$}; \node[boite=bleuA] (a) at (3.2,1.35) {$J_s$}; \node[boite=orangeA] (b) at (3.2,-1.35) {$J_t$}; \node[boite=violetA] (c) at (6.4,0) {$J_{st}$}; \node[boite=vertA] (f) at (10,0) {$F$};
+  \draw[fleche] (j) -- node[above left, etiq] {barrer $s$} (a); \draw[fleche] (j) -- node[below left, etiq] {barrer $t$} (b); \draw[fleche] (a) -- node[above right, etiq] {barrer $t$} (c); \draw[fleche] (b) -- node[below right, etiq] {barrer $s$} (c); \draw[fleche] (c) -- node[above, etiq] {jusqu'au bout} (f);
+  \draw[fleche, dashed] (a) to[bend left=22] node[above, etiq] {autre ordre} (f); \draw[fleche, dashed] (b) to[bend right=22] node[below, etiq] {autre ordre} (f);
+\end{tikzpicture}
+```
+
+La preuve en une image. Deux chemins se séparent ; le lemme les fait se rejoindre.
+
+:::
+
+On peut donc aussi barrer plusieurs choix d'un coup, pour aller plus vite.
+
+### Le milieu de la plage
+
+::: {#exm-ex-plage}
+## Deux glaciers
+
+Une plage a sept emplacements, numérotés de $1$ à $7$. Devant chacun, dix baigneurs, qui vont chez le glacier le plus proche ; à égale distance, ils se partagent. Deux glaciers choisissent leur emplacement, le matin, sans se consulter. Où s'installent-ils ?
+:::
+
+**Résolution.** *Comparer $1$ et $2$.* Si l'autre est en $1$ : $35$ clients en $1$, $60$ en $2$. Si l'autre est en $2$ : $10$ contre $35$. S'il est plus loin, un pas vers lui fait gagner $5$ clients. Donc $2$ domine $1$ ; de même, $6$ domine $7$.
+
+*Comparer $2$ et $3$.* Au départ, $2$ n'est pas dominé : si l'autre est en $1$, l'emplacement $2$ donne $60$ clients et $3$ n'en donne que $55$. Mais plus personne n'ira en $1$. Sans $1$ ni $7$, $3$ domine $2$, et $5$ domine $6$. Enfin, $4$ domine $3$ et $5$.
+
+**Résultat.** Les deux glaciers sont côte à côte, au milieu, avec $35$ clients chacun (@fig-ex-plage). Les baigneurs des bouts marchent trois emplacements. Avec un glacier en $2$ et l'autre en $6$, chacun aurait **aussi** $35$ clients, et personne ne marcherait plus de deux emplacements.
+
+::: {#fig-ex-plage}
+
+```{=latex}
+\begin{tikzpicture}[x=1.45cm, y=1cm]
+  \foreach \y/\t in {0/{au départ},-1.05/{un tour},-2.1/{deux tours},-3.15/{trois tours}} {\draw[draw=orA!60, line width=5pt, line cap=round, opacity=0.35] (1,\y) -- (7,\y); \node[etiq, anchor=east] at (0.6,\y) {\t};}
+  \foreach \k in {1,...,7} {\node[etiq, anchor=south] at (\k,0.32) {$\k$};}
+  \foreach \y/\a/\b in {0/1/7,-1.05/2/6,-2.1/3/5,-3.15/4/4} {\foreach \k in {1,...,7} {\pgfmathparse{(\k>=\a)&&(\k<=\b)?1:0}\ifnum\pgfmathresult=1 \node[circle, fill=bleuA, inner sep=3.6pt] at (\k,\y) {}; \else \node[circle, draw=rougeA, fill=white, inner sep=3pt] at (\k,\y) {}; \draw[draw=rougeA, line width=1pt] (\k-0.1,\y-0.14) -- (\k+0.1,\y+0.14); \fi}}
+\end{tikzpicture}
+```
+
+On barre les deux bouts, puis les suivants. Il ne reste que le milieu.
+
+:::
+
+::: {#prp-ex-milieu}
+## Le milieu
+
+Si la plage a $2m + 1$ emplacements également peuplés, l'élimination répétée ne laisse que le milieu, $m + 1$, après $m$ tours.
+:::
+
+::: {.proof}
+Soit $c$ le nombre de baigneurs par emplacement, et $N = (2m + 1)c$. Supposons qu'il ne reste que les emplacements de $a$ à $b = 2m + 2 - a$, avec $a \le m$. Montrons que $a + 1$ domine $a$ ; le cas de $b$ est symétrique.
+
+- *L'autre est en $a$.* En $a$, on a $\frac N2$. En $a + 1$, on a tout sauf les $a$ premiers emplacements : $N - ac$. Or $a \le m < \frac{2m + 1}2$, donc $N - ac > \frac N2$.
+- *L'autre est en $a + 1$.* En $a$, on a $ac < \frac N2$ ; en $a + 1$, $\frac N2$.
+- *L'autre est plus loin, en $j \ge a + 2$.* La frontière entre les deux clientèles est à mi-chemin. Quand on avance d'un pas, elle avance d'un demi-pas, et l'on gagne $\frac c2$.
+
+Après $m$ tours, il ne reste que $a = b = m + 1$.
+:::
+
+L'histoire vient de Harold Hotelling, qui y voyait l'explication de bien des ressemblances : des magasins, des produits, des partis politiques [@Hotelling1929]. Lui faisait aussi choisir les prix ; ici, le prix de la glace est le même partout.
+
+### Des quantités que l'on resserre
+
+La méthode marche parfois avec une infinité de choix.
+
+::: {#exm-ex-cournot}
+## Les deux vendeurs de Cournot
+
+Deux vendeurs choisissent les quantités $q_1$ et $q_2$. Le vendeur $1$ gagne $q_1\,(90 - q_1 - q_2)$, et de même pour l'autre. Quelles quantités peut-on exclure ?
+:::
+
+**Résolution.** Face à $q_2$, le gain du vendeur $1$ est un polynôme du second degré en $q_1$. Il est maximal en $\frac{90 - q_2}2$ ; il croît avant, il décroît après.
+
+*Premier tour.* $q_2 \ge 0$, donc le maximum est toujours au plus en $45$. Toute quantité supérieure à $45$ est dominée par $45$.
+
+*Deuxième tour.* L'autre produit au plus $45$ : le maximum est au moins en $22{,}5$. Toute quantité inférieure est dominée par $22{,}5$.
+
+*Ensuite.* $[22{,}5 ; 33{,}75]$, puis $[28{,}125 ; 33{,}75]$, et ainsi de suite (@fig-ex-cournot).
+
+**Résultat.** Il ne reste que $30$ : l'équilibre de Cournot de *Microéconomie 2*. On ne l'a pas **supposé**. On l'a obtenu en barrant tout le reste.
+
+::: {#fig-ex-cournot}
+
+```{=latex}
+\begin{tikzpicture}[x=0.118cm, y=0.72cm]
+  \draw[axe] (0,0.75) -- (97,0.75) node[right, etiq] {quantité};
+  \foreach \x in {0,15,45,60,75,90} {\draw (\x,0.68) -- (\x,0.82); \node[etiq, anchor=south] at (\x,0.85) {$\x$};} \node[etiq, anchor=south, text=vertA] at (30,0.85) {$\mathbf{30}$};
+  \draw[draw=vertA, line width=1pt, dashed] (30,0.7) -- (30,-6.4);
+  \foreach \k/\a/\b/\t in {0/0/90/{au départ},1/0/45/{tour 1},2/22.5/45/{tour 2},3/22.5/33.75/{tour 3},4/28.125/33.75/{tour 4},5/28.125/30.9375/{tour 5},6/29.53/30.9375/{tour 6}} {\draw[draw=bleuA, line width=5pt] (\a,-\k) -- (\b,-\k); \node[etiq, anchor=east] at (-2,-\k) {\t};}
+  \node[etiq, anchor=west] at (47,-1) {$[0 ; 45]$}; \node[etiq, anchor=west] at (47,-2) {$[22{,}5 ; 45]$}; \node[etiq, anchor=west] at (47,-3) {$[22{,}5 ; 33{,}75]$}; \node[etiq, anchor=west] at (47,-4) {$[28{,}125 ; 33{,}75]$}; \node[etiq, anchor=west] at (47,-5) {$[28{,}125 ; 30{,}94]$}; \node[etiq, anchor=west] at (47,-6) {$[29{,}53 ; 30{,}94]$};
+\end{tikzpicture}
+```
+
+Les quantités qui restent. À chaque tour, l'un des deux bouts se rapproche de $30$.
+
+:::
+
+::: {#prp-ex-cournot}
+## L'intervalle se referme
+
+Dans le jeu de gains $q_i\,(a - q_1 - q_2)$, avec $a > 0$, si l'on sait que l'autre produit entre $l$ et $h$, où $0 \le l \le h \le a$, les quantités que l'on peut exclure sont exactement celles qui sont hors de $\left[\frac{a - h}2 ; \frac{a - l}2\right]$. En partant de $[0 ; a]$ et en recommençant, il ne reste que $\frac a3$.
+:::
+
+::: {.proof}
+Le gain croît jusqu'à $\frac{a - q}2$, où $q$ est la quantité de l'autre, puis décroît. Comme $q \ge l$, ce sommet est au plus en $\frac{a - l}2$ : au-delà, revenir à $\frac{a - l}2$ augmente le gain, quel que soit $q$. Même raison en dessous de $\frac{a - h}2$. Et une quantité de l'intervalle est la meilleure face à un certain $q$ de $[l ; h]$ : on ne peut pas l'exclure.
+
+La largeur de l'intervalle est divisée par deux à chaque tour : $\frac{a - l}2 - \frac{a - h}2 = \frac{h - l}2$. Les intervalles sont emboîtés, par récurrence, et leur largeur tend vers zéro. Leur seul point commun vérifie $x = \frac{a - x}2$, soit $x = \frac a3$.
+:::
+
+::: {#exm-ex-trois-vendeurs}
+## Un troisième vendeur
+
+Un troisième vendeur arrive. Le vendeur $1$ gagne maintenant $q_1\,(90 - q_1 - q_2 - q_3)$. Que peut-on exclure ?
+:::
+
+**Résolution.** *Premier tour* : comme avant, il reste $[0 ; 45]$. *Deuxième tour* : les deux autres produisent **ensemble** entre $0$ et $90$. Le sommet, $\frac{90 - q_2 - q_3}2$, peut donc être n'importe où entre $0$ et $45$.
+
+**Résultat.** On ne peut plus rien barrer. Il reste tout l'intervalle $[0 ; 45]$, alors que l'équilibre de Cournot existe et vaut $22{,}5$ pour chacun. Un vendeur de plus, et la réflexion seule ne dit presque plus rien.
+
+La @fig-ex-orgelim résume la marche à suivre.
+
+::: {#fig-ex-orgelim}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=44mm] (z) {Écrire le tableau des gains};
+  \node[decision, text width=30mm, inner sep=0pt, below=of z] (a) {Un choix est-il battu dans \textbf{chaque} cas qui reste ?};
+  \node[boite=rougeA, text width=50mm, right=of a] (a1) {Le barrer.\\ Peu importe par lequel on commence};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {Est-il battu par un \textbf{mélange} d'autres choix ?};
+  \node[boite=rougeA, text width=50mm, right=of b] (b1) {Le barrer aussi (section \ref*{sec-ex-justifier})};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {Reste-t-il un seul choix à chacun ?};
+  \node[boite=vertA, text width=50mm, right=of c] (c1) {Le jeu est résolu};
+  \node[boite=bleuA, text width=50mm, below=of c1] (d) {S'arrêter : tout ce qui reste\\ peut se justifier. Voir le chapitre 2};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) |- node[near start, right, etiq] {non} (d);
+  \draw[fleche] (a1.north) |- (z.east); \draw[fleche] (b1.north) -- (a1.south);
+\end{tikzpicture}
+```
+
+Organigramme : éliminer.
+
+:::
+
+## Un piège : la domination faible {#sec-ex-faible}
+
+Faut-il aussi barrer un choix qui n'est **jamais mieux**, mais parfois aussi bien ? C'est tentant. C'est dangereux.
+
+::: {#def-ex-faible}
+## Domination faible
+
+$t_i$ **domine faiblement** $s_i$ si $u_i(t_i, s_{-i}) \ge u_i(s_i, s_{-i})$ pour tout $s_{-i}$, avec une inégalité stricte pour au moins un $s_{-i}$.
+:::
+
+::: {#exm-ex-faible}
+## Deux ordres, deux résultats
+
+Dans le jeu de la @fig-ex-faible, éliminer les choix faiblement dominés, en commençant par *haut*, puis en commençant par *bas*.
+:::
+
+**Résolution.** *Haut* donne $(1, 0)$ et *milieu* $(1, 2)$ : *haut* est faiblement dominé. *Bas*, avec $(0, 2)$, l'est aussi.
+
+- *On barre haut.* Pour le joueur des colonnes, *gauche* donne $(1, 0)$ et *droite* $(1, 1)$ : on barre *gauche*. Reste *droite* : les gains sont $(2, 1)$.
+- *On barre bas.* *Gauche* donne maintenant $(1, 1)$, et *droite* $(0, 1)$ : on barre *droite*. Reste *gauche* : les gains sont $(1, 1)$.
+
+**Résultat.** Le premier joueur gagne $2$ ou $1$, selon l'humeur de celui qui tient le crayon. Une méthode dont la conclusion dépend de l'ordre n'est pas une preuve.
+
+::: {#fig-ex-faible}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (3.00,-2.10);
+  \draw[draw=grisA!45] (1.50,0) -- (1.50,-2.10);
+  \draw[draw=grisA!45] (0,-0.70) -- (3.00,-0.70);
+  \draw[draw=grisA!45] (0,-1.40) -- (3.00,-1.40);
+  \node[font=\small] at (0.75,-0.35) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (2.25,-0.35) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[font=\small] at (0.75,-1.05) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (2.25,-1.05) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (0.75,-1.75) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[font=\small] at (2.25,-1.75) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.35) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.05) {milieu};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.75) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.75,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.25,0.16) {droite};
+  \node[etiq, anchor=north, align=center] at (1.50,-2.20) {au départ};
+  \end{scope}
+  \begin{scope}[shift={(8,2.1)}]
+  \fill[vertA!22] (1.50,-0.70) rectangle (3.00,-1.40);
+  \fill[vertA!22] (1.50,-1.40) rectangle (3.00,-2.10);
+  \fill[grisA!14] (0,0.00) rectangle (3.00,-0.70);
+  \fill[grisA!14] (0.00,0) rectangle (1.50,-2.10);
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (3.00,-2.10);
+  \draw[draw=grisA!45] (1.50,0) -- (1.50,-2.10);
+  \draw[draw=grisA!45] (0,-0.70) -- (3.00,-0.70);
+  \draw[draw=grisA!45] (0,-1.40) -- (3.00,-1.40);
+  \node[font=\small] at (0.75,-0.35) {\textcolor{grisA!85}{$1$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (2.25,-0.35) {\textcolor{grisA!85}{$0$}\,;\,\textcolor{grisA!85}{$0$}};
+  \node[font=\small] at (0.75,-1.05) {\textcolor{grisA!85}{$1$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (2.25,-1.05) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (0.75,-1.75) {\textcolor{grisA!85}{$0$}\,;\,\textcolor{grisA!85}{$0$}};
+  \node[font=\small] at (2.25,-1.75) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.35) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.05) {milieu};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.75) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.75,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.25,0.16) {droite};
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (0.1,-0.35) -- (2.90,-0.35);
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (0.75,-0.1) -- (0.75,-2.00);
+  \node[etiq, anchor=north, align=center] at (1.50,-2.20) {\emph{haut}, puis \emph{gauche}};
+  \end{scope}
+  \begin{scope}[shift={(8,-2.1)}]
+  \fill[vertA!22] (0.00,0.00) rectangle (1.50,-0.70);
+  \fill[vertA!22] (0.00,-0.70) rectangle (1.50,-1.40);
+  \fill[grisA!14] (0,-1.40) rectangle (3.00,-2.10);
+  \fill[grisA!14] (1.50,0) rectangle (3.00,-2.10);
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (3.00,-2.10);
+  \draw[draw=grisA!45] (1.50,0) -- (1.50,-2.10);
+  \draw[draw=grisA!45] (0,-0.70) -- (3.00,-0.70);
+  \draw[draw=grisA!45] (0,-1.40) -- (3.00,-1.40);
+  \node[font=\small] at (0.75,-0.35) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (2.25,-0.35) {\textcolor{grisA!85}{$0$}\,;\,\textcolor{grisA!85}{$0$}};
+  \node[font=\small] at (0.75,-1.05) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (2.25,-1.05) {\textcolor{grisA!85}{$2$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[font=\small] at (0.75,-1.75) {\textcolor{grisA!85}{$0$}\,;\,\textcolor{grisA!85}{$0$}};
+  \node[font=\small] at (2.25,-1.75) {\textcolor{grisA!85}{$2$}\,;\,\textcolor{grisA!85}{$1$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.35) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.05) {milieu};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.75) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.75,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.25,0.16) {droite};
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (0.1,-1.75) -- (2.90,-1.75);
+  \draw[draw=rougeA, opacity=0.55, line width=0.9pt] (2.25,-0.1) -- (2.25,-2.00);
+  \node[etiq, anchor=north, align=center] at (1.50,-2.20) {\emph{bas}, puis \emph{droite}};
+  \end{scope}
+  \draw[fleche] (3.2,-0.8) -- (6.6,1.05); \draw[fleche] (3.2,-1.3) -- (6.6,-3.15);
+\end{tikzpicture}
+```
+
+La domination faible se contredit. Les cases vertes sont celles qui restent.
+
+:::
+
+Où la preuve du @thm-ex-ordre casse-t-elle ? Au @lem-ex-reste. *Haut* n'était dominé par *milieu* que grâce à la colonne *droite*. Si l'on barre cette colonne, l'avantage disparaît. Une domination stricte, elle, vaut dans tous les cas : en ôter ne lui fait rien.
+
+Que peut-on dire quand même d'un choix faiblement dominé ? Qu'il est imprudent.
+
+::: {#prp-ex-faible}
+## Imprudent, non absurde
+
+Un choix faiblement dominé n'est jamais le meilleur pour un joueur qui donne une probabilité **strictement positive** à chaque liste de choix des autres.
+:::
+
+::: {.proof}
+Soit $p(s_{-i}) > 0$ ces probabilités, et $t_i$ qui domine faiblement $s_i$. La différence des gains moyens est
+$$\sum_{s_{-i}} p(s_{-i})\,\big[u_i(t_i, s_{-i}) - u_i(s_i, s_{-i})\big].$$
+Tous les termes sont positifs ou nuls, et l'un d'eux est strictement positif.
+:::
+
+::: {#exm-ex-vickrey}
+## L'enchère au second prix
+
+Dans l'enchère de Vickrey (*Microéconomie avancée*, chapitre 11), le plus offrant gagne et paie la **deuxième** offre. Un tableau vaut $80$ pour moi. Comparer les offres $80$ et $90$.
+:::
+
+**Résolution.** Soit $x$ la meilleure offre des autres. Si $x < 80$, les deux offres gagnent, et je paie $x$. Si $x > 90$, les deux perdent. Si $80 < x < 90$, l'offre $90$ gagne, et je paie $x$ pour un tableau qui vaut $80$ : je perds $x - 80$.
+
+**Résultat.** $80$ domine $90$, mais **faiblement**. Dire la vérité est la seule offre prudente. Ce n'est pas la seule qui puisse se défendre : si je suis certain que personne ne dépassera $50$, offrir $90$ ne me coûte rien.
+
+La règle pour la suite : on barre sans crainte ce qui est **strictement** dominé. On ne barre un choix faiblement dominé qu'en le disant, et en regardant si l'ordre change quelque chose.
+
+## Se justifier {#sec-ex-justifier}
+
+Changeons de point de vue. Au lieu de demander « qu'est-ce qui est mauvais ? », demandons « qu'est-ce qui se défend ? ». Un joueur a choisi $s$. On lui demande pourquoi. Il répond : « Je pensais que l'autre ferait ceci, avec telle probabilité ; alors, $s$ était ce que je pouvais faire de mieux. » C'est une justification. Tous les choix en ont-ils une ?
+
+::: {#def-ex-croyance}
+## Croyance, meilleure réponse, choix justifiable
+
+Une **croyance** du joueur $i$ est une probabilité $p$ sur les listes $s_{-i}$ de choix des autres. Un choix $s_i$ est une **meilleure réponse** à $p$ si aucun autre choix ne donne un gain moyen plus grand :
+$$\sum_{s_{-i}} p(s_{-i})\,u_i(s_i, s_{-i}) \ \ge\ \sum_{s_{-i}} p(s_{-i})\,u_i(t_i, s_{-i}) \quad\text{pour tout } t_i \in S_i.$$
+Un choix est **justifiable** s'il est une meilleure réponse à **au moins une** croyance.
+:::
+
+On ne demande pas que la croyance soit raisonnable, ni qu'elle soit juste. On demande qu'il y en ait une. Un choix strictement dominé n'est pas justifiable : son concurrent fait mieux dans chaque cas, donc aussi en moyenne. L'inverse est-il vrai ? Un choix que rien ne domine se justifie-t-il toujours ?
+
+::: {#exm-ex-melange}
+## Ni l'un ni l'autre, et pourtant
+
+Un joueur a trois choix. L'autre peut aller à gauche ou à droite. Le choix $a$ donne $4$ ou $0$, le choix $b$, $0$ ou $4$, et le choix $c$, $1$ dans les deux cas. Le choix $c$ est-il dominé ? Est-il justifiable ?
+:::
+
+**Résolution.** *Dominé ?* Non : $a$ fait moins bien à droite, $b$ fait moins bien à gauche. *Justifiable ?* Soit $p$ la probabilité que l'autre aille à gauche. Alors $a$ donne $4p$ et $b$, $4\,(1 - p)$. L'un des deux vaut au moins $2$. Et $c$ ne donne que $1$.
+
+**Résultat.** Aucun choix ne domine $c$, et aucune croyance ne le justifie (@fig-ex-enveloppe). Il manquait un concurrent : **tirer à pile ou face** entre $a$ et $b$. Cela donne $2$ en moyenne, à gauche comme à droite.
+
+::: {#fig-ex-enveloppe}
+
+```{=latex}
+\begin{tikzpicture}[x=6.4cm, y=0.92cm]
+  \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {$p$ (gauche)}; \draw[axe] (0,0) -- (0,4.7) node[above, etiq] {gain moyen};
+  \foreach \y in {1,2,3,4} {\draw (-0.012,\y) -- (0.012,\y); \node[etiq, anchor=east] at (-0.02,\y) {$\y$};} \node[etiq, anchor=north] at (0,-0.05) {$0$}; \node[etiq, anchor=north] at (0.5,-0.05) {$\frac12$}; \node[etiq, anchor=north] at (1,-0.05) {$1$};
+  \fill[bleuA!10] (0,4) -- (0.5,2) -- (1,4) -- (1,4.5) -- (0,4.5) -- cycle; \draw[draw=bleuA, line width=1.6pt] (0,0) -- (1,4) node[right, etiq] {$a$}; \draw[draw=orangeA, line width=1.6pt] (1,0) -- (0,4); \node[etiq, text=orangeA, anchor=west] at (1.01,0.22) {$b$};
+  \draw[draw=rougeA, line width=1.6pt] (0,1) -- (1,1) node[right, etiq] {$c$}; \draw[draw=vertA, line width=1.6pt, dashed] (0,2) -- (1,2) node[right, etiq] {pile ou face};
+  \draw[repere] (0.5,0) -- (0.5,2); \node[eq] at (0.5,2) {}; \node[etiq] at (0.5,3.5) {le meilleur choix, selon $p$};
+\end{tikzpicture}
+```
+
+Le choix $c$ est partout sous la droite verte, donc jamais au sommet.
+
+:::
+
+::: {#def-ex-melange}
+## Mélange
+
+Un **mélange** du joueur $i$ est une probabilité $m$ sur ses propres choix. Son gain contre $s_{-i}$ est la moyenne $\sum_{t_i} m(t_i)\,u_i(t_i, s_{-i})$. Un choix $s_i$ est **strictement dominé par un mélange** si un mélange donne strictement plus que $s_i$ contre chaque $s_{-i}$.
+:::
+
+Un choix sûr est un mélange particulier, qui met toute la probabilité au même endroit. Pour l'instant, le mélange n'est qu'un **instrument de mesure** : personne ne tire encore au sort. Pourquoi on le ferait vraiment est la question du chapitre 3. Avec cet instrument, la réponse est complète.
+
+::: {#thm-ex-pearce}
+## Dominé ou justifié, pas de troisième cas (d'après Pearce)
+
+Dans un jeu fini, un choix est justifiable si et seulement s'il n'est strictement dominé par aucun mélange.
+:::
+
+::: {.proof}
+Fixons le choix $s$ du joueur $i$. Pour chacun de ses choix $t$ et chaque liste $z \in S_{-i}$, posons
+$$D_{tz} = u_i(t, z) - u_i(s, z) :$$
+ce que l'on gagne à jouer $t$ plutôt que $s$. Le théorème du minimax (*Mathématiques 3*, théorème 8.8) donne
+$$V \ =\ \max_m\,\min_z\,\sum_t m(t)\,D_{tz} \ =\ \min_p\,\max_t\,\sum_z p(z)\,D_{tz}.$$
+
+*Membre de gauche.* $V > 0$ si et seulement s'il existe un mélange $m$ qui fait strictement mieux que $s$ contre **chaque** $z$ : $s$ est strictement dominé par un mélange.
+
+*Membre de droite.* $V \le 0$ si et seulement s'il existe une croyance $p$ contre laquelle **aucun** $t$ ne fait mieux que $s$ : $s$ est justifiable.
+
+Un nombre est strictement positif, ou ne l'est pas.
+:::
+
+La même quantité $V$ se lit de deux façons : comme une attaque contre $s$, ou comme sa défense. Si l'attaque échoue, la défense existe. C'est la dualité de *Mathématiques 3*, dans un costume nouveau.
+
+::: {#exm-ex-prudence}
+## La prudence comme excuse
+
+Dans l'@exm-ex-melange, les nombres étaient des dinars, et le joueur ne craignait pas le risque. Reprendre avec un joueur dont l'utilité est $\sqrt x$.
+:::
+
+**Résolution.** Le choix $a$ donne $2$ ou $0$, $b$, $0$ ou $2$, et $c$ donne $1$. Pour $p = \frac12$, les trois valent $1$.
+
+**Résultat.** $c$ devient justifiable : à une chance sur deux, il fait aussi bien que les autres. Avec un peu plus de prudence encore, il ferait mieux. La @prp-ex-ordre-gains ne s'applique plus : dès qu'on mélange, il ne suffit plus de savoir ranger les gains. On a quitté l'ordre pour la **mesure**.
+
+::: {#prp-ex-melange-ordre}
+## L'ordre ne compte toujours pas
+
+Le @thm-ex-ordre reste vrai si l'on barre aussi les choix strictement dominés par un mélange.
+:::
+
+::: {.proof}
+Il suffit d'étendre le @lem-ex-reste ; le reste de la preuve ne change pas. Soit $s$ dominé par le mélange $m$, et $r \ne s$ le choix que l'on barre, dominé par le mélange $m'$.
+
+*D'abord, $m'$ peut se passer de $r$.* Soit $\lambda$ le poids qu'il lui donne ; $\lambda < 1$, car $r$ ne se domine pas lui-même. Le gain de $m'$ est $\lambda$ fois celui de $r$, plus $(1 - \lambda)$ fois celui du mélange restant. Comme il dépasse celui de $r$, le mélange restant le dépasse aussi.
+
+*Si $r$ est un choix d'un autre joueur*, ou si $m$ ne l'utilise pas, $m$ domine toujours $s$. *Sinon*, remplaçons, dans $m$, le choix $r$ par le mélange $m'$ sans $r$ : le gain augmente. Le nouveau mélange domine $s$ et n'utilise plus $r$.
+:::
+
+::: {#exm-ex-ouvre}
+## Le mélange qui débloque
+
+Le joueur des lignes a les choix $a$, $b$ et $c$ de l'@exm-ex-melange. Le joueur des colonnes gagne $3$, $1$ et $0$ à *gauche*, contre $a$, $b$ et $c$ ; $1$, $0$ et $5$ à *droite*. Résoudre.
+:::
+
+**Résolution.** Aucun choix n'est dominé par un autre : *droite* est meilleure contre $c$. Mais $c$ est dominé par un mélange. Une fois $c$ barré, *gauche* domine *droite* ($3 > 1$ et $1 > 0$). Reste *gauche* : $a$ donne $4$, et $b$, $0$.
+
+**Résultat.** $a$ et *gauche*, soit $4$ et $3$. Sans les mélanges, on n'aurait rien pu dire.
+
+### Se justifier jusqu'au bout
+
+« Je joue $s$ parce que je crois que tu joueras $z$. » On peut insister : « Et pourquoi jouerais-je $z$ ? » Une bonne justification ne fait appel qu'à des choix qui ont, eux aussi, une bonne justification.
+
+::: {#def-ex-rationalisable}
+## Choix rationalisable
+
+Une famille d'ensembles de choix $T_1 \subset S_1, \dots, T_n \subset S_n$ **se justifie elle-même** si chaque choix de chaque $T_i$ est une meilleure réponse à une croyance qui ne donne de probabilité qu'à des choix des autres pris dans les $T_j$. Un choix est **rationalisable** s'il appartient à une telle famille.
+:::
+
+::: {#thm-ex-survivre}
+## Barrer, c'est justifier (d'après Bernheim et Pearce)
+
+Dans un jeu fini, les choix rationalisables sont exactement ceux qui restent après l'élimination répétée des choix strictement dominés, au besoin par un mélange.
+:::
+
+::: {.proof}
+Soit $R_1, \dots, R_n$ les ensembles de choix qui restent.
+
+*Ce qui reste est rationalisable.* Soit $s \in R_i$. Dans le jeu qui reste, $s$ n'est dominé par aucun mélange. D'après le @thm-ex-pearce, $s$ est une meilleure réponse, **parmi les choix de $R_i$**, à une croyance $p$ sur $R_{-i}$. Montrons que c'est vrai parmi **tous** les choix de $S_i$. Soit $t$ le meilleur choix de $S_i$ contre $p$. S'il avait été barré, il aurait été dominé par un mélange, à un moment où toutes les listes de $R_{-i}$ étaient encore là. Ce mélange ferait donc strictement mieux que $t$ contre $p$, et l'un des choix qui le composent aussi : contradiction. Donc $t \in R_i$, et $s$ fait aussi bien que lui. La famille des $R_i$ se justifie elle-même.
+
+*Ce qui est rationalisable reste.* Soit $T_1, \dots, T_n$ une famille qui se justifie elle-même. Supposons que l'un de ses choix soit barré, et soit $s \in T_i$ le **premier** à l'être. À ce moment, tous les choix des $T_j$ sont encore là. Or $s$ est une meilleure réponse à une croyance qui ne porte que sur eux : aucun mélange ne peut faire strictement mieux contre chacun. Contradiction.
+:::
+
+Voilà le sommet annoncé. L'élimination travaille **du dehors vers le dedans** : elle enlève ce qui est indéfendable. La justification travaille **du dedans vers le dehors** : elle rassemble ce qui se tient. Elles se rencontrent exactement.
+
+::: {#exm-ex-cercle}
+## Une justification qui tourne
+
+Deux enfants jouent à pierre, papier, ciseaux. Qu'est-ce qui est rationalisable ?
+:::
+
+**Résolution.** « Je joue pierre, car tu joueras ciseaux. — Pourquoi ? — Parce que tu penses que je jouerai papier. — Pourquoi papier ? — Parce que tu penses que je pense que tu joueras pierre. » On peut continuer sans jamais se contredire (@fig-ex-cercle).
+
+**Résultat.** Tout. La famille formée de tous les choix se justifie elle-même. Se justifier jusqu'au bout n'oblige pas à avoir **raison** : dans ce cercle, les deux enfants ne croient pas la même chose. Exiger que les croyances soient justes, ce sera l'équilibre du chapitre 2.
+
+::: {#fig-ex-cercle}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \foreach \i/\t/\c in {0/{je joue pierre}/bleuA,1/{tu joues ciseaux}/rougeA,2/{je joue papier}/bleuA,3/{tu joues pierre}/rougeA,4/{je joue ciseaux}/bleuA,5/{tu joues papier}/rougeA} {\node[boite=\c, text width=29mm] (n\i) at ({4.6*cos(90-60*\i)},{2.35*sin(90-60*\i)}) {\t};}
+  \foreach \i/\j in {0/1,1/2,2/3,3/4,4/5,5/0} {\draw[fleche] (n\i) -- (n\j);}
+  \node[etiq] at (0,0) {chaque flèche : « parce que je crois que... »};
+\end{tikzpicture}
+```
+
+Le cercle des justifications. En bleu, ce que je joue ; en rouge, ce que l'autre joue, dans ma tête ou dans la sienne.
+
+:::
+
+### Trois joueurs et un soupçon
+
+Dans la définition d'une croyance, il y a un détail qui compte dès que l'on est trois : la probabilité porte sur les **listes** de choix des autres. On a donc le droit de croire que les deux autres sont d'accord entre eux.
+
+::: {#exm-ex-trois}
+## Sont-ils de mèche ?
+
+Anis et Badis choisissent chacun un café, le Nord ou le Sud. Chafia, qui voudrait les voir, a quatre possibilités, dont le tableau donne les gains. Le pari « ils seront **ensemble** » est-il justifiable ?
+:::
+
+| Chafia parie... | tous deux au Nord | tous deux au Sud | séparés |
+|:-----------------------------|:---------:|:---------:|:---------:|
+| « ils seront au Nord » | $10$ | $0$ | $0$ |
+| « ils seront au Sud » | $0$ | $10$ | $0$ |
+| « ils seront ensemble » | $6$ | $6$ | $0$ |
+| rien, et elle reste chez elle | $4$ | $4$ | $4$ |
+
+: Les gains de Chafia {#tbl-ex-trois}
+
+**Résolution.** *Si elle les croit de mèche* : une chance sur deux qu'ils soient tous deux au Nord, une sur deux au Sud. Dans le @tbl-ex-trois, « ensemble » donne $6$, contre $5$, $5$ et $4$. C'est la meilleure réponse.
+
+*Si elle les croit indépendants.* Soit $x$ et $y$ leurs chances d'aller au Nord. Notons $N = xy$ et $S = (1 - x)(1 - y)$. Pour que « ensemble » batte les deux premiers paris, il faut $6\,(N + S) \ge 10N$ et $6\,(N + S) \ge 10S$, donc $N \le \frac32S$ et $S \le \frac32N$. Or $NS = x(1 - x)\,y(1 - y) \le \frac1{16}$ : le plus petit des deux est au plus $\frac14$, l'autre au plus $\frac38$. Donc $6\,(N + S) \le 6 \times \frac58 = 3{,}75 < 4$.
+
+**Résultat.** « Ensemble » n'est justifiable que si Chafia soupçonne un lien entre les deux. Il n'est pourtant dominé par aucun mélange. Le @thm-ex-pearce est donc faux, à trois joueurs, si l'on n'admet que des croyances indépendantes. Bernheim et Pearce demandaient l'indépendance ; ce livre, comme bien des travaux depuis, ne la demande pas [@BrandenburgerDekel1987]. Un lien dans ma tête n'est pas un complot : Anis et Badis ont peut-être seulement lu le même journal. Le chapitre 4 en fera un sujet.
+
+## Jusqu'où réfléchit-on ? {#sec-ex-reflechir}
+
+Chaque coup de crayon a un prix. Pour barrer une ligne, il suffit que l'autre réfléchisse. Pour barrer ensuite une colonne, il faut qu'il **sache** que je réfléchis. Puis que je sache qu'il le sait. Comptons ces étages.
+
+::: {#def-ex-etapes}
+## Réfléchir à $k$ étapes, savoir commun
+
+Un joueur réfléchit **à une étape** si son choix est une meilleure réponse à une croyance quelconque. Il réfléchit **à $k + 1$ étapes** si son choix est une meilleure réponse à une croyance qui ne donne de probabilité qu'à des choix de joueurs réfléchissant à $k$ étapes. La rationalité est un **savoir commun** si chacun réfléchit, sait que les autres réfléchissent, sait qu'ils le savent, et ainsi de suite sans fin.
+:::
+
+C'est une première approche. Dire exactement ce que « savoir que l'autre sait » veut dire demande un outil, que le chapitre 8 construira.
+
+::: {#prp-ex-etapes}
+## Une étape, un tour
+
+Dans un jeu fini, un joueur qui réfléchit à $k$ étapes peut faire exactement les choix qui restent après $k$ tours d'élimination, si, à chaque tour, on barre d'un coup **tous** les choix strictement dominés par un mélange. Si la rationalité est un savoir commun, il ne reste que les choix rationalisables.
+:::
+
+::: {.proof}
+Notons $R^k$ ce qui reste après $k$ tours, et raisonnons par récurrence. *Pour $k = 1$*, c'est le @thm-ex-pearce.
+
+*De $k$ à $k + 1$.* Soit $s$ une meilleure réponse à une croyance $p$ sur $R^k_{-i}$. Comme $R^k_{-i}$ est contenu dans tous les ensembles précédents, aucun mélange ne domine $s$ à aucun des $k + 1$ premiers tours : $s \in R^{k+1}_i$. Dans l'autre sens, soit $s \in R^{k+1}_i$. Il n'est pas dominé dans le jeu $R^k$ : il est une meilleure réponse, parmi $R^k_i$, à une croyance sur $R^k_{-i}$. On montre comme au @thm-ex-survivre qu'il l'est aussi parmi tous les choix de $S_i$.
+
+Le jeu est fini : à partir d'un certain tour, plus rien ne change. Un joueur pour qui la rationalité est un savoir commun réfléchit à $k$ étapes pour **tout** $k$ ; on conclut par le @thm-ex-survivre.
+:::
+
+::: {#exm-ex-tiers}
+## Les deux tiers de la moyenne
+
+Chacun écrit un nombre entre $0$ et $100$. Chacun perd ensuite l'écart entre son nombre et les **deux tiers de la moyenne des nombres des autres**. Qu'écrire ?
+:::
+
+**Résolution.** La moyenne des autres est au plus $100$ : viser plus de $66{,}7$ est toujours moins bon. *Mais alors*, personne n'écrira plus de $66{,}7$, et viser plus de $44{,}4$ est moins bon. *Mais alors*...
+
+**Résultat.** $66{,}7$ ; $44{,}4$ ; $29{,}6$ ; $19{,}8$ ; $13{,}2$... Il ne reste que $0$ (@fig-ex-tiers). Il faut douze étapes pour descendre sous $1$. Avez-vous répondu $0$ ? Alors, vous avez sans doute perdu contre des gens moins patients que vous.
+
+::: {#fig-ex-tiers}
+
+```{=latex}
+\begin{tikzpicture}[x=0.92cm, y=0.052cm]
+  \draw[axe] (0,0) -- (12.6,0) node[right, etiq] {étapes}; \draw[axe] (0,0) -- (0,112) node[above, etiq] {plus grand nombre possible}; \foreach \y in {25,50,75,100} {\draw[draw=grisA!22] (0,\y) -- (12.2,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \k in {0,...,11} {\pgfmathsetmacro{\v}{100*(2/3)^\k} \fill[bleuA!75] (\k+0.18,0) rectangle (\k+0.82,\v); \node[etiq, anchor=north] at (\k+0.5,-1) {$\k$};}
+  \foreach \k/\t/\v in {0/{100}/100,1/{66{,}7}/66.7,2/{44{,}4}/44.4,3/{29{,}6}/29.6,4/{19{,}8}/19.8,5/{13{,}2}/13.2,6/{8{,}8}/8.8,7/{5{,}9}/5.9} {\node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\k+0.5,\v+1) {$\t$};}
+\end{tikzpicture}
+```
+
+Chaque étape de réflexion baisse le plafond d'un tiers.
+
+:::
+
+::: {#prp-ex-tiers}
+## Le plafond qui descend
+
+Dans ce jeu, pour $n \ge 2$ joueurs, les nombres qui restent après $k$ tours forment l'intervalle $\left[0 ; 100\left(\frac23\right)^k\right]$. Seul $0$ résiste à tous les tours.
+:::
+
+::: {.proof}
+Supposons que les autres écrivent entre $0$ et $h$. Leur moyenne est entre $0$ et $h$, donc la cible, au plus $\frac{2h}3$. Un nombre plus grand que $\frac{2h}3$ est plus loin de la cible que $\frac{2h}3$ lui-même, dans tous les cas : il est strictement dominé. Un nombre $x \le \frac{2h}3$ tombe juste si tous les autres écrivent $\frac{3x}2 \le h$ : on ne peut pas l'exclure. On passe donc de $[0 ; h]$ à $\left[0 ; \frac{2h}3\right]$, et l'on part de $h = 100$.
+:::
+
+Un pas de réflexion de plus n'est pas seulement un effort. C'est un pari sur l'autre.
+
+::: {#exm-ex-risque}
+## Un pas de plus, au bord du vide
+
+*Haut* me donne $10$ si l'autre va à gauche, et $-1\,000$ s'il va à droite. *Bas* me donne $9$ dans tous les cas. L'autre gagne $1$ à gauche et $0$ à droite, quoi que je fasse. Que choisir ?
+:::
+
+**Résolution.** *Droite* est dominée : on la barre. Alors *haut* rapporte $10$, contre $9$. L'élimination dit : *haut*. Mais soit $c$ la confiance que j'ai dans le bon sens de l'autre. *Haut* vaut $10c - 1\,000\,(1 - c)$. Il dépasse $9$ si $1\,010\,c > 1\,009$.
+
+**Résultat.** Il faut être sûr à plus de $99{,}9\,\%$. Une personne sensée joue *bas*. La théorie n'est pas fausse : elle **suppose** que l'autre réfléchit, sans l'ombre d'un doute. Pour un seul point de gain, l'ombre d'un doute suffit.
+
+::: {#fig-ex-orgquoi}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=30mm, inner sep=0pt] (a) {Ai-je un choix dominant ?};
+  \node[boite=vertA, text width=52mm, right=of a] (a1) {Le prendre. Rien à savoir\\ sur les autres};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {L'autre a-t-il un choix dominé ?};
+  \node[boite=bleuA, text width=52mm, right=of b] (b1) {Le barrer, \textbf{si} je crois\\ qu'il réfléchit. Puis recommencer};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {Me tromper sur lui coûterait-il cher ?};
+  \node[boite=orangeA, text width=52mm, right=of c] (c1) {Compter les étapes, et peser\\ la confiance que chacune demande};
+  \node[boite=grisA, text width=52mm, below=of c1] (d) {Aller jusqu'au bout.\\ S'il reste plusieurs issues : chapitre 2};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) |- node[near start, right, etiq] {non} (d); \draw[fleche] (b1.south) -- (c1.north);
+\end{tikzpicture}
+```
+
+Organigramme : que peut-on exclure, et à quel prix ?
+
+:::
+
+::: {.portrait nom="Howard Raiffa" dates="1924 – 2016" lieux="New York, Ann Arbor, Harvard" initiales="HR" image="images/portraits/raiffa.jpg" index="Raiffa, Howard"}
+**De la théorie à la table des négociations.** Il grandit dans le Bronx et soutient une thèse de mathématiques à l'université du Michigan en 1951. À Columbia, il écrit avec Duncan Luce *Games and Decisions*, qui paraît en 1957. La même année, il rejoint Harvard. Il aide ensuite à négocier, entre l'Est et l'Ouest, la création d'un institut de recherche international près de Vienne, dont il est le premier directeur à partir de 1972.
+
+**Lien avec le chapitre.** Son livre avec Luce a fait connaître les idées de von Neumann et Morgenstern à un large public, sans cacher leurs limites. Ses travaux suivants portent moins sur ce que feraient des joueurs parfaits que sur la façon d'aider des gens réels à décider.
+
+::: {.plusloin}
+@LuceRaiffa1957 ; un hommage de Ralph Keeney [@Keeney2016].
+:::
+:::
+
+## Regards et données {#sec-ex-regards}
+
+::: {.donnees titre="Combien d'étapes, pour de vrai ?"}
+Rosemarie Nagel a fait jouer le jeu des deux tiers au laboratoire [@Nagel1995]. Sa règle diffère un peu de la nôtre : le prix va à celui dont le nombre est le plus proche des deux tiers de la moyenne, la sienne comprise.
+
+**Première partie.** Soixante-sept personnes, en quatre groupes. La moyenne des nombres est de $36{,}7$. Une personne sur dix écrit **plus** de $67$. Personne n'écrit $0$.
+
+**Ensuite.** On rejoue trois fois, en donnant les résultats. Les moyennes baissent à chaque partie, dans tous les groupes. Mais le raisonnement ne s'allonge pas : l'autrice ne trouve pas que les joueurs fassent, avec l'expérience, plus d'étapes. Ils partent de ce qu'ils viennent de voir, et refont un ou deux pas.
+
+**Lecture.** Deux tiers de $36{,}7$ font $24{,}5$. Pour gagner, il fallait donc réfléchir à une étape ou deux, pas à douze. Celui qui écrivait $0$ avait raison sur la théorie, et tort sur les gens.
+:::
+
+La baisse, partie après partie, est une autre histoire que celle de ce chapitre. On arrive près de $0$ sans que personne ait mené le raisonnement jusqu'au bout. Apprendre peut remplacer réfléchir : ce sera le chapitre 11.
+
+::: {.critique titre="Une théorie qui exclut peu"}
+**Les exemples sont choisis.** Un livre montre des jeux que l'élimination résout. Tirons plutôt les gains au hasard, avec deux joueurs. À deux choix chacun, l'élimination résout trois jeux sur quatre (@exr-ex-12). À trois choix, moins d'un sur deux. À six, environ un sur cinquante (@fig-ex-hasard). Alon, Rudov et Yariv ont démontré que cette part tend vers zéro quand le nombre de choix augmente [@AlonRudovYariv2021].
+
+**Ce n'est pas un défaut.** Une théorie qui répond « je ne sais pas » est plus honnête qu'une théorie qui répond toujours. Quand on lira, plus loin, qu'un équilibre est « rationnel », on se souviendra que la rationalité seule, même connue de tous, n'y mène presque jamais.
+
+**Et qui a écrit le tableau ?** Toute la méthode suppose que les joueurs, les choix et les gains sont connus de tous. Dans la vie, on se trompe plus souvent de jeu que de choix. Le chapitre 9 lève une partie de cette hypothèse.
+:::
+
+::: {#fig-ex-hasard}
+
+```{=latex}
+\begin{tikzpicture}[x=1.35cm, y=0.05cm]
+  \draw[axe] (0,0) -- (7.9,0) node[right, etiq, align=left] {choix par\\ joueur}; \draw[axe] (0,0) -- (0,92) node[above, etiq] {jeux résolus, en \%}; \foreach \y in {25,50,75} {\draw[draw=grisA!22] (0,\y) -- (7.6,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \i/\v/\n in {0/75/2,1/44/3,2/20/4,3/8/5,4/2/6} {\fill[bleuA!75] ({0.4+1.45*\i},0) rectangle ({1.3+1.45*\i},\v); \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at ({0.85+1.45*\i},\v+1) {$\v$}; \node[etiq, anchor=north] at ({0.85+1.45*\i},-1) {$\n$};}
+\end{tikzpicture}
+```
+
+Part des jeux résolus par élimination (choix dominés par un autre choix), quand les gains sont tirés au hasard. Calcul de ce livre, sur $20\,000$ jeux par barre.
+
+:::
+
+## Sur ordinateur {#sec-ex-numerique}
+
+### Barrer, dans un ordre ou dans l'autre
+
+La fonction regarde les choix d'un joueur, ligne par ligne, et cherche une ligne battue partout par une autre. Pour le second joueur, il suffit de retourner le tableau.
+
+```{r}
+#| label: ex-eliminer-r
+domine <- function(M, strict = TRUE) {      # quelles lignes sont dominées ?
+  L <- seq_len(nrow(M))
+  sapply(L, function(s) any(sapply(L, function(t) {
+    d <- M[t, ] - M[s, ]
+    if (strict) all(d > 0) else all(d >= 0) && any(d > 0)
+  })))
+}
+eliminer <- function(A, B, ordre = 1:2, strict = TRUE) {
+  repeat {
+    fait <- FALSE
+    for (j in ordre) {
+      k <- which(domine(if (j == 1) A else t(B), strict))
+      if (length(k)) {                      # on barre le premier trouvé
+        l <- if (j == 1) -k[1] else TRUE; m <- if (j == 2) -k[1] else TRUE
+        A <- A[l, m, drop = FALSE]; B <- B[l, m, drop = FALSE]
+        fait <- TRUE; break
+      }
+    }
+    if (!fait) return(c(dim(A), A[1], B[1])) # taille, gains
+  }
+}
+
+# quatre coups de crayon, dans les deux ordres : taille finale, puis gains
+A <- rbind(c(4, 6, 1), c(1, 3, 3), c(2, 2, 0))
+B <- rbind(c(4, 6, 1), c(5, 1, 0), c(5, 1, 6))
+eliminer(A, B)                              # attendu : 1 1 6 6
+eliminer(A, B, ordre = 2:1)                 # attendu : 1 1 6 6
+
+# deux glaciers sur sept emplacements : clients du premier
+clients <- outer(1:7, 1:7, Vectorize(function(i, j)
+  sum(10 * (1 + sign(abs(1:7 - j) - abs(1:7 - i))) / 2)))
+eliminer(clients, t(clients))               # attendu : 1 1 35 35
+
+# les vendeurs de Cournot : ce qui reste, tour après tour
+x <- c(0, 90)
+for (k in 1:4) x <- (90 - rev(x)) / 2
+x                                           # attendu : 28.125 33.750
+```
+
+### Attaquer ou défendre un choix
+
+Pour savoir si un mélange domine $s$, on calcule le nombre $V$ du @thm-ex-pearce par programmation linéaire. S'il est positif, on affiche le mélange qui attaque. Sinon, le programme dual donne la croyance qui défend.
+
+```{python}
+#| label: ex-justifier-python
+import numpy as np
+from scipy.optimize import linprog
+
+def juger(M, s):                            # M : gains, une ligne par choix
+    M = np.array(M, float); D = M - M[s]; n, k = D.shape
+    # mélange : maximiser v, sous la contrainte (mélange . D) >= v partout
+    r = linprog(np.r_[np.zeros(n), -1], A_ub=np.c_[-D.T, np.ones(k)],
+                b_ub=np.zeros(k), A_eq=[np.r_[np.ones(n), 0]], b_eq=[1],
+                bounds=[(0, 1)] * n + [(None, None)])
+    V = round(-r.fun, 6) + 0.
+    return ("attaque", V, r.x[:n].round(2) + 0.) if V > 0 else (
+        "défense", V, (-r.ineqlin.marginals).round(2) + 0.)
+
+abc = [[4, 0], [0, 4], [1, 1]]
+print(*juger(abc, 2))                       # attendu : 1.0 0.5 0.5 0
+print(*juger(np.sqrt(abc), 2))              # attendu : 0.0 0.5 0.5
+chafia = [[10, 0, 0], [0, 10, 0], [6, 6, 0], [4, 4, 4]]
+print(*juger(chafia, 2)[:2])                # attendu : 0.0
+
+# part des jeux au hasard que l'élimination résout
+def resolu(A, B):
+    while True:
+        for M, axe in ((A, 0), (B.T, 1)):
+            k = [s for s in range(len(M)) if (M > M[s]).all(1).any()]
+            if k:
+                A, B = np.delete(A, k, axe), np.delete(B, k, axe)
+                break
+        else:
+            return A.size == 1
+
+g = np.random.default_rng(1)
+for n in (2, 3, 6):
+    jeux = [resolu(g.random((n, n)), g.random((n, n))) for _ in range(20000)]
+    print(n, round(np.mean(jeux), 2))
+# attendu : 2 0.75 puis 3 0.44 puis 6 0.02
+```
+
+Pour Chafia, l'ordinateur ne trouve aucun mélange qui batte le pari « ensemble » : sa marge est nulle. Et la fonction a barré **plusieurs** choix à la fois ; d'après le @thm-ex-ordre, elle en avait le droit.
+
+## Synthèse {#sec-ex-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Un jeu** : des joueurs, des choix, un gain pour chacun dans chaque cas.
+- **Domination stricte** : moins bon dans tous les cas. On barre, sans rien savoir des autres.
+- **Choix dominants** : l'issue est unique, et peut être mauvaise pour tout le monde.
+- **Recommencer** : l'ordre ne compte pas, si la domination est stricte. Il peut compter si elle est faible.
+- **Dominé ou justifiable** : un choix est l'un ou l'autre, à condition d'admettre les mélanges.
+- **Rationalisable** : ce qui reste quand on a tout barré est ce qui se justifie jusqu'au bout.
+- **Chaque étape** demande de croire un peu plus en la réflexion des autres.
+:::
+
+La @fig-ex-demonstrations montre l'ordre des démonstrations, et le @tbl-ex-methodes rassemble les méthodes.
+
+::: {#fig-ex-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Transitivité};
+  \node[boite=rougeA, text width=37mm, right=of a1] (b1) {\textbf{Dominé un jour,}\\ dominé toujours};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{L'ordre}\\ ne compte pas};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Minimax\\ (\emph{Mathématiques 3})};
+  \node[boite=bleuA, text width=37mm, below=of b1] (b2) {\textbf{Dominé ou justifié}\\ (Pearce)};
+  \node[boite=bleuA, text width=37mm, below=of c1] (c2) {\textbf{Barrer,}\\ c'est justifier};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Un polynôme\\ du second degré};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {Le milieu, Cournot,\\ les deux tiers};
+  \node[boite=violetA, text width=37mm, below=of c2] (c3) {\textbf{Une étape,}\\ un tour};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a3) -- (b3); \draw[fleche] (c2) -- (c3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les trois exemples du bas se démontrent directement.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Un choix est-il dominé ? | Comparer case par case (@exm-ex-tricher) | `domine()` |
+| Le jeu se résout-il ? | Barrer, recommencer (@exm-ex-quatre) | `eliminer()` |
+| Choisir un nombre réel ? | Resserrer un intervalle (@exm-ex-cournot) | une boucle |
+| Un choix se justifie-t-il ? | Tracer les gains moyens (@exm-ex-melange) | `juger()` |
+| Jusqu'où aller ? | Compter les étapes (@exm-ex-risque) | — |
+
+: Méthodes du chapitre {#tbl-ex-methodes}
+
+::: {.passerelles}
+- ***Microéconomie 2*, chapitre 12.** Cournot, dont l'équilibre est ici retrouvé sans être supposé.
+- ***Microéconomie avancée*, chapitre 7.** Un seul décideur, qui ignore les chances ; ici, c'est l'autre que l'on ignore.
+- ***Mathématiques 3*, chapitre 8.** Le minimax, qui démontre le théorème de Pearce.
+- **Chapitre 2.** Ajouter que chacun a **raison** sur l'autre : l'équilibre de Nash.
+- **Chapitres 3, 6, 8 et 11.** Tirer au sort pour de bon ; se revoir ; savoir que l'autre sait ; apprendre.
+:::
+
+**Retour au problème.** *Que peut-on prévoir, si l'on sait seulement que chacun réfléchit ?* Parfois tout : les deux boulangers baisseront leur prix, les deux glaciers iront au milieu. Souvent peu : trois vendeurs, une route sans code, trois gestes de la main, et la réflexion s'arrête. Ce n'est pas qu'elle soit mal conduite. Elle a donné tout ce qu'elle avait. Pour aller plus loin, il faut lui ajouter quelque chose : une habitude, une règle, un signal, une croyance partagée. Le reste du livre dira quoi, et ce que cela coûte.
+
+## Questions de compréhension {#sec-ex-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Les deux boulangers baissent leur prix parce qu'ils ne se font pas confiance. »
+
+*Réponse.* Faux. Même sûr que l'autre tiendra parole, chacun gagne plus à baisser : $5$ au lieu de $3$. La confiance n'y change rien ; un contrat, si.
+
+**Question 2.** « Un choix qui n'est jamais le meilleur dans aucune case est dominé par un autre choix. »
+
+*Réponse.* Faux. Il peut n'être dominé que par un mélange (@exm-ex-melange), ou ne pas l'être du tout : bon partout sans être le premier nulle part, il peut être le meilleur **en moyenne** (@exr-ex-15).
+
+**Question 3.** « Il faut commencer par barrer les choix du joueur le plus malin. »
+
+*Réponse.* Faux. L'ordre ne compte pas (@thm-ex-ordre).
+
+**Question 4.** « Éliminer un choix faiblement dominé est toujours une erreur. »
+
+*Réponse.* Faux. Celui qui ne tient rien pour impossible ne le jouera pas (@prp-ex-faible). Mais il faut dire que l'on ajoute cette hypothèse, et se méfier de l'ordre.
+
+**Question 5.** « Si un choix est rationalisable, c'est qu'il sera un bon choix. »
+
+*Réponse.* Faux. Il est bon contre ce que le joueur **croit**. Le joueur peut se tromper, comme dans le cercle de l'@exm-ex-cercle.
+
+**Question 6.** « Dans le jeu des deux tiers, celui qui écrit $0$ a mieux réfléchi que les autres, donc il gagne. »
+
+*Réponse.* Il a réfléchi plus longtemps, sur une hypothèse fausse : que tous en feraient autant. Il gagne seulement si elle est vraie.
+
+## Exercices corrigés {#sec-ex-exercices}
+
+Tous les nombres sont fictifs. Dans un tableau, le premier gain est celui du joueur des lignes. « Dominé », sans autre précision, veut dire **strictement** dominé. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Dominer
+
+::: {#exr-ex-01}
+## Quand le piège se referme
+
+Deux joueurs identiques. Si tous deux coopèrent, chacun gagne $r$ ; si un seul trahit, il gagne $t$ et l'autre $s$ ; si tous deux trahissent, chacun gagne $p$. À quelles conditions trahir est-il dominant ? À quelle condition est-ce un piège ?
+:::
+
+**Solution.** Dominant : $t > r$ et $p > s$. Piège : l'issue $(p, p)$ est pire pour les deux que $(r, r)$, soit $r > p$. En tout : $t > r > p > s$.
+
+::: {#exr-ex-02}
+## La plus petite amende
+
+Dans l'@exm-ex-amende, à partir de quelle amende $f$ tenir est-il dominant ? Que se passe-t-il pour $f = 1{,}5$ ?
+:::
+
+**Solution.** Face à qui tient : $3 > 5 - f$, soit $f > 2$. Face à qui baisse : $0 > 1 - f$, soit $f > 1$. Il faut donc $f > 2$. Pour $f = 1{,}5$ : si l'autre tient, on baisse ($3{,}5 > 3$) ; s'il baisse, on tient ($0 > -0{,}5$). Aucun choix n'est plus dominant, et la réflexion seule ne dit plus rien.
+
+::: {#exr-ex-03}
+## Trois lignes
+
+Le joueur des lignes gagne, selon la colonne : $a$ : $(3, 1)$ ; $b$ : $(2, 0)$ ; $c$ : $(1, 4)$. Quels choix peut-on barrer ? Et si l'on apprend que la colonne de droite ne sera pas jouée ?
+:::
+
+**Solution.** $a$ domine $b$. Ni $a$ ni $c$ ne domine l'autre. Sans la colonne de droite, il reste $3$, $2$ et $1$ : $a$ domine tout.
+
+::: {#exr-ex-04}
+## La caisse commune
+
+Deux voisins ont $10$ chacun. Chaque dinar mis dans une caisse commune rapporte $0{,}75$ à **chacun** des deux. Combien chacun met-il ? Combien gagneraient-ils en mettant tout ?
+:::
+
+**Solution.** Celui qui met $x$ gagne $10 - x + 0{,}75\,(x + y) = 10 - 0{,}25x + 0{,}75y$. Mettre $0$ domine tout le reste : chacun garde $10$. En mettant tout : $0{,}75 \times 20 = 15$ chacun. Un dinar donné coûte $0{,}25$ à celui qui le donne et rapporte $0{,}75$ à l'autre : c'est le bien collectif de *Microéconomie avancée*, chapitre 10.
+
+::: {#exr-ex-05}
+## La publicité
+
+Deux marques se partagent un profit de $100$. Sans publicité, moitié chacune. Une campagne coûte $30$ ; si une seule marque en fait une, elle prend $90$ des $100$. Écrire le tableau et prévoir. Qui gagnerait à une interdiction de la publicité ?
+:::
+
+**Solution.** Aucune campagne : $(50, 50)$. Une seule : $60$ pour elle, $10$ pour l'autre. Deux : $(20, 20)$. La campagne domine ($60 > 50$, $20 > 10$). Chacune finit à $20$. Une interdiction les ramènerait à $50$ : les marques elles-mêmes y gagneraient.
+
+::: {#exr-ex-06}
+## Trois affirmations
+
+Un joueur peut-il (a) avoir tous ses choix dominés ? (b) avoir un choix dominant et un autre choix non dominé ? (c) perdre à ce qu'un de ses choix dominés disparaisse ?
+:::
+
+**Solution.** *(a)* Non, dans un jeu fini : le choix le meilleur contre une liste donnée n'est pas dominé. *(b)* Non : le choix dominant domine tous les autres. *(c)* Non, si le jeu se résout par élimination. Faire disparaître ce choix, c'est le barrer en premier ; d'après le @thm-ex-ordre, on finit au même endroit.
+
+### Éliminer
+
+::: {#exr-ex-07}
+## À vos crayons
+
+Résoudre par élimination le jeu de la @fig-ex-crayons. Combien d'étapes faut-il ?
+:::
+
+::: {#fig-ex-crayons}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (5.40,-2.40);
+  \draw[draw=grisA!45] (1.80,0) -- (1.80,-2.40);
+  \draw[draw=grisA!45] (3.60,0) -- (3.60,-2.40);
+  \draw[draw=grisA!45] (0,-0.80) -- (5.40,-0.80);
+  \draw[draw=grisA!45] (0,-1.60) -- (5.40,-1.60);
+  \node[font=\small] at (0.90,-0.40) {\textcolor{bleuA}{$5$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (2.70,-0.40) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$2$}};
+  \node[font=\small] at (4.50,-0.40) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$4$}};
+  \node[font=\small] at (0.90,-1.20) {\textcolor{bleuA}{$4$}\,;\,\textcolor{rougeA}{$6$}};
+  \node[font=\small] at (2.70,-1.20) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$7$}};
+  \node[font=\small] at (4.50,-1.20) {\textcolor{bleuA}{$7$}\,;\,\textcolor{rougeA}{$3$}};
+  \node[font=\small] at (0.90,-2.00) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[font=\small] at (2.70,-2.00) {\textcolor{bleuA}{$7$}\,;\,\textcolor{rougeA}{$7$}};
+  \node[font=\small] at (4.50,-2.00) {\textcolor{bleuA}{$6$}\,;\,\textcolor{rougeA}{$6$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.40) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.20) {milieu};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-2.00) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.90,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.70,0.16) {centre};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (4.50,0.16) {droite};
+  \node[etiq, text=rougeA, anchor=south] at (2.70,0.5) {\textbf{Joueur 2}};
+  \node[etiq, text=bleuA, anchor=south, rotate=90] at (-1.40,-1.20) {\textbf{Joueur 1}};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Un jeu à résoudre.
+
+:::
+
+**Solution.** *Gauche* $(1, 6, 0)$ est dominée par *centre* $(2, 7, 7)$. Sans elle, *haut* $(3, 3)$ est dominé par *bas* $(7, 6)$. Puis *droite* $(3, 6)$, par *centre* $(7, 7)$. Enfin *milieu* donne $0$ et *bas*, $7$. Il reste *bas* et *centre*, soit $(7, 7)$, en quatre étapes.
+
+::: {#exr-ex-08}
+## La gare
+
+Sur une route à cinq emplacements, dix clients habitent près de chacun des quatre premiers, et soixante près du cinquième, où se trouve la gare. Où s'installent deux cafés, qui servent les clients comme les glaciers de l'@exm-ex-plage ?
+:::
+
+**Solution.** L'emplacement $5$ ne domine pas tout d'un coup : si l'autre est en $3$, on a $70$ clients en $4$, et seulement $65$ en $5$. Il faut avancer pas à pas. $2$ domine $1$ ; sans $1$, $3$ domine $2$ ; sans $2$, $4$ domine $3$. Restent $4$ et $5$. Si l'autre est en $4$ : $50$ en $4$, $60$ en $5$. S'il est en $5$ : $40$ en $4$, $50$ en $5$. Donc $5$ domine $4$, et les deux cafés sont à la gare. Ce n'est pas le milieu de la **route** qui compte, mais celui de la **clientèle**.
+
+::: {#exr-ex-09}
+## Une plage sans milieu
+
+La plage a maintenant six emplacements également peuplés. Que reste-t-il ?
+:::
+
+**Solution.** On barre $1$ et $6$, puis $2$ et $5$. Restent $3$ et $4$. Si l'autre est en $3$ : $30$ clients en $3$, $30$ en $4$. De même s'il est en $4$. Ils se valent toujours : aucun ne domine. Le jeu n'est pas résolu, mais peu importe : chaque glacier a $30$ clients dans tous les cas.
+
+::: {#exr-ex-10}
+## Un marché plus petit
+
+Reprendre l'@exm-ex-cournot avec $60$ au lieu de $90$. Donner les quatre premiers intervalles et la limite.
+:::
+
+**Solution.** $[0 ; 30]$, $[15 ; 30]$, $[15 ; 22{,}5]$, $[18{,}75 ; 22{,}5]$. La limite est $\frac{60}3 = 20$.
+
+::: {#exr-ex-11}
+## Trois vendeurs, trois goûts
+
+Trois vendeurs proposent des produits un peu différents. Le vendeur $1$ gagne $q_1\left(90 - q_1 - \frac12(q_2 + q_3)\right)$, et de même pour les autres. L'élimination marche-t-elle ? Et avec un coefficient $\gamma$ à la place de $\frac12$, et $n$ vendeurs ?
+:::
+
+**Solution.** Le sommet est en $\frac{90 - \frac12(q_2 + q_3)}2$. Si les autres sont entre $l$ et $h$, leur demi-somme aussi : on retrouve **exactement** les intervalles de l'@exm-ex-cournot, et la limite $30$. Dans le cas général, la largeur est multipliée à chaque tour par $\frac{\gamma(n - 1)}2$. L'intervalle se referme si $\gamma(n - 1) < 2$. L'@exm-ex-trois-vendeurs est juste au bord : $\gamma = 1$ et $n = 3$ donnent $2$. (Au-dessus de ce seuil, on ne peut pas non plus barrer : le premier tour ne laisse que $\left[0 ; \frac a2\right]$, et rien ensuite.)
+
+::: {#exr-ex-12}
+## Trois sur quatre
+
+Deux joueurs ont deux choix chacun. Les huit gains sont tirés au hasard, indépendamment, selon une même loi continue. Quelle est la probabilité que l'élimination résolve le jeu ?
+:::
+
+**Solution.** Le premier joueur a un choix dominant si la même ligne gagne dans les deux colonnes. Chaque colonne désigne sa ligne à pile ou face : la probabilité est $\frac12$. De même pour le second, indépendamment. Si l'un des deux a un choix dominant, on barre l'autre, et le second joueur n'a plus qu'à comparer deux nombres : le jeu est résolu. Si aucun n'en a, on ne peut rien faire. Probabilité : $1 - \frac12 \times \frac12 = \frac34$.
+
+### Se justifier
+
+::: {#exr-ex-13}
+## Quels mélanges ?
+
+Trois choix donnent, selon la colonne : $a$ : $(6, 0)$ ; $b$ : $(0, 6)$ ; $c$ : $(2, 2)$. Trouver tous les mélanges de $a$ et $b$ qui dominent $c$.
+:::
+
+**Solution.** Avec un poids $\lambda$ sur $a$ : $6\lambda > 2$ et $6\,(1 - \lambda) > 2$, soit $\frac13 < \lambda < \frac23$.
+
+::: {#exr-ex-14}
+## Un choix sûr
+
+Dans l'exercice précédent, $c$ donne maintenant $x$ dans les deux colonnes. Pour quelles valeurs de $x$ est-il justifiable ? Par quelle croyance, au seuil ?
+:::
+
+**Solution.** Le meilleur de $6p$ et $6\,(1 - p)$ est au moins $3$, atteint en $p = \frac12$. Donc $c$ est justifiable si et seulement si $x \ge 3$. Au seuil, seule la croyance $p = \frac12$ le justifie.
+
+::: {#exr-ex-15}
+## Trois choix, trois croyances
+
+Trois choix donnent, selon la colonne : $a$ : $(5, 0)$ ; $b$ : $(3, 3)$ ; $c$ : $(0, 4)$. Soit $p$ la probabilité de la colonne de gauche. Pour quelles valeurs de $p$ chacun est-il le meilleur ?
+:::
+
+**Solution.** Les gains moyens sont $5p$, $3$ et $4\,(1 - p)$ (@fig-ex-trois-droites). $c$ est le meilleur pour $p \le 0{,}25$, $b$ pour $0{,}25 \le p \le 0{,}6$, $a$ pour $p \ge 0{,}6$. Tous sont justifiables. Et $b$, qui n'est le premier dans aucune colonne, est le meilleur pour plus d'un tiers des valeurs de $p$.
+
+::: {#fig-ex-trois-droites}
+
+```{=latex}
+\begin{tikzpicture}[x=7cm, y=0.75cm]
+  \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {$p$}; \draw[axe] (0,0) -- (0,5.6) node[above, etiq] {gain moyen}; \foreach \y in {1,...,5} {\draw (-0.01,\y) -- (0.01,\y); \node[etiq, anchor=east] at (-0.02,\y) {$\y$};}
+  \draw[draw=bleuA, line width=1pt, opacity=0.45] (0,0) -- (1,5); \draw[draw=vertA, line width=1pt, opacity=0.45] (0,3) -- (1,3); \draw[draw=orangeA, line width=1pt, opacity=0.45] (0,4) -- (1,0);
+  \draw[draw=orangeA, line width=2.2pt] (0,4) -- (0.25,3); \draw[draw=vertA, line width=2.2pt] (0.25,3) -- (0.6,3); \draw[draw=bleuA, line width=2.2pt] (0.6,3) -- (1,5);
+  \draw[repere] (0.25,0) -- (0.25,3); \draw[repere] (0.6,0) -- (0.6,3); \node[eq] at (0.25,3) {}; \node[eq] at (0.6,3) {};
+  \node[etiq, anchor=north] at (0.25,-0.05) {$0{,}25$}; \node[etiq, anchor=north] at (0.6,-0.05) {$0{,}6$}; \node[etiq, anchor=north] at (0,-0.05) {$0$}; \node[etiq, anchor=north] at (1,-0.05) {$1$};
+  \node[etiq, text=orangeA] at (0.14,3.85) {$c$}; \node[etiq, text=vertA] at (0.42,3.35) {$b$}; \node[etiq, text=bleuA] at (0.76,4.3) {$a$};
+\end{tikzpicture}
+```
+
+En gras, le meilleur gain. Chaque choix a son morceau.
+
+:::
+
+::: {#exr-ex-16}
+## Un joueur prudent
+
+Trois choix donnent, en dinars : $a$ : $(9, 0)$ ; $b$ : $(0, 9)$ ; $c$ : $(4, 4)$. Le choix $c$ est-il justifiable pour quelqu'un que le risque laisse indifférent ? Pour quelqu'un dont l'utilité est $\sqrt x$ ?
+:::
+
+**Solution.** *Indifférent au risque* : pile ou face entre $a$ et $b$ donne $4{,}5 > 4$. Non. *Utilité $\sqrt x$* : les gains deviennent $(3, 0)$, $(0, 3)$ et $(2, 2)$. À $p = \frac12$, $a$ et $b$ donnent $1{,}5 < 2$. Oui.
+
+::: {#exr-ex-17}
+## Une justification fragile
+
+Deux choix donnent : $a$ : $(1, 1)$ ; $b$ : $(1, 0)$. Trouver toutes les croyances qui justifient $b$. Quel résultat du chapitre retrouve-t-on ?
+:::
+
+**Solution.** $a$ donne $1$ et $b$, $p$. Il faut $p = 1$ : être **certain** que l'autre ira à gauche. C'est la @prp-ex-faible : un choix faiblement dominé ne survit pas au moindre doute.
+
+::: {#exr-ex-18}
+## Sans mélange, rien
+
+Dans l'@exm-ex-ouvre, un étudiant affirme : « aucun choix n'est dominé par un autre, donc tous sont rationalisables. » Où est l'erreur ? Vérifier que les trois autres choix ne se justifient pas mutuellement, sauf $a$ et *gauche*.
+:::
+
+**Solution.** Il oublie les mélanges : $c$ n'est une meilleure réponse à **aucune** croyance. *Droite* n'est une bonne réponse que si $c$ a une probabilité assez grande : contre $a$ et $b$ seuls, *gauche* fait toujours mieux. Donc *droite* n'est pas rationalisable. Et $b$ n'est une bonne réponse que si *droite* est assez probable. Il reste $a$ et *gauche*, qui se justifient l'un l'autre.
+
+### Réfléchir
+
+::: {#exr-ex-19}
+## La moitié
+
+On remplace les deux tiers par la moitié. Quel est le plafond après $k$ étapes ? Combien d'étapes pour descendre sous $1$ ?
+:::
+
+**Solution.** $\frac{100}{2^k}$. $2^6 = 64$ et $2^7 = 128$ : il faut sept étapes, au lieu de douze.
+
+::: {#exr-ex-20}
+## Un têtu dans la salle
+
+Dix personnes jouent au jeu de l'@exm-ex-tiers. L'une écrit $50$, quoi qu'il arrive, et tout le monde le sait. Les neuf autres réfléchissent, et se savent réfléchis. Vers quel nombre vont-ils ?
+:::
+
+**Solution.** Si les huit autres joueurs réfléchis écrivent $x$, la cible du neuvième est $\frac23 \times \frac{50 + 8x}9$. Le nombre qui se répond à lui-même vérifie $27x = 100 + 16x$, soit $x = \frac{100}{11} \approx 9{,}1$. Et l'élimination y mène : à chaque tour, l'intervalle est multiplié par $\frac{16}{27}$. Un seul têtu, et neuf personnes parfaitement raisonnables n'écrivent plus $0$.
+
+::: {#exr-ex-21}
+## Une fois et demie
+
+La cible est maintenant **une fois et demie** la moyenne des autres, ou $100$ si cela dépasse $100$. Que peut-on exclure ?
+:::
+
+**Solution.** Rien. Le nombre $x$ tombe juste si tous les autres écrivent $\frac{2x}3$, qui est permis. L'ensemble $[0 ; 100]$ se justifie lui-même. Deux situations se répondent à elles-mêmes : tous à $0$, ou tous à $100$. La réflexion ne dit pas laquelle.
+
+::: {#exr-ex-22}
+## Penser un pas devant
+
+Au jeu de l'@exm-ex-tiers, un joueur pense que les autres écriront au hasard, $50$ en moyenne. Qu'écrit-il ? Et celui qui pense que tous les autres font comme lui ? Et le suivant ? Lequel est le plus proche de la bonne réponse, si les autres font en moyenne $36{,}7$ ?
+:::
+
+**Solution.** $33{,}3$, puis $22{,}2$, puis $14{,}8$. La cible est $24{,}5$ : c'est le **deuxième** joueur. Il a pensé un pas plus loin que la moyenne, pas dix. À ce jeu, trop réfléchir coûte autant que ne pas réfléchir assez.
+
+::: {#exr-ex-23}
+## Trois électeurs et un président
+
+Trois personnes votent pour $A$, $B$ ou $C$. La majorité l'emporte ; si les trois votes diffèrent, c'est le vote du président qui décide. Le président préfère $A$ à $B$ et $B$ à $C$. Le deuxième électeur préfère $B$ à $C$ et $C$ à $A$ ; le troisième, $C$ à $A$ et $A$ à $B$. Éliminer les votes **faiblement** dominés. Qui gagne ?
+:::
+
+**Solution.** *Le président.* Si les deux autres votent pareil, son vote ne change rien ; sinon, c'est toujours lui qui décide. Voter $A$ domine faiblement tout le reste. *Les autres.* Voter pour son **pire** candidat est faiblement dominé : le deuxième ne votera pas $A$, le troisième ne votera pas $B$.
+
+*Ensuite.* Le président vote $A$. Si le troisième vote $A$, $A$ gagne de toute façon. S'il vote $C$, le deuxième choisit entre $C$ (en votant $C$) et $A$ (en votant $B$) : il préfère $C$. Donc le deuxième vote $C$. Le troisième, dont c'est le candidat favori, aussi. $C$ gagne, par deux voix.
+
+C'est le **pire** résultat pour le président. Son pouvoir le rend prévisible, et les deux autres s'arrangent sans se parler. (On a employé la domination faible : il faut le dire. Ici, le programme du chapitre donne $C$ quel que soit le joueur par lequel on commence.)
+
+::: {#exr-ex-24}
+## Synthèse : trois villages et leur marché
+
+Trois villages tiennent chacun un marché aux olives. Les olives sont mûres au jour $10$. Mais les premiers venus ont les acheteurs : chaque village voudrait passer $4$ jours avant la date moyenne $m$ des deux autres. Un village qui choisit la date $x$, entre $0$ et $10$, perd $(x - 10)^2 + (x - (m - 4))^2$.
+
+1. Quelle est la meilleure date face à $m$ ?
+2. Quelles dates peut-on exclure après un tour, deux tours, trois tours ? Vers quelle date va-t-on ?
+3. Que perd alors chaque village ? Que perdrait-il si les trois marchés avaient lieu au jour $10$ ?
+4. La préfecture interdit les marchés avant le jour $10$. Qui y perd ?
+5. Au lieu de $4$ jours, chacun veut $a$ jours d'avance. Que devient la date finale ? De combien chaque village devance-t-il les autres ?
+6. Un des trois villages refuse de bouger et reste au jour $10$. Où vont les deux autres ?
+:::
+
+**Solution.** *1.* La perte est la somme de deux carrés, minimale au milieu de $10$ et de $m - 4$ : $x = \frac{10 + m - 4}2 = 3 + \frac m2$.
+
+*2.* La perte décroît avant cette date, et croît après. Si $m$ est entre $l$ et $h$, on barre tout ce qui sort de $\left[3 + \frac l2 ; 3 + \frac h2\right]$. En partant de $[0 ; 10]$ : $[3 ; 8]$, puis $[4{,}5 ; 7]$, puis $[5{,}25 ; 6{,}5]$. La largeur est divisée par deux à chaque tour. La limite vérifie $x = 3 + \frac x2$ : c'est le jour $6$ (@fig-ex-villages).
+
+*3.* Au jour $6$ : $16 + 16 = 32$. Au jour $10$ : $0 + 16 = 16$.
+
+*4.* Personne. Chaque village perd deux fois moins. Aucun n'aurait pu attendre tout seul : c'est l'interdiction, la même pour tous, qui les libère.
+
+*5.* $x = \frac{10 + x - a}2$ donne $x = 10 - a$. Et chacun devance les autres de... rien : ils sont tous au même jour. Plus on veut devancer, plus on vend des olives vertes, et l'on ne devance personne.
+
+*6.* Pour chacun des deux autres, $m = \frac{y + 10}2$, où $y$ est la date de l'autre. La date commune vérifie $x = 3 + \frac{x + 10}4$, soit $x = \frac{22}3 \approx 7{,}3$. Un seul village patient retarde les deux autres de plus d'un jour.
+
+**Interprétation.** Le jeu des boulangers, avec un calendrier. Personne ne veut d'olives vertes, et tout le monde en vend. L'élimination montre que ce n'est pas un accident, ni une erreur de l'un des trois : une fois que chacun réfléchit, et sait que les autres réfléchissent, aucune autre date ne tient. On comprend pourquoi l'ouverture de certaines saisons, la chasse ou les vendanges par exemple, est souvent fixée par une règle commune.
+
+::: {#fig-ex-villages}
+
+```{=latex}
+\begin{tikzpicture}[x=1.02cm, y=0.72cm]
+  \draw[axe] (0,0.75) -- (10.8,0.75) node[right, etiq] {jour}; \foreach \x in {0,...,10} {\draw (\x,0.68) -- (\x,0.82); \node[etiq, anchor=south] at (\x,0.85) {$\x$};}
+  \draw[draw=rougeA, line width=1pt, dashed] (6,0.7) -- (6,-5.4); \draw[draw=vertA, line width=1pt, dashed] (10,0.7) -- (10,-5.4); \node[etiq, text=rougeA, anchor=north] at (6,-5.45) {où l'on va}; \node[etiq, text=vertA, anchor=north] at (10,-5.45) {olives mûres};
+  \foreach \k/\a/\b/\t in {0/0/10/{au départ},1/3/8/{tour 1},2/4.5/7/{tour 2},3/5.25/6.5/{tour 3},4/5.625/6.25/{tour 4},5/5.8125/6.125/{tour 5}} {\draw[draw=orA, line width=5pt] (\a,-\k) -- (\b,-\k); \node[etiq, anchor=east] at (-0.2,-\k) {\t};}
+\end{tikzpicture}
+```
+
+Les dates possibles, tour après tour.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ex-c1}
+## Une ligne à barrer
+
+Le joueur des lignes gagne, selon la colonne : $a$ : $(2, 5, 1)$ ; $b$ : $(4, 6, 2)$ ; $c$ : $(5, 0, 3)$. Que barrer ?
+:::
+
+*Réponse.* $a$, dominé par $b$.
+
+::: {#exr-ex-c2}
+## Une récompense
+
+Au lieu d'une amende, on donne $f$ au boulanger qui tient l'accord. À partir de quelle somme tenir est-il dominant ?
+:::
+
+*Réponse.* $f > 2$. Mais cette fois, la somme est réellement versée.
+
+::: {#exr-ex-c3}
+## Deux vendeurs
+
+Dans l'@exm-ex-cournot, on remplace $90$ par $120$. Que reste-t-il après deux tours ? À la fin ?
+:::
+
+*Réponse.* $[30 ; 60]$ ; $40$.
+
+::: {#exr-ex-c4}
+## Des poids
+
+Trois choix donnent : $a$ : $(10, 0)$ ; $b$ : $(0, 5)$ ; $c$ : $(3, 3)$. Quels mélanges de $a$ et $b$ dominent $c$ ?
+:::
+
+*Réponse.* Un poids sur $a$ strictement compris entre $0{,}3$ et $0{,}4$.
+
+::: {#exr-ex-c5}
+## Sous cinq
+
+Au jeu des deux tiers, combien d'étapes pour descendre sous $5$ ?
+:::
+
+*Réponse.* Huit ($3{,}9$).
+
+::: {#exr-ex-c6}
+## Une longue plage
+
+Une plage a neuf emplacements également peuplés. Combien de tours, et que reste-t-il ?
+:::
+
+*Réponse.* Quatre tours ; l'emplacement $5$.
+
+::: {#exr-ex-c7}
+## Un pari sur l'autre
+
+Un choix rapporte $5$ si l'autre réfléchit, et fait perdre $95$ sinon. Ne rien faire rapporte $0$. À partir de quelle confiance le tenter ?
+:::
+
+*Réponse.* $95\,\%$.
+
+::: {#exr-ex-c8}
+## Programmer une enquête
+
+Avec `juger()`, écrire une version de `resolu()` qui barre aussi les choix dominés par un mélange. Combien de jeux à trois choix résout-elle en plus ?
+:::
+
+*Réponse.* Environ six de plus sur cent ($50\,\%$ des jeux au lieu de $44\,\%$). Les mélanges aident, sans changer le tableau d'ensemble.
