@@ -1,0 +1,1264 @@
+# Technologie, coût et profit {#sec-tc}
+
+```{r}
+#| label: tc-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Une usine a des ingénieurs, des machines, des secrets de fabrication. L'économiste n'entre pas dans l'atelier. Il voit des factures : l'énergie achetée, les heures payées, les quantités vendues, et les prix. Peut-il, avec cela seulement, prévoir ce que fera l'usine si l'énergie double ?
+
+Oui, en grande partie. *Microéconomie 1* partait des machines pour arriver au coût, puis à l'offre. Ce chapitre fait aussi le chemin inverse. Le coût et le profit résument la technique ; leurs dérivées redonnent les quantités ; et quelques comptes annuels suffisent à encadrer les réponses.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que sait-on d'une entreprise sans voir ses machines ?
+:::
+
+L'entreprise ressemble au consommateur du chapitre 3, avec deux différences. Sa production se **mesure**, alors qu'une satisfaction ne se mesure pas. Et elle n'a pas de budget : elle achète tout ce qui rapporte plus qu'il ne coûte. La théorie en devient plus simple (@fig-tc-carte).
+
+**Statut des résultats.** Tout est démontré, ici ou dans un volume précédent : la dualité du coût et le principe de Le Chatelier viennent de *Mathématiques 3*, et l'on y renvoie. Dans tout le chapitre, l'entreprise **prend les prix comme donnés**. L'entrée des concurrents est l'objet du chapitre 9, et le pouvoir de fixer un prix celui des chapitres 11 et 12.
+
+**Outils mathématiques.** Fonctions homogènes et théorème d'Euler (*Mathématiques 2*, chapitre 7) ; fonctions concaves (*Mathématiques 2*, chapitre 8) ; coût et lemme de Shephard (*Mathématiques 3*, chapitre 3) ; axiomes et tickets (chapitre 6).
+
+::: {#fig-tc-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-tc-technique}, \ref*{sec-tc-partage} La technique}\\ rendements, partage\\ du produit};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-tc-cout} Le coût}\\ il porte la marque\\ des rendements};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-tc-ces} Remplacer}\\ un seul nombre,\\ l'élasticité $\sigma$};
+  \node[boite=orA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-tc-profit} Le profit}\\ ses dérivées donnent\\ offre et demandes};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-tc-observer} Observer}\\ tester et prévoir avec\\ quelques factures};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-tc-temps} Le temps}\\ tout de suite,\\ puis plus tard};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1894" lieu="Londres"}
+Wicksteed demande si payer chaque facteur à sa productivité marginale épuise exactement le produit [@Wicksteed1894].
+:::
+
+::: {.jalon an="1928" lieu="États-Unis"}
+Cobb et Douglas publient la fonction qui porte leur nom, ajustée à l'industrie américaine [@CobbDouglas1928].
+:::
+
+::: {.jalon an="1931" lieu="Vienne"}
+Viner dessine les coûts de court et de long terme, avec une erreur restée célèbre [@Viner1931].
+:::
+
+::: {.jalon an="1932" lieu="États-Unis"}
+Hotelling étudie les fonctions d'offre et de demande d'une entreprise qui cherche le plus grand profit [@Hotelling1932].
+:::
+
+::: {.jalon an="1953" lieu="Princeton"}
+Shephard montre que le coût contient toute la technique [@Shephard1953].
+:::
+
+::: {.jalon an="1961" lieu="États-Unis"}
+Arrow, Chenery, Minhas et Solow introduisent la fonction à élasticité de substitution constante [@ArrowEtAl1961].
+:::
+
+::: {.jalon an="1984" lieu="États-Unis"}
+Varian teste la recherche du profit sans supposer aucune formule [@Varian1984].
+:::
+
+::: {.sources}
+@Biddle2012 sur Cobb et Douglas ; *Microéconomie 1*, chapitre 7, sur la figure de Viner. Les articles cités sont décrits d'après leurs résumés et des études.
+:::
+
+:::
+
+## Ce que l'entreprise sait faire {#sec-tc-technique}
+
+### Plans possibles
+
+::: {#def-tc-ensemble}
+## Fonction et ensemble de production
+
+Une **technique** est une fonction $f : \mathbb{R}^n_+ \to \mathbb{R}_+$, croissante au sens large et continue, avec $f(0) = 0$. L'**ensemble de production** réunit les plans possibles :
+$$Y = \big\{(y, -x) : x \in \mathbb{R}^n_+, \ y \le f(x)\big\}.$$
+Un plan est **sans gaspillage** si $y = f(x)$.
+:::
+
+- $x = (x_1, \dots, x_n)$ : les facteurs employés, énergie, travail, machines ;
+- $y$ : la production ; le signe moins devant $x$ rappelle que les facteurs **sortent** de la caisse ;
+- avec cette convention, le profit aux prix $q = (p, w)$ est simplement $q \cdot z$, où $z = (y, -x)$.
+
+::: {#exm-tc-fil}
+## L'usine
+
+Le fil rouge est l'usine dont la production est $f(E, K) = 4E^{1/4}K^{1/4}$, avec $E$ unités d'énergie et $K$ machines. Peut-elle produire $32$ avec $64$ unités de chaque ? $40$ ? Combien donne le double des facteurs ?
+:::
+
+**Résolution.** $f(64, 64) = 4 \times 64^{1/2} = 32$ et $f(128, 128) = 4\sqrt{128} \approx 45{,}3$.
+
+**Résultat.** $32$ est possible, sans gaspillage ; $40$ ne l'est pas. Doubler les facteurs multiplie la production par $\sqrt 2$, et non par $2$.
+
+### Agrandir
+
+::: {#def-tc-rendements}
+## Rendements d'échelle
+
+Les rendements de $f$ sont **non croissants** si $f(tx) \le t f(x)$ pour tout $x$ et tout $t > 1$, **non décroissants** si $f(tx) \ge t f(x)$, **constants** si les deux sont vrais : $f$ est alors homogène de degré $1$.
+:::
+
+::: {#prp-tc-concave}
+## Concavité et rendements
+
+Si $f$ est concave, avec $f(0) = 0$, ses rendements sont non croissants. La réciproque est fausse.
+:::
+
+::: {.proof}
+Pour $t > 1$, $x = \frac1t(tx) + \left(1 - \frac1t\right)0$. La concavité donne $f(x) \ge \frac1tf(tx) + 0$, donc $f(tx) \le tf(x)$. Le contre-exemple suit.
+:::
+
+::: {#exm-tc-palier}
+## Un palier
+
+Soit $f(x) = x$ jusqu'à $1$, $f(x) = 1$ entre $1$ et $2$, et $f(x) = \frac x2$ au-delà. Étudier ses rendements et sa concavité.
+:::
+
+**Résolution.** La productivité moyenne $\frac{f(x)}{x}$ vaut $1$, puis $\frac1x$, puis $\frac12$ : elle ne remonte jamais, donc $f(tx) \le tf(x)$. Mais la pente passe de $0$ à $\frac12$ en $x = 2$.
+
+**Résultat.** Rendements non croissants, mais $f$ n'est pas concave (@fig-tc-palier). La concavité demande davantage : que chaque unité **supplémentaire** rapporte moins que la précédente.
+
+::: {#fig-tc-palier}
+
+```{=latex}
+\begin{tikzpicture}[x=1.9cm, y=1.75cm]
+  \draw[axe] (0,0) -- (4.5,0) node[right, etiq] {facteur $x$}; \draw[axe] (0,0) -- (0,2.25) node[above, etiq] {production};
+  \draw[draw=grisA, dashed, line width=0.7pt] (0,0) -- (2.1,2.1); \draw[draw=grisA, dashed, line width=0.7pt] (0,0) -- (2,1);
+  \draw[draw=bleuA, line width=1.7pt] (0,0) -- (1,1) -- (2,1) -- (4.2,2.1);
+  \draw[draw=rougeA, line width=1.1pt] (1,1) -- (4,2); \node[eq] at (1,1) {}; \node[eq] at (4,2) {}; \node[eq] at (2,1) {};
+  \draw[repere] (1,0) -- (1,1); \draw[repere] (2,0) -- (2,1); \node[etiq, anchor=north] at (1,0) {$1$}; \node[etiq, anchor=north] at (2,0) {$2$};
+  \node[etiq, text=rougeA, anchor=south east] at (3.75,2.02) {corde au-dessus}; \node[etiq, text=bleuA, anchor=west] at (3,1.35) {$f$};
+\end{tikzpicture}
+```
+
+La productivité moyenne, pente du rayon issu de l'origine, ne remonte jamais. Pourtant une corde passe au-dessus de la courbe.
+
+:::
+
+### Le facteur que l'on a oublié
+
+Pourquoi une usine deux fois plus grande produirait-elle moins du double ? On pourrait construire à côté une seconde usine identique. Si cela ne marche pas, c'est que **quelque chose** n'a pas doublé : l'attention du patron, un terrain, une licence.
+
+::: {#prp-tc-cache}
+## Toute technique concave cache un facteur
+
+Soit $f$ concave, avec $f(0) = 0$. On pose $g(x, z) = z\,f\!\left(\frac xz\right)$ pour $z > 0$. Alors $g$ est concave, homogène de degré $1$, et $g(x, 1) = f(x)$. Si $f$ est dérivable, la productivité marginale de $z$ en $(x, 1)$ est $f(x) - \nabla f(x) \cdot x$.
+:::
+
+::: {.proof}
+$g(tx, tz) = tz\,f\!\left(\frac xz\right) = t\,g(x, z)$. Pour la concavité, soient $z, z' > 0$, $\lambda \in {]0, 1[}$, et $\bar x$, $\bar z$ les moyennes pondérées par $\lambda$ et $1 - \lambda$. On a $\frac{\bar x}{\bar z} = \frac{\lambda z}{\bar z}\cdot\frac xz + \frac{(1 - \lambda)z'}{\bar z}\cdot\frac{x'}{z'}$, où les deux poids ont pour somme $1$. La concavité de $f$, multipliée par $\bar z$, donne $g(\bar x, \bar z) \ge \lambda g(x, z) + (1 - \lambda)g(x', z')$. Enfin, $\frac{\partial g}{\partial z} = f\!\left(\frac xz\right) - \nabla f\!\left(\frac xz\right) \cdot \frac xz$, que l'on prend en $z = 1$.
+:::
+
+- $z$ : le nombre d'« entreprises » ; $f$ décrit le cas où il est bloqué à $1$ ;
+- on peut donc toujours raisonner avec des rendements **constants**, à condition de compter tous les facteurs. C'est le cadre des modèles de McKenzie, où l'ensemble de production est un cône [@McKenzie1959].
+
+::: {#exm-tc-cache}
+## Ce que gagne le facteur caché
+
+L'usine vend sa production $8$ ; l'énergie et la machine coûtent $1$ chacune. Elle emploie $64$ unités de chaque. Quelle est la valeur produite par une unité de plus du facteur caché ?
+:::
+
+**Résolution.** $g(E, K, z) = 4E^{1/4}K^{1/4}z^{1/2}$. En $z = 1$, sa productivité marginale est $\frac12f(64, 64) = 16$.
+
+**Résultat.** $8 \times 16 = 128$. C'est exactement le profit : $256 - 64 - 64 = 128$. Ce que l'on appelle « profit » est ici la **rémunération** de ce que l'on n'a pas compté.
+
+## Partager le produit {#sec-tc-partage}
+
+### Qui reçoit quoi ?
+
+::: {#prp-tc-partage}
+## La part des facteurs
+
+Soit $f$ de classe $C^1$ sur $x \gg 0$ et homogène de degré $h > 0$. Si chaque facteur reçoit la valeur de sa productivité marginale, $w_i = p\frac{\partial f}{\partial x_i}(x)$, les facteurs reçoivent ensemble la part $h$ de la recette $p f(x)$. Il reste la part $1 - h$.
+:::
+
+::: {.proof}
+$\sum_iw_ix_i = p\sum_ix_i\frac{\partial f}{\partial x_i}(x) = p\,h\,f(x)$, d'après le théorème d'Euler (*Mathématiques 2*, théorème 7.7).
+:::
+
+::: {#exm-tc-partage}
+## L'usine partage
+
+Calculer la part de l'énergie, celle des machines, et ce qui reste.
+:::
+
+**Résolution.** $f$ est homogène de degré $\frac12$. $\frac{\partial f}{\partial E}(64, 64) = \frac{f}{4E} = \frac18$, valeur $8 \times \frac18 = 1$ : c'est bien le prix de l'énergie. De même pour $K$.
+
+**Résultat.** Recette $256$ ; énergie $64$, machines $64$, reste $128$ (@fig-tc-partage).
+
+::: {#exm-tc-croissants}
+## Quand la recette ne suffit pas
+
+Soit $f(E, K) = \frac{EK}{10}$. On emploie $10$ unités de chaque facteur, et l'on vend au prix $1$. Peut-on payer chacun à sa productivité marginale ?
+:::
+
+**Résolution.** $f(10, 10) = 10$. Les productivités marginales sont $\frac K{10} = 1$ et $\frac E{10} = 1$.
+
+**Résultat.** Il faudrait verser $10 + 10 = 20$ pour une recette de $10$. Avec $h = 2$, la règle est impossible. Des rendements croissants et des prix donnés ne vont pas ensemble : c'est l'une des portes d'entrée du monopole (chapitre 11).
+
+::: {#fig-tc-partage}
+
+```{=latex}
+\begin{tikzpicture}[x=0.036cm, y=0.62cm, font=\small]
+  \fill[orangeA!35] (0,4) rectangle (64,5); \fill[bleuA!30] (64,4) rectangle (128,5); \fill[vertA!30] (128,4) rectangle (256,5); \draw (0,4) rectangle (256,5); \draw (64,4) -- (64,5); \draw (128,4) -- (128,5);
+  \node at (32,4.5) {énergie $\frac14$}; \node at (96,4.5) {machines $\frac14$}; \node at (192,4.5) {reste $\frac12$}; \node[anchor=east] at (-4,4.5) {$h = \frac12$};
+  \fill[orangeA!35] (0,2) rectangle (128,3); \fill[bleuA!30] (128,2) rectangle (256,3); \draw (0,2) rectangle (256,3); \draw (128,2) -- (128,3);
+  \node at (64,2.5) {énergie $\frac12$}; \node at (192,2.5) {machines $\frac12$}; \node[anchor=east] at (-4,2.5) {$h = 1$};
+  \fill[orangeA!35] (0,0) rectangle (192,1); \fill[bleuA!30] (192,0) rectangle (384,1); \draw (0,0) rectangle (384,1); \draw (192,0) -- (192,1);
+  \node at (96,0.5) {énergie $\frac34$}; \node at (320,0.5) {machines $\frac34$}; \node[anchor=east] at (-4,0.5) {$h = \frac32$};
+  \draw[draw=rougeA, line width=1.2pt, dashed] (256,-0.5) -- (256,5.7); \node[text=rougeA, anchor=south] at (256,5.7) {recette};
+\end{tikzpicture}
+```
+
+Trois techniques $f = (EK)^{h/2}$, trois partages. Au-delà de $h = 1$, les paiements dépassent la recette.
+
+:::
+
+### Rendements constants : rien, ou l'infini
+
+::: {#thm-tc-constant}
+## Profit et rendements constants
+
+Si les rendements de $f$ sont constants, le profit $\pi(x) = p f(x) - w \cdot x$ a pour borne supérieure $0$ ou $+\infty$.
+:::
+
+::: {.proof}
+$\pi(tx) = t\,\pi(x)$ pour tout $t > 0$. Si $\pi(x) > 0$ pour un seul $x$, $\pi(tx) \to +\infty$. Sinon $\pi \le 0$ partout, et $\pi(0) = 0$.
+:::
+
+::: {#exm-tc-constant}
+## Au centime près
+
+Une entreprise produit $\sqrt{EK}$ ; les deux facteurs coûtent $1$. Que fait-elle au prix $1{,}9$ ? $2$ ? $2{,}1$ ?
+:::
+
+**Résolution.** Une unité coûte au moins $2\sqrt{1 \times 1} = 2$, avec $E = K = 1$.
+
+**Résultat.** À $1{,}9$, elle ferme. À $2$, toutes les tailles se valent, avec un profit nul. À $2{,}1$, plus elle est grande, plus elle gagne : aucun choix n'est le meilleur. Un prix différent de $2$ ne peut donc pas durer. Le chapitre 9 en tire le prix de long terme.
+
+## Le coût {#sec-tc-cout}
+
+### Ce que l'on sait déjà
+
+::: {#def-tc-cout}
+## Coût
+
+Pour $w \gg 0$ et $y$ que l'on sait produire, le **coût** $c(w, y)$ est la plus petite valeur de $w \cdot x$ parmi les $x$ tels que $f(x) \ge y$.
+:::
+
+C'est la dépense du chapitre 3, avec $f$ à la place de $u$. *Mathématiques 3* (chapitre 3) a démontré que, pour $y$ fixé, ce minimum est atteint ; que $c$ est homogène de degré $1$, concave et croissant en $w$ ; et que, là où le choix est unique, $\frac{\partial c}{\partial w_i} = x_i$ : c'est le **lemme de Shephard**. On s'en sert ici sans y revenir.
+
+::: {#exm-tc-cout}
+## Le coût de l'usine
+
+Calculer $c(w, r, y)$, où $w$ est le prix de l'énergie et $r$ celui d'une machine. Combien d'énergie faut-il pour produire $32$ si $w = 4$ et $r = 1$ ?
+:::
+
+**Résolution.** Produire $y$ demande $EK = \left(\frac y4\right)^4$. Comme $wE + rK \ge 2\sqrt{wr\,EK}$, avec égalité si $wE = rK$,
+$$c(w, r, y) = 2\sqrt{wr}\left(\frac y4\right)^2 = \frac{y^2\sqrt{wr}}{8}.$$
+Lemme de Shephard : $E = \frac{\partial c}{\partial w} = \frac{y^2}{16}\sqrt{\frac rw}$.
+
+**Résultat.** Aux prix $(1, 1)$, $32$ unités coûtent $128$. Aux prix $(4, 1)$, elles coûtent $256$, avec $E = 64 \times \frac12 = 32$ et $K = 128$. On a remplacé de l'énergie par des machines.
+
+### La marque des rendements
+
+::: {#thm-tc-homogene}
+## Le coût d'une technique homogène
+
+Soit $h > 0$. Si $f$ est homogène de degré $h$, alors $c(w, y) = y^{1/h}\,c(w, 1)$ pour tout $y > 0$. Réciproquement, si cette formule est vraie pour tout $w \gg 0$ et si $f$ est quasi-concave, $f$ est homogène de degré $h$.
+:::
+
+::: {.proof}
+*Sens direct.* $f(x) \ge y$ équivaut à $f(y^{-1/h}x) \ge 1$. Les facteurs qui produisent $y$ sont donc ceux qui produisent $1$, multipliés par $y^{1/h}$ ; le coût aussi.
+
+*Réciproque.* Soit $V(y) = \{x : f(x) \ge y\}$, fermé et convexe. La dualité (*Mathématiques 3*, théorème 3.5) reconstruit $V(y)$ à partir du coût : $x \in V(y)$ si et seulement si $w \cdot x \ge c(w, y)$ pour tout $w$ ; il suffit de le vérifier pour $w \gg 0$. En effet, si $w \ge 0$, on remplace $w$ par $w + \varepsilon(1, \dots, 1)$, de coût au moins égal, et $\varepsilon \to 0$. Avec la formule, $V(y) = y^{1/h}V(1)$. Donc, pour $t > 0$ et $y > 0$,
+$$f(tx) \ge t^hy \iff (t^hy)^{-1/h}\,tx \in V(1) \iff y^{-1/h}x \in V(1) \iff f(x) \ge y.$$
+Ainsi $f(tx) = t^hf(x)$.
+:::
+
+Un comptable peut donc lire les rendements dans ses livres. Si doubler la production double exactement les coûts, à prix fixes, $h = 1$.
+
+::: {#prp-tc-moyen}
+## Coût moyen, coût marginal
+
+Si $f$ est homogène de degré $h$, alors $\dfrac{\text{coût moyen}}{\text{coût marginal}} = h$ pour toute production.
+:::
+
+::: {.proof}
+Le coût marginal est $\frac1hy^{\frac1h - 1}c(w, 1)$, et le coût moyen $y^{\frac1h - 1}c(w, 1)$.
+:::
+
+::: {#exm-tc-moyen}
+## Lire le prix, lire le profit
+
+L'usine produit $32$ au coût de $128$. Calculer coût moyen et coût marginal, et retrouver le profit.
+:::
+
+**Résolution.** Coût moyen : $4$. Coût marginal : $\frac{32}{4} = 8$. Leur rapport est $\frac12 = h$.
+
+**Résultat.** Le coût marginal est égal au prix, $8$ : $32$ est le bon choix. Marge : $8 - 4 = 4$ par unité, soit $128$. Dans le cas $h > 1$, le coût marginal serait **sous** le coût moyen : vendre au coût marginal ferait perdre de l'argent.
+
+## Remplacer un facteur par un autre {#sec-tc-ces}
+
+### Un nombre pour la facilité
+
+::: {#def-tc-substitution}
+## Élasticité de substitution
+
+Pour une production $y$ fixée, soient $E$ et $K$ les quantités de coût minimal aux prix $w$ et $r$. L'**élasticité de substitution** est
+$$\sigma = -\,\frac{\mathrm{d}\ln(E/K)}{\mathrm{d}\ln(w/r)}.$$
+:::
+
+Si l'énergie devient $1\,\%$ plus chère par rapport aux machines, l'usine emploie environ $\sigma\,\%$ d'énergie en moins par machine. $\sigma = 0$ : les proportions sont fixes. $\sigma$ grand : on change facilement de technique.
+
+::: {#thm-tc-ces}
+## Le coût d'une technique CES
+
+Soient $\rho < 1$, $\rho \ne 0$, $\sigma = \frac{1}{1 - \rho}$ et $f(x) = \left(x_1^\rho + \dots + x_n^\rho\right)^{1/\rho}$. Alors
+$$c(w, y) = y\left(w_1^{1 - \sigma} + \dots + w_n^{1 - \sigma}\right)^{\frac{1}{1 - \sigma}} \qquad \text{et} \qquad x_i = y\left(\frac{c(w, 1)}{w_i}\right)^{\sigma}.$$
+L'élasticité de substitution entre deux facteurs quelconques est $\sigma$.
+:::
+
+::: {.proof}
+Soit $A = \sum_iw_i^{1 - \sigma}$. On propose $x_i^* = y\,w_i^{-\sigma}A^{-1/\rho}$.
+
+*Ces quantités suffisent.* Comme $\sigma\rho = \sigma - 1$, $\sum_i(x_i^*)^\rho = y^\rho A^{-1}\sum_iw_i^{1 - \sigma} = y^\rho$ : $f(x^*) = y$.
+
+*Elles coûtent le moins.* $\frac{\partial f}{\partial x_i}(x^*)$ est proportionnel à $(x_i^*)^{\rho - 1}$, donc à $w_i^{\sigma(1 - \rho)} = w_i$ : $\nabla f(x^*) = \mu w$, avec $\mu > 0$. Or $f$ est quasi-concave (@prp-pu-ces, à un changement d'unités près), positive et homogène de degré $1$, donc concave (*Mathématiques 2*, chapitre 8). Si $f(x) \ge y$, alors $0 \le f(x) - f(x^*) \le \mu\,w \cdot (x - x^*)$ : $x$ coûte au moins autant que $x^*$.
+
+*Le coût.* $w \cdot x^* = yA^{-1/\rho}A = yA^{1 - \frac1\rho}$, et $1 - \frac1\rho = \frac{1}{1 - \sigma}$. De même, $A^{-1/\rho} = A^{\frac{\sigma}{1 - \sigma}} = c(w, 1)^\sigma$. Enfin $\frac{x_i}{x_j} = \left(\frac{w_i}{w_j}\right)^{-\sigma}$.
+:::
+
+- $w_i^{1 - \sigma}$ : le coût est une moyenne des prix, à une puissance près. C'est encore une CES, d'élasticité $\frac1\sigma$ ;
+- le cas $\sigma = 1$ est celui de Cobb-Douglas : $c = 2y\sqrt{wr}$ pour $f = \sqrt{EK}$.
+
+::: {#exm-tc-ces}
+## L'énergie quadruple
+
+Trois usines produisent $100$ avec de l'énergie et des machines : $\sigma = \frac12$, $\sigma = 1$ ($f = \sqrt{EK}$) et $\sigma = 2$. Le prix de l'énergie passe de $1$ à $4$ ; une machine coûte toujours $1$. Comparer.
+:::
+
+**Résolution.** Coût unitaire : $(\sqrt w + 1)^2$, $2\sqrt w$ et $\frac{w}{1 + w}$. L'énergie s'en déduit par $E = 100\left(\frac{c(w, 1)}{w}\right)^\sigma$ (avec $\frac{c}{2w}$ si $\sigma = 1$).
+
+| | $\sigma = \frac12$ | $\sigma = 1$ | $\sigma = 2$ |
+|:------------------|:------------:|:------------:|:------------:|
+| Coût total | $400 \to 900$ | $200 \to 400$ | $50 \to 80$ |
+| Coût multiplié par | $2{,}25$ | $2$ | $1{,}6$ |
+| Énergie | $200 \to 150$ | $100 \to 50$ | $25 \to 4$ |
+| Machines | $200 \to 300$ | $100 \to 200$ | $25 \to 64$ |
+| Part de l'énergie | $50 \to 67\,\%$ | $50 \to 50\,\%$ | $50 \to 20\,\%$ |
+
+: Le même choc, trois usines {#tbl-tc-ces}
+
+**Résultat.** Dans le @tbl-tc-ces, plus il est facile de remplacer l'énergie, moins le choc coûte. Et la **part** de l'énergie dans la facture peut monter, rester fixe ou baisser (@fig-tc-parts).
+
+### Les parts et les élasticités
+
+::: {#prp-tc-part}
+## La part d'un facteur
+
+Pour une technique CES, la part du facteur $i$ dans le coût est $s_i = \dfrac{w_i^{1 - \sigma}}{\sum_jw_j^{1 - \sigma}}$. Elle augmente avec $w_i$ si $\sigma < 1$, diminue si $\sigma > 1$.
+:::
+
+::: {.proof}
+$s_i = \frac{w_ix_i}{c(w, y)}$ ; on remplace $x_i$ par sa valeur. Puis $s_i = \frac{a}{a + b}$, avec $a = w_i^{1 - \sigma}$ et $b$ indépendant de $w_i$ : $s_i$ varie dans le sens de $a$.
+:::
+
+::: {#prp-tc-elasticite}
+## Réaction d'un facteur à son prix
+
+Pour une technique CES et une production fixée, l'élasticité de la demande du facteur $i$ par rapport à son prix est $-(1 - s_i)\,\sigma$.
+:::
+
+::: {.proof}
+$\ln x_i = \ln y + \sigma\ln c(w, 1) - \sigma\ln w_i$. D'après le lemme de Shephard, $\frac{\partial\ln c}{\partial\ln w_i} = \frac{w_ix_i}{c} = s_i$. L'élasticité est donc $\sigma s_i - \sigma$.
+:::
+
+::: {#exm-tc-elasticite}
+## Une petite part, une grande réaction
+
+Dans deux usines, $\sigma = \frac12$. L'énergie représente $10\,\%$ du coût de la première et $80\,\%$ de celui de la seconde. Le prix de l'énergie augmente de $1\,\%$. Que font-elles, à production fixée ?
+:::
+
+**Résolution.** $-0{,}9 \times 0{,}5 = -0{,}45$ et $-0{,}2 \times 0{,}5 = -0{,}1$.
+
+**Résultat.** La première réduit son énergie de $0{,}45\,\%$, la seconde de $0{,}1\,\%$. Quand presque tout le coût est de l'énergie, il reste peu de chose pour la remplacer.
+
+::: {#fig-tc-parts}
+
+```{=latex}
+\begin{tikzpicture}[x=1.55cm, y=0.044cm]
+  \draw[axe] (-3,0) -- (3.4,0) node[right, etiq] {prix de l'énergie}; \draw[axe] (-3,0) -- (-3,112) node[above, etiq] {part de l'énergie (\%)};
+  \foreach \x/\t in {-2/\frac14,-1/\frac12,0/1,1/2,2/4,3/8} {\draw (\x,0) -- (\x,-2); \node[etiq, anchor=north] at (\x,-2) {$\t$};}
+  \draw[draw=rougeA, line width=1.5pt] plot[domain=-2.8:3, samples=60] ({\x},{100*2^(0.5*\x)/(2^(0.5*\x)+1)}); \draw[draw=bleuA, line width=1.5pt] (-2.8,50) -- (3,50); \draw[draw=vertA, line width=1.5pt] plot[domain=-2.8:3, samples=60] ({\x},{100*2^(-\x)/(2^(-\x)+1)});
+  \draw[repere] (2,0) -- (2,66.7); \foreach \y in {66.67,50,20} {\node[eq] at (2,\y) {};} \node[eq] at (0,50) {};
+  \node[etiq, text=rougeA, anchor=west] at (3.05,74) {$\sigma = \frac12$}; \node[etiq, text=bleuA, anchor=west] at (3.05,50) {$\sigma = 1$}; \node[etiq, text=vertA, anchor=west] at (3.05,12) {$\sigma = 2$};
+  \node[etiq, anchor=east] at (-3,50) {$50$}; \node[etiq, anchor=east] at (-3,100) {$100$};
+\end{tikzpicture}
+```
+
+Part de l'énergie dans le coût, quand une machine coûte $1$. L'axe horizontal double à chaque pas.
+
+:::
+
+::: {#fig-tc-organigramme-ces}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (d) {Le prix d'un facteur augmente};
+  \node[decision, below=of d, text width=28mm] (q1) {sa part dans le coût ?};
+  \node[boite=rougeA, text width=56mm, right=of q1] (r1) {Elle monte : $\sigma < 1$,\\ facteur \textbf{difficile} à remplacer};
+  \node[boite=grisA, text width=50mm, below=of q1] (r2) {Elle ne bouge pas : $\sigma = 1$,\\ Cobb-Douglas};
+  \node[boite=vertA, text width=56mm, right=of r2] (r3) {Elle baisse : $\sigma > 1$,\\ facteur \textbf{facile} à remplacer};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- (r1); \draw[fleche] (q1) -- (r2); \draw[fleche] (q1.south east) -- (r3.north west);
+\end{tikzpicture}
+```
+
+Organigramme : lire $\sigma$ dans des factures, pour une technique CES.
+
+:::
+
+::: {.portrait nom="Robert Solow" dates="1924 – 2023" lieux="Brooklyn, Cambridge (Massachusetts)" initiales="RS" image="images/portraits/solow.jpg" index="Solow, Robert Merton"}
+**Un professeur avant tout.** Né à Brooklyn, boursier à Harvard, Solow part à la guerre en 1942 et sert en Afrique du Nord et en Italie. À son retour, Leontief est son professeur. Il fait toute sa carrière au MIT, où son bureau est voisin de celui de Samuelson. Il reçoit en 1987 le prix de la Banque de Suède en sciences économiques pour ses travaux sur la croissance.
+
+**Lien avec le chapitre.** Il est l'un des quatre auteurs de l'article de 1961 qui introduit la fonction CES. Il défendra aussi, en 1974, l'usage des fonctions de production contre la critique de Shaikh (@sec-tc-regards).
+
+::: {.plusloin}
+@ArrowEtAl1961 ; autobiographie sur le site de la fondation Nobel [@SolowNobel].
+:::
+:::
+
+## Le profit dit tout {#sec-tc-profit}
+
+### La fonction de profit
+
+::: {#def-tc-profit}
+## Fonction de profit
+
+Pour des prix $p > 0$ et $w \gg 0$, la **fonction de profit** est
+$$\pi(p, w) = \sup_{x \ge 0}\big(p f(x) - w \cdot x\big).$$
+On note $y(p, w)$ et $x(p, w)$ un choix qui l'atteint, s'il existe : l'**offre** et les **demandes de facteurs**.
+:::
+
+::: {#thm-tc-profit}
+## Propriétés du profit
+
+Là où elle est finie, la fonction de profit est positive ou nulle, convexe, homogène de degré $1$, croissante en $p$ et décroissante en chaque $w_i$ (au sens large).
+:::
+
+::: {.proof}
+Avec $x = 0$, le profit est nul : $\pi \ge 0$. Pour chaque $x$, $(p, w) \mapsto pf(x) - w \cdot x$ est linéaire, croissante en $p$, décroissante en $w_i$. Une borne supérieure de telles fonctions garde ces propriétés, et une borne supérieure de fonctions linéaires est convexe. Multiplier tous les prix par $t$ multiplie chaque profit, donc la borne, par $t$.
+:::
+
+**La convexité veut dire quelque chose.** Une entreprise qui ne changerait rien verrait son profit varier en ligne droite. Elle fait au moins aussi bien, puisqu'elle peut s'adapter. Des prix qui bougent sont pour elle une occasion.
+
+::: {#exm-tc-profit}
+## Le profit de l'usine
+
+Calculer $\pi(p, w, r)$.
+:::
+
+**Résolution.** On maximise $py - \frac{y^2\sqrt{wr}}{8}$ : $p = \frac{y\sqrt{wr}}{4}$, donc $y = \frac{4p}{\sqrt{wr}}$. Le profit est la moitié de la recette (@prp-tc-partage).
+
+**Résultat.** $\pi = \dfrac{2p^2}{\sqrt{wr}}$. Au prix $8$, avec $w = r = 1$ : $128$. Doubler tous les prix double le profit et ne change rien d'autre.
+
+### Le théorème de Hotelling
+
+::: {#thm-tc-hotelling}
+## Hotelling
+
+On suppose que, pour des prix voisins de $(p, w)$, un choix existe, et que $y(\cdot)$ et $x(\cdot)$ sont continues en $(p, w)$. Alors $\pi$ est différentiable en $(p, w)$ et
+$$\frac{\partial \pi}{\partial p} = y(p, w), \qquad \frac{\partial \pi}{\partial w_i} = -x_i(p, w).$$
+:::
+
+::: {.proof}
+Soient $q = (p, w)$ et $z(q) = (y, -x)$ le choix, de sorte que $\pi(q) = q \cdot z(q)$. Aux prix $q + d$, le plan $z(q)$ est encore possible ; aux prix $q$, le plan $z(q + d)$ l'est aussi. Donc
+$$d \cdot z(q) \le \pi(q + d) - \pi(q) \le d \cdot z(q + d).$$
+L'écart entre les deux bornes est au plus $\lVert d \rVert\,\lVert z(q + d) - z(q) \rVert$, négligeable devant $\lVert d \rVert$ par continuité.
+:::
+
+C'est le lemme de Shephard, pour toute l'entreprise. **On n'a pas dérivé $f$** : la technique peut avoir des angles.
+
+::: {#cor-tc-lois}
+## Trois lois sans formule
+
+L'offre est croissante en $p$, et la demande d'un facteur décroissante en son prix (au sens large). Si $\pi$ est de classe $C^2$, $\dfrac{\partial y}{\partial w_i} = -\dfrac{\partial x_i}{\partial p}$.
+:::
+
+::: {.proof}
+$\pi$ est convexe en $p$, donc sa dérivée $y$ croît ; convexe en $w_i$, donc $-x_i$ croît. L'égalité est celle des dérivées croisées de $\pi$.
+:::
+
+::: {#exm-tc-hotelling}
+## Retrouver l'usine dans ses comptes
+
+À partir de $\pi = \frac{2p^2}{\sqrt{wr}}$, calculer l'offre, la demande d'énergie, et vérifier la symétrie au prix $8$, avec $w = r = 1$.
+:::
+
+**Résolution.** $y = \frac{4p}{\sqrt{wr}} = 32$. $E = -\frac{\partial \pi}{\partial w} = p^2w^{-3/2}r^{-1/2} = 64$. Puis $\frac{\partial y}{\partial w} = -2p\,w^{-3/2}r^{-1/2} = -16$ et $\frac{\partial E}{\partial p} = 2p\,w^{-3/2}r^{-1/2} = 16$.
+
+**Résultat.** Un dinar de plus sur l'énergie enlève autant de production qu'un dinar de plus sur le produit ajoute d'énergie. Personne ne l'aurait deviné ; c'est une propriété que des données peuvent **contredire**.
+
+::: {#exm-tc-machine}
+## Retrouver la machine
+
+Le profit d'un artisan qui n'emploie que du travail est $\pi = \frac{p^2}{4w}$. Quelle est sa technique ?
+:::
+
+**Résolution.** $y = \frac{p}{2w}$ et $x = \frac{p^2}{4w^2}$. On élimine les prix : $x = y^2$.
+
+**Résultat.** $f(x) = \sqrt x$, sans avoir visité l'atelier.
+
+## Sans voir les machines {#sec-tc-observer}
+
+### Des comptes annuels
+
+On abandonne les formules. On dispose des comptes de $T$ années.
+
+::: {#def-tc-coherence}
+## Comptes cohérents
+
+Pour chaque année $t = 1, \dots, T$, on observe des prix $p_t > 0$, $w_t \gg 0$, une production $y_t \ge 0$ et des facteurs $x_t \ge 0$, avec $x_t \ne 0$. On note $\pi_t = p_ty_t - w_t \cdot x_t$. Les comptes sont **cohérents** si $\pi_t \ge 0$ et si, pour toutes les années $s$ et $t$,
+$$p_ty_t - w_t \cdot x_t \ \ge \ p_ty_s - w_t \cdot x_s.$$
+:::
+
+En mots : aucune année, l'entreprise n'aurait gagné davantage en faisant ce qu'elle a fait une **autre** année, ou en fermant. On suppose que sa technique n'a pas changé.
+
+::: {#prp-tc-loi}
+## La loi des deux années
+
+Si les comptes sont cohérents, alors pour deux années quelconques
+$$\Delta p\,\Delta y - \Delta w \cdot \Delta x \ge 0.$$
+:::
+
+::: {.proof}
+On additionne l'inégalité pour $(s, t)$ et celle pour $(t, s)$.
+:::
+
+Si seul $p$ change, l'offre ne baisse pas quand il monte. Si seul $w_i$ change, le facteur $i$ n'augmente pas quand il devient plus cher. Aucune dérivée, aucune petite variation : c'est vrai pour tout changement.
+
+::: {#thm-tc-varian}
+## Test du profit
+
+Les trois propositions sont équivalentes :
+
+1. il existe $f : \mathbb{R}^n_+ \to \mathbb{R}_+$ telle que, chaque année, $y_t = f(x_t)$ et $x_t$ maximise $p_tf(x) - w_t \cdot x$, avec $f(0) = 0$ ;
+2. les comptes sont cohérents ;
+3. il existe une telle $f$, de plus croissante et concave.
+:::
+
+::: {.proof}
+*(1) ⇒ (2).* Aux prix de l'année $t$, l'entreprise pouvait choisir $x_s$, qui produit $y_s$, ou $0$.
+
+*(2) ⇒ (3).* On pose, pour $x \ne 0$,
+$$f(x) = \min_{t}\left(y_t + \frac{w_t}{p_t} \cdot (x - x_t)\right), \qquad f(0) = 0.$$
+Chaque terme vaut $\frac{\pi_t}{p_t} + \frac{w_t}{p_t} \cdot x \ge 0$. Un minimum de fonctions affines croissantes est croissant et concave ; abaisser la valeur au point $0$, extrémité de $\mathbb{R}^n_+$, conserve les deux propriétés. En $x_s$, le terme $t = s$ vaut $y_s$, et les autres valent au moins $y_s$ par cohérence : $f(x_s) = y_s$. Enfin $f(x) \le y_t + \frac{w_t}{p_t} \cdot (x - x_t)$ donne $p_tf(x) - w_t \cdot x \le \pi_t$ : $x_t$ est un meilleur choix.
+
+*(3) ⇒ (1)* est immédiat.
+:::
+
+Le résultat est dû à Varian, à la suite d'Afriat et d'autres [@Varian1984]. Comparons avec le chapitre 6. Un acheteur se testait par des **cycles** de tickets, de longueur quelconque ; une entreprise se teste **deux années à la fois**. C'est que son objectif se compte en dinars, d'une année à l'autre, alors que l'utilité ne se compte pas.
+
+::: {#exm-tc-incoherent}
+## La loi ne suffit pas
+
+Un artisan vend au prix $10$. L'année 1, l'heure coûte $5$ : il produit $20$ avec $10$ heures. L'année 2, elle coûte $4$ : il produit $22$ avec $13$ heures. A-t-il cherché le plus grand profit ?
+:::
+
+**Résolution.** *Loi des deux années* : $-\Delta w\,\Delta x = 1 \times 3 = 3 \ge 0$ : elle est vérifiée. *Cohérence* : $\pi_1 = 150$ ; avec le plan de l'année 2, il aurait eu $220 - 65 = 155$.
+
+**Résultat.** Non. L'année 1, il a perdu $5$. Ou bien il a appris entre-temps : le test suppose une technique inchangée.
+
+### Prévoir
+
+::: {#prp-tc-fourchette}
+## Une fourchette pour le profit
+
+Soient des comptes cohérents, $f$ une technique qui les explique et $\pi$ sa fonction de profit. Aux prix $q = (p, w)$ :
+
+1. $\pi(q) \ge \max_t\big(p\,y_t - w \cdot x_t\big)$ ;
+2. si $q = \sum_t\lambda_tq_t$, avec $\lambda_t \ge 0$ et $\sum_t\lambda_t = 1$, alors $\pi(q) \le \sum_t\lambda_t\pi_t$.
+:::
+
+::: {.proof}
+*1.* Les plans observés sont possibles. *2.* C'est la convexité de $\pi$ (@thm-tc-profit), et $\pi(q_t) = \pi_t$.
+:::
+
+::: {#exm-tc-fourchette}
+## L'énergie à deux dinars
+
+On a deux années de comptes de l'usine, au prix de vente $8$ et avec des machines à $1$. Énergie à $1$ : production $32$, $E = K = 64$. Énergie à $4$ : production $16$, $E = 8$, $K = 32$. Encadrer son profit si l'énergie vaut $2$.
+:::
+
+**Résolution.** Profits observés : $128$ et $64$. *Au moins* : avec le premier plan, $256 - 128 - 64 = 64$ ; avec le second, $128 - 16 - 32 = 80$. *Au plus* : $2 = \frac23 \times 1 + \frac13 \times 4$, donc $\frac23 \times 128 + \frac13 \times 64 \approx 106{,}7$.
+
+**Résultat.** Entre $80$ et $106{,}7$, quelle que soit la technique (@fig-tc-fourchette). La vraie valeur est $\frac{128}{\sqrt 2} \approx 90{,}5$. Chaque année de comptes en plus resserre la fourchette.
+
+::: {#fig-tc-fourchette}
+
+```{=latex}
+\begin{tikzpicture}[x=2.1cm, y=0.036cm]
+  \fill[orA!16] (1,128) -- (4,64) -- (1.714,82.3) -- cycle;
+  \draw[axe] (0.4,0) -- (4.9,0) node[right, etiq] {prix de l'énergie}; \draw[axe] (0.4,0) -- (0.4,165) node[above, etiq] {profit};
+  \draw[draw=rougeA, line width=1pt] (0.62,152.3) -- (2.7,19.2); \draw[draw=orangeA, line width=1pt] (0.62,91) -- (4.7,58.4); \draw[draw=violetA, line width=1pt, dashed] (1,128) -- (4,64);
+  \draw[draw=bleuA, line width=1.6pt] plot[domain=0.65:4.7, samples=70] ({\x},{128/sqrt(\x)});
+  \draw[repere] (2,0) -- (2,106.7); \foreach \x/\y in {1/128,4/64,2/80,2/90.5,2/106.7} {\node[eq] at (\x,\y) {};}
+  \foreach \x in {1,2,4} {\node[etiq, anchor=north] at (\x,0) {$\x$};}
+  \node[etiq, text=rougeA, anchor=west] at (2.75,20) {garder le premier plan}; \node[etiq, text=orangeA, anchor=north] at (3.6,52) {garder le second plan}; \node[etiq, text=violetA, anchor=south west] at (2.6,97) {corde : borne supérieure}; \node[etiq, text=bleuA, anchor=west] at (0.8,150) {vrai profit};
+\end{tikzpicture}
+```
+
+Le vrai profit passe entre la corde et les deux droites des plans observés.
+
+:::
+
+::: {#exm-tc-technique}
+## La plus grande technique possible
+
+L'artisan au prix de vente $4$ a deux années de comptes : à $1$ dinar l'heure, $16$ heures et $8$ unités ; à $2$ dinars, $4$ heures et $4$ unités. Que donne la formule du @thm-tc-varian ? Combien $9$ heures peuvent-elles produire, au plus ?
+:::
+
+**Résolution.** $f(x) = \min\left(8 + \frac{x - 16}{4}\,;\,4 + \frac{x - 4}{2}\right) = \min\left(4 + \frac x4\,;\,2 + \frac x2\right)$.
+
+**Résultat.** $f(9) = \min(6{,}25\,;6{,}5) = 6{,}25$. L'artisan a en réalité la technique $2\sqrt x$, qui donne $6$. Aucune technique qui explique ces comptes ne peut dépasser cette ligne brisée (@fig-tc-technique).
+
+::: {#fig-tc-technique}
+
+```{=latex}
+\begin{tikzpicture}[x=0.42cm, y=0.5cm]
+  \fill[grisA!14] (0,2) -- (8,6) -- (22,9.5) -- (22,10.4) -- (0,10.4) -- cycle;
+  \draw[axe] (0,0) -- (23,0) node[right, etiq] {heures}; \draw[axe] (0,0) -- (0,10.8) node[above, etiq] {production};
+  \draw[draw=orangeA, line width=1.5pt] (0,2) -- (8,6) -- (22,9.5); \draw[draw=bleuA, line width=1.5pt] plot[domain=0:22, samples=90] ({\x},{2*sqrt(\x)});
+  \draw[repere] (4,0) -- (4,4) -- (0,4); \draw[repere] (16,0) -- (16,8) -- (0,8); \node[eq, inner sep=2pt] at (4,4) {}; \node[eq, inner sep=2pt] at (16,8) {};
+  \foreach \x in {4,16} {\node[etiq, anchor=north] at (\x,0) {$\x$};} \foreach \y in {4,8} {\node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \node[etiq, text=grisA] at (7,9.2) {impossible, d'après les comptes}; \node[etiq, text=bleuA, anchor=west] at (9.5,5.2) {vraie technique}; \node[etiq, text=orangeA, anchor=west] at (17.4,7.4) {borne supérieure};
+\end{tikzpicture}
+```
+
+Deux années de comptes limitent déjà ce que l'artisan peut savoir faire.
+
+:::
+
+::: {#fig-tc-organigramme-test}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (d) {Comptes de plusieurs années};
+  \node[decision, below=of d, text width=30mm] (q1) {mieux avec\\ une autre année ?};
+  \node[boite=rougeA, text width=56mm, right=of q1] (r1) {Pas de profit maximal, \textbf{ou}\\ la technique a changé};
+  \node[boite=vertA, text width=56mm, below=of q1] (r2) {Cohérents : une technique concave\\ les explique (th.~\ref*{thm-tc-varian})};
+  \node[boite=orA, text width=56mm, below=of r2] (r3) {Nouveaux prix : encadrer le profit\\ (prop.~\ref*{prp-tc-fourchette})};
+  \draw[fleche] (d) -- (q1); \draw[fleche] (q1) -- node[above, font=\scriptsize] {oui} (r1); \draw[fleche] (q1) -- node[right, font=\scriptsize] {non} (r2); \draw[fleche] (r2) -- (r3);
+\end{tikzpicture}
+```
+
+Organigramme : tester une entreprise, puis prévoir.
+
+:::
+
+## Tout de suite, et plus tard {#sec-tc-temps}
+
+### Deux coûts
+
+On n'achète pas une machine en un jour. À **court terme**, une partie des facteurs est fixée.
+
+::: {#def-tc-court}
+## Coût et profit de court terme
+
+On fixe la quantité $K$ d'un facteur, de prix $r$. Le **coût de court terme** $c^{K}(y)$ est le coût minimal de $y$ quand ce facteur reste à $K$ ; le **profit de court terme** $\pi^K$ est le plus grand profit avec cette contrainte. Le facteur fixe est payé dans les deux cas.
+:::
+
+::: {#thm-tc-enveloppe}
+## Le long terme est l'enveloppe des courts termes
+
+Pour tout $y$, $c(y) = \min_Kc^K(y)$. Si $K_0$ est un choix de long terme pour la production $y_0 > 0$, alors $c^{K_0}(y_0) = c(y_0)$ et $c^{K_0}(y) \ge c(y)$ partout. Si de plus les deux coûts sont dérivables en $y_0$, leurs coûts marginaux y sont égaux, et les courbes de coût moyen y ont la même pente.
+:::
+
+::: {.proof}
+Choisir tous les facteurs, c'est choisir $K$, puis les autres au mieux. D'où la première égalité et les inégalités. La différence $g = c^{K_0} - c$ est positive et nulle en $y_0$ : elle y est minimale, et $g'(y_0) = 0$. La différence des coûts moyens, $\frac{g(y)}{y}$, a elle aussi une dérivée nulle en $y_0$.
+:::
+
+::: {#exm-tc-court}
+## Soixante-quatre machines
+
+L'usine a $64$ machines ; les deux facteurs coûtent $1$. Calculer son coût de court terme, et le comparer au long terme pour $16$, $32$ et $48$ unités.
+:::
+
+**Résolution.** Avec $K = 64$, $E = \frac{1}{64}\left(\frac y4\right)^4 = \frac{y^4}{16\,384}$. Donc $c^{64}(y) = \frac{y^4}{16\,384} + 64$, contre $c(y) = \frac{y^2}{8}$.
+
+| Production | $16$ | $32$ | $48$ |
+|:-----------|:----:|:----:|:----:|
+| Court terme | $68$ | $128$ | $388$ |
+| Long terme | $32$ | $128$ | $288$ |
+| Machines voulues | $16$ | $64$ | $144$ |
+
+: Trop de machines, assez, trop peu {#tbl-tc-court}
+
+**Résultat.** D'après le @tbl-tc-court, les coûts sont égaux à $32$ seulement. En ce point, les coûts marginaux valent tous deux $8$.
+
+::: {#exm-tc-viner}
+## L'erreur de Viner
+
+À quelle production le coût **moyen** de court terme est-il minimal ? Est-ce le point de contact avec le long terme ?
+:::
+
+**Résolution.** Coût moyen : $\frac{y^3}{16\,384} + \frac{64}{y}$. Sa dérivée s'annule si $3y^4 = 64 \times 16\,384$, soit $y \approx 24{,}3$ ; il vaut alors $3{,}51$. Le long terme y est à $\frac{24{,}3}{8} = 3{,}04$.
+
+**Résultat.** Non. Le contact est à $32$, sur la partie **montante** de la courbe de court terme (@fig-tc-enveloppe). Viner voulait que la courbe de long terme passe par tous les minimums, et n'a pas suivi son dessinateur, le mathématicien Y. K. Wong, qui savait que c'était impossible. Cela n'arrive que si le coût moyen de long terme est plat.
+
+::: {#fig-tc-enveloppe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.72cm]
+  \draw[axe] (0,0) -- (61,0) node[right, etiq] {production}; \draw[axe] (0,0) -- (0,8) node[above, etiq] {coût moyen};
+  \draw[draw=bleuA, line width=1.7pt] (0,0) -- (58,7.25);
+  \draw[draw=orangeA, line width=1.1pt] plot[domain=2.3:24.5, samples=70] ({\x},{\x^3/4096+16/\x}); \draw[draw=rougeA, line width=1.1pt] plot[domain=9.2:45.5, samples=70] ({\x},{(\x/16)^3/4+64/\x}); \draw[draw=violetA, line width=1.1pt] plot[domain=20.6:57, samples=70] ({\x},{(\x/16)^3/9+144/\x});
+  \foreach \x/\y in {16/2,32/4,48/6} {\node[eq, inner sep=2.2pt] at (\x,\y) {};} \fill[rougeA] (24.31,3.51) circle (2.4pt);
+  \draw[repere] (32,0) -- (32,4); \draw[repere] (24.31,0) -- (24.31,3.51); \node[etiq, anchor=north] at (32,0) {$32$}; \node[etiq, anchor=north] at (24.31,0) {$24{,}3$};
+  \node[etiq, text=orangeA, anchor=south] at (4.6,7) {$K = 16$}; \node[etiq, text=rougeA, anchor=south] at (13,7) {$K = 64$}; \node[etiq, text=violetA, anchor=south west] at (22.3,6.75) {$K = 144$}; \node[etiq, text=bleuA, anchor=west] at (52,5.7) {long terme};
+\end{tikzpicture}
+```
+
+Chaque courbe de court terme touche le long terme une seule fois (points jaunes), jamais en son minimum (point rouge, pour $K = 64$).
+
+:::
+
+### Après un choc
+
+*Mathématiques 3* (théorème 6.6) démontre que chaque facteur réagit moins à son prix à court terme qu'à long terme, pour de **petites** variations. Pour le profit, on peut dire plus.
+
+::: {#prp-tc-choc}
+## Le temps ne nuit pas
+
+Soit $K_0$ le choix de long terme aux anciens prix. Aux nouveaux prix, quelle que soit la taille du choc,
+$$\text{profit sans rien changer} \ \le \ \pi^{K_0} \ \le \ \pi.$$
+:::
+
+::: {.proof}
+L'ancien plan est encore possible avec $K_0$, et tout plan avec $K_0$ est possible à long terme.
+:::
+
+::: {#exm-tc-choc}
+## L'énergie quadruple, suite
+
+Le prix de l'énergie passe de $1$ à $4$. Que fait l'usine tout de suite ? Plus tard ?
+:::
+
+**Résolution.** *Court terme*, $K = 64$ : on maximise $64\sqrt 2\,E^{1/4} - 4E - 64$ ; $16\sqrt 2\,E^{-3/4} = 4$, donc $E = (4\sqrt 2)^{4/3} \approx 10{,}08$. *Long terme* : $E = 64 \times 4^{-3/2} = 8$, $K = 32$, $y = 16$.
+
+| | Avant | Sans rien changer | Court terme | Long terme |
+|:-----------|:-----:|:-----:|:-----:|:-----:|
+| Énergie | $64$ | $64$ | $10{,}1$ | $8$ |
+| Machines | $64$ | $64$ | $64$ | $32$ |
+| Production | $32$ | $32$ | $20{,}2$ | $16$ |
+| Profit | $128$ | $-64$ | $57{,}0$ | $64$ |
+
+: L'usine s'adapte en deux temps {#tbl-tc-choc}
+
+**Résultat.** Dans le @tbl-tc-choc, l'essentiel de l'adaptation vient ici de l'énergie elle-même. Vendre des machines ajoute $7$ dinars de profit. Une estimation faite un mois après le choc **sous-estime** la baisse finale de la consommation d'énergie (@fig-tc-choc).
+
+::: {#fig-tc-choc}
+
+```{=latex}
+\begin{tikzpicture}[x=0.125cm, y=1.05cm]
+  \draw[axe] (0,0) -- (76,0) node[right, etiq] {énergie}; \draw[axe] (0,0) -- (0,5) node[above, etiq] {prix de l'énergie};
+  \draw[draw=orangeA, line width=1.5pt] plot[domain=0.83:4.8, samples=60, variable=\w] ({(22.627/\w)^(1.3333)},{\w}); \draw[draw=bleuA, line width=1.5pt] plot[domain=0.92:4.8, samples=60, variable=\w] ({64*\w^(-1.5)},{\w});
+  \draw[repere] (0,1) -- (64,1) -- (64,0); \draw[repere] (0,4) -- (10.08,4); \draw[repere] (10.08,4) -- (10.08,0); \draw[repere] (8,4) -- (8,0);
+  \node[eq, inner sep=2.2pt] at (64,1) {}; \node[eq] at (8,4) {}; \node[eq] at (10.08,4) {};
+  \node[etiq, anchor=east] at (0,1) {$1$}; \node[etiq, anchor=east] at (0,4) {$4$}; \node[etiq, anchor=north] at (64,0) {$64$}; \node[etiq, anchor=north east] at (8.6,0) {$8$}; \node[etiq, anchor=north west] at (9,0) {$10{,}1$};
+  \node[etiq, text=orangeA, anchor=west] at (21,2.75) {court terme, $64$ machines}; \draw[draw=orangeA, line width=0.4pt] (17.2,2.7) -- (20.8,2.75); \node[etiq, text=bleuA, anchor=north east] at (26,1.6) {long terme}; 
+\end{tikzpicture}
+```
+
+Les deux demandes d'énergie se croisent au point de départ. La courbe de long terme est la plus sensible au prix.
+
+:::
+
+## Regards et données {#sec-tc-regards}
+
+::: {.donnees titre="L'électricité : des rendements que l'on a lus dans les coûts"}
+Une centrale électrique ne choisit pas sa production : elle répond à la demande. Elle choisit en revanche ses combustibles, son personnel, ses équipements. On observe son coût, sa production, ses prix. C'est exactement ce que demande la @sec-tc-cout.
+
+Nerlove le fait en 1963, avec un coût tiré d'une technique de Cobb-Douglas [@Nerlove1963]. C'est l'une des toutes premières applications de la dualité de Shephard, comme il l'a raconté lui-même [@Nerlove2022]. En 1976, Christensen et Greene prennent une forme plus souple et comparent deux années [@ChristensenGreene1976]. En 1955, presque toutes les entreprises américaines auraient réduit leur coût moyen en grandissant. En 1970, l'essentiel du courant vient d'entreprises déjà assez grandes pour ne plus rien y gagner.
+
+La conclusion est politique autant que technique : il n'est pas nécessaire que quelques géants produisent toute l'électricité. En 2019, Bernstein et Parmeter ont refait les deux études. Les valeurs changent un peu selon la méthode ; la baisse des économies d'échelle demeure [@BernsteinParmeter2019]. (Résumés consultés.)
+:::
+
+::: {.critique titre="Une fonction de production pour un pays entier ?"}
+Tout ce chapitre parle d'**une** entreprise. On emploie pourtant $Y = AK^aL^{1 - a}$ pour des nations, et l'ajustement est souvent excellent. Est-ce une découverte ?
+
+En 1974, Shaikh répond non. Le revenu d'un pays est, par **définition comptable**, la somme des salaires et des profits. Si leurs parts varient peu, un calcul d'algèbre transforme cette égalité en une Cobb-Douglas, quelle que soit la réalité des usines. Il le montre avec des données inventées, dont les points dessinent sur un graphique le mot *HUMBUG*, « supercherie » [@Shaikh1974].
+
+Solow réplique dans le même numéro [@Solow1974]. Sa méthode de 1957 ne **teste** pas la fonction de production : elle la suppose, puis interprète les données. Et si l'on ajuste directement une fonction aux points de Shaikh, sans passer par les parts de revenu, le résultat est mauvais. Le débat dure encore. Retenons ce qui est commun aux deux : un bon ajustement ne prouve pas, à lui seul, qu'une technique existe.
+:::
+
+::: {.portrait nom="Paul Douglas" dates="1892 – 1976" lieux="Salem, Chicago, Washington" initiales="PD" image="images/portraits/douglas.jpg" index="Douglas, Paul Howard"}
+**Le professeur devenu sénateur.** Né à Salem, dans le Massachusetts, Douglas étudie à Bowdoin College et à Columbia. Il enseigne à l'université de Chicago à partir de 1920. Pendant la Seconde Guerre mondiale, il entre simple soldat dans les Marines, est blessé à Peleliu et à Okinawa, et finit lieutenant-colonel. Il représente ensuite l'Illinois au Sénat des États-Unis, de 1949 à 1967.
+
+**Lien avec le chapitre.** En 1927, il présente avec le mathématicien Charles Cobb une formule où la production dépend du travail et du capital, avec des puissances de somme $1$ : trois quarts pour l'un, un quart pour l'autre. Il passera vingt ans à la vérifier dans d'autres pays et d'autres branches.
+
+::: {.plusloin}
+@CobbDouglas1928 ; @Biddle2012 ; notice de la bibliothèque de Bowdoin College [@BowdoinDouglas].
+:::
+:::
+
+## Sur ordinateur {#sec-tc-numerique}
+
+### Les coûts, par recherche directe
+
+On minimise le coût sans se servir des formules, puis on compare.
+
+```{r}
+#| label: tc-cout-r
+cout <- function(w, r, y, sigma) {            # f CES, ou racine de EK
+  rho <- 1 - 1 / sigma
+  machines <- function(E) if (sigma == 1) y^2 / E else {
+    reste <- y^rho - E^rho                    # ce que K doit apporter
+    if (reste <= 0) Inf else reste^(1 / rho) }
+  bas <- if (sigma < 1) y else 0              # si sigma < 1, il faut E > y
+  haut <- if (sigma > 1) y else 10 * y
+  g <- function(E) min(w * E + r * machines(E), 1e9)
+  E <- optimize(g, c(bas + 1e-9, haut), tol = 1e-9)$minimum
+  c(cout = g(E), energie = E, part = w * E / g(E)) }
+round(sapply(c(.5, 1, 2), function(s) cout(4, 1, 100, s)), 2)
+# attendu : 900 400 80 ; 150 50 4 ; 0.67 0.5 0.2
+court <- function(y, K) y^4 / (256 * K) + K   # coût de court terme
+round(optimize(function(y) court(y, 64) / y, c(1, 60))$minimum, 1)
+# attendu : 24.3
+```
+
+Une colonne par valeur de $\sigma$ : ce sont les nombres du @tbl-tc-ces.
+
+### Tester une entreprise
+
+```{python}
+#| label: tc-test-python
+import numpy as np
+
+def tester(q, z):                             # q : prix ; z : plans (y, -x)
+    M = q @ z.T                               # M[t, s] : plan s aux prix t
+    gain = np.diag(M)
+    return bool((M <= gain[:, None] + 1e-9).all() and (gain >= -1e-9).all())
+
+# usine : énergie à 1, puis à 4
+q = np.array([[8, 1, 1], [8, 4, 1]])
+z = np.array([[32, -64, -64], [16, -8, -32]])
+print(tester(q, z))                           # attendu : True
+
+# artisan qui n'a pas maximisé
+qa = np.array([[10, 5], [10, 4]]); za = np.array([[20, -10], [22, -13]])
+print(tester(qa, za))                         # attendu : False
+
+# fourchette du profit, énergie à 2
+nouveau = np.array([8, 2, 1]); gains = np.diag(q @ z.T)
+print((z @ nouveau).max(), round(float(gains @ [2 / 3, 1 / 3]), 1))
+# attendu : 80 106.7
+```
+
+## Synthèse {#sec-tc-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Partage** : payés à leur productivité marginale, les facteurs reçoivent la part $h$ de la recette ($f$ homogène de degré $h$).
+- **Rendements constants** : profit nul ou infini. Le profit paie un facteur que l'on n'a pas compté.
+- **Coût** : $c(w, y) = y^{1/h}c(w, 1)$ ; coût moyen sur coût marginal $= h$.
+- **CES** : $c = y\left(\sum w_i^{1 - \sigma}\right)^{\frac{1}{1 - \sigma}}$. La part d'un facteur monte avec son prix si $\sigma < 1$. Élasticité : $-(1 - s_i)\sigma$.
+- **Profit** : convexe. $\frac{\partial\pi}{\partial p} = y$, $\frac{\partial\pi}{\partial w_i} = -x_i$, $\frac{\partial y}{\partial w_i} = -\frac{\partial x_i}{\partial p}$.
+- **Test** : une entreprise cherche le plus grand profit si aucune autre année ne lui aurait rapporté plus.
+- **Temps** : le long terme est l'enveloppe des courts termes ; on s'y adapte mieux.
+:::
+
+La @fig-tc-demonstrations montre l'ordre des démonstrations, et le @tbl-tc-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Que reste-t-il ? | Degré $h$ (@prp-tc-partage) | |
+| Quel coût ? | Moyennes, ou formule CES (@thm-tc-ces) | `cout()` |
+| Facteur facile à remplacer ? | Sa part dans le coût (@prp-tc-part) | `cout()` |
+| Offre, demandes ? | Dériver le profit (@thm-tc-hotelling) | |
+| Comptes cohérents ? | Croiser plans et prix (@exm-tc-incoherent) | `tester()` |
+| Court ou long terme ? | Fixer $K$, comparer (@exm-tc-choc) | `court()` |
+
+: Méthodes du chapitre {#tbl-tc-methodes}
+
+::: {#fig-tc-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (eu) {Théorème d'Euler\\ (Math.~2)};
+  \node[boite=bleuA, text width=37mm, right=of eu] (pa) {\textbf{Partage du produit}};
+  \node[boite=vertA, text width=37mm, right=of pa] (ca) {Facteur caché};
+  \node[boite=orA, text width=37mm, below=of eu] (sh) {Dualité et lemme de\\ Shephard (Math.~3)};
+  \node[boite=bleuA, text width=37mm, below=of pa] (ho) {\textbf{Coût homogène,\\ coût CES}};
+  \node[boite=vertA, text width=37mm, below=of ca] (ce) {Parts et élasticités};
+  \node[boite=orA, text width=37mm, below=of sh] (pl) {Les plans d'hier sont\\ encore possibles};
+  \node[boite=bleuA, text width=37mm, below=of ho] (pr) {\textbf{Profit convexe,\\ Hotelling}};
+  \node[boite=violetA, text width=37mm, below=of ce] (va) {Test et fourchette};
+  \node[boite=orangeA, text width=37mm, below=of pr] (en) {Enveloppe, chocs};
+  \draw[fleche] (eu) -- (pa); \draw[fleche] (pa) -- (ca); \draw[fleche] (sh) -- (ho); \draw[fleche] (ho) -- (ce); \draw[fleche] (pl) -- (pr); \draw[fleche] (pr) -- (va); \draw[fleche] (pl.south) |- (en.west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. La moitié du chapitre tient dans une phrase : ce que l'on a fait hier, on peut encore le faire.
+
+:::
+
+::: {.passerelles}
+- **Chapitre 9.** Rendements constants et profit nul fixent les prix de long terme.
+- **Chapitre 10.** Des entreprises qui prennent les mêmes prix produisent sans gaspillage, ensemble.
+- **Chapitre 11.** Un coût moyen toujours décroissant : pourquoi un seul vendeur ?
+- ***Mathématiques 3*, chapitres 3 et 6.** La dualité et le principe de Le Chatelier, démontrés.
+:::
+
+**Retour au problème.** *Que sait-on d'une entreprise sans voir ses machines ?* Presque tout ce qui compte pour l'économiste. Son coût révèle ses rendements ; la part d'un facteur, sa facilité à le remplacer ; son profit, son offre. Et sans aucune formule, deux années de comptes suffisent à la tester et à encadrer son avenir. Ce qui reste caché, c'est ce qui **change** : une technique nouvelle ne se lit pas dans les comptes d'hier.
+
+## Questions de compréhension {#sec-tc-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « À rendements constants, une entreprise qui prend les prix comme donnés ne fait pas de profit. »
+
+*Réponse.* Vrai, dès qu'un meilleur choix existe (@thm-tc-constant).
+
+**Question 2.** « Si l'énergie devient plus chère, sa part dans les dépenses de l'usine augmente. »
+
+*Réponse.* Faux en général. C'est vrai si elle est difficile à remplacer, $\sigma < 1$ (@prp-tc-part).
+
+**Question 3.** « Une entreprise préfère des prix stables. »
+
+*Réponse.* Faux ici : le profit est convexe. La moyenne des profits à deux prix dépasse le profit au prix moyen, si elle peut s'adapter à chaque fois.
+
+**Question 4.** « Le coût moyen de long terme passe par le minimum de chaque coût moyen de court terme. »
+
+*Réponse.* Faux, sauf s'il est plat (@exm-tc-viner).
+
+**Question 5.** « Des comptes incohérents prouvent que l'entreprise est mal gérée. »
+
+*Réponse.* Faux. Sa technique a pu changer, ou ses quantités être imposées.
+
+**Question 6.** « Pour connaître l'offre d'une entreprise, il faut connaître sa fonction de production. »
+
+*Réponse.* Faux. Sa fonction de profit suffit (@thm-tc-hotelling).
+
+## Exercices corrigés {#sec-tc-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré. « L'usine » est $4E^{1/4}K^{1/4}$, vendue $8$, avec des facteurs à $1$ dinar.
+
+### Des techniques
+
+::: {#exr-tc-1}
+## Quels rendements ?
+
+Donner les rendements d'échelle de : (a) $E + 2K$ ; (b) $\sqrt E + K$ ; (c) $\min(E, 2K)$ ; (d) $E\sqrt K$.
+:::
+
+**Solution.** (a) et (c) : homogènes de degré $1$, constants. (b) $\sqrt{tE} + tK \le t(\sqrt E + K)$ pour $t > 1$ : non croissants ; elle n'est pas homogène. (d) Degré $\frac32$ : croissants.
+
+::: {#exr-tc-2}
+## D'abord croissants, puis décroissants
+
+Soit $f(x) = \frac{x^2}{1 + x^2}$. Où la productivité moyenne est-elle maximale ? Les rendements sont-ils non croissants ?
+:::
+
+**Solution.** $\frac{f(x)}{x} = \frac{x}{1 + x^2}$, maximale en $x = 1$, où elle vaut $\frac12$. Elle augmente avant, diminue après : les rendements ne sont ni non croissants, ni non décroissants.
+
+::: {#exr-tc-3}
+## Le patron, facteur caché
+
+Un artisan produit $\sqrt x$ avec $x$ heures. Le prix est $10$, l'heure coûte $1$. Trouver le facteur caché, sa productivité marginale et sa rémunération.
+:::
+
+**Solution.** $g(x, z) = \sqrt{xz}$. Choix : $\frac{10}{2\sqrt x} = 1$, $x = 25$, $y = 5$, profit $25$. $\frac{\partial g}{\partial z} = \frac{\sqrt x}{2} = 2{,}5$, soit $25$ dinars : le profit est le salaire du patron.
+
+::: {#exr-tc-4}
+## Deux usines plutôt qu'une
+
+On peut ouvrir une seconde usine identique, sans frais. Combien coûte alors la production de $32$ ? Qu'est-ce que cela suggère ?
+:::
+
+**Solution.** Coût de l'usine : $\frac{y^2}{8}$. Deux fois $16$ : $32 + 32 = 64$, au lieu de $128$. Avec $n$ usines : $\frac{128}{n}$, qui tend vers $0$. Des rendements décroissants supposent donc que l'on **ne peut pas** copier l'usine gratuitement : un facteur caché manque.
+
+### Partager, compter
+
+::: {#exr-tc-5}
+## Trois parts
+
+Une entreprise produit avec $f = E^{1/2}K^{1/4}$ et paie chaque facteur à la valeur de sa productivité marginale. Sa recette est $400$. Qui reçoit quoi ?
+:::
+
+**Solution.** Énergie : $\frac12 \times 400 = 200$. Machines : $100$. Reste : $100$, car $h = \frac34$.
+
+::: {#exr-tc-6}
+## Des rendements croissants
+
+Soit $f = EK$, avec $w = 4$ et $r = 1$. Calculer le coût, puis coût moyen et coût marginal pour $y = 100$.
+:::
+
+**Solution.** $4E + K \ge 2\sqrt{4EK} = 4\sqrt y$ : $c = 4\sqrt y$. Pour $y = 100$ : coût $40$, moyen $0{,}4$, marginal $\frac{2}{\sqrt y} = 0{,}2$. Le rapport est $2 = h$. Vendre au coût marginal ferait perdre la moitié du coût.
+
+::: {#exr-tc-7}
+## Vrais et faux coûts
+
+Lesquelles peuvent être des coûts ? (a) $y(3w + 2r)$ ; (b) $y\left(w + \sqrt{wr}\right)$ ; (c) $y\sqrt{w^2 + r^2}$ ; (d) $ywr$.
+:::
+
+**Solution.** (a) Oui : proportions fixes, $3$ unités d'énergie et $2$ machines. (b) Oui : homogène de degré $1$, concave, croissante. (c) Non : c'est une norme, convexe en $(w, r)$, et non concave. (d) Non : doubler les prix quadruplerait le coût.
+
+::: {#exr-tc-8}
+## Trois prix
+
+Une entreprise produit $\sqrt{EK}$, avec $w = 4$ et $r = 9$. Que fait-elle aux prix $11$, $12$ et $13$ ?
+:::
+
+**Solution.** Coût unitaire : $2\sqrt{36} = 12$. À $11$ : rien. À $12$ : n'importe quelle quantité, profit nul. À $13$ : pas de meilleur choix, le profit n'est pas borné.
+
+### Remplacer
+
+::: {#exr-tc-9}
+## Du coût à la technique
+
+Le coût est $y\left(\sqrt w + \sqrt r\right)^2$. Trouver $\sigma$, les facteurs pour $y = 1$ aux prix $(1, 4)$, et la technique.
+:::
+
+**Solution.** $1 - \sigma = \frac12$ : $\sigma = \frac12$, $\rho = -1$. $E = \frac{\sqrt w + \sqrt r}{\sqrt w} = 3$ et $K = \frac{3}{2}$ ; coût $3 + 6 = 9$. $f = \left(\frac1E + \frac1K\right)^{-1} = \frac{EK}{E + K}$ ; en effet $\frac{4{,}5}{4{,}5} = 1$.
+
+::: {#exr-tc-10}
+## Des factures à $\sigma$
+
+Technique CES. Avec $w = 1$ et $r = 16$, l'énergie fait $20\,\%$ du coût. Trouver $\sigma$. Quelle est sa part si $w$ passe à $4$ ?
+:::
+
+**Solution.** $\frac{s}{1 - s} = \left(\frac wr\right)^{1 - \sigma}$ : $\frac14 = \left(\frac{1}{16}\right)^{1 - \sigma}$, donc $\sigma = \frac12$. Puis $\left(\frac14\right)^{1/2} = \frac12$ : $s = \frac13$. La part augmente, car $\sigma < 1$.
+
+::: {#exr-tc-11}
+## Estimer avec deux dates
+
+Le prix relatif de l'énergie double. L'énergie par machine passe de $2$ à $1{,}5$. Estimer $\sigma$, supposée constante.
+:::
+
+**Solution.** $\sigma = -\frac{\ln(1{,}5/2)}{\ln 2} = \frac{\ln(4/3)}{\ln 2} \approx 0{,}415$. Avec des données réelles, on ferait une régression de $\ln\frac EK$ sur $\ln\frac wr$, et l'on se demanderait si la technique a changé.
+
+::: {#exr-tc-12}
+## Réaction à production fixée
+
+L'énergie fait $30\,\%$ du coût, et $\sigma = 0{,}5$. Quelle est l'élasticité de sa demande ? Et celle des machines, par rapport au prix de l'énergie ?
+:::
+
+**Solution.** $-0{,}7 \times 0{,}5 = -0{,}35$. Pour les machines : $\ln K = \ln y + \sigma\ln c - \sigma\ln r$, d'élasticité $\sigma s_E = +0{,}15$. Contrôle : à production fixée, les parts pondèrent des élasticités de somme nulle, $0{,}3 \times (-0{,}35) + 0{,}7 \times 0{,}15 = 0$.
+
+### Lire le profit
+
+::: {#exr-tc-13}
+## L'usine à d'autres prix
+
+Le prix de vente est $10$, l'énergie coûte $4$, la machine $1$. Calculer profit, offre et facteurs de l'usine. Vérifier.
+:::
+
+**Solution.** $\pi = \frac{200}{2} = 100$ ; $y = \frac{40}{2} = 20$ ; $E = \frac{100}{8} = 12{,}5$ ; $K = \frac{100}{2} = 50$. Vérification : $200 - 50 - 50 = 100$.
+
+::: {#exr-tc-14}
+## Une autre technique
+
+Le profit est $\pi = \frac{p^3}{27wr}$. Calculer offre et facteurs pour $p = 9$, $w = r = 1$. Quelle est la technique ?
+:::
+
+**Solution.** $y = \frac{p^2}{9wr} = 9$, $E = \frac{p^3}{27w^2r} = 27$, $K = 27$. $EK = \frac{p^6}{27^2w^3r^3} = y^3$ : $f = (EK)^{1/3}$. Contrôle : $81 - 54 = 27 = \pi$.
+
+::: {#exr-tc-15}
+## Une réponse contre une autre
+
+Dans une entreprise, un dinar de plus sur l'énergie réduit la production de $5$ unités. Que devient sa consommation d'énergie si le prix de vente augmente de $2$ dinars ?
+:::
+
+**Solution.** Par symétrie, elle augmente d'environ $5$ par dinar, soit $10$ unités.
+
+::: {#exr-tc-16}
+## Une estimation à rejeter
+
+Une étude trouve $\frac{\partial y}{\partial p} = 3$, $\frac{\partial y}{\partial w} = -4$, $\frac{\partial E}{\partial p} = 4$, $\frac{\partial E}{\partial w} = -5$. Est-ce possible ?
+:::
+
+**Solution.** La symétrie est respectée. La matrice des dérivées secondes du profit serait $\begin{pmatrix} 3 & -4 \\ -4 & 5 \end{pmatrix}$, de déterminant $15 - 16 = -1$ : le profit ne serait pas convexe. Non.
+
+### Observer
+
+::: {#exr-tc-17}
+## Trois années
+
+Un artisan n'emploie que du travail. Année 1 : $p = 4$, $w = 1$, $16$ heures, $8$ unités. Année 2 : $4$, $2$, $4$ heures, $4$ unités. Année 3 : $6$, $2$, $9$ heures, $6$ unités. Ses comptes sont-ils cohérents ?
+:::
+
+**Solution.** Profit de chaque plan aux prix de chaque année :
+
+| | Plan 1 | Plan 2 | Plan 3 |
+|:--------|:----:|:----:|:----:|
+| Année 1 | $\mathbf{16}$ | $12$ | $15$ |
+| Année 2 | $0$ | $\mathbf 8$ | $6$ |
+| Année 3 | $16$ | $16$ | $\mathbf{18}$ |
+
+Chaque ligne a son maximum sur la diagonale : oui.
+
+::: {#exr-tc-18}
+## Une réponse à l'envers
+
+Au prix de vente $10$, une entreprise emploie $10$ heures à $5$ dinars pour produire $20$. L'heure passe à $8$ : elle emploie $12$ heures et produit $24$. Conclure.
+:::
+
+**Solution.** $-\Delta w\,\Delta x = -3 \times 2 = -6 < 0$ : la loi des deux années est violée. L'année 1, le second plan aurait rapporté $240 - 60 = 180$, au lieu de $150$. Ou elle n'a pas choisi le mieux, ou sa technique a progressé.
+
+::: {#exr-tc-19}
+## Prévoir l'artisan
+
+Avec les comptes de l'@exr-tc-17, encadrer le profit si $p = 4$ et $w = 1{,}5$. (La vraie technique est $2\sqrt x$.)
+:::
+
+**Solution.** *Au moins* : plans 1, 2 et 3 : $8$, $10$ et $10{,}5$. *Au plus* : $(4\,;1{,}5)$ est le milieu des années 1 et 2 : $\frac{16 + 8}{2} = 12$. Vraie valeur : $\frac{p^2}{w} = 10{,}67$.
+
+::: {#exr-tc-20}
+## Une borne de plus
+
+Ajouter l'année 3 à la formule de l'@exm-tc-technique. Que devient la plus grande production possible avec $9$ heures ?
+:::
+
+**Solution.** Nouveau terme : $6 + \frac13(x - 9) = 3 + \frac x3$. En $9$ : $\min(6{,}25\,;6{,}5\,;6) = 6$. La borne touche la vraie technique au point observé.
+
+### Le temps
+
+::: {#exr-tc-21}
+## Seize machines
+
+L'usine a $16$ machines. Donner son coût de court terme. Où touche-t-il le long terme ? Où son coût moyen est-il minimal ?
+:::
+
+**Solution.** $\frac{y^4}{4\,096} + 16$. Il touche en $y = 16$, où $16$ machines sont voulues : $32$ dans les deux cas. Minimum : $3y^4 = 16 \times 4\,096$, $y \approx 12{,}2$ ; coût moyen $1{,}75$, contre $1{,}52$ à long terme.
+
+::: {#exr-tc-22}
+## Un prix de vente qui double
+
+Le prix de vente passe de $8$ à $16$. Que fait l'usine à court terme ($K = 64$) ? À long terme ?
+:::
+
+**Solution.** *Court terme* : $128\sqrt 2\,E^{1/4} - E - 64$ ; $E = (32\sqrt 2)^{4/3} \approx 161{,}3$, $y \approx 40{,}3$, profit $419{,}8$. *Long terme* : $E = K = 256$, $y = 64$, profit $512$. L'offre passe de $32$ à $40$, puis à $64$ : elle est bien plus élastique avec le temps.
+
+::: {#exr-tc-23}
+## Coût fixe et coût marginal
+
+Produire $y$ coûte $100 + 2y$. Que perd l'entreprise en vendant au coût marginal ? Quel prix couvre les coûts pour $50$ unités ? Que vaut le rapport du coût moyen au coût marginal ?
+:::
+
+**Solution.** Elle perd $100$ quelle que soit la quantité. Il faut un prix de $4$. Rapport : $\frac42 = 2$, qui dépend de $y$ : la technique n'est pas homogène. Le chapitre 11 reprendra ce cas.
+
+::: {#exr-tc-24}
+## Synthèse : le gaz subventionné
+
+Une cimenterie produit $4G^{1/4}K^{1/4}$ avec du gaz $G$ et des fours $K$. Elle vend au prix $12$ ; un four coûte $4$. Le gaz coûte $3$ dinars à l'État, qui le lui cède à $1$.
+
+1. Calculer sa production, son gaz, ses fours et son profit. Combien coûte la subvention ?
+2. La subvention cesse. Que se passe-t-il tout de suite, avec les mêmes fours ? Plus tard ?
+3. L'État pourrait-il compenser toute la perte de l'entreprise avec ce qu'il économise ?
+4. Un expert mesure la baisse de consommation un mois après. Que risque-t-il de conclure ?
+:::
+
+**Solution.** *1.* $\pi = \frac{2 \times 144}{\sqrt{1 \times 4}} = 144$ ; $y = \frac{48}{2} = 24$ ; $G = \frac{144}{2} = 72$ ; $K = \frac{144}{8} = 18$. Subvention : $2 \times 72 = 144$.
+
+*2.* Long terme, gaz à $3$ : $\pi = \frac{288}{\sqrt{12}} \approx 83{,}1$ ; $y \approx 13{,}9$ ; $G \approx 13{,}9$ ; $K \approx 10{,}4$. Court terme, $18$ fours : $G \approx 16{,}6$ ; $y \approx 16{,}6$ ; profit $77{,}8$.
+
+*3.* Oui, largement. L'entreprise perd $144 - 77{,}8 = 66{,}2$ tout de suite et $60{,}9$ à long terme ; l'État économise $144$. Avec la subvention, le profit de l'entreprise est **exactement** ce que l'État dépense : la cimenterie ne crée aucune richesse. Sans elle, elle en crée $83{,}1$ (@fig-tc-gaz).
+
+*4.* Que la consommation tombe de $72$ à $16{,}6$. Elle baissera encore, à $13{,}9$, quand des fours seront fermés.
+
+**Interprétation.** Un gaz trop bon marché fait produire trop de ciment, avec trop de gaz. Le modèle laisse de côté les emplois, les prix du ciment et les coûts de la transition : ce sont eux qui rendent la réforme difficile.
+
+::: {#fig-tc-gaz}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.03cm, font=\small]
+  \draw[axe] (0,0) -- (11.6,0); \draw[axe] (0,-160) -- (0,175) node[above, etiq] {dinars};
+  \foreach \x/\p/\s/\n in {1/144/-144/avec subvention, 5/77.8/0/court terme, 8.6/83.1/0/long terme} {\fill[vertA!35] (\x,0) rectangle (\x+1.5,\p); \draw[draw=vertA] (\x,0) rectangle (\x+1.5,\p); \fill[rougeA!30] (\x,0) rectangle (\x+1.5,\s); \draw[draw=rougeA] (\x,0) rectangle (\x+1.5,\s);}
+  \node[anchor=south] at (1.75,144) {$144$}; \node[anchor=south] at (5.75,77.8) {$77{,}8$}; \node[anchor=south] at (9.35,83.1) {$83{,}1$}; \node[anchor=north] at (1.75,-144) {$-144$};
+  \node[anchor=west, text=vertA] at (2.6,120) {profit}; \node[anchor=west, text=rougeA] at (2.6,-100) {coût pour l'État};
+  \node[anchor=north] at (5.75,-6) {sans, court terme}; \node[anchor=north] at (9.35,-6) {sans, long terme}; \node[anchor=west] at (2.6,-30) {total : $0$};
+\end{tikzpicture}
+```
+
+Avec la subvention, ce que gagne l'entreprise est ce que perd l'État.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-tc-c1}
+## Concave et convexe
+
+Montrer que si $f$ est concave, le coût $c(w, y)$ est convexe en $y$.
+:::
+
+*Réponse.* Si $x$ produit $y$ et $x'$ produit $y'$, le mélange $\lambda x + (1 - \lambda)x'$ produit au moins $\lambda y + (1 - \lambda)y'$.
+
+::: {#exr-tc-c2}
+## Produire ensemble
+
+Montrer que si les rendements sont non décroissants, $c(w, y + y') \le c(w, y) + c(w, y')$.
+:::
+
+*Réponse.* Le coût moyen $\frac{c(w, y)}{y}$ est décroissant ; on écrit $c(w, y) \ge \frac{y}{y + y'}c(w, y + y')$, de même pour $y'$, et l'on additionne.
+
+::: {#exr-tc-c3}
+## Doubler tous les prix
+
+Montrer que l'offre et les demandes de facteurs sont homogènes de degré $0$. Que devient le profit ?
+:::
+
+*Réponse.* Le profit est multiplié par $2$ pour chaque plan : l'ordre des plans ne change pas.
+
+::: {#exr-tc-c4}
+## Proportions fixes
+
+Pour $f = \min(E, K)$, calculer le coût, $\sigma$ et la part de l'énergie.
+:::
+
+*Réponse.* $c = y(w + r)$, $\sigma = 0$, $s = \frac{w}{w + r}$ : c'est la formule de la @prp-tc-part avec $\sigma = 0$.
+
+::: {#exr-tc-c5}
+## Du long terme au facteur fixe
+
+Pour l'usine aux prix $1$ et $1$, retrouver $c(y)$ en minimisant $\frac{y^4}{256K} + K$ par rapport à $K$.
+:::
+
+*Réponse.* $K = \frac{y^2}{16}$, et $c = \frac{y^2}{8}$.
+
+::: {#exr-tc-c6}
+## Des prix qui bougent
+
+L'énergie coûte $1$ une année sur deux et $4$ l'autre. Comparer le profit moyen de l'usine avec son profit si l'énergie coûtait toujours $2{,}5$.
+:::
+
+*Réponse.* $\frac{128 + 64}{2} = 96$, contre $\frac{128}{\sqrt{2{,}5}} \approx 81$. Il faut qu'elle puisse ajuster ses machines chaque année.
+
+::: {#exr-tc-c7}
+## Une taxe sur le profit
+
+L'État prend un quart du profit. Que devient l'offre ? Et s'il prend un quart de la recette ?
+:::
+
+*Réponse.* Rien ne change dans le premier cas : on maximise $\frac34\pi$. Dans le second, tout se passe comme si le prix baissait d'un quart : l'usine produit $24$.
+
+::: {#exr-tc-c8}
+## Programmer la borne
+
+Écrire en Python la formule du @thm-tc-varian et retrouver $6{,}25$ pour $9$ heures.
+:::
+
+*Réponse.* `min(8 + (9 - 16) / 4, 4 + (9 - 4) * 2 / 4)`.
