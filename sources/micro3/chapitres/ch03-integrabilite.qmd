@@ -1,0 +1,1254 @@
+# De la demande à l'utilité {#sec-ig}
+
+```{r}
+#| label: ig-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un bureau d'études a estimé la demande d'eau d'une ville : une formule, qui donne la consommation selon le prix et le revenu. Le maire demande ce que coûterait aux familles une hausse du tarif. La formule dit combien elles achèteront. Elle ne dit pas ce qu'elles perdront. Pour le savoir, il faudrait leurs goûts.
+
+Au chapitre 2, on n'avait que quelques tickets, et une infinité d'utilités convenait. Ici, on a **toute** la demande. C'est beaucoup plus. Est-ce assez pour retrouver les goûts ? Et que faire si la formule ne vient d'aucun goût ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Toute demande a-t-elle une utilité ? Et si oui, comment la retrouver, sans deviner sa formule ?
+:::
+
+*Microéconomie 2* (théorème 4.3) a montré que des goûts laissent deux traces dans la matrice de Slutsky : elle est symétrique, et de signe négatif. Ce chapitre démontre que ces deux traces **suffisent** (@fig-ig-carte). Le problème porte un vieux nom, l'**intégrabilité**, car on le résout en intégrant.
+
+**Statut des résultats.** Tout ce qui est énoncé comme théorème, proposition ou lemme est démontré. La **continuité** de l'utilité retrouvée est seulement discutée.
+
+**Outils mathématiques.** Équations différentielles : existence, unicité, lemme de Grönwall (*Mathématiques 3*, chapitre 10) ; théorème de Schwarz (*Mathématiques 2*, théorème 6.5) ; concavité et hessienne (*Mathématiques 2*, théorème 8.3) ; sur-gradients (*Mathématiques 3*, chapitre 4).
+
+::: {#fig-ig-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-ig-equation} Une équation}\\ la demande est\\ une pente};
+  \node[boite=orangeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ig-chemin} Des chemins}\\ le détour peut\\ rapporter};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ig-symetrie}, \ref*{sec-ig-signe} Slutsky}\\ symétrie, puis signe};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ig-theoreme} Le théorème}\\ l'utilité existe,\\ une seule};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ig-mesurer} Mesurer}\\ la perte exacte,\\ la vraie charge};
+  \node[boite=grisA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ig-systeme} Construire}\\ un système que\\ l'on peut estimer};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1886" lieu="Pise"}
+Antonelli demande s'il est possible de remonter de la demande à l'utilité [@Antonelli1886].
+:::
+
+::: {.jalon an="1906" lieu="Rome"}
+Volterra fait remarquer à Pareto que, dès trois biens, l'utilité n'existe pas toujours [@Volterra1906].
+:::
+
+::: {.jalon an="1915" lieu="Kiev"}
+Slutsky trouve l'équation et la symétrie qui portent son nom [@Slutsky1915].
+:::
+
+::: {.jalon an="1950" lieu="Cambridge (Massachusetts)"}
+Samuelson fait le point sur un problème que beaucoup avaient jugé obscur [@Samuelson1950].
+:::
+
+::: {.jalon an="1971" lieu="États-Unis"}
+Hurwicz et Uzawa donnent un théorème général [@HurwiczUzawa1971].
+:::
+
+::: {.jalon an="1980" lieu="Royaume-Uni"}
+Deaton et Muellbauer proposent un système de demande que l'on peut estimer et tester [@DeatonMuellbauer1980].
+:::
+
+::: {.jalon an="1981" lieu="Cambridge (Massachusetts)"}
+Hausman calcule la perte exacte à partir d'une demande estimée [@Hausman1981].
+:::
+
+::: {.sources}
+Sur l'échange entre Volterra et Pareto, @Montesano2006 et @Scapparone2009. Les articles sont décrits d'après leurs résumés, des extraits et des études. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Une demande, une équation {#sec-ig-equation}
+
+::: {#def-ig-reguliere}
+## Demande régulière
+
+Une **demande régulière** est une fonction $x(p, m)$, définie pour $p \gg 0$ et $m > 0$, à valeurs dans $\mathbb{R}^n_+$, de classe $C^1$, qui dépense tout le revenu, $p \cdot x(p, m) = m$, et ne change pas quand on multiplie tous les prix et le revenu par un même nombre. Sa **matrice de Slutsky** est $S = (S_{ij})$, avec
+$$S_{ij} = \frac{\partial x_i}{\partial p_j} + x_j\,\frac{\partial x_i}{\partial m}.$$
+:::
+
+Rien ici ne parle de goûts. Une telle fonction peut sortir d'un ordinateur.
+
+Cherchons la **dépense** $E(p)$ qu'il faudrait, à chaque prix, pour vivre aussi bien qu'aujourd'hui. Si l'utilité existait, le lemme de Shephard donnerait la pente de $E$ : la quantité achetée. Et la quantité achetée, on la connaît : c'est $x(p, E(p))$.
+
+::: {#def-ig-depense}
+## Dépense passant par une situation
+
+Soit une situation $(\bar p, \bar m)$. Une **dépense passant par** $(\bar p, \bar m)$ est une fonction $E > 0$, de classe $C^1$ sur les prix $p \gg 0$, telle que $E(\bar p) = \bar m$ et
+$$\frac{\partial E}{\partial p_i}(p) = x_i\big(p, E(p)\big) \quad \text{pour tout } i.$$
+:::
+
+L'inconnue est une fonction ; ses dérivées sont données. C'est cela, « intégrer » une demande.
+
+::: {#exm-ig-fil}
+## Le fil rouge, sans l'utilité
+
+On sait seulement que la demande du bien 1 est $x_1 = \frac{m}{2p_1}$. Les prix sont $(30, 60)$, le revenu $1\,200$. Le prix $p_1$ passe à $43{,}2$. Quelle dépense faut-il ?
+:::
+
+**Résolution.** Le long de la hausse, $E'(p_1) = \frac{E}{2p_1}$, donc $(\ln E)' = \frac{1}{2p_1}$ et $E = 1\,200\sqrt{\frac{p_1}{30}}$. Pour $p_1 = 43{,}2$ : $1\,200 \times \sqrt{1{,}44} = 1\,440$.
+
+**Résultat.** Il faut $240$ dinars de plus. C'est la variation compensatrice de *Microéconomie 2* (chapitre 5), trouvée sans jamais écrire $x_1x_2$ (@fig-ig-pente).
+
+::: {#fig-ig-pente}
+
+```{=latex}
+\begin{tikzpicture}[x=0.27cm, y=0.0115cm]
+  \begin{scope}[shift={(-24,-1050)}]
+  \draw[axe] (24,1050) -- (49.5,1050) node[right, etiq] {$p_1$}; \draw[axe] (24,1050) -- (24,1600) node[above, etiq] {dépense};
+  \foreach \m in {1100,1200,1300,1400,1500} {\foreach \p in {26,30,34,38,42,46} {\pgfmathsetmacro{\s}{\m/(2*\p)} \draw[draw=grisA!55, line width=0.7pt] ({\p-1.1},{\m-1.1*\s}) -- ({\p+1.1},{\m+1.1*\s});}}
+  \draw[draw=bleuA, line width=1.7pt] plot[domain=26:47.5, samples=50] ({\x},{1200*sqrt(\x/30)});
+  \node[eq] at (30,1200) {}; \node[eq] at (43.2,1440) {}; \draw[repere] (30,1050) -- (30,1200) -- (24,1200); \draw[repere] (43.2,1050) -- (43.2,1440) -- (24,1440);
+  \node[etiq, anchor=north] at (30,1050) {$30$}; \node[etiq, anchor=north] at (43.2,1050) {$43{,}2$}; \node[etiq, anchor=east] at (24,1200) {$1\,200$}; \node[etiq, anchor=east] at (24,1440) {$1\,440$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+En chaque point, la demande donne une pente (traits gris). La dépense est la courbe qui les suit.
+
+:::
+
+::: {#exm-ig-aire}
+## Quand le revenu ne compte pas
+
+La demande de pain est $x_1 = 120 - 2p_1$, quel que soit le revenu (l'argent restant va à un second bien, de prix $1$). Le prix passe de $30$ à $40$. Quelle compensation faut-il ?
+:::
+
+**Résolution.** $E'(p_1) = 120 - 2p_1$ ne dépend pas de $E$. On intègre : $\int_{30}^{40}(120 - 2p)\,\mathrm{d}p = 1\,200 - 700 = 500$.
+
+**Résultat.** C'est l'aire à gauche de la demande, celle de *Microéconomie 1*. L'aire est donc le cas particulier où l'équation différentielle n'en est pas une.
+
+## Suivre un chemin de prix {#sec-ig-chemin}
+
+### On peut toujours avancer
+
+Quand plusieurs prix changent, on choisit un **chemin** qui mène des anciens aux nouveaux, et l'on compense à chaque pas.
+
+::: {#prp-ig-chemin}
+## Le long d'un chemin
+
+Soit $q(t)$, $0 \le t \le 1$, un chemin de prix strictement positifs, de classe $C^2$, et $m_0 > 0$. L'équation
+$$m'(t) = \sum_jx_j\big(q(t), m(t)\big)\,q_j'(t), \qquad m(0) = m_0,$$
+a une solution et une seule sur $[0, 1]$. Elle reste strictement positive : $m_0\mathrm{e}^{-K} \le m(t) \le m_0\mathrm{e}^K$, où $K$ est le maximum de $\sum_j\frac{|q_j'(t)|}{q_j(t)}$.
+:::
+
+::: {.proof}
+Le second membre est de classe $C^1$ en $(t, m)$ : le théorème de Cauchy-Lipschitz donne une solution unique, au moins pour $t$ petit (*Mathématiques 3*, théorème 10.2, en ajoutant $t$ aux inconnues). Comme $q_jx_j \le m$, on a $|m'| \le \sum_j\frac{m}{q_j}|q_j'| \le Km$, donc $|(\ln m)'| \le K$ : l'encadrement est vrai tant que la solution existe. Elle reste donc dans un segment de $]0, +\infty[$, et elle dure jusqu'à $t = 1$ (*Mathématiques 3*, corollaire 10.1).
+:::
+
+Aucune demande régulière ne peut empêcher le calcul. La question est ailleurs : le résultat dépend-il du chemin ?
+
+::: {#exm-ig-parts}
+## Trois biens, des parts constantes
+
+Une personne consacre $50\,\%$, $30\,\%$ et $20\,\%$ de son revenu à trois biens. Calculer la dépense aux prix $(4, 1, 1)$, puis $(4, 32, 1)$, en partant de $(1, 1, 1)$ et de $100$ dinars. L'ordre compte-t-il ?
+:::
+
+**Résolution.** $x_i = \frac{a_im}{p_i}$, donc $\mathrm{d}(\ln m) = \sum_ia_i\,\mathrm{d}(\ln p_i)$ : chaque prix agit **séparément**. $E = 100\,p_1^{0{,}5}p_2^{0{,}3}p_3^{0{,}2}$. Aux prix $(4, 1, 1)$ : $200$. Aux prix $(4, 32, 1)$ : $200 \times 32^{0{,}3} \approx 566$.
+
+**Résultat.** L'ordre ne compte pas : une somme se fait dans n'importe quel ordre. Ce n'est pas toujours vrai.
+
+### Le détour qui rapporte
+
+::: {#exm-ig-circulaire}
+## Rappel : la demande circulaire
+
+*Microéconomie 2* étudiait la demande $x_1 = \frac{mp_2}{p_1P}$, $x_2 = \frac{mp_3}{p_2P}$, $x_3 = \frac{mp_1}{p_3P}$, avec $P = p_1 + p_2 + p_3$. Est-elle régulière ? On part de $(1, 1, 1)$ et de $9$ dinars ; les prix 1 et 2 doublent. Que faut-il au bout du chemin ?
+:::
+
+**Résolution.** Elle dépense tout : $\frac{m(p_2 + p_3 + p_1)}{P} = m$. Elle est homogène et de classe $C^1$ : régulière. *Microéconomie 2* (exemple 4.17) donne $12{,}89$ si $p_1$ augmente d'abord, et $15{,}08$ si c'est $p_2$.
+
+**Résultat.** Deux chemins, deux dépenses. Il n'y a pas de dépense passant par $((1, 1, 1), 9)$ : une fonction ne peut pas valoir $12{,}89$ et $15{,}08$ au même point.
+
+::: {#def-ig-tour}
+## Tour complet, gain d'un tour
+
+Un **tour complet** des prix est un chemin, fait de segments, qui revient à son point de départ. Le **gain** du tour est la dépense compensée au retour, moins le revenu de départ.
+:::
+
+::: {#exm-ig-pompe}
+## Un tour complet
+
+Avec la même demande, on part de $(1, 1, 1)$ et de $9$ dinars. On monte en augmentant $p_2$ puis $p_1$, et l'on redescend en baissant $p_2$ puis $p_1$. Les prix sont revenus au départ. Et l'argent ?
+:::
+
+**Résolution.** *Montée* : $15{,}08 = 9\sqrt{1{,}5} \times 1{,}6^{2/3}$. *Descente* : c'est l'autre chemin, parcouru à l'envers ; elle divise par $\sqrt{1{,}5} \times 1{,}6^{1/3}$. Il reste $9 \times 1{,}6^{1/3} \approx 10{,}53$.
+
+**Résultat.** À chaque pas, on a rendu à cette personne **exactement** de quoi racheter son panier. Elle finit avec $1{,}53$ dinar de plus, aux prix du départ (@fig-ig-tour). En sens inverse, elle finirait avec $7{,}69$. Qui choisit l'ordre des prix peut la ruiner, sans jamais la léser d'un centime à aucun moment. C'est la pompe à dinars du chapitre 1, en version continue.
+
+::: {#fig-ig-tour}
+
+```{=latex}
+\begin{tikzpicture}[x=4.4cm, y=2.7cm]
+  \draw[axe] (0.6,0.75) -- (2.5,0.75) node[right, etiq] {$p_1$}; \draw[axe] (0.6,0.75) -- (0.6,2.4) node[above, etiq] {$p_2$};
+  \fill[orangeA!12] (1,1) rectangle (2,2);
+  \draw[->, draw=orangeA, line width=1.7pt] (1,1.05) -- (1,1.94); \draw[->, draw=orangeA, line width=1.7pt] (1.03,2) -- (1.96,2);
+  \draw[->, draw=bleuA, line width=1.7pt] (2,1.94) -- (2,1.06); \draw[->, draw=bleuA, line width=1.7pt] (1.96,1) -- (1.05,1);
+  \foreach \a/\b in {1/1, 2/1, 1/2, 2/2} {\node[eq, inner sep=2.2pt] at (\a,\b) {};}
+  \node[etiq, anchor=south east] at (0.97,1.02) {départ : $9$}; \node[etiq, text=orangeA, anchor=south] at (1,2.05) {$11{,}02$}; \node[etiq, text=orangeA, anchor=south] at (2,2.05) {$15{,}08$}; \node[etiq, text=bleuA, anchor=west] at (2.03,1) {$12{,}89$}; \node[etiq, text=bleuA, anchor=north west] at (1.02,0.97) {retour : $10{,}53$};
+\end{tikzpicture}
+```
+
+Un tour complet des prix. La personne est compensée à chaque pas, et pourtant elle s'enrichit.
+
+:::
+
+## La symétrie suffit {#sec-ig-symetrie}
+
+### Un lemme de calcul
+
+Pour comparer des chemins voisins, il faut savoir **dériver** la solution d'une équation différentielle par rapport à un paramètre. *Mathématiques 3* ne l'a pas fait.
+
+::: {#lem-ig-parametre}
+## Dériver par rapport à un paramètre
+
+Soit $f(t, m, \theta)$ de classe $C^1$ pour $t \in [0, 1]$, $m > 0$ et $\theta$ dans un intervalle ouvert. On suppose que, pour chaque $\theta$, l'équation $m' = f(t, m, \theta)$, $m(0) = m_0$, a une solution $m(t, \theta)$ sur $[0, 1]$, et que, pour $\theta$ dans un segment, toutes ces solutions restent dans un même segment de $]0, +\infty[$. Alors $m(t, \theta)$ est dérivable en $\theta$, sa dérivée $z = \frac{\partial m}{\partial\theta}$ est continue, et elle vérifie
+$$z' = \frac{\partial f}{\partial m}\,z + \frac{\partial f}{\partial\theta}, \qquad z(0) = 0.$$
+:::
+
+::: {.proof}
+On fixe $\theta$, et l'on note $\Delta(t) = m(t, \theta + h) - m(t, \theta)$. Tout se passe dans une partie compacte, où les dérivées de $f$ sont bornées par un nombre $L$.
+
+*$\Delta$ est petit comme $h$.* $|\Delta'| \le L(|\Delta| + |h|)$ et $\Delta(0) = 0$. Donc $|\Delta(t)| \le L|h| + L\int_0^t|\Delta|$, et le lemme de Grönwall donne $|\Delta(t)| \le L\mathrm{e}^L|h|$.
+
+*Comparaison avec $z$.* Soit $z$ la solution de l'équation linéaire de l'énoncé. On pose $r = \Delta - hz$. Par le théorème des accroissements finis,
+$$\Delta' = \frac{\partial f}{\partial m}\Delta + \frac{\partial f}{\partial\theta}h + \varepsilon(t), \qquad |\varepsilon(t)| \le \eta(h)\,\big(|\Delta| + |h|\big),$$
+où $\eta(h) \to 0$, car les dérivées de $f$ sont uniformément continues sur un compact (*Mathématiques 2*, théorème 5.8). Donc $r' = \frac{\partial f}{\partial m}r + \varepsilon$, $r(0) = 0$, et Grönwall donne encore $|r(t)| \le C\eta(h)|h|$. Ainsi $\frac{\Delta}{h} \to z$.
+
+*Continuité.* $z$ s'écrit avec des intégrales de fonctions continues de $(t, \theta)$ (*Mathématiques 3*, chapitre 10) : elle est continue.
+:::
+
+### Le théorème
+
+::: {#thm-ig-symetrie}
+## La symétrie rend le chemin indifférent
+
+Soit une demande régulière dont la matrice de Slutsky est **symétrique** en tout point. Par toute situation $(\bar p, \bar m)$ passe une dépense, et une seule.
+:::
+
+::: {.proof}
+*Unicité.* Soit $E$ une dépense passant par $(\bar p, \bar m)$, et $q(t) = \bar p + t(p - \bar p)$. La fonction $m(t) = E(q(t))$ vérifie l'équation de la @prp-ig-chemin, qui a une seule solution. Donc $E(p) = m(1)$ est fixé.
+
+*Existence.* On **définit** $E(p) = m(1, p)$, où $m(t, p)$ est la solution le long du segment de $\bar p$ à $p$. Il faut montrer que $\frac{\partial E}{\partial p_i} = x_i(p, E(p))$. On note $d = p - \bar p$ et
+$$f(t, m, p) = \sum_jd_j\,x_j(\bar p + td, m).$$
+Le @lem-ig-parametre s'applique, avec $p_i$ pour paramètre : $z_i = \frac{\partial m}{\partial p_i}$ existe, est continue, et vérifie
+$$z_i' = \Big(\sum_jd_j\frac{\partial x_j}{\partial m}\Big)z_i + x_i + t\sum_jd_j\frac{\partial x_j}{\partial p_i}.$$
+On devine que $z_i = t\,x_i$, et l'on étudie l'**erreur** $w_i(t) = z_i(t) - t\,x_i\big(q(t), m(t)\big)$. La dérivée de $t\,x_i$ est $x_i + t\sum_jd_j\big(\frac{\partial x_i}{\partial p_j} + x_j\frac{\partial x_i}{\partial m}\big) = x_i + t\sum_jd_jS_{ij}$. En remplaçant $z_i$ par $w_i + t\,x_i$, on trouve
+$$w_i' = \Big(\sum_jd_j\frac{\partial x_j}{\partial m}\Big)w_i + t\sum_jd_j\,(S_{ji} - S_{ij}).$$
+La symétrie annule le dernier terme. Il reste une équation linéaire sans second membre, avec $w_i(0) = 0$ : $w_i = 0$. En $t = 1$, $\frac{\partial E}{\partial p_i} = x_i(p, E(p))$.
+:::
+
+On voit où sert l'hypothèse, et ce qui se passe sans elle : l'erreur $w_i$ grandit au rythme de $S_{ji} - S_{ij}$. L'asymétrie est la **vitesse** à laquelle deux chemins se séparent.
+
+::: {#cor-ig-deux}
+## Avec deux biens, toujours
+
+Par toute situation d'une demande régulière de **deux** biens passe une dépense, et une seule.
+:::
+
+::: {.proof}
+Une demande régulière vérifie $\sum_jS_{ij}p_j = 0$ (en dérivant l'homogénéité et en employant le budget) et $\sum_ip_iS_{ij} = 0$ (en dérivant le budget). Avec deux biens, $S_{12} = -\frac{p_1}{p_2}S_{11}$ et $S_{21} = -\frac{p_1}{p_2}S_{11}$ : la matrice est symétrique.
+:::
+
+Voilà pourquoi Pareto, qui raisonnait souvent sur deux biens, n'avait pas vu la difficulté.
+
+::: {#exm-ig-petit-tour}
+## Mesurer l'asymétrie avec un petit tour
+
+Dans la demande circulaire, en $(1, 1, 1)$ et à $9$ dinars, $S_{12} = 3$ et $S_{21} = 0$ (*Microéconomie 2*, exemple 4.16). On fait le tour de l'@exm-ig-pompe avec des hausses de $10\,\%$ au lieu de $100\,\%$. Prévoir le gain, puis le comparer au calcul : $0{,}027$.
+:::
+
+**Résolution.** Les deux chemins se séparent à la vitesse $S_{12} - S_{21} = 3$. Pour un carré de côté $h$, le gain est proche de $3h^2$ : ici $3 \times 0{,}01 = 0{,}03$.
+
+**Résultat.** L'ordre de grandeur est bon. Pour un tour deux fois plus petit, le gain est environ quatre fois plus petit : il suit la **surface** entourée, non la longueur du tour (@fig-ig-gain).
+
+::: {#fig-ig-gain}
+
+```{=latex}
+\begin{tikzpicture}[x=7.6cm, y=1.9cm]
+  \draw[axe] (0,0) -- (1.12,0) node[right, etiq] {côté $h$}; \draw[axe] (0,0) -- (0,2.15) node[above, etiq] {gain du tour};
+  \foreach \x/\t in {0.2/{0{,}2},0.4/{0{,}4},0.6/{0{,}6},0.8/{0{,}8},1/1} {\draw (\x,0) -- (\x,-0.04); \node[etiq, anchor=north] at (\x,-0.04) {$\t$};} \foreach \y in {1,2} {\draw (0,\y) -- (-0.01,\y); \node[etiq, anchor=east] at (-0.01,\y) {$\y$};}
+  \draw[draw=grisA, line width=1.1pt, dashed] plot[domain=0:0.83, samples=40] ({\x},{3*\x*\x});
+  \draw[draw=orangeA, line width=1.8pt] plot[smooth] coordinates {(0,0) (0.1,0.0273) (0.2,0.1001) (0.4,0.3443) (0.6,0.6805) (0.8,1.0802) (1,1.5265)};
+  \node[eq] at (1,1.5265) {}; \draw[repere] (1,0) -- (1,1.5265); \node[etiq, anchor=west] at (1.02,1.5265) {$1{,}53$};
+  \node[etiq, text=grisA, anchor=east] at (0.72,1.7) {$3h^2$}; \node[etiq, text=orangeA, anchor=west] at (0.62,0.45) {gain exact};
+\end{tikzpicture}
+```
+
+Le gain du tour, selon sa taille. Pour un petit carré, c'est l'asymétrie multipliée par la surface.
+
+:::
+
+::: {.portrait nom="Vito Volterra" dates="1860 – 1940" lieux="Ancône, Florence, Turin, Rome" initiales="VV" image="images/portraits/volterra.jpg" index="Volterra, Vito"}
+**Un mathématicien lit un économiste.** Né à Ancône, orphelin de père à deux ans, il grandit à Florence dans une famille sans ressources. Professeur à Pise, à Turin, puis à Rome, il est l'un des fondateurs de l'analyse fonctionnelle. En 1906, il rend compte avec bienveillance du *Manuale* de Pareto, et glisse une remarque : à partir de trois biens, l'existence d'une utilité est une hypothèse. En 1931, il refuse le serment de fidélité au régime fasciste ; il perd sa chaire, puis sa place dans les académies italiennes.
+
+**Lien avec le chapitre.** Sa remarque est le @cor-ig-deux et l'@exm-ig-circulaire. Pareto répond en cherchant un sens économique à l'ordre des consommations.
+
+::: {.plusloin}
+@Volterra1906 ; @Montesano2006 ; notice de l'archive MacTutor [@MacTutorVolterra].
+:::
+:::
+
+::: {#prp-ig-tour}
+## Pas de détour rentable
+
+Pour une demande régulière, les deux affirmations suivantes sont équivalentes.
+
+1. La matrice de Slutsky est symétrique en tout point.
+2. Après tout tour complet des prix, fait de segments, la dépense compensée revient à sa valeur de départ.
+:::
+
+::: {.proof}
+*1 implique 2.* Soit $E$ la dépense passant par le départ. Le long du tour, $E(q(t))$ est la solution de l'équation. Au retour, elle vaut $E(\bar p) = \bar m$.
+
+*2 implique 1.* On fixe $(\bar p, \bar m)$. Deux chemins de même arrivée donnent la même dépense, sinon l'un suivi de l'autre à l'envers ferait un tour qui ne revient pas à sa valeur. On note $E(p)$ cette dépense commune. En arrivant en $p$ par un segment parallèle à l'axe $i$, on lit $\frac{\partial E}{\partial p_i} = x_i(p, E(p))$. Ces dérivées sont de classe $C^1$, donc $E$ est de classe $C^2$, et
+$$\frac{\partial^2E}{\partial p_j\partial p_i} = \frac{\partial x_i}{\partial p_j} + \frac{\partial x_i}{\partial m}\frac{\partial E}{\partial p_j} = S_{ij}\big(p, E(p)\big).$$
+D'après Schwarz, $S$ est symétrique en $(\bar p, \bar m)$.
+:::
+
+## Le signe suffit {#sec-ig-signe}
+
+La symétrie donne une dépense. Est-ce la dépense de quelqu'un qui **choisit bien** ?
+
+::: {#prp-ig-signe}
+## Les propriétés de la dépense
+
+Soit $E$ une dépense passant par une situation, pour une demande régulière.
+
+1. $E$ est croissante et homogène de degré $1$.
+2. Sa hessienne en $p$ est $S\big(p, E(p)\big)$.
+3. $E$ est concave si et seulement si $\sum_{i, j}h_iS_{ij}\big(p, E(p)\big)h_j \le 0$ pour tous $p \gg 0$ et $h \in \mathbb{R}^n$.
+:::
+
+::: {.proof}
+*1.* Les dérivées $x_i$ sont positives ou nulles. De plus $\sum_ip_i\frac{\partial E}{\partial p_i} = p \cdot x(p, E(p)) = E(p)$ : la dérivée de $s \mapsto \frac{E(sp)}{s}$ est nulle, donc $E(sp) = sE(p)$. *2.* C'est le calcul fait à la fin de la preuve précédente. *3.* Une fonction de classe $C^2$ est concave si et seulement si sa hessienne est partout semi-définie négative (*Mathématiques 2*, théorème 8.3).
+:::
+
+::: {#exm-ig-convexe}
+## Symétrique, et pourtant absurde
+
+La demande de deux biens est $x_1 = \frac{mp_1}{p_1^2 + p_2^2}$, $x_2 = \frac{mp_2}{p_1^2 + p_2^2}$. Trouver la dépense passant par les prix $(3, 4)$ et $25$ dinars. Vient-elle d'une utilité ?
+:::
+
+**Résolution.** $\mathrm{d}(\ln E) = \frac{p_1\mathrm{d}p_1 + p_2\mathrm{d}p_2}{p_1^2 + p_2^2}$, donc $E = k\sqrt{p_1^2 + p_2^2}$, avec $k = 5$. C'est une distance : une fonction **convexe**. En $(3, 4)$, $S_{11} = 0{,}64 > 0$.
+
+**Résultat.** Non. Au prix $(3, 4)$, on achète $(3, 4)$. Le bien 1 passe à $4$ dinars ; compensée, la personne en achète $3{,}54$, davantage qu'avant. Elle achète plus de ce qui devient plus cher. Tous les tours reviennent à leur point de départ, et cependant personne ne choisirait ainsi (@fig-ig-convexe).
+
+::: {#fig-ig-convexe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.92cm, y=0.135cm]
+  \begin{scope}
+    \draw[axe] (0,0) -- (6.4,0) node[right, etiq] {$p_1$}; \draw[axe] (0,0) -- (0,38) node[above, etiq] {dépense};
+    \draw[draw=vertA, line width=1.7pt] plot[domain=0.05:6, samples=70] ({\x},{25*(\x/3)^0.36}); \draw[draw=rougeA, line width=1.7pt] plot[domain=0:6, samples=60] ({\x},{5*sqrt(\x*\x+16)});
+    \draw[draw=bleuA, line width=1pt, dashed] (0,16) -- (6.2,34.6); \node[eq] at (3,25) {};
+    \node[etiq, text=rougeA, anchor=south east] at (5.6,34.6) {convexe}; \node[etiq, text=vertA, anchor=west] at (0.85,10.5) {concave}; \node[etiq, text=bleuA, anchor=west] at (5.2,28.5) {racheter le panier};
+    \draw[repere] (3,0) -- (3,25); \node[etiq, anchor=north] at (3,0) {$3$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux dépenses passant par la même situation. Racheter l'ancien panier coûte ce que dit la droite. Une dépense bien choisie est au-dessous (en vert, des parts constantes) ; l'autre est au-dessus : elle coûte plus que de ne rien changer.
+
+:::
+
+La figure donne le sens du signe. Si $E$ est concave, elle est sous sa tangente : s'adapter coûte **au plus** ce que coûterait l'ancien panier. La @fig-ig-verdict rassemble les deux contrôles.
+
+::: {#fig-ig-verdict}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 14mm, font=\small]
+  \node[boite=bleuA, text width=50mm] (d) {Une demande régulière};
+  \node[decision, below=of d, text width=24mm] (a) {$S$ symétrique ?};
+  \node[boite=rougeA, text width=54mm, right=of a] (na) {Pas de dépense : la compensation\\ dépend du chemin};
+  \node[decision, below=of a, text width=24mm] (b) {$S$ de signe\\ négatif ?};
+  \node[boite=orangeA, text width=54mm, right=of b] (nb) {Une dépense, mais non concave :\\ personne ne choisit ainsi};
+  \node[boite=vertA, text width=60mm, below=of b] (o) {Une utilité (th.~\ref*{thm-ig-hurwicz}), et une seule\\ si elle est continue (prop.~\ref*{prp-ig-unicite})};
+  \draw[fleche] (d) -- (a); \draw[fleche] (a) -- node[above, etiq] {non} (na); \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (b) -- node[above, etiq] {non} (nb); \draw[fleche] (b) -- node[right, etiq] {oui} (o);
+\end{tikzpicture}
+```
+
+Organigramme : cette demande a-t-elle une utilité ?
+
+:::
+
+## Le théorème {#sec-ig-theoreme}
+
+### Expliquer une demande
+
+::: {#def-ig-expliquer}
+## Expliquer une demande
+
+Une fonction $u : \mathbb{R}^n_+ \to \mathbb{R}$ **explique** la demande $x(p, m)$ si, pour tous $p \gg 0$ et $m > 0$ :
+
+1. $u\big(x(p, m)\big) \ge u(y)$ pour tout $y \ge 0$ tel que $p \cdot y \le m$ ;
+2. plus riche, on vit mieux : $m \mapsto u\big(x(p, m)\big)$ est strictement croissante.
+:::
+
+La seconde condition est vraie pour toute utilité sans satiété. Elle écarte les utilités constantes du chapitre 2.
+
+Il reste à trouver $u$. L'idée est de mesurer la satisfaction en dinars, à des prix choisis une fois pour toutes.
+
+::: {#def-ig-etalon}
+## Revenu étalon
+
+On suppose que par toute situation passe une dépense, et une seule. Soit $\bar p \gg 0$ des **prix de référence**. Le **revenu étalon** de la situation $(p, m)$ est la valeur en $\bar p$ de la dépense qui passe par $(p, m)$ : on le note $\mu(p, m)$.
+:::
+
+C'est le revenu qu'il faudrait, aux prix de référence, pour vivre aussi bien qu'avec $m$ aux prix $p$. Toutes les situations d'une même dépense ont le même revenu étalon.
+
+::: {#prp-ig-etalon}
+## Plus de revenu, plus de revenu étalon
+
+À prix fixés, $\mu(p, m)$ est continu et strictement croissant en $m$.
+:::
+
+::: {.proof}
+$\mu(p, m)$ s'obtient en suivant l'équation de la @prp-ig-chemin de $p$ à $\bar p$, en partant de $m$. Deux solutions différentes ne se croisent jamais : celle qui part de plus haut arrive plus haut. La continuité par rapport au départ est dans *Mathématiques 3* (corollaire 10.2).
+:::
+
+### L'énoncé et sa preuve
+
+::: {#thm-ig-hurwicz}
+## Intégrabilité (d'après Hurwicz et Uzawa)
+
+Une demande régulière peut être expliquée par une utilité si et seulement si sa matrice de Slutsky est, en tout point, **symétrique** et de **signe négatif** : $\sum_{i, j}h_iS_{ij}h_j \le 0$. La fonction
+$$u(y) = \inf_{q \gg 0}\mu(q, q \cdot y) \quad (y \ne 0), \qquad u(0) = 0,$$
+est alors croissante, quasi-concave, et l'explique.
+:::
+
+::: {.proof}
+**Les conditions suffisent.** Par toute situation passe une seule dépense (@thm-ig-symetrie), et elle est concave (@prp-ig-signe). Si $y \ge 0$ et $y \ne 0$, alors $q \cdot y > 0$ pour $q \gg 0$ : $u$ est bien définie, et positive ou nulle.
+
+*Aucun panier accessible ne fait mieux que $\mu(p, m)$.* Si $p \cdot y \le m$, alors $u(y) \le \mu(p, p \cdot y) \le \mu(p, m)$.
+
+*Le panier $x = x(p, m)$ l'atteint.* Soit $E$ la dépense passant par $(p, m)$. Elle est sous sa tangente en $p$ : pour tout $q \gg 0$,
+$$E(q) \le E(p) + \nabla E(p) \cdot (q - p) = m + x \cdot (q - p) = q \cdot x.$$
+Donc $\mu(q, q \cdot x) \ge \mu(q, E(q)) = \mu(p, m)$, et $u(x) \ge \mu(p, m)$. Ainsi $u(x(p, m)) = \mu(p, m)$ : c'est le maximum, et il est strictement croissant en $m$ (@prp-ig-etalon).
+
+*Forme de $u$.* Si $y' \ge y$, alors $q \cdot y' \ge q \cdot y$ : $u$ est croissante. L'ensemble $\{y : u(y) \ge c\}$ est défini par des inégalités $q \cdot y \ge$ constante, une pour chaque $q$ : il est convexe.
+
+**Elles sont nécessaires.** Soit $u$ une utilité quelconque qui explique la demande, et $(\bar p, \bar m)$ une situation. On note $\bar u = u(x(\bar p, \bar m))$ et
+$$e(q) = \inf\{q \cdot y : y \ge 0,\ u(y) \ge \bar u\}.$$
+C'est un infimum de fonctions linéaires de $q$ : $e$ est concave. Un panier $y$ avec $u(y) \ge \bar u$ coûte au moins $\bar m$ aux prix $\bar p$, sinon un revenu inférieur à $\bar m$ donnerait déjà $\bar u$, contre la condition 2. Donc $e(\bar p) = \bar m$. Une fonction concave, positive ou nulle, strictement positive en un point intérieur, l'est partout : $e > 0$.
+
+Soit $m > e(q)$. Un panier $y$ avec $u(y) \ge \bar u$ coûte moins de $m$ : plus riche que nécessaire, on obtient $u(x(q, m)) > \bar u$. Alors $q' \cdot x(q, m) \ge e(q')$ pour tout $q'$. On fait tendre $m$ vers $e(q)$ ; la demande est continue :
+$$q' \cdot x\big(q, e(q)\big) \ge e(q') \quad \text{pour tout } q', \text{ avec égalité si } q' = q.$$
+Le vecteur $g(q) = x(q, e(q))$ est donc un sur-gradient de $e$ en $q$, et il est continu en $q$. Alors $e$ est dérivable, de gradient $g$ : en effet, pour $q' = q + h$,
+$$0 \le g(q) \cdot h - \big(e(q + h) - e(q)\big) \le \big(g(q) - g(q + h)\big) \cdot h.$$
+Ainsi $e$ est une dépense passant par $(\bar p, \bar m)$. Elle est concave : sa hessienne en $\bar p$, qui est $S(\bar p, \bar m)$, est symétrique et de signe négatif.
+:::
+
+La démonstration de la nécessité ne suppose **rien** de $u$, pas même la continuité. Les deux traces de Slutsky sont donc tout ce que la rationalité impose à une demande régulière, et rien de moins.
+
+::: {#exm-ig-retrouver}
+## Une demande sans utilité connue
+
+Une étude donne $x_1 = \dfrac{m}{\sqrt{p_1}(\sqrt{p_1} + \sqrt{p_2})}$ et $x_2 = \dfrac{m}{\sqrt{p_2}(\sqrt{p_1} + \sqrt{p_2})}$. Trouver la dépense passant par les prix $(1, 4)$ et $12$ dinars.
+:::
+
+**Résolution.** On vérifie d'abord : $p_1x_1 + p_2x_2 = m$. Puis $\mathrm{d}(\ln E) = \frac{1}{\sqrt{p_1} + \sqrt{p_2}}\left(\frac{\mathrm{d}p_1}{\sqrt{p_1}} + \frac{\mathrm{d}p_2}{\sqrt{p_2}}\right) = 2\,\frac{\mathrm{d}(\sqrt{p_1} + \sqrt{p_2})}{\sqrt{p_1} + \sqrt{p_2}}$. Donc
+$$E(p) = 12\,\frac{(\sqrt{p_1} + \sqrt{p_2})^2}{9}.$$
+
+**Résultat.** Aux prix $(4, 4)$, il faudrait $12 \times \frac{16}{9} \approx 21{,}33$ dinars. À la situation de départ, $x = (4, 2)$ ; $S_{11} = -\frac43$ et $S_{22} = -\frac{1}{12}$ : le signe est bon.
+
+::: {#exm-ig-utilite}
+## Et maintenant, l'utilité
+
+Trouver $u$ pour cette demande, avec les prix de référence $(1, 4)$.
+:::
+
+**Résolution.** Le revenu étalon est $\mu(q, m) = \frac{9m}{(\sqrt{q_1} + \sqrt{q_2})^2}$. Donc
+$$u(y) = 9\inf_q\frac{q_1y_1 + q_2y_2}{(\sqrt{q_1} + \sqrt{q_2})^2}.$$
+L'inégalité de Cauchy-Schwarz donne $(\sqrt{q_1} + \sqrt{q_2})^2 \le (q_1y_1 + q_2y_2)\left(\frac{1}{y_1} + \frac{1}{y_2}\right)$, avec égalité quand $\sqrt{q_1}\,y_1 = \sqrt{q_2}\,y_2$. D'où
+$$u(y) = \frac{9y_1y_2}{y_1 + y_2}.$$
+
+**Résultat.** On vérifie : $u(4, 2) = \frac{9 \times 8}{6} = 12$, le revenu étalon du départ. On n'a rien deviné. La demande, une intégrale, un minimum : l'utilité est là (@fig-ig-enveloppe).
+
+::: {#fig-ig-enveloppe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.92cm, y=0.92cm]
+  \draw[axe] (0,0) -- (9,0) node[right, etiq] {$y_1$}; \draw[axe] (0,0) -- (0,7) node[above, etiq] {$y_2$};
+  \begin{scope}\clip (0,0) rectangle (8.7,6.8);
+    \foreach \a in {0.45,0.7,1,1.4142,2,2.8,4,6} {\draw[draw=grisA!60, line width=0.8pt] (0,{1.3333*(1+\a)*(1+\a)/(\a*\a)}) -- ({1.3333*(1+\a)*(1+\a)},0);}
+    \draw[draw=bleuA, line width=1.9pt] plot[domain=1.62:8.7, samples=80] ({\x},{1.3333*\x/(\x-1.3333)});
+  \end{scope}
+  \node[eq] at (4,2) {}; \node[etiq, anchor=south west] at (4.1,2.1) {$(4, 2)$}; \node[etiq, text=bleuA, anchor=west] at (2.35,4.7) {$u(y) = 12$}; \node[etiq, text=grisA, anchor=west] at (5.6,3.6) {$q \cdot y = E(q)$};
+\end{tikzpicture}
+```
+
+Chaque droite est un budget qui permet, aux prix $q$, de vivre aussi bien. La courbe d'indifférence est ce qui reste au-dessus de toutes.
+
+:::
+
+### Une seule utilité
+
+::: {#prp-ig-unicite}
+## Unicité, à l'échelle près
+
+Deux utilités qui expliquent la même demande régulière, et qui sont **continues**, classent de la même façon tous les paniers que cette demande peut acheter.
+:::
+
+::: {.proof}
+Soit $u$ l'une d'elles, $x = x(p, m)$ et $x' = x(p', m')$. D'après la preuve du théorème, $\{q \cdot y : u(y) \ge u(x)\}$ a pour borne inférieure $E(q)$, où $E$ est **la** dépense passant par $(p, m)$. Si $m' > E(p')$, alors $u(x') > u(x)$. Si $m' < E(p')$, $x'$ coûte trop peu pour atteindre $u(x)$ : $u(x') < u(x)$. Par continuité, $u(x') = u(x)$ si $m' = E(p')$. Le classement de $x$ et $x'$ est donc celui de $m'$ et $E(p')$, où $u$ n'intervient plus.
+:::
+
+Au chapitre 2, trois tickets laissaient une infinité d'utilités. Avec toute la demande, il n'en reste qu'une, à l'échelle près. L'échelle, elle, ne se voit jamais : $\frac{9y_1y_2}{y_1 + y_2}$ ou son logarithme, c'est tout un.
+
+::: {.attention titre="Continue ou non ?"}
+L'utilité du @thm-ig-hurwicz est continue le long des achats, à prix fixés. Rien ne garantit qu'elle le soit partout, près des axes par exemple. Jackson a donné des conditions pour qu'il existe une utilité continue [@Jackson1986]. Quand la demande est continue mais **non dérivable**, une même demande peut même venir de deux préférences différentes : c'est un résultat de Mas-Colell [@MasColell1977].
+:::
+
+::: {#exm-ig-reference}
+## Changer de prix de référence
+
+Pour la demande de l'@exm-ig-retrouver, comparer deux situations : $12$ dinars aux prix $(1, 4)$, ou $20$ dinars aux prix $(4, 4)$. Refaire le calcul avec les prix de référence $(4, 4)$.
+:::
+
+**Résolution.** *Référence $(1, 4)$* : $12$, contre $\frac{9 \times 20}{16} = 11{,}25$. *Référence $(4, 4)$* : $\frac{16 \times 12}{9} \approx 21{,}33$, contre $20$.
+
+**Résultat.** La première situation est meilleure dans les deux cas. Les **nombres** changent avec la référence, le classement jamais. L'écart en dinars, $0{,}75$ ou $1{,}33$, dépend de la référence : c'est toute la différence entre variation équivalente et variation compensatrice.
+
+## Mesurer exactement {#sec-ig-mesurer}
+
+Revenons au maire. La demande d'un seul bien, les autres prix ne bougeant pas, forme avec « tout le reste » un système de deux biens. Le @cor-ig-deux s'applique : on peut toujours intégrer. Hausman en a tiré des formules prêtes à l'emploi.
+
+::: {#prp-ig-hausman}
+## Demande linéaire (d'après Hausman)
+
+Près des prix et du revenu étudiés, la demande d'un bien est $x = a - bp + cm$, avec $c \ne 0$ ; les autres prix sont constants. Le prix passe de $p_0$ à $p_1$. On note $\Delta = p_1 - p_0$, $x_0$ et $x_1$ les achats avant et après, au même revenu $m$, et $k = \frac{b}{c^2}$. Les variations compensatrice et équivalente sont
+$$C = \mathrm{e}^{c\Delta}\left(\frac{x_0}{c} - k\right) - \left(\frac{x_1}{c} - k\right), \qquad E = \left(\frac{x_0}{c} - k\right) - \mathrm{e}^{-c\Delta}\left(\frac{x_1}{c} - k\right).$$
+La condition de signe est $x \le \frac bc$ si $c > 0$, et $x \ge \frac bc$ si $c < 0$ (toujours vrai quand $b \ge 0$).
+:::
+
+::: {.proof}
+La dépense vérifie $E'(p) = a - bp + cE(p)$. On pose $y(p) = \frac{a - bp + cE(p)}{c} - k$. Alors $y' = \frac{-b + cE'}{c} = \frac{-b}{c} + (a - bp + cE) = c\,y$. Donc $y(p_1) = \mathrm{e}^{c\Delta}y(p_0)$.
+
+*Compensatrice.* On part de $m$ en $p_0$ : $y(p_0) = \frac{x_0}{c} - k$. En $p_1$, la dépense est $m + C$ : $y(p_1) = \frac{x_1 + cC}{c} - k$. On isole $C$. *Équivalente.* On part de $m$ en $p_1$ et l'on revient en $p_0$, où la dépense est $m - E$ : $\frac{x_0 - cE}{c} - k = \mathrm{e}^{-c\Delta}\left(\frac{x_1}{c} - k\right)$.
+
+*Signe.* $S_{11} = -b + cx \le 0$.
+:::
+
+::: {#exm-ig-hausman}
+## Une hausse de vingt dinars
+
+La demande est $x = 30 - 0{,}5p + 0{,}01m$. Le revenu est $1\,000$, le prix passe de $20$ à $40$. Calculer $C$ et $E$, et les comparer à l'aire ordinaire.
+:::
+
+**Résolution.** $x_0 = 30$, $x_1 = 20$, $k = \frac{0{,}5}{0{,}0001} = 5\,000$, $c\Delta = 0{,}2$. Alors $\frac{x_0}{c} - k = -2\,000$ et $\frac{x_1}{c} - k = -3\,000$.
+$$C = -2\,000\,\mathrm{e}^{0{,}2} + 3\,000 \approx 557{,}2, \qquad E = -2\,000 + 3\,000\,\mathrm{e}^{-0{,}2} \approx 456{,}2.$$
+L'aire ordinaire est $\frac{30 + 20}{2} \times 20 = 500$. La condition de signe, $x \le 50$, est vérifiée.
+
+**Résultat.** $456 < 500 < 557$. L'aire est entre les deux, à une dizaine de pour cent de chacune. Si l'on ne cherche que la perte, elle n'est pas mauvaise.
+
+::: {#exm-ig-charge}
+## La même hausse est une taxe
+
+La hausse de l'@exm-ig-hausman est une taxe de $20$ dinars. Calculer la charge : ce que l'on perd au-delà de ce que l'État reçoit. Comparer au triangle habituel.
+:::
+
+**Résolution.** On compense la famille. Elle achète alors $x_1 + cC = 20 + 5{,}57 = 25{,}57$ unités, et la taxe rapporte $20 \times 25{,}57 \approx 511{,}4$. Charge : $557{,}2 - 511{,}4 \approx 45{,}8$. Le triangle sous la demande ordinaire vaut $\frac{(30 - 20) \times 20}{2} = 100$.
+
+**Résultat.** Le triangle annonce **plus du double** (@fig-ig-charge). La petite erreur sur la perte devient énorme sur la charge, qui est une petite différence entre deux grands nombres. C'est le message de Hausman : puisque le calcul exact est possible, il n'y a plus de raison de s'en passer.
+
+::: {#fig-ig-charge}
+
+```{=latex}
+\begin{tikzpicture}[x=0.24cm, y=0.135cm]
+  \draw[axe] (0,0) -- (37,0) node[right, etiq] {quantité}; \draw[axe] (0,0) -- (0,48) node[above, etiq] {prix};
+  \fill[rougeA!28] (20,40) -- (30,20) -- (20,20) -- cycle;
+  \fill[vertA!55] (25.57,40) -- plot[domain=40:20, samples=30] ({30-0.5*\x+0.01*(50*\x+2000-2000*exp(0.01*(\x-20)))},{\x}) -- (25.57,20) -- cycle;
+  \draw[draw=orangeA, line width=1.6pt] (17,46) -- (34,12);
+  \draw[draw=vertA, line width=1.6pt] plot[domain=12:46, samples=40] ({30-0.5*\x+0.01*(50*\x+2000-2000*exp(0.01*(\x-20)))},{\x});
+  \draw[repere] (0,20) -- (30,20); \draw[repere] (0,40) -- (25.57,40); \draw[repere] (20,0) -- (20,40); \draw[repere] (25.57,0) -- (25.57,40);
+  \node[eq] at (30,20) {}; \node[eq] at (20,40) {}; \node[eq] at (25.57,40) {};
+  \node[etiq, anchor=east] at (0,20) {$20$}; \node[etiq, anchor=east] at (0,40) {$40$}; \node[etiq, anchor=north] at (20,0) {$20$}; \node[etiq, anchor=north] at (25.57,0) {$25{,}6$}; \node[etiq, anchor=north] at (30.6,0) {$30$};
+  \node[etiq, text=orangeA, anchor=east] at (16.8,45.5) {ordinaire}; \node[etiq, text=vertA, anchor=west] at (24.8,45.5) {compensée}; \node[etiq, text=vertA, anchor=west] at (29.5,31) {charge : $45{,}8$}; \draw[draw=vertA!80] (29.4,30.5) -- (26.6,28); \node[etiq, text=rougeA, anchor=east] at (17.5,29) {triangle : $100$}; \draw[draw=rougeA!80] (17.6,28.8) -- (21.5,27);
+\end{tikzpicture}
+```
+
+La charge est la petite aire verte, sous la demande **compensée**. Le triangle rouge emploie la mauvaise demande.
+
+:::
+
+::: {#exm-ig-petit}
+## Quand l'aire suffit
+
+Reprendre avec un effet de revenu dix fois plus faible : $x = 39 - 0{,}5p + 0{,}001m$.
+:::
+
+**Résolution.** Les achats sont encore $30$ et $20$. $k = 500\,000$, $c\Delta = 0{,}02$. $C = 505{,}4$, $E = 495{,}4$ ; la charge est $95{,}3$.
+
+**Résultat.** L'aire se trompe de $1\,\%$ sur la perte et le triangle de $5\,\%$ sur la charge. Pour un bien qui pèse peu dans le budget, les vieilles méthodes tiennent. Le calcul exact dit **quand**.
+
+::: {#exm-ig-incertain}
+## Et si l'on connaît mal l'effet de revenu ?
+
+On est sûr des achats, $30$ puis $20$, et de $b = 0{,}5$. On ne connaît pas $c$. Jusqu'où peut-il aller ? Entre quelles bornes sont $C$ et la charge ?
+:::
+
+**Résolution.** Le signe exige $x_0 = 30 \le \frac{0{,}5}{c}$, donc $c \le \frac{1}{60}$. À cette limite, $k = 1\,800 = \frac{x_0}{c}$ : le premier terme de $C$ s'annule, et $C = 1\,800 - 1\,200 = 600$. C'est le prix de l'ancien panier, $20 \times 30$ : compensée, la famille n'adapte rien, et la charge est nulle. Pour $c$ voisin de $0$, $C$ est voisin de $500$ et la charge de $100$.
+
+**Résultat.** $C$ est entre $500$ et $600$ : on le connaît assez bien. La charge est entre $0$ et $100$ : on n'en sait **rien** (@fig-ig-incertain). Pour dire ce que coûte une taxe au-delà de ce qu'elle rapporte, il faut estimer l'effet de revenu avec soin.
+
+::: {#fig-ig-incertain}
+
+```{=latex}
+\begin{tikzpicture}[x=0.5cm, y=0.0085cm]
+  \draw[axe] (0,0) -- (18.3,0) node[right, etiq] {$1\,000\,c$}; \draw[axe] (0,0) -- (0,660) node[above, etiq] {dinars};
+  \foreach \y in {100,200,300,400,500,600} {\draw[draw=grisA!22] (0,\y) -- (17.4,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};} \foreach \x in {5,10,15} {\draw (\x,0) -- (\x,-8); \node[etiq, anchor=north] at (\x,-8) {$\x$};}
+  \draw[draw=orangeA, line width=1.7pt] plot[smooth] coordinates {(0.05,500.3) (1,505.4) (4,521.9) (8,545.1) (10,557.2) (12,569.6) (15,588.9) (16.667,600)};
+  \draw[draw=bleuA, line width=1.7pt] plot[smooth] coordinates {(0.05,499.8) (1,495.4) (4,481.8) (8,464.5) (10,456.2) (12,448.1) (15,436.3) (16.6,430.2)};
+  \draw[draw=vertA, line width=1.7pt] plot[smooth] coordinates {(0.05,99.8) (1,95.3) (4,80.2) (8,57.9) (10,45.8) (12,32.9) (15,12.2) (16.667,0)};
+  \draw[draw=rougeA, line width=1pt, dashed] (16.667,0) -- (16.667,640); \node[etiq, text=rougeA, anchor=west] at (16.8,250) {signe};
+  \node[etiq, text=orangeA, anchor=south] at (6,548) {$C$}; \node[etiq, text=bleuA, anchor=north] at (6,462) {$E$}; \node[etiq, text=vertA, anchor=south west] at (6,75) {charge};
+\end{tikzpicture}
+```
+
+Les mêmes achats, plusieurs effets de revenu possibles. À droite du trait rouge, aucune utilité n'explique la demande.
+
+:::
+
+La @fig-ig-demarche résume ce que ferait le bureau d'études.
+
+::: {#fig-ig-demarche}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5.5mm and 12mm, font=\small]
+  \node[boite=bleuA, text width=56mm] (a) {Estimer une demande};
+  \node[decision, below=of a, text width=24mm, inner sep=1pt] (b) {Budget,\\ homogénéité ?};
+  \node[boite=rougeA, text width=46mm, right=of b] (nb) {Revoir la formule};
+  \node[decision, below=of b, text width=24mm, inner sep=1pt] (c) {Symétrie, signe,\\ là où l'on calcule ?};
+  \node[boite=orangeA, text width=46mm, right=of c] (nc) {Aucune mesure n'a de sens :\\ le résultat dépend du chemin};
+  \node[boite=grisA, text width=56mm, below=of c] (d) {Intégrer, des anciens prix aux nouveaux};
+  \node[boite=vertA, text width=56mm, below=of d] (e) {Perte exacte, charge exacte,\\ avec une marge d'erreur};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {non} (nb); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {non} (nc); \draw[fleche] (c) -- node[right, etiq] {oui} (d); \draw[fleche] (d) -- (e);
+\end{tikzpicture}
+```
+
+Organigramme : de la demande estimée à la perte.
+
+:::
+
+## Construire une demande qui marche {#sec-ig-systeme}
+
+On peut prendre le problème à l'envers. Au lieu de tester une demande, partir d'une **dépense**, et la dériver. La symétrie est alors gratuite.
+
+::: {#def-ig-aids}
+## Système presque idéal
+
+Soit des nombres $\alpha_0$, $\alpha_i$, $\beta_i$, $\gamma_{ij}$. Le **système presque idéal** donne à chaque bien la part de budget
+$$w_i = \alpha_i + \sum_j\gamma_{ij}\ln p_j + \beta_i\ln\frac{m}{P}, \qquad \ln P = \alpha_0 + \sum_k\alpha_k\ln p_k + \frac12\sum_{k, l}\gamma_{kl}\ln p_k\ln p_l.$$
+:::
+
+Le nom anglais est *Almost Ideal Demand System* [@DeatonMuellbauer1980]. Les parts sont presque linéaires : on peut les estimer par régression. $\beta_i > 0$ désigne un bien de luxe, $\beta_i < 0$ un bien de première nécessité.
+
+::: {#prp-ig-aids}
+## Ce que les paramètres garantissent
+
+On suppose $\sum_i\alpha_i = 1$, $\sum_i\beta_i = 0$, $\sum_j\gamma_{ij} = 0$ et $\gamma_{ij} = \gamma_{ji}$. Là où toutes les parts sont strictement positives, le système vérifie le budget, l'homogénéité et la **symétrie** de Slutsky. Aux prix $(1, \dots, 1)$ et au revenu $\mathrm{e}^{\alpha_0}$,
+$$\frac{S_{ij}}{m} = \gamma_{ij} + w_iw_j \ (i \ne j), \qquad \frac{S_{ii}}{m} = \gamma_{ii} + w_i^2 - w_i.$$
+:::
+
+::: {.proof}
+*Budget.* $\sum_iw_i = 1 + 0 + 0$, car $\sum_i\gamma_{ij} = 0$ par symétrie. *Homogénéité.* Multiplier les prix et le revenu par $s$ ajoute $\ln s$ à $\ln m$, et $\ln s\sum_k\alpha_k = \ln s$ à $\ln P$ ; les autres termes ne changent pas.
+
+*Symétrie.* On pose, pour chaque nombre $v$, $\ln E_v(p) = \ln P(p) + v\,p_1^{\beta_1} \cdots p_n^{\beta_n}$. On dérive par rapport à $\ln p_i$ :
+$$\frac{\partial\ln E_v}{\partial\ln p_i} = \alpha_i + \sum_j\gamma_{ij}\ln p_j + \beta_iv\prod_kp_k^{\beta_k} = \alpha_i + \sum_j\gamma_{ij}\ln p_j + \beta_i\ln\frac{E_v}{P} = w_i(p, E_v).$$
+Donc $\frac{\partial E_v}{\partial p_i} = \frac{w_iE_v}{p_i} = x_i(p, E_v)$. En choisissant $v$, on fait passer une telle fonction par toute situation. Sa hessienne est $S$ (même calcul qu'à la @prp-ig-tour) : $S$ est symétrique.
+
+*Au point donné*, $\ln\frac mP = 0$ et $w_i = \alpha_i$. En dérivant $x_i = \frac{w_im}{p_i}$, on trouve $\frac{\partial x_i}{\partial p_j} = m(\gamma_{ij} - \beta_iw_j) - \delta_{ij}mw_i$ et $x_j\frac{\partial x_i}{\partial m} = mw_j(w_i + \beta_i)$, où $\delta_{ij}$ vaut $1$ si $i = j$ et $0$ sinon. La somme donne la formule.
+:::
+
+Le **signe**, lui, n'est pas garanti. Il faut le vérifier, là où l'on se sert du système.
+
+::: {#exm-ig-aids}
+## Alimentation, logement, transport
+
+Trois biens de parts $0{,}5$, $0{,}3$ et $0{,}2$ aux prix $(1, 1, 1)$. On a estimé $\gamma_{11} = 0{,}10$, $\gamma_{12} = -0{,}06$, $\gamma_{13} = -0{,}04$, $\gamma_{22} = 0{,}08$, $\gamma_{23} = -0{,}02$, $\gamma_{33} = 0{,}06$. Le signe est-il bon ? Et si $\gamma_{11}$ valait $0{,}30$ ?
+:::
+
+**Résolution.** Les lignes ont bien une somme nulle. Diagonale de $\frac Sm$ : $0{,}10 + 0{,}25 - 0{,}50 = -0{,}15$ ; $0{,}08 + 0{,}09 - 0{,}30 = -0{,}13$ ; $0{,}06 + 0{,}04 - 0{,}20 = -0{,}10$. Hors diagonale : $0{,}09$ ; $0{,}06$ ; $0{,}04$. Le premier mineur est négatif, le deuxième, $0{,}15 \times 0{,}13 - 0{,}09^2 = 0{,}0114$, positif, et le déterminant est nul (*Mathématiques 2*, chapitre 8) : le signe est bon.
+
+Avec $\gamma_{11} = 0{,}30$, la première case vaut $+0{,}05$ : refusé, quel que soit le reste.
+
+**Résultat.** Un coefficient propre trop grand veut dire que la part augmente beaucoup avec le prix, donc que la quantité baisse trop peu. Une addition a suffi pour le voir.
+
+::: {#exm-ig-engel}
+## Luxe et nécessité
+
+On ajoute aux paramètres de l'exemple $\beta = (-0{,}10\,;\,0{,}05\,;\,0{,}05)$ et $\alpha_0 = 0$. Aux prix $(1, 1, 1)$, que deviennent les parts quand le revenu passe de $1$ à $2$ ? À quel revenu l'alimentation n'aurait-elle plus de place ?
+:::
+
+**Résolution.** Aux prix $(1, 1, 1)$, $w_i = \alpha_i + \beta_i\ln m$. Avec $\ln 2 \approx 0{,}693$ : $0{,}431$, $0{,}335$ et $0{,}235$. L'alimentation disparaît pour $\ln m = 5$, soit $m \approx 148$.
+
+**Résultat.** La part de l'alimentation baisse quand on s'enrichit : c'est la loi d'Engel. Au-delà de $148$ fois le revenu de départ, la part serait négative : le système n'a plus de sens. « Presque idéal » veut dire idéal **près des données** (@fig-ig-engel).
+
+::: {#fig-ig-engel}
+
+```{=latex}
+\begin{tikzpicture}[x=1.75cm, y=6cm]
+  \draw[axe] (0,0) -- (5.9,0) node[right, etiq] {$m$}; \draw[axe] (0,0) -- (0,0.68) node[above, etiq] {part du budget};
+  \foreach \y/\t in {0.2/{0{,}2},0.4/{0{,}4},0.6/{0{,}6}} {\draw[draw=grisA!25] (0,\y) -- (5.6,\y); \node[etiq, anchor=east] at (0,\y) {$\t$};}
+  \foreach \m in {1,2,5,10,50,148} {\pgfmathsetmacro{\x}{ln(\m)} \draw (\x,0) -- (\x,-0.012); \node[etiq, anchor=north] at (\x,-0.012) {$\m$};}
+  \draw[draw=vertA, line width=1.7pt] (0,0.5) -- (5,0); \draw[draw=bleuA, line width=1.7pt] (0,0.3) -- (5,0.55); \draw[draw=orangeA, line width=1.7pt] (0,0.2) -- (5,0.45);
+  \node[etiq, text=vertA, anchor=west] at (4.2,0.12) {alimentation}; \node[etiq, text=bleuA, anchor=west] at (5.05,0.56) {logement}; \node[etiq, text=orangeA, anchor=west] at (5.05,0.45) {transport};
+\end{tikzpicture}
+```
+
+Les parts du système presque idéal, à prix constants. L'échelle du revenu est logarithmique : les parts sont des droites.
+
+:::
+
+::: {#exm-ig-aids-cycle}
+## Symétrique ou non : la différence en dinars
+
+On garde les paramètres de l'exemple, avec $\alpha_0 = 0$ et tous les $\beta_i$ nuls. Les prix 1 et 2 doublent, en partant de $1$ dinar. Calculer la dépense. Puis remplacer $\gamma_{12}$ par $0{,}04$ et $\gamma_{13}$ par $-0{,}14$, sans toucher à $\gamma_{21}$ ni à $\gamma_{31}$, et suivre les deux chemins.
+:::
+
+**Résolution.** Avec $\beta = 0$, $\mathrm{d}(\ln m) = \sum_iw_i\,\mathrm{d}(\ln p_i)$. On note $\ell = \ln 2 \approx 0{,}693$. *Système symétrique* : $\ln E = 0{,}8\,\ell + \frac12(0{,}10 + 0{,}08 - 0{,}12)\,\ell^2 \approx 0{,}569$, soit $E \approx 1{,}766$, par tous les chemins.
+
+*Système modifié.* Prix 1 d'abord : $0{,}5\,\ell + 0{,}05\,\ell^2$, puis $0{,}3\,\ell - 0{,}06\,\ell^2 + 0{,}04\,\ell^2$ : encore $1{,}766$. Prix 2 d'abord : $0{,}3\,\ell + 0{,}04\,\ell^2$, puis $0{,}5\,\ell + 0{,}04\,\ell^2 + 0{,}05\,\ell^2$ : $1{,}853$.
+
+**Résultat.** Un écart de $0{,}1$ sur un coefficient, et la « compensation » varie de $5\,\%$ selon l'ordre des calculs. Un logiciel donnera un nombre dans les deux cas. Il ne dira pas qu'il n'a pas de sens.
+
+::: {.portrait nom="Angus Deaton" dates="né en 1945" lieux="Édimbourg, Cambridge, Bristol, Princeton" initiales="AD" image="images/portraits/deaton.jpg" index="Deaton, Angus"}
+**Des équations et des enquêtes.** Né à Édimbourg, fils d'un homme qui avait quitté l'école très jeune et étudié le soir pour devenir ingénieur, il entre à Cambridge en mathématiques et passe à l'économie. Professeur à Bristol, puis à Princeton à partir de 1983, il relie les systèmes de demande, les enquêtes auprès des ménages et la mesure de la pauvreté. Il reçoit en 2015 le prix d'économie en mémoire d'Alfred Nobel pour ses travaux sur la consommation, la pauvreté et le bien-être.
+
+**Lien avec le chapitre.** Le système de la @def-ig-aids, écrit avec John Muellbauer pour que la théorie devienne une hypothèse que des données peuvent refuser.
+
+::: {.plusloin}
+@DeatonMuellbauer1980 ; autobiographie pour la fondation Nobel [@NobelDeaton].
+:::
+:::
+
+## Regards et données {#sec-ig-regards}
+
+::: {.donnees titre="La symétrie est-elle vraie ?"}
+**Premiers tests, premiers refus.** Beaucoup des premières estimations de systèmes de demande ont rejeté l'homogénéité et la symétrie. Mais elles portaient sur des données **agrégées**, celles d'un pays entier. Or rien n'oblige la demande d'un pays à venir d'une utilité (*Microéconomie 2*, chapitre 9). Blow, Lechene et Levell citent une étude américaine où les restrictions sont rejetées sur les données agrégées, et non sur les ménages [@BlowLecheneLevell2015].
+
+**Le test aussi peut se tromper.** Laitinen montre dès 1978 que les tests employés rejettent trop souvent quand il y a beaucoup de biens et peu d'années [@Laitinen1978]. Meisner parle, pour la symétrie, d'un « triste sort » [@Meisner1979].
+
+**Ménage par ménage.** Hoderlein teste la symétrie et le signe sans choisir de formule, sur des ménages britanniques. Il conclut que la rationalité est une description acceptable pour une grande partie de la population [@Hoderlein2011]. « Une grande partie » n'est pas « tout le monde ».
+:::
+
+::: {.critique titre="Ce que l'on retrouve, et ce que l'on ne retrouve pas"}
+**La demande de qui ?** Le théorème parle d'**une** personne dont on connaîtrait la réponse à tous les prix. Personne n'a jamais observé cela. On estime une demande moyenne, on suppose que tous réagissent de même, et l'on intègre. La perte calculée est celle d'un ménage qui n'existe pas.
+
+**Loin des données, la formule parle seule.** On a observé des prix entre $15$ et $25$ ; on calcule la perte à $40$. L'intégrale est exacte, la demande ne l'est pas. Au chapitre 2, l'ignorance se voyait : un intervalle large. Ici, elle se cache derrière des décimales.
+
+**Une utilité n'est pas un bonheur.** Le revenu étalon est un nombre de dinars qui classe des situations. Il ne dit pas que cent dinars valent autant pour un riche que pour un pauvre. Additionner les pertes de tous, c'est déjà choisir (*Microéconomie 2*, chapitre 10).
+:::
+
+## Sur ordinateur {#sec-ig-numerique}
+
+### Avancer à petits pas
+
+La méthode la plus simple est d'avancer par petites hausses, en rendant à chaque pas de quoi racheter le panier. Sur le fil rouge, en **un** pas : $1\,200 + 20 \times 13{,}2 = 1\,464$, au lieu de $1\,440$. C'est la compensation de Slutsky : toujours trop, car la dépense est sous sa tangente.
+
+```{r}
+#| label: ig-pas-r
+avancer <- function(x, p, q, m, pas, corrige = FALSE) {
+  d <- (q - p) / pas
+  for (k in seq_len(pas)) {
+    a <- sum(x(p, m) * d)                  # racheter l'ancien panier
+    if (corrige) a <- (a + sum(x(p + d, m + a) * d)) / 2
+    m <- m + a; p <- p + d }
+  m }
+fil <- function(p, m) m / 2 / p            # la demande, pas l'utilité
+n <- c(1, 2, 8, 100)
+round(sapply(n, function(k)
+  avancer(fil, c(30, 60), c(43.2, 60), 1200, k)), 2)
+# attendu : 1464 1452.10 1443.03 1440.24
+round(sapply(n, function(k)
+  avancer(fil, c(30, 60), c(43.2, 60), 1200, k, TRUE)), 2)
+# attendu : 1443.83 1441.04 1440.07 1440.00
+
+circ <- function(p, m) m * p[c(2, 3, 1)] / p / sum(p)
+tour <- list(c(1, 1, 1), c(1, 2, 1), c(2, 2, 1), c(2, 1, 1), c(1, 1, 1))
+m <- 9
+for (i in 1:4)
+  m <- avancer(circ, tour[[i]], tour[[i + 1]], m, 200, TRUE)
+round(m, 2)                                # attendu : 10.53
+```
+
+La seconde version refait chaque pas avec la moyenne des achats au début et à la fin. L'idée de corriger ainsi, et d'en faire une méthode de mesure, est développée par Vartia [@Vartia1983].
+
+### Tester, puis mesurer
+
+```{python}
+#| label: ig-tester-python
+import numpy as np
+from scipy.integrate import solve_ivp
+
+def slutsky(x, p, m, h=1e-5):
+    p = np.array(p, float); n = len(p); I = h * np.eye(n)
+    J = np.array([(x(p + I[j], m) - x(p - I[j], m)) / (2 * h)
+                  for j in range(n)]).T
+    return J + np.outer((x(p, m + h) - x(p, m - h)) / (2 * h), x(p, m))
+
+alpha = np.array([0.5, 0.3, 0.2]); beta = np.array([-0.1, 0.05, 0.05])
+gamma = np.array([[.10, -.06, -.04], [-.06, .08, -.02], [-.04, -.02, .06]])
+def ideal(p, m, gamma=gamma, beta=beta):
+    l = np.log(p); P = alpha @ l + l @ gamma @ l / 2
+    return (alpha + gamma @ l + beta * (np.log(m) - P)) * m / p
+
+S = slutsky(ideal, (1, 1, 1), 1.0); print(S.round(3))
+# attendu : -0.15 0.09 0.06 0.09 -0.13 0.04 0.06 0.04 -0.10
+S = slutsky(ideal, (1.3, 0.8, 1.1), 2.0)
+print(abs(S - S.T).max() < 1e-6, np.linalg.eigvalsh(S).max() < 1e-6)
+```
+
+Les deux contrôles sont passés, aux prix de référence et ailleurs. On peut mesurer. La fonction `depense()` suit un chemin quelconque ; elle montre aussi ce qui arrive quand la symétrie manque.
+
+```{python}
+#| label: ig-mesurer-python
+def depense(x, chemin, m):                 # suit une suite de segments
+    for p, q in zip(chemin, chemin[1:]):
+        p, q = np.array(p, float), np.array(q, float)
+        m = solve_ivp(lambda t, y: [x(p + t * (q - p), y[0]) @ (q - p)],
+                      (0, 1), [m], rtol=1e-9, atol=1e-9).y[0, -1]
+    return m
+faux = gamma + np.array([[0, .1, -.1], [0, 0, 0], [0, 0, 0]])
+a, b, c, d = (1, 1, 1), (2, 1, 1), (1, 2, 1), (2, 2, 1)
+for g in (gamma, faux):
+    x = lambda p, m: ideal(p, m, g, 0 * beta)
+    print(*[round(depense(x, ch, 1), 3) for ch in ([a, b, d], [a, c, d])])
+# attendu : 1.766 1.766 ; 1.766 1.853
+
+eau = lambda p, m: np.array([30 - 0.5 * p[0] + 0.01 * m])   # demande linéaire
+C = depense(eau, [(20,), (40,)], 1000) - 1000
+E = 1000 - depense(eau, [(40,), (20,)], 1000)
+charge = C - 20 * float(eau([40], 1000 + C)[0])
+print(round(C, 1), round(E, 1), round(charge, 1))
+# attendu : 557.2 456.2 45.8
+```
+
+## Synthèse {#sec-ig-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **L'équation** : la pente de la dépense est la demande, $\frac{\partial E}{\partial p_i} = x_i(p, E)$.
+- **Un chemin** donne toujours une réponse ; **deux** chemins peuvent en donner deux.
+- **Symétrie** $\iff$ aucun tour complet ne fait gagner ni perdre. Automatique avec deux biens.
+- **Signe négatif** $\iff$ dépense concave : s'adapter coûte au plus ce que coûterait l'ancien panier.
+- **Hurwicz et Uzawa** : symétrie et signe $\iff$ une utilité existe. $u(y)$ est le plus petit revenu étalon des budgets qui permettent $y$.
+- **Unicité** : une seule, à l'échelle près, parmi les continues.
+- **Mesurer** : $C$ et $E$ se calculent sans approximation ; le triangle ordinaire peut se tromper du simple au double.
+- **Construire** : partir d'une dépense donne la symétrie ; le signe reste à vérifier.
+:::
+
+La @fig-ig-demonstrations montre l'ordre des démonstrations, et le @tbl-ig-methodes rassemble les méthodes.
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Une utilité existe-t-elle ? | $S$ : symétrie, puis signe (@exm-ig-convexe) | `slutsky()` |
+| Quelle dépense ? | Intégrer $\mathrm{d}(\ln E)$ (@exm-ig-retrouver) | `avancer()` |
+| Quelle utilité ? | Minimum sur les prix (@exm-ig-utilite) | — |
+| Combien perd-on ? | Formule linéaire (@exm-ig-hausman) | `depense()` |
+| Un système estimé tient-il ? | Sommes, puis $\frac{S}{m}$ (@exm-ig-aids) | `ideal()` |
+
+: Méthodes du chapitre {#tbl-ig-methodes}
+
+::: {#fig-ig-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Cauchy-Lipschitz,\\ Grönwall};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Dépense le long\\ d'un chemin}};
+  \node[boite=grisA, text width=37mm, right=of b1] (c1) {Le tour complet};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Dériver par rapport\\ à un paramètre};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{La symétrie\\ suffit}};
+  \node[boite=grisA, text width=37mm, below=of c1] (c2) {Deux biens :\\ toujours};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Hessienne, tangente};
+  \node[boite=vertA, text width=37mm, below=of b2] (b3) {\textbf{Hurwicz et Uzawa}};
+  \node[boite=grisA, text width=37mm, below=of c2] (c3) {Unicité};
+  \node[boite=orA, text width=37mm, below=of a3] (a4) {Équation linéaire};
+  \node[boite=violetA, text width=37mm, below=of b3] (b4) {\textbf{Mesure exacte}};
+  \node[boite=grisA, text width=37mm, below=of c3] (c4) {La vraie charge\\ d'une taxe};
+  \foreach \i in {1,2,3,4} {\draw[fleche] (a\i) -- (b\i); \draw[fleche] (b\i) -- (c\i);} \draw[fleche] (b1) -- (b2); \draw[fleche] (b2) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi : quatre outils, quatre résultats, quatre usages.
+
+:::
+
+::: {.passerelles}
+- ***Microéconomie 2*, chapitres 3 à 5.** Dépense, matrice de Slutsky, variations compensatrice et équivalente.
+- ***Mathématiques 3*, chapitre 10.** Équations différentielles.
+- **Chapitre 4.** Une autre utilité, plus exigeante : celle des loteries.
+- ***Théorie de l'équilibre général*.** La demande d'un marché n'est pas intégrable : que reste-t-il ?
+- ***Microéconométrie*.** Estimer le système presque idéal, avec ses marges d'erreur.
+:::
+
+**Retour au problème.** *Toute demande a-t-elle une utilité ?* Non. Il faut deux conditions, que l'on lit dans les dérivées de la demande. *Comment la retrouver ?* En suivant la pente qu'elle donne. Le maire aura sa réponse, si la formule du bureau d'études passe les deux contrôles. Sinon, le nombre qu'on lui donnera dépendra de l'ordre dans lequel on a fait les calculs.
+
+## Bilan de la première partie {#sec-ig-bilan}
+
+Trois chapitres, trois façons de remonter des choix aux goûts.
+
+| | Ce que l'on observe | Condition | Ce que l'on retrouve |
+|:---------------|:-------------------|:---------------------------|:---------------------------|
+| Chapitre 1 | tous les menus | axiome faible | un classement, un seul |
+| Chapitre 2 | quelques tickets | pas de cycle | une utilité parmi d'autres |
+| Chapitre 3 | toute la demande | symétrie et signe | une utilité, une seule |
+
+: Des choix aux goûts {#tbl-ig-bilan}
+
+C'est chaque fois la même idée : **on ne doit pas pouvoir tourner en rond et y gagner** (@tbl-ig-bilan). Un cycle de menus, un cycle de tickets, un tour complet des prix. Et chaque fois la même limite : une cohérence n'est pas une raison. On sait ce que la personne préfère ; on ne sait pas pourquoi, ni si elle a raison.
+
+Dans tout cela, la personne savait ce qu'elle achetait. La deuxième partie lui retire cette certitude.
+
+## Questions de compréhension {#sec-ig-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une demande qui dépense tout le revenu et ne dépend que des prix relatifs vient d'une utilité. »
+
+*Réponse.* Faux : la demande circulaire a ces deux propriétés (@exm-ig-circulaire).
+
+**Question 2.** « Avec deux biens, il suffit de vérifier le signe. »
+
+*Réponse.* Vrai : la symétrie est automatique (@cor-ig-deux). Le signe peut échouer (@exm-ig-convexe).
+
+**Question 3.** « Compenser quelqu'un à chaque petit changement de prix le laisse toujours aussi bien loti. »
+
+*Réponse.* Vrai s'il a une utilité. Sinon, la phrase n'a pas de sens, et un tour de prix peut l'enrichir ou le ruiner.
+
+**Question 4.** « Le revenu étalon est la mesure de la satisfaction. »
+
+*Réponse.* C'est **une** mesure, qui dépend des prix de référence. Le classement qu'elle donne n'en dépend pas.
+
+**Question 5.** « L'aire sous la demande est une bonne approximation ; le triangle aussi. »
+
+*Réponse.* L'aire, souvent. Le triangle, pas toujours : il peut doubler la charge (@exm-ig-charge).
+
+**Question 6.** « Le système presque idéal garantit des consommateurs rationnels. »
+
+*Réponse.* Il garantit la symétrie, si les paramètres sont bien contraints. Le signe se vérifie point par point.
+
+## Exercices corrigés {#sec-ig-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Suivre un prix
+
+::: {#exr-ig-01}
+## Un tiers du budget
+
+Une personne consacre un tiers de son revenu au bien 1. Son prix passe de $8$ à $27$. Par combien faut-il multiplier le revenu pour compenser ?
+:::
+
+**Solution.** $(\ln E)' = \frac{1}{3p_1}$, donc $E$ est multiplié par $\left(\frac{27}{8}\right)^{1/3} = 1{,}5$.
+
+::: {#exr-ig-02}
+## Sans effet de revenu
+
+$x_1 = 60 - p_1$, quel que soit le revenu. Le prix passe de $10$ à $20$. Calculer la compensation, et l'équivalent de la perte. Pourquoi sont-ils égaux ?
+:::
+
+**Solution.** $\int_{10}^{20}(60 - p)\,\mathrm{d}p = 600 - 150 = 450$. La pente de $E$ ne dépend pas de $E$ : partir de $m$ à l'ancien prix ou au nouveau donne le même accroissement.
+
+::: {#exr-ig-03}
+## Autant de l'un que de l'autre
+
+$x_1 = x_2 = \frac{m}{p_1 + p_2}$. Trouver la dépense passant par les prix $(2, 3)$ et $100$ dinars, puis la matrice $S$. Que veut dire le résultat ?
+:::
+
+**Solution.** $\mathrm{d}(\ln E) = \frac{\mathrm{d}p_1 + \mathrm{d}p_2}{p_1 + p_2}$ : $E = 20(p_1 + p_2)$. Elle est affine : $S = 0$. Compensée, la personne achète toujours $(20, 20)$. Ce sont des biens que l'on emploie ensemble, comme deux chaussures.
+
+::: {#exr-ig-04}
+## Une borne sans formule
+
+Un seul prix, $p_1$, double. Montrer que, pour **toute** demande régulière, la dépense compensée au plus double, et ne baisse pas.
+:::
+
+**Solution.** $0 \le p_1x_1 \le E$ donne $0 \le (\ln E)' \le \frac{1}{p_1}$. Donc $\ln E$ augmente d'un nombre compris entre $0$ et $\ln 2$.
+
+::: {#exr-ig-05}
+## Trois prix à la fois
+
+Avec les parts $0{,}5$, $0{,}3$ et $0{,}2$, tous les prix sont multipliés par $1{,}1$, puis le premier encore par $1{,}21$. Par combien la dépense est-elle multipliée ?
+:::
+
+**Solution.** Première étape : $1{,}1^{0{,}5 + 0{,}3 + 0{,}2} = 1{,}1$. Seconde : $1{,}21^{0{,}5} = 1{,}1$. En tout : $1{,}21$.
+
+### Tours et symétrie
+
+::: {#exr-ig-06}
+## Vérifier un signe
+
+Pour la demande de l'@exm-ig-retrouver, aux prix $(1, 4)$ et à $12$ dinars, on donne $S_{11} = -\frac43$. Compléter $S$ sans dériver.
+:::
+
+**Solution.** $S_{11}p_1 + S_{12}p_2 = 0$ : $S_{12} = \frac13$. Par symétrie $S_{21} = \frac13$, et $S_{21}p_1 + S_{22}p_2 = 0$ : $S_{22} = -\frac{1}{12}$. Déterminant : $\frac19 - \frac19 = 0$, comme il se doit.
+
+::: {#exr-ig-07}
+## Deux tours
+
+La personne de l'@exm-ig-pompe fait deux fois le même tour. Combien a-t-elle ? Et après $n$ tours ?
+:::
+
+**Solution.** Chaque tour multiplie le revenu par $1{,}6^{1/3} \approx 1{,}170$, car la demande est proportionnelle au revenu. Deux tours : $12{,}31$. Après $n$ tours : $9 \times 1{,}6^{n/3}$. Sans utilité, il n'y a pas de limite.
+
+::: {#exr-ig-08}
+## Le tour à l'envers
+
+Pourquoi le même tour, parcouru en sens inverse, laisse-t-il $7{,}69$ dinars ?
+:::
+
+**Solution.** Il défait ce que l'autre a fait : il divise par $1{,}6^{1/3}$. $\frac{9}{1{,}170} \approx 7{,}69$. L'un gagne ce que l'autre perd, en proportion.
+
+::: {#exr-ig-09}
+## Des parts qui se courent après
+
+Trois biens ont les parts $w_1 = \frac13 + 0{,}1\ln\frac{p_2}{p_3}$, $w_2 = \frac13 + 0{,}1\ln\frac{p_3}{p_1}$, $w_3 = \frac13 + 0{,}1\ln\frac{p_1}{p_2}$. Partant de $(1, 1, 1)$, les prix 1 et 2 sont multipliés par $\mathrm{e}$. Comparer les deux ordres.
+:::
+
+**Solution.** *Prix 1 d'abord* : $w_1 = \frac13$ tout du long ; puis $w_2 = \frac13 - 0{,}1$. Total : $0{,}567$. *Prix 2 d'abord* : $w_2 = \frac13$ ; puis $w_1 = \frac13 + 0{,}1$. Total : $0{,}767$. Les dépenses sont dans le rapport $\mathrm{e}^{0{,}2} \approx 1{,}22$. Ici $\gamma_{12} = 0{,}1$ et $\gamma_{21} = -0{,}1$ : pas d'utilité.
+
+::: {#exr-ig-10}
+## Ce qu'en diraient des tickets
+
+La demande de l'@exm-ig-convexe est observée aux prix $(3, 4)$, puis $(4, 3)$, avec $25$ dinars chaque fois. Que dit le chapitre 2 ?
+:::
+
+**Solution.** Achats : $(3, 4)$, puis $(4, 3)$. À la première date, $(4, 3)$ coûtait $24 < 25$ ; à la seconde, $(3, 4)$ coûtait $24 < 25$. Chacun est révélé meilleur que l'autre : l'axiome est violé. Deux tickets suffisent pour voir le mauvais signe. Un défaut de symétrie seul demanderait au moins trois biens et trois tickets.
+
+::: {#exr-ig-11}
+## Retrouver une contrainte oubliée
+
+On a estimé, pour trois biens et des parts constantes, $x_1 = \frac{0{,}5m}{p_1}$, $x_2 = \frac{0{,}3m}{p_2}$ et $x_3 = \frac{0{,}3m}{p_3}$. Est-ce une demande régulière ? Peut-on quand même calculer une compensation ?
+:::
+
+**Solution.** Les parts font $1{,}1$ : le budget n'est pas respecté. L'équation a une solution, $E = k\,p_1^{0{,}5}p_2^{0{,}3}p_3^{0{,}3}$, mais elle n'est pas homogène de degré $1$ : si tous les prix doublent, il faudrait $2{,}14$ fois plus d'argent. Le calcul marche, le résultat est faux. Vérifier le budget passe avant tout.
+
+::: {#exr-ig-12}
+## Des minima à payer
+
+La demande est $x_1 = 4 + \frac{m - 4p_1 - 2p_2}{2p_1}$, $x_2 = 2 + \frac{m - 4p_1 - 2p_2}{2p_2}$, pour $m > 4p_1 + 2p_2$. Trouver la dépense passant par les prix $(10, 20)$ et $200$ dinars. Le prix 1 passe à $40$ : combien faut-il ?
+:::
+
+**Solution.** Soit $R = E - 4p_1 - 2p_2$. Alors $\frac{\partial R}{\partial p_1} = x_1 - 4 = \frac{R}{2p_1}$, et de même pour $p_2$ : $R = k\sqrt{p_1p_2}$. Au départ, $R = 120$ et $\sqrt{200} = 14{,}14$. Aux prix $(40, 20)$, $\sqrt{800}$ est deux fois plus grand : $R = 240$, et $E = 160 + 40 + 240 = 440$.
+
+### Trouver l'utilité
+
+::: {#exr-ig-13}
+## Le revenu étalon du fil rouge
+
+La demande est $x_i = \frac{m}{2p_i}$. Trouver le revenu étalon, avec les prix de référence $(30, 60)$, puis l'utilité. La calculer en $(20, 10)$ et $(15, 15)$.
+:::
+
+**Solution.** $E$ est proportionnelle à $\sqrt{p_1p_2}$ : $\mu(q, m) = m\sqrt{\frac{1\,800}{q_1q_2}}$. Puis $u(y) = \inf_q(q_1y_1 + q_2y_2)\sqrt{\frac{1\,800}{q_1q_2}} = 2\sqrt{1\,800\,y_1y_2}$, car $q_1y_1 + q_2y_2 \ge 2\sqrt{q_1q_2y_1y_2}$. $u(20, 10) = 1\,200$ ; $u(15, 15) \approx 1\,272{,}8$. C'est $x_1x_2$, à une échelle croissante près, et en dinars.
+
+::: {#exr-ig-14}
+## Des mêmes proportions
+
+Trouver l'utilité de la demande de l'@exr-ig-03, avec les prix de référence $(1, 1)$.
+:::
+
+**Solution.** $\mu(q, m) = \frac{2m}{q_1 + q_2}$, et $u(y) = 2\inf_q\frac{q_1y_1 + q_2y_2}{q_1 + q_2}$ : une moyenne pondérée de $y_1$ et $y_2$, aussi proche que l'on veut de la plus petite des deux. $u(y) = 2\min(y_1, y_2)$. L'infimum n'est pas atteint, mais il existe.
+
+::: {#exr-ig-15}
+## Pourquoi « plus riche, on vit mieux »
+
+Quelle fonction vérifierait la condition 1 de la @def-ig-expliquer pour **toute** demande ? Laquelle des conditions l'écarte ?
+:::
+
+**Solution.** Une fonction constante. La condition 2 l'écarte : $u(x(p, m))$ ne serait pas strictement croissante. Sans elle, la demande circulaire serait « expliquée ».
+
+::: {#exr-ig-16}
+## Une utilité avec une marche
+
+Soit $u_0(x) = x_1x_2$, et $u(x) = u_0(x) + 1$ si $u_0(x) > 200$, ou si $u_0(x) = 200$ et $x_1 \ge x_2$ ; $u(x) = u_0(x)$ sinon. $u$ explique-t-elle la demande du fil rouge ? Classe-t-elle $(20, 10)$ et $(10, 20)$ comme $u_0$ ?
+:::
+
+**Solution.** À prix donnés, un seul panier du budget a le plus grand $u_0$ ; il a aussi le plus grand $u$. Et $u$ augmente avec le revenu. Donc oui, elle l'explique. Mais $u(20, 10) = 201$ et $u(10, 20) = 200$, alors que $u_0$ les met à égalité. Voilà pourquoi la @prp-ig-unicite exige la continuité.
+
+::: {#exr-ig-17}
+## Une situation, trois juges
+
+Avec la demande de l'@exm-ig-retrouver, classer : $12$ dinars aux prix $(1, 4)$ ; $13$ dinars aux prix $(1, 5)$ ; $11$ dinars aux prix $(2, 2)$.
+:::
+
+**Solution.** Il suffit de comparer $\frac{m}{(\sqrt{p_1} + \sqrt{p_2})^2}$ : $\frac{12}{9} \approx 1{,}333$ ; $\frac{13}{10{,}47} \approx 1{,}241$ ; $\frac{11}{8} = 1{,}375$. La troisième, puis la première, puis la deuxième. Aucun prix de référence n'est nécessaire pour classer.
+
+### Mesurer
+
+::: {#exr-ig-18}
+## Une demande plus douce
+
+$x = 20 - 0{,}4p + 0{,}01m$, revenu $1\,000$, prix de $20$ à $30$. Calculer $C$, $E$, l'aire, la charge de la taxe et le triangle.
+:::
+
+**Solution.** $x_0 = 22$, $x_1 = 18$, $k = 4\,000$, $c\Delta = 0{,}1$. $\frac{x_0}{c} - k = -1\,800$ et $\frac{x_1}{c} - k = -2\,200$, donc $C = -1\,800\,\mathrm{e}^{0{,}1} + 2\,200 \approx 210{,}7$ et $E = -1\,800 + 2\,200\,\mathrm{e}^{-0{,}1} \approx 190{,}6$. Aire : $200$. Charge : $210{,}7 - 10 \times (18 + 2{,}107) \approx 9{,}6$. Triangle : $20$. Encore du simple au double.
+
+::: {#exr-ig-19}
+## Où la formule cesse d'avoir un sens
+
+Pour la demande de l'@exm-ig-hausman, à partir de quel revenu la condition de signe échoue-t-elle au prix $20$ ? Que faut-il en conclure ?
+:::
+
+**Solution.** $x = 20 + 0{,}01m \le 50$ : jusqu'à $m = 3\,000$. Au-delà, aucune utilité n'explique cette formule. Une demande linéaire n'est qu'une approximation, valable dans la région où on l'a estimée.
+
+::: {#exr-ig-20}
+## Corriger un tableau
+
+Un étudiant propose, pour trois biens, $\alpha = (0{,}4\,;0{,}4\,;0{,}2)$, $\beta = (0{,}1\,;-0{,}05\,;-0{,}05)$ et
+$$\gamma = \begin{pmatrix} 0{,}08 & -0{,}05 & -0{,}03 \\ -0{,}04 & 0{,}06 & -0{,}02 \\ -0{,}03 & -0{,}02 & 0{,}05 \end{pmatrix}.$$
+Quelle contrainte manque ? Changer un seul nombre pour la rétablir. Les autres sont-elles alors toutes vérifiées ?
+:::
+
+**Solution.** $\gamma_{12} = -0{,}05$ et $\gamma_{21} = -0{,}04$ : pas de symétrie. Avec $\gamma_{21} = -0{,}05$, la deuxième ligne a pour somme $-0{,}01$ : l'homogénéité tombe. Avec $\gamma_{12} = -0{,}04$, c'est la première, $0{,}01$. Un seul nombre ne suffit pas : il faut aussi corriger un terme de la diagonale, par exemple $\gamma_{21} = -0{,}05$ et $\gamma_{22} = 0{,}07$. Les contraintes sont liées.
+
+::: {#exr-ig-21}
+## Le signe du système corrigé
+
+Vérifier le signe du système de l'exercice précédent, corrigé, aux prix $(1, 1, 1)$ et à $\ln m = \alpha_0$.
+:::
+
+**Solution.** Diagonale de $\frac Sm$ : $0{,}08 + 0{,}16 - 0{,}4 = -0{,}16$ ; $0{,}07 + 0{,}16 - 0{,}4 = -0{,}17$ ; $0{,}05 + 0{,}04 - 0{,}2 = -0{,}11$. $\frac{S_{12}}{m} = -0{,}05 + 0{,}16 = 0{,}11$. Deuxième mineur : $0{,}16 \times 0{,}17 - 0{,}11^2 = 0{,}0151 > 0$. Avec le déterminant nul, le signe est bon.
+
+::: {#exr-ig-22}
+## Deux pas à la main
+
+Pour le fil rouge, compenser la hausse de $30$ à $43{,}2$ en **deux** pas, en rendant chaque fois de quoi racheter le panier. Comparer à $1\,464$ et à $1\,440$.
+:::
+
+**Solution.** *Premier pas*, de $30$ à $36{,}6$ : $1\,200 + 20 \times 6{,}6 = 1\,332$. *Second* : $x_1 = \frac{1\,332}{73{,}2} \approx 18{,}20$ ; $1\,332 + 18{,}20 \times 6{,}6 \approx 1\,452{,}1$. L'erreur passe de $24$ à $12{,}1$ : elle est divisée par deux.
+
+::: {#exr-ig-23}
+## Toujours trop
+
+Montrer que, pour une demande qui a une utilité, compenser en un seul pas « à la Slutsky » ne donne jamais moins que la compensation exacte. Quand donne-t-il exactement la même ?
+:::
+
+**Solution.** La dépense est concave, donc sous sa tangente : $E(q) \le q \cdot x(p, m)$, qui est le prix de l'ancien panier. Il y a égalité si $E$ est affine entre $p$ et $q$ : la personne n'adapte pas son panier (@exr-ig-03).
+
+::: {#exr-ig-24}
+## Synthèse : la facture d'eau
+
+La consommation mensuelle d'eau d'une famille est $x = 20 - 0{,}4p + 0{,}0004m$ mètres cubes, où $p$ est le prix du mètre cube et $m$ le revenu, en dinars. Le prix passe de $20$ à $40$, au profit de la commune. La famille $A$ gagne $40\,000$ dinars, la famille $B$ $20\,000$.
+
+1. La formule a-t-elle une utilité, pour ces familles ?
+2. Calculer $C$ et $E$ pour chacune. L'aire aurait-elle suffi ?
+3. Qui perd le plus, en dinars ? En proportion du revenu ?
+4. La commune rend la recette, à parts égales entre les deux familles. Qui gagne, qui perd ?
+5. Le maire demande « la perte totale ». Que lui répondre ?
+:::
+
+**Solution.** *1.* L'eau et « tout le reste » font deux biens : la symétrie est automatique. Signe : $x \le \frac bc = 1\,000$. Vrai, et de loin.
+
+*2.* *Famille $A$* : $x_0 = 28$, $x_1 = 20$. $C \approx 482{,}0$, $E \approx 478{,}2$ ; aire : $480$. *Famille $B$* : $x_0 = 20$, $x_1 = 12$. $C \approx 321{,}4$, $E \approx 318{,}8$ ; aire : $320$. L'eau pèse peu dans le budget : l'aire se trompe de moins de $1\,\%$.
+
+*3.* $A$ perd plus en dinars, $B$ en proportion : $1{,}6\,\%$ du revenu contre $1{,}2\,\%$.
+
+*4.* Recette : $20 \times 20 + 20 \times 12 = 640$, soit $320$ chacune (en négligeant l'effet de ce versement sur les achats). $A$ perd environ $478 - 320 = 158$. $B$ est à peu près quitte : $318{,}8 - 320 \approx -1$ (@fig-ig-eau).
+
+*5.* Que $478 + 319 = 797$ dinars est une somme, non un jugement. Elle compte de la même façon un dinar de $A$ et un dinar de $B$. On peut dire sans rien ajouter : la recette ne couvre pas la perte, il manque environ $157$ dinars ; c'est la charge, à laquelle il faut comparer l'eau économisée, $16$ mètres cubes.
+
+**Interprétation.** La demande estimée a permis de répondre à trois questions sur quatre. La dernière, à qui faire payer, ne se lit dans aucune demande.
+
+::: {#fig-ig-eau}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.0085cm]
+  \draw[axe] (-0.3,0) -- (10.2,0); \draw[axe] (0,0) -- (0,560) node[above, etiq] {dinars par mois};
+  \foreach \y in {100,200,300,400,500} {\draw[draw=grisA!25] (0,\y) -- (9.8,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \fill[rougeA!55] (0.9,0) rectangle (1.9,478); \fill[vertA!55] (2.1,0) rectangle (3.1,320); \fill[grisA!50] (3.3,0) rectangle (4.3,158);
+  \fill[rougeA!55] (5.7,0) rectangle (6.7,319); \fill[vertA!55] (6.9,0) rectangle (7.9,320); \fill[grisA!50] (8.1,-3) rectangle (9.1,3);
+  \foreach \x/\y/\t in {1.4/478/478, 2.6/320/320, 3.8/158/158, 6.2/319/319, 7.4/320/320, 8.6/4/{\approx 0}} {\node[etiq, anchor=south] at (\x,\y) {$\t$};}
+  \foreach \x/\t in {1.4/perte,2.6/rendu,3.8/reste,6.2/perte,7.4/rendu,8.6/reste} {\node[etiq, anchor=north] at (\x,-4) {\t};}
+  \node[etiq] at (2.6,-95) {famille $A$ ($40\,000$)}; \node[etiq] at (7.4,-95) {famille $B$ ($20\,000$)};
+\end{tikzpicture}
+```
+
+La hausse du tarif, avec une recette rendue à parts égales.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ig-c1}
+## Une demande en racine
+
+$x_1 = \frac{m}{100\sqrt{p_1}}$, les autres prix étant constants. Le prix 1 passe de $16$ à $25$. Par combien multiplier le revenu ?
+:::
+
+*Réponse.* $(\ln E)' = \frac{1}{100\sqrt{p}}$ : par $\mathrm{e}^{0{,}02} \approx 1{,}020$.
+
+::: {#exr-ig-c2}
+## Compter les conditions
+
+Combien d'égalités la symétrie impose-t-elle avec $n$ biens, une fois le budget et l'homogénéité acquis ?
+:::
+
+*Réponse.* $\frac{(n - 1)(n - 2)}{2}$ : aucune avec deux biens, une avec trois, trois avec quatre.
+
+::: {#exr-ig-c3}
+## Un tour sans surface
+
+On augmente $p_1$, puis on le ramène à sa valeur. La dépense compensée revient-elle toujours au départ, même sans symétrie ?
+:::
+
+*Réponse.* Oui : on parcourt le même chemin à l'envers. Il faut un tour qui entoure une surface.
+
+::: {#exr-ig-c4}
+## Dépense ou non
+
+$E(p) = \max(p_1, p_2)$ est-elle la dépense d'une personne qui choisit bien ?
+:::
+
+*Réponse.* Non : elle est convexe. $\min(p_1, p_2)$ l'est, pour deux biens parfaitement substituables.
+
+::: {#exr-ig-c5}
+## Changer d'échelle
+
+Le revenu étalon est mesuré aux prix $\bar p$, puis aux prix $2\bar p$. Que devient $u$ ?
+:::
+
+*Réponse.* Elle double : la dépense est homogène de degré $1$.
+
+::: {#exr-ig-c6}
+## Sans effet de revenu, encore
+
+La @prp-ig-hausman exclut $c = 0$. Que valent $C$ et $E$ quand $x = a - bp$, sans effet de revenu ?
+:::
+
+*Réponse.* $E'(p) = a - bp$ : toutes deux valent l'aire, $\frac{x_0 + x_1}{2}\Delta$ (@exm-ig-aire).
+
+::: {#exr-ig-c7}
+## Bien inférieur
+
+Pour $c < 0$, laquelle est la plus grande, de $C$ et de $E$, après une hausse de prix ?
+:::
+
+*Réponse.* $E$. La demande compensée passe alors sous la demande ordinaire.
+
+::: {#exr-ig-c8}
+## Programmer l'écart
+
+Avec `depense()`, tracer l'écart entre les deux chemins de l'@exm-ig-aids-cycle quand le coefficient ajouté à $\gamma_{12}$ varie de $0$ à $0{,}2$.
+:::
+
+*Réponse.* Le logarithme du rapport des deux dépenses est proportionnel à l'ajout : $\ln^2 2$ fois ce nombre, soit $0{,}048$ pour $0{,}1$.
