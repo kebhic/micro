@@ -1,0 +1,1233 @@
+# Faire faire {#sec-ff}
+
+```{r}
+#| label: ff-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Une commerçante confie son magasin à un gérant. Le soir, elle regarde la caisse. Mauvaise journée. A-t-il mal travaillé ? A-t-il plu ? La caisse ne le dit pas.
+
+Elle peut lui donner un salaire fixe : il dormira tranquille, peut-être un peu trop. Elle peut le payer selon la caisse : il travaillera, mais il paiera aussi pour la pluie. Aucune des deux solutions n'est bonne. Existe-t-il un meilleur milieu ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Comment payer un effort que l'on ne voit pas ?
+:::
+
+Dans le chapitre précédent, l'autre **savait** quelque chose que l'on ignorait. Ici, il **fait** quelque chose que l'on ne voit pas. L'assuré qui ferme mal sa porte, l'ouvrier, le médecin, le ministre : la question est partout. Les livres l'appellent *moral hazard*, « l'aléa moral ». L'expression juge les gens ; le problème, lui, vient seulement de ce que l'on ne voit pas.
+
+Une idée conduit tout le chapitre. **Assurer et motiver tirent en sens contraire.** Assurer tout à fait, c'est ne plus motiver. Motiver, c'est faire porter un risque, et il faut payer pour cela. La @fig-ff-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, théorème ou corollaire est démontré, avec deux niveaux d'effort dans les quatre premières sections. Un résultat de Holmström et Milgrom, qui justifie les contrats linéaires, est seulement signalé.
+
+**Outils mathématiques.** Inégalité de Jensen (chapitre 5). Conditions KKT d'un problème convexe (*Mathématiques 3*). Loi normale, pour la @sec-ff-lineaire seulement.
+
+::: {#fig-ff-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=vertA, text width=36mm] (a) {\textbf{\ref*{sec-ff-vu} Effort vu}\\ un salaire\\ fixe};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ff-cache} Effort caché}\\ deux salaires,\\ un risque};
+  \node[boite=grisA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ff-demander} Le demander ?}\\ moins souvent\\ qu'il ne faudrait};
+  \node[boite=bleuA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ff-signal} Le bon signal}\\ ce que le résultat dit\\ de l'effort};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ff-lineaire} Fixe et prime}\\ quelle part\\ laisser ?};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ff-autres} Trois cas}\\ le pauvre, l'équipe,\\ l'assuré};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1974" lieu="New Haven"}
+Stiglitz explique le métayage : partager la récolte, c'est à la fois partager le risque et faire travailler [@Stiglitz1974].
+:::
+
+::: {.jalon an="1975" lieu="Oxford"}
+Mirrlees obtient les premiers résultats formels [@NobelContrats2016]. Son article ne paraîtra qu'en 1999 [@Mirrlees1999].
+:::
+
+::: {.jalon an="1979" lieu="Helsinki"}
+Holmström dit exactement quand une information de plus améliore un contrat [@Holmstrom1979]. Dans le même numéro de la revue, Shavell étudie comment partager le risque entre celui qui commande et celui qui agit [@Shavell1979].
+:::
+
+::: {.jalon an="1982" lieu="Evanston"}
+Holmström montre qu'une équipe qui se partage toute sa production ne peut pas bien travailler [@Holmstrom1982].
+:::
+
+::: {.jalon an="1983" lieu="États-Unis, Royaume-Uni"}
+Grossman et Hart reprennent le problème en deux temps : ce que coûte chaque effort, puis lequel demander [@GrossmanHart1983].
+:::
+
+::: {.jalon an="1987 et 1991" lieu="New Haven, Stanford"}
+Holmström et Milgrom justifient les contrats simples, puis étudient ceux qui ont plusieurs choses à faire [@HolmstromMilgrom1987; @HolmstromMilgrom1991].
+:::
+
+::: {.sources}
+Les articles sont décrits d'après leurs résumés, des extraits et des travaux postérieurs. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Un effort que l'on voit {#sec-ff-vu}
+
+Celle qui commande est la **patronne** ; elle ne craint pas le risque. Celui qui agit est le **gérant** ; il le craint. Il peut faire un effort ou non. Le résultat est une réussite, avec la probabilité $p$ s'il fait l'effort et $p_0 < p$ sinon, ou un échec. On note $\Delta = p - p_0$ : ce que l'effort **change aux chances**.
+
+L'utilité du gérant est $u(w)$, moins $e > 0$ s'il fait l'effort. La fonction $u$ est dérivable, strictement croissante et strictement concave. On note $\varphi$ sa fonction réciproque : $\varphi(U)$ est le salaire qui donne l'utilité $U$. Elle est strictement croissante et strictement convexe.
+
+::: {#def-ff-contrat}
+## Contrat, participation
+
+Un **contrat** fixe le salaire dans chaque cas que l'on peut observer. Le gérant l'accepte s'il lui donne au moins l'utilité moyenne $\bar U$ qu'il aurait ailleurs : c'est la contrainte de **participation**.
+:::
+
+Commençons par le cas facile : la patronne voit l'effort, et peut l'écrire dans le contrat.
+
+::: {#prp-ff-vu}
+## Si l'on voit l'effort, on assure
+
+Pour obtenir l'effort au moindre coût, la patronne paie un salaire **fixe**, $\varphi(\bar U + e)$, à condition que l'effort soit fait.
+:::
+
+::: {.proof}
+Soit $W$ le salaire, peut-être aléatoire. La participation demande $\mathbb E\,u(W) \ge \bar U + e$. D'après l'inégalité de Jensen, $\mathbb E(W) = \mathbb E\,\varphi\big(u(W)\big) \ge \varphi\big(\mathbb E\,u(W)\big) \ge \varphi(\bar U + e)$. Le salaire fixe atteint cette borne. Comme $\varphi$ est strictement convexe, il est seul à le faire.
+:::
+
+C'est la règle du chapitre 8 : celui qui ne craint pas le risque le porte tout entier.
+
+::: {#exm-ff-vu}
+## Le gérant, sous les yeux de la patronne
+
+L'utilité est $\sqrt w$, l'effort coûte $2$, et le gérant aurait $10$ ailleurs. L'effort fait passer la réussite de $40\,\%$ à $80\,\%$. Que lui payer, avec et sans effort ?
+:::
+
+**Résolution.** $\varphi(U) = U^2$. *Avec effort* : $(10 + 2)^2 = 144$. *Sans effort* : $10^2 = 100$.
+
+**Résultat.** L'effort coûte $44$ à la patronne. Les probabilités n'ont servi à rien : le gérant est payé pour ce qu'il fait, non pour ce qui arrive.
+
+## Un effort que l'on ne voit pas {#sec-ff-cache}
+
+La patronne rentre chez elle. Avec un salaire fixe de $144$, le gérant gagne $12$ sans rien faire, et $10$ en travaillant. Il faut que la réussite lui rapporte.
+
+::: {#def-ff-incitation}
+## Incitation
+
+Soit $u_S$ et $u_E$ les utilités que donne le salaire en cas de succès et d'échec. Le gérant choisit l'effort si
+$$p\,u_S + (1 - p)\,u_E - e\ \ge\ p_0\,u_S + (1 - p_0)\,u_E, \quad\text{c'est-à-dire}\quad u_S - u_E \ge \frac e\Delta.$$
+C'est la contrainte d'**incitation**.
+:::
+
+L'écart nécessaire est le coût de l'effort, divisé par ce qu'il change aux chances. Si l'effort change peu de chose au résultat, il faut un écart énorme.
+
+::: {#thm-ff-deux}
+## Le meilleur contrat à deux résultats
+
+Pour obtenir l'effort caché au moindre coût, les deux contraintes sont serrées :
+$$u_E = \bar U - p_0\,\frac e\Delta, \qquad u_S = \bar U + (1 - p_0)\,\frac e\Delta,$$
+pourvu que ces nombres soient des utilités possibles. Le coût moyen est strictement plus grand que $\varphi(\bar U + e)$.
+:::
+
+::: {.proof}
+Notons $m = p\,u_S + (1 - p)\,u_E$ l'utilité moyenne du salaire, et $g = u_S - u_E$ l'écart. Alors $u_S = m + (1 - p)g$, $u_E = m - pg$, et le coût moyen est
+$$C(m, g) = p\,\varphi\big(m + (1 - p)g\big) + (1 - p)\,\varphi(m - pg).$$
+Il est croissant en $m$. Sa dérivée en $g$ est $p(1 - p)\,\big[\varphi'(u_S) - \varphi'(u_E)\big]$, strictement positive dès que $g > 0$, car $\varphi'$ est croissante. On prend donc les plus petites valeurs permises : $m = \bar U + e$ et $g = \frac e\Delta$. En remplaçant, et comme $p - \Delta = p_0$, on trouve les deux utilités. Enfin, $C(m, g) > C(m, 0) = \varphi(\bar U + e)$.
+:::
+
+::: {#def-ff-secret}
+## Coût du secret
+
+Le **coût du secret** est la différence entre ce que coûte en moyenne l'effort caché et ce qu'il coûterait si on le voyait, $\varphi(\bar U + e)$.
+:::
+
+::: {#exm-ff-cache}
+## Le gérant, sans témoin
+
+Reprendre l'@exm-ff-vu quand l'effort est caché. Que coûte le fait de ne pas voir ?
+:::
+
+**Résolution.** $\frac e\Delta = \frac{2}{0{,}4} = 5$. $u_E = 10 - 0{,}4 \times 5 = 8$ et $u_S = 13$. Salaires : $64$ et $169$. *Vérification* : avec effort, $0{,}8 \times 13 + 0{,}2 \times 8 - 2 = 10$ ; sans effort, $0{,}4 \times 13 + 0{,}6 \times 8 = 10$.
+
+**Résultat.** $169$ en cas de succès, $64$ en cas d'échec, soit $148$ en moyenne. Cacher l'effort coûte $4$ (@fig-ff-jensen). Le gérant n'en profite pas : il a $10$, comme ailleurs. Ces $4$ paient le risque qu'on lui fait porter, et personne ne les gagne.
+
+::: {#fig-ff-jensen}
+
+```{=latex}
+\begin{tikzpicture}[x=0.052cm, y=0.62cm]
+  \begin{scope}[shift={(0,-6)}]
+    \draw[axe] (30,6) -- (196,6) node[right, etiq] {salaire}; \draw[axe] (30,6) -- (30,14.4) node[above, etiq] {utilité};
+    \draw[draw=bleuA, line width=1.8pt, domain=38:190, samples=70] plot (\x,{sqrt(\x)}); \draw[draw=rougeA, line width=1.3pt] (64,8) -- (169,13);
+    \draw[repere] (30,12) -- (148,12) -- (148,6); \draw[repere] (144,12) -- (144,6); \draw[repere] (64,8) -- (64,6); \draw[repere] (169,13) -- (169,6); \draw[repere] (30,8) -- (64,8); \draw[repere] (30,13) -- (169,13);
+    \foreach \x/\y in {64/8,169/13,144/12,148/12} {\node[eq] at (\x,\y) {};}
+    \foreach \y in {8,12,13} {\node[etiq, anchor=east] at (29,\y) {$\y$};} \node[etiq, anchor=north] at (64,5.9) {$64$}; \node[etiq, anchor=north east] at (146,5.9) {$144$}; \node[etiq, anchor=north west] at (146,5.9) {$148$}; \node[etiq, anchor=north] at (171,5.9) {$169$};
+    \node[etiq, text=bleuA, anchor=south east] at (92,9.7) {$\sqrt w$}; \node[etiq, text=rougeA, anchor=north east] at (141,9.35) {les deux salaires};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Pour donner $12$ en moyenne, il faut $144$ sans risque, et $148$ avec. L'écart entre la courbe et la corde est le coût du secret.
+
+:::
+
+::: {#fig-ff-plan}
+
+```{=latex}
+\begin{tikzpicture}[x=0.62cm, y=0.42cm]
+  \begin{scope}\clip (4,8) rectangle (15.4,19); \fill[vertA!16] (8,13) -- (4,14) -- (4,19) -- (14,19) -- cycle; \end{scope}
+  \draw[axe] (4,8) -- (16,8) node[right, etiq] {$u_E$}; \draw[axe] (4,8) -- (4,19.6) node[above, etiq] {$u_S$};
+  \draw[draw=grisA, dashed] (8,8) -- (15.4,15.4) node[right, etiq] {salaire fixe};
+  \draw[draw=rougeA, line width=1.6pt] (4,9) -- (14,19) node[right, etiq] {incitation}; \draw[draw=bleuA, line width=1.6pt] (4,14) -- (15.4,11.15) node[right, etiq] {participation};
+  \draw[repere] (8,8) -- (8,13) -- (4,13); \draw[repere] (12,8) -- (12,12); \node[eq] at (8,13) {}; \node[eq] at (12,12) {};
+  \node[etiq, anchor=north] at (8,7.9) {$8$}; \node[etiq, anchor=north] at (12,7.9) {$12$}; \node[etiq, anchor=east] at (3.9,13) {$13$}; \node[etiq] at (7.4,16.6) {contrats permis}; \node[etiq, anchor=west] at (9.5,13.6) {effort caché}; \node[etiq, anchor=north west] at (12.15,10.9) {effort vu};
+\end{tikzpicture}
+```
+
+Les deux contraintes du gérant. Le salaire fixe est du mauvais côté de la droite rouge.
+
+:::
+
+Avec l'utilité racine, tout se calcule.
+
+::: {#cor-ff-racine}
+## Le prix du secret, avec $\sqrt w$
+
+Si $u(w) = \sqrt w$, cacher l'effort coûte exactement $p\,(1 - p)\left(\dfrac e\Delta\right)^2$.
+:::
+
+::: {.proof}
+$\varphi(U) = U^2$. Le coût moyen est la moyenne du carré de l'utilité : le carré de sa moyenne, $(\bar U + e)^2$, plus sa variance. Une variable qui vaut $u_S$ avec la probabilité $p$ et $u_E$ sinon a pour variance $p(1 - p)(u_S - u_E)^2$.
+:::
+
+Ici, $0{,}8 \times 0{,}2 \times 25 = 4$. On retrouve le nombre de l'exemple.
+
+::: {#exm-ff-brouillard}
+## Un métier où la chance compte plus
+
+L'effort ne fait passer la réussite que de $60\,\%$ à $80\,\%$. Le reste ne change pas.
+:::
+
+**Résolution.** $\frac e\Delta = 10$ : $u_E = 10 - 6 = 4$, $u_S = 14$. Salaires : $16$ et $196$. Coût moyen : $0{,}8 \times 196 + 0{,}2 \times 16 = 160$.
+
+**Résultat.** Le secret coûte $16$, quatre fois plus. L'effet de l'effort a été divisé par deux, et l'écart multiplié par deux ; or le coût du risque grandit comme le **carré** de l'écart.
+
+Et si le gérant ne craignait pas le risque ?
+
+::: {#prp-ff-location}
+## Louer le magasin
+
+On suppose que le gérant ne craint pas le risque : $u(w) = w$. Alors cacher l'effort ne coûte rien. Il suffit de lui laisser tout le résultat, contre un loyer fixe.
+:::
+
+::: {.proof}
+Avec un loyer $L$, il reçoit le résultat moins $L$. Il choisit alors ce qui rend maximal le résultat moyen, moins le coût de son effort : c'est exactement ce que choisirait la patronne si elle voyait tout. Elle fixe $L$ pour qu'il ait juste $\bar U$.
+:::
+
+::: {#exm-ff-location}
+## Un gérant qui n'a pas peur
+
+La réussite rapporte $300$, l'échec $100$. Le gérant ne craint pas le risque ; l'effort lui coûte $44$, et il aurait $100$ ailleurs. Quel loyer demander ?
+:::
+
+**Résolution.** *Avec effort* : $0{,}8 \times 300 + 0{,}2 \times 100 - 44 = 216$. *Sans* : $0{,}4 \times 300 + 0{,}6 \times 100 = 180$. Il fera l'effort. *Loyer* : $216 - 100 = 116$.
+
+**Résultat.** La patronne reçoit $116$, quoi qu'il arrive : autant que si elle voyait tout ($260 - 144$). Les jours d'échec, le gérant paie $16$ de sa poche.
+
+Le problème vient donc de **deux** choses ensemble : on ne voit pas l'effort, **et** celui qui agit craint le risque, ou ne peut pas le porter.
+
+::: {.portrait nom="Bengt Holmström" dates="né en 1949" lieux="Helsinki, Stanford, Cambridge (Massachusetts)" initiales="BH" image="images/portraits/holmstrom.jpg" index="Holmström, Bengt"}
+**De la recherche opérationnelle aux contrats.** Né à Helsinki, dans la minorité de langue suédoise, il étudie les mathématiques et la physique, puis la recherche opérationnelle à Stanford, où il soutient sa thèse en 1978. Il enseigne à Northwestern, à Yale, puis au MIT à partir de 1994. Il reçoit le prix Nobel en 2016, avec Oliver Hart, pour leurs travaux sur les contrats.
+
+**Lien avec le chapitre.** Trois sections sur six lui doivent un résultat : ce qu'est un bon signal, pourquoi une équipe travaille mal, quand un contrat simple suffit, et pourquoi il vaut parfois mieux ne donner aucune prime.
+
+::: {.plusloin}
+@Holmstrom1979 ; @Holmstrom1982 ; notice de la fondation Nobel [@NobelHolmstrom].
+:::
+:::
+
+## Faut-il demander l'effort ? {#sec-ff-demander}
+
+Jusqu'ici, la patronne voulait l'effort. En vaut-il la peine ? Grossman et Hart conseillent de séparer les deux questions : d'abord ce qu'il coûte, ensuite ce qu'il rapporte.
+
+::: {#prp-ff-demander}
+## Des efforts abandonnés
+
+Soit $R$ ce que la réussite rapporte de plus que l'échec. La patronne demande l'effort si
+
+- $\Delta R \ge \varphi(\bar U + e) - \varphi(\bar U)$ quand elle le voit ;
+- $\Delta R \ge C - \varphi(\bar U)$ quand elle ne le voit pas, où $C > \varphi(\bar U + e)$ est le coût du @thm-ff-deux.
+
+Il existe donc des valeurs de $R$ pour lesquelles un effort utile est abandonné, seulement parce qu'il est caché.
+:::
+
+::: {.proof}
+L'effort rapporte $\Delta R$ en moyenne. Sans effort, le meilleur contrat est le salaire fixe $\varphi(\bar U)$ (même preuve que la @prp-ff-vu). On compare les deux gains.
+:::
+
+::: {#exm-ff-seuils}
+## À partir de quand ?
+
+Calculer les deux seuils pour le gérant, effort vu (@exm-ff-vu), puis effort caché (@exm-ff-cache).
+:::
+
+**Résolution.** *Vu* : $0{,}4R \ge 144 - 100 = 44$, soit $R \ge 110$. *Caché* : $0{,}4R \ge 148 - 100 = 48$, soit $R \ge 120$.
+
+**Résultat.** Entre $110$ et $120$, tout le monde gagnerait à ce que le travail soit fait, et il ne l'est pas (@fig-ff-seuils).
+
+::: {#fig-ff-seuils}
+
+```{=latex}
+\begin{tikzpicture}[x=0.11cm, y=0.19cm]
+  \fill[orA!30] (110,-12) rectangle (120,17); \draw[axe] (88,0) -- (162,0) node[right, etiq] {$R$}; \draw[axe] (90,-13) -- (90,19) node[above, etiq] {gain dû à l'effort};
+  \draw[draw=vertA, line width=1.7pt] (90,-8) -- (150,16) node[right, etiq] {effort vu}; \draw[draw=rougeA, line width=1.7pt] (90,-12) -- (150,12) node[right, etiq] {effort caché};
+  \foreach \x in {110,120} {\node[eq] at (\x,0) {};} \node[etiq, anchor=south east] at (109.8,0.2) {$110$}; \node[etiq, anchor=north west] at (120,-0.3) {$120$}; \node[etiq, align=center] at (115,14.3) {effort\\ perdu};
+  \foreach \y in {-5,5,10,15} {\node[etiq, anchor=east] at (89.6,\y) {$\y$};}
+\end{tikzpicture}
+```
+
+Ce que l'effort rapporte à la patronne, une fois le gérant payé. Les deux droites sont écartées de $4$.
+
+:::
+
+::: {#exm-ff-entre}
+## Au milieu
+
+La réussite rapporte $115$ de plus que l'échec. Que gagne la patronne à demander l'effort, dans les deux cas ? Combien paierait-elle une caméra ?
+:::
+
+**Résolution.** L'effort rapporte $0{,}4 \times 115 = 46$. *Vu* : $46 - 44 = 2$. *Caché* : $46 - 48 = -2$ ; elle ne le demande pas, et gagne $0$.
+
+**Résultat.** La caméra vaut $2$, et non $4$ : sans elle, la patronne aurait renoncé. L'information vaut ce qu'elle permet de **mieux faire**.
+
+::: {#fig-ff-orgdemander}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=27mm, inner sep=0pt] (a) {Voit-on l'effort ?};
+  \node[boite=vertA, text width=58mm, right=of a] (a1) {Salaire fixe $\varphi(\bar U + e)$,\\ si $\Delta R \ge \varphi(\bar U + e) - \varphi(\bar U)$};
+  \node[decision, below=of a, text width=27mm, inner sep=0pt] (b) {Celui qui agit craint-il le risque ?};
+  \node[boite=bleuA, text width=58mm, right=of b] (b1) {Lui laisser tout le résultat,\\ contre un loyer (s'il peut le payer)};
+  \node[decision, below=of b, text width=27mm, inner sep=0pt] (c) {$\Delta R \ge C - \varphi(\bar U)$ ?};
+  \node[boite=rougeA, text width=58mm, right=of c] (c1) {Deux salaires : écart d'utilité $e/\Delta$};
+  \node[boite=grisA, text width=58mm, below=of c1] (d) {Salaire fixe $\varphi(\bar U)$,\\ et ne pas demander l'effort};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) |- node[near start, right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : quel contrat proposer au gérant ?
+
+:::
+
+## Qu'est-ce qu'un bon signal ? {#sec-ff-signal}
+
+### Payer ce que le résultat dit de l'effort
+
+Il y a souvent plus de deux résultats. Numérotons-les de $1$ à $n$. Le résultat $i$ arrive avec la probabilité $p_i > 0$ si le gérant fait l'effort, et $q_i \ge 0$ sinon.
+
+::: {#def-ff-indice}
+## Indice d'effort
+
+L'**indice d'effort** du résultat $i$ est $\ell_i = 1 - \dfrac{q_i}{p_i}$. Il est positif si ce résultat est plus probable avec effort que sans, négatif dans le cas contraire, et ne dépasse jamais $1$.
+:::
+
+Le quotient $\frac{q_i}{p_i}$ est un **rapport de vraisemblance** : c'est ainsi que l'on juge, en statistique, entre deux hypothèses. En moyenne, avec effort, l'indice est nul : $\sum_ip_i\ell_i = \sum_ip_i - \sum_iq_i = 0$.
+
+::: {#thm-ff-indice}
+## Le meilleur contrat (d'après Mirrlees et Holmström)
+
+On suppose que le meilleur contrat qui obtient l'effort donne des utilités intérieures à l'ensemble des utilités possibles. Alors il existe $\lambda > 0$ et $\mu > 0$ tels que, pour tout résultat $i$,
+$$\frac{1}{u'(w_i)} = \lambda + \mu\,\ell_i.$$
+Le salaire est d'autant plus élevé que l'indice d'effort est grand.
+:::
+
+::: {.proof}
+On choisit les utilités $u_i = u(w_i)$. On minimise $\sum_ip_i\varphi(u_i)$, une fonction convexe, sous deux contraintes linéaires :
+$$\sum_ip_iu_i \ge \bar U + e, \qquad \sum_i(p_i - q_i)\,u_i \ge e.$$
+Les conditions KKT sont donc nécessaires et suffisantes : $p_i\varphi'(u_i) = \lambda p_i + \mu(p_i - q_i)$, avec $\lambda, \mu \ge 0$. On divise par $p_i$, et l'on remarque que $\varphi'(u_i) = \frac{1}{u'(w_i)}$.
+
+Si $\mu$ était nul, le salaire serait fixe, et l'incitation, fausse. Donc $\mu > 0$. En prenant la moyenne des deux membres, on trouve $\lambda = \sum_i\frac{p_i}{u'(w_i)} > 0$. Enfin, $\frac{1}{u'}$ est strictement croissante.
+:::
+
+La valeur du résultat pour la patronne n'apparaît **nulle part**. On ne paie pas un résultat parce qu'il est bon. On le paie parce qu'il prouve que l'on a travaillé.
+
+::: {#def-ff-information}
+## Information sur l'effort
+
+L'**information** que les résultats donnent sur l'effort est $I = \sum_ip_i\ell_i^2$. Elle est nulle si, et seulement si, les probabilités sont les mêmes avec et sans effort.
+:::
+
+::: {#cor-ff-information}
+## Avec $\sqrt w$
+
+Si $u(w) = \sqrt w$, le meilleur contrat donne les utilités $u_i = \bar U + e + \dfrac eI\,\ell_i$, si elles sont positives, et cacher l'effort coûte $\dfrac{e^2}I$.
+:::
+
+::: {.proof}
+$\varphi'(u) = 2u$ : les utilités sont de la forme $m + g\,\ell_i$. Comme l'indice est nul en moyenne, la participation serrée donne $m = \bar U + e$. L'incitation serrée s'écrit $\sum_ip_i\ell_iu_i = e$, soit $gI = e$. Le coût du secret est la variance des utilités, $g^2I = \frac{e^2}{I}$.
+:::
+
+Plus on apprend, moins le secret coûte. Avec deux résultats, $I = \frac{\Delta^2}{p(1 - p)}$, et l'on retrouve le @cor-ff-racine.
+
+::: {#exm-ff-trois}
+## Trop beau pour être vrai
+
+Trois résultats : mauvais, moyen, excellent. Avec effort, leurs probabilités sont $0{,}2$, $0{,}3$ et $0{,}5$ ; sans effort, $0{,}4$, $0{,}1$ et $0{,}5$. Mêmes gérant et effort. Quel contrat ?
+:::
+
+**Résolution.** *Indices* : $1 - 2 = -1$ ; $1 - \frac13 = \frac23$ ; $0$. $I = 0{,}2 \times 1 + 0{,}3 \times \frac49 = \frac13$, donc $\frac eI = 6$. *Utilités* : $6$, $16$, $12$. *Salaires* : $36$, $256$, $144$.
+
+**Résultat.** L'excellent résultat est payé **moins** que le moyen (@fig-ff-trois). Il arrive aussi souvent sans effort : c'est de la chance. Le résultat moyen, lui, ne s'obtient guère qu'en travaillant. Coût moyen : $156$.
+
+::: {#fig-ff-trois}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \begin{scope}[y=5.4cm]
+    \draw[axe] (0,0) -- (5.8,0); \draw[axe] (0,0) -- (0,0.62) node[above, etiq] {probabilité};
+    \foreach \y/\t in {0.2/{0{,}2},0.4/{0{,}4}} {\draw[draw=grisA!22] (0,\y) -- (5.6,\y); \node[etiq, anchor=east] at (0,\y) {$\t$};}
+    \foreach \o/\n/\a/\b in {0.3/mauvais/0.2/0.4,2.1/moyen/0.3/0.1,3.9/excellent/0.5/0.5} {\begin{scope}[shift={(\o,0)}] \fill[vertA!70] (0,0) rectangle (0.62,\a); \fill[grisA!55] (0.68,0) rectangle (1.3,\b); \node[etiq, anchor=north] at (0.65,-0.01) {\n}; \end{scope}}
+    \fill[vertA!70] (0.5,0.53) rectangle (0.75,0.57); \node[etiq, anchor=west] at (0.8,0.55) {avec effort}; \fill[grisA!55] (0.5,0.465) rectangle (0.75,0.505); \node[etiq, anchor=west] at (0.8,0.485) {sans effort};
+  \end{scope}
+  \begin{scope}[shift={(7.4,0)}, y=0.0118cm]
+    \draw[axe] (0,0) -- (5.8,0); \draw[axe] (0,0) -- (0,284) node[above, etiq] {salaire};
+    \foreach \y in {100,200} {\draw[draw=grisA!22] (0,\y) -- (5.6,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+    \foreach \o/\n/\a in {0.4/mauvais/36,2.2/moyen/256,4/excellent/144} {\fill[orangeA!75] (\o,0) rectangle (\o+1.1,\a); \node[etiq, anchor=south] at (\o+0.55,\a) {$\a$}; \node[etiq, anchor=north] at (\o+0.55,-4) {\n};}
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, ce que l'effort change. À droite, ce que l'on paie. Le salaire suit le rapport des barres de gauche, non leur rang.
+
+:::
+
+Pour que le salaire monte avec le résultat, il faut que l'indice monte avec lui. C'est souvent vrai, ce n'est pas une loi de la nature. En pratique, un tel contrat inviterait aussi le gérant à cacher une partie d'un résultat trop beau.
+
+### Un signal de plus
+
+On peut observer autre chose que la caisse : un rapport d'inspection, la météo, la caisse du magasin voisin. Quand faut-il s'en servir ?
+
+::: {#thm-ff-signal}
+## Le signal qui apprend quelque chose (d'après Holmström)
+
+On observe le résultat $x$ et un signal $y$. Le couple a la probabilité $p(x, y) > 0$ avec effort, et $q(x, y)$ sans. On suppose que les meilleurs contrats existent et sont intérieurs. Utiliser $y$ réduit strictement le coût si et seulement si le rapport $\dfrac{q(x, y)}{p(x, y)}$ dépend de $y$, pour au moins un résultat $x$.
+:::
+
+::: {.proof}
+Le meilleur contrat fondé sur $(x, y)$ est unique, car $\varphi$ est strictement convexe. D'après le @thm-ff-indice, le salaire est une fonction strictement croissante de l'indice $\ell(x, y)$.
+
+*Si le rapport ne dépend que de $x$*, le salaire aussi : le meilleur contrat n'utilise pas $y$, et l'on ne gagne rien à l'observer.
+
+*Si le rapport dépend de $y$* pour un certain $x$, le salaire aussi. Un contrat fondé sur $x$ seul est donc différent du meilleur contrat, qui est unique : il coûte strictement plus.
+:::
+
+Le théorème marche dans les deux sens. Un signal, même très imparfait, sert dès qu'il apprend quelque chose sur l'effort. Un signal qui n'apprend rien ne doit pas entrer dans le salaire, si intéressant qu'il soit par ailleurs.
+
+::: {#prp-ff-multiplier}
+## Deux signaux indépendants
+
+Si, avec comme sans effort, $x$ et $y$ sont indépendants, et si $I_x$, $I_y$ et $I$ sont les informations données par $x$, par $y$ et par le couple, alors $1 + I = (1 + I_x)(1 + I_y)$.
+:::
+
+::: {.proof}
+Avec effort, la moyenne de $\frac qp$ est $1$. Donc $I = \mathbb E\left(1 - \frac qp\right)^2 = \mathbb E\left(\frac qp\right)^2 - 1$. Pour le couple, $\frac qp$ est le produit des deux rapports, qui sont indépendants : la moyenne du carré est le produit des moyennes.
+:::
+
+::: {#exm-ff-rapport}
+## Un inspecteur qui se trompe
+
+Un inspecteur passe et rend un rapport, bon ou mauvais. Il est bon neuf fois sur dix si le gérant travaille, mais aussi six fois sur dix s'il ne travaille pas. Que vaut ce rapport ?
+:::
+
+**Résolution.** *Résultat seul* : $1 + I_x = 2$. *Rapport* : $1 + I_y = \frac{0{,}36}{0{,}9} + \frac{0{,}16}{0{,}1} = 2$. *Ensemble* : $1 + I = 4$, donc $I = 3$. Le secret coûte $\frac43$ au lieu de $4$.
+
+*Salaires* : l'indice est $1 - \frac12 \times \frac23 = \frac23$ après un succès et un bon rapport ; $-1$ après un succès et un mauvais rapport, comme après un échec et un bon rapport ; $-11$ après deux mauvaises nouvelles. Avec $\frac eI = \frac23$ : $155$, $128$, $128$ et $22$ environ.
+
+**Résultat.** Un inspecteur médiocre vaut $2{,}67$ par période (@fig-ff-rapport). Un bon rapport n'efface pas un échec, il l'excuse. La punition est réservée au cas où tout accuse.
+
+::: {#fig-ff-rapport}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.021cm]
+  \draw[axe] (0,0) -- (11.8,0); \draw[axe] (0,0) -- (0,192) node[above, etiq] {salaire}; \foreach \y in {50,100,150} {\draw[draw=grisA!22] (0,\y) -- (11.5,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \o/\a/\n/\k in {0.4/155/{succès,\\ bon rapport}/vertA!70,3.2/128/{succès,\\ mauvais rapport}/orangeA!75,6/128/{échec,\\ bon rapport}/orangeA!75,8.8/22/{échec,\\ mauvais rapport}/rougeA!65} {\fill[\k] (\o,0) rectangle (\o+1.9,\a); \node[etiq, fill=white, inner sep=1.5pt] at (\o+0.95,11) {$\a$}; \node[etiq, anchor=north, align=center] at (\o+0.95,-3) {\n};}
+  \draw[draw=bleuA, dashed, line width=1pt] (0,169) -- (5.1,169) node[right, etiq] {sans inspecteur, succès : $169$}; \draw[draw=bleuA, dashed, line width=1pt] (5.7,64) -- (11.5,64) node[pos=0.98, above, etiq, anchor=south east] {échec : $64$};
+\end{tikzpicture}
+```
+
+Quatre salaires au lieu de deux.
+
+:::
+
+::: {#exm-ff-marche}
+## Mauvaise année pour tous
+
+Une année sur deux, le marché est bon. Le gérant n'y peut rien. Avec effort, il réussit neuf fois sur dix en bonne année, et sept fois sur dix en mauvaise ; sans effort, cinq et trois fois sur dix. Faut-il tenir compte du marché ?
+:::
+
+**Résolution.** En moyenne, les chances sont toujours $0{,}8$ et $0{,}4$. *Rapports* $\frac qp$ : en bonne année, $\frac59$ (succès) et $5$ (échec) ; en mauvaise, $\frac37$ et $\frac73$. Ils dépendent du marché : oui. $1 + I = 0{,}45 \times \frac{25}{81} + 0{,}05 \times 25 + 0{,}35 \times \frac{9}{49} + 0{,}15 \times \frac{49}{9} \approx 2{,}27$. Coût du secret : $\frac{4}{1{,}27} \approx 3{,}15$ au lieu de $4$.
+
+**Résultat.** Le marché ne dit **rien** de l'effort à lui tout seul. Mais il aide à lire le résultat : échouer quand tout va bien accuse bien davantage. C'est pourquoi l'on compare un gérant à ses voisins. Holmström précise : la concurrence entre eux n'a pas de vertu propre, elle ne sert qu'à filtrer la chance commune.
+
+::: {#exm-ff-loterie}
+## Le salaire à la loterie
+
+Pour « motiver », un patron tire au sort, chaque mois, un employé qui touche une prime. Qu'en dit le théorème ?
+:::
+
+**Résolution.** Le tirage a la même probabilité avec et sans effort : son rapport vaut $1$, et il ne change pas celui du résultat.
+
+**Résultat.** Il ne motive personne, et il fait porter un risque de plus, qu'il faudra payer. La @fig-ff-orgsignal résume.
+
+::: {#fig-ff-orgsignal}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=27mm, inner sep=0pt] (a) {Le signal dépend-il de l'effort ?};
+  \node[boite=vertA, text width=58mm, right=of a] (a1) {S'en servir, même s'il est imparfait\\ (un rapport d'inspection)};
+  \node[decision, below=of a, text width=27mm, inner sep=0pt] (b) {Dit-il quelque chose de la chance ?};
+  \node[boite=bleuA, text width=58mm, right=of b] (b1) {S'en servir pour corriger le résultat\\ (le marché, les voisins)};
+  \node[boite=rougeA, text width=58mm, below=of b1] (c) {Ne pas le mettre dans le salaire\\ (une loterie, une mesure recopiée)};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) |- node[near start, right, etiq] {non} (c);
+\end{tikzpicture}
+```
+
+Organigramme : faut-il mettre ce signal dans le contrat ?
+
+:::
+
+::: {.portrait nom="James Mirrlees" dates="1936 – 2018" lieux="Minnigaff, Oxford, Cambridge" initiales="JM" image="images/portraits/mirrlees.jpg" index="Mirrlees, James"}
+**Un mathématicien et l'impôt.** Né à Minnigaff, un village d'Écosse, fils d'un employé de banque, il étudie les mathématiques à Édimbourg, puis à Cambridge. Il y prépare sa thèse d'économie avec Richard Stone. Il enseigne à Oxford de 1968 à 1995, puis à Cambridge. Il reçoit le prix Nobel en 1996, avec William Vickrey, pour leurs travaux sur les incitations quand l'information n'est pas partagée.
+
+**Lien avec le chapitre.** La même question l'occupe sous deux formes. L'État voit ce que l'on gagne, non ce que l'on pourrait gagner : c'est l'impôt. Le patron voit le résultat, non l'effort : c'est le contrat. Ses premiers résultats sur le second sujet datent de 1975.
+
+::: {.plusloin}
+@Mirrlees1999 ; notice de la fondation Nobel [@NobelMirrlees].
+:::
+:::
+
+## Un salaire fixe et une prime {#sec-ff-lineaire}
+
+Les vrais contrats sont souvent plus simples que ceux de la section précédente : un fixe, plus un pourcentage. On suppose maintenant que l'effort est un nombre $a \ge 0$, aussi grand que l'on veut. La production est $x = \theta a + \varepsilon$, où $\varepsilon$ suit une loi normale de moyenne nulle et de variance $\sigma^2$. L'effort coûte $\frac k2a^2$ **en argent**.
+
+::: {#def-ff-lineaire}
+## Contrat linéaire
+
+Un **contrat linéaire** paie $w = s + \beta x$ : un **fixe** $s$, et une **part** $\beta$ de la production.
+:::
+
+Celui qui agit a l'utilité $-\mathrm e^{-rz}$ de son revenu net $z = w - \frac k2a^2$. Le nombre $r > 0$ est sa crainte absolue du risque (chapitre 5). Quand $z$ suit une loi normale, $\mathbb E\,\mathrm e^{-rz} = \mathrm e^{-r\,\mathbb E(z) + \frac{r^2}2\operatorname{Var}(z)}$ : son équivalent certain est donc exactement la moyenne, moins $\frac r2$ fois la variance :
+$$s + \beta\theta a - \frac k2a^2 - \frac r2\beta^2\sigma^2.$$
+
+::: {#thm-ff-part}
+## La meilleure part
+
+Celui qui agit choisit $a = \dfrac{\beta\theta}k$. Parmi les contrats linéaires, celui qui laisse à la patronne le gain moyen le plus grand a la part
+$$\beta^* = \frac{\theta^2}{\theta^2 + rk\sigma^2},$$
+et le gain total est alors $\beta^*\,\dfrac{\theta^2}{2k}$.
+:::
+
+::: {.proof}
+L'équivalent certain est concave en $a$ : sa dérivée $\beta\theta - ka$ est nulle en $a = \frac{\beta\theta}k$. La patronne règle le fixe $s$ pour que l'autre ait juste ce qu'il aurait ailleurs. Il lui reste donc le gain total, moins une constante. Ce gain total est la production moyenne, moins le coût de l'effort et la prime de risque :
+$$S(\beta) = \frac{\beta\theta^2}k - \frac{\beta^2\theta^2}{2k} - \frac r2\beta^2\sigma^2.$$
+C'est un polynôme concave en $\beta$ ; sa dérivée $\frac{\theta^2}{k} - \beta\left(\frac{\theta^2}k + r\sigma^2\right)$ s'annule en $\beta^*$. Au maximum, un tel polynôme vaut la moitié de son terme linéaire.
+:::
+
+La part diminue avec le hasard ($\sigma^2$), avec la crainte du risque ($r$) et avec le coût de l'effort ($k$). Elle augmente avec ce que l'effort produit ($\theta$).
+
+::: {#exm-ff-part}
+## Quatre-vingts pour cent
+
+$\theta = 20$, $k = 1$, $r = 0{,}01$, $\sigma = 100$. Trouver la part, l'effort, le gain total. Comparer à un fixe seul, à une part entière, et au cas où l'on verrait l'effort.
+:::
+
+**Résolution.** $rk\sigma^2 = 100$ : $\beta^* = \frac{400}{500} = 0{,}8$ et $a = 16$. *Gain* : $320 - 128 - 32 = 160$. *Fixe seul* : $\beta = 0$, effort nul, gain $0$. *Part entière* : $400 - 200 - 50 = 150$. *Effort vu* : on demande $a = 20$ contre un fixe, $400 - 200 = 200$.
+
+**Résultat.** $160$ sur $200$ possibles (@fig-ff-part). Des $40$ perdus, $32$ sont le prix du risque, et $8$ viennent d'un effort trop petit.
+
+::: {#fig-ff-part}
+
+```{=latex}
+\begin{tikzpicture}[x=8cm, y=0.024cm]
+  \draw[axe] (0,0) -- (1.12,0) node[right, etiq] {part $\beta$}; \draw[axe] (0,0) -- (0,222) node[above, etiq] {gain total}; \foreach \y in {50,100,150,200} {\node[etiq, anchor=east] at (0,\y) {$\y$};} \foreach \x/\t in {0.5/{0{,}5},0.8/{0{,}8},1/1} {\node[etiq, anchor=north] at (\x,-3) {$\t$};}
+  \draw[draw=grisA, dashed, line width=1pt] (0,200) -- (1.05,200); \node[etiq, anchor=south west] at (0.02,201) {si l'on voyait l'effort};
+  \draw[draw=bleuA, line width=1.8pt, domain=0:1.04, samples=60] plot (\x,{400*\x-250*\x*\x}); \draw[draw=orangeA, line width=1.8pt, domain=0:1, samples=60] plot (\x,{400*\x-400*\x*\x});
+  \draw[repere] (0.8,0) -- (0.8,160); \draw[repere] (0.5,0) -- (0.5,100); \node[eq] at (0.8,160) {}; \node[eq] at (0.5,100) {}; \node[eq] at (1,150) {};
+  \node[etiq, text=bleuA, anchor=south] at (0.8,165) {$\sigma = 100$ : $160$}; \node[etiq, text=orangeA, anchor=east] at (0.485,45) {$\sigma = 200$ : $100$};
+\end{tikzpicture}
+```
+
+Le gain total selon la part laissée. Quand le hasard double (en orange), il faut assurer davantage, et motiver moins.
+
+:::
+
+**Pourquoi des contrats linéaires ?** Holmström et Milgrom ont donné une réponse : si l'on agit jour après jour, en voyant où l'on en est, un contrat plus compliqué peut être contourné, et le meilleur devient linéaire. Ce résultat, long à démontrer, est ici seulement signalé.
+
+### Deux choses à faire
+
+Un enseignant fait apprendre des formules, et donne envie d'apprendre. Un examen mesure la première tâche, non la seconde.
+
+::: {#prp-ff-taches}
+## La prime qui détourne (d'après Holmström et Milgrom)
+
+Une personne partage son temps entre deux tâches, $a_1 \ge 0$ et $a_2 \ge 0$. Son coût $c(a_1 + a_2)$ ne dépend que du temps total ; $c$ est strictement convexe, et minimal pour un temps $\bar a > 0$, qu'elle travaillerait par goût. Seule la première tâche se mesure. Alors :
+
+1. toute part $\beta > 0$ de la première fait tomber $a_2$ à zéro ;
+2. avec un salaire fixe, elle travaille $\bar a$, et accepte la répartition qu'on lui demande.
+
+Si la production est nulle sans la seconde tâche, toute prime $\beta > 0$ fait donc moins bien que **pas de prime** du tout.
+:::
+
+::: {.proof}
+*1.* Passer une heure de la seconde tâche à la première ne change pas le coût, et rapporte $\beta$. *2.* Sans prime, seul le temps total compte pour elle ; elle choisit $\bar a$, et la répartition lui est indifférente. Avec une part positive, la production est donc nulle.
+:::
+
+::: {#exm-ff-ecole}
+## Deux métiers en un
+
+Un enseignant travaille volontiers $8$ heures. L'école obtient $5\,a_1a_2$. Comparer un fixe et une prime sur l'examen.
+:::
+
+**Résolution.** *Fixe* : on lui demande $4$ et $4$, et l'école obtient $80$. *Prime* : il passe tout son temps sur la première tâche ; $5 \times a_1 \times 0 = 0$.
+
+**Résultat.** Une prime bien intentionnée détruit tout. Ce que l'on mesure devient ce que l'on fait. Quand l'essentiel ne se mesure pas, un salaire fixe n'est pas de la paresse : c'est le bon contrat.
+
+## Trois autres raisons de perdre {#sec-ff-autres}
+
+### Celui qui n'a rien
+
+On ne peut pas prendre d'argent à celui qui n'en a pas. Même s'il ne craint pas le risque, la @prp-ff-location échoue : il ne peut pas payer le loyer un jour d'échec.
+
+::: {#def-ff-limitee}
+## Responsabilité limitée
+
+La **responsabilité** est **limitée** si aucun salaire ne peut être négatif.
+:::
+
+::: {#prp-ff-rente}
+## Une rente pour celui qui n'a rien
+
+On suppose que le gérant ne craint pas le risque, que sa responsabilité est limitée, et qu'il aurait $\bar U$ ailleurs, avec $0 \le \bar U \le \frac{p_0e}\Delta$. Le meilleur contrat qui obtient l'effort paie $0$ en cas d'échec, et $\frac e\Delta$ en cas de succès. Il lui laisse un gain moyen de $\frac{p_0e}\Delta$, qui ne dépend pas de $\bar U$.
+:::
+
+::: {.proof}
+L'incitation demande $w_S - w_E \ge \frac e\Delta$, et la responsabilité, $w_E \ge 0$. Le coût moyen est donc au moins $p\frac e\Delta$, atteint par ce contrat seul. Le gain est $p\frac e\Delta - e = \frac{(p - \Delta)e}\Delta = \frac{p_0e}\Delta \ge \bar U$ : il accepte.
+:::
+
+::: {#exm-ff-limitee}
+## Un gérant sans économies
+
+Il ne craint pas le risque ; l'effort lui coûte $20$ ; il aurait $0$ ailleurs. Toujours $80\,\%$ et $40\,\%$. Quel contrat ? À partir de quand demande-t-on l'effort ?
+:::
+
+**Résolution.** $\frac e\Delta = 50$ : $50$ en cas de succès, rien sinon. Coût moyen $40$, dont $20$ de rente. *Seuil* : $0{,}4R \ge 40$, soit $R \ge 100$. Si l'on voyait l'effort, il coûterait $20$, et le seuil serait $50$.
+
+**Résultat.** La patronne préfère se passer d'un effort qui lui rapporterait $90$ de plus par réussite. La pauvreté de l'un fait perdre du travail aux deux. Innes a étudié ce que cela implique pour un entrepreneur qui emprunte [@Innes1990].
+
+### L'équipe
+
+::: {#prp-ff-equipe}
+## Une équipe ne peut pas tout se partager (Holmström)
+
+$n \ge 2$ personnes choisissent des efforts $a_i > 0$, de coût $c_i(a_i)$, et produisent ensemble $Y(a_1, \dots, a_n)$, avec $\frac{\partial Y}{\partial a_i} > 0$. Toutes les fonctions sont dérivables. Il n'existe aucun partage dérivable, $s_1(Y) + \dots + s_n(Y) = Y$, pour lequel les efforts efficaces forment un équilibre.
+:::
+
+::: {.proof}
+Aux efforts efficaces, $\frac{\partial Y}{\partial a_i} = c_i'(a_i)$ pour chacun. Pour qu'ils forment un équilibre, il faut $s_i'(Y)\frac{\partial Y}{\partial a_i} = c_i'(a_i)$, donc $s_i'(Y) = 1$ pour chacun. Or la somme des $s_i'$ vaut $1$, et non $n$.
+:::
+
+C'est le passager clandestin du chapitre 10. Chacun supporte tout le coût de son effort, et n'en reçoit qu'une part.
+
+::: {#exm-ff-equipe}
+## Deux associés
+
+Deux associés produisent $20\,(a_1 + a_2)$, et l'effort de chacun coûte $\frac{a^2}2$. Ils partagent par moitié. Que perdent-ils ? Et à quatre, par quarts ?
+:::
+
+**Résolution.** *Efficace* : $a = 20$ ; à deux, le gain est $800 - 400 = 400$. *Partage* : chacun reçoit $10$ par unité d'effort, donc $a = 10$ ; gain $400 - 100 = 300$. *À quatre* : $a = 5$ ; gain $400 - 50 = 350$, au lieu de $800$.
+
+**Résultat.** À deux, on perd un quart ; à quatre, plus de la moitié.
+
+::: {#exm-ff-objectif}
+## Tout ou rien
+
+Les deux associés signent ceci : « si la production atteint $800$, chacun reçoit $400$ ; sinon, tout va à une œuvre. » Travailleront-ils ?
+:::
+
+**Résolution.** Si l'un fait $a = 20$, l'autre obtient $400 - 200 = 200$ en faisant de même. S'il fait moins, il n'a rien. S'il fait plus, il se fatigue pour rien.
+
+**Résultat.** Les bons efforts forment un équilibre. Mais il a fallu accepter de **perdre** la production en cas d'échec. Une équipe seule sera tentée de renégocier. Selon Holmström, voilà un rôle pour un patron : non pas surveiller, mais être celui à qui l'on doit l'argent.
+
+### L'assuré
+
+La « patronne » est maintenant une compagnie d'assurance, et le « gérant », un automobiliste. L'effort est la prudence.
+
+::: {#def-ff-franchise}
+## Franchise
+
+La **franchise** est la part de la perte que l'assurance laisse à la charge de l'assuré.
+:::
+
+::: {#exm-ff-assurance}
+## La franchise
+
+Une personne d'utilité $\sqrt w$ possède $225$ ; un accident lui coûte $125$. Il arrive une fois sur cinq si elle est prudente, une fois sur deux sinon. La prudence lui coûte $1$. La compagnie ne gagne ni ne perd en moyenne. Quel contrat proposer ?
+:::
+
+**Résolution.** *Incitation* : l'écart d'utilité doit être $\frac{1}{0{,}3} = \frac{10}3$. *Équilibre de la compagnie* : la richesse moyenne reste $225 - 0{,}2 \times 125 = 200$. Soit $m$ l'utilité moyenne : $m^2 + 0{,}8 \times 0{,}2 \times \frac{100}9 = 200$, donc $m \approx 14{,}08$. Sans accident, l'utilité est $m + 0{,}2 \times \frac{10}3 \approx 14{,}75$, et la richesse $217{,}4$ ; après un accident, $11{,}41$ et $130{,}2$.
+
+**Résultat.** Prime $7{,}6$ ; indemnité $37{,}8$ ; il reste à la charge de l'assuré une **franchise** d'environ $87$.
+
+::: {#exm-ff-toutassurer}
+## Tout assurer, ou rien
+
+Comparer ce contrat à une assurance complète, et à l'absence d'assurance.
+:::
+
+**Résolution.** *Complète* : l'assuré n'est plus prudent. La prime équilibrée est $0{,}5 \times 125 = 62{,}5$ ; il a $\sqrt{162{,}5} \approx 12{,}75$. *Rien* : il est prudent, car $0{,}3 \times (15 - 10) > 1$ ; il a $0{,}8 \times 15 + 0{,}2 \times 10 - 1 = 13$. *Franchise* : $14{,}08 - 1 = 13{,}08$. *Si l'on voyait la prudence* : $\sqrt{200} - 1 = 13{,}14$.
+
+**Résultat.** L'assurance complète est la **pire** des quatre (@fig-ff-assurance). L'assuré la réclame, et c'est lui qui la paie, par sa prime. La franchise n'est pas une mesquinerie : c'est ce qui rend l'assurance possible.
+
+::: {#fig-ff-assurance}
+
+```{=latex}
+\begin{tikzpicture}[x=13cm, y=0.8cm]
+  \foreach \x/\t in {12.7/{12{,}7},12.8/{12{,}8},12.9/{12{,}9},13/13,13.1/{13{,}1}} {\draw[draw=grisA!25] ({\x-12.7},0.4) -- ({\x-12.7},4.6); \node[etiq, anchor=north] at ({\x-12.7},0.35) {$\t$};}
+  \foreach \y/\n/\v/\t/\k in {4/{prudence visible}/13.142/{13{,}14}/grisA,3/{franchise de $87$}/13.079/{13{,}08}/vertA,2/{aucune assurance}/13/{13}/orangeA,1/{assurance complète}/12.748/{12{,}75}/rougeA} {\draw[draw=\k!80, line width=3pt] (0,\y) -- ({\v-12.7},\y); \fill[\k] ({\v-12.7},\y) circle (3pt); \node[etiq, anchor=east] at (-0.01,\y) {\n}; \node[etiq, anchor=west, fill=white, inner sep=1.5pt] at ({\v-12.7+0.012},\y) {$\t$};}
+  \draw[axe] (0,0.4) -- (0.52,0.4) node[right, etiq] {utilité};
+\end{tikzpicture}
+```
+
+L'utilité de l'automobiliste, une fois payées la prudence et la prime. L'axe commence à $12{,}7$.
+
+:::
+
+::: {#fig-ff-orgcontrat}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 13mm, font=\small]
+  \node[decision, text width=27mm, inner sep=0pt] (a) {Tout l'essentiel se mesure-t-il ?};
+  \node[boite=grisA, text width=58mm, right=of a] (a1) {Salaire fixe, confiance,\\ ou deux postes au lieu d'un};
+  \node[decision, below=of a, text width=27mm, inner sep=0pt] (b) {Le résultat est-il collectif ?};
+  \node[boite=violetA, text width=58mm, right=of b] (b1) {Un objectif commun,\\ et quelqu'un pour garder la mise};
+  \node[decision, below=of b, text width=27mm, inner sep=0pt] (c) {Peut-il perdre de l'argent ?};
+  \node[boite=rougeA, text width=58mm, right=of c] (c1) {Une prime de succès,\\ et une rente à lui laisser};
+  \node[boite=orangeA, text width=58mm, below=of c1] (d) {Un fixe et une part $\beta^*$ ;\\ en assurance : une franchise};
+  \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) |- node[near start, right, etiq] {oui} (d);
+\end{tikzpicture}
+```
+
+Organigramme : quel contrat pour quel problème ?
+
+:::
+
+## Regards et données {#sec-ff-regards}
+
+::: {.donnees titre="Payer autrement change-t-il quelque chose ?"}
+**Des pare-brise.** Au milieu des années 1990, l'entreprise américaine Safelite passe du salaire horaire au paiement à la pièce. La production par ouvrier augmente de $44\,\%$, et les profits augmentent aussi [@Lazear2000]. Une moitié environ de ce gain vient de ceux qui étaient là et travaillent davantage ; l'autre, de ce que l'entreprise attire et garde des ouvriers plus rapides. Un contrat ne change pas seulement ce que font les gens : il change **qui** vient.
+
+**Des écoles.** Dans l'Inde rurale, on tire au sort des écoles à un seul enseignant. On lui donne un appareil photo qui date les images : un élève le photographie avec la classe, au début et à la fin de la journée. Son salaire dépend de sa présence. L'absence recule de $21$ points par rapport aux écoles témoins, et les notes des élèves progressent de $0{,}17$ écart-type [@DufloHannaRyan2012].
+
+**Lecture.** Dans les deux cas, ce que l'on mesure est proche de ce que l'on veut. Un pare-brise posé est un pare-brise posé. La présence n'est pas l'enseignement, mais il n'y a pas d'enseignement sans elle.
+:::
+
+::: {.critique titre="Ce que le contrat ne voit pas"}
+**On travaille aussi pour autre chose.** Le modèle suppose que l'effort coûte toujours. La @prp-ff-taches a déjà corrigé cela : on travaille un peu par goût. On travaille aussi par honneur, par habitude, pour ne pas laisser tomber un collègue. Une prime peut ajouter à ces raisons, ou les remplacer.
+
+**On se revoit.** Le gérant sera encore là l'an prochain. Une réputation, une promotion, la confiance motivent sans contrat. Plusieurs périodes, et ce qu'aucun contrat ne peut prévoir, sont l'objet du volume *Théorie des contrats*.
+
+**Qui écrit le contrat ?** Tout le chapitre donne la plume à la patronne. Le gérant obtient $\bar U$, et rien de plus. Ce que vaut $\bar U$, c'est-à-dire ce qu'il aurait ailleurs, décide de tout, et n'est pas expliqué ici.
+:::
+
+## Sur ordinateur {#sec-ff-numerique}
+
+### Deux salaires, une part, une franchise
+
+```{r}
+#| label: ff-contrats-r
+# meilleur contrat à deux résultats, utilité racine
+contrat <- function(p, p0, e = 2, U = 10) {
+  g <- e / (p - p0)
+  w <- c(succes = U + (1 - p0) * g, echec = U - p0 * g)^2
+  c(w, moyenne = p * w[[1]] + (1 - p) * w[[2]], vu = (U + e)^2)
+}
+contrat(0.8, 0.4)                           # attendu : 169 64 148 144
+contrat(0.8, 0.6)                           # attendu : 196 16 160 144
+
+# part laissée : on maximise le gain total, sans la formule
+gain <- function(b, theta = 20, k = 1, r = 0.01, sigma = 100) {
+  a <- b * theta / k                        # l'effort choisi
+  theta * a - k * a^2 / 2 - r / 2 * b^2 * sigma^2
+}
+part <- function(...) optimize(gain, c(0, 1), ..., maximum = TRUE)
+round(unlist(part()), 2)                    # attendu : 0.8 160
+round(unlist(part(sigma = 200)), 2)         # attendu : 0.5 100
+gain(c(0, 1))                               # attendu : 0 150
+
+# franchise : richesse 225, perte 125, accident 0.2 ou 0.5, prudence 1
+g <- 1 / 0.3
+m <- sqrt(200 - 0.8 * 0.2 * g^2)
+w <- c(m + 0.2 * g, m - 0.8 * g)^2          # sans accident, avec accident
+prime <- 225 - w[1]; indemnite <- w[2] - 100 + prime
+round(c(prime, indemnite, 125 - indemnite), 1)   # attendu : 7.6 37.8 87.2
+round(c(m - 1, sqrt(162.5), 0.8 * 15 + 0.2 * 10 - 1, sqrt(200) - 1), 2)
+# attendu : 13.08 12.75 13 13.14
+```
+
+### Un contrat quelconque
+
+Avec plusieurs signaux, on laisse l'ordinateur minimiser le coût, sans lui donner la formule de l'indice. On choisit les **utilités**, non les salaires : le problème est alors convexe, et la solution trouvée est la bonne.
+
+```{python}
+#| label: ff-signaux-python
+import numpy as np
+from scipy.optimize import minimize
+
+def meilleur(p, q, e=2, U=10):              # utilité racine
+    p, q = np.array(p, float), np.array(q, float)
+    r = minimize(lambda u: p @ u**2, np.full(len(p), U + e),
+                 bounds=[(0, None)] * len(p), options=dict(ftol=1e-13),
+                 constraints=[
+        dict(type="ineq", fun=lambda u: p @ u - e - U),
+        dict(type="ineq", fun=lambda u: (p - q) @ u - e)])
+    return round(r.fun, 1), (r.x**2).round() + 0.
+
+def couple(a, b):                           # deux signaux indépendants
+    return np.outer(a, b).ravel()
+
+avec, sans = [.8, .2], [.4, .6]
+print(*meilleur(avec, sans))                        # attendu : 148 169 64
+print(*meilleur([.2, .3, .5], [.4, .1, .5]))        # attendu : 156 36 256 144
+print(*meilleur(couple(avec, [.9, .1]), couple(sans, [.6, .4])))
+# attendu : 145.3 155 128 128 22
+print(*meilleur(couple(avec, [.5, .5]), couple(sans, [.5, .5])))
+# attendu : 148 169 169 64 64
+print(*meilleur([.45, .05, .35, .15], [.25, .25, .15, .35]))
+# attendu : 147.1 161 32 166 98
+```
+
+La quatrième ligne est la loterie : l'ordinateur l'ignore de lui-même. La dernière est le marché de l'@exm-ff-marche : l'échec est payé $32$ en bonne année, et $98$ en mauvaise.
+
+## Synthèse {#sec-ff-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Effort vu** : un salaire fixe ; celui qui craint le risque n'en porte pas.
+- **Effort caché** : un écart d'utilité de $\frac e\Delta$ entre succès et échec. Il faut payer le risque que cela crée.
+- **Renoncer** : on demande l'effort moins souvent que si on le voyait.
+- **L'indice d'effort** : on paie un résultat pour ce qu'il prouve, non pour ce qu'il vaut.
+- **Un signal de plus** sert si et seulement s'il aide à juger l'effort, même en parlant seulement de la chance.
+- **Fixe et part** : $\beta^* = \frac{\theta^2}{\theta^2 + rk\sigma^2}$. Et aucune prime, si l'essentiel ne se mesure pas.
+- **Trois autres pertes** : la rente de celui qui n'a rien, l'équipe qui se partage tout, la franchise de l'assuré.
+:::
+
+La @fig-ff-demonstrations montre l'ordre des démonstrations, et le @tbl-ff-methodes rassemble les méthodes.
+
+::: {#fig-ff-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Jensen};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Effort vu}};
+  \node[boite=rougeA, text width=37mm, right=of b1] (c1) {\textbf{Deux résultats}};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {KKT};
+  \node[boite=bleuA, text width=37mm, below=of b1] (b2) {\textbf{Indice d'effort}};
+  \node[boite=bleuA, text width=37mm, below=of c1] (c2) {\textbf{Le bon signal}};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Un polynôme\\ du second degré};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {\textbf{La meilleure part}};
+  \node[boite=grisA, text width=37mm, below=of c2] (c3) {Deux tâches};
+  \node[boite=orA, text width=37mm, below=of a3] (a4) {L'incitation seule};
+  \node[boite=violetA, text width=37mm, below=of b3] (b4) {La rente, l'équipe};
+  \node[boite=violetA, text width=37mm, below=of c3] (c4) {La franchise};
+  \foreach \i in {1,2,3} {\draw[fleche] (a\i) -- (b\i); \draw[fleche] (b\i) -- (c\i);} \draw[fleche] (a4) -- (b4); \draw[fleche] (c1.east) -- ++(4mm,0) |- (c4.east);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. La franchise est le contrat à deux résultats, vu par une compagnie d'assurance.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Quel contrat ? | Écart $e/\Delta$, puis moyenne (@exm-ff-cache) | `contrat()` |
+| Demander l'effort ? | Comparer $\Delta R$ au surcoût (@exm-ff-seuils) | — |
+| Que vaut un signal ? | Calculer $I$ (@exm-ff-rapport) | `meilleur()` |
+| Quelle part laisser ? | $\beta^*$ (@exm-ff-part) | `part()` |
+| Quelle franchise ? | Écart, puis équilibre (@exm-ff-assurance) | quatre lignes de R |
+
+: Méthodes du chapitre {#tbl-ff-methodes}
+
+::: {.passerelles}
+- **Chapitre 5.** La prime de risque ; ici, c'est le prix de la motivation.
+- **Chapitre 8.** Le partage du risque quand tout se voit : la première section, et elle seule.
+- **Chapitre 10.** Le passager clandestin, que l'on retrouve dans l'équipe.
+- **Chapitre 11.** La même contrainte d'incitation, sur ce que l'autre sait.
+- ***Théorie des contrats*.** Effort continu, plusieurs périodes, contrats incomplets.
+:::
+
+**Retour au problème.** *Comment payer un effort que l'on ne voit pas ?* En payant ce qui le trahit, et rien d'autre. La commerçante paiera $169$ ou $64$, et il lui en coûtera $4$ de plus que si elle voyait tout. Elle regardera la caisse des voisins avant d'accuser son gérant. S'il doit aussi bien accueillir les clients, ce que la caisse ne dit pas, elle y réfléchira à deux fois avant de promettre une prime. Et, si elle peut, elle passera au magasin de temps en temps. Même un œil distrait vaut mieux qu'un contrat parfait.
+
+## Bilan de la quatrième partie {#sec-ff-bilan}
+
+Trois chapitres, trois secrets.
+
+| Chapitre | Ce qui est caché | Ce qui rend sincère, ou actif | Ce que cela coûte |
+|:------------------|:----------------------|:----------------------------|:---------------------------|
+| 10. Le bien de tous | ce que chacun en pense | payer le tort fait aux autres | une caisse qui ne s'équilibre pas |
+| 11. L'acheteur | ce qu'il est prêt à payer | une rente, ou un concurrent | des ventes qui ne se font pas |
+| 12. Le gérant | ce qu'il fait | un écart de salaire | un risque mal placé |
+
+: Trois secrets et leur prix {#tbl-ff-bilan}
+
+Le @tbl-ff-bilan a une seule leçon. **La vérité et l'effort s'achètent, et ils ne sont pas gratuits.** On ne peut pas faire comme si l'on savait. On peut seulement choisir la perte la plus petite.
+
+C'est aussi la fin du volume. Il avait commencé en retirant à l'économiste ce qu'il croyait savoir : les goûts, l'avenir, les chances. Chaque fois, on a trouvé ce que l'on pouvait dire malgré tout, et ce que l'on ne pouvait plus dire. *Microéconomie 2* démontrait que des marchés complets, avec des goûts et des produits connus de tous, ne gaspillent rien. On sait maintenant ce que coûte chacun de ces mots.
+
+## Questions de compréhension {#sec-ff-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Au meilleur contrat, le gérant travaille ; punir l'échec est donc inutile. »
+
+*Réponse.* Faux. Il travaille **parce que** l'échec est puni. La patronne sait que l'échec est dû à la malchance, et elle doit punir quand même : c'est ce qui a été promis.
+
+**Question 2.** « Plus un résultat est bon, plus il doit être payé. »
+
+*Réponse.* Faux. Il doit être payé selon ce qu'il prouve (@exm-ff-trois).
+
+**Question 3.** « Le bénéfice du concurrent n'a rien à faire dans le salaire d'un directeur. »
+
+*Réponse.* Faux, si les deux entreprises subissent la même conjoncture : il aide à séparer l'effort de la chance.
+
+**Question 4.** « Si le gérant ne craint pas le risque, il n'y a jamais de problème. »
+
+*Réponse.* Il n'y en a pas s'il peut payer un loyer. S'il n'a rien, il faut lui laisser une rente.
+
+**Question 5.** « Plus le métier est risqué, plus la prime doit être forte. »
+
+*Réponse.* Faux. Plus le hasard compte, plus la part doit être petite, et le fixe, important.
+
+**Question 6.** « La franchise sert à l'assureur à payer moins. »
+
+*Réponse.* Elle sert surtout à garder l'assuré prudent. À l'équilibre, l'assureur ne gagne rien, et l'assuré y gagne une prime plus basse.
+
+## Exercices corrigés {#sec-ff-exercices}
+
+Tous les nombres sont fictifs. Sauf indication contraire, l'utilité est $\sqrt w$, l'effort coûte $2$, et l'on aurait $10$ ailleurs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Deux salaires
+
+::: {#exr-ff-01}
+## Un gérant recherché
+
+Le gérant de l'@exm-ff-cache aurait maintenant $12$ ailleurs. Trouver le contrat, son coût, et le coût du secret.
+:::
+
+**Solution.** $u_E = 12 - 2 = 10$ et $u_S = 15$ : salaires $100$ et $225$, soit $200$ en moyenne, contre $14^2 = 196$. Le secret coûte toujours $4$ : avec l'utilité racine, il ne dépend pas de $\bar U$.
+
+::: {#exr-ff-02}
+## Un effort plus sûr
+
+L'effort fait passer la réussite de $50\,\%$ à $90\,\%$. Trouver le contrat et le coût du secret.
+:::
+
+**Solution.** $\frac e\Delta = 5$. $u_E = 10 - 2{,}5 = 7{,}5$ et $u_S = 12{,}5$ : salaires $56{,}25$ et $156{,}25$, soit $146{,}25$ en moyenne. Le secret coûte $2{,}25 = 0{,}9 \times 0{,}1 \times 25$. Quand l'effort assure presque le succès, l'échec est rare, et le risque, petit.
+
+::: {#exr-ff-03}
+## Un petit effort
+
+L'effort coûte $1$, le gérant aurait $6$ ailleurs, et la réussite passe de $25\,\%$ à $50\,\%$. Trouver le contrat.
+:::
+
+**Solution.** $\frac e\Delta = 4$ ; $u_E = 5$, $u_S = 9$ ; salaires $25$ et $81$ ; moyenne $53$, contre $49$.
+
+::: {#exr-ff-04}
+## Une autre utilité
+
+L'utilité est $\ln w$, l'effort coûte $\ln 2$, et le gérant gagnerait $100$ ailleurs. La réussite passe de $25\,\%$ à $75\,\%$. Que paierait-on si l'on voyait l'effort ? Et sinon ?
+:::
+
+**Solution.** *Vu* : $\ln w = \ln 100 + \ln 2$, soit $200$. *Caché* : l'écart est $2\ln 2$, donc le succès est payé **quatre fois** l'échec. $\ln w_E = \ln 100 - 0{,}25 \times 2\ln 2$ : $w_E = \frac{100}{\sqrt2} \approx 70{,}7$ et $w_S \approx 282{,}8$. Moyenne : $229{,}8$. Avec le logarithme, on raisonne en rapports, non en écarts.
+
+::: {#exr-ff-05}
+## Une prime trop timide
+
+La patronne de l'@exm-ff-cache paie $150$ en cas de succès et $140$ sinon. Le gérant travaille-t-il ? Combien le contrat lui coûte-t-il ?
+:::
+
+**Solution.** $\sqrt{150} - \sqrt{140} \approx 0{,}41$, bien moins que $5$. Travailler lui rapporterait $0{,}17$ et lui coûterait $2$ : il ne fait rien. Elle paie $0{,}4 \times 150 + 0{,}6 \times 140 = 144$ pour rien. Une petite prime est pire que pas de prime.
+
+::: {#exr-ff-06}
+## Les deux seuils
+
+Pour l'@exr-ff-02, à partir de quel $R$ la patronne demande-t-elle l'effort, si elle le voit ? Et sinon ?
+:::
+
+**Solution.** $\frac{44}{0{,}4} = 110$ ; $\frac{46{,}25}{0{,}4} \approx 115{,}6$.
+
+### Juger
+
+::: {#exr-ff-07}
+## Calculer $I$
+
+L'effort fait passer la réussite de $30\,\%$ à $70\,\%$. Calculer $I$ et le coût du secret, de deux façons.
+:::
+
+**Solution.** $I = \frac{0{,}16}{0{,}21} \approx 0{,}76$, et $\frac4I = 5{,}25$. Directement : $0{,}7 \times 0{,}3 \times 25 = 5{,}25$.
+
+::: {#exr-ff-08}
+## Quatre résultats
+
+Avec effort, les probabilités de quatre résultats croissants sont $0{,}1$, $0{,}2$, $0{,}3$ et $0{,}4$ ; sans effort, $0{,}4$, $0{,}3$, $0{,}2$ et $0{,}1$. Trouver le contrat. Les salaires sont-ils rangés ?
+:::
+
+**Solution.** *Indices* : $-3$ ; $-0{,}5$ ; $\frac13$ ; $0{,}75$. $I = 0{,}9 + 0{,}05 + 0{,}033 + 0{,}225 \approx 1{,}208$ et $\frac eI \approx 1{,}655$. *Utilités* : $7{,}03$ ; $11{,}17$ ; $12{,}55$ ; $13{,}24$. *Salaires* : $49{,}5$ ; $124{,}8$ ; $157{,}5$ ; $175{,}3$. Ils sont rangés, comme les indices. Entre les deux meilleurs résultats, la différence est faible ; la vraie menace est tout en bas.
+
+::: {#exr-ff-09}
+## Pris sur le fait
+
+Un contrôleur surprend, une fois sur cinq, un gérant qui ne travaille pas. Il ne se trompe jamais sur un gérant qui travaille. On ne regarde que lui. Montrer que le secret ne coûte plus rien, si l'on peut payer assez peu celui qui est pris.
+:::
+
+**Solution.** On paie $144$ à celui qui n'est pas pris. S'il ne travaille pas, il obtient $0{,}8 \times 12 + 0{,}2\,u$, où $u$ est l'utilité donnée à celui qui est pris. Il suffit que ce soit au plus $10$ : $u \le 2$, soit un salaire de $4$ au plus. Celui qui travaille n'est jamais puni, donc ne porte aucun risque : le coût est $144$. Un signal qui **ne peut pas** accuser un innocent vaut tous les autres.
+
+::: {#exr-ff-10}
+## Deux inspecteurs
+
+Dans l'@exm-ff-rapport, on ajoute un second inspecteur, aussi peu fiable et indépendant du premier. Que devient le coût du secret ? Combien vaut chacun ?
+:::
+
+**Solution.** $1 + I = 2 \times 2 \times 2 = 8$ ; $I = 7$ ; coût $\frac47 \approx 0{,}57$. Le premier inspecteur valait $2{,}67$ ; le second vaut $0{,}76$ (@fig-ff-inspecteurs). Un œil change beaucoup ; le troisième, presque rien.
+
+::: {#fig-ff-inspecteurs}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.8cm]
+  \draw[axe] (0,0) -- (8.6,0) node[right, etiq] {inspecteurs}; \draw[axe] (0,0) -- (0,4.9) node[above, etiq] {coût du secret}; \foreach \y in {1,2,3,4} {\draw[draw=grisA!22] (0,\y) -- (8.4,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \i/\v/\t in {0/4/{4},1/1.333/{1{,}33},2/0.571/{0{,}57},3/0.267/{0{,}27}} {\fill[bleuA!75] ({0.5+2*\i},0) rectangle ({1.7+2*\i},\v); \node[etiq, anchor=south, fill=white, inner sep=1.5pt] at ({1.1+2*\i},{\v+0.05}) {$\t$}; \node[etiq, anchor=north] at ({1.1+2*\i},-0.08) {$\i$};}
+\end{tikzpicture}
+```
+
+Avec $k$ inspecteurs, le secret coûte $\frac{4}{2^{k + 1} - 1}$.
+
+:::
+
+::: {#exr-ff-11}
+## Recopier
+
+Un comptable recopie la caisse en se trompant parfois, au hasard, sans lien avec l'effort. Faut-il utiliser sa copie, en plus de la caisse ? Et si l'on ne voyait qu'elle ?
+:::
+
+**Solution.** *En plus* : non. Une fois la caisse connue, la copie a la même probabilité avec et sans effort ; le rapport ne dépend que de la caisse. *Seule* : oui, elle garde une partie de l'information. L'utilité d'un signal dépend de ceux que l'on a déjà.
+
+::: {#exr-ff-12}
+## Le collègue
+
+Deux gérants tiennent deux magasins sans rien en commun, dans deux villes. Faut-il payer chacun selon qu'il fait mieux que l'autre ?
+:::
+
+**Solution.** Non. Le résultat du collègue ne dépend ni de l'effort du premier, ni de sa chance. Les mettre en concurrence ajoute au salaire de chacun le hasard de l'autre. S'ils partageaient la même conjoncture, ce serait oui (@exm-ff-marche).
+
+### Un fixe et une part
+
+::: {#exr-ff-13}
+## Un travail moins productif
+
+$\theta = 10$, $k = 1$, $r = 0{,}01$, $\sigma = 100$. Trouver la part, l'effort, le gain total, et ce que l'on perd à ne pas voir l'effort.
+:::
+
+**Solution.** $\beta^* = \frac{100}{200} = 0{,}5$ ; $a = 5$ ; gain $0{,}5 \times 50 = 25$, contre $50$ si l'on voyait tout. On perd la moitié.
+
+::: {#exr-ff-14}
+## Un climat plus capricieux
+
+Dans l'@exm-ff-part, $\sigma$ passe de $100$ à $200$. Que deviennent la part, l'effort et le gain ?
+:::
+
+**Solution.** $rk\sigma^2 = 400$ : $\beta^* = 0{,}5$, $a = 10$, gain $100$. Quatre fois plus de variance, plus d'un tiers d'effort en moins.
+
+::: {#exr-ff-15}
+## Celui qui n'a pas peur
+
+Mêmes nombres, mais $r = 0$. Trouver la part et le gain. Que devient le fixe, si l'on aurait $0$ ailleurs ?
+:::
+
+**Solution.** $\beta^* = 1$, $a = 20$, gain $200$ : on ne perd rien. L'autre obtient $s + 200$ ; il faut $s = -200$. C'est un loyer (@prp-ff-location).
+
+::: {#exr-ff-16}
+## Régler le fixe
+
+Dans l'@exm-ff-part, celui qui agit aurait $50$ ailleurs. Quel fixe lui donner ? Que reste-t-il à la patronne ?
+:::
+
+**Solution.** Son équivalent certain est $s + 0{,}8 \times 320 - 128 - 32 = s + 96$. Il faut $s = -46$ : il **paie** $46$ pour avoir le poste. La patronne garde $160 - 50 = 110$.
+
+::: {#exr-ff-17}
+## L'infirmière
+
+Une infirmière travaille volontiers $10$ heures. L'hôpital obtient $3\,a_1a_2$, où $a_1$ est le temps des soins comptés, et $a_2$, le temps passé à écouter. Comparer un fixe et une prime par soin. Que se passe-t-il si l'on parvient à mesurer les deux, et que l'on donne la même prime aux deux ?
+:::
+
+**Solution.** *Fixe* : $5$ et $5$, soit $75$. *Prime par soin* : $0$. *Deux primes égales* : la répartition lui est de nouveau indifférente, et elle travaille plus de $10$ heures. Des primes **équilibrées** motivent sans détourner ; il suffit qu'une seule soit plus forte pour que tout bascule.
+
+::: {#exr-ff-18}
+## Mesurer deux fois
+
+Dans l'@exm-ff-part, on remplace la mesure par la moyenne de deux mesures, dont les erreurs sont indépendantes et de même variance. Que devient le gain ? Combien vaut la seconde mesure ?
+:::
+
+**Solution.** La variance est divisée par deux : $rk\sigma^2 = 50$. $\beta^* = \frac{400}{450} \approx 0{,}89$ ; gain $177{,}8$. La seconde mesure vaut $17{,}8$ : mieux mesurer permet de motiver davantage.
+
+### Les pauvres, les équipes, les assurés
+
+::: {#exr-ff-19}
+## Une rente plus forte
+
+La responsabilité est limitée, le gérant ne craint pas le risque et aurait $0$ ailleurs. L'effort coûte $20$, et fait passer la réussite de $50\,\%$ à $90\,\%$. Prime, coût, rente ?
+:::
+
+**Solution.** Prime $50$, coût $45$, rente $25$. Plus on réussit **sans** effort, plus la rente $\frac{p_0e}\Delta$ est grande : c'est le salaire de la chance.
+
+::: {#exr-ff-20}
+## Quand la rente disparaît
+
+Dans l'@exm-ff-limitee, que devient le contrat si le gérant aurait $20$ ailleurs ? $30$ ?
+:::
+
+**Solution.** *$20$* : le même contrat suffit juste. *$30$* : il faut un coût moyen de $30 + 20 = 50$. On ajoute $10$ dans les deux cas : $10$ et $60$. L'écart reste de $50$, et il n'y a plus de rente : quand on a ailleurs de quoi vivre, la responsabilité limitée ne gêne plus.
+
+::: {#exr-ff-21}
+## Trois associés
+
+Reprendre l'@exm-ff-equipe avec trois associés, et un partage par tiers.
+:::
+
+**Solution.** $a = \frac{20}3$ ; production $400$ ; coûts $3 \times \frac{(20/3)^2}2 \approx 66{,}7$ ; gain $333{,}3$, au lieu de $600$.
+
+::: {#exr-ff-22}
+## Une prudence facile
+
+Dans l'@exm-ff-assurance, la prudence ne coûte que $0{,}5$. Trouver la franchise.
+:::
+
+**Solution.** Écart $\frac{0{,}5}{0{,}3} = \frac53$. $m^2 + 0{,}16 \times \frac{25}9 = 200$ : $m \approx 14{,}13$. Richesses : $209{,}1$ et $163{,}7$. Prime $15{,}9$, indemnité $79{,}6$, franchise $45{,}4$. Moins la prudence coûte, plus on peut assurer.
+
+::: {#exr-ff-23}
+## Une franchise nulle
+
+Un assureur propose une couverture complète pour une prime de $25$, « puisque les gens prudents ont un accident sur cinq ». Que lui arrive-t-il ?
+:::
+
+**Solution.** La prime serait juste si ses clients étaient prudents. Assurés tout à fait, ils ne le sont plus : un accident sur deux, soit $62{,}5$ d'indemnité moyenne. Il perd $37{,}5$ par client. Les statistiques d'hier ne survivent pas au contrat d'aujourd'hui.
+
+::: {#exr-ff-24}
+## Synthèse : le propriétaire et le métayer
+
+Une terre donne $20a + \varepsilon$, où $a$ est l'effort du paysan. L'effort coûte $\frac{a^2}2$ ; $r = 0{,}01$ ; l'écart-type de la récolte est $\sigma = 200$. Le propriétaire ne craint pas le risque.
+
+1. Trois contrats sont d'usage : le salaire ($\beta = 0$), le loyer fixe ($\beta = 1$), le partage par moitié. Calculer le gain total de chacun.
+2. Lequel est le meilleur ? Est-ce le meilleur de tous les contrats linéaires ?
+3. L'irrigation ramène $\sigma$ à $100$. Reprendre. Que vaut l'irrigation, si l'on garde le partage par moitié ? Si l'on change le contrat ?
+4. Sans irrigation, un surveillant permettrait de voir l'effort. Combien peut-on le payer ?
+5. Le paysan voudrait le loyer fixe, « pour être son maître ». Pour quelle valeur de $\sigma$ le loyer et le partage par moitié se valent-ils ?
+:::
+
+**Solution.** *1.* $S(\beta) = 400\beta - 200\beta^2 - \frac{0{,}01 \times 40\,000}2\beta^2 = 400\beta - 400\beta^2$. Salaire : $0$. Loyer : $0$. Moitié : $100$.
+
+*2.* La moitié. Et $\beta^* = \frac{400}{400 + 400} = 0{,}5$ : c'est même le meilleur de tous.
+
+*3.* $S(\beta) = 400\beta - 250\beta^2$. Salaire $0$, loyer $150$, moitié $137{,}5$. Meilleure part : $0{,}8$, gain $160$. L'irrigation vaut $37{,}5$ avec le contrat ancien, $60$ avec le nouveau.
+
+*4.* Si l'on voit l'effort, on paie un salaire, on demande $a = 20$, et le gain est $200$. Le surveillant vaut jusqu'à $100$.
+
+*5.* $S(1) = 200 - \frac{0{,}01}2\sigma^2$ et $S\left(\frac12\right) = 150 - \frac{0{,}01}8\sigma^2$. Égalité quand $50 = \frac{3 \times 0{,}01}8\sigma^2$ : $\sigma \approx 115$. Au-dessous, le loyer.
+
+**Interprétation.** Le partage de la récolte n'est pas un reste du passé. Il fait à la fois deux choses mal : assurer et motiver. Quand le ciel est capricieux et le paysan pauvre, faire mal les deux vaut mieux qu'en faire bien une seule (@fig-ff-metayer). C'était l'idée de Stiglitz en 1974. Et une technique nouvelle ne donne tout son fruit que si le contrat change avec elle.
+
+::: {#fig-ff-metayer}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.024cm]
+  \draw[axe] (0,0) -- (11.3,0); \draw[axe] (0,0) -- (0,205) node[above, etiq] {gain total}; \foreach \y in {50,100,150} {\draw[draw=grisA!22] (0,\y) -- (11,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \o/\n/\a/\b/\ta/\tb in {0.4/salaire/0/0/{0}/{0},3.1/moitié/100/137.5/{100}/{137{,}5},5.8/{loyer fixe}/0/150/{0}/{150},8.5/{meilleure part}/100/160/{100}/{160}} {\begin{scope}[shift={(\o,0)}]
+    \fill[orangeA!75] (0,0) rectangle (1,\a); \fill[bleuA!75] (1.06,0) rectangle (2.06,\b); \node[etiq, anchor=south] at (0.5,\a) {$\ta$}; \node[etiq, anchor=south] at (1.56,\b) {$\tb$}; \node[etiq, anchor=north] at (1.03,-3) {\n};
+  \end{scope}}
+  \fill[orangeA!75] (0.5,183) rectangle (0.8,195); \node[etiq, anchor=west] at (0.85,189) {pluie seule}; \fill[bleuA!75] (3.2,183) rectangle (3.5,195); \node[etiq, anchor=west] at (3.55,189) {avec irrigation};
+\end{tikzpicture}
+```
+
+Quatre contrats, avant et après l'irrigation.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ff-c1}
+## Un gérant moins exigeant
+
+Reprendre l'@exm-ff-cache avec $\bar U = 8$. Salaires et coût moyen ?
+:::
+
+*Réponse.* $121$ et $36$ ; $104$.
+
+::: {#exr-ff-c2}
+## Le prix du secret
+
+La réussite passe de $20\,\%$ à $60\,\%$. Coût du secret ?
+:::
+
+*Réponse.* $6$.
+
+::: {#exr-ff-c3}
+## Le seuil
+
+Pour l'exercice précédent, à partir de quel $R$ demande-t-on l'effort caché ?
+:::
+
+*Réponse.* $125$.
+
+::: {#exr-ff-c4}
+## Un signal faible
+
+Un signal est favorable une fois sur deux avec effort, une fois sur quatre sans. Calculer $I$.
+:::
+
+*Réponse.* $0{,}25$.
+
+::: {#exr-ff-c5}
+## Une forte part
+
+$\theta = 30$ et $rk\sigma^2 = 100$, avec $k = 1$. Part et gain total ?
+:::
+
+*Réponse.* $0{,}9$ ; $405$.
+
+::: {#exr-ff-c6}
+## Une petite rente
+
+Responsabilité limitée ; l'effort coûte $10$ et fait passer la réussite de $20\,\%$ à $60\,\%$. Prime et rente ?
+:::
+
+*Réponse.* $25$ ; $5$.
+
+::: {#exr-ff-c7}
+## Deux associés peu productifs
+
+Deux associés produisent $10\,(a_1 + a_2)$, de coûts $\frac{a^2}2$. Gain avec un partage par moitié ? Gain efficace ?
+:::
+
+*Réponse.* $75$ ; $100$.
+
+::: {#exr-ff-c8}
+## Programmer une enquête
+
+Avec `meilleur()`, calculer le coût du secret pour un inspecteur qui rend un bon rapport avec la probabilité $0{,}9$ si l'on travaille, et $s$ sinon, pour $s$ allant de $0{,}9$ à $0{,}1$. Comparer à $\frac{4}{I}$.
+:::
+
+*Réponse.* Le coût part de $4$ et baisse sans cesse ; les deux calculs s'accordent tant que toutes les utilités sont positives.
