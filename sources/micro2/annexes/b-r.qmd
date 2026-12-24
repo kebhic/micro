@@ -1,0 +1,155 @@
+# R pour la microéconomie {#sec-ax-r}
+
+R sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-python fait la même chose avec Python : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe B de *Microéconomie 1*. Il suffit ici de R de base.
+
+## La boîte à outils {#sec-rb-outils}
+
+Douze fonctions rassemblent les calculs du livre. Elles sont dans le fichier `code/micro2.R`, livré avec les sources ; `test_micro2.R` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:-------------------------------------------------|:------------------------|
+| `demande` | demande à minima, avec des biens non achetés | @prp-de-seuil |
+| `slutsky` | matrice de Slutsky d'une demande quelconque | @thm-sl-slutsky |
+| `juger` | poids, symétrie et signe de cette matrice | @thm-sl-symetrie |
+| `mesures` | variations équivalente et compensatrice, aire | @thm-gp-aires |
+| `incoherent` | cherche un cycle dans des achats | @thm-pr-fort |
+| `efficacite` | indice d'efficacité des achats | @prp-pr-efficacite |
+| `test_profit` | cohérence des plans d'une entreprise | @thm-tc-varian |
+| `marches` | équilibre d'une économie de Cobb-Douglas | @thm-eq-depenses |
+| `leontief` | prix et quantités d'une économie de Leontief | @thm-eq-leontief |
+| `atkinson` | indice d'inégalité | @def-op-atkinson |
+| `menu` | meilleur menu à deux types de clients | @thm-mp-menu |
+| `cournot` | équilibre de Cournot, coûts quelconques | @thm-ol-cournot |
+
+: Les fonctions de la boîte à outils {#tbl-rb-outils}
+
+Le @tbl-rb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier. Une fonction rend un nombre même si ses hypothèses sont fausses.
+
+```{r}
+#| label: rb-outils
+#| file: ../code/micro2.R
+```
+
+Pour les employer ailleurs, écrire en tête du script `source("micro2.R", encoding = "UTF-8")`.
+
+## Trouver une demande {#sec-rb-demande}
+
+**À la main.** Avec $u = \ln x_1 + \ln x_2 + \ln x_3$, un revenu de $1\,800$ et des prix $(30, 60, 100)$, chaque bien reçoit un tiers du revenu : $(20, 10, 6)$ (@thm-de-lineaire). Avec le troisième terme $\ln(x_3 + 6)$ et un revenu de $1\,200$, on n'achète pas du troisième bien : $(20, 10, 0)$ (@prp-de-seuil).
+
+```{r}
+#| label: rb-demande
+demande(c(1, 1, 1), c(0, 0, 0), c(30, 60, 100), 1800)
+# attendu : 20 10 6
+demande(c(1, 1, 1), c(0, 0, -6), c(30, 60, 100), 1200)
+# attendu : 20 10 0
+```
+
+La fonction cherche le nombre $T$ de la @prp-de-seuil. Elle suppose que le revenu couvre les minima positifs.
+
+## Juger une demande {#sec-rb-slutsky}
+
+**À la main.** Pour la même demande, $x_i = \frac{m}{3p_i}$. Le terme $S_{11} = -\frac{m}{3p_1^2} + x_1\frac{1}{3p_1} = -\frac{2}{3} + \frac{2}{9} = -\frac49$ ; $S_{12} = x_2\frac{1}{3p_1} = \frac19$ (@thm-sl-slutsky). La matrice doit être symétrique, de signe négatif, et annuler les prix (@thm-sl-symetrie).
+
+```{r}
+#| label: rb-slutsky
+p <- c(30, 60, 100)
+x <- function(p, m) demande(c(1, 1, 1), c(0, 0, 0), p, m)
+S <- slutsky(x, p, 1800); round(S, 3)
+# attendu : -0.444 0.111 0.067 0.111 -0.111 0.033 0.067 0.033 -0.040
+abs(round(juger(S, p), 4))                     # attendu : 0 0 0
+tourne <- function(p, m) m * p[c(2, 3, 1)] / (p * sum(p))
+abs(round(juger(slutsky(tourne, c(1, 1, 1), 9), c(1, 1, 1)), 4))
+# attendu : 0 3 0
+```
+
+La seconde demande dépense tout et ne dépend que des prix relatifs, mais sa matrice n'est pas symétrique : aucune utilité ne la produit.
+
+## Mesurer un gain ou une perte {#sec-rb-mesures}
+
+**À la main.** Un acheteur dépense la moitié de $1\,200$ en pain ; le prix passe de $30$ à $43{,}2$, soit $\times 1{,}44$. Son utilité indirecte est proportionnelle à $\frac{m}{\sqrt p}$, et $\sqrt{1{,}44} = 1{,}2$. $C = 1\,200 \times 0{,}2 = 240$ ; $E = 1\,200\left(1 - \frac{1}{1{,}2}\right) = 200$ ; l'aire est $600\ln 1{,}44 \approx 218{,}8$ (@thm-gp-ordre).
+
+```{r}
+#| label: rb-mesures
+round(mesures(function(s, m) m / (2 * s), 30, 43.2, 1200), 1)
+# attendu : 200 218.8 240
+```
+
+La fonction ne connaît que la **demande**, jamais l'utilité. Si la demande ne vient d'aucune utilité, elle rend quand même trois nombres : commencer par `juger`.
+
+## Chercher une incohérence {#sec-rb-incoherent}
+
+**À la main.** Aux prix $(30, 60)$, on achète $(10, 15)$, pour $1\,200$ ; aux prix $(60, 30)$, on achète $(15, 10)$, pour $1\,200$. Chaque panier coûtait $1\,050$ aux prix de l'autre : chacun est révélé préféré à l'autre. L'indice est $\frac{1\,050}{1\,200} = 0{,}875$ (@prp-pr-efficacite).
+
+```{r}
+#| label: rb-incoherent
+p <- rbind(c(30, 60), c(60, 30)); x <- rbind(c(10, 15), c(15, 10))
+c(incoherent(p, x), round(efficacite(p, x), 3))   # attendu : 1 0.875
+p <- rbind(c(10, 20, 30), c(30, 10, 20), c(20, 30, 10))
+x <- rbind(c(2, 1, 2), c(2, 2, 1), c(1, 2, 2))
+round(efficacite(p, x), 3)                     # attendu : 0.9
+```
+
+Le second jeu passe l'axiome faible et échoue à l'axiome fort : il fallait un cycle de trois achats.
+
+## Tester une entreprise {#sec-rb-test-profit}
+
+**À la main.** Une usine produit $32$ avec $(64, 64)$ quand l'énergie vaut $1$, puis $16$ avec $(8, 32)$ quand elle vaut $4$ ; le produit vaut $8$ et le capital $1$. *Première année* : son plan rapporte $256 - 128 = 128$, l'autre aurait rapporté $128 - 40 = 88$. *Seconde année* : $128 - 64 = 64$, contre $256 - 320 < 0$. Elle est cohérente (@thm-tc-varian).
+
+```{r}
+#| label: rb-test-profit
+q <- rbind(c(8, 1, 1), c(8, 4, 1))
+z <- rbind(c(32, -64, -64), c(16, -8, -32))
+q %*% t(z)                                     # attendu : 128 88 -64 64
+test_profit(q, z)
+```
+
+Les facteurs entrent avec le signe moins. Oublier un signe est l'erreur la plus fréquente.
+
+## Équilibrer une économie {#sec-rb-marches}
+
+**À la main.** Trois personnes possèdent chacune un bien, en quantités $100$, $50$ et $25$. Leurs parts de dépense forment un tableau, et les revenus vérifient $v = Mv$ : $v = \left(\frac12, \frac14, \frac14\right)$. Prix relatifs : $\frac{0{,}5}{100}$, $\frac{0{,}25}{50}$, $\frac{0{,}25}{25}$, soit $1$, $1$ et $2$ (@thm-eq-depenses). *Leontief* : avec $A = \begin{pmatrix} 0{,}2 & 0{,}3 \\ 0{,}4 & 0{,}1 \end{pmatrix}$ et le travail $(1{,}2\,;0{,}3)$, les prix $(2, 1)$ couvrent les coûts (@thm-eq-leontief).
+
+```{r}
+#| label: rb-marches
+parts <- rbind(c(.6, .2, .2), c(.4, .4, .2), c(.4, .2, .4))
+r <- marches(parts, c(100, 50, 25))
+round(c(r$revenus, r$prix), 3)                 # attendu : 0.5 0.25 0.25 1 1 2
+A <- rbind(c(.2, .3), c(.4, .1))
+r <- leontief(A, c(1.2, .3), c(10, 20))
+round(c(r$prix, r$quantites), 2)               # attendu : 2 1 25 33.33
+```
+
+La première fonction suppose des goûts de Cobb-Douglas ; la seconde, une technique productive. Si $I - A$ a un inverse à coefficients négatifs, la technique ne l'est pas.
+
+## Juger une répartition {#sec-rb-atkinson}
+
+**À la main.** Revenus $10$ et $40$, moyenne $25$. Pour $\varepsilon = 1$, le revenu équivalent est $\sqrt{400} = 20$ : $I = 20\,\%$. Pour $\varepsilon = 2$, il est $\frac{2}{0{,}1 + 0{,}025} = 16$ : $I = 36\,\%$ (@exm-op-atkinson).
+
+```{r}
+#| label: rb-atkinson
+round(c(atkinson(c(10, 40), 1), atkinson(c(10, 40), 2),
+        atkinson(c(15, 35), 1)), 3)            # attendu : 0.2 0.36 0.083
+```
+
+Le choix de $\varepsilon$ est un jugement. Le donner avec le résultat, toujours.
+
+## Vendre à des inconnus, affronter des rivaux {#sec-rb-menu}
+
+**À la main.** *Le menu.* Deux petits clients ($8 - p$), un gros ($12 - p$), un coût de $2$ : $q_s = 6 - \frac12 \times 4 = 4$ (@thm-mp-menu). Formules : $(4\,;24)$ et $(10\,;54)$, profit $66$. *Le duopole.* Coûts $30$ et $45$, $P = 120 - Q$ : $p = \frac{195}{3} = 65$, $q = (35, 20)$ (@thm-ol-cournot).
+
+```{r}
+#| label: rb-menu
+menu(2, 1, 8, 12, 2)                           # attendu : 4 24 10 54 66
+round(unlist(cournot(c(30, 45), 120)), 3)      # attendu : 65 35 20 0.537
+round(cournot(c(10, 20, 60), 120)$q, 3)        # attendu : 40 30 0
+```
+
+La dernière ligne montre un vendeur trop cher, qui ne produit pas : la fonction le trouve seule, parce qu'elle cherche le prix, non les quantités.
+
+## Trois précautions {#sec-rb-precautions}
+
+1. **Calculer d'abord un cas à la main.** Si la fonction ne le retrouve pas, elle est fausse, ou mal employée.
+2. **Vérifier les hypothèses.** Aucune de ces fonctions ne sait si la demande vient d'une utilité, ni si l'équilibre existe.
+3. **Changer un nombre, et prévoir le sens de l'effet.** Un résultat qui bouge à l'envers est plus instructif qu'un résultat juste.

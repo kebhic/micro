@@ -1,0 +1,166 @@
+# Python pour la microéconomie {#sec-ax-python}
+
+```{r}
+#| include: false
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Python sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-r fait la même chose avec R : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe C de *Microéconomie 1*. Il faut ici deux bibliothèques : `pip install numpy scipy`.
+
+## La boîte à outils {#sec-pb-outils}
+
+Douze fonctions rassemblent les calculs du livre. Elles sont dans le fichier `code/micro2.py`, livré avec les sources ; `test_micro2.py` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:-------------------------------------------------|:------------------------|
+| `demande` | demande à minima, avec des biens non achetés | @prp-de-seuil |
+| `slutsky` | matrice de Slutsky d'une demande quelconque | @thm-sl-slutsky |
+| `juger` | poids, symétrie et signe de cette matrice | @thm-sl-symetrie |
+| `mesures` | variations équivalente et compensatrice, aire | @thm-gp-aires |
+| `incoherent` | cherche un cycle dans des achats | @thm-pr-fort |
+| `efficacite` | indice d'efficacité des achats | @prp-pr-efficacite |
+| `test_profit` | cohérence des plans d'une entreprise | @thm-tc-varian |
+| `marches` | équilibre d'une économie de Cobb-Douglas | @thm-eq-depenses |
+| `leontief` | prix et quantités d'une économie de Leontief | @thm-eq-leontief |
+| `atkinson` | indice d'inégalité | @def-op-atkinson |
+| `menu` | meilleur menu à deux types de clients | @thm-mp-menu |
+| `cournot` | équilibre de Cournot, coûts quelconques | @thm-ol-cournot |
+
+: Les fonctions de la boîte à outils {#tbl-pb-outils}
+
+Le @tbl-pb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier. Une fonction rend un nombre même si ses hypothèses sont fausses.
+
+```{python}
+#| label: pb-outils
+#| file: ../code/micro2.py
+```
+
+Pour les employer ailleurs, écrire en tête du programme `from micro2 import *`.
+
+## Trouver une demande {#sec-pb-demande}
+
+**À la main.** Avec $u = \ln x_1 + \ln x_2 + \ln x_3$, un revenu de $1\,800$ et des prix $(30, 60, 100)$, chaque bien reçoit un tiers du revenu : $(20, 10, 6)$ (@thm-de-lineaire). Avec le troisième terme $\ln(x_3 + 6)$ et un revenu de $1\,200$, on n'achète pas du troisième bien : $(20, 10, 0)$ (@prp-de-seuil).
+
+```{python}
+#| label: pb-demande
+print(demande([1, 1, 1], [0, 0, 0], [30, 60, 100], 1800).round(6))
+# attendu : 20 10 6
+print(demande([1, 1, 1], [0, 0, -6], [30, 60, 100], 1200).round(6))
+# attendu : 20 10 0
+```
+
+La fonction cherche le nombre $T$ de la @prp-de-seuil. Elle suppose que le revenu couvre les minima positifs.
+
+## Juger une demande {#sec-pb-slutsky}
+
+**À la main.** Pour la même demande, $x_i = \frac{m}{3p_i}$. Le terme $S_{11} = -\frac{m}{3p_1^2} + x_1\frac{1}{3p_1} = -\frac{2}{3} + \frac{2}{9} = -\frac49$ ; $S_{12} = x_2\frac{1}{3p_1} = \frac19$ (@thm-sl-slutsky). La matrice doit être symétrique, de signe négatif, et annuler les prix (@thm-sl-symetrie).
+
+```{python}
+#| label: pb-slutsky
+p = np.array([30., 60, 100])
+x = lambda p, m: demande([1, 1, 1], [0, 0, 0], p, m)
+S = slutsky(x, p, 1800)
+print(S.round(3))
+# attendu : -0.444 0.111 0.067 0.111 -0.111 0.033 0.067 0.033 -0.040
+print([abs(round(float(v), 4)) for v in juger(S, p)])   # attendu : 0 0 0
+tourne = lambda p, m: m * p[[1, 2, 0]] / (p * p.sum())
+S = slutsky(tourne, np.ones(3), 9)
+print([abs(round(float(v), 4)) for v in juger(S, np.ones(3))])
+# attendu : 0 3 0
+```
+
+La seconde demande dépense tout et ne dépend que des prix relatifs, mais sa matrice n'est pas symétrique : aucune utilité ne la produit.
+
+## Mesurer un gain ou une perte {#sec-pb-mesures}
+
+**À la main.** Un acheteur dépense la moitié de $1\,200$ en pain ; le prix passe de $30$ à $43{,}2$, soit $\times 1{,}44$. Son utilité indirecte est proportionnelle à $\frac{m}{\sqrt p}$, et $\sqrt{1{,}44} = 1{,}2$. $C = 1\,200 \times 0{,}2 = 240$ ; $E = 1\,200\left(1 - \frac{1}{1{,}2}\right) = 200$ ; l'aire est $600\ln 1{,}44 \approx 218{,}8$ (@thm-gp-ordre).
+
+```{python}
+#| label: pb-mesures
+r = mesures(lambda s, m: m / (2 * s), 30, 43.2, 1200)
+print([round(float(v), 1) for v in r])         # attendu : 200 218.8 240
+```
+
+La fonction ne connaît que la **demande**, jamais l'utilité. Si la demande ne vient d'aucune utilité, elle rend quand même trois nombres : commencer par `juger`.
+
+## Chercher une incohérence {#sec-pb-incoherent}
+
+**À la main.** Aux prix $(30, 60)$, on achète $(10, 15)$, pour $1\,200$ ; aux prix $(60, 30)$, on achète $(15, 10)$, pour $1\,200$. Chaque panier coûtait $1\,050$ aux prix de l'autre : chacun est révélé préféré à l'autre. L'indice est $\frac{1\,050}{1\,200} = 0{,}875$ (@prp-pr-efficacite).
+
+```{python}
+#| label: pb-incoherent
+p, x = [[30, 60], [60, 30]], [[10, 15], [15, 10]]
+print(int(incoherent(p, x)), round(efficacite(p, x), 3))
+# attendu : 1 0.875
+p = [[10, 20, 30], [30, 10, 20], [20, 30, 10]]
+x = [[2, 1, 2], [2, 2, 1], [1, 2, 2]]
+print(round(efficacite(p, x), 3))              # attendu : 0.9
+```
+
+Le second jeu passe l'axiome faible et échoue à l'axiome fort : il fallait un cycle de trois achats.
+
+## Tester une entreprise {#sec-pb-test-profit}
+
+**À la main.** Une usine produit $32$ avec $(64, 64)$ quand l'énergie vaut $1$, puis $16$ avec $(8, 32)$ quand elle vaut $4$ ; le produit vaut $8$ et le capital $1$. *Première année* : son plan rapporte $256 - 128 = 128$, l'autre aurait rapporté $128 - 40 = 88$. *Seconde année* : $128 - 64 = 64$, contre $256 - 320 < 0$. Elle est cohérente (@thm-tc-varian).
+
+```{python}
+#| label: pb-test-profit
+q = np.array([[8, 1, 1], [8, 4, 1]])
+z = np.array([[32, -64, -64], [16, -8, -32]])
+print(q @ z.T)                                 # attendu : 128 88 -64 64
+print(test_profit(q, z))
+```
+
+Les facteurs entrent avec le signe moins. Oublier un signe est l'erreur la plus fréquente.
+
+## Équilibrer une économie {#sec-pb-marches}
+
+**À la main.** Trois personnes possèdent chacune un bien, en quantités $100$, $50$ et $25$. Leurs parts de dépense forment un tableau, et les revenus vérifient $v = Mv$ : $v = \left(\frac12, \frac14, \frac14\right)$. Prix relatifs : $\frac{0{,}5}{100}$, $\frac{0{,}25}{50}$, $\frac{0{,}25}{25}$, soit $1$, $1$ et $2$ (@thm-eq-depenses). *Leontief* : avec $A = \begin{pmatrix} 0{,}2 & 0{,}3 \\ 0{,}4 & 0{,}1 \end{pmatrix}$ et le travail $(1{,}2\,;0{,}3)$, les prix $(2, 1)$ couvrent les coûts (@thm-eq-leontief).
+
+```{python}
+#| label: pb-marches
+parts = [[.6, .2, .2], [.4, .4, .2], [.4, .2, .4]]
+v, prix = marches(parts, [100, 50, 25])
+print(v.round(3), prix.round(3))               # attendu : 0.5 0.25 0.25 1 1 2
+A = [[.2, .3], [.4, .1]]
+prix, quantites = leontief(A, [1.2, .3], [10, 20])
+print(prix.round(2), quantites.round(2))       # attendu : 2 1 25 33.33
+```
+
+La première fonction suppose des goûts de Cobb-Douglas ; la seconde, une technique productive. Si $I - A$ a un inverse à coefficients négatifs, la technique ne l'est pas.
+
+## Juger une répartition {#sec-pb-atkinson}
+
+**À la main.** Revenus $10$ et $40$, moyenne $25$. Pour $\varepsilon = 1$, le revenu équivalent est $\sqrt{400} = 20$ : $I = 20\,\%$. Pour $\varepsilon = 2$, il est $\frac{2}{0{,}1 + 0{,}025} = 16$ : $I = 36\,\%$ (@exm-op-atkinson).
+
+```{python}
+#| label: pb-atkinson
+print([round(float(v), 3) for v in (atkinson([10, 40], 1),
+       atkinson([10, 40], 2), atkinson([15, 35], 1))])
+# attendu : 0.2 0.36 0.083
+```
+
+Le choix de $\varepsilon$ est un jugement. Le donner avec le résultat, toujours.
+
+## Vendre à des inconnus, affronter des rivaux {#sec-pb-menu}
+
+**À la main.** *Le menu.* Deux petits clients ($8 - p$), un gros ($12 - p$), un coût de $2$ : $q_s = 6 - \frac12 \times 4 = 4$ (@thm-mp-menu). Formules : $(4\,;24)$ et $(10\,;54)$, profit $66$. *Le duopole.* Coûts $30$ et $45$, $P = 120 - Q$ : $p = \frac{195}{3} = 65$, $q = (35, 20)$ (@thm-ol-cournot).
+
+```{python}
+#| label: pb-menu
+print(menu(2, 1, 8, 12, 2))                    # attendu : 4 24 10 54 66
+p, q, H = cournot([30, 45], 120)
+print(round(p, 3), q.round(3), round(float(H), 3))
+# attendu : 65 35 20 0.537
+print(cournot([10, 20, 60], 120)[1].round(3))  # attendu : 40 30 0
+```
+
+La dernière ligne montre un vendeur trop cher, qui ne produit pas : la fonction le trouve seule, parce qu'elle cherche le prix, non les quantités.
+
+## Trois précautions {#sec-pb-precautions}
+
+1. **Calculer d'abord un cas à la main.** Si la fonction ne le retrouve pas, elle est fausse, ou mal employée.
+2. **Vérifier les hypothèses.** Aucune de ces fonctions ne sait si la demande vient d'une utilité, ni si l'équilibre existe.
+3. **Changer un nombre, et prévoir le sens de l'effet.** Un résultat qui bouge à l'envers est plus instructif qu'un résultat juste.
