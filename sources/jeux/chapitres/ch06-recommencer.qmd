@@ -1,0 +1,1239 @@
+# Recommencer {#sec-rc}
+
+```{r}
+#| label: rc-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Les deux boulangers du chapitre 1 se connaissent depuis vingt ans. Chacun sait qu'en baissant son prix ce matin, il prendrait les clients de l'autre. Chacun sait aussi que l'autre ouvrira demain, et après-demain. Aucun des deux ne baisse. Ils n'ont rien signé. Ils n'en ont même jamais parlé.
+
+Au chapitre 1, baisser était un choix **dominant**. Au chapitre 4, aucun signal n'y changeait rien. Les gains n'ont pas bougé. Une seule chose a changé : **demain existe**.
+
+::: {.enonce titre="Le problème du chapitre"}
+Peut-on coopérer sans contrat, quand on se retrouve encore et encore ? À quelles conditions ?
+:::
+
+La réponse tient en une balance. D'un côté, ce que l'on gagne à tricher aujourd'hui. De l'autre, ce que l'on perdra ensuite. Pour que le second plateau pèse assez, il faut trois choses : un lendemain, de la mémoire, et une punition que l'on aurait vraiment envie d'appliquer. La troisième est la plus subtile. Elle éliminera une règle très célèbre.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, théorème ou corollaire est démontré. L'outil principal est le principe de l'écart unique (@thm-pf-infini). Quelques résultats plus généraux sont signalés sans preuve, et le texte le dit chaque fois.
+
+**Outils mathématiques.** La somme géométrique, avec ou sans fin. Des inégalités du second degré.
+
+::: {#fig-rc-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=rougeA, text width=36mm] (a) {\textbf{\ref*{sec-rc-connue} Une fin}\\ connue :\\ rien ne change};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-rc-inconnue} Pas de fin}\\ connue :\\ l'entente tient};
+  \node[boite=bleuA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-rc-donnant} Quelle règle ?}\\ punir,\\ pardonner};
+  \node[boite=orA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-rc-tout} Que peut-on}\\ obtenir ?\\ Presque tout};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-rc-voir} Quand on}\\ voit mal};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-rc-passage} Un qui reste,}\\ des gens\\ qui passent};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1950" lieu="et les années suivantes, de bouche à oreille"}
+Des théoriciens des jeux savent qu'en se répétant, un jeu a énormément d'équilibres. Personne ne le publie. On l'appellera le théorème « populaire » (*folk theorem*).
+:::
+
+::: {.jalon an="1971" lieu="Rochester"}
+James Friedman publie un équilibre où des vendeurs s'entendent sans contrat [@Friedman1971].
+:::
+
+::: {.jalon an="1976" lieu="Jérusalem"}
+Robert Aumann et Lloyd Shapley, et de son côté Ariel Rubinstein, cherchent des punitions crédibles, pour des joueurs infiniment patients [@AumannShapley1994; @Rubinstein1979].
+:::
+
+::: {.jalon an="1981" lieu="Ann Arbor"}
+Robert Axelrod et le biologiste William Hamilton expliquent la coopération par la réciprocité, à l'aide d'un tournoi de programmes [@AxelrodHamilton1981].
+:::
+
+::: {.jalon an="1984" lieu="Econometrica"}
+Edward Green et Robert Porter étudient une entente où l'on voit mal ce que font les autres [@GreenPorter1984].
+:::
+
+::: {.jalon an="1986" lieu="Econometrica"}
+Drew Fudenberg et Eric Maskin démontrent le théorème « populaire » pour des joueurs qui préfèrent aujourd'hui à demain [@FudenbergMaskin1986].
+:::
+
+::: {.jalon an="2018" lieu="Providence, New York"}
+Pedro Dal Bó et Guillaume Fréchette font la synthèse des expériences [@DalBoFrechette2018].
+:::
+
+::: {.sources}
+Ces travaux sont cités d'après leurs résumés, leurs notices ou des études postérieures, sauf la synthèse de Dal Bó et Fréchette, consultée dans sa version de 2016. La date de 1976 est celle des premiers documents d'Aumann et Shapley et de la thèse de Rubinstein. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Une fin connue {#sec-rc-connue}
+
+::: {#def-rc-repete}
+## Jeu répété, histoire
+
+On appelle **jeu d'un jour** un jeu fini où l'on choisit en même temps. Le **jeu répété** le fait jouer jour après jour, par les mêmes joueurs. Avant chaque jour, chacun connaît tout ce qui a été joué : c'est l'**histoire**. Un plan dit quoi faire après chaque histoire possible.
+:::
+
+C'est un jeu à étapes, au sens du chapitre 5. L'équilibre **parfait** y garde son sens : un équilibre de Nash après chaque histoire.
+
+::: {#exm-rc-dix-ans}
+## Dix ans, puis la retraite
+
+Les boulangers gagnent $(3, 3)$ s'ils tiennent leur prix, $(5, 0)$ ou $(0, 5)$ si l'un triche, $(1, 1)$ si les deux baissent. Ils prendront leur retraite le même jour, dans dix ans exactement. Que font-ils ?
+:::
+
+**Résolution.** *Le dernier jour*, il n'y a plus de lendemain : baisser domine. *L'avant-dernier jour*, chacun sait que, quoi qu'il fasse, l'autre baissera demain. Tenir ne rapporte donc rien pour la suite : baisser domine encore. Et ainsi de suite, jusqu'à ce matin.
+
+**Résultat.** Ils baissent tous les jours, dès aujourd'hui. Trois mille six cents lendemains ne valent pas mieux qu'aucun, si l'on connaît le dernier. C'est l'histoire des vingt villes (@exm-pf-villes).
+
+::: {#thm-rc-fin}
+## Une fin connue ne change rien
+
+Si le jeu d'un jour a **un seul** équilibre de Nash (hasard compris), le jeu répété un nombre connu de fois a un seul équilibre parfait : jouer cet équilibre chaque jour, quelle que soit l'histoire.
+:::
+
+::: {.proof}
+Par récurrence sur le nombre $n$ de jours. Pour $n = 1$, c'est l'hypothèse. Supposons le résultat vrai pour $n - 1$ jours. Après le premier jour, quoi qu'il s'y soit passé, il reste un jeu de $n - 1$ jours, où l'on joue l'équilibre chaque jour. La suite rapporte donc à chacun la même somme, quel que soit le premier jour. Ce jour-là, on joue comme si l'on était seul avec le jeu d'un jour : un équilibre de Nash, et il n'y en a qu'un.
+:::
+
+« Un seul » n'est pas une précaution de style. Avec deux équilibres, on a de quoi récompenser et punir, même à la fin.
+
+::: {#exm-rc-deux-equilibres}
+## Une menace pour le dernier jour
+
+Chaque boulanger peut aussi **brader** : vendre à perte (@fig-rc-brader). Vérifier que le jeu d'un jour a deux équilibres sans hasard. Peuvent-ils tenir leur prix le premier jour, s'ils ne jouent que **deux** jours ? (On compte les deux jours à égalité.)
+:::
+
+**Résolution.** *Un jour* : (baisser, baisser) reste un équilibre. (Brader, brader) aussi : face à un concurrent qui brade, tout le reste rapporte $-3$, et brader, $-2$.
+
+*Deux jours.* La règle : tenir aujourd'hui ; demain, baisser si tous deux ont tenu, brader sinon. Demain, dans les deux cas, on joue un équilibre : la promesse et la menace sont crédibles. Aujourd'hui, tricher rapporte $2$ de plus ($5$ au lieu de $3$), et coûte $1 - (-2) = 3$ demain. On tient.
+
+**Résultat.** Ils gagnent $3 + 1 = 4$ au lieu de $1 + 1 = 2$. Une fin connue n'interdit la coopération que si le dernier jour n'offre **aucun choix**. Benoit et Krishna ont montré jusqu'où va cette idée [@BenoitKrishna1985].
+
+::: {#fig-rc-brader}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \fill[vertA!22] (2.00,-0.85) rectangle (4.00,-1.70);
+  \fill[vertA!22] (4.00,-1.70) rectangle (6.00,-2.55);
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (6.00,-2.55);
+  \draw[draw=grisA!45] (2.00,0) -- (2.00,-2.55);
+  \draw[draw=grisA!45] (4.00,0) -- (4.00,-2.55);
+  \draw[draw=grisA!45] (0,-0.85) -- (6.00,-0.85);
+  \draw[draw=grisA!45] (0,-1.70) -- (6.00,-1.70);
+  \node[font=\small] at (1.00,-0.42) {\textcolor{bleuA}{$3$}\,;\,\textcolor{rougeA}{$3$}};
+  \node[font=\small] at (3.00,-0.42) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$5$}};
+  \node[font=\small] at (5.00,-0.42) {\textcolor{bleuA}{$-3$}\,;\,\textcolor{rougeA}{$2$}};
+  \node[font=\small] at (1.00,-1.27) {\textcolor{bleuA}{$5$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[font=\small] at (3.00,-1.27) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$1$}};
+  \node[font=\small] at (5.00,-1.27) {\textcolor{bleuA}{$-3$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[font=\small] at (1.00,-2.12) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$-3$}};
+  \node[font=\small] at (3.00,-2.12) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$-3$}};
+  \node[font=\small] at (5.00,-2.12) {\textcolor{bleuA}{$-2$}\,;\,\textcolor{rougeA}{$-2$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.42) {tenir};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.27) {baisser};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-2.12) {brader};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (1.00,0.16) {tenir};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (3.00,0.16) {baisser};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (5.00,0.16) {brader};
+  \node[etiq, text=rougeA, anchor=south] at (3.00,0.5) {\textbf{Second}};
+  \node[etiq, text=bleuA, anchor=south, rotate=90] at (-1.95,-1.27) {\textbf{Premier}};
+  \end{scope}
+  \node[etiq, align=left, anchor=west] at (6.4,-1.28) {la récompense}; \node[etiq, align=left, anchor=west] at (6.4,-2.13) {la punition};
+\end{tikzpicture}
+```
+
+Les boulangers, avec une arme de plus. En vert, les deux équilibres du jeu d'un jour.
+
+:::
+
+## Pas de fin connue {#sec-rc-inconnue}
+
+La plupart des relations n'ont pas de dernier jour écrit d'avance. Elles peuvent s'arrêter, mais on ne sait pas quand.
+
+::: {#def-rc-moyen}
+## Patience, gain moyen
+
+Un dinar de demain vaut $\delta$ dinar d'aujourd'hui, avec $0 \le \delta < 1$. Si un joueur gagne $g_1, g_2, g_3, \dots$ jour après jour, son **gain moyen** est
+$$(1 - \delta)\,\big(g_1 + \delta g_2 + \delta^2 g_3 + \cdots\big).$$
+:::
+
+Le facteur $1 - \delta$ met le total à l'échelle d'un jour : gagner $3$ tous les jours donne un gain moyen de $3$. Et l'on calcule de proche en proche : si $V$ est le gain moyen à partir d'aujourd'hui, et $V'$ à partir de demain,
+$$V \ =\ (1 - \delta)\,g_1 + \delta V'.$$
+Aujourd'hui compte pour $1 - \delta$, tout le reste pour $\delta$.
+
+::: {#prp-rc-probabilite}
+## Peut-être pas de lendemain
+
+Supposons qu'après chaque jour, on se retrouve avec probabilité $p$, et que la relation cesse sinon. Un dinar du lendemain, s'il a lieu, vaut $\beta$. Les joueurs font les mêmes choix que dans un jeu sans fin où $\delta = p\beta$.
+:::
+
+::: {.proof}
+La partie dure au moins $t$ jours avec probabilité $p^{t-1}$. Le gain espéré est donc $\sum_t p^{t-1}\beta^{t-1}g_t = \sum_t (p\beta)^{t-1}g_t$ : le même que sans fin, avec $\delta = p\beta$. Mêmes gains, mêmes équilibres.
+:::
+
+« Pas de fin » ne veut donc pas dire « éternel ». Cela veut dire que, chaque jour, un lendemain est possible.
+
+::: {#exm-rc-patience}
+## Une boutique qui peut fermer
+
+Chaque mois, la boutique d'en face a $4\,\%$ de chances de fermer. Un dinar du mois prochain en vaut $0{,}99$ aujourd'hui. Que vaut $\delta$ ? Combien de mois dure en moyenne la relation ?
+:::
+
+**Résolution.** $\delta = 0{,}96 \times 0{,}99 \approx 0{,}95$. La durée moyenne est $1 + 0{,}96 + 0{,}96^2 + \dots = \frac1{0{,}04} = 25$ mois.
+
+**Résultat.** Deux ans en moyenne, et pourtant $\delta$ est très proche de $1$. Ce qui compte n'est pas la durée, c'est de ne jamais savoir que l'on est au dernier mois.
+
+### La rancune éternelle
+
+::: {#exm-rc-rancune}
+## Une fois, plus jamais
+
+Chaque boulanger suit cette règle : tenir son prix tant que personne n'a jamais triché ; dès que quelqu'un a triché, baisser pour toujours. À partir de quelle patience est-ce un équilibre parfait ?
+:::
+
+**Résolution.** Deux **états** suffisent à décrire toute l'histoire : l'**entente** (personne n'a triché) et la **guerre** (@fig-rc-etats). On cherche un écart unique rentable dans chacun.
+
+*En guerre*, l'autre baisse pour toujours. Tenir un jour rapporte $0$ au lieu de $1$, et ne change rien ensuite. Aucun écart rentable.
+
+*En entente*, tenir donne $3$ en moyenne. Tricher donne $5$ aujourd'hui, puis $1$ pour toujours : $(1 - \delta) \times 5 + \delta \times 1 = 5 - 4\delta$. On tient si $3 \ge 5 - 4\delta$.
+
+**Résultat.** $\delta \ge \frac12$. Il suffit que demain compte moitié autant qu'aujourd'hui.
+
+::: {#fig-rc-etats}
+
+```{=latex}
+\begin{tikzpicture}[font=\small, node distance=20mm]
+  \node[boite=vertA, text width=20mm] (e) {\textbf{entente}\\ tenir}; \node[boite=rougeA, text width=20mm, right=26mm of e] (g) {\textbf{guerre}\\ baisser};
+  \draw[fleche] (e) -- node[above, etiq] {une tricherie} (g); \draw[fleche] (e) to[loop above, looseness=4] node[above, etiq] {tous tiennent} (e); \draw[fleche] (g) to[loop above, looseness=4] node[above, etiq] {toujours} (g);
+  \node[etiq, anchor=east] at (-1.5,0) {\textbf{rancune}};
+  \node[boite=vertA, text width=20mm, below=17mm of e] (e2) {\textbf{entente}\\ tenir}; \node[boite=rougeA, text width=20mm, right=26mm of e2] (g1) {\textbf{jour 1}\\ baisser}; \node[boite=rougeA, text width=20mm, right=14mm of g1] (g2) {\textbf{jour 2}\\ baisser};
+  \draw[fleche] (e2) -- node[above, etiq] {une tricherie} (g1); \draw[fleche] (g1) -- (g2); \draw[fleche] (g2) to[bend left=25] node[below, etiq] {on oublie} (e2);
+  \node[etiq, anchor=east] at ([xshift=-4mm]e2.west) {\textbf{deux jours}};
+\end{tikzpicture}
+```
+
+Deux règles, dessinées par leurs états. En haut, on ne revient jamais. En bas, on punit deux jours, puis on oublie.
+
+:::
+
+Beaucoup de règles se décrivent ainsi, par un petit nombre d'états. Le chapitre 5 dit comment les vérifier.
+
+::: {#def-rc-etats}
+## Règle à états
+
+Une **règle à états** donne un nombre fini d'états, un état de départ, ce que chacun joue dans chaque état, et l'état du lendemain selon ce qui a été joué. On note $V_i(e)$ le gain moyen du joueur $i$, à partir de l'état $e$, quand tous suivent la règle.
+:::
+
+::: {#prp-rc-etats}
+## Vérifier une règle
+
+Une règle à états est un équilibre parfait si et seulement si, dans chaque état $e$, pour chaque joueur $i$ et chaque autre choix $t$,
+$$V_i(e) \ \ge\ (1 - \delta)\,u_i(t, s_{-i}(e)) + \delta\,V_i(e'),$$
+où $s_{-i}(e)$ est ce que jouent les autres dans l'état $e$, et $e'$ l'état où l'on arrive si $i$ joue $t$.
+:::
+
+::: {.proof}
+Les gains d'un jour sont bornés : le lointain compte peu (@cor-pf-escompte). D'après le @thm-pf-infini, il suffit qu'aucun écart unique ne soit rentable, après aucune histoire. Après une histoire qui mène à l'état $e$, obéir rapporte $V_i(e)$ ; jouer $t$ une fois, puis revenir à la règle, rapporte le second membre. (Si un état n'est atteint par aucune histoire, on le retire de la règle.)
+:::
+
+::: {#fig-rc-orgverifier}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=54mm] (z) {Dessiner les états de la règle};
+  \node[boite=bleuA, text width=54mm, below=of z] (a) {Calculer $V(e)$ dans chaque état :\\ suivre les flèches};
+  \node[boite=bleuA, text width=54mm, below=of a] (b) {Prendre un état, un joueur,\\ un autre choix};
+  \node[boite=bleuA, text width=54mm, below=of b] (c) {Gain du jour, avec poids $1 - \delta$ ;\\ gain du nouvel état, avec poids $\delta$};
+  \node[decision, below=of c, text width=27mm, inner sep=0pt] (d) {Cela dépasse-t-il $V(e)$ ?};
+  \node[boite=vertA, text width=54mm, below=of d] (e) {Tout est vérifié :\\ équilibre parfait};
+  \node[boite=rougeA, text width=40mm, right=of d] (f) {La règle ne tient pas.\\ Même hors du chemin,\\ un seul écart suffit};
+  \coordinate[left=20mm of d] (g);
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- node[above, etiq] {oui} (f); \draw[fleche] (d) -- node[right, etiq] {non, jamais} (e); \draw[fleche] (d) -- node[above, etiq] {non} (g) |- (b);
+\end{tikzpicture}
+```
+
+Organigramme : vérifier une règle à états.
+
+:::
+
+La rancune n'est pas propre aux boulangers.
+
+::: {#thm-rc-friedman}
+## Mieux que l'équilibre d'un jour (d'après Friedman)
+
+Soit un équilibre de Nash du jeu d'un jour, qui donne $e_i$ à chaque joueur $i$. Soit une liste de choix $s$ avec $u_i(s) > e_i$ pour **tous**. Notons $d_i$ le plus grand gain que $i$ obtient en répondant seul à $s_{-i}$. Jouer $s$ chaque jour, sous peine de revenir pour toujours à l'équilibre d'un jour, est un équilibre parfait si et seulement si, pour tout $i$,
+$$\delta \ \ge\ \frac{d_i - u_i(s)}{d_i - e_i}.$$
+Ce seuil est strictement inférieur à $1$.
+:::
+
+::: {.proof}
+C'est une règle à deux états. *En guerre*, on joue un équilibre de Nash et la suite ne dépend de rien : aucun écart n'est rentable. *En entente*, le meilleur écart rapporte $(1 - \delta)\,d_i + \delta e_i$. Il n'est pas rentable si et seulement si $u_i(s) \ge d_i - \delta\,(d_i - e_i)$. Comme $d_i \ge u_i(s) > e_i$, on peut diviser par $d_i - e_i > 0$, et le quotient est strictement plus petit que $1$. On conclut avec la @prp-rc-etats.
+:::
+
+Au numérateur, la **tentation**. Au dénominateur, tout ce qui sépare la meilleure journée du tricheur de la guerre. *Microéconomie 2* l'avait trouvé pour une entente entre deux vendeurs. C'était un cas particulier.
+
+::: {#exm-rc-vendeurs}
+## Combien peuvent s'entendre ?
+
+Des vendeurs identiques fixent leurs prix, et le moins cher prend tout (Bertrand). À $n$, ils se partagent le profit du monopole, $\Pi$. À partir de quelle patience l'entente tient-elle ?
+:::
+
+**Résolution.** L'équilibre d'un jour donne $0$. L'entente donne $\frac\Pi n$. Celui qui baisse d'un rien prend presque tout : $d = \Pi$. Le seuil est $\frac{\Pi - \Pi/n}{\Pi} = 1 - \frac1n$.
+
+**Résultat.** $0{,}5$ à deux, $0{,}8$ à cinq, $0{,}9$ à dix. Plus on est nombreux, plus la part de chacun est petite, et la tentation grande. Voilà pourquoi les ententes de deux ou trois vendeurs inquiètent davantage que celles de vingt.
+
+Et si l'on veut un partage qui n'est dans aucune case du tableau ? On ajoute le signal du chapitre 4.
+
+::: {#cor-rc-signal}
+## Avec un signal public
+
+Supposons que, chaque matin, tous voient un même tirage au sort. Soit $v$ une moyenne pondérée de gains du jeu d'un jour, avec $v_i > e_i$ pour tous. Si $\delta$ est assez proche de $1$, il existe un équilibre parfait dont $v$ est le gain moyen.
+:::
+
+::: {.proof}
+$v$ est la moyenne des $u(s)$ avec certains poids. Chaque matin, le signal choisit une liste $s$ avec ces poids, et chacun la joue ; si quelqu'un ne la joue pas, on revient pour toujours à l'équilibre d'un jour. Obéir rapporte $(1 - \delta)\,u_i(s) + \delta v_i$. Désobéir rapporte au plus $(1 - \delta)\,M + \delta e_i$, où $M$ est le plus grand gain du tableau. Quand $\delta$ tend vers $1$, le premier tend vers $v_i$, le second vers $e_i < v_i$. Il n'y a qu'un nombre fini de listes et de joueurs : la condition est vraie pour tous dès que $\delta$ est assez grand.
+:::
+
+::: {#exm-rc-inegal}
+## Une entente inégale
+
+Le premier boulanger, plus gros, exige un gain moyen de $4$. Chaque matin, une pièce décide : pile, tous deux tiennent ; face, le premier baisse et le second tient. Que gagne chacun ? À partir de quelle patience cela tient-il ?
+:::
+
+**Résolution.** *Gains* : $\frac{3 + 5}2 = 4$ et $\frac{3 + 0}2 = 1{,}5$. *Le premier*, sur pile : $3\,(1 - \delta) + 4\delta \ge 5\,(1 - \delta) + \delta$, soit $\delta \ge 0{,}4$. *Le second*, sur pile : $3\,(1 - \delta) + 1{,}5\delta \ge 5\,(1 - \delta) + \delta$, soit $\delta \ge 0{,}8$ ; sur face : $1{,}5\delta \ge 1$, soit $\delta \ge \frac23$.
+
+**Résultat.** Cela tient si $\delta \ge 0{,}8$. C'est le **moins bien servi** qui décide de la solidité d'une entente. Plus on lui laisse peu, plus il faut qu'il soit patient.
+
+::: {.portrait nom="Robert Axelrod" dates="né en 1943" lieux="Chicago, Yale, Berkeley, Ann Arbor" initiales="RA" image="images/portraits/axelrod.jpg" index="Axelrod, Robert"}
+**Un concours de programmes.** Il étudie les mathématiques à Chicago, puis la science politique à Yale. À l'université du Michigan, il invite des spécialistes à envoyer des programmes qui jouent au dilemme du prisonnier répété. Quatorze répondent. Le plus simple gagne : donnant-donnant. Il recommence avec soixante-deux programmes, et le même gagne encore. Son livre de 1984, *The Evolution of Cooperation*, fait connaître l'idée bien au-delà des économistes. Il reçoit en 2014 la médaille nationale de la science.
+
+**Lien avec le chapitre.** La section suivante examine son vainqueur de plus près, et la fin du chapitre refait un petit tournoi.
+
+::: {.plusloin}
+@AxelrodHamilton1981 et @Axelrod1984 ; son commentaire de 1992 sur ces travaux [@AxelrodCitation].
+:::
+:::
+
+## Donnant-donnant {#sec-rc-donnant}
+
+La rancune éternelle est efficace, et effrayante. Qui voudrait vivre ainsi ? Voici une règle plus douce.
+
+::: {#def-rc-donnant}
+## Donnant-donnant
+
+Tenir le premier jour. Ensuite, faire chaque jour ce que **l'autre** a fait la veille.
+:::
+
+Elle est simple, elle ne commence jamais, elle répond tout de suite, elle ne garde pas rancune. Elle a gagné les tournois d'Axelrod. Est-elle un équilibre ?
+
+::: {#exm-rc-alterner}
+## Une seule erreur
+
+Deux boulangers suivent donnant-donnant. Un jour, l'un des deux baisse son prix, puis reprend la règle. Que se passe-t-il ensuite ? Que gagne-t-il en moyenne, à partir de ce jour ?
+:::
+
+**Résolution.** *Jour 1* : il baisse, l'autre tient : $5$. *Jour 2* : l'autre l'imite et baisse ; lui imite l'autre, qui avait tenu, et tient : $0$. *Jour 3* : les rôles s'échangent : $5$. Et ainsi sans fin. Son gain moyen est
+$$(1 - \delta)\,(5 + 0 + 5\delta^2 + 0 + \cdots) \ =\ \frac{5\,(1 - \delta)}{1 - \delta^2} \ =\ \frac5{1 + \delta}.$$
+
+**Résultat.** Une seule tricherie, et l'on se venge à tour de rôle **pour toujours**. Chacun a l'impression de répondre à l'autre (@fig-rc-vengeance).
+
+::: {#fig-rc-vengeance}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.8cm]
+  \foreach \j/\a/\b in {1/1/1,2/1/1,3/0/1,4/1/0,5/0/1,6/1/0,7/0/1,8/1/0,9/0/1} {
+    \ifnum\a=1 \fill[vertA!28] (\j,1) rectangle (\j+0.92,1.85); \node[font=\small] at (\j+0.46,1.43) {tient}; \else \fill[rougeA!32] (\j,1) rectangle (\j+0.92,1.85); \node[font=\small] at (\j+0.46,1.43) {baisse}; \fi
+    \ifnum\b=1 \fill[vertA!28] (\j,0) rectangle (\j+0.92,0.85); \node[font=\small] at (\j+0.46,0.43) {tient}; \else \fill[rougeA!32] (\j,0) rectangle (\j+0.92,0.85); \node[font=\small] at (\j+0.46,0.43) {baisse}; \fi
+    \node[etiq] at (\j+0.46,-0.35) {jour \j};}
+  \node[etiq, text=bleuA, anchor=east] at (0.85,1.43) {le premier}; \node[etiq, text=rougeA, anchor=east] at (0.85,0.43) {le second};
+  \draw[fleche, draw=rougeA] (3.46,2.45) node[above, etiq, text=rougeA] {l'erreur} -- (3.46,1.95); \node[etiq, anchor=west] at (10.05,0.92) {…};
+\end{tikzpicture}
+```
+
+Une erreur le troisième jour, entre deux donnant-donnant. Elle ne s'efface jamais.
+
+:::
+
+::: {#prp-rc-donnant}
+## Un équilibre, mais fragile
+
+Dans le jeu des boulangers, si tous deux suivent donnant-donnant :
+
+1. c'est un équilibre de Nash si et seulement si $\delta \ge \frac23$ ;
+2. ce n'est **jamais** un équilibre parfait.
+:::
+
+::: {.proof}
+*1.* Face à donnant-donnant, je décide seul : l'autre jouera demain ce que je joue aujourd'hui. Soit $W_T$ le plus grand gain moyen que je puisse obtenir un jour où l'autre va tenir, et $W_B$ un jour où il va baisser. Le premier jour, il tient. Donnant-donnant est une meilleure réponse si et seulement si $W_T = 3$.
+
+Supposons $W_T = 3$. Un jour où l'autre baisse, je peux tenir, ce qui donne $0$ puis $W_T$, soit $3\delta$. Donc $W_B \ge 3\delta$. Un jour où l'autre tient, baisser donne $5\,(1 - \delta) + \delta W_B \ge 5\,(1 - \delta) + 3\delta^2$. Il faut que cela ne dépasse pas $3$ : $3\delta^2 - 5\delta + 2 \le 0$, soit $(3\delta - 2)(\delta - 1) \le 0$, donc $\delta \ge \frac23$.
+
+Réciproquement, soit $\delta \ge \frac23$. Considérons le plan « toujours tenir ». Il donne $3$ quand l'autre tient, $3\delta$ quand il baisse. Un écart unique : baisser quand l'autre tient donne $5\,(1 - \delta) + 3\delta^2 \le 3$, d'après le calcul précédent ; baisser quand l'autre baisse donne $(1 - \delta) + 3\delta^2$, qui ne dépasse pas $3\delta$, car $3\delta\,(1 - \delta) \ge 1 - \delta$. Aucun écart n'est rentable : ce plan est le meilleur (@thm-pf-infini), et $W_T = 3$. Donnant-donnant rapporte aussi $3$.
+
+*2.* Regardons l'état où **les deux** ont baissé hier. La règle dit de baisser, pour toujours : $1$. Un écart : tenir aujourd'hui, puis reprendre la règle. Je gagne $0$ ; demain, l'autre tient et je baisse : $5$ ; puis on alterne. En moyenne, $\frac{5\delta}{1 + \delta}$. Il faut $\frac{5\delta}{1 + \delta} \le 1$, soit $\delta \le \frac14$. Mais un équilibre parfait est un équilibre de Nash, qui demande $\delta \ge \frac23$. Les deux sont incompatibles.
+:::
+
+Où est la faiblesse ? Dans la **punition**. Si l'on a de la patience, on n'a pas envie de l'appliquer : on préfère faire le premier pas. La menace de donnant-donnant est une menace en l'air, au sens du chapitre 5. Avec d'autres gains, elle peut tenir pour **une** valeur de la patience, et une seule (@exr-rc-c8).
+
+::: {#exm-rc-pardon}
+## Pardonner tout de suite
+
+L'autre a baissé hier, et moi non. Donnant-donnant dit de baisser. Comparer avec : lui pardonner, et tenir. On prend $\delta = 0{,}9$.
+:::
+
+**Résolution.** *Se venger* : l'alternance commence, avec mon $5$ d'abord : $\frac5{1{,}9} \approx 2{,}63$. *Pardonner* : aujourd'hui, l'autre tient, puisque j'ai tenu hier ; si je tiens aussi, l'entente est rétablie : $3$.
+
+**Résultat.** Pardonner vaut mieux. Mais l'autre le sait. S'il peut compter sur mon pardon, pourquoi ne pas baisser de nouveau ? Il faut une règle qui punisse **un peu**, et que l'on ait envie d'appliquer.
+
+::: {#exm-rc-deux-jours}
+## Punir deux jours, puis oublier
+
+La règle : tenir ; si quelqu'un triche, baisser tous les deux pendant deux jours ; puis reprendre l'entente, comme si rien ne s'était passé. Pour quelle patience est-ce un équilibre parfait ? Et si l'on ne punit qu'un jour ?
+:::
+
+**Résolution.** *Pendant la punition*, on joue l'équilibre d'un jour, et la suite est fixée : aucun écart n'est rentable. *En entente*, tricher gagne $2$ aujourd'hui, et coûte $2$ pendant chacun des deux jours suivants. On tient si $2 \le 2\delta + 2\delta^2$, soit $\delta + \delta^2 \ge 1$ : $\delta \ge \frac{\sqrt5 - 1}2 \approx 0{,}618$. *Un seul jour* : $2 \le 2\delta$ est impossible, car $\delta < 1$.
+
+**Résultat.** Deux jours suffisent, si l'on est un peu patient. Punir ensemble, puis oublier **ensemble** : tout le monde connaît la date de la paix. C'est ce qui manque à donnant-donnant.
+
+::: {#prp-rc-punir}
+## Combien de jours punir ?
+
+Dans le jeu des boulangers, la règle qui punit $k$ jours est un équilibre parfait si et seulement si
+$$\delta + \delta^2 + \dots + \delta^k \ \ge\ 1.$$
+Un jour ne suffit jamais. Le seuil baisse quand $k$ augmente, et tend vers $\frac12$, celui de la rancune éternelle.
+:::
+
+::: {.proof}
+Pendant la punition, comme dans l'exemple, aucun écart n'est rentable. En entente, l'écart rapporte $2$ et coûte $2\,(\delta + \dots + \delta^k)$ : d'où la condition. Le membre de gauche augmente avec $\delta$ et avec $k$ : le seuil baisse. Pour $k = 1$, il faudrait $\delta \ge 1$. Quand $k$ tend vers l'infini, la somme tend vers $\frac\delta{1 - \delta}$, qui vaut $1$ pour $\delta = \frac12$.
+:::
+
+::: {#fig-rc-seuils}
+
+```{=latex}
+\begin{tikzpicture}[x=1.25cm, y=6.2cm]
+  \draw[axe] (0.4,0.42) -- (8.8,0.42) node[right, etiq] {$k$}; \draw[axe] (0.4,0.42) -- (0.4,1.08) node[above, etiq] {patience nécessaire}; \foreach \y/\t in {0.5/{0{,}5},0.6/{0{,}6},0.8/{0{,}8},1/{1}} {\draw (0.36,\y) -- (0.44,\y); \node[etiq, anchor=east] at (0.32,\y) {$\t$};}
+  \draw[repere] (0.4,0.5) -- (8.6,0.5); \node[etiq, text=rougeA, anchor=west] at (8.6,0.505) {rancune éternelle};
+  \foreach \k/\v in {2/0.618,3/0.5437,4/0.5188,5/0.5087,6/0.5041,7/0.5020,8/0.5010} {\draw[draw=vertA, line width=5pt] (\k,0.42) -- (\k,\v); \node[etiq, anchor=north] at (\k,0.41) {$\k$};}
+  \draw[draw=rougeA, line width=5pt] (1,0.42) -- (1,1); \node[etiq, anchor=north] at (1,0.41) {$1$}; \node[etiq, anchor=west, text=rougeA] at (1.12,0.97) {un jour : jamais assez}; \node[etiq, anchor=west] at (2.1,0.635) {deux jours : $0{,}618$};
+\end{tikzpicture}
+```
+
+Au-delà de quelques jours, punir plus longtemps n'ajoute presque rien.
+
+:::
+
+## Que peut-on obtenir ? {#sec-rc-tout}
+
+On a trouvé des ententes. Faisons le tour de **tout** ce qui est possible. D'abord, ce qui ne l'est pas.
+
+::: {#def-rc-plancher}
+## Plancher
+
+Le **plancher** du joueur $i$ est le plus petit gain auquel les autres puissent le réduire dans le jeu d'un jour, s'il répond au mieux à ce qu'ils font. Le **plancher simple** $w_i$ est le même nombre quand les autres n'ont pas droit au hasard :
+$$w_i \ =\ \min_{s_{-i}}\ \max_{s_i}\ u_i(s_i, s_{-i}).$$
+:::
+
+Le plancher est au plus égal au plancher simple : avec le hasard, les autres peuvent faire encore plus mal. Pour les boulangers, les deux valent $1$ : si l'autre baisse, je baisse, et je gagne $1$.
+
+::: {#prp-rc-plancher}
+## On ne descend pas sous le plancher
+
+À un équilibre de Nash du jeu répété, avec ou sans fin, le gain moyen de chaque joueur est au moins égal à son plancher.
+:::
+
+::: {.proof}
+Après chaque histoire, les plans des autres disent ce qu'ils vont jouer aujourd'hui, peut-être au hasard. Le joueur $i$, qui connaît ces plans, peut y répondre au mieux, jour après jour. Il gagne alors chaque jour au moins son plancher, donc aussi en moyenne. À l'équilibre, il ne gagne pas moins qu'avec ce plan.
+:::
+
+::: {#exm-rc-region}
+## La carte du possible
+
+Dessiner, pour les boulangers, tous les gains moyens possibles, puis ceux qui dépassent les planchers.
+:::
+
+**Résolution.** Les moyennes pondérées des quatre cases $(3, 3)$, $(5, 0)$, $(0, 5)$ et $(1, 1)$ remplissent un quadrilatère (@fig-rc-region). On garde les points où chacun gagne plus de $1$.
+
+**Résultat.** Il reste une grande zone. L'équilibre d'un jour, $(1, 1)$, n'en est qu'un coin. Le @cor-rc-signal dit que tout point de la zone peut être obtenu, avec assez de patience.
+
+::: {#fig-rc-region}
+
+```{=latex}
+\begin{tikzpicture}[x=1.25cm, y=0.95cm]
+  \draw[axe] (0,0) -- (6.2,0) node[right, etiq] {gain moyen du premier}; \draw[axe] (0,0) -- (0,5.8) node[above, etiq] {gain moyen du second};
+  \foreach \k in {1,...,5} {\draw (\k,0.06) -- (\k,-0.06); \node[etiq, anchor=north] at (\k,-0.08) {$\k$}; \draw (0.05,\k) -- (-0.05,\k); \node[etiq, anchor=east] at (-0.08,\k) {$\k$};}
+  \fill[grisA!10] (1,1) -- (5,0) -- (3,3) -- (0,5) -- cycle; \draw[draw=grisA, line width=0.9pt] (1,1) -- (5,0) -- (3,3) -- (0,5) -- cycle;
+  \fill[vertA!28] (1,1) -- (4.333,1) -- (3,3) -- (1,4.333) -- cycle; \draw[draw=vertA, line width=1.4pt] (1,1) -- (4.333,1) -- (3,3) -- (1,4.333) -- cycle;
+  \draw[repere] (1,0) -- (1,5.4); \draw[repere] (0,1) -- (5.7,1);
+  \node[eq] at (1,1) {}; \node[eq] at (3,3) {}; \node[pt=bleuA] at (4,1.5) {}; \node[pt=grisA] at (5,0) {}; \node[pt=grisA] at (0,5) {};
+  \node[etiq, anchor=west] at (3.1,3.12) {tenir tous les deux}; \node[etiq, text=bleuA, anchor=west] at (4.12,1.62) {l'entente inégale $(4 ; 1{,}5)$}; \node[etiq, anchor=north east] at (0.98,0.95) {un jour}; \node[etiq, text=vertA!80!black] at (2.35,2.1) {tout est possible}; \node[etiq, anchor=south] at (1,5.4) {plancher}; \node[etiq, anchor=west] at (5.7,1) {plancher};
+\end{tikzpicture}
+```
+
+En gris, ce que les cases permettent. En vert, ce que des joueurs patients peuvent obtenir à l'équilibre.
+
+:::
+
+Chez les boulangers, l'équilibre d'un jour est aussi mauvais que le plancher. Dans d'autres jeux, il est bien meilleur ; la rancune est alors une punition trop douce. Peut-on punir plus fort ?
+
+::: {#exm-rc-baton}
+## Un jour de guerre totale
+
+Deux vendeurs font face au prix $120 - q_1 - q_2$, avec un coût de $30$. L'entente ($22{,}5$ chacun) rapporte $1\,012{,}5$ ; le meilleur écart, $1\,139{,}06$ ; Cournot, $900$. La rancune demande $\delta \ge \frac9{17} \approx 0{,}53$. Voici une autre règle : après toute désobéissance, produire **$45$ chacun** pendant un jour, puis revenir à l'entente ; et si quelqu'un refuse, recommencer. Est-ce crédible ? Pour quelle patience ?
+:::
+
+**Résolution.** À $45$ chacun, le prix est $30$, et l'on gagne $0$. Un jour de guerre vaut donc $\delta \times 1\,012{,}5$ en gain moyen.
+
+*Pendant la guerre*, refuser : la meilleure réponse à $45$ est $22{,}5$, qui rapporte $506{,}25$, mais il faudra recommencer. Il faut $1\,012{,}5\,\delta \ge 506{,}25\,(1 - \delta) + \delta^2 \times 1\,012{,}5$, soit $\delta \ge \frac12$.
+
+*En entente* : $1\,012{,}5 \ge 1\,139{,}06\,(1 - \delta) + \delta^2 \times 1\,012{,}5$, soit $1 + \delta \ge 1{,}125$ et $\delta \ge 0{,}125$.
+
+**Résultat.** $\delta \ge \frac12$ : un peu moins que la rancune. Un seul jour de punition, mais terrible. On accepte de souffrir aujourd'hui parce que l'entente est pour demain, et que refuser la repousse. C'est la **promesse de la paix** qui rend la guerre crédible.
+
+Cette idée suffit pour tout obtenir.
+
+::: {#thm-rc-populaire}
+## Le théorème « populaire », à deux joueurs (d'après Fudenberg et Maskin)
+
+Deux joueurs jouent sans fin un jeu fini, et voient chaque matin un même tirage au sort. Soit $v$ une moyenne pondérée de gains du jeu d'un jour, avec $v_1 > w_1$ et $v_2 > w_2$. Si $\delta$ est assez proche de $1$, il existe un équilibre parfait dont $v$ est le gain moyen.
+:::
+
+::: {.proof}
+*La règle.* Soit $p_1$ un choix du premier qui réduit le second à son plancher simple $w_2$, et $p_2$ un choix du second qui réduit le premier à $w_1$. *En paix*, on joue la liste désignée par le signal, comme au @cor-rc-signal, ce qui donne $v$ en moyenne. *Après toute désobéissance*, on joue $(p_1, p_2)$ pendant $k$ jours, puis on revient à la paix. *Une désobéissance pendant la punition* la fait recommencer au premier jour.
+
+*Les gains.* Notons $a_i = u_i(p_1, p_2)$. Face au choix de l'autre, $i$ ne peut pas dépasser $w_i$ : donc $a_i \le w_i < v_i$. Au début de la punition, le gain moyen est $P_i = (1 - \delta^k)\,a_i + \delta^k v_i$. Plus tard dans la punition, il est plus grand, car la paix est plus proche.
+
+*En punition*, désobéir rapporte au plus $(1 - \delta)\,w_i + \delta P_i$. Ce n'est pas rentable si $P_i \ge w_i$. Pour $k$ fixé, $P_i$ tend vers $v_i > w_i$ quand $\delta$ tend vers $1$ : c'est vrai pour $\delta$ assez grand.
+
+*En paix*, soit $L$ l'écart entre le plus grand et le plus petit gain du tableau. Désobéir fait gagner au plus $L$ aujourd'hui, et perdre $v_i - P_i = (1 - \delta^k)(v_i - a_i)$ ensuite. Ce n'est pas rentable si $(1 - \delta)\,L \le \delta\,(1 - \delta^k)(v_i - a_i)$, c'est-à-dire si
+$$L \ \le\ (\delta + \delta^2 + \dots + \delta^k)\,(v_i - a_i).$$
+On choisit **d'abord** $k$ tel que $k\,(v_i - w_i) > L$ pour les deux joueurs. Quand $\delta$ tend vers $1$, la parenthèse tend vers $k$, et la condition est vraie pour $\delta$ assez grand. On conclut avec le principe de l'écart unique.
+:::
+
+Fudenberg et Maskin font mieux : ils se passent du signal, et prennent le vrai plancher, avec hasard. À trois joueurs et plus, le résultat demande une condition, car punir un tricheur peut punir aussi celui qui punit ; il faut pouvoir récompenser les uns sans les autres. Nous le signalons sans preuve [@FudenbergMaskin1986].
+
+**Que dit ce théorème ?** Deux choses opposées. La bonne nouvelle : presque toute entente raisonnable peut se passer de contrat. La mauvaise : la théorie n'exclut presque rien. $(3, 3)$ est possible, $(1{,}01 ; 1{,}01)$ aussi. Elle dit ce qui **peut** arriver, pas ce qui **va** arriver.
+
+::: {#exm-rc-amende}
+## Qui voudrait oublier ?
+
+Après une tricherie, les deux boulangers doivent se punir deux jours. « Et si nous oubliions, plutôt ? » dit le tricheur. L'autre y a aussi intérêt. Que devient la menace ? Trouver une punition que la **victime** n'ait pas envie d'annuler.
+:::
+
+**Résolution.** Oublier donne $3$ à chacun au lieu de $1$ : tous deux sont pour. Mais si l'on oublie toujours, tricher ne coûte plus rien, et l'entente tombe.
+
+*Une amende.* Le lendemain d'une tricherie, le **tricheur tient** pendant que la victime baisse : $0$ pour lui, $5$ pour elle. Puis l'entente reprend. S'il refuse de payer, l'amende est reportée au lendemain.
+
+- *Tricher* : $5$ puis $0$, au lieu de $3$ et $3$ : il faut $2 \le 3\delta$, soit $\delta \ge \frac23$.
+- *Payer* donne $3\delta$ ; refuser un jour, $(1 - \delta) \times 1 + \delta \times 3\delta$ : il faut $3\delta\,(1 - \delta) \ge 1 - \delta$, soit $\delta \ge \frac13$.
+- *La victime* gagne $5$ aujourd'hui au lieu de $3$ : elle n'a aucune envie d'oublier.
+
+**Résultat.** Pour $\delta \ge \frac23$, c'est un équilibre parfait, et personne ne peut proposer d'oublier sans y perdre quelqu'un. Une bonne punition ne détruit pas : elle **transfère**. Farrell et Maskin ont étudié ces règles qui résistent aux nouvelles négociations [@FarrellMaskin1989].
+
+::: {.portrait nom="Eric Maskin" dates="né en 1950" lieux="New York, Harvard, MIT, Princeton" initiales="EM" image="images/portraits/maskin.jpg" index="Maskin, Eric"}
+**Des mathématiques à l'économie, par hasard.** Étudiant en mathématiques à Harvard, il entre presque par accident dans un cours de Kenneth Arrow, qui dirigera sa thèse. Il enseigne au MIT, à Harvard, puis à Princeton, et revient à Harvard. Il reçoit en 2007 le prix d'économie en mémoire d'Alfred Nobel, avec Leonid Hurwicz et Roger Myerson, pour la théorie des mécanismes : comment écrire des règles telles que chacun, en suivant son intérêt, serve le but commun.
+
+**Lien avec le chapitre.** Avec Drew Fudenberg, il donne au théorème « populaire » sa forme moderne. Avec Joseph Farrell, il demande quelles punitions survivent quand on peut en reparler. On le retrouvera au volume D7, sur les mécanismes.
+
+::: {.plusloin}
+@FudenbergMaskin1986 et @FarrellMaskin1989 ; son autobiographie [@NobelMaskin].
+:::
+:::
+
+## Quand on voit mal {#sec-rc-voir}
+
+Jusqu'ici, chacun voyait tout. Dans la vie, une vente qui baisse peut venir d'un concurrent qui triche, ou de la pluie.
+
+::: {#def-rc-alerte}
+## Fausse alerte
+
+Chaque jour où tous tiennent, une **fausse alerte** a lieu avec probabilité $\varepsilon$ : tout le monde croit, à tort, à une tricherie. Une vraie tricherie est toujours vue. On ne distingue pas les deux.
+:::
+
+Une règle ne peut donc pas dire « punir les tricheurs ». Elle ne peut dire que « punir quand il y a une alerte ».
+
+::: {#prp-rc-alerte}
+## Le prix d'une fausse alerte
+
+Dans le jeu des boulangers, une règle punit $k$ jours après chaque alerte. Posons $S_k = \delta + \delta^2 + \dots + \delta^k$. C'est un équilibre parfait si et seulement si $S_k\,(1 - 2\varepsilon) \ge 1$. Le gain moyen, à partir de l'entente, est alors
+$$V \ =\ 1 + \frac2{1 + \varepsilon S_k}.$$
+:::
+
+::: {.proof}
+Soit $V$ le gain moyen en entente, et $P = (1 - \delta^k) + \delta^k V$ celui du début de la punition. En entente, $V = 3\,(1 - \delta) + \delta\,[(1 - \varepsilon)\,V + \varepsilon P]$, donc $(1 - \delta)(V - 3) = -\delta\varepsilon\,(V - P)$. Or $V - P = (1 - \delta^k)(V - 1)$, et $\delta\,(1 - \delta^k) = (1 - \delta)\,S_k$. Il vient
+$$V - 3 \ =\ -\varepsilon S_k\,(V - 1), \qquad\text{soit}\qquad V - 1 \ =\ \frac2{1 + \varepsilon S_k}.$$
+
+*Tricher* rapporte $5\,(1 - \delta) + \delta P$, et l'alerte est certaine. Tenir rapporte $3\,(1 - \delta) + \delta V - \delta\varepsilon\,(V - P)$. On tient si $\delta\,(1 - \varepsilon)(V - P) \ge 2\,(1 - \delta)$, soit $(1 - \varepsilon)\,S_k\,(V - 1) \ge 2$, soit $(1 - \varepsilon)\,S_k \ge 1 + \varepsilon S_k$ : c'est la condition annoncée. Pendant la punition, on joue l'équilibre d'un jour : aucun écart n'est rentable.
+:::
+
+::: {#cor-rc-court}
+## La plus courte qui suffit
+
+Parmi ces règles, celle qui rapporte le plus est celle qui punit le **moins** longtemps, parmi celles qui sont des équilibres. Si $\varepsilon \ge \frac12$, aucune n'en est un.
+:::
+
+::: {.proof}
+$S_k$ augmente avec $k$, donc $V$ diminue : on prend le plus petit $k$ qui vérifie la condition. Si $\varepsilon \ge \frac12$, le membre de gauche $S_k\,(1 - 2\varepsilon)$ est négatif ou nul.
+:::
+
+::: {#exm-rc-alertes}
+## Une fois sur dix
+
+$\varepsilon = 10\,\%$ et $\delta = 0{,}9$. Combien de jours punir ? Que gagne-t-on ? Et avec la rancune éternelle ?
+:::
+
+**Résolution.** Il faut $S_k \ge \frac1{0{,}8} = 1{,}25$. $S_1 = 0{,}9$ ne suffit pas ; $S_2 = 1{,}71$ suffit. Le gain est $1 + \frac2{1{,}171} \approx 2{,}71$. *La rancune* : $S = \frac{0{,}9}{0{,}1} = 9$, et le gain est $1 + \frac2{1{,}9} \approx 2{,}05$.
+
+**Résultat.** Deux jours : $2{,}71$. Pour toujours : $2{,}05$ (@fig-rc-alertes). Avec la rancune, la première averse détruit l'entente pour toujours, et l'on y tient dix jours en moyenne. **Pardonner n'est pas une faiblesse** : c'est ce qui rapporte le plus, à condition de punir assez.
+
+::: {#fig-rc-alertes}
+
+```{=latex}
+\begin{tikzpicture}[x=0.86cm, y=1.9cm]
+  \draw[axe] (0,0.8) -- (12.9,0.8) node[right, etiq] {jours de punition, $k$}; \draw[axe] (0,0.8) -- (0,3.25) node[above, etiq] {gain moyen}; \foreach \y in {1,2,3} {\draw[draw=grisA!25] (0,\y) -- (12.5,\y); \node[etiq, anchor=east] at (-0.1,\y) {$\y$};}
+  \draw[repere] (0,2.0526) -- (12.5,2.0526); \node[etiq, text=rougeA, anchor=north east] at (12.5,2.03) {rancune éternelle : $2{,}05$};
+  \foreach \k in {1,...,12} {\pgfmathsetmacro{\s}{9*(1-pow(0.9,\k))} \pgfmathsetmacro{\v}{1+2/(1+0.1*\s)} \node[etiq, anchor=north] at (\k,0.77) {$\k$}; \ifnum\k=1 \draw[draw=rougeA, line width=1pt] (\k,\v) circle (2.6pt); \else \fill[vertA] (\k,\v) circle (2.8pt); \fi}
+  \node[etiq, text=rougeA, anchor=south west] at (1.1,2.86) {trop court : on triche}; \node[etiq, text=vertA!80!black, anchor=west] at (2.25,2.72) {le meilleur : $2{,}71$};
+\end{tikzpicture}
+```
+
+Une alerte fausse sur dix jours, $\delta = 0{,}9$. Chaque jour de punition en trop coûte.
+
+:::
+
+::: {#exm-rc-sans-coupable}
+## Des guerres sans coupable
+
+Avec la règle précédente, quelle proportion des jours passe-t-on en guerre ? Combien de ces guerres punissent une vraie tricherie ?
+:::
+
+**Résolution.** La paix dure en moyenne $\frac1\varepsilon = 10$ jours ; la guerre, $2$. On est en guerre $\frac2{12} \approx 17\,\%$ du temps. À l'équilibre, personne ne triche jamais.
+
+**Résultat.** **Aucune** de ces guerres n'a de coupable. Et pourtant, il faut les faire : si l'on cessait de punir les alertes sous prétexte qu'elles sont toutes fausses, on tricherait, et elles deviendraient vraies. C'est l'idée de Green et Porter : une guerre des prix n'est pas forcément la fin d'une entente. Elle peut être ce qui la fait durer.
+
+L'autre difficulté vient des bonnes années.
+
+::: {#exm-rc-boom}
+## La tentation des bonnes années
+
+Deux vendeurs (Bertrand) se partagent chaque année un profit de $60$, ou de $100$ les bonnes années, une année sur deux au hasard. On sait le matin si l'année est bonne. Celui qui triche prend tout, puis c'est la guerre, à $0$, pour toujours. L'entente tient-elle avec $\delta = 0{,}55$ ? Sinon, que faire ?
+:::
+
+**Résolution.** L'avenir de l'entente vaut $\frac\delta{1 - \delta} \times \frac{30 + 50}2 = \frac{0{,}55}{0{,}45} \times 40 \approx 48{,}9$. *Année ordinaire* : tricher gagne $30$ de plus : on tient. *Bonne année* : $50 > 48{,}9$ : on triche.
+
+*Que faire ?* Baisser volontairement les prix les bonnes années, pour réduire la tentation. Avec un profit total $K$ ces années-là, il faut $\frac K2 \le \frac{0{,}55}{0{,}45} \times \frac{30 + K/2}2$, soit $K \le 94{,}3$.
+
+**Résultat.** Les vendeurs renoncent à une partie du profit **quand la demande est forte**. C'est l'inverse de ce que l'on attend. Rotemberg et Saloner en ont tiré une explication des guerres de prix pendant les périodes d'expansion [@RotembergSaloner1986].
+
+## Un qui reste, des gens qui passent {#sec-rc-passage}
+
+Une chaîne de magasins reste. Ses concurrents changent dans chaque ville. Un marchand reste ; ses clients sont des touristes. Peut-on coopérer quand un seul des deux a un avenir ?
+
+::: {#def-rc-passage}
+## Joueur de passage
+
+Un joueur **de passage** ne joue qu'un jour. Il connaît l'histoire, et répond au mieux à ce qu'il attend aujourd'hui. L'autre joueur, qui **reste**, a une patience $\delta$.
+:::
+
+::: {#exm-rc-touristes}
+## Le marchand et les touristes
+
+Un touriste achète ou non ; le marchand livre un **bon** produit ou un **mauvais**, sans que l'on puisse le voir avant. Gains, touriste puis marchand : (achat, bon) $(2, 3)$ ; (achat, mauvais) $(-1, 5)$ ; sans achat, $(0, 0)$. Que se passe-t-il un jour isolé ? Et si chaque touriste peut lire les avis des précédents ?
+:::
+
+**Résolution.** *Un jour* : une fois l'achat fait, le mauvais produit rapporte plus ($5 > 3$). Le touriste le prévoit, et n'achète pas : $(0, 0)$.
+
+*Avec des avis.* La règle : acheter tant que tous les produits ont été bons ; sinon, ne plus jamais acheter. Le touriste, tant qu'il attend un bon produit, a raison d'acheter. Le marchand compare $3$ et $5\,(1 - \delta) + 0 \times \delta$ : il est honnête si $\delta \ge \frac25$.
+
+**Résultat.** Aucun touriste ne reviendra, et pourtant tous sont bien servis. Ce ne sont pas eux qui punissent : ce sont les **suivants**. Il faut pour cela que l'information circule. Sans avis, $\delta$ peut être aussi grand que l'on veut : rien ne tient.
+
+::: {#prp-rc-reputation}
+## Une réputation suffit
+
+Un joueur qui reste affronte chaque jour un joueur de passage, en même temps. Soit $a$ un choix du premier auquel le second a une seule meilleure réponse, $b$. Notons $h$ le gain du premier en $(a, b)$, $d$ le plus grand gain qu'il pourrait avoir face à $b$, et $e$ son gain à un équilibre de Nash du jeu d'un jour. Si $h > e$, il existe un équilibre parfait où l'on joue $(a, b)$ chaque jour, dès que $\delta \ge \frac{d - h}{d - e}$.
+:::
+
+::: {.proof}
+La règle : jouer $(a, b)$ tant que le premier a toujours joué $a$ ; sinon, l'équilibre d'un jour, pour toujours. Le joueur de passage répond au mieux dans les deux états, et n'a pas de lendemain. Le joueur qui reste n'a rien à gagner à s'écarter pendant l'équilibre d'un jour. En entente, son meilleur écart rapporte $(1 - \delta)\,d + \delta e$, qui ne dépasse pas $h$ si et seulement si $\delta \ge \frac{d - h}{d - e}$ (si $d = h$, il n'y a rien à vérifier).
+:::
+
+Mais il y a une limite. Le joueur de passage répond toujours au mieux au **jour même**. On ne peut pas lui demander un sacrifice contre une promesse. Avec lui, tout n'est donc pas possible, même avec une patience infinie [@FudenbergKrepsMaskin1990].
+
+::: {#exm-rc-chaine}
+## La chaîne, sans dernière ville
+
+Reprenons la chaîne de l'@exm-pf-villes, mais sans dernière ville. Dans chacune, un nouveau venu entre ou non ; s'il entre, elle partage, $3$, ou casse les prix, $1$ ; s'il reste dehors, elle gagne $8$. Peut-elle enfin faire peur ?
+:::
+
+**Résolution.** La règle : les nouveaux venus restent dehors tant que la chaîne a toujours cassé les prix face à une entrée ; si elle a partagé une fois, tous entrent, et elle partage toujours.
+
+*Si elle a déjà partagé* : partager est le mieux chaque jour. *Sinon, un nouveau venu entre quand même.* Casser rapporte $1$, puis $8$ chaque jour : $(1 - \delta) + 8\delta$. Partager rapporte $3$, puis $3$. Il faut $1 + 7\delta \ge 3$, soit $\delta \ge \frac27 \approx 0{,}29$. Le nouveau venu, qui le sait, compare $-2$ et $0$ : il reste dehors.
+
+**Résultat.** La menace que l'on ne croyait pas dans vingt villes devient crédible, avec une patience très modeste, dès qu'**aucune ville n'est la dernière**. La dette du chapitre 5 est payée. Reste une question : vingt villes, c'est beaucoup, et la théorie y voit pourtant tout autre chose qu'une infinité. Le chapitre 10 comblera l'écart, avec un peu de doute.
+
+::: {#fig-rc-orgtenir}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 14mm, font=\small]
+  \node[decision, text width=29mm, inner sep=0pt] (a) {La fin est-elle connue de tous ?};
+  \node[decision, below=of a, text width=29mm, inner sep=0pt] (b) {Les tricheries finissent-elles par se voir ?};
+  \node[decision, below=of b, text width=29mm, inner sep=0pt] (c) {Assez de patience pour la tentation ?};
+  \node[boite=rougeA, text width=52mm, right=of a] (a1) {Rien ne tient, sauf si le jeu d'un jour\\ a plusieurs équilibres};
+  \node[boite=rougeA, text width=52mm, right=of b] (b1) {Rien ne tient. Rendre les actes\\ visibles : avis, registres, contrôles};
+  \node[boite=orangeA, text width=52mm, right=of c] (c1) {Réduire la tentation, ou la part\\ de ceux qui sont les mieux servis};
+  \node[boite=vertA, text width=52mm, below=of c] (d) {L'entente \emph{peut} tenir. Choisir\\ la punition la plus courte qui suffit};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[right, etiq] {oui} (d);
+\end{tikzpicture}
+```
+
+Organigramme : une entente sans contrat peut-elle tenir ?
+
+:::
+
+## Regards et données {#sec-rc-regards}
+
+::: {.donnees titre="Deux mille quatre cents joueurs"}
+Au laboratoire, on remplace la patience par le hasard : après chaque tour, la partie continue avec une probabilité annoncée (@prp-rc-probabilite). Dal Bó et Fréchette ont réuni les données de $15$ articles, soit $2\,415$ participants et plus de $157\,000$ décisions [@DalBoFrechette2018]. Les participants jouent plusieurs parties de suite, avec des partenaires différents. Voici la proportion de ceux qui coopèrent au **premier tour**.
+
+| | la coopération ne peut pas être un équilibre | elle peut en être un |
+|:------------------------|:------------------:|:------------------:|
+| première partie | $34\,\%$ | $51\,\%$ |
+| septième partie | $14\,\%$ | $49\,\%$ |
+| quinzième partie | $17\,\%$ | $53\,\%$ |
+
+**Ce que l'on observe.** Le futur compte, et de plus en plus avec l'expérience. Quand la théorie dit « impossible », les gens l'apprennent vite. Quand elle dit « possible », la moitié seulement coopère : **possible n'est pas certain**. Trois règles expliquent la plupart des conduites : toujours tricher, la rancune, donnant-donnant.
+
+**Quand on voit mal**, les participants deviennent plus indulgents : ils attendent parfois une seconde alerte avant de punir, et pardonnent plus vite. C'est le sens du @cor-rc-court.
+:::
+
+::: {.donnees titre="Combien de temps vit un cartel ?"}
+Levenstein et Suslow ont rapproché de nombreuses études de cartels [@LevensteinSuslow2006]. La durée moyenne est d'environ **cinq ans**. Mais la moyenne trompe : beaucoup se défont vite, d'autres durent des décennies. Ceux qui durent se sont donné les moyens de se surveiller.
+
+**Des guerres de prix, vues dans les chiffres.** Au XIX^e^ siècle, un cartel de chemins de fer américains fixait ses tarifs en commun. Robert Porter a étudié ses prix, semaine par semaine, de 1880 à 1886 [@Porter1983]. Il rejette l'idée que les variations viennent seulement de la demande et des coûts : il y a bien eu des passages de l'entente à la concurrence.
+:::
+
+::: {.critique titre="Trop d'équilibres"}
+**Une théorie qui permet tout.** Le théorème « populaire » est souvent présenté comme un succès. C'est aussi un aveu. Pour savoir **laquelle** de toutes ces ententes apparaîtra, il faut autre chose : l'histoire, l'usage, un point de repère (chapitre 2), la façon dont on apprend (chapitre 11).
+
+**Coopérer, mais contre qui ?** L'entente des boulangers est une bonne nouvelle pour eux. Elle en est une mauvaise pour ceux qui achètent leur pain. Le même calcul explique l'entraide entre voisins et les cartels. Le mot « coopération » est aimable ; le modèle ne l'est pas toujours.
+
+**Une loi peut s'en servir.** Ce qui aide une entente, c'est de se voir et de se revoir. Pour la défaire, on fait l'inverse : on récompense celui qui la dénonce, on évite de publier les prix de chacun.
+:::
+
+::: {#fig-rc-donnees}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.062cm]
+  \draw[axe] (0,0) -- (11.4,0); \draw[axe] (0,0) -- (0,68) node[above, etiq] {coopèrent au premier tour, en \%}; \foreach \y in {20,40,60} {\draw[draw=grisA!20] (0,\y) -- (11,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\a/\b/\t in {0.7/34/51/{1\textsuperscript{re} partie},4.2/14/49/{7\textsuperscript{e} partie},7.7/17/53/{15\textsuperscript{e} partie}} {\fill[rougeA!55] (\x,0) rectangle (\x+1.2,\a); \fill[vertA!70] (\x+1.3,0) rectangle (\x+2.5,\b); \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\x+0.6,\a+1) {$\a$}; \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\x+1.9,\b+1) {$\b$}; \node[etiq, anchor=north] at (\x+1.25,-1.2) {\t};}
+  \fill[rougeA!55] (0.9,-13.5) rectangle (1.3,-10.5); \node[etiq, anchor=west] at (1.4,-12) {impossible à l'équilibre}; \fill[vertA!70] (6,-13.5) rectangle (6.4,-10.5); \node[etiq, anchor=west] at (6.5,-12) {possible à l'équilibre};
+\end{tikzpicture}
+```
+
+Avec l'expérience, l'écart se creuse. D'après Dal Bó et Fréchette.
+
+:::
+
+## Sur ordinateur {#sec-rc-numerique}
+
+### Combien de jours punir ?
+
+Les formules de la @prp-rc-alerte, et une simulation pour les vérifier.
+
+```{r}
+#| label: rc-alertes-r
+S <- function(k, d) sum(d^(1:k))
+gain <- function(k, d, e) 1 + 2 / (1 + e * S(k, d))
+tient <- function(k, d, e = 0) S(k, d) * (1 - 2 * e) >= 1
+# seuil de patience sans fausse alerte, pour 2, 3, 5 et 50 jours
+seuil <- function(k)
+  uniroot(function(d) S(k, d) - 1, c(.4, .99), tol = 1e-9)$root
+round(sapply(c(2, 3, 5, 50), seuil), 3)
+# attendu : 0.618 0.544 0.509 0.500
+
+d <- 0.9; e <- 0.1
+sapply(1:3, tient, d = d, e = e)               # FALSE TRUE TRUE
+round(sapply(c(2, 3, 12, 500), gain, d = d, e = e), 2)
+# attendu : 2.71 2.61 2.22 2.05
+
+set.seed(1)                          # vingt mille histoires simulées
+histoire <- function(k, jours = 150) {
+  g <- numeric(jours); guerre <- 0
+  for (t in 1:jours) {
+    if (guerre > 0) { g[t] <- 1; guerre <- guerre - 1 }
+    else { g[t] <- 3; if (runif(1) < e) guerre <- k }
+  }
+  (1 - d) * sum(d^(0:(jours - 1)) * g)
+}
+round(mean(replicate(20000, histoire(2))), 1)  # attendu : 2.7
+```
+
+### Vérifier une règle, puis un petit tournoi
+
+La première fonction applique la @prp-rc-etats à n'importe quelle règle à états. La suite fait s'affronter six règles, deux à deux, pendant deux cents jours, comme dans les tournois d'Axelrod. Au second passage, chacun se trompe de geste une fois sur vingt. La règle « indulgent » est un donnant-donnant qui pardonne trois fois sur dix ; « gagne-reste » tient si les deux ont fait la même chose la veille, et baisse sinon.
+
+```{python}
+#| label: rc-tournoi-python
+import numpy as np
+T, B = 0, 1                                  # tenir, baisser
+G = np.array([[3, 0], [5, 1]])               # gain : (moi, l'autre)
+
+def parfaite(jouer, suite, d, G=G):        # règle à états, deux joueurs
+    n = len(jouer); M = np.eye(n); g = np.zeros((n, 2))
+    for e, (x, y) in enumerate(jouer):
+        M[e, suite(e, x, y)] -= d; g[e] = G[x, y], G[y, x]
+    V = np.linalg.solve(M, (1 - d) * g)      # gain moyen dans chaque état
+    ecart = max(max((1 - d) * G[1 - x, y] + d * V[suite(e, 1 - x, y), 0]
+                    - V[e, 0],
+                    (1 - d) * G[1 - y, x] + d * V[suite(e, x, 1 - y), 1]
+                    - V[e, 1]) for e, (x, y) in enumerate(jouer))
+    return bool(ecart <= 1e-9)
+
+rancune = [(T, T), (B, B)], lambda e, x, y: int(e == 1 or (x, y) != (T, T))
+deux_jours = [(T, T), (B, B), (B, B)], lambda e, x, y: (
+    int((x, y) != (T, T)) if e == 0 else (e + 1) % 3)
+donnant = [(T, T), (T, B), (B, T), (B, B)], lambda e, x, y: 2 * y + x
+for nom, r in ("rancune", rancune), ("deux jours", deux_jours), \
+              ("donnant-donnant", donnant):
+    print(nom, [d for d in (.4, .5, .6, .62, .7, .9) if parfaite(*r, d)])
+# attendu : 0.5 0.6 0.62 0.7 0.9 puis 0.62 0.7 0.9 puis rien
+
+regles = {                                   # h : (ses choix, les miens)
+    "tient toujours": lambda s, m, u: T,
+    "baisse toujours": lambda s, m, u: B,
+    "donnant-donnant": lambda s, m, u: s[-1] if s else T,
+    "rancune": lambda s, m, u: B if B in s or B in m else T,
+    "indulgent": lambda s, m, u: B if s and s[-1] == B and u > .3 else T,
+    "gagne-reste": lambda s, m, u: B if s and s[-1] != m[-1] else T}
+
+def match(f, g, jours, erreur, rng):
+    a, b, tot = [], [], np.zeros(2)
+    for _ in range(jours):
+        u = rng.random(4)
+        x, y = f(b, a, u[0]), g(a, b, u[1])
+        x, y = x ^ int(u[2] < erreur), y ^ int(u[3] < erreur)
+        a.append(x); b.append(y); tot += G[x, y], G[y, x]
+    return tot / jours
+
+def tournoi(erreur, jours=200, fois=20, graine=1):
+    rng = np.random.default_rng(graine); N = list(regles)
+    M = np.zeros((len(N), len(N)))         # la ligne contre la colonne
+    for i, p in enumerate(N):
+        for j, q in enumerate(N[:i + 1]):
+            r = [match(regles[p], regles[q], jours, erreur, rng)
+                 for _ in range(fois)]
+            M[i, j], M[j, i] = np.mean(r, axis=0)
+            if i == j: M[i, i] = np.mean(r)
+    return M
+
+S, A = tournoi(0), tournoi(0.05)
+for i, k in enumerate(regles):               # sans erreur, puis avec 5 %
+    print(f"{k:16s}", "tous", round(S[i].mean(), 2), round(A[i].mean(), 2),
+          " soi-même", round(S[i, i], 2), round(A[i, i], 2))
+# attendu : 2.5 1.77 3.0 2.94
+# attendu : 2.22 2.27 1.0 1.14
+# attendu : 2.67 2.12 3.0 2.27
+# attendu : 2.67 2.28 3.0 1.23
+# attendu : 2.61 2.12 3.0 2.86
+# attendu : 2.58 2.19 3.0 2.77
+```
+
+**Ce que montre le tournoi.** *Sans erreur*, donnant-donnant et la rancune arrivent en tête, à égalité. *Avec cinq erreurs sur cent*, tout change. La rancune garde une bonne moyenne contre **tous**, parce qu'elle exploite les naïfs ; mais face à elle-même, elle s'effondre à $1{,}23$. Donnant-donnant se prend dans ses vengeances en chaîne. Les règles qui pardonnent gardent, entre elles, plus de $2{,}7$. Le vainqueur d'un tournoi dépend donc de **qui y participe**. Un monde de rancuniers est un mauvais monde pour les rancuniers. Le chapitre 11 fera évoluer cette population.
+
+## Synthèse {#sec-rc-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Fin connue** et un seul équilibre par jour : répéter ne change rien.
+- **Patience** $\delta$ : ce que pèse demain. Une chance de se revoir joue le même rôle.
+- **La balance** : tentation d'aujourd'hui contre perte de demain, $\delta \ge \frac{d - u}{d - e}$.
+- **Crédible** : on vérifie une règle état par état, y compris pendant la punition. Donnant-donnant n'y résiste pas.
+- **Théorème « populaire »** : avec assez de patience, tout ce qui dépasse les planchers est possible.
+- **Fausses alertes** : punir assez, mais le moins longtemps possible.
+- **Réputation** : un seul qui reste suffit, si l'information circule.
+:::
+
+La @fig-rc-demonstrations montre l'ordre des démonstrations, et le @tbl-rc-methodes rassemble les méthodes.
+
+::: {#fig-rc-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Remonter depuis la fin\\ (chapitre 5)};
+  \node[boite=rougeA, text width=37mm, right=of a1] (b1) {\textbf{Fin connue} :\\ rien ne change};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Écart unique\\ (chapitre 5)};
+  \node[boite=vertA, text width=37mm, right=of a2] (b2) {\textbf{Règles à états}};
+  \node[boite=vertA, text width=37mm, right=of b2] (c2) {\textbf{Friedman},\\ avec ou sans signal};
+  \node[boite=bleuA, text width=37mm, below=of a2] (a3) {\textbf{Donnant-donnant} :\\ jamais parfait};
+  \node[boite=bleuA, text width=37mm, right=of a3] (b3) {\textbf{Punir $k$ jours},\\ fausses alertes};
+  \node[boite=orangeA, text width=37mm, right=of b3] (c3) {\textbf{Théorème « populaire »},\\ réputation};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (b2) -- (b3); \draw[fleche] (b2.south west) -- (a3.north east); \draw[fleche] (c2) -- (c3); \draw[fleche] (b3) -- (c3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Tout ou presque sort de l'écart unique.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Quelle patience faut-il ? | Tentation contre perte (@exm-rc-rancune) | `seuil()` |
+| Cette règle est-elle crédible ? | État par état (@fig-rc-orgverifier) | `parfaite()` |
+| Que peut-on obtenir ? | Dessiner les cases et les planchers (@exm-rc-region) | |
+| Combien de temps punir ? | $S_k\,(1 - 2\varepsilon) \ge 1$ (@exm-rc-alertes) | `tient()`, `gain()` |
+| Une réputation tient-elle ? | Un seul joueur à vérifier (@exm-rc-touristes) | |
+
+: Méthodes du chapitre {#tbl-rc-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** Le piège des boulangers ; il a enfin une sortie.
+- **Chapitre 4.** Le signal public, qui permet les partages inégaux.
+- **Chapitre 5.** L'écart unique, et la chaîne de magasins.
+- ***Microéconomie 2*, chapitre 12.** L'entente entre deux vendeurs.
+- ***Microéconomie 1*, chapitre 12.** Elinor Ostrom, et les ressources partagées.
+- **Chapitres 10 et 11.** Le doute, qui donne une réputation en temps fini ; l'évolution des règles.
+:::
+
+**Retour au problème.** *Peut-on coopérer sans contrat ?* Oui, si l'on se revoit, si l'on se souvient, et si la punition promise est de celles que l'on voudra vraiment appliquer. Nos deux boulangers n'avaient rien signé. Ils avaient mieux : un voisin qui ouvre demain. *À quelles conditions ?* Plus la tentation est forte, plus il faut de patience ; plus on voit mal, plus il faut savoir pardonner. Mais la théorie s'arrête au seuil du possible. Que deux personnes patientes finissent par s'entendre, elle le permet. Elle ne le promet pas.
+
+## Questions de compréhension {#sec-rc-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Plus on joue longtemps, plus on coopère. »
+
+*Réponse.* Pas si la fin est connue et si le jeu d'un jour n'a qu'un équilibre : mille jours donnent la même chose qu'un seul. C'est l'incertitude sur la fin qui compte.
+
+**Question 2.** « Donnant-donnant a gagné les tournois : c'est donc un équilibre parfait. »
+
+*Réponse.* Faux. Un tournoi mesure un gain contre certains adversaires. Dans le jeu des boulangers, sa punition n'est jamais crédible.
+
+**Question 3.** « Une punition plus dure rend toujours l'entente meilleure. »
+
+*Réponse.* Faux. Elle la rend plus solide. Mais s'il y a des fausses alertes, chaque jour de punition en trop coûte.
+
+**Question 4.** « Une guerre des prix prouve que quelqu'un a triché. »
+
+*Réponse.* Faux. Dans le modèle de Green et Porter, toutes les guerres viennent de fausses alertes, et elles sont nécessaires.
+
+**Question 5.** « Un marchand qui n'a aucun client fidèle n'a aucune raison d'être honnête. »
+
+*Réponse.* Faux si les clients suivants connaissent son histoire. Vrai s'ils ne la connaissent pas.
+
+**Question 6.** « Le théorème "populaire" prédit que les gens patients coopèrent. »
+
+*Réponse.* Faux. Il dit qu'ils le **peuvent**. Ne jamais coopérer est toujours un équilibre aussi.
+
+## Exercices corrigés {#sec-rc-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré. « Les boulangers » sont ceux de l'@exm-rc-dix-ans.
+
+### La balance
+
+::: {#exr-rc-01}
+## Une tentation moins forte
+
+Tricher seul ne rapporte plus que $4$ au lieu de $5$. Quel est le nouveau seuil de la rancune ? Et si l'entente rapportait $4{,}5$, avec une tentation de $5$ ?
+:::
+
+**Solution.** $\frac{4 - 3}{4 - 1} = \frac13$. Et $\frac{5 - 4{,}5}{5 - 1} = \frac18$. Le seuil baisse quand la tentation baisse, ou quand l'entente est plus belle. Pour faire tenir un accord, on peut donc agir sur l'un ou sur l'autre, et pas seulement sur la peur.
+
+::: {#exr-rc-02}
+## Se revoir, peut-être
+
+Deux associés se retrouvent d'une année sur l'autre avec probabilité $0{,}7$. Un dinar de l'an prochain en vaut $0{,}95$. La rancune des boulangers tient-elle ? À partir de quelle probabilité ?
+:::
+
+**Solution.** $\delta = 0{,}7 \times 0{,}95 = 0{,}665 \ge 0{,}5$ : oui. Il faut $p \ge \frac{0{,}5}{0{,}95} \approx 0{,}53$. Si les chances de se revoir tombent sous ce nombre, un départ annoncé, une vente, une maladie, l'accord se défait **avant** la séparation.
+
+::: {#exr-rc-03}
+## Un taux d'intérêt
+
+On écrit $\delta = \frac1{1 + r}$, où $r$ est le taux d'intérêt entre deux rencontres. À quels taux correspondent les seuils $\frac12$, $0{,}618$ et $\frac23$ ? Qu'en conclure ?
+:::
+
+**Solution.** $r = \frac1\delta - 1$ : $100\,\%$, $61{,}8\,\%$ et $50\,\%$. Entre deux jours ou deux mois, aucun taux réaliste n'approche ces nombres. L'impatience n'est donc pas ce qui fait échouer les accords. Il faut chercher ailleurs : une fin en vue, des actes que l'on ne voit pas, une mauvaise règle.
+
+::: {#exr-rc-04}
+## Découvert deux jours plus tard
+
+Une tricherie n'est connue qu'au bout de deux jours : on peut donc en profiter deux fois. Quel est le seuil de la rancune ?
+:::
+
+**Solution.** Tricher donne $5$, $5$, puis $1$ pour toujours : $5\,(1 - \delta^2) + \delta^2$. Il faut $3 \ge 5 - 4\delta^2$, soit $\delta^2 \ge \frac12$ et $\delta \ge 0{,}707$. Cacher longtemps revient à être moins patient : c'est le carré de $\delta$ qui compte.
+
+::: {#exr-rc-05}
+## Se voir moins souvent
+
+Les boulangers ne se font concurrence qu'un jour de marché, tous les $m$ jours. D'un jour au suivant, $\delta = 0{,}9$. Jusqu'à quelle valeur de $m$ la rancune tient-elle ?
+:::
+
+**Solution.** D'un marché au suivant, la patience est $0{,}9^m$. Il faut $0{,}9^m \ge 0{,}5$, soit $m \le \frac{\ln 0{,}5}{\ln 0{,}9} \approx 6{,}58$ : au plus $6$ jours. Avec un marché tous les sept jours, l'entente tombe. Pour s'entendre, il vaut mieux se voir **souvent** que longtemps.
+
+::: {#exr-rc-06}
+## Un marché qui grandit, ou qui meurt
+
+Tous les gains sont multipliés par $1 + g$ d'un jour à l'autre. Montrer que tout se passe comme si la patience était $\delta\,(1 + g)$. Quel est le seuil de la rancune si le marché perd $20\,\%$ par période ?
+:::
+
+**Solution.** Le gain du jour $t$ est $(1 + g)^{t-1}g_t$, donc le total est $\sum [\delta\,(1 + g)]^{t-1}g_t$. Il faut $\delta\,(1 + g) \ge \frac12$ (et $< 1$, pour que le total ait un sens). Avec $g = -20\,\%$ : $\delta \ge 0{,}625$. Un métier en déclin est un métier où l'on triche davantage.
+
+### Des règles
+
+::: {#exr-rc-07}
+## Trois jours
+
+Vérifier que la règle « punir trois jours, puis oublier » est un équilibre parfait pour $\delta = 0{,}55$, mais pas la règle de deux jours. Que gagne-t-on à punir plus longtemps, s'il n'y a jamais de fausse alerte ?
+:::
+
+**Solution.** $0{,}55 + 0{,}3025 = 0{,}8525 < 1$ ; en ajoutant $0{,}166$ : $1{,}019 \ge 1$. Trois jours suffisent, deux non. Sans fausse alerte, la punition n'a jamais lieu : elle ne coûte rien, et l'on gagne $3$ dans tous les cas. On peut alors la prendre aussi longue que l'on veut.
+
+::: {#exr-rc-08}
+## Deux méfiants, ou un seul
+
+L'un suit donnant-donnant. L'autre aussi, mais il commence par **baisser**, « pour voir ». Que se passe-t-il ? Que gagnent-ils à la longue ? Et si les deux commencent par baisser ?
+:::
+
+**Solution.** Le premier jour, l'un tient et l'autre baisse ; ensuite, ils échangent les rôles, pour toujours. Chacun gagne $\frac{5 + 0}2 = 2{,}5$ en moyenne, quand $\delta$ est proche de $1$, au lieu de $3$. Si les deux commencent par baisser, ils baissent toujours : $1$. Le premier geste compte beaucoup, quand chacun se contente de copier l'autre.
+
+::: {#exr-rc-09}
+## Gagne, reste ; perd, change
+
+La règle : tenir si les deux ont fait la même chose hier, baisser sinon. Que se passe-t-il après une tricherie isolée ? Est-ce un équilibre parfait chez les boulangers ? Et si tricher seul ne rapporte que $4$ ?
+:::
+
+**Solution.** *Après une tricherie* : les choix diffèrent, donc les deux baissent le lendemain ; ils ont alors fait la même chose, et tiennent le surlendemain. Une guerre d'**un** jour. *En entente*, il faut $2 \le 2\delta$ : impossible. *Avec $4$* : $1 \le 2\delta$, soit $\delta \ge \frac12$. Reste à vérifier les autres états. *Après deux choix identiques*, c'est le calcul que l'on vient de faire. *Après deux choix différents*, les deux doivent baisser : $1$, puis $3$. Tenir donnerait $0$, puis des choix encore différents, donc une guerre de plus : c'est pire. C'est donc un équilibre parfait pour $\delta \ge \frac12$.
+
+::: {#exr-rc-10}
+## Trop gentil
+
+« Je ne punis qu'après **deux** tricheries de suite. » Montrer qu'un voisin un peu malin en profite. Combien gagne-t-il en moyenne, s'il est très patient ?
+:::
+
+**Solution.** Il baisse un jour sur deux : jamais deux fois de suite, donc jamais puni. Il gagne $5$, $3$, $5$, $3$… : $4$ en moyenne, et l'autre $\frac{0 + 3}2 = 1{,}5$. Être indulgent aide quand on voit mal. Mais une indulgence **prévisible** s'exploite. D'où l'idée de pardonner au hasard, comme « indulgent » dans le tournoi.
+
+::: {#exr-rc-11}
+## Une caisse commune
+
+Trois voisins versent chaque mois $1$ ou $0$ dans une caisse. Le total est multiplié par $1{,}5$, puis partagé en trois parts égales. Que se passe-t-il un mois isolé ? À partir de quelle patience la rancune fait-elle verser tout le monde ? Et avec six voisins ?
+:::
+
+**Solution.** Verser $1$ rend $0{,}5$ à celui qui verse : un mois isolé, personne ne verse, gain $0$. *Tous versent* : $1{,}5 - 1 = 0{,}5$. *Un seul s'abstient* : il reçoit $\frac{2 \times 1{,}5}3 = 1$. Seuil : $\frac{1 - 0{,}5}{1 - 0} = 0{,}5$. *À six* : verser rend $0{,}25$ ; tous, $0{,}5$ ; s'abstenir, $\frac{5 \times 1{,}5}6 = 1{,}25$ ; seuil $\frac{0{,}75}{1{,}25} = 0{,}6$. Plus le groupe est grand, plus il est difficile à tenir.
+
+::: {#exr-rc-12}
+## Ne compter que sur un écart
+
+Avec $\delta = 0{,}4$, la rancune n'est pas un équilibre. Trouver un écart unique rentable. Pourquoi n'est-il pas nécessaire d'examiner des plans plus compliqués ?
+:::
+
+**Solution.** Tricher aujourd'hui, puis suivre la règle : $0{,}6 \times 5 + 0{,}4 \times 1 = 3{,}4 > 3$. Le principe de l'écart unique dit que, s'il existe un plan meilleur, aussi compliqué soit-il, il existe déjà un écart unique rentable. Il suffit de chercher parmi les plus simples.
+
+### Ce que l'on peut obtenir
+
+::: {#exr-rc-13}
+## Le plancher du carrefour
+
+Au carrefour du chapitre 4 (@fig-sg-carrefour), trouver le plancher de chaque conducteur. Le signal qui rapporte $3{,}6$ à chacun est-il au-dessus ?
+:::
+
+**Solution.** Si l'autre cède, je peux avoir $7$ ; s'il passe, au mieux $2$. S'il cède avec probabilité $q$, je peux avoir au moins $2 + 4q$. Le plus bas est donc $2$, avec ou sans hasard. $3{,}6 > 2$ : oui. Tous les signaux du chapitre 4 sont au-dessus du plancher (@exr-sg-17), et le jeu répété permet encore bien plus.
+
+::: {#exr-rc-14}
+## Répéter peut faire empirer
+
+Avec le tableau de la @fig-rc-brader, trouver un équilibre parfait du jeu sans fin qui rapporte $-2$ par jour à chacun. Est-ce contraire au théorème de Friedman ?
+:::
+
+**Solution.** Brader chaque jour, quoi qu'il arrive : c'est un équilibre d'un jour, répété, donc un équilibre parfait. Pas de contradiction : le théorème dit que l'on **peut** faire mieux, non que l'on fera mieux. Le plancher est ici $-2$ : c'est le pire possible.
+
+::: {#exr-rc-15}
+## Une semaine sur deux
+
+Les deux amis de l'@exm-ts-soiree alternent : concert une semaine, match la suivante. Pour quelle patience est-ce un équilibre parfait ? Que gagne en moyenne celui qui préfère le concert, si l'on commence par le concert ?
+:::
+
+**Solution.** Pour **toute** patience : chaque semaine, on joue un équilibre d'un jour, et l'on ne punit jamais. Il gagne $2, 1, 2, 1, \dots$ : $(1 - \delta)\,\frac{2 + \delta}{1 - \delta^2} = \frac{2 + \delta}{1 + \delta}$, un peu plus de $1{,}5$. Quand il ne s'agit que de se coordonner, il n'y a pas besoin d'avenir.
+
+::: {#exr-rc-16}
+## Trop gourmand
+
+Le premier boulanger voudrait $4{,}5$ en moyenne. Quel est alors le plus grand gain possible pour le second ? Une telle entente peut-elle être un équilibre ?
+:::
+
+**Solution.** Sur le bord droit de la @fig-rc-region, entre $(3, 3)$ et $(5, 0)$, le second gagne $\frac32\,(5 - v_1) = 0{,}75$. C'est moins que son plancher, $1$ : non, quelle que soit la patience. Le plus que le premier puisse espérer est $\frac{13}3 \approx 4{,}33$, sans l'atteindre tout à fait.
+
+::: {#exr-rc-17}
+## Des vendeurs qui choisissent leurs quantités
+
+$n$ vendeurs font face au prix $120 - Q$, avec un coût de $30$ (Cournot). Trouver le seuil de la rancune, et comparer avec celui de Bertrand pour $n = 2$, $5$ et $10$.
+:::
+
+**Solution.** *Entente* : $\frac{2\,025}n$. *Un jour* : $\left(\frac{90}{n + 1}\right)^2$. *Écart* : les autres produisent $\frac{45\,(n - 1)}n$ ; la meilleure réponse est $\frac{45\,(n + 1)}{2n}$, et rapporte son carré. En simplifiant, le seuil est $\frac{(n + 1)^2}{n^2 + 6n + 1}$ : $0{,}529$, $0{,}643$ et $0{,}752$, contre $0{,}5$, $0{,}8$ et $0{,}9$. À deux, les prix sont un peu plus faciles à tenir, car la guerre y est plus dure. À dix, beaucoup plus difficiles, car la tentation y est de tout prendre.
+
+::: {#exr-rc-18}
+## Bâton et carotte
+
+Dans l'@exm-rc-baton, vérifier que, pour $\delta = 0{,}51$, la rancune ne tient pas, mais que la guerre d'un jour tient. Que se passe-t-il pour celui qui refuse la guerre deux jours de suite ?
+:::
+
+**Solution.** $0{,}51 < 0{,}529$ et $0{,}51 \ge 0{,}5$. Refuser un jour rapporte $506{,}25$ et repousse la paix d'un jour. Obéir vaut $0{,}51 \times 1\,012{,}5 \approx 516{,}4$ ; refuser une fois, $0{,}49 \times 506{,}25 + 0{,}51 \times 516{,}4 \approx 511{,}4$. Refuser deux fois ferait encore pire : chaque refus remplace une part de $516{,}4$ par une part de $506{,}25$.
+
+### Voir mal, durer
+
+::: {#exr-rc-19}
+## Une alerte sur cinq
+
+$\varepsilon = 20\,\%$. Combien de jours punir pour $\delta = 0{,}9$ ? Pour $\delta = 0{,}8$ ? Que gagne-t-on dans chaque cas ?
+:::
+
+**Solution.** Il faut $S_k \ge \frac1{0{,}6} \approx 1{,}667$. *$\delta = 0{,}9$* : $S_2 = 1{,}71$ : deux jours, gain $1 + \frac2{1{,}342} \approx 2{,}49$. *$\delta = 0{,}8$* : $S_2 = 1{,}44$, $S_3 = 1{,}952$ : trois jours, gain $1 + \frac2{1{,}39} \approx 2{,}44$. Plus on est impatient, plus il faut punir longtemps.
+
+::: {#exr-rc-20}
+## Le prix d'un bon thermomètre
+
+Avec $\delta = 0{,}9$, un appareil fait passer les fausses alertes de $10\,\%$ à $2\,\%$. Combien chaque boulanger est-il prêt à payer par jour ? Quelle est la nouvelle part des jours de guerre ?
+:::
+
+**Solution.** Il faut $S_k \ge \frac1{0{,}96} \approx 1{,}04$ : un jour ne suffit toujours pas ($0{,}9$), deux oui. Gain : $1 + \frac2{1 + 0{,}02 \times 1{,}71} \approx 2{,}93$, au lieu de $2{,}71$ : $0{,}23$ par jour environ. Jours de guerre : $\frac2{50 + 2} \approx 4\,\%$, au lieu de $17$. Mieux voir ne sert pas à attraper des tricheurs : il n'y en a pas. Cela sert à moins se battre pour rien.
+
+::: {#exr-rc-21}
+## Compter les jours de guerre
+
+Avec une fausse alerte de probabilité $\varepsilon$ et une punition de $k$ jours, montrer que la part des jours de guerre, à la longue, est $\frac{k\varepsilon}{1 + k\varepsilon}$. Calculer pour $\varepsilon = 10\,\%$ et $k = 10$.
+:::
+
+**Solution.** Un cycle est fait d'une paix, de durée moyenne $\frac1\varepsilon$, et d'une guerre de $k$ jours. La part de guerre est $\frac k{1/\varepsilon + k} = \frac{k\varepsilon}{1 + k\varepsilon}$. Pour $k = 10$ : la moitié du temps.
+
+::: {#exr-rc-22}
+## Des avis rares
+
+Dans l'@exm-rc-touristes, un mauvais produit n'est signalé aux suivants qu'avec probabilité $\varphi$. Le marchand a $\delta = 0{,}9$. À partir de quelle valeur de $\varphi$ reste-t-il honnête ?
+:::
+
+**Solution.** Tromper un client, puis redevenir honnête, donne $5\,(1 - \delta) + \delta\,(1 - \varphi) \times 3$. Il faut que cela ne dépasse pas $3$ : $3\delta\varphi \ge 2\,(1 - \delta)$, soit $\varphi \ge \frac{0{,}2}{2{,}7} \approx 7{,}4\,\%$. Un avis sur quatorze suffit, pour un marchand patient. Il n'est pas nécessaire que tout le monde parle.
+
+::: {#exr-rc-23}
+## Une guerre plus chère
+
+Dans l'@exm-rc-chaine, casser les prix coûte à la chaîne : $-1$ au lieu de $1$. Quel est le nouveau seuil ? Pourquoi reste-t-il si bas ?
+:::
+
+**Solution.** $-(1 - \delta) + 8\delta \ge 3$, soit $9\delta \ge 4$ et $\delta \ge 0{,}44$. À l'équilibre, la guerre n'a jamais lieu : la chaîne ne paie pas son prix, elle le montre. Et elle y gagne $5$ par ville : $8$ au lieu de $3$.
+
+::: {#exr-rc-24}
+## Synthèse : le tour d'eau
+
+Deux agriculteurs partagent un canal, chacun son jour. **Respecter** son tour rapporte $6$ à chacun par semaine. Celui qui **détourne** l'eau gagne $9$, et l'autre $2$. S'ils détournent tous les deux : $3$ chacun.
+
+1. Que se passe-t-il s'ils ne sont voisins que pour une semaine ? Et avec la rancune, à partir de quelle patience ?
+2. Un détournement n'est découvert qu'avec probabilité $\varphi$. Avec $\delta = 0{,}9$, à partir de quel $\varphi$ la rancune tient-elle ?
+3. Tout se voit, mais une semaine sur dix, une panne fait croire à tort à un détournement. Avec $\delta = 0{,}9$, comparer la rancune et une punition de deux semaines.
+4. Au lieu de se punir, ils conviennent d'une **amende** $F$ : après une alerte, l'accusé verse $F$ à l'autre la semaine suivante, et l'on respecte le tour. Qui refuse de payer déclenche la rancune. Trouver les amendes qui tiennent, toujours avec $\delta = 0{,}9$. (Une panne accuse l'un ou l'autre avec probabilité $5\,\%$ chacun.)
+5. Que gagne chacun avec l'amende ? Pourquoi est-ce mieux ?
+:::
+
+**Solution.** *1.* Détourner domine : $9 > 6$ et $3 > 2$. Rancune : $\delta \ge \frac{9 - 6}{9 - 3} = \frac12$.
+
+*2.* Détourner une fois donne $9\,(1 - \delta) + \delta\,[3\varphi + 6\,(1 - \varphi)]$. Il faut $3\,(1 - \delta) \le 3\delta\varphi$, soit $\varphi \ge \frac{1 - \delta}\delta = \frac19 \approx 11\,\%$.
+
+*3.* La tentation ($3$) égale la perte par semaine ($3$), comme chez les boulangers ($2$ et $2$). La @prp-rc-alerte s'adapte : la condition est la même, $S_k \times 0{,}8 \ge 1$, et le gain est $3 + \frac3{1 + 0{,}1\,S_k}$. *Deux semaines* : $3 + \frac3{1{,}171} \approx 5{,}56$. *Rancune* : $3 + \frac3{1{,}9} \approx 4{,}58$.
+
+*4.* À la longue, chacun paie et reçoit des amendes aussi souvent : l'entente vaut $6$. *Détourner* rapporte $3$ de plus cette semaine, et rend l'amende certaine au lieu de $5\,\%$, tout en supprimant les $5\,\%$ de chances d'en recevoir une. Il faut $3 \le \delta\,F\,(0{,}95 + 0{,}05) = 0{,}9\,F$, soit $F \ge \frac{10}3 \approx 3{,}33$. *Payer* plutôt que refuser : payer donne $6 - F$ aujourd'hui, et $6$ ensuite. Celui qui refuse détournera l'eau tant qu'à faire : $9$ aujourd'hui, puis $3$. Il faut $0{,}1\,(6 - F) + 0{,}9 \times 6 \ge 0{,}1 \times 9 + 0{,}9 \times 3$, soit $F \le 24$. Toute amende entre $3{,}34$ et $24$ convient.
+
+*5.* Chacun gagne $6$ en moyenne : autant que s'il n'y avait jamais de panne, et plus que $5{,}56$ (@fig-rc-canal). Une guerre détruit de la récolte. Une amende ne fait que changer de poche.
+
+**Interprétation.** Il y a des pannes, des soupçons, et pas de juge. Il suffit d'une règle modeste : une amende un peu plus grande que la tentation, versée à la victime. Les règles d'irrigation étudiées par Elinor Ostrom (*Microéconomie 1*, chapitre 12) montrent que des utilisateurs parviennent parfois à en inventer de semblables. Le modèle aide à comprendre pourquoi une petite amende peut suffire, et pourquoi une punition terrible serait une erreur.
+
+::: {#fig-rc-canal}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.62cm]
+  \draw[axe] (0,0) -- (11.2,0); \draw[axe] (0,0) -- (0,7.3) node[above, etiq] {gain moyen par semaine}; \foreach \y in {2,4,6} {\draw[draw=grisA!20] (0,\y) -- (10.8,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\v/\t/\n/\c in {0.6/3/{3}/{sans accord}/grisA!50,3.2/4.58/{4{,}58}/{rancune}/rougeA!60,5.8/5.56/{5{,}56}/{deux semaines}/orangeA!65,8.4/6/{6}/{amende}/vertA!70} {\fill[\c] (\x,0) rectangle (\x+1.8,\v); \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\x+0.9,\v+0.1) {$\t$}; \node[etiq, anchor=north] at (\x+0.9,-0.1) {\n};}
+\end{tikzpicture}
+```
+
+Le même canal, la même patience, les mêmes pannes. Seule la règle change.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-rc-c1}
+## Un peu, puis plus rien
+
+Avec $\delta = 0{,}8$, calculer le gain moyen de celui qui gagne $5$ aujourd'hui, puis $1$ pour toujours.
+:::
+
+*Réponse.* $0{,}2 \times 5 + 0{,}8 = 1{,}8$.
+
+::: {#exr-rc-c2}
+## Durée moyenne
+
+On se revoit chaque fois avec probabilité $0{,}8$. Combien de rencontres en moyenne ?
+:::
+
+*Réponse.* $\frac1{1 - 0{,}8} = 5$.
+
+::: {#exr-rc-c3}
+## Deux jours, trop impatient
+
+La punition de deux jours tient-elle pour $\delta = 0{,}6$ ?
+:::
+
+*Réponse.* Non : $0{,}6 + 0{,}36 = 0{,}96 < 1$.
+
+::: {#exr-rc-c4}
+## Trois jours et des averses
+
+Dans l'@exm-rc-alertes, on punit trois jours. Quel est le gain ?
+:::
+
+*Réponse.* $S_3 = 2{,}439$, et $1 + \frac2{1{,}2439} \approx 2{,}61$.
+
+::: {#exr-rc-c5}
+## Cinq vendeurs
+
+Seuil de l'entente entre cinq vendeurs, à la Bertrand ? Et si l'un des cinq rachète un autre ?
+:::
+
+*Réponse.* $0{,}8$ ; à quatre, $0{,}75$. Une fusion peut rendre une entente possible.
+
+::: {#exr-rc-c6}
+## Un marchand moins tenté
+
+Dans l'@exm-rc-touristes, tromper ne rapporte que $4$. Seuil ?
+:::
+
+*Réponse.* $\frac{4 - 3}{4 - 0} = \frac14$.
+
+::: {#exr-rc-c7}
+## La bonne année, avec plus de patience
+
+Dans l'@exm-rc-boom, à partir de quelle patience l'entente tient-elle aussi les bonnes années, sans baisser les prix ?
+:::
+
+*Réponse.* $\frac{40\delta}{1 - \delta} \ge 50$, soit $\delta \ge \frac59 \approx 0{,}56$.
+
+::: {#exr-rc-c8}
+## La seule patience de donnant-donnant
+
+Avec `parfaite()`, et un tableau où tricher seul rapporte $4$ (entente $3$, guerre $1$, dupe $0$), chercher les patiences pour lesquelles donnant-donnant est un équilibre parfait.
+:::
+
+*Réponse.* $\delta = \frac13$, et aucune autre. Une coïncidence, non une règle de vie.
