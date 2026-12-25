@@ -1,0 +1,257 @@
+# Python pour la théorie des jeux {#sec-ax-python}
+
+```{r}
+#| include: false
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Python sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-r fait la même chose avec R : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe C de *Microéconomie 1*. Il faut ici deux bibliothèques : `pip install numpy scipy`.
+
+## La boîte à outils {#sec-pb-outils}
+
+Dix-huit fonctions rassemblent les calculs du livre. Elles sont dans le fichier `code/jeux.py`, livré avec les sources ; `test_jeux.py` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:---------------------------------------------------|:------------------------|
+| `programme` | programme linéaire, avec les prix | *Mathématiques 3*, th. 8.2 |
+| `valeur` | jeu à somme nulle : valeur et choix prudents | @thm-ts-prudence |
+| `eliminer` | élimination répétée, mélanges compris | @thm-ex-survivre |
+| `purs` | équilibres sans hasard | @def-re-nash |
+| `equilibres` | tous les équilibres d'un petit jeu | @thm-ts-indifference |
+| `correle` | meilleur équilibre corrélé | @thm-sg-convexe |
+| `remonter` | arbre résolu par la fin | @thm-pf-remonter |
+| `tient` | une règle à états est-elle un équilibre parfait ? | @prp-rc-etats |
+| `partage_nash` | partage de Nash, avec désaccord | @thm-ng-nash |
+| `offres` | offres alternées, avec ou sans fin | @thm-ng-rubinstein |
+| `etages` | états où un fait est su à $m$ étages | @def-sa-commun |
+| `atteint` | ce que l'on peut atteindre, de case en case | @thm-sa-commun |
+| `bayes` | tableau des plans par type | @prp-ic-avant |
+| `signal` | équilibres d'un petit jeu de signal | @def-qc-equilibre |
+| `repliquer` | dynamique de réplication | @thm-ap-stable |
+| `regrets` | deux joueurs qui suivent leurs regrets | @cor-ap-nulle |
+| `coeur` | le cœur est-il vide ? que manque-t-il ? | @thm-as-bondareva |
+| `shapley` | valeur de Shapley | @prp-as-formule |
+
+: Les fonctions de la boîte à outils {#tbl-pb-outils}
+
+Le @tbl-pb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier. Un même outil revient souvent : `programme`. Il donne la valeur d'un jeu, dit si un choix est dominé par un mélange, trouve le meilleur signal et teste le cœur.
+
+```{python}
+#| label: pb-outils
+#| file: ../code/jeux.py
+```
+
+Pour les employer ailleurs, écrire en tête du programme `from jeux import *`. **Attention** : Python compte à partir de $0$. Le premier choix, le premier type et le premier joueur portent le numéro $0$ ; dans les textes, ils portent le numéro $1$.
+
+## Barrer, puis souligner {#sec-pb-barrer}
+
+**À la main.** *Le mélange qui débloque* (@exm-ex-ouvre). Le premier gagne $(4, 0)$, $(0, 4)$ ou $(1, 1)$. Une moitié de chaque premier choix rapporte $2$ partout : le troisième est barré. Le second préfère alors toujours la gauche, et le premier son premier choix. Il ne reste qu'une case (@thm-ex-survivre). *La soirée* (@exm-ts-soiree) a trois équilibres : tous au concert, tous au match, et le hasard, $\frac23$ et $\frac13$ (@thm-ts-indifference).
+
+```{python}
+#| label: pb-barrer
+A = [[4, 0], [0, 4], [1, 1]]; B = [[3, 1], [1, 0], [0, 5]]
+print(eliminer(A, B))                       # attendu : 0 0
+for x, y in equilibres([[2, 0], [0, 1]], [[1, 0], [0, 2]]):
+    print(x.round(3), y.round(3))           # premier, puis second
+# attendu : 1 0 1 0
+# attendu : 0 1 0 1
+# attendu : 0.667 0.333 0.333 0.667
+```
+
+## Tirer au sort, suivre un signal {#sec-pb-hasard}
+
+**À la main.** *Le pénalty* (@exm-ts-solution). Le tireur va à gauche une fois sur trois, le gardien y plonge une fois sur deux, et l'on marque $70\,\%$ du temps (@thm-ts-prudence). *Le carrefour* (@exm-sg-meilleur). Le meilleur signal dit aux deux de céder une fois sur deux, et laisse passer chacun une fois sur quatre. Celui à qui l'on dit de céder hésite tout juste. Gain : $\frac12 \times 6 + \frac14 \times 2 + \frac14 \times 7 = 5{,}25$ (@thm-sg-convexe).
+
+```{python}
+#| label: pb-hasard
+print(*valeur([[50, 90], [80, 60]]))
+# attendu : 70 0.333333 0.666667 0.5 0.5
+C = np.array([[6, 2], [7, 0]])
+print(*correle(C, C.T))
+# attendu : 0.5 0.25 0.25 0 5.25 5.25
+```
+
+L'argument `poids` compte un joueur plus que l'autre. En faisant varier les poids, on dessine le bord de l'ensemble des gains possibles.
+
+## Remonter un arbre, vérifier une règle {#sec-pb-temps}
+
+**À la main.** *Le nouveau venu* (@exm-pf-resoudre). S'il entre, l'installé compare $3$ et $1$ : il partage. Le nouveau venu compare $3$ et $0$ : il entre. *Les boulangers.* La rancune tient dès que $3 \ge 5\,(1 - \delta) + \delta$, soit $\delta \ge \frac12$ (@exm-rc-rancune). Punir deux jours demande $\delta + \delta^2 \ge 1$, soit $\delta \ge 0{,}618$ (@prp-rc-punir).
+
+```{python}
+#| label: pb-temps
+a = noeud(1, dehors=fin(0, 8),
+          entrer=noeud(2, partager=fin(3, 3), casser=fin(-2, 1)))
+print(*remonter(a))                         # attendu : 3 3
+G = np.array([[3, 0], [5, 1]])              # 0 : tenir ; 1 : baisser
+def rancune(e, x, y): return int(e == 1 or x + y > 0)
+def deux(e, x, y): return int(x + y > 0) if e == 0 else (2, 0)[e - 1]
+def essai(jouer, suite, D):
+    return [tient(jouer, suite, d, G, G.T)[0] for d in D]
+print(essai([(0, 0), (1, 1)], rancune, (.4, .5, .6)))
+print(essai([(0, 0), (1, 1), (1, 1)], deux, (.6, .61, .62)))
+```
+
+La rancune échoue à $0{,}4$, et tient à $0{,}5$ ; les deux jours échouent à $0{,}61$, et tiennent à $0{,}62$. Une règle s'écrit en deux morceaux : ce que l'on joue dans chaque état, et une fonction qui donne l'état suivant.
+
+## Négocier {#sec-pb-negocier}
+
+**À la main.** On partage $100$. *Nash.* Avec $u_1 = x$ et $u_2 = \sqrt{100 - x}$, on maximise $x\sqrt{100 - x}$ : $x = \frac{200}3$ (@exm-ng-racine). *Les offres.* Avec $\delta = 0{,}9$ et une, deux ou trois offres possibles, on reçoit $100$, $10$, puis $100 - 0{,}9 \times 10 = 91$ (@prp-ng-fin). Sans dernière offre, avec les patiences $0{,}95$ et $0{,}90$ : $\frac{0{,}10}{1 - 0{,}855} = 69\,\%$ (@thm-ng-rubinstein).
+
+```{python}
+#| label: pb-negocier
+print(round(partage_nash(lambda x: x, np.sqrt), 1)) # attendu : 66.7
+print([round(offres(.9, .9, n), 1) for n in (1, 2, 3)])
+# attendu : 100 10 91
+print(round(offres(.95, .9), 1), round(offres(.95, .9, 400), 1))
+# attendu : 69 69
+```
+
+## Savoir, et ne pas savoir {#sec-pb-savoir}
+
+**À la main.** *Neuf états* (@exm-sa-neuf). « Ce n'est pas $9$ » est vrai dans huit états. Tous le savent dans six ; tous savent que tous le savent dans quatre ; puis trois ; puis aucun. Et depuis l'état $1$, on atteint les neuf (@thm-sa-commun). *À côté d'un expert* (@exm-ic-voter). Le premier connaît le bon choix, $A$ ou $B$, à chances égales ; l'autre vote $A$, $B$ ou s'abstient. Si l'expert vote juste, on a raison $75\,\%$ du temps quand l'autre vote, et toujours quand il s'abstient (@prp-ic-abstention).
+
+```{python}
+#| label: pb-savoir
+P = [[{1, 2, 3}, {4, 5, 6}, {7, 8, 9}], [{1, 2, 3, 4}, {5, 6, 7, 8}, {9}]]
+print([len(etages(range(1, 9), P, m)) for m in range(5)])
+# attendu : 8 6 4 3 0
+print(len(atteint(1, P)))                   # attendu : 9
+U = np.zeros((2, 1, 2, 3))                  # vérité, 1, l'expert, l'autre
+for t, a, b in product(range(2), range(2), range(3)):
+    U[t, 0, a, b] = float(a == t) if b in (2, a) else .5
+A, B, X, Y = bayes(U, U, [[.5], [.5]])
+print(A)                                    # attendu : 0.75 0.75 1
+print(X, purs(A, B))                        # attendu : 1 2
+```
+
+Chaque ligne du tableau est un **plan** : `(0, 1)` veut dire « voter $A$ quand $A$ est bon, $B$ quand $B$ est bon ». L'équilibre est à cette ligne, et à la colonne de l'abstention.
+
+## Lire un geste {#sec-pb-signal}
+
+**À la main.** *Le petit déjeuner* (@exm-qc-dejeuner). Deux types, fort et fragile ; deux gestes, café et lait ; deux réponses, laisser et défier. Il y a deux équilibres : tous au lait, avec un défi après le café ; tous au café, avec un défi après le lait. La fonction les trouve tous les deux ; le critère intuitif, qui écarte le premier (@exm-qc-critere), reste à appliquer à la main.
+
+```{python}
+#| label: pb-signal
+U, W = np.zeros((2, 2, 2)), np.zeros((2, 2, 2))  # type, geste, réponse
+for t, g, r in product(range(2), repeat=3):
+    U[t, g, r] = (t == g) + 2*(r == 0)      # son goût, puis la paix
+    W[t, g, r] = t == r                     # défier un fragile : 1
+for e in signal(U, W, [.9, .1]):            # gestes, puis réponses
+    print(*e)
+# attendu : 0 0 0 1
+# attendu : 1 1 1 0
+```
+
+## Imiter, apprendre {#sec-pb-apprendre}
+
+**À la main.** *Faucons et colombes* (@exm-ap-vitesse). La part des faucons suit $x' = x\,(1 - x)\,(2 - 3x)$. Partie de $10\,\%$, elle monte vers $\frac23$ : $31\,\%$ au temps $1$, $65\,\%$ au temps $5$. *Les regrets* (@exm-ap-valeur). Au pénalty, après $10\,000$ parties, les choix moyens sont proches de $\frac13$ et $\frac12$, et le regret moyen ne dépasse pas $40\,\sqrt{2/10\,000} \approx 0{,}57$ point (@thm-ap-regret).
+
+```{python}
+#| label: pb-apprendre
+F = [[-1, 4], [0, 2]]
+print([round(float(repliquer(F, [.1, .9], T)[0]), 2) for T in (1, 5)])
+# attendu : 0.31 0.65
+x, y, r = regrets([[50, 90], [80, 60]], 10000)
+print(x[0].round(2), y[0].round(2), round(r, 2)) # attendu : 0.33 0.51 0.11
+```
+
+## S'associer {#sec-pb-associer}
+
+**À la main.** *Trois villages.* À deux, on économise $60$, $50$ ou $40$ ; à trois, $70$. Une demi-journée pour chaque paire rapporte $75$ : le cœur est vide, et il manque $5$ (@exm-as-demi). *Le taxi.* Les coûts sont $6$, $12$ et $42$. On partage le premier tronçon en trois, le deuxième en deux : $2$, $5$ et $35$ (@prp-as-troncons).
+
+```{python}
+#| label: pb-associer
+def v(S): return (0, 0, 60 if S == (0, 1) else 50 if S == (0, 2) else 40,
+                  70)[len(S)]
+print(*coeur(3, v))                         # attendu : 75 35 25 15
+def taxi(S): return max([(6, 12, 42)[i] for i in S], default=0)
+print(shapley(3, taxi))                     # attendu : 2 5 35
+```
+
+`coeur` dit d'abord si le cœur est vide, puis ce qu'il faudrait pour que le grand groupe tienne, puis un partage qui satisfait tous les groupes à ce prix. Si le cœur n'est pas vide, ce partage est dans le cœur.
+
+## Quand cela échoue {#sec-pb-erreurs}
+
+- **Des égalités.** `equilibres` compare des mélanges qui emploient **autant** de choix des deux côtés. Dans un jeu où des gains sont égaux, il peut exister d'autres équilibres, et même une infinité. Changer un peu un gain, et regarder si la réponse change.
+- **Une branche parmi d'autres.** Devant deux branches qui rapportent autant, `remonter` prend la première. Il donne **un** équilibre parfait, non la liste (@cor-pf-unique).
+- **Deux joueurs, sans hasard.** `tient` vérifie des règles où chacun joue un choix précis dans chaque état. `signal` ne cherche pas non plus les équilibres où l'on tire au sort.
+- **Des jeux trop grands.** Le nombre de plans et le nombre de groupes explosent : `bayes` et `signal` sont faits pour quelques types, `shapley` pour une quinzaine de joueurs. Au-delà, on tire des ordres au hasard (@sec-as-numerique).
+- **Des sommes négatives.** `coeur` suppose que chaque groupe obtient au moins $0$.
+
+```{=latex}
+\clearpage
+```
+
+## Exercices {#sec-pb-exercices}
+
+Résoudre chaque exercice **à la main**, puis vérifier avec Python.
+
+::: {#exr-pb-1}
+## Une valeur
+
+Dans un jeu à somme nulle, le premier gagne $4$ ou $0$ sur la première ligne, $1$ ou $3$ sur la seconde. Trouver la valeur et les choix prudents.
+:::
+
+::: {#exr-pb-2}
+## Se retrouver
+
+Deux amis gagnent $5$ chacun s'ils se retrouvent au café, $1$ chacun s'ils se retrouvent à la gare, $0$ sinon. Trouver les trois équilibres.
+:::
+
+::: {#exr-pb-3}
+## Un petit arbre
+
+Le premier choisit *a*, et l'on gagne $(2, 1)$ ; ou *b*. Le second choisit alors *c*, $(1, 3)$, ou *d*, $(3, 2)$. Que se passe-t-il ? Qu'aurait-on intérêt à promettre ?
+:::
+
+::: {#exr-pb-4}
+## Le patient et le pressé
+
+Deux personnes négocient sans dernière offre, avec les patiences $0{,}8$ et $0{,}5$. Que reçoit chacune, si la plus patiente parle d'abord ? et sinon ?
+:::
+
+::: {#exr-pb-5}
+## Cinq états
+
+Les cases du premier sont $\{1, 2\}$, $\{3, 4\}$, $\{5\}$ ; celles du second, $\{1\}$, $\{2, 3\}$, $\{4, 5\}$. Le fait est « ce n'est pas $5$ ». Combien d'étages de savoir mutuel, dans l'état $1$ ?
+:::
+
+::: {#exr-pb-6}
+## Juste, mais pas solide
+
+À deux, trois ateliers gagnent $80$ (1 et 2), $60$ (1 et 3) ou $40$ (2 et 3) ; à trois, $100$ ; seuls, rien. Le cœur est-il vide ? La valeur de Shapley y est-elle ?
+:::
+
+**Solutions, à la main.**
+
+1. Avec $p$ pour la première ligne : $4p + (1 - p) = 3\,(1 - p)$, donc $p = \frac13$, et la valeur est $2$. Pour le second, $4q = q + 3\,(1 - q)$ : $q = \frac12$.
+2. Deux équilibres sans hasard. Dans le troisième, $5q = 1 - q$ : chacun va au café une fois sur **six**, et gagne $\frac56$.
+3. Le second choisirait *c*. Le premier compare $2$ et $1$ : il choisit *a*, et l'on gagne $(2, 1)$. Si le second pouvait promettre *d*, on aurait $(3, 2)$, mieux pour les deux.
+4. $\frac{1 - 0{,}5}{1 - 0{,}4} \approx 83{,}3\,\%$ pour la plus patiente, si elle parle d'abord. Sinon, l'autre reçoit $\frac{1 - 0{,}8}{0{,}6} \approx 33{,}3\,\%$, et elle $66{,}7\,\%$.
+5. Tous le savent dans $1$, $2$ et $3$ ; à deux étages, dans $1$ et $2$ ; à trois, dans $1$ seulement ; à quatre, nulle part. **Trois** étages dans l'état $1$.
+6. $80 + 60 + 40 = 180 \le 200$, et aucune paire ne dépasse $100$ : le cœur n'est pas vide (@cor-as-trois). La valeur est $\frac{80 + 60}6 + \frac{100 - 40}3 = 43{,}3$, puis $33{,}3$ et $23{,}3$. Les deux premiers reçoivent $76{,}7$, moins que $80$ : elle n'est **pas** dans le cœur.
+
+**Vérification.**
+
+
+```{python}
+#| label: pb-solutions
+print(*valeur([[4, 0], [1, 3]]))
+# attendu : 2 0.333333 0.666667 0.5 0.5
+D = np.diag([5, 1]); x, y = equilibres(D, D)[2]; print(x.round(3), y.round(3))
+# attendu : 0.167 0.833 0.167 0.833
+print(remonter(noeud(1, a=fin(2, 1),
+                     b=noeud(2, c=fin(1, 3), d=fin(3, 2))))[0])
+# attendu : 2 1
+print(round(offres(.8, .5), 1), round(offres(.5, .8), 1))
+# attendu : 83.3 33.3
+Q = [[{1, 2}, {3, 4}, {5}], [{1}, {2, 3}, {4, 5}]]
+print([len(etages({1, 2, 3, 4}, Q, m)) for m in (1, 2, 3, 4)])
+# attendu : 3 2 1 0
+def v(S): return (0, 0, 80 if S == (0, 1) else 60 if S == (0, 2) else 40,
+                  100)[len(S)]
+print(coeur(3, v)[0])                       # False
+print(shapley(3, v).round(1))               # attendu : 43.3 33.3 23.3
+```

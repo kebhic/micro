@@ -1,0 +1,247 @@
+# R pour la théorie des jeux {#sec-ax-r}
+
+R sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-python fait la même chose avec Python : mêmes exemples, mêmes nombres. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe B de *Microéconomie 1*. Il suffit ici de R de base.
+
+## La boîte à outils {#sec-rb-outils}
+
+Dix-huit fonctions rassemblent les calculs du livre. Elles sont dans le fichier `code/jeux.R`, livré avec les sources ; `test_jeux.R` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:---------------------------------------------------|:------------------------|
+| `programme` | programme linéaire, avec les prix | *Mathématiques 3*, th. 8.2 |
+| `valeur` | jeu à somme nulle : valeur et choix prudents | @thm-ts-prudence |
+| `eliminer` | élimination répétée, mélanges compris | @thm-ex-survivre |
+| `purs` | équilibres sans hasard | @def-re-nash |
+| `equilibres` | tous les équilibres d'un petit jeu | @thm-ts-indifference |
+| `correle` | meilleur équilibre corrélé | @thm-sg-convexe |
+| `remonter` | arbre résolu par la fin | @thm-pf-remonter |
+| `tient` | une règle à états est-elle un équilibre parfait ? | @prp-rc-etats |
+| `partage_nash` | partage de Nash, avec désaccord | @thm-ng-nash |
+| `offres` | offres alternées, avec ou sans fin | @thm-ng-rubinstein |
+| `etages` | états où un fait est su à $m$ étages | @def-sa-commun |
+| `atteint` | ce que l'on peut atteindre, de case en case | @thm-sa-commun |
+| `bayes` | tableau des plans par type | @prp-ic-avant |
+| `signal` | équilibres d'un petit jeu de signal | @def-qc-equilibre |
+| `repliquer` | dynamique de réplication | @thm-ap-stable |
+| `regrets` | deux joueurs qui suivent leurs regrets | @cor-ap-nulle |
+| `coeur` | le cœur est-il vide ? que manque-t-il ? | @thm-as-bondareva |
+| `shapley` | valeur de Shapley | @prp-as-formule |
+
+: Les fonctions de la boîte à outils {#tbl-rb-outils}
+
+Le @tbl-rb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier. Un même outil revient souvent : `programme`. Il donne la valeur d'un jeu, dit si un choix est dominé par un mélange, trouve le meilleur signal et teste le cœur.
+
+```{r}
+#| label: rb-outils
+#| file: ../code/jeux.R
+```
+
+Pour les employer ailleurs, écrire en tête du programme `source("jeux.R")`. Les choix, les types et les joueurs se comptent à partir de $1$.
+
+## Barrer, puis souligner {#sec-rb-barrer}
+
+**À la main.** *Le mélange qui débloque* (@exm-ex-ouvre). Le premier gagne $(4, 0)$, $(0, 4)$ ou $(1, 1)$. Une moitié de chaque premier choix rapporte $2$ partout : le troisième est barré. Le second préfère alors toujours la gauche, et le premier son premier choix. Il ne reste qu'une case (@thm-ex-survivre). *La soirée* (@exm-ts-soiree) a trois équilibres : tous au concert, tous au match, et le hasard, $\frac23$ et $\frac13$ (@thm-ts-indifference).
+
+```{r}
+#| label: rb-barrer
+A <- rbind(c(4, 0), c(0, 4), c(1, 1))
+B <- rbind(c(3, 1), c(1, 0), c(0, 5))
+unlist(eliminer(A, B))                      # attendu : 1 1
+S1 <- rbind(c(2, 0), c(0, 1)); S2 <- rbind(c(1, 0), c(0, 2))
+round(equilibres(S1, S2), 3)                # premier, puis second
+# attendu : 1 0 1 0
+# attendu : 0 1 0 1
+# attendu : 0.667 0.333 0.333 0.667
+```
+
+## Tirer au sort, suivre un signal {#sec-rb-hasard}
+
+**À la main.** *Le pénalty* (@exm-ts-solution). Le tireur va à gauche une fois sur trois, le gardien y plonge une fois sur deux, et l'on marque $70\,\%$ du temps (@thm-ts-prudence). *Le carrefour* (@exm-sg-meilleur). Le meilleur signal dit aux deux de céder une fois sur deux, et laisse passer chacun une fois sur quatre. Celui à qui l'on dit de céder hésite tout juste. Gain : $\frac12 \times 6 + \frac14 \times 2 + \frac14 \times 7 = 5{,}25$ (@thm-sg-convexe).
+
+```{r}
+#| label: rb-hasard
+round(unlist(valeur(rbind(c(50, 90), c(80, 60)))), 3)
+# attendu : 70 0.333 0.667 0.5 0.5
+C <- rbind(c(6, 2), c(7, 0))
+unlist(correle(C, t(C)))                    # colonne par colonne
+# attendu : 0.5 0.25 0.25 0 5.25 5.25
+```
+
+L'argument `poids` compte un joueur plus que l'autre. En faisant varier les poids, on dessine le bord de l'ensemble des gains possibles.
+
+## Remonter un arbre, vérifier une règle {#sec-rb-temps}
+
+**À la main.** *Le nouveau venu* (@exm-pf-resoudre). S'il entre, l'installé compare $3$ et $1$ : il partage. Le nouveau venu compare $3$ et $0$ : il entre. *Les boulangers.* La rancune tient dès que $3 \ge 5\,(1 - \delta) + \delta$, soit $\delta \ge \frac12$ (@exm-rc-rancune). Punir deux jours demande $\delta + \delta^2 \ge 1$, soit $\delta \ge 0{,}618$ (@prp-rc-punir).
+
+```{r}
+#| label: rb-temps
+a <- noeud(1, dehors = fin(0, 8),
+           entrer = noeud(2, partager = fin(3, 3), casser = fin(-2, 1)))
+r <- remonter(a); r$gains; r$chemin         # attendu : 3 3
+G <- rbind(c(3, 0), c(5, 1))                # 1 : tenir ; 2 : baisser
+rancune <- function(e, x, y) if (e == 2 || x + y > 2) 2 else 1
+deux <- function(e, x, y) if (e == 1) 1 + (x + y > 2) else c(3, 1)[e - 1]
+essai <- function(jouer, suite, D) sapply(D, function(d)
+  tient(jouer, suite, d, G, t(G))$tient)
+essai(rbind(c(1, 1), c(2, 2)), rancune, c(.4, .5, .6))
+essai(rbind(c(1, 1), c(2, 2), c(2, 2)), deux, c(.6, .61, .62))
+```
+
+La rancune échoue à $0{,}4$, et tient à $0{,}5$ ; les deux jours échouent à $0{,}61$, et tiennent à $0{,}62$. Une règle s'écrit en deux morceaux : ce que l'on joue dans chaque état, et une fonction qui donne l'état suivant.
+
+## Négocier {#sec-rb-negocier}
+
+**À la main.** On partage $100$. *Nash.* Avec $u_1 = x$ et $u_2 = \sqrt{100 - x}$, on maximise $x\sqrt{100 - x}$ : $x = \frac{200}3$ (@exm-ng-racine). *Les offres.* Avec $\delta = 0{,}9$ et une, deux ou trois offres possibles, on reçoit $100$, $10$, puis $100 - 0{,}9 \times 10 = 91$ (@prp-ng-fin). Sans dernière offre, avec les patiences $0{,}95$ et $0{,}90$ : $\frac{0{,}10}{1 - 0{,}855} = 69\,\%$ (@thm-ng-rubinstein).
+
+```{r}
+#| label: rb-negocier
+round(partage_nash(identity, sqrt), 1)      # attendu : 66.7
+round(sapply(1:3, function(n) offres(.9, .9, n)), 1)
+# attendu : 100 10 91
+round(c(offres(.95, .9), offres(.95, .9, 400)), 1) # attendu : 69 69
+```
+
+## Savoir, et ne pas savoir {#sec-rb-savoir}
+
+**À la main.** *Neuf états* (@exm-sa-neuf). « Ce n'est pas $9$ » est vrai dans huit états. Tous le savent dans six ; tous savent que tous le savent dans quatre ; puis trois ; puis aucun. Et depuis l'état $1$, on atteint les neuf (@thm-sa-commun). *À côté d'un expert* (@exm-ic-voter). Le premier connaît le bon choix, $A$ ou $B$, à chances égales ; l'autre vote $A$, $B$ ou s'abstient. Si l'expert vote juste, on a raison $75\,\%$ du temps quand l'autre vote, et toujours quand il s'abstient (@prp-ic-abstention).
+
+```{r}
+#| label: rb-savoir
+P <- list(list(1:3, 4:6, 7:9), list(1:4, 5:8, 9))
+sapply(0:4, function(m) length(etages(1:8, P, m))) # attendu : 8 6 4 3 0
+length(atteint(1, P))                       # attendu : 9
+U <- array(0, c(2, 1, 2, 3))                # vérité, 1, l'expert, l'autre
+for (t in 1:2) for (a in 1:2) for (b in 1:3)
+  U[t, 1, a, b] <- if (b == 3 || b == a) a == t else .5
+V <- bayes(U, U, matrix(c(.5, .5)))
+V$A                                         # attendu : 0.75 0.75 1
+purs(V$A, V$B)                              # attendu : 2 3
+```
+
+Chaque ligne du tableau est un **plan** : « 12 » veut dire « voter $A$ quand $A$ est bon, $B$ quand $B$ est bon ». L'équilibre est à cette ligne, et à la colonne de l'abstention.
+
+## Lire un geste {#sec-rb-signal}
+
+**À la main.** *Le petit déjeuner* (@exm-qc-dejeuner). Deux types, fort et fragile ; deux gestes, café et lait ; deux réponses, laisser et défier. Il y a deux équilibres : tous au lait, avec un défi après le café ; tous au café, avec un défi après le lait. La fonction les trouve tous les deux ; le critère intuitif, qui écarte le premier (@exm-qc-critere), reste à appliquer à la main.
+
+```{r}
+#| label: rb-signal
+U <- W <- array(0, c(2, 2, 2))              # type, geste, réponse
+for (t in 1:2) for (g in 1:2) for (r in 1:2) {
+  U[t, g, r] <- (t == g) + 2 * (r == 1)     # son goût, puis la paix
+  W[t, g, r] <- t == r                      # défier un fragile : 1
+}
+signal(U, W, c(.9, .1))     # gestes des deux types, réponses aux deux gestes
+# attendu : 1 1 1 2
+# attendu : 2 2 2 1
+```
+
+## Imiter, apprendre {#sec-rb-apprendre}
+
+**À la main.** *Faucons et colombes* (@exm-ap-vitesse). La part des faucons suit $x' = x\,(1 - x)\,(2 - 3x)$. Partie de $10\,\%$, elle monte vers $\frac23$ : $31\,\%$ au temps $1$, $65\,\%$ au temps $5$. *Les regrets* (@exm-ap-valeur). Au pénalty, après $10\,000$ parties, les choix moyens sont proches de $\frac13$ et $\frac12$, et le regret moyen ne dépasse pas $40\,\sqrt{2/10\,000} \approx 0{,}57$ point (@thm-ap-regret).
+
+```{r}
+#| label: rb-apprendre
+F <- rbind(c(-1, 4), c(0, 2))
+round(sapply(c(1, 5), function(T) repliquer(F, c(.1, .9), T)[1]), 2)
+# attendu : 0.31 0.65
+r <- regrets(rbind(c(50, 90), c(80, 60)), 10000)
+round(c(r$x[1], r$y[1], r$regret), 2)       # attendu : 0.33 0.51 0.11
+```
+
+## S'associer {#sec-rb-associer}
+
+**À la main.** *Trois villages.* À deux, on économise $60$, $50$ ou $40$ ; à trois, $70$. Une demi-journée pour chaque paire rapporte $75$ : le cœur est vide, et il manque $5$ (@exm-as-demi). *Le taxi.* Les coûts sont $6$, $12$ et $42$. On partage le premier tronçon en trois, le deuxième en deux : $2$, $5$ et $35$ (@prp-as-troncons).
+
+```{r}
+#| label: rb-associer
+v <- function(S) switch(length(S), 0, c(60, 50, 40)[sum(S) - 2], 70)
+unlist(coeur(3, v))                         # attendu : 1 75 35 25 15
+taxi <- function(S) max(0, c(6, 12, 42)[S])
+shapley(3, taxi)                            # attendu : 2 5 35
+```
+
+`coeur` dit d'abord si le cœur est vide, puis ce qu'il faudrait pour que le grand groupe tienne, puis un partage qui satisfait tous les groupes à ce prix. Si le cœur n'est pas vide, ce partage est dans le cœur.
+
+## Quand cela échoue {#sec-rb-erreurs}
+
+- **Des égalités.** `equilibres` compare des mélanges qui emploient **autant** de choix des deux côtés. Dans un jeu où des gains sont égaux, il peut exister d'autres équilibres, et même une infinité. Changer un peu un gain, et regarder si la réponse change.
+- **Une branche parmi d'autres.** Devant deux branches qui rapportent autant, `remonter` prend la première. Il donne **un** équilibre parfait, non la liste (@cor-pf-unique).
+- **Deux joueurs, sans hasard.** `tient` vérifie des règles où chacun joue un choix précis dans chaque état. `signal` ne cherche pas non plus les équilibres où l'on tire au sort.
+- **Des jeux trop grands.** Le nombre de plans et le nombre de groupes explosent : `bayes` et `signal` sont faits pour quelques types, `shapley` pour une quinzaine de joueurs. Au-delà, on tire des ordres au hasard (@sec-as-numerique).
+- **Des sommes négatives.** `coeur` suppose que chaque groupe obtient au moins $0$.
+
+```{=latex}
+\clearpage
+```
+
+## Exercices {#sec-rb-exercices}
+
+Résoudre chaque exercice **à la main**, puis vérifier avec R.
+
+::: {#exr-rb-1}
+## Une valeur
+
+Dans un jeu à somme nulle, le premier gagne $4$ ou $0$ sur la première ligne, $1$ ou $3$ sur la seconde. Trouver la valeur et les choix prudents.
+:::
+
+::: {#exr-rb-2}
+## Se retrouver
+
+Deux amis gagnent $5$ chacun s'ils se retrouvent au café, $1$ chacun s'ils se retrouvent à la gare, $0$ sinon. Trouver les trois équilibres.
+:::
+
+::: {#exr-rb-3}
+## Un petit arbre
+
+Le premier choisit *a*, et l'on gagne $(2, 1)$ ; ou *b*. Le second choisit alors *c*, $(1, 3)$, ou *d*, $(3, 2)$. Que se passe-t-il ? Qu'aurait-on intérêt à promettre ?
+:::
+
+::: {#exr-rb-4}
+## Le patient et le pressé
+
+Deux personnes négocient sans dernière offre, avec les patiences $0{,}8$ et $0{,}5$. Que reçoit chacune, si la plus patiente parle d'abord ? et sinon ?
+:::
+
+::: {#exr-rb-5}
+## Cinq états
+
+Les cases du premier sont $\{1, 2\}$, $\{3, 4\}$, $\{5\}$ ; celles du second, $\{1\}$, $\{2, 3\}$, $\{4, 5\}$. Le fait est « ce n'est pas $5$ ». Combien d'étages de savoir mutuel, dans l'état $1$ ?
+:::
+
+::: {#exr-rb-6}
+## Juste, mais pas solide
+
+À deux, trois ateliers gagnent $80$ (1 et 2), $60$ (1 et 3) ou $40$ (2 et 3) ; à trois, $100$ ; seuls, rien. Le cœur est-il vide ? La valeur de Shapley y est-elle ?
+:::
+
+**Solutions, à la main.**
+
+1. Avec $p$ pour la première ligne : $4p + (1 - p) = 3\,(1 - p)$, donc $p = \frac13$, et la valeur est $2$. Pour le second, $4q = q + 3\,(1 - q)$ : $q = \frac12$.
+2. Deux équilibres sans hasard. Dans le troisième, $5q = 1 - q$ : chacun va au café une fois sur **six**, et gagne $\frac56$.
+3. Le second choisirait *c*. Le premier compare $2$ et $1$ : il choisit *a*, et l'on gagne $(2, 1)$. Si le second pouvait promettre *d*, on aurait $(3, 2)$, mieux pour les deux.
+4. $\frac{1 - 0{,}5}{1 - 0{,}4} \approx 83{,}3\,\%$ pour la plus patiente, si elle parle d'abord. Sinon, l'autre reçoit $\frac{1 - 0{,}8}{0{,}6} \approx 33{,}3\,\%$, et elle $66{,}7\,\%$.
+5. Tous le savent dans $1$, $2$ et $3$ ; à deux étages, dans $1$ et $2$ ; à trois, dans $1$ seulement ; à quatre, nulle part. **Trois** étages dans l'état $1$.
+6. $80 + 60 + 40 = 180 \le 200$, et aucune paire ne dépasse $100$ : le cœur n'est pas vide (@cor-as-trois). La valeur est $\frac{80 + 60}6 + \frac{100 - 40}3 = 43{,}3$, puis $33{,}3$ et $23{,}3$. Les deux premiers reçoivent $76{,}7$, moins que $80$ : elle n'est **pas** dans le cœur.
+
+**Vérification.**
+
+
+```{r}
+#| label: rb-solutions
+unlist(valeur(rbind(c(4, 0), c(1, 3))))
+# attendu : 2 0.333333 0.666667 0.5 0.5
+D <- diag(c(5, 1)); round(equilibres(D, D)[3, ], 3)
+# attendu : 0.167 0.833 0.167 0.833
+remonter(noeud(1, a = fin(2, 1),
+               b = noeud(2, c = fin(1, 3), d = fin(3, 2))))$gains
+# attendu : 2 1
+round(c(offres(.8, .5), offres(.5, .8)), 1) # attendu : 83.3 33.3
+Q <- list(list(1:2, 3:4, 5), list(1, 2:3, 4:5))
+sapply(1:4, function(m) length(etages(1:4, Q, m))) # attendu : 3 2 1 0
+v <- function(S) switch(length(S), 0, c(80, 60, 40)[sum(S) - 2], 100)
+coeur(3, v)$vide                            # FALSE
+round(shapley(3, v), 1)                     # attendu : 43.3 33.3 23.3
+```
