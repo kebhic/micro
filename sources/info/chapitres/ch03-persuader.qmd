@@ -1,0 +1,1281 @@
+# Persuader {#sec-pe}
+
+```{r}
+#| label: pe-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un laboratoire a mis au point un produit. Avant de le vendre, il lui faut l'accord d'une agence. Il doit faire un essai, et l'agence en verra le résultat, quel qu'il soit. Mais c'est le laboratoire qui choisit **quel** essai faire.
+
+L'agence sait tout cela. Elle sait que le laboratoire veut un accord. Elle connaît l'essai dans tous ses détails. Personne ne cache rien, personne ne ment. Et pourtant, le laboratoire obtiendra deux fois plus d'accords qu'il n'a de bons produits.
+
+::: {.enonce titre="Le problème du chapitre"}
+Peut-on faire changer d'avis quelqu'un qui n'est pas dupe, sans jamais lui mentir ?
+:::
+
+Au chapitre 1, la source était donnée. Au chapitre 2, on l'achetait morceau par morceau. Ici, **quelqu'un d'autre la choisit**, et ma décision ne lui est pas indifférente.
+
+Le résultat central tient dans une figure. On trace ce que gagne celui qui persuade, pour chaque avis possible de l'autre. Puis on tend un fil par-dessus. **Le mieux que l'on puisse obtenir en persuadant est la hauteur du fil** : la plus petite fonction concave au-dessus de la courbe. La @fig-pe-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, théorème ou corollaire est démontré, pour un nombre fini quelconque d'états et d'actes. Les figures n'ont que deux états.
+
+**Outils mathématiques.** La règle de Bayes et les avis révisés (chapitre 1) ; les fonctions concaves ; une idée de programmation linéaire, rappelée au moment de s'en servir.
+
+::: {#fig-pe-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-pe-choisir} Choisir}\\ ce que l'on montre};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-pe-partage} Partager}\\ un avis\\ en plusieurs};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-pe-recouvrir} Recouvrir}\\ la fonction concave\\ au-dessus};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-pe-receveur}, \ref*{sec-pe-conseiller} L'autre}\\ ce qu'il y gagne ;\\ les conseils};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-pe-deux} Deux voix}\\ contraires};
+  \node[boite=rougeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-pe-engager} Et si l'on peut}\\ mentir,\\ ou se taire ?};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1966" lieu="Princeton"}
+Robert Aumann et Michael Maschler écrivent, pour l'agence américaine du désarmement, des rapports sur ce qu'un joueur informé doit laisser deviner. Ils seront publiés en 1995 [@AumannMaschler1995].
+:::
+
+::: {.jalon an="2008" lieu="Portland"}
+Erick Turner et ses collègues comparent des essais de médicaments à ce que les revues en ont dit [@TurnerAl2008].
+:::
+
+::: {.jalon an="2010" lieu="Stanford"}
+Michael Ostrovsky et Michael Schwarz se demandent pourquoi des écoles donnent des notes peu précises [@OstrovskySchwarz2010].
+:::
+
+::: {.jalon an="2011" lieu="Chicago"}
+Emir Kamenica et Matthew Gentzkow posent le problème de ce chapitre, et le résolvent avec la fonction concave [@KamenicaGentzkow2011].
+:::
+
+::: {.jalon an="2017" lieu="Stanford et Chicago"}
+Les mêmes étudient plusieurs personnes qui cherchent à persuader la même [@GentzkowKamenica2017].
+:::
+
+::: {.jalon an="2022" lieu="New York"}
+Guillaume Fréchette, Alessandro Lizzeri et Jacopo Perego portent la question au laboratoire [@FrechetteLizzeriPerego2022].
+:::
+
+::: {.sources}
+L'article de 2011 a été consulté en partie ; les autres sont cités d'après leur résumé ou une version de travail. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Choisir ce que l'on montre {#sec-pe-choisir}
+
+::: {#def-pe-persuasion}
+## Émetteur, receveur, engagement
+
+Un **receveur** doit prendre une décision, au sens de la @def-sv-decision : des états $\Omega$, des actes $A$, un gain pour chaque acte et chaque état. Un **émetteur** a lui aussi un gain, qui dépend de l'acte choisi par le receveur, et peut-être de l'état. Tous deux partent du même avis $p$, où chaque état a une chance strictement positive.
+
+L'émetteur choisit une source, sous les yeux du receveur, **avant** de connaître l'état. Le receveur voit la source et le signal, révise son avis, et prend un meilleur acte ; à égalité, il prend celui que l'émetteur préfère. L'émetteur est **engagé** : il ne peut ni changer de source après coup, ni cacher ou modifier le signal.
+:::
+
+L'engagement est l'hypothèse forte du chapitre. Un protocole d'essai déposé à l'avance, un règlement d'examen, un barème publié en donnent une idée. La @sec-pe-engager dira ce qui arrive sans elle.
+
+::: {#exm-pe-laboratoire}
+## L'essai que choisit le laboratoire (d'après Kamenica et Gentzkow)
+
+Un produit est *bon* trois fois sur dix. L'agence gagne $1$ si elle autorise un bon produit, perd $1$ si elle en autorise un mauvais, et ne gagne rien si elle refuse. Le laboratoire veut un accord, dans tous les cas. Quel essai choisit-il ?
+:::
+
+**Résolution.** L'agence autorise si elle croit le produit bon avec une chance d'au moins $\frac12$. *Sans essai* : l'avis est $0{,}3$, elle refuse toujours. *Avec un essai parfait* : elle autorise les bons, soit $30\,\%$.
+
+*Mieux.* Imaginons $100$ produits : $30$ bons et $70$ mauvais. Un essai positif doit rendre l'agence juste assez confiante : autant de bons que de mauvais parmi les positifs. On fait donc réussir les $30$ bons, et $30$ mauvais. L'essai est toujours positif si le produit est bon ; s'il est mauvais, il l'est avec la probabilité $\frac{30}{70} \approx 0{,}43$ (@fig-pe-cent).
+
+**Résultat.** L'accord est donné $60$ fois sur $100$. Après un essai positif, l'avis est $\frac{30}{60} = \frac12$ ; après un essai négatif, l'agence est **certaine** que le produit est mauvais. Elle sait que l'essai laisse passer beaucoup de mauvais produits. Elle a quand même raison d'accepter.
+
+::: {#fig-pe-cent}
+
+```{=latex}
+\begin{tikzpicture}[x=0.098cm, y=1cm]
+  \foreach \y/\t in {2.6/{sans essai},1.3/{essai parfait},0/{essai choisi}} \node[etiq, anchor=east] at (-2,\y+0.35) {\t};
+  \fill[vertA!30] (0,2.6) rectangle (30,3.3); \fill[rougeA!22] (30,2.6) rectangle (100,3.3);
+  \fill[vertA!75] (0,1.3) rectangle (30,2); \fill[rougeA!22] (30,1.3) rectangle (100,2);
+  \fill[vertA!75] (0,0) rectangle (30,0.7); \fill[rougeA!65] (30,0) rectangle (60,0.7); \fill[rougeA!22] (60,0) rectangle (100,0.7);
+  \foreach \y in {0,1.3,2.6} {\draw[draw=grisA] (0,\y) rectangle (100,\y+0.7); \draw[draw=grisA, line width=1pt] (30,\y) -- (30,\y+0.7);}
+  \draw[draw=grisA] (60,0) -- (60,0.7);
+  \node[etiq] at (15,3.6) {$30$ bons}; \node[etiq] at (65,3.6) {$70$ mauvais};
+  \node[etiq, anchor=west] at (102,2.95) {$0$ accord}; \node[etiq, anchor=west] at (102,1.65) {$30$ accords}; \node[etiq, anchor=west] at (102,0.35) {$60$ accords};
+  \node[etiq, text=white] at (15,0.35) {$30$}; \node[etiq, text=white] at (45,0.35) {$30$}; \node[etiq] at (80,0.35) {$40$ refusés};
+\end{tikzpicture}
+```
+
+Cent produits. En couleur foncée, ceux que l'agence autorise.
+
+:::
+
+Les nombres sont ceux de Kamenica et Gentzkow ; chez eux, un procureur choisit l'enquête, et un juge décide. Que devient ce résultat quand le produit est moins souvent bon, ou l'agence plus difficile ?
+
+::: {#prp-pe-deux-actes}
+## La plus grande chance d'un oui
+
+Il y a deux états, *bon* et *mauvais*. Le receveur dit oui si sa chance de *bon* est au moins $r$, avec $0 < r \le 1$ ; l'émetteur veut un oui, et l'on part de $p < r$. La plus grande chance d'obtenir un oui est
+$$\frac pr.$$
+On l'atteint avec un signal favorable toujours donné si l'état est *bon*, et donné avec la probabilité $\varphi = \dfrac{p\,(1 - r)}{(1 - p)\,r}$ si l'état est *mauvais*.
+:::
+
+::: {.proof}
+*On ne peut pas faire mieux.* Soit $\pi$ la chance d'un avis au moins égal à $r$. La moyenne des avis révisés est $p$ (@prp-sv-moyenne) ; elle est au moins $\pi r$. Donc $\pi \le \frac pr$.
+
+*On l'atteint.* Comme $p < r$, on a bien $\varphi < 1$. Le signal favorable a la probabilité $p + (1 - p)\,\varphi = p + \frac{p\,(1 - r)}r = \frac pr$. Après lui, l'avis est $\frac p{p/r} = r$ : le receveur dit oui.
+:::
+
+C'est la borne de l'@exr-sv-04, et la source qui l'atteint.
+
+::: {#exm-pe-rare}
+## Des produits moins souvent bons
+
+Un seul produit sur dix est bon. Combien d'accords, avec l'essai choisi ? Et si l'agence demande une chance de $0{,}8$ ?
+:::
+
+**Résolution.** *$r = \frac12$.* $\frac{0{,}1}{0{,}5} = 0{,}2$. *$r = 0{,}8$.* $\frac{0{,}1}{0{,}8} = 0{,}125$.
+
+**Résultat.** $20\,\%$ d'accords, le double de la part des bons produits ; avec une agence plus exigeante, $12{,}5\,\%$. Au seuil $\frac12$, persuader **double** toujours la part des oui, tant que $p < \frac12$.
+
+## Jusqu'où mener un avis ? {#sec-pe-partage}
+
+Avant de chercher la meilleure source, demandons lesquelles sont possibles. Il vaut mieux ne pas penser aux signaux, mais aux **avis** où ils conduisent.
+
+::: {#def-pe-partage}
+## Partage d'un avis
+
+Un **partage** de l'avis $p$ est une liste d'avis $q_1, \dots, q_K$, avec des poids $m_1, \dots, m_K$ strictement positifs, de somme $1$, tels que
+$$m_1\,q_1 + \dots + m_K\,q_K \ =\ p.$$
+:::
+
+Toute source donne un partage : c'est la @prp-sv-moyenne. La bonne nouvelle, pour l'émetteur, est que l'inverse est vrai aussi.
+
+::: {#thm-pe-partage}
+## Tout partage est possible (d'après Aumann et Maschler)
+
+Pour tout partage de $p$, il existe une source qui conduit à l'avis $q_k$ avec la probabilité $m_k$, pour chaque $k$ :
+$$s(k \mid \omega) \ =\ \frac{m_k\,q_k(\omega)}{p(\omega)}.$$
+:::
+
+::: {.proof}
+*C'est une source.* Ces nombres sont positifs ou nuls, et $\sum_k s(k \mid \omega) = \frac1{p(\omega)} \sum_k m_k\,q_k(\omega) = 1$, par définition d'un partage.
+
+*Elle fait ce que l'on veut.* La chance du signal $k$ est $\sum_\omega p(\omega)\,s(k \mid \omega) = m_k \sum_\omega q_k(\omega) = m_k$. L'avis révisé est $\frac{p(\omega)\,s(k \mid \omega)}{m_k} = q_k(\omega)$.
+:::
+
+La règle de Bayes n'impose donc **qu'une** contrainte : en moyenne, on ne bouge pas. On peut conduire quelqu'un où l'on veut, à condition de le conduire ailleurs, avec le poids qu'il faut, le reste du temps.
+
+::: {#exm-pe-fabriquer}
+## Fabriquer une source
+
+On part de $0{,}3$. On veut que l'avis finisse en $0{,}2$ ou en $0{,}8$. Avec quelles chances ? Quelle est la source ?
+:::
+
+**Résolution.** Soit $m$ le poids de $0{,}8$. $0{,}8\,m + 0{,}2\,(1 - m) = 0{,}3$ donne $m = \frac16$ (@fig-pe-balance). *Source* : le signal favorable a la chance $\frac{(1/6) \times 0{,}8}{0{,}3} \approx 0{,}44$ si l'état est bon, et $\frac{(1/6) \times 0{,}2}{0{,}7} \approx 0{,}05$ sinon.
+
+**Résultat.** Cinq fois sur six, l'avis baisse un peu ; une fois sur six, il monte beaucoup. C'est une **balance** : le côté le plus éloigné pèse le moins lourd.
+
+::: {#fig-pe-balance}
+
+```{=latex}
+\begin{tikzpicture}[x=9.5cm, y=1cm]
+  \draw[draw=grisA, line width=1.2pt] (0,0) -- (1,0); \foreach \x/\t in {0/0,1/1} {\draw[draw=grisA] (\x,-0.1) -- (\x,0.1); \node[etiq, anchor=north] at (\x,-0.15) {$\t$};}
+  \fill[orangeA] (0.3,-0.02) -- (0.275,-0.42) -- (0.325,-0.42) -- cycle; \node[etiq, text=orangeA, anchor=north] at (0.3,-0.45) {départ : $0{,}3$};
+  \fill[bleuA!65] (0.2,0.64) circle [radius=6mm]; \fill[vertA!75] (0.8,0.31) circle [radius=2.7mm];
+  \node[etiq, text=white] at (0.2,0.64) {$\frac56$}; \node[etiq, text=vertA, anchor=west] at (0.84,0.4) {$\frac16$};
+  \node[etiq, text=bleuA, anchor=north] at (0.17,-0.1) {$0{,}2$}; \node[etiq, text=vertA, anchor=north] at (0.8,-0.1) {$0{,}8$};
+\end{tikzpicture}
+```
+
+Un partage est une balance en équilibre. La surface des disques montre les poids.
+
+:::
+
+::: {#exm-pe-trois-avis}
+## Plusieurs façons de partager
+
+On part de $0{,}5$, et l'on accepte de finir en $0$, en $0{,}4$ ou en $0{,}8$. Donner trois partages différents.
+:::
+
+**Résolution.** *Avec $0$ et $0{,}8$* : poids $\frac38$ et $\frac58$. *Avec $0{,}4$ et $0{,}8$* : $\frac34$ et $\frac14$. *Avec les trois* : on fait la moyenne des deux premiers, soit $\frac3{16}$, $\frac38$ et $\frac7{16}$. Vérification : $\frac38 \times 0{,}4 + \frac7{16} \times 0{,}8 = 0{,}15 + 0{,}35 = 0{,}5$.
+
+**Résultat.** Il y en a une infinité. Mélanger deux partages donne encore un partage. C'est à l'émetteur de choisir, selon ce que lui rapporte chaque avis.
+
+## La plus petite fonction concave au-dessus {#sec-pe-recouvrir}
+
+::: {#def-pe-gain-avis}
+## Ce que rapporte un avis
+
+On note $u(q)$ le gain moyen de l'**émetteur** quand le receveur a l'avis $q$ et prend un meilleur acte. On note $U(p)$ le plus grand gain moyen que l'émetteur puisse obtenir en choisissant la source, quand on part de $p$.
+:::
+
+Pour le laboratoire, $u(q) = 0$ si $q < \frac12$ et $u(q) = 1$ sinon. D'après le @thm-pe-partage, $U(p)$ est le plus grand des nombres $\sum_k m_k\,u(q_k)$, sur tous les partages de $p$. Ce maximum existe-t-il ? Oui, et un petit nombre de signaux suffit.
+
+::: {#lem-pe-un-par-acte}
+## Un signal par acte
+
+Quelle que soit la source, il en existe une autre, avec **au plus un signal par acte**, qui conduit aux mêmes actes avec les mêmes chances dans chaque état. Chaque signal peut se lire comme un conseil : « prends l'acte $a$ », et le receveur a intérêt à le suivre. Le maximum $U(p)$ est atteint.
+:::
+
+::: {.proof}
+Confondons tous les signaux après lesquels le receveur prend l'acte $a$. Le nouvel avis est une moyenne des anciens. Or, pour chacun d'eux, $a$ rapportait en moyenne au moins autant que tout autre acte. Un gain moyen se calcule en pondérant par l'avis : cette comparaison reste vraie pour la moyenne. Le receveur prend donc encore $a$ (ou un acte équivalent pour lui, que l'émetteur préfère).
+
+*Maximum.* Il suffit de chercher parmi les conseils. Ce sont des tableaux de nombres entre $0$ et $1$, soumis à un nombre fini d'inégalités linéaires au sens large : un ensemble fermé et borné, non vide, puisque l'on peut ne rien dire. Le gain de l'émetteur y est une fonction linéaire. Il atteint son maximum.
+:::
+
+::: {#def-pe-recouvrante}
+## Fonction recouvrante
+
+La **recouvrante** de $u$ est la plus petite fonction concave qui soit partout au-dessus de $u$ (au sens large).
+:::
+
+Avec deux états, on la voit : c'est un fil tendu par-dessus la courbe.
+
+::: {#thm-pe-recouvrante}
+## Persuader, c'est recouvrir (d'après Aumann et Maschler, Kamenica et Gentzkow)
+
+$U$ est la recouvrante de $u$.
+:::
+
+::: {.proof}
+*$U$ est au-dessus de $u$.* L'émetteur peut ne rien dire : il gagne $u(p)$.
+
+*$U$ est concave.* Soit $p = t\,p' + (1 - t)\,p''$, avec $0 \le t \le 1$. On prend le meilleur partage de $p'$, avec des poids multipliés par $t$, et celui de $p''$, avec des poids multipliés par $1 - t$. Ensemble, ils forment un partage de $p$, qui rapporte $t\,U(p') + (1 - t)\,U(p'')$. Donc $U(p)$ est au moins aussi grand.
+
+*C'est la plus petite.* Soit $h$ une fonction concave au-dessus de $u$. Pour tout partage de $p$,
+$$\sum_k m_k\,u(q_k) \ \le\ \sum_k m_k\,h(q_k) \ \le\ h\Big(\sum_k m_k\,q_k\Big) \ =\ h(p).$$
+Donc $U(p) \le h(p)$.
+:::
+
+Reprenons le laboratoire (@fig-pe-recouvre-labo). La courbe $u$ est une marche. Le fil part de $(0, 0)$, touche la marche en $\left(\frac12, 1\right)$, puis reste à $1$. En $0{,}3$, il est à $0{,}6$. Et l'on **lit** la source sur la figure : les deux points où le fil touche la courbe, $0$ et $\frac12$, sont les deux avis où il faut conduire l'agence.
+
+::: {#fig-pe-recouvre-labo}
+
+```{=latex}
+\begin{tikzpicture}[x=8.6cm, y=3.7cm]
+  \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {avis $q$ (bon)}; \draw[axe] (0,0) -- (0,1.17) node[above, etiq] {gain du laboratoire};
+  \foreach \y/\t in {0.6/{0{,}6},1/1} {\draw (-0.007,\y) -- (0.007,\y); \node[etiq, anchor=east] at (-0.014,\y) {$\t$};} \foreach \x/\t in {0/0,0.3/{0{,}3},0.5/{0{,}5},1/1} {\node[etiq, anchor=north] at (\x,-0.02) {$\t$};}
+  \fill[orangeA!14] (0,0) -- (0.5,1) -- (0.5,0) -- cycle;
+  \draw[draw=bleuA, line width=2.2pt] (0,0) -- (0.5,0); \draw[draw=bleuA, line width=2.2pt] (0.5,1) -- (1,1); \draw[draw=orangeA, line width=1.3pt] (0,0.012) -- (0.494,1) -- (0.5,1.025) -- (1,1.025);
+  \draw[draw=vertA, line width=2pt] (0.3,0) -- (0.3,0.6); \draw[repere] (0,0.6) -- (0.3,0.6); \draw[repere] (0.5,0) -- (0.5,1);
+  \node[pt=orangeA, inner sep=2.2pt] at (0,0) {}; \node[pt=orangeA, inner sep=2.2pt] at (0.5,1) {}; \node[pt=vertA, inner sep=2.2pt] at (0.3,0.6) {};
+  \node[etiq, text=bleuA, anchor=north] at (0.76,0.97) {$u$ : sans rien dire}; \node[etiq, text=orangeA, anchor=south east] at (0.34,0.75) {$U$ : le fil}; \node[etiq, text=vertA, anchor=west] at (0.31,0.28) {$+0{,}6$};
+\end{tikzpicture}
+```
+
+La marche et le fil. Les points de contact, en orange, sont les avis où mène la meilleure source.
+
+:::
+
+::: {.portrait nom="Michael Maschler" dates="1927 – 2008" lieux="Jérusalem, Princeton" initiales="MM" image="images/portraits/maschler.jpg" index="Maschler, Michael"}
+**Que faut-il laisser deviner ?** Né à Jérusalem, il y soutient sa thèse de mathématiques en 1956 et y enseigne ensuite toute sa vie. Robert Aumann, arrivé peu après dans la même université, l'attire vers la théorie des jeux. Il est aussi l'un des premiers à étudier des jeux par des expériences, et il préside des comités chargés des programmes de mathématiques des écoles de son pays.
+
+**Lien avec le chapitre.** Dans les années 1960, une agence américaine cherche comment négocier un désarmement quand chacun ignore les armes de l'autre. Aumann et lui montrent qu'un joueur bien informé ne doit ni tout montrer, ni tout cacher : il doit **partager** l'avis de l'autre, et le meilleur partage se lit sur une fonction concave.
+
+::: {.plusloin}
+@AumannMaschler1995 ; les notices de l'INFORMS [@InformsMaschler] et de la Game Theory Society [@GTSMaschler].
+:::
+:::
+
+Combien de signaux faut-il ? Au plus un par acte, on l'a vu. Le nombre d'états donne une seconde borne.
+
+::: {#prp-pe-nombre-signaux}
+## Pas plus de signaux que d'états
+
+S'il y a $n$ états, l'émetteur atteint $U(p)$ avec au plus $n$ signaux.
+:::
+
+::: {.proof}
+Parmi les partages qui rapportent $U(p)$, prenons-en un qui a le moins d'avis possible, $q_1, \dots, q_K$. Supposons $K > n$. Ce sont $K$ vecteurs à $n$ coordonnées : il existe des nombres $c_k$, non tous nuls, tels que $\sum_k c_k\,q_k = 0$. En additionnant les coordonnées, dont la somme vaut $1$ pour chaque avis, on obtient $\sum_k c_k = 0$.
+
+Remplaçons les poids $m_k$ par $m_k + t\,c_k$. Tant qu'ils restent positifs, c'est encore un partage de $p$. Son gain est $U(p) + t \sum_k c_k\,u(q_k)$. Il ne peut dépasser $U(p)$, que $t$ soit un peu positif ou un peu négatif : donc $\sum_k c_k\,u(q_k) = 0$, et le gain ne change pas. Certains $c_k$ sont négatifs. On augmente $t$ jusqu'à ce qu'un poids s'annule. On a un avis de moins, et le même gain : c'est contradictoire.
+:::
+
+### Quand persuader ne sert à rien
+
+::: {#prp-pe-inutile}
+## Tout cacher, tout montrer
+
+1. Si $u$ est concave, l'émetteur ne gagne rien à parler : $U = u$.
+2. Si $u$ est convexe, la source parfaite est la meilleure.
+:::
+
+::: {.proof}
+*1.* $u$ est alors une fonction concave au-dessus de $u$ : c'est la plus petite.
+
+*2.* Soit $e_\omega$ l'avis certain que l'état est $\omega$. Tout avis $q$ est la moyenne des $e_\omega$, avec les poids $q(\omega)$. Comme $u$ est convexe, $u(q) \le \sum_\omega q(\omega)\,u(e_\omega)$. Le membre de droite est une fonction linéaire de $q$, donc concave, au-dessus de $u$ : il est au moins égal à $U$. Et la source parfaite l'atteint.
+:::
+
+::: {#exm-pe-vendre}
+## Vendre au prix juste
+
+Un vendeur a une machine qui vaut $100$ si elle est en bon état, $0$ sinon. Les acheteurs, en concurrence, paient exactement ce qu'elle vaut en moyenne à leurs yeux. A-t-il intérêt à montrer un contrôle technique ? Et s'il craint le risque ?
+:::
+
+**Résolution.** Avec l'avis $q$, il reçoit $100\,q$ : $u$ est une droite, à la fois concave et convexe. *S'il craint le risque*, son gain est par exemple $\sqrt{100\,q}$, qui est concave.
+
+**Résultat.** Dans le premier cas, tout lui est égal : ce qu'un bon contrôle lui rapporte, un mauvais le lui reprend. Dans le second, il préfère **se taire** : le contrôle ne fait que rendre son prix incertain. Persuader n'a d'intérêt que si l'acte du receveur fait un **saut**.
+
+::: {#exm-pe-sauter}
+## Le client que l'on fait patienter
+
+Un client commande selon la chance $q$ qu'il donne à la qualité : rien sous $0{,}4$ ; un peu, de $0{,}4$ à $0{,}8$ ; beaucoup, à partir de $0{,}8$. On part de $0{,}5$. Une petite commande rapporte $1$ au vendeur, une grande $3$. Que montrer ?
+:::
+
+**Résolution.** On trace la marche : $0$, puis $1$, puis $3$. Le fil part de $(0, 0)$. Vers $(0{,}8 ; 3)$, sa pente est $\frac3{0{,}8} = 3{,}75$. En $0{,}4$, il passe à $1{,}5$, au-dessus de la petite commande : il ne la touche pas (@fig-pe-paliers, à gauche).
+
+**Résultat.** On conduit le client en $0$ ou en $0{,}8$, avec les poids $\frac38$ et $\frac58$. Le gain est $\frac58 \times 3 = 1{,}875$, au lieu de $1$. On **renonce** à la petite commande, que l'on avait pourtant déjà : on risque de tout perdre pour en obtenir une grande.
+
+::: {#exm-pe-garder}
+## Le client que l'on ne laisse jamais partir
+
+Même client, mais la petite commande rapporte $1{,}5$, et la grande $2$. Que montrer, en partant de $0{,}5$ ? de $0{,}3$ ?
+:::
+
+**Résolution.** Le fil va de $(0, 0)$ à $(0{,}4 ; 1{,}5)$, avec une pente de $3{,}75$, puis à $(0{,}8 ; 2)$, avec une pente de $1{,}25$. Les pentes diminuent : c'est bien la recouvrante (@fig-pe-paliers, à droite).
+
+**Résultat.** *Depuis $0{,}5$* : on conduit en $0{,}4$ ou en $0{,}8$, avec les poids $\frac34$ et $\frac14$ : $1{,}625$, au lieu de $1{,}5$. La mauvaise nouvelle est dosée pour que le client reste **juste** au-dessus du seuil où il partirait. *Depuis $0{,}3$* : en $0$ ou en $0{,}4$, avec les poids $\frac14$ et $\frac34$ : $1{,}125$, au lieu de $0$.
+
+::: {#fig-pe-paliers}
+
+```{=latex}
+\begin{tikzpicture}[x=4.9cm, y=1.15cm]
+  \foreach \s/\a/\b in {0/1/3,1.45/1.5/2} {\begin{scope}[shift={(\s,0)}]
+    \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {$q$}; \draw[axe] (0,0) -- (0,3.45) node[above, etiq] {gain};
+    \foreach \x/\t in {0/0,0.4/{0{,}4},0.8/{0{,}8},1/1} {\node[etiq, anchor=north] at (\x,-0.05) {$\t$};}
+    \draw[draw=bleuA, line width=2pt] (0,0) -- (0.4,0); \draw[draw=bleuA, line width=2pt] (0.4,\a) -- (0.8,\a); \draw[draw=bleuA, line width=2pt] (0.8,\b) -- (1,\b);
+    \draw[repere] (0.4,0) -- (0.4,\a); \draw[repere] (0.8,0) -- (0.8,\b); \end{scope}}
+  \draw[draw=orangeA, line width=1.3pt] (0,0) -- (0.8,3) -- (1,3); \node[pt=orangeA, inner sep=2pt] at (0,0) {}; \node[pt=orangeA, inner sep=2pt] at (0.8,3) {}; \draw[draw=vertA, line width=1.8pt] (0.5,1) -- (0.5,1.875);
+  \foreach \y/\t in {1/1,3/3} \node[etiq, anchor=east] at (-0.02,\y) {$\t$}; \node[etiq, text=vertA, anchor=west] at (0.51,1.35) {$+0{,}875$};
+  \begin{scope}[shift={(1.45,0)}] \draw[draw=orangeA, line width=1.3pt] (0,0) -- (0.4,1.5) -- (0.8,2) -- (1,2); \foreach \x/\y in {0/0,0.4/1.5,0.8/2} \node[pt=orangeA, inner sep=2pt] at (\x,\y) {}; \draw[draw=vertA, line width=1.8pt] (0.5,1.5) -- (0.5,1.625); \draw[draw=vertA, line width=1.8pt] (0.3,0) -- (0.3,1.125);
+    \foreach \y/\t in {1.5/{1{,}5},2/2} \node[etiq, anchor=east] at (-0.02,\y) {$\t$}; \node[etiq, text=vertA, anchor=west] at (0.41,1.15) {$+0{,}125$}; \node[etiq, text=vertA, anchor=west] at (0.41,0.45) {$+1{,}125$}; \end{scope}
+\end{tikzpicture}
+```
+
+Le même client, deux vendeurs. À gauche, le fil passe au-dessus de la petite commande ; à droite, il s'appuie dessus.
+
+:::
+
+Persuader ne sert pas qu'à vendre.
+
+::: {#exm-pe-controles}
+## Trente jours de contrôle
+
+La police peut contrôler la vitesse sur une route $30$ jours sur $100$. Les conducteurs ralentissent si la chance d'un contrôle est d'au moins $\frac12$. Que doit-elle annoncer, pour qu'ils ralentissent le plus souvent possible ?
+:::
+
+**Résolution.** *Ne rien annoncer* : la chance est toujours $0{,}3$, personne ne ralentit. *Annoncer les jours de contrôle* : on ralentit $30$ jours. *Mieux* : c'est le problème du laboratoire. On désigne $60$ jours « à risque », où se trouvent les $30$ contrôles.
+
+**Résultat.** On ralentit $60$ jours sur $100$, et l'on roule vite les $40$ autres, où l'on sait qu'il n'y a personne. Admettre que l'on ne sera **pas** là certains jours rend crédible la menace des autres. (La police doit tenir parole : sans cela, voir la @sec-pe-engager.)
+
+La @fig-pe-orgmontrer résume la méthode.
+
+::: {#fig-pe-orgmontrer}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 13mm, font=\small]
+  \node[boite=grisA, text width=72mm] (a) {Tracer $u$ : ce que je gagne\\ à chaque avis du receveur};
+  \node[boite=bleuA, text width=72mm, below=of a] (b) {Tendre le fil : la recouvrante $U$};
+  \node[decision, below=of b] (c) {En $p$, le fil touche-t-il\\ la courbe ?};
+  \node[decision, below=of c] (d) {Touche-t-il seulement\\ aux deux bouts ?};
+  \node[boite=vertA, text width=72mm, below=of d] (e) {\textbf{Montrer en partie} : conduire l'avis\\ aux deux points de contact, de part et d'autre de $p$};
+  \node[boite=rougeA, text width=36mm, right=of c] (r1) {\textbf{Se taire}};
+  \node[boite=orangeA, text width=36mm, right=of d] (r2) {\textbf{Tout montrer}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (c) -- node[etiq, above] {oui} (r1); \draw[fleche] (d) -- node[etiq, above] {oui} (r2);
+\end{tikzpicture}
+```
+
+Organigramme : que faut-il montrer ? (Avec deux états.)
+
+:::
+
+## Ce qu'y gagne celui que l'on persuade {#sec-pe-receveur}
+
+Le receveur reçoit de l'information. D'après le chapitre 1, elle ne peut pas lui nuire. Lui sert-elle ?
+
+::: {#prp-pe-rien}
+## Juste assez pour dire oui
+
+Le receveur n'a que deux actes, *oui* et *non*. L'émetteur veut un oui dans tous les états. Avec l'avis de départ, le receveur préfère strictement *non*. Alors, avec la meilleure source de l'émetteur, le receveur gagne en moyenne **autant que sans aucune information**.
+:::
+
+::: {.proof}
+Soit $d(\omega)$ ce que le receveur gagne à dire oui plutôt que non dans l'état $\omega$, et $y(\omega)$ la chance d'un conseil « oui » dans cet état. Ce que la source ajoute à son gain est $D = \sum_\omega p(\omega)\,d(\omega)\,y(\omega)$, et le conseil n'est suivi que si $D \ge 0$. Supposons $D > 0$. Comme $\sum_\omega p(\omega)\,d(\omega) < 0$, on ne conseille pas toujours oui : $y(\omega) < 1$ pour un certain état. L'émetteur peut y augmenter un peu $y(\omega)$ : $D$ reste positif, et les oui sont plus nombreux. (Le conseil « non » reste suivi : ce que le oui rapporterait à ces moments-là, $\sum p\,d\,(1 - y) = \sum p\,d - D$, est encore négatif.) La source n'était pas la meilleure. Donc $D = 0$.
+:::
+
+::: {#exm-pe-agence}
+## Une agence bien informée, et pas plus riche
+
+Combien l'agence de l'@exm-pe-laboratoire gagne-t-elle, avec l'essai choisi par le laboratoire ? avec un essai parfait ?
+:::
+
+**Résolution.** *Essai choisi.* Sur $100$ produits : $30$ bons autorisés, $30$ mauvais autorisés : $30 - 30 = 0$. *Essai parfait* : $30$ bons, aucun mauvais : $+30$, soit $0{,}3$ par produit.
+
+**Résultat.** Zéro, comme si elle refusait tout. Sur la @fig-pe-receveur, le fil tendu entre les deux avis $0$ et $\frac12$ reste **posé** sur le toit de l'agence : il ne passe au-dessus nulle part. Le laboratoire ne lui a donné que l'information qui la fait changer d'acte, et rien de ce qui la ferait changer **pour son bien**.
+
+::: {#fig-pe-receveur}
+
+```{=latex}
+\begin{tikzpicture}[x=8.6cm, y=2.5cm]
+  \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {avis $q$ (bon)}; \draw[axe] (0,-0.03) -- (0,1.17) node[above, etiq] {gain de l'agence};
+  \foreach \y/\t in {0.3/{0{,}3},1/1} {\draw (-0.007,\y) -- (0.007,\y); \node[etiq, anchor=east] at (-0.014,\y) {$\t$};} \foreach \x/\t in {0/0,0.3/{0{,}3},0.5/{0{,}5},1/1} {\node[etiq, anchor=north] at (\x,-0.03) {$\t$};}
+  \draw[draw=violetA, line width=1.1pt, dashed] (0,0) -- (1,1); \draw[draw=grisA, line width=2pt] (0,0) -- (0.5,0) -- (1,1); \draw[draw=orangeA, line width=4pt, opacity=0.55] (0,0) -- (0.5,0);
+  \draw[draw=violetA, line width=1.8pt] (0.3,0) -- (0.3,0.3); \draw[repere] (0,0.3) -- (0.3,0.3); \node[pt=violetA, inner sep=2pt] at (0.3,0.3) {}; \node[pt=orangeA, inner sep=2.2pt] at (0,0) {}; \node[pt=orangeA, inner sep=2.2pt] at (0.5,0) {};
+  \node[etiq, text=violetA, anchor=south east] at (0.62,0.66) {essai parfait}; \node[etiq, text=orangeA, anchor=south] at (0.42,0.03) {essai choisi}; \node[etiq, anchor=west] at (0.82,0.55) {son toit $v(q)$};
+\end{tikzpicture}
+```
+
+Du côté de l'agence. L'essai choisi la laisse sur son toit ; l'essai parfait l'élèverait de $0{,}3$.
+
+:::
+
+Que peut faire l'agence ? Elle ne choisit pas l'essai. Mais elle peut annoncer, avant, ce qu'elle exigera.
+
+::: {#prp-pe-exigence}
+## Exiger davantage pour en savoir plus
+
+Dans l'@exm-pe-laboratoire, l'agence s'engage à n'autoriser qu'à partir d'un avis $r$, avec $\frac12 \le r \le 1$. Le laboratoire répond au mieux. L'agence gagne alors, en moyenne,
+$$p\,\frac{2r - 1}r,$$
+qui augmente avec $r$, de $0$ jusqu'à $p$, ce que donnerait un essai parfait.
+:::
+
+::: {.proof}
+D'après la @prp-pe-deux-actes, il y a $\frac pr$ accords, tous donnés à l'avis $r$. Un accord à l'avis $r$ rapporte $r - (1 - r) = 2r - 1$. Le produit est $p\,\big(2 - \frac1r\big)$, qui augmente avec $r$ et vaut $p$ en $r = 1$.
+:::
+
+::: {#exm-pe-severe}
+## Une agence plus sévère
+
+Calculer la part des accords et le gain de l'agence pour $r = 0{,}5$, $0{,}6$, $0{,}8$ et $1$, avec $p = 0{,}3$.
+:::
+
+**Résolution.**
+
+| exigence $r$ | $0{,}5$ | $0{,}6$ | $0{,}8$ | $1$ |
+|:-----------------------------|:------:|:------:|:------:|:------:|
+| accords, en moyenne | $0{,}6$ | $0{,}5$ | $0{,}375$ | $0{,}3$ |
+| mauvais produits autorisés | $0{,}3$ | $0{,}2$ | $0{,}075$ | $0$ |
+| gain de l'agence | $0$ | $0{,}1$ | $0{,}225$ | $0{,}3$ |
+
+**Résultat.** La sévérité rapporte (@fig-pe-exigence). Elle a un prix : avec $r = 0{,}8$, l'agence doit refuser un produit qu'elle croit bon à $0{,}7$, alors qu'elle gagnerait à l'accepter. Si l'on devine qu'elle cédera, le laboratoire reviendra à son premier essai. Elle aussi a besoin d'être **engagée**.
+
+::: {#fig-pe-exigence}
+
+```{=latex}
+\begin{tikzpicture}[x=15cm, y=3.9cm]
+  \draw[axe] (0.48,0) -- (1.04,0) node[right, etiq] {exigence $r$}; \draw[axe] (0.48,0) -- (0.48,0.7) node[above, etiq] {par produit};
+  \foreach \y/\t in {0.3/{0{,}3},0.6/{0{,}6}} {\draw (0.476,\y) -- (0.484,\y); \node[etiq, anchor=east] at (0.472,\y) {$\t$};} \foreach \x/\t in {0.5/{0{,}5},0.6/{0{,}6},0.8/{0{,}8},1/1} {\node[etiq, anchor=north] at (\x,-0.01) {$\t$};}
+  \draw[repere] (0.48,0.3) -- (1,0.3);
+  \draw[draw=bleuA, line width=1.7pt, domain=0.5:1, samples=50] plot (\x,{0.3/\x}); \draw[draw=vertA, line width=1.7pt, domain=0.5:1, samples=50] plot (\x,{0.3*(2-1/\x)});
+  \foreach \x in {0.5,0.6,0.8,1} {\node[pt=bleuA] at (\x,{0.3/\x}) {}; \node[pt=vertA] at (\x,{0.3*(2-1/\x)}) {};}
+  \node[etiq, text=bleuA, anchor=west] at (0.62,0.52) {accords}; \node[etiq, text=vertA, anchor=west] at (0.69,0.12) {gain de l'agence};
+\end{tikzpicture}
+```
+
+Plus l'agence est exigeante, plus l'essai est honnête. Les deux courbes se rejoignent quand l'essai est parfait.
+
+:::
+
+```{=latex}
+\clearpage
+```
+
+## Conseiller {#sec-pe-conseiller}
+
+Avec plus de deux états, la question change. Il ne s'agit plus seulement de savoir **combien** de mauvais cas on fait passer, mais **lesquels**.
+
+::: {#def-pe-conseil}
+## Conseil suivi
+
+Le receveur choisit entre *oui* et *non*. Un **conseil** est la donnée, pour chaque état $\omega$, de la chance $y(\omega)$ de recommander *oui*. Il est **suivi** si le receveur, qui connaît ces chances, a intérêt à faire ce qu'on lui recommande.
+:::
+
+D'après le @lem-pe-un-par-acte, il est inutile de chercher plus compliqué.
+
+::: {#def-pe-confiance}
+## Confiance, dommage
+
+Soit $d(\omega)$ ce que le receveur gagne à dire oui plutôt que non dans l'état $\omega$. Les états où $d(\omega) \ge 0$ sont **bons** ; dans les autres, $|d(\omega)|$ est le **dommage** d'un oui. La **confiance** disponible est $B = \sum p(\omega)\,d(\omega)$, où l'on additionne sur les bons états.
+:::
+
+La confiance est une réserve. Chaque mauvais cas recommandé en dépense un peu.
+
+::: {#thm-pe-ordre}
+## Les moindres dommages d'abord
+
+L'émetteur gagne $1$ à chaque oui, dans tous les états. Avec son avis de départ, le receveur dirait non. Le meilleur conseil est de recommander *oui* dans tous les bons états, puis dans les mauvais, **par dommage croissant**, jusqu'à épuiser la confiance. Un état au plus n'est recommandé qu'une partie du temps.
+:::
+
+::: {.proof}
+Le conseil « oui » est suivi si $\sum_\omega p(\omega)\,d(\omega)\,y(\omega) \ge 0$. Le conseil « non » l'est alors aussi, puisque $\sum_\omega p(\omega)\,d(\omega)\,\big(1 - y(\omega)\big) \le \sum_\omega p(\omega)\,d(\omega) < 0$.
+
+La règle s'arrête sur un état $\omega^*$, de dommage $c^*$ : la confiance ne suffit pas pour tous les mauvais états, puisque le receveur dirait non sans conseil. Posons $\lambda = \frac1{c^*}$. Pour tout conseil suivi,
+$$\sum_\omega p(\omega)\,y(\omega) \ \le\ \sum_\omega p(\omega)\,y(\omega) + \lambda \sum_\omega p(\omega)\,d(\omega)\,y(\omega) \ =\ \sum_\omega p(\omega)\,y(\omega)\,\big(1 + \lambda\,d(\omega)\big).$$
+La parenthèse est positive pour les bons états et pour les dommages inférieurs à $c^*$, nulle pour un dommage égal à $c^*$, négative au-delà. Le membre de droite est donc au plus ce que l'on obtient avec $y = 1$ dans les premiers et $y = 0$ dans les derniers. C'est ce que fait la règle. Et elle épuise la confiance : pour elle, la première inégalité est une égalité. Aucun conseil suivi ne donne plus de oui.
+:::
+
+::: {#exm-pe-ecole}
+## La mention de l'école (d'après Ostrovsky et Schwarz)
+
+Une école a $20\,\%$ d'élèves *forts*, $30\,\%$ de *moyens* et $50\,\%$ de *faibles*. Un employeur gagne $30$ avec un fort ; il perd $10$ avec un moyen, et $20$ avec un faible. L'école veut que le plus grand nombre soit embauché. À qui donner la mention ?
+:::
+
+**Résolution.** *Sans mention* : $0{,}2 \times 30 - 0{,}3 \times 10 - 0{,}5 \times 20 = -7$ : personne n'est embauché. *Confiance* : $0{,}2 \times 30 = 6$. *Moyens* : ils coûtent $0{,}3 \times 10 = 3$ ; on les recommande tous. *Faibles* : il reste $3$ ; les recommander tous coûterait $10$ ; on en recommande $\frac3{10}$ (@fig-pe-ecole).
+
+**Résultat.** Sont embauchés $20 + 30 + 15 = 65\,\%$ des élèves, au lieu de $20\,\%$ si l'école disait tout. L'employeur ne gagne rien (@prp-pe-rien). Une mention donnée aux deux tiers des élèves semble ne plus rien vouloir dire. Elle dit exactement ce qu'il faut.
+
+::: {#fig-pe-ecole}
+
+```{=latex}
+\begin{tikzpicture}[x=0.098cm, y=0.095cm]
+  \draw[axe] (0,0) -- (108,0) node[right, etiq] {élèves (\%)}; \draw[axe] (0,-24) -- (0,36) node[above, etiq] {gain de l'employeur};
+  \fill[vertA!70] (0,0) rectangle (20,30); \fill[orangeA!70] (20,0) rectangle (50,-10); \fill[rougeA!65] (50,0) rectangle (65,-20); \fill[grisA!18] (65,0) rectangle (100,-20); \draw[draw=grisA] (50,0) rectangle (100,-20);
+  \foreach \y in {30,-10,-20} {\node[etiq, anchor=east] at (-1,\y) {$\y$};}
+  \node[etiq, text=white] at (10,15) {$+6$}; \node[etiq, text=white] at (35,-5) {$-3$}; \node[etiq, text=white] at (57.5,-10) {$-3$};
+  \node[etiq, anchor=south] at (10,30.5) {forts}; \node[etiq, anchor=north] at (35,-10.5) {moyens}; \node[etiq, anchor=north] at (75,-20.5) {faibles}; \node[etiq] at (82.5,-10) {sans mention};
+  \draw[<->, draw=grisA, line width=1pt] (0,48) -- (65,48); \node[etiq, anchor=south] at (32.5,48) {mention : $65\,\%$}; \draw[repere] (65,0) -- (65,48);
+\end{tikzpicture}
+```
+
+La confiance gagnée avec les forts, en vert, est dépensée d'abord sur les moyens, puis sur une partie des faibles. Les surfaces colorées s'équilibrent.
+
+:::
+
+Le nombre $\lambda$ de la preuve a un sens. C'est ce que rapporte une unité de confiance de plus : un oui supplémentaire dans l'état où la règle s'est arrêtée.
+
+::: {#cor-pe-prix}
+## Le prix du doute
+
+Si la confiance $B$ augmente d'une petite quantité $\varepsilon$, la part des oui augmente de $\dfrac\varepsilon{c^*}$, où $c^*$ est le dommage de l'état où la règle s'arrête.
+:::
+
+::: {.proof}
+Tant que la règle s'arrête au même état, la confiance supplémentaire y permet $\frac\varepsilon{c^*}$ oui de plus.
+:::
+
+::: {#exm-pe-prix}
+## Mieux former les meilleurs
+
+L'école améliore la formation de ses élèves forts : l'employeur gagne maintenant $32$ avec eux. Combien d'élèves de plus sont embauchés ? Lesquels ?
+:::
+
+**Résolution.** La confiance passe de $6$ à $6{,}4$. Le prix du doute est $\lambda = \frac1{20}$ : $\frac{0{,}4}{20} = 0{,}02$.
+
+**Résultat.** Deux pour cent des élèves de plus, soit $67\,\%$ : ce sont des **faibles**. Les forts, eux, étaient déjà tous embauchés. Quand une réputation est partagée, les efforts des uns profitent aux autres.
+
+::: {#fig-pe-orgmention}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=48mm] (a) {Pour chaque état, calculer $d$ :\\ ce que le receveur gagne à dire oui};
+  \node[decision, below=of a] (b) {Dirait-il oui\\ sans conseil ?};
+  \node[boite=bleuA, text width=48mm, below=of b] (c) {Recommander les \textbf{bons} états.\\ Leur gain est la \textbf{confiance}};
+  \node[decision, below=of c] (d) {Reste-t-il\\ de la confiance ?};
+  \node[boite=vertA, text width=48mm, below=of d] (e) {\textbf{Arrêter.} Refuser le reste};
+  \node[boite=rougeA, text width=38mm, right=of b] (r1) {\textbf{Se taire}};
+  \node[boite=orangeA, text width=38mm, right=of d] (r2) {Recommander l'état suivant,\\ par dommage croissant,\\ autant qu'elle le permet};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (d) -- node[etiq, above] {oui} (r2); \draw[fleche] (r2.north) |- ([yshift=2.5mm]d.north);
+\end{tikzpicture}
+```
+
+Organigramme : à qui accorder la mention ?
+
+:::
+
+La @fig-pe-orgmention donne la marche à suivre.
+
+## Deux voix contraires {#sec-pe-deux}
+
+« Écoutez les deux côtés. » C'est la règle des tribunaux et des bons journaux. Suffit-elle à faire sortir la vérité ?
+
+::: {#def-pe-deux}
+## Deux émetteurs
+
+Deux émetteurs choisissent en même temps chacun une source. Le receveur voit les deux signaux. C'est un **équilibre** si aucun des deux ne gagne à changer de source, celle de l'autre étant donnée. Leurs intérêts sont **exactement opposés** si leurs gains ont une somme nulle, pour chaque acte et chaque état.
+:::
+
+::: {#thm-pe-opposes}
+## La contradiction fait sortir la vérité
+
+Les intérêts des deux émetteurs sont exactement opposés, chacun peut choisir n'importe quelle source, et le receveur a un seul meilleur acte dans chaque état. Il existe un équilibre, et dans **tout** équilibre, chaque émetteur gagne ce qu'il gagnerait si le receveur connaissait l'état.
+:::
+
+::: {.proof}
+Soit $V_1$ et $V_2 = -V_1$ les gains moyens des émetteurs quand le receveur connaît l'état.
+
+*Tout équilibre donne $V_1$ et $V_2$.* Le premier émetteur peut choisir la source parfaite. Le receveur connaît alors l'état, quoi que montre l'autre : le premier gagne $V_1$. Dans un équilibre, il gagne donc au moins $V_1$. De même, le second gagne au moins $V_2 = -V_1$. Mais leurs gains s'annulent : aucun des deux ne peut gagner plus.
+
+*Il en existe un.* Si tous deux choisissent la source parfaite, aucun ne peut rien y changer.
+:::
+
+La preuve ne demande pas aux émetteurs d'être honnêtes, ni courageux. Il suffit que chacun **puisse** tout montrer, et que ce qui nuit à l'un serve l'autre.
+
+::: {#exm-pe-concurrent}
+## Le laboratoire et son concurrent
+
+Un concurrent gagne $1$ chaque fois que l'agence refuse le produit, et le laboratoire $1$ chaque fois qu'elle l'accepte. Le concurrent peut financer l'essai de son choix. Que devient le résultat de l'@exm-pe-laboratoire ?
+:::
+
+**Résolution.** La somme des gains vaut toujours $1$ : en retirant $\frac12$ à chacun, elle est nulle, et l'on applique le @thm-pe-opposes. Si tout est connu, l'agence accepte $30$ produits sur $100$.
+
+**Résultat.** $30\,\%$ d'accords au lieu de $60$, et l'agence gagne $0{,}3$ au lieu de $0$. En effet, si le laboratoire garde son essai, le concurrent en fait un autre sur les produits positifs, et montre à l'agence les trente mauvais.
+
+::: {#exm-pe-allies}
+## Deux voix du même côté
+
+Deux laboratoires vendent le même produit, et veulent tous deux un accord. L'agence a deux fois plus de sources. Est-elle mieux informée ?
+:::
+
+**Résolution.** Supposons que le premier choisisse l'essai de l'@exm-pe-laboratoire, et que le second ne fasse rien. Il y a $60\,\%$ d'accords. Le second peut-il faire mieux ? Non : ce que l'agence apprend des deux essais est un partage de $0{,}3$, et $0{,}6$ est le maximum. Le premier non plus.
+
+**Résultat.** C'est un équilibre, et l'agence n'a rien gagné. Ce n'est pas le nombre des voix qui compte, c'est leur **opposition**. Dix experts payés par le même client ne valent pas mieux qu'un seul.
+
+## Et si l'on ne peut pas s'engager ? {#sec-pe-engager}
+
+Jusqu'ici, le laboratoire ne pouvait ni changer d'essai, ni cacher le résultat. Retirons ces garanties, l'une après l'autre.
+
+::: {#def-pe-sans}
+## Parler sans être engagé
+
+L'émetteur connaît l'état. Il envoie **ensuite** le message qu'il veut, sans frais et sans contrôle. Le receveur le sait. On cherche un équilibre avec croyances (*Théorie des jeux*, chapitre 10) : chaque message est le meilleur pour celui qui l'envoie, et le receveur révise son avis d'après ce que chacun a intérêt à dire.
+:::
+
+::: {#exm-pe-parole}
+## « C'est un bon produit »
+
+Le laboratoire sait si son produit est bon. Il n'y a plus d'essai : il écrit à l'agence. Que vaut sa lettre ?
+:::
+
+**Résolution.** Supposons que l'agence croie la lettre « il est bon ». Alors, le fabricant d'un mauvais produit écrit la même. Cette lettre est donc envoyée dans tous les cas, et l'avis reste à $0{,}3$.
+
+**Résultat.** L'agence refuse toujours : **aucun** accord, même pour les bons produits. Le laboratoire obtenait $60\,\%$ quand il ne pouvait pas mentir. Pouvoir mentir lui a tout fait perdre.
+
+::: {#prp-pe-sans}
+## Qui peut mentir n'est pas cru
+
+Le receveur a deux actes, et l'émetteur veut un oui dans tous les états. Avec l'avis de départ, le receveur préfère strictement *non*. Alors, sans engagement, le receveur dit **toujours** non, dans tout équilibre avec croyances.
+:::
+
+::: {.proof}
+Soit $\rho$ la plus grande chance de oui que l'on puisse obtenir avec un message. Dans tous les états, l'émetteur veut un oui : il n'envoie que des messages qui donnent cette chance $\rho$. Supposons $\rho > 0$. Après chacun des messages envoyés, le receveur dit parfois oui : oui lui rapporte donc au moins autant que non, avec l'avis révisé. Faisons la moyenne sur ces messages. La moyenne des avis révisés est l'avis de départ, et un gain moyen se calcule en pondérant par l'avis : avec l'avis de départ, oui rapporterait au moins autant que non. C'est faux. Donc $\rho = 0$.
+:::
+
+Entre une parole libre et un protocole surveillé, il y a des situations plus courantes. En voici deux.
+
+::: {#exm-pe-registre}
+## Le registre des essais
+
+Un essai est toujours positif pour un bon produit, et une fois sur cinq pour un mauvais. Il n'est pas truqué. Mais le laboratoire peut le **refaire**, et ne montrer que le succès. L'agence sait qu'il a pu faire jusqu'à $n$ essais. Que décide-t-elle, si on lui montre un succès ?
+:::
+
+**Résolution.** Un mauvais produit obtient au moins un succès en $n$ essais avec la probabilité $1 - 0{,}8^n$.
+
+| essais possibles $n$ | $1$ | $2$ | $3$ | $5$ |
+|:----------------------------------|:------:|:------:|:------:|:------:|
+| mauvais produit avec un succès | $0{,}2$ | $0{,}36$ | $0{,}488$ | $0{,}672$ |
+| avis de l'agence après un succès | $0{,}68$ | $0{,}54$ | $0{,}47$ | $0{,}39$ |
+| accords | $0{,}44$ | $0{,}552$ | $0$ | $0$ |
+
+**Résultat.** Jusqu'à deux essais, l'agence accepte ; à partir de trois, un succès ne prouve plus assez, et elle refuse **tout**. Le laboratoire a donc lui-même intérêt à un **registre public**, où chaque essai est inscrit avant d'être fait. Ce n'est pas une contrainte que l'on impose à ceux qui trichent. C'est ce qui permet aux autres d'être crus.
+
+::: {#exm-pe-imparfait}
+## Une honnêteté imparfaite
+
+Le laboratoire promet de publier la vérité. Un contrôle l'y oblige avec la probabilité $h$ ; sinon, il écrit toujours « bon ». Pour quels $h$ l'agence le croit-elle ? Combien obtient-il d'accords ?
+:::
+
+**Résolution.** « Bon » est écrit pour les bons produits, et pour une part $1 - h$ des mauvais. L'avis est $\frac{0{,}3}{0{,}3 + 0{,}7\,(1 - h)}$, qui vaut au moins $\frac12$ si $1 - h \le \frac37$, soit $h \ge \frac47 \approx 0{,}57$.
+
+**Résultat.** Un peu plus d'une fois sur deux suffit. Avec $h = \frac47$ exactement, il obtient $0{,}3 + 0{,}7 \times \frac37 = 60\,\%$ d'accords : **le maximum**. Une promesse que l'on tiendrait toujours ne lui rapporterait pas plus. Mais à $h = 0{,}5$, il n'obtient plus rien : la confiance ne baisse pas peu à peu, elle tombe d'un coup.
+
+La @fig-pe-orgcroire range ces cas, du point de vue du receveur.
+
+::: {#fig-pe-orgcroire}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 11mm, font=\small]
+  \node[boite=grisA, text width=70mm] (a) {On me montre une information favorable};
+  \node[decision, below=of a] (b) {Celui qui la montre\\ y gagne-t-il ?};
+  \node[decision, below=of b] (c) {Pouvait-il mentir,\\ ou se taire ?};
+  \node[decision, below=of c] (d) {Quelqu'un avait-il intérêt\\ à montrer le contraire ?};
+  \node[boite=orangeA, text width=70mm, below=of d] (e) {Je peux la croire. Elle est\\ faite pour me convaincre \textbf{de justesse}};
+  \node[boite=vertA, text width=43mm, right=of b] (r1) {La croire, si la source\\ est bonne (chapitre 1)};
+  \node[boite=rougeA, text width=43mm, right=of c] (r2) {Compter ce qu'il aurait\\ montré \textbf{dans tous les cas},\\ puis réviser};
+  \node[boite=vertA, text width=43mm, right=of d] (r3) {Son silence m'apprend\\ quelque chose aussi};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2); \draw[fleche] (d) -- node[etiq, above] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : dois-je croire ce que l'on me montre ?
+
+:::
+
+Le chapitre 5 reprendra le cas de celui qui ne peut pas mentir, mais qui peut se taire.
+
+::: {.portrait nom="Matthew Gentzkow" dates="né en 1975" lieux="Portland, Harvard, Chicago, Stanford" initiales="MG" image="images/portraits/gentzkow.jpg" index="Gentzkow, Matthew"}
+**Les journaux et la persuasion.** Né à Portland, dans l'Oregon, il grandit dans l'État de Washington. Il fait toutes ses études à Harvard, où il soutient sa thèse en 2004. Il enseigne à Chicago, puis à Stanford. Il étudie surtout les médias : ce qu'ils disent, qui les lit, et ce que cela change. Il reçoit en 2014 la médaille John Bates Clark, donnée à un économiste américain de moins de quarante ans.
+
+**Lien avec le chapitre.** Avec Emir Kamenica, son collègue de Chicago, il pose en 2011 la question du procureur et du juge. Ils ne demandent pas ce qu'un émetteur peut faire croire à un naïf, mais ce qu'il peut obtenir de quelqu'un qui raisonne parfaitement.
+
+::: {.plusloin}
+@KamenicaGentzkow2011 ; la notice de l'académie des sciences américaine [@NASGentzkow].
+:::
+:::
+
+## Regards et données {#sec-pe-regards}
+
+::: {.donnees titre="Ce que les revues n'ont pas dit"}
+Aux États-Unis, un laboratoire qui veut vendre un médicament doit déposer tous ses essais auprès de l'administration. Erick Turner et ses collègues ont repris les $74$ essais de $12$ antidépresseurs, et cherché ce que les revues scientifiques en avaient publié [@TurnerAl2008].
+
+**Ce qu'ils trouvent.** L'administration jugeait $38$ essais positifs : $37$ ont été publiés. Elle jugeait les $36$ autres négatifs ou douteux : $22$ n'ont pas été publiés, $11$ l'ont été d'une façon qui, selon les auteurs, les faisait paraître positifs, et $3$ comme négatifs (@fig-pe-turner). À lire les revues, $94\,\%$ des essais étaient positifs ; pour l'administration, $51\,\%$.
+
+**Lecture.** C'est l'@exm-pe-registre. L'administration, qui avait le registre, n'a pas été trompée. Le médecin, qui n'avait que les revues, voyait autre chose. Les auteurs n'attribuent pas la faute à un seul acteur : ne pas proposer un article, ou le refuser, produit le même résultat.
+:::
+
+::: {#fig-pe-turner}
+
+```{=latex}
+\begin{tikzpicture}[x=0.128cm, y=1cm]
+  \node[etiq, anchor=east] at (-1,1.75) {l'administration}; \node[etiq, anchor=east] at (-1,0.35) {les revues};
+  \fill[vertA!70] (0,1.4) rectangle (38,2.1); \fill[rougeA!55] (38,1.4) rectangle (74,2.1);
+  \fill[vertA!70] (0,0) rectangle (48,0.7); \fill[rougeA!55] (48,0) rectangle (51,0.7); \draw[draw=grisA, dashed] (51,0) rectangle (74,0.7);
+  \draw[draw=white, line width=1pt] (37,0) -- (37,0.7);
+  \node[etiq, text=white] at (19,1.75) {$38$ positifs}; \node[etiq, text=white] at (56,1.75) {$36$ négatifs ou douteux};
+  \node[etiq, text=white] at (18.5,0.35) {$37$}; \node[etiq, text=white] at (42.5,0.35) {$11$}; \node[etiq, text=rougeA, anchor=south] at (49.5,0.68) {$3$}; \node[etiq] at (62.5,0.35) {$23$ non publiés};
+  \draw[<->, draw=grisA] (0,-0.25) -- (48,-0.25); \node[etiq, anchor=north] at (24,-0.27) {présentés comme positifs : $48$ sur $51$};
+\end{tikzpicture}
+```
+
+Les mêmes $74$ essais, vus par l'administration et par les revues. Données de Turner et de ses collègues.
+
+:::
+
+::: {.donnees titre="Persuader, au laboratoire"}
+Fréchette, Lizzeri et Perego font jouer $384$ participants à New York [@FrechetteLizzeriPerego2022]. Une urne contient une boule rouge et deux bleues. Le receveur gagne s'il devine la couleur tirée ; l'émetteur gagne si le receveur dit « rouge ». L'émetteur choisit d'abord une règle pour ses messages. Il peut ensuite la changer, en ayant vu la boule, sauf si l'ordinateur l'oblige à la tenir. On mesure l'information envoyée par un nombre entre $0$ (rien) et $1$ (tout). Voici les moyennes d'une version de décembre 2021, quand les messages sont libres [@FrechetteLizzeriPerego2021].
+
+| obligé de tenir sa règle | théorie | observé |
+|:-----------------------------------|:-------:|:-------:|
+| une fois sur cinq | $0$ | $0{,}00$ |
+| quatre fois sur cinq | $0{,}50$ | $0{,}32$ |
+| toujours | $0{,}50$ | $0{,}34$ |
+
+**Lecture.** L'engagement compte, et dans le sens prévu. Sans lui, la parole ne vaut rien : c'est la @prp-pe-sans. Presque entier, il fait autant que total : c'est l'@exm-pe-imparfait. Mais les émetteurs en disent **moins** que ne le voudrait leur propre intérêt. Quand les messages sont vérifiables, c'est l'inverse : à engagement total, ils en disent plus que prévu ($0{,}77$ au lieu de $0{,}50$). La théorie n'explique pas cet écart. Selon les auteurs, un tiers environ des émetteurs se conduit comme si l'engagement n'existait pas.
+:::
+
+::: {.critique titre="Un receveur trop parfait"}
+**Il sait réviser.** Tout le chapitre suppose un receveur qui applique la règle de Bayes sans erreur. Au chapitre 1, onze médecins sur soixante y parvenaient. L'intérêt de l'hypothèse est ailleurs : même devant un receveur **parfait**, celui qui choisit la source garde un avantage. Avec un receveur qui se trompe, d'autres moyens s'y ajoutent.
+
+**Il sait qui lui parle.** L'agence connaît l'intérêt du laboratoire, l'essai et la part des bons produits. Dans la vie, on ignore souvent qui a payé l'étude. L'obligation de le dire n'est pas une question de morale : elle rend possible le calcul de ce chapitre.
+
+**Que faut-il interdire ?** Pas la persuasion : sans l'essai du laboratoire, l'agence n'aurait rien du tout, et ne serait pas plus mal. On peut déplacer le **choix de la source** : le donner au receveur, à un tiers, ou à un adversaire. C'est moins spectaculaire que de traquer les mensonges ; mais ici, il n'y a aucun mensonge à traquer.
+:::
+
+## Sur ordinateur {#sec-pe-numerique}
+
+### Tendre le fil
+
+Pour tendre le fil, on calcule $u$ sur une grille, et l'on garde les points du dessus de l'enveloppe convexe du nuage. La fonction `chull` de R la donne.
+
+```{r}
+#| label: pe-fil-r
+q <- seq(0, 1, by = 0.01)
+fil <- function(u) {                   # recouvrante, sur la grille
+  k <- sort(chull(c(q, 1, 0), c(u, -1, -1)))
+  k <- k[k <= length(q)]
+  approx(q[k], u[k], q)$y
+}
+marche <- function(seuils, gains)      # gains en escalier
+  c(0, gains)[1 + findInterval(q + 1e-9, seuils)]
+en <- function(U, p) round(U[round(100 * p) + 1], 3)
+
+labo <- marche(0.5, 1)
+en(fil(labo), c(.1, .3, .5))           # attendu : 0.2 0.6 1
+sauter <- marche(c(.4, .8), c(1, 3)); garder <- marche(c(.4, .8), c(1.5, 2))
+c(en(fil(sauter), .5), en(fil(garder), c(.3, .5)))
+# attendu : 1.875 1.125 1.625
+
+# simulation : 100 000 produits, l'essai choisi par le laboratoire
+set.seed(2); N <- 1e5
+bon <- runif(N) < 0.3
+positif <- bon | runif(N) < 3 / 7
+round(c(accords = mean(positif), avis = mean(bon[positif]),
+        agence = mean(positif * (2 * bon - 1))), 2)
+# attendu : environ 0.6 0.5 0
+
+# le registre : n essais possibles, un seul montré
+n <- 1:5; faux <- 1 - 0.8^n
+avis <- 0.3 / (0.3 + 0.7 * faux)
+round(rbind(avis, accords = (avis >= 0.5) * (0.3 + 0.7 * faux)), 2)
+```
+
+### Conseiller avec un programme linéaire
+
+Le @lem-pe-un-par-acte dit que l'émetteur ne choisit que des chances de recommander : c'est un programme linéaire. La machine ne connaît pas la règle du @thm-pe-ordre. Voyons si elle la retrouve, et si elle retrouve le prix du doute.
+
+```{python}
+#| label: pe-conseil-python
+import numpy as np
+from scipy.optimize import linprog
+
+def conseil(p, d):                     # chances de oui, part, prix du doute
+    p, d = np.array(p, float), np.array(d, float)
+    r = linprog(-p, A_ub=[-p * d], b_ub=[0], bounds=(0, 1))
+    return r.x, -r.fun, -r.ineqlin.marginals[0]
+
+def ordre(p, d):                       # la règle : moindres dommages d'abord
+    p, d = np.array(p, float), np.array(d, float)
+    y = (d >= 0).astype(float); B = (p * d * y).sum()
+    for i in sorted(np.where(d < 0)[0], key=lambda i: -d[i]):
+        y[i] = min(1, B / (p[i] * -d[i])); B -= p[i] * -d[i] * y[i]
+    return y, (p * y).sum()
+
+y, part, prix = conseil([.2, .3, .5], [30, -10, -20])
+print(y.round(2), round(part, 3), round(prix, 3))
+# attendu : 1 1 0.3 0.65 0.05
+print(round(conseil([.2, .3, .5], [32, -10, -20])[1], 3))
+# attendu : 0.67
+
+h = np.random.default_rng(4); ecart = 0
+for _ in range(300):                   # 300 problèmes à six états
+    p, d = h.dirichlet(np.ones(6)), h.normal(-10, 20, 6)
+    if p @ d < 0 and (d > 0).any():
+        ecart = max(ecart, abs(conseil(p, d)[1] - ordre(p, d)[1]))
+print(ecart < 1e-7)                    # attendu : True
+```
+
+**Ce que montrent les nombres.** Sur des problèmes à six états tirés au hasard, la machine ne fait jamais mieux que la règle que l'on applique à la main.
+
+## Synthèse {#sec-pe-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Persuader** : choisir, à l'avance et au grand jour, la source que l'autre verra.
+- **Une seule contrainte** : la moyenne des avis révisés est l'avis de départ. Tout le reste est possible.
+- **Le fil** : le mieux que l'on puisse obtenir est la plus petite fonction concave au-dessus de ce que rapporte chaque avis.
+- **Deux actes, un seuil $r$** : on obtient un oui avec la chance $\frac pr$, et l'autre n'y gagne rien.
+- **Plusieurs états** : faire passer les mauvais cas par dommage croissant, jusqu'à épuiser la confiance.
+- **Deux voix opposées** font sortir la vérité ; deux voix du même côté, non.
+- **Sans engagement**, plus personne n'est cru. Celui qui persuade a besoin de garanties autant que celui qui l'écoute.
+:::
+
+La @fig-pe-demonstrations montre l'ordre des démonstrations, et le @tbl-pe-methodes rassemble les méthodes.
+
+::: {#fig-pe-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {La moyenne des avis\\ (\emph{chapitre 1})};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{La plus grande}\\ chance d'un oui};
+  \node[boite=orangeA, text width=37mm, right=of b1] (c1) {\textbf{Exiger davantage}};
+  \node[boite=bleuA, text width=37mm, below=of a1] (a2) {\textbf{Tout partage}\\ est possible};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Recouvrir}};
+  \node[boite=vertA, text width=37mm, below=of c1] (c2) {\textbf{Tout cacher},\\ tout montrer};
+  \node[boite=bleuA, text width=37mm, below=of a2] (a3) {\textbf{Un signal par acte}};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {\textbf{L'ordre}\\ des dommages};
+  \node[boite=orangeA, text width=37mm, below=of c2] (c3) {\textbf{Le prix}\\ du doute};
+  \node[boite=rougeA, text width=37mm, below=of a3] (a4) {\textbf{Sans engagement}};
+  \node[boite=orangeA, text width=37mm, below=of b3] (b4) {\textbf{Rien pour}\\ le receveur};
+  \node[boite=violetA, text width=37mm, below=of c3] (c4) {\textbf{Deux voix}\\ contraires};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a3) -- (b2); \draw[fleche] (a3) -- (b3); \draw[fleche] (b3) -- (c3); \draw[fleche] (a3) -- (b4);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le cas sans engagement repose lui aussi sur la moyenne des avis ; celui des deux voix se démontre directement.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Combien de oui, au mieux ? | Diviser $p$ par le seuil (@exm-pe-laboratoire) | une division |
+| Cette source existe-t-elle ? | Vérifier la moyenne (@exm-pe-fabriquer) | `sum(m * q)` |
+| Que faut-il montrer ? | Tendre le fil (@exm-pe-sauter) | `fil()` |
+| Qui recommander ? | Dépenser la confiance (@exm-pe-ecole) | `conseil()`, `ordre()` |
+| Dois-je le croire ? | Qu'aurait-il montré sinon ? (@fig-pe-orgcroire) | le tableau du registre |
+
+: Méthodes du chapitre {#tbl-pe-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** Les mêmes sources, mais choisies par celui qui s'en sert.
+- ***Théorie des jeux*, chapitre 10.** Parler sans engagement : le conseiller partial, et ses mots vagues.
+- ***Mathématiques 3*, chapitres 3 et 8.** Des mélanges avec peu de points ; la dualité, d'où vient le prix du doute.
+- ***Microéconomie avancée*, chapitre 11.** Vendre à des inconnus : amener l'autre à dire ce qu'il sait. Ici, c'est lui qui apprend.
+- **Chapitre 5.** Montrer : ne pas pouvoir mentir, mais pouvoir se taire.
+- **Chapitre 9.** Prêter : qui choisit celui qui note l'emprunteur ?
+:::
+
+**Retour au problème.** *Peut-on faire changer d'avis quelqu'un qui n'est pas dupe, sans lui mentir ?* Oui : en choisissant ce qu'il verra. Le laboratoire double ses accords devant une agence qui sait tout de ses intentions. Il ne lui a rien caché. Il a posé la question à laquelle il voulait qu'elle réponde. Aussi, devant une étude, une note ou une mention, la bonne question n'est pas seulement « est-ce vrai ? ». C'est aussi : « qui a choisi de mesurer **cela** ? »
+
+## Questions de compréhension {#sec-pe-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si je connais l'intérêt de celui qui me parle, il ne peut plus m'influencer. »
+
+*Réponse.* Faux. L'agence connaît tout du laboratoire, et elle accepte deux fois plus qu'elle ne le ferait en sachant la vérité (@exm-pe-laboratoire).
+
+**Question 2.** « On peut concevoir une étude qui rendra le public plus confiant à coup sûr. »
+
+*Réponse.* Faux. La moyenne des avis ne bouge pas : si l'étude peut l'augmenter, elle peut aussi le faire baisser.
+
+**Question 3.** « Il est toujours utile de ménager un client que l'on a déjà. »
+
+*Réponse.* Faux. Si la grande commande rapporte assez, il vaut mieux risquer de le perdre (@exm-pe-sauter).
+
+**Question 4.** « Une mention donnée à deux élèves sur trois n'apporte rien à l'employeur. »
+
+*Réponse.* Elle change ce qu'il fait : il embauche, alors qu'il n'embauchait personne. Mais en moyenne, elle ne lui rapporte rien (@prp-pe-rien).
+
+**Question 5.** « Plus il y a d'experts, mieux on est informé. »
+
+*Réponse.* Pas s'ils ont tous le même intérêt (@exm-pe-allies). Deux experts aux intérêts opposés suffisent.
+
+**Question 6.** « Un registre public des essais nuit aux laboratoires. »
+
+*Réponse.* Faux dans l'@exm-pe-registre : sans lui, l'agence refuse tout, même les bons produits.
+
+## Exercices corrigés {#sec-pe-exercices}
+
+Tous les nombres sont fictifs. Sauf mention contraire, il y a deux états, *bon* et *mauvais*, un avis est la chance de *bon*, l'émetteur veut un *oui* et il est engagé. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Fabriquer une source
+
+::: {#exr-pe-01}
+## Un receveur peu exigeant
+
+On part de $0{,}2$. Le receveur dit oui à partir de $0{,}25$. Quelle est la plus grande chance d'un oui ? Quelle source la donne ?
+:::
+
+**Solution.** $\frac{0{,}2}{0{,}25} = 0{,}8$. Le signal favorable est toujours donné si l'état est bon, et avec la chance $\frac{0{,}2 \times 0{,}75}{0{,}8 \times 0{,}25} = 0{,}75$ sinon. Vérification : $0{,}2 + 0{,}8 \times 0{,}75 = 0{,}8$.
+
+::: {#exr-pe-02}
+## Deux avis tranchés
+
+On part de $0{,}3$, et l'on veut finir en $0{,}1$ ou en $0{,}9$. Trouver les poids et la source.
+:::
+
+**Solution.** $0{,}9\,m + 0{,}1\,(1 - m) = 0{,}3$ : $m = \frac14$. Le signal favorable a la chance $\frac{0{,}25 \times 0{,}9}{0{,}3} = 0{,}75$ si l'état est bon, et $\frac{0{,}25 \times 0{,}1}{0{,}7} \approx 0{,}036$ sinon. Il est très fiable, et rare : un avis fort se paie en fréquence.
+
+::: {#exr-pe-03}
+## Retrouver le départ
+
+Une source conduit à $0{,}2$, $0{,}5$ et $0{,}9$, avec les chances $0{,}5$, $0{,}3$ et $0{,}2$. De quel avis partait-on ? Les mêmes trois avis sont-ils possibles en partant de $0{,}1$ ? de $0{,}85$ ?
+:::
+
+**Solution.** $0{,}1 + 0{,}15 + 0{,}18 = 0{,}43$. De $0{,}1$ : non, tous les avis visés sont au-dessus. De $0{,}85$ : oui, avec d'autres poids, par exemple $0{,}9$ presque toujours. Il faut que le départ soit **entre** les arrivées.
+
+::: {#exr-pe-04}
+## Bon pour lui, ou bon pour tous ?
+
+Le laboratoire de l'@exm-pe-laboratoire hésite entre son essai et le bulletin ordinaire du chapitre 1, juste $0{,}8$ dans les deux états. Lequel lui donne le plus d'accords ? L'un des deux est-il meilleur pour tous les usages, au sens de Blackwell ?
+:::
+
+**Solution.** *Le bulletin* : positif avec la chance $0{,}24 + 0{,}14 = 0{,}38$ ; l'avis est alors $\frac{0{,}24}{0{,}38} \approx 0{,}63$, et l'agence accepte : $38\,\%$, contre $60\,\%$. *Blackwell* : on compare les courbes (@def-sv-courbe). L'essai choisi passe par $f = \frac37$, $h = 1$ ; le bulletin, par $f = 0{,}2$, $h = 0{,}8$. En $f = 0{,}2$, l'essai est à $0{,}2 \times \frac73 \approx 0{,}47 < 0{,}8$. En $f = \frac37$, le bulletin est à $0{,}8 + 0{,}2 \times \frac{0{,}229}{0{,}8} \approx 0{,}86 < 1$. Les courbes se croisent : aucun n'est meilleur pour tous. L'essai choisi n'est pas « mauvais ». Il est taillé pour **une** décision.
+
+### Tendre le fil
+
+::: {#exr-pe-05}
+## Creux ou bosse
+
+Que faut-il montrer si $u(q) = q^2$ ? si $u(q) = \sqrt q$ ? Calculer ce que l'on gagne, en partant de $0{,}3$.
+:::
+
+**Solution.** *$q^2$ est convexe* : tout montrer. On gagne $1$ trois fois sur dix : $0{,}3$, au lieu de $0{,}09$. *$\sqrt q$ est concave* : se taire. On garde $\sqrt{0{,}3} \approx 0{,}55$ ; tout montrer ne donnerait que $0{,}3$.
+
+::: {#exr-pe-06}
+## Deux chemins aussi bons
+
+Un client commande peu à partir de $0{,}25$ (gain $1$), et beaucoup à partir de $0{,}75$ (gain $3$). On part de $0{,}5$. Trouver deux meilleures sources différentes.
+:::
+
+**Solution.** Le fil va de $(0, 0)$ à $(0{,}75 ; 3)$, avec une pente de $4$. En $0{,}25$, il est à $1$ : il touche **juste** la petite marche. $U(0{,}5) = 2$. *Première source* : $0$ et $0{,}75$, avec les poids $\frac13$ et $\frac23$. *Seconde* : $0{,}25$ et $0{,}75$, à parts égales : $\frac{1 + 3}2 = 2$. Risquer de perdre le client, ou le garder : ici, c'est égal.
+
+::: {#exr-pe-07}
+## Garder le doute
+
+Un organisateur gagne $1$ si le public trouve l'issue d'un match incertaine, c'est-à-dire s'il donne à l'équipe locale une chance comprise entre $0{,}4$ et $0{,}6$ ; sinon $0$. Tracer $U$. Que fait-il en partant de $0{,}3$ ? de $0{,}5$ ? de $0{,}8$ ?
+:::
+
+**Solution.** Le fil monte de $(0, 0)$ à $(0{,}4 ; 1)$, reste à $1$ jusqu'en $0{,}6$, puis descend jusqu'à $(1, 0)$ (@fig-pe-doute). *$0{,}3$* : mener en $0$ ou en $0{,}4$ : $\frac{0{,}3}{0{,}4} = 0{,}75$. *$0{,}5$* : ne rien dire : $1$. *$0{,}8$* : mener en $0{,}6$ ou en $1$ : $\frac{1 - 0{,}8}{1 - 0{,}6} = 0{,}5$. Pour entretenir le doute, il faut parfois le **lever**.
+
+::: {#fig-pe-doute}
+
+```{=latex}
+\begin{tikzpicture}[x=8.6cm, y=3.1cm]
+  \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {avis $q$}; \draw[axe] (0,0) -- (0,1.2) node[above, etiq] {gain};
+  \foreach \y/\t in {0.5/{0{,}5},0.75/{0{,}75},1/1} {\draw (-0.007,\y) -- (0.007,\y); \node[etiq, anchor=east] at (-0.014,\y) {$\t$};} \foreach \x/\t in {0/0,0.3/{0{,}3},0.4/{0{,}4},0.6/{0{,}6},0.8/{0{,}8},1/1} {\node[etiq, anchor=north] at (\x,-0.03) {$\t$};}
+  \draw[draw=bleuA, line width=2.2pt] (0,0) -- (0.4,0); \draw[draw=bleuA, line width=2.2pt] (0.4,1) -- (0.6,1); \draw[draw=bleuA, line width=2.2pt] (0.6,0) -- (1,0); \draw[draw=orangeA, line width=1.3pt] (0,0) -- (0.4,1.025) -- (0.6,1.025) -- (1,0);
+  \draw[draw=vertA, line width=1.8pt] (0.3,0) -- (0.3,0.75); \draw[draw=vertA, line width=1.8pt] (0.8,0) -- (0.8,0.5); \draw[repere] (0,0.75) -- (0.3,0.75); \draw[repere] (0,0.5) -- (0.8,0.5); \foreach \x/\y in {0/0,0.4/1,0.6/1,1/0} \node[pt=orangeA, inner sep=2pt] at (\x,\y) {};
+  \node[etiq, text=orangeA, anchor=west] at (0.74,0.8) {$U$}; \node[etiq, text=bleuA, anchor=north] at (0.5,0.97) {$u$};
+\end{tikzpicture}
+```
+
+L'organisateur qui veut garder le suspense.
+
+:::
+
+::: {#exr-pe-08}
+## Moins de contrôles
+
+La police de l'@exm-pe-controles n'a plus que $20$ jours de contrôle sur $100$. Les conducteurs ralentissent à partir d'une chance de $0{,}4$. Combien de jours ralentissent-ils, au mieux ? Et si elle avait $45$ jours ?
+:::
+
+**Solution.** $\frac{0{,}2}{0{,}4} = 0{,}5$ : cinquante jours, où l'on place les vingt contrôles. Avec $45$ jours, la chance est déjà de $0{,}45 \ge 0{,}4$ tous les jours : il ne faut **rien** annoncer, et l'on ralentit toujours.
+
+### Celui que l'on persuade
+
+::: {#exr-pe-09}
+## Quand l'erreur coûte cher
+
+L'agence perd maintenant $2$ pour un mauvais produit autorisé, et gagne toujours $1$ pour un bon. On part de $0{,}3$. Calculer son seuil, la part des accords et son gain.
+:::
+
+**Solution.** Elle accepte si $q - 2\,(1 - q) \ge 0$ : $q \ge \frac23$. Il y a $\frac{0{,}3}{2/3} = 45\,\%$ d'accords, dont $30$ bons et $15$ mauvais. Gain : $30 - 2 \times 15 = 0$. Craindre davantage l'erreur la protège mieux, mais ne lui laisse toujours rien.
+
+::: {#exr-pe-10}
+## Quelle exigence ?
+
+Dans la @prp-pe-exigence, avec $p = 0{,}3$, quelle exigence donne à l'agence les deux tiers de ce que lui donnerait un essai parfait ? Combien y a-t-il alors d'accords ?
+:::
+
+**Solution.** On cherche $0{,}3 \times \frac{2r - 1}r = 0{,}2$, soit $0{,}6\,r - 0{,}3 = 0{,}2\,r$ et $r = 0{,}75$. Il y a $\frac{0{,}3}{0{,}75} = 40\,\%$ d'accords.
+
+::: {#exr-pe-11}
+## Une agence qui peut vérifier
+
+L'agence peut, après l'essai du laboratoire, faire elle-même un essai parfait, qui lui coûte $k = 0{,}2$. *a.* À partir de quel avis accepte-t-elle sans vérifier ? *b.* Quel essai le laboratoire choisit-il ? *c.* L'agence vérifie-t-elle en fin de compte ? Qu'a-t-elle gagné à pouvoir le faire ?
+:::
+
+**Solution.** *a.* À l'avis $q$, accepter rapporte $2q - 1$ ; vérifier, $q - 0{,}2$ ; refuser, $0$. Elle accepte sans vérifier si $2q - 1 \ge q - 0{,}2$, soit $q \ge 0{,}8$. Elle vérifie entre $0{,}2$ et $0{,}8$, et refuse au-dessous.
+
+*b.* Le gain du laboratoire est $u(q) = 0$ sous $0{,}2$, $q$ entre $0{,}2$ et $0{,}8$ (la vérification trouve les bons), et $1$ à partir de $0{,}8$. Le fil va de $(0, 0)$ à $(0{,}8 ; 1)$ : il passe au-dessus de $q$. Le laboratoire mène donc l'agence en $0$ ou en $0{,}8$, et obtient $\frac{0{,}3}{0{,}8} = 37{,}5\,\%$ d'accords.
+
+*c.* Elle ne vérifie **jamais**. Elle gagne pourtant $0{,}375 \times 0{,}6 = 0{,}225$, au lieu de $0$. Sans laboratoire, elle aurait vérifié elle-même, et gagné $0{,}3 - 0{,}2 = 0{,}1$. Pouvoir vérifier vaut mieux que vérifier : la menace rend l'essai honnête, sans coûter un dinar.
+
+::: {#exr-pe-12}
+## Jamais perdant
+
+Montrer que, quelle que soit la source choisie par l'émetteur, un receveur qui n'a que cette décision à prendre ne gagne jamais moins que sans information. Cela contredit-il l'idée que la persuasion peut lui nuire ?
+:::
+
+**Solution.** C'est la @prp-sv-positive : une source n'a jamais une valeur négative pour celui qui décide seul. La persuasion ne lui nuit pas par rapport au **silence**. Elle peut lui nuire par rapport à ce qu'il aurait appris autrement : si l'essai du laboratoire remplace un essai indépendant, l'agence perd $0{,}3$.
+
+### Conseiller
+
+::: {#exr-pe-13}
+## Une école moins bien lotie
+
+Dans l'@exm-pe-ecole, il n'y a plus que $10\,\%$ de forts, avec $30\,\%$ de moyens et $60\,\%$ de faibles. À qui donner la mention ?
+:::
+
+**Solution.** Confiance : $3$. Les moyens coûtent $3$ : on les recommande tous, et il ne reste rien. $40\,\%$ d'embauchés, aucun faible. Chaque fort « porte » trois moyens : la mention vaut ce que valent les meilleurs.
+
+::: {#exr-pe-14}
+## Quatre sortes de projets
+
+Un bureau conseille une banque. Les projets rapportent à la banque $50$, $-5$, $-20$ ou $-100$, dans les proportions $0{,}2$, $0{,}2$, $0{,}3$ et $0{,}3$. Le bureau est payé à chaque prêt accordé. Quels projets recommande-t-il ? Quel est le prix du doute ?
+:::
+
+**Solution.** Confiance : $10$. Les projets à $-5$ coûtent $1$ ; ceux à $-20$, $6$ ; il reste $3$. Ceux à $-100$ coûteraient $30$ : on en recommande un sur dix. En tout $0{,}2 + 0{,}2 + 0{,}3 + 0{,}03 = 73\,\%$ de prêts. Prix du doute : $\frac1{100}$. À ce stade, une unité de confiance ne permet presque plus rien : le conseiller dépense la fin de son crédit dans des désastres.
+
+::: {#exr-pe-15}
+## Quand l'école préfère les faibles
+
+L'école de l'@exm-pe-ecole reçoit $3$ pour chaque élève faible embauché, et $1$ pour les autres. Que devient sa mention ?
+:::
+
+**Solution.** Ce qui compte est maintenant ce que rapporte une unité de confiance : $\frac3{20} = 0{,}15$ pour un faible, $\frac1{10} = 0{,}1$ pour un moyen. On commence par les faibles : $\frac6{10}$ d'entre eux épuisent la confiance. Sont embauchés les forts et $30\,\%$ de faibles : $50\,\%$ des élèves, pour un gain de $0{,}2 + 0{,}9 = 1{,}1$. (La mention d'avant donnait $0{,}2 + 0{,}3 + 0{,}45 = 0{,}95$.) Aucun moyen n'a la mention, alors que des faibles l'ont. Un classement surprenant révèle souvent ce que gagne celui qui classe.
+
+::: {#exr-pe-16}
+## Une bonne année
+
+Cette année, l'école a $40\,\%$ de forts, $30\,\%$ de moyens et $30\,\%$ de faibles. Quelle mention choisit-elle ?
+:::
+
+**Solution.** Sans mention, l'employeur gagne $12 - 3 - 6 = 3 > 0$ : il embauche tout le monde. L'école n'a donc **rien** à dire : $100\,\%$. Si elle distinguait ses élèves, elle ne pourrait qu'en perdre. Les établissements les plus réputés peuvent être les moins précis sur leurs notes.
+
+### Plusieurs émetteurs
+
+::: {#exr-pe-17}
+## Un contrôle après coup
+
+Le laboratoire garde l'essai de l'@exm-pe-laboratoire. Un organisme indépendant soumet ensuite les produits positifs à un bulletin juste $0{,}8$. Combien d'accords ? Que gagne l'agence ?
+:::
+
+**Solution.** Après l'essai positif, l'avis est $\frac12$ ; après le second, $0{,}8$ ou $0{,}2$. L'agence n'accepte que dans le premier cas, une fois sur deux : $30\,\%$ d'accords. Elle gagne $0{,}3 \times (0{,}8 - 0{,}2) = 0{,}18$, au lieu de $0$. L'essai choisi l'avait amenée au point où elle hésite le plus : c'est là qu'une seconde source vaut le plus cher. (Un laboratoire prévoyant changerait alors son essai.)
+
+::: {#exr-pe-18}
+## Il faut être deux
+
+Dans l'@exm-pe-concurrent, montrer que si l'un des deux émetteurs montre tout, l'autre peut choisir n'importe quelle source sans gagner ni perdre. « Le laboratoire montre tout, le concurrent ne montre rien » est-il un équilibre ? Et l'inverse ?
+:::
+
+**Solution.** Si l'un montre tout, le receveur connaît l'état, et le signal de l'autre ne change plus rien. *Le laboratoire seul* : ce n'est pas un équilibre. Le concurrent se tait ; le laboratoire reviendrait à son essai, et passerait de $30$ à $60\,\%$ d'accords. *Le concurrent seul* : non plus. S'il se taisait lui aussi, l'agence en resterait à $0{,}3$, et refuserait tout : il y gagnerait. Chacun ne dit la vérité que parce que l'autre la dirait à sa place.
+
+::: {#exr-pe-19}
+## Deux alliés mal accordés
+
+Dans l'@exm-pe-allies, montrer que « chacun choisit l'essai parfait » est aussi un équilibre. Lequel des deux équilibres les laboratoires préfèrent-ils ? et l'agence ?
+:::
+
+**Solution.** Si l'autre montre tout, mon essai ne change rien : je n'ai rien à gagner à en changer. C'est un équilibre, avec $30\,\%$ d'accords. Les laboratoires préfèrent l'autre ($60\,\%$), l'agence celui-ci ($0{,}3$ au lieu de $0$). Une information dévoilée par l'un ne peut plus être reprise par l'autre.
+
+### Sans garantie
+
+::: {#exr-pe-20}
+## Un essai plus sévère
+
+Dans l'@exm-pe-registre, un mauvais produit ne réussit plus qu'une fois sur dix. Combien d'essais cachés l'agence peut-elle tolérer ? Combien d'accords y a-t-il alors, au plus ?
+:::
+
+**Solution.** Il faut $1 - 0{,}9^n \le \frac37$, soit $0{,}9^n \ge \frac47 \approx 0{,}571$. Or $0{,}9^5 = 0{,}590$ et $0{,}9^6 = 0{,}531$ : jusqu'à $5$ essais. Avec $5$ : $0{,}3 + 0{,}7 \times 0{,}410 = 58{,}7\,\%$ d'accords, presque le maximum. Un essai plus sévère laisse plus de liberté à celui qui le fait.
+
+::: {#exr-pe-21}
+## Combien d'honnêteté ?
+
+Dans l'@exm-pe-imparfait, on part de $p$, avec un seuil de $\frac12$. Quelle est la plus petite honnêteté $h$ qui suffise ? La calculer pour $p = 0{,}4$, $0{,}3$ et $0{,}1$.
+:::
+
+**Solution.** $\frac p{p + (1 - p)(1 - h)} \ge \frac12$ équivaut à $1 - h \le \frac p{1 - p}$, donc $h = 1 - \frac p{1 - p}$. On trouve $\frac13$, $\frac47 \approx 0{,}57$ et $\frac89 \approx 0{,}89$. Plus la nouvelle est surprenante, plus il faut être fiable pour la faire croire.
+
+::: {#exr-pe-22}
+## Un essai qui se trompe aussi sur les bons
+
+Un bon produit réussit l'essai neuf fois sur dix, un mauvais deux fois sur dix. Le laboratoire peut faire jusqu'à $n$ essais et ne montrer qu'un succès. Que décide l'agence pour $n = 1$, $2$ et $3$ ?
+:::
+
+**Solution.** Chances d'au moins un succès : $0{,}9$, $0{,}99$ et $0{,}999$ pour un bon ; $0{,}2$, $0{,}36$ et $0{,}488$ pour un mauvais. *Avis après un succès* : $\frac{0{,}27}{0{,}27 + 0{,}14} \approx 0{,}66$ ; $\frac{0{,}297}{0{,}297 + 0{,}252} \approx 0{,}54$ ; $\frac{0{,}2997}{0{,}2997 + 0{,}3416} \approx 0{,}47$. Elle accepte, accepte, refuse. Les accords sont de $41\,\%$, $54{,}9\,\%$ et $0$.
+
+::: {#exr-pe-23}
+## Des naïfs dans la salle
+
+Un vendeur n'est pas engagé. Une part $x$ des clients est naïve, et croit tout ce qu'il dit ; les autres raisonnent. Les clients achètent si leur avis est d'au moins $\frac12$ ; on part de $0{,}3$. Que dit le vendeur ? Combien vend-il ? À partir de quel $x$ préfère-t-il ne **pas** pouvoir s'engager ?
+:::
+
+**Solution.** Il dit toujours « c'est bon ». Les naïfs achètent, les autres non (@prp-pe-sans) : il vend à $x$. *Engagé*, il ferait l'essai de l'@exm-pe-laboratoire. Les naïfs croient alors tout signal favorable, les autres le croient à $\frac12$ : tous achètent, dans $60\,\%$ des cas. Il préfère donc rester libre si $x > 0{,}6$. S'il y a peu de naïfs, les vendeurs eux-mêmes demanderont des contrôles ; s'il y en a beaucoup, non.
+
+::: {#exr-pe-24}
+## Synthèse : une note sur la porte des restaurants
+
+Dans une ville, $30\,\%$ des restaurants sont *propres*, $30\,\%$ *moyens* et $40\,\%$ *sales*. Un client gagne $20$ en mangeant dans un restaurant propre ; il perd $5$ dans un moyen, et $25$ dans un sale. Il ne voit pas la cuisine. Les restaurants veulent des clients. On va afficher une note sur la porte.
+
+1. Que se passe-t-il sans note ?
+2. La mairie affiche toute la vérité. Combien de restaurants ont des clients ? Que gagne un client, en moyenne sur l'ensemble des restaurants ?
+3. Le syndicat des restaurateurs choisit la règle d'attribution d'un label, et s'y tient. Laquelle ? Mêmes questions.
+4. Combien de niveaux de note faut-il, dans chaque cas ?
+5. Un restaurant sale peut devenir propre, à ses frais. Qu'y gagne-t-il, avec chaque note ? Et un restaurant moyen ?
+6. Les clients peuvent-ils obtenir mieux que le label, si c'est le syndicat qui le délivre ?
+:::
+
+**Solution.** *1.* $0{,}3 \times 20 - 0{,}3 \times 5 - 0{,}4 \times 25 = 6 - 1{,}5 - 10 = -5{,}5$ : personne n'entre, même chez les propres.
+
+*2.* Seuls les propres ont des clients : $30\,\%$. Le client gagne $0{,}3 \times 20 = 6$.
+
+*3.* La confiance est $6$ (@thm-pe-ordre). Tous les propres ; tous les moyens, pour $1{,}5$ ; il reste $4{,}5$, et les sales coûteraient $10$ : $45\,\%$ d'entre eux ont le label (@fig-pe-restaurants). En tout $0{,}3 + 0{,}3 + 0{,}18 = 78\,\%$ des restaurants. Le client gagne $6 - 1{,}5 - 4{,}5 = 0$.
+
+*4.* Deux dans chaque cas : le client n'a que deux actes, entrer ou non (@lem-pe-un-par-acte). Une échelle à cinq étoiles ne sert que si certains clients ont des goûts, ou des craintes, différents.
+
+*5.* On compte en chances d'avoir des clients. *Avec la note de la mairie* : passer de sale à propre fait passer de $0$ à $1$ ; de moyen à propre, de $0$ à $1$ aussi. *Avec le label* : de sale à propre, de $0{,}45$ à $1$, soit $0{,}55$ ; de moyen à propre, **rien**. Le label retire toute raison de s'améliorer à ceux qui en étaient le plus près.
+
+*6.* Oui, s'ils savent être exigeants ensemble, comme l'agence de la @prp-pe-exigence, ou si quelqu'un a l'intérêt contraire et peut le montrer (@thm-pe-opposes) : un journal, un concurrent, une association.
+
+**Interprétation.** À première vue, le label du syndicat fait vivre plus de restaurants, et ne trompe personne. Mais il laisse les clients au point où ils étaient sans lui, et il endort les moyens. La question « faut-il une note ? » en cache une autre, qui compte plus : **qui en écrit la règle ?**
+
+::: {#fig-pe-restaurants}
+
+```{=latex}
+\begin{tikzpicture}[x=0.098cm, y=1cm]
+  \foreach \y/\t in {1.4/{note de la mairie},0/{label du syndicat}} \node[etiq, anchor=east] at (-2,\y+0.35) {\t};
+  \fill[vertA!75] (0,1.4) rectangle (30,2.1); \fill[orangeA!22] (30,1.4) rectangle (60,2.1); \fill[rougeA!18] (60,1.4) rectangle (100,2.1);
+  \fill[vertA!75] (0,0) rectangle (30,0.7); \fill[orangeA!75] (30,0) rectangle (60,0.7); \fill[rougeA!65] (60,0) rectangle (78,0.7); \fill[rougeA!18] (78,0) rectangle (100,0.7);
+  \foreach \y in {0,1.4} {\draw[draw=grisA] (0,\y) rectangle (100,\y+0.7); \foreach \x in {30,60} \draw[draw=grisA] (\x,\y) -- (\x,\y+0.7);} \draw[draw=grisA] (78,0) -- (78,0.7);
+  \node[etiq] at (15,2.4) {propres}; \node[etiq] at (45,2.4) {moyens}; \node[etiq] at (80,2.4) {sales};
+  \node[etiq, text=white] at (15,1.75) {$30$}; \node[etiq, text=white] at (15,0.35) {$30$}; \node[etiq, text=white] at (45,0.35) {$30$}; \node[etiq, text=white] at (69,0.35) {$18$};
+  \node[etiq, anchor=west] at (102,1.75) {client : $+6$}; \node[etiq, anchor=west] at (102,0.35) {client : $0$};
+\end{tikzpicture}
+```
+
+En couleur foncée, les restaurants où l'on entre, sur cent.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-pe-c1}
+## Un départ, un seuil
+
+On part de $0{,}25$, avec un seuil de $\frac12$. Quelle est la plus grande chance d'un oui ?
+:::
+
+*Réponse.* $\frac12$.
+
+::: {#exr-pe-c2}
+## Une petite chance
+
+On part de $0{,}1$, avec un seuil de $0{,}2$. Même question. Quelle est la chance d'un signal favorable si l'état est mauvais ?
+:::
+
+*Réponse.* $\frac12$ ; $\frac49 \approx 0{,}44$.
+
+::: {#exr-pe-c3}
+## Un partage symétrique
+
+On part de $\frac12$, et l'on veut finir en $0{,}25$ ou en $0{,}75$. Donner la source.
+:::
+
+*Réponse.* Un bulletin juste $0{,}75$ dans les deux états.
+
+::: {#exr-pe-c4}
+## Une grande marche lointaine
+
+$u$ vaut $0$, puis $1$ à partir de $0{,}5$, puis $2$ à partir de $0{,}9$. On part de $0{,}7$. Que vaut $U$ ? Où mène-t-on l'avis ?
+:::
+
+*Réponse.* $\frac{14}9 \approx 1{,}56$ ; en $0$ ou en $0{,}9$.
+
+::: {#exr-pe-c5}
+## Très sévère
+
+Dans la @prp-pe-exigence, $p = 0{,}3$ et $r = 0{,}9$. Part des accords et gain de l'agence ?
+:::
+
+*Réponse.* $\frac13$ et $0{,}267$.
+
+::: {#exr-pe-c6}
+## Des moyens plus décevants
+
+Dans l'@exm-pe-ecole, l'employeur perd $15$ avec un moyen. Combien d'embauchés ?
+:::
+
+*Réponse.* $57{,}5\,\%$.
+
+::: {#exr-pe-c7}
+## Un essai trop facile
+
+Un mauvais produit réussit l'essai trois fois sur dix, un bon toujours, et l'on part de $0{,}3$. Combien d'essais cachés l'agence tolère-t-elle ?
+:::
+
+*Réponse.* Un seul : à deux, l'avis tombe à $0{,}46$.
+
+::: {#exr-pe-c8}
+## Programmer le fil
+
+Avec la fonction `fil`, retrouver les valeurs de l'@exr-pe-07 en $0{,}3$, $0{,}5$ et $0{,}8$.
+:::
+
+*Réponse.* $0{,}75$, $1$ et $0{,}5$.
