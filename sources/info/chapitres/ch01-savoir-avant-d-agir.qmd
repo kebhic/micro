@@ -1,0 +1,1323 @@
+# Savoir avant d'agir {#sec-sv}
+
+```{r}
+#| label: sv-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un agriculteur a deux sacs de semences, et un seul champ. La première culture donne beaucoup s'il pleut, et rien sinon. La seconde donne toujours un peu. Il doit semer cette semaine. Il ne sait pas s'il pleuvra.
+
+Un voisin lui propose un bulletin météo. « Il est juste huit fois sur dix », dit-il. L'agriculteur demande : « Combien ? » C'est la bonne question. Mais il devrait en poser une autre avant : « Et s'il annonce la pluie, est-ce que je ferai autre chose que ce que j'allais faire ? »
+
+::: {.enonce titre="Le problème du chapitre"}
+Combien vaut une information ? Et peut-on dire qu'une source est meilleure qu'une autre **pour tout le monde** ?
+:::
+
+Une information n'est pas un bien comme les autres. On ne la mange pas, on ne l'habite pas. Elle ne vaut que par ce qu'elle fait **changer**. Une nouvelle passionnante, qui ne modifie aucun de mes choix, ne me rapporte rien. Une nouvelle ennuyeuse, qui m'évite une erreur, peut valoir une récolte.
+
+Le sommet du chapitre est un théorème de David Blackwell. **Une source est meilleure qu'une autre pour tous ceux qui décident, quoi qu'ils aient à décider, exactement quand la seconde est une version brouillée de la première.** La @fig-sv-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, théorème ou corollaire est démontré. Les états, les actes et les signaux sont en nombre **fini**. Le @thm-sv-blackwell s'appuie sur le théorème du minimax, démontré dans *Mathématiques 3* (théorème 8.8).
+
+**Outils mathématiques.** Des moyennes pondérées par des probabilités ; la règle de Bayes, rappelée ici ; les fonctions convexes d'une variable (*Mathématiques 2*, chapitre 2).
+
+::: {#fig-sv-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-sv-decider} Décider}\\ des états, des actes,\\ un avis};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-sv-reviser} Réviser}\\ ce qu'un signal\\ change à l'avis};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-sv-valeur} Évaluer}\\ ce qu'une source\\ rapporte};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-sv-peu} Un peu savoir}\\ peut ne rien\\ rapporter};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-sv-comparer} Comparer}\\ meilleure pour tous :\\ Blackwell};
+  \node[boite=rougeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-sv-plusieurs} À plusieurs}\\ savoir peut nuire,\\ ou se gaspiller};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1953" lieu="Washington"}
+David Blackwell compare des expériences statistiques : l'une vaut mieux que l'autre, pour tous les usages, si l'autre s'en déduit par un brouillage [@Blackwell1953].
+:::
+
+::: {.jalon an="1954" lieu="Chicago"}
+Jacob Marschak commence à traiter l'information comme un bien dont on peut calculer la valeur [@ArrowMarschak1991].
+:::
+
+::: {.jalon an="1961" lieu="Chicago"}
+George Stigler fait de la recherche d'un prix un problème d'économiste [@Stigler1961]. Ce sera le chapitre 2.
+:::
+
+::: {.jalon an="1971" lieu="Los Angeles"}
+Jack Hirshleifer sépare ce qu'une information vaut pour celui qui l'a, et ce qu'elle vaut pour tous [@Hirshleifer1971].
+:::
+
+::: {.jalon an="1972" lieu="New Haven"}
+Marschak et Roy Radner étudient des équipes dont les membres veulent la même chose, mais ne savent pas la même chose [@MarschakRadner1972].
+:::
+
+::: {.jalon an="1984" lieu="Amsterdam"}
+Radner et Joseph Stiglitz montrent que les premières miettes d'information peuvent ne rien valoir [@RadnerStiglitz1984].
+:::
+
+::: {.jalon an="2007" lieu="Kerala"}
+Robert Jensen mesure ce que change le téléphone mobile sur des marchés aux poissons [@Jensen2007].
+:::
+
+::: {.sources}
+Les travaux de Blackwell, Marschak, Radner et Stiglitz sont décrits d'après des études postérieures ; l'article de Jensen a été consulté. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Décider sans savoir {#sec-sv-decider}
+
+Revenons au champ. Trois choses décrivent le problème : ce qui peut arriver, ce que l'on peut faire, et ce que l'on gagne dans chaque cas. Il en faut une quatrième : ce que l'on croit.
+
+::: {#def-sv-decision}
+## Décision, avis
+
+Une **décision** est la donnée
+
+- d'un ensemble fini $\Omega$ d'**états** : ce que l'on ignore ;
+- d'un ensemble fini $A$ d'**actes** : ce que l'on peut faire ;
+- d'un **gain** $g(a, \omega)$ pour chaque acte $a$ et chaque état $\omega$.
+
+Un **avis** est une probabilité $p$ sur les états. On note $p(\omega)$ la chance que l'on donne à $\omega$.
+:::
+
+Les gains sont des utilités : on a le droit d'en faire des moyennes (*Microéconomie avancée*, chapitre 4). Dans les exemples de ce chapitre, on comptera en dinars, comme quelqu'un qui ne craint pas le risque.
+
+::: {#def-sv-valeur-avis}
+## Ce que vaut un avis
+
+Avec l'avis $p$, le mieux que l'on puisse faire en moyenne est
+$$v(p) \ =\ \max_{a \in A}\ \sum_{\omega \in \Omega} p(\omega)\,g(a, \omega).$$
+Un acte qui atteint ce maximum est un **meilleur acte** pour $p$.
+:::
+
+::: {#exm-sv-semer}
+## Semer avant la pluie
+
+La culture *fragile* rapporte $100$ s'il pleut, $0$ sinon. La culture *sûre* rapporte $40$ dans les deux cas. L'agriculteur pense qu'il pleuvra une fois sur deux. Que sème-t-il ? À partir de quel avis changerait-il ?
+:::
+
+**Résolution.** Soit $p$ la chance de pluie. La fragile rapporte $100p$ en moyenne, la sûre $40$. Pour $p = \frac12$ : $50$ contre $40$.
+
+**Résultat.** Il sème la fragile, et $v\big(\frac12\big) = 50$. Il changerait si $100p < 40$, soit $p < 0{,}4$. Ce nombre, $0{,}4$, est la **frontière** : d'un côté on fait une chose, de l'autre, une autre (@fig-sv-toit). Tout le chapitre tourne autour d'elle.
+
+::: {#fig-sv-toit}
+
+```{=latex}
+\begin{tikzpicture}[x=7.6cm, y=0.046cm]
+  \fill[bleuA!9] (0,0) rectangle (0.4,108); \fill[vertA!9] (0.4,0) rectangle (1,108);
+  \draw[axe] (0,0) -- (1.09,0) node[right, etiq] {$p$ (pluie)}; \draw[axe] (0,0) -- (0,114) node[above, etiq] {gain moyen};
+  \foreach \y in {20,40,60,80,100} {\draw (-0.008,\y) -- (0.008,\y); \node[etiq, anchor=east] at (-0.015,\y) {$\y$};}
+  \foreach \x/\t in {0/0,0.4/{0{,}4},0.5/{0{,}5},1/1} {\node[etiq, anchor=north] at (\x,-1) {$\t$};}
+  \draw[draw=vertA!55, line width=0.8pt, dashed] (0,0) -- (0.4,40); \draw[draw=bleuA!55, line width=0.8pt, dashed] (0.4,40) -- (1,40);
+  \draw[draw=bleuA, line width=1.9pt] (0,40) -- (0.4,40); \draw[draw=vertA, line width=1.9pt] (0.4,40) -- (1,100);
+  \draw[repere] (0.4,0) -- (0.4,40); \draw[repere] (0.5,0) -- (0.5,50); \node[eq] at (0.5,50) {};
+  \node[etiq, text=bleuA] at (0.2,96) {semer la sûre}; \node[etiq, text=vertA, anchor=west] at (0.44,96) {semer la fragile};
+  \node[etiq, anchor=north west] at (0.52,36) {$v(\frac12) = 50$};
+\end{tikzpicture}
+```
+
+Ce que vaut un avis, en trait épais. On prend toujours la plus haute des deux droites.
+
+:::
+
+::: {#exm-sv-parapluie}
+## Le même temps, un autre problème
+
+Un maçon doit couler une dalle. S'il pleut, elle est perdue : $-60$. Sinon, il gagne $90$. Il peut aussi attendre, pour $0$. À partir de quelle chance de pluie attend-il ?
+:::
+
+**Résolution.** Couler rapporte $-60p + 90\,(1 - p) = 90 - 150p$. C'est positif si $p < 0{,}6$.
+
+**Résultat.** Sa frontière est à $0{,}6$, et non à $0{,}4$. Le même bulletin ne vaudra pas la même chose pour les deux hommes. La valeur d'une information n'est pas **dans** l'information : elle est dans la rencontre d'une information et d'une décision.
+
+## Réviser son avis {#sec-sv-reviser}
+
+::: {#def-sv-source}
+## Source
+
+Une **source** $s$ est la donnée d'un ensemble fini $K$ de **signaux** et, pour chaque état $\omega$, d'une probabilité sur ces signaux : $s(k \mid \omega)$ est la chance de recevoir $k$ quand l'état est $\omega$. Pour chaque $\omega$, $\sum_k s(k \mid \omega) = 1$.
+:::
+
+Une source se lit dans un tableau, une ligne par état. Une source **parfaite** donne un signal différent dans chaque état. Une source **muette** donne les mêmes chances dans tous les états : elle parle, mais ne dit rien.
+
+::: {#def-sv-revise}
+## Avis révisé
+
+On part de l'avis $p$. La chance de recevoir le signal $k$ est $m(k) = \sum_\omega p(\omega)\,s(k \mid \omega)$. Si $m(k) > 0$, l'**avis révisé** après $k$ est
+$$p_k(\omega) \ =\ \frac{p(\omega)\,s(k \mid \omega)}{m(k)}.$$
+:::
+
+C'est la **règle de Bayes** : parmi tous les cas où l'on aurait reçu $k$, quelle est la part de ceux où l'état est $\omega$ ?
+
+::: {#exm-sv-bulletin}
+## Le bulletin du voisin
+
+Le bulletin est juste huit fois sur dix, qu'il pleuve ou non. On part de $p = \frac12$. Que croit-on après « pluie » ? après « sec » ? Et si l'on partait de $p = 0{,}2$ ?
+:::
+
+**Résolution.** Imaginons $100$ semaines pareilles. Il pleut dans $50$ d'entre elles : le bulletin dit « pluie » $40$ fois, « sec » $10$ fois. Dans les $50$ autres : « pluie » $10$ fois, « sec » $40$ fois. « Pluie » est dit $50$ fois, et il pleut $40$ fois : $0{,}8$. Après « sec » : $\frac{10}{50} = 0{,}2$ (@fig-sv-carre).
+
+*Avec $p = 0{,}2$* : « pluie » est dit $16$ fois à raison, et $80 \times 0{,}2 = 16$ fois à tort. L'avis monte à $\frac{16}{32} = 0{,}5$, pas davantage.
+
+**Résultat.** « Juste huit fois sur dix » ne veut **pas** dire « s'il annonce la pluie, il pleut huit fois sur dix ». Cela dépend de ce que l'on croyait avant.
+
+::: {#fig-sv-carre}
+
+```{=latex}
+\begin{tikzpicture}[x=4.3cm, y=4.3cm]
+  \foreach \s/\w/\h/\t in {0/0.5/0.8/{on part de $0{,}5$},1.75/0.2/0.8/{on part de $0{,}2$}} {
+    \begin{scope}[shift={(\s,0)}]
+      \fill[vertA!45] (0,0) rectangle (\w,\h); \fill[vertA!10] (0,\h) rectangle (\w,1);
+      \fill[orangeA!10] (\w,1-\h) rectangle (1,1); \fill[orangeA!45] (\w,0) rectangle (1,1-\h);
+      \draw[draw=grisA, line width=0.7pt] (0,0) rectangle (1,1); \draw[draw=grisA, line width=0.7pt] (\w,0) -- (\w,1); \draw[draw=grisA, line width=0.7pt] (0,\h) -- (\w,\h); \draw[draw=grisA, line width=0.7pt] (\w,1-\h) -- (1,1-\h);
+      \node[etiq, anchor=south] at (0.5,1.13) {\textbf{\t}}; \node[etiq, text=vertA, anchor=south] at (\w/2,1.01) {pluie}; \node[etiq, text=orangeA, anchor=south] at (\w/2+0.5,1.01) {sec};
+    \end{scope}}
+  \node[etiq] at (0.25,0.4) {40}; \node[etiq] at (0.75,0.1) {10}; \node[etiq] at (0.25,0.9) {10}; \node[etiq] at (0.75,0.6) {40};
+  \node[etiq] at (1.85,0.4) {16}; \node[etiq] at (2.35,0.1) {16}; \node[etiq] at (1.85,0.9) {4}; \node[etiq] at (2.35,0.6) {64};
+  \node[etiq, anchor=north] at (0.5,-0.03) {foncé : « pluie », $40$ sur $50$}; \node[etiq, anchor=north] at (2.25,-0.03) {foncé : « pluie », $16$ sur $32$};
+\end{tikzpicture}
+```
+
+Cent semaines. En foncé, celles où le bulletin annonce la pluie. L'avis révisé est la part du vert dans le foncé.
+
+:::
+
+::: {#exm-sv-rare}
+## Une maladie rare
+
+Une maladie touche une personne sur mille. Un test la détecte toujours ; mais il est positif, à tort, chez $5\,\%$ des personnes saines. Une personne prise au hasard a un test positif. Quelle est la chance qu'elle soit malade ?
+:::
+
+**Résolution.** Sur $1\,000$ personnes, $1$ malade, qui a un test positif. Parmi les $999$ autres, environ $50$ tests positifs à tort. En tout, $51$.
+
+**Résultat.** Moins de $2\,\%$. Le test n'est pas mauvais : il a multiplié la chance par vingt. Mais vingt fois presque rien, c'est encore peu. On verra à la @sec-sv-regards ce qu'en pensaient des médecins.
+
+Un signal peut faire monter un avis, un autre le faire descendre. Peut-on espérer, **d'avance**, qu'il monte ?
+
+::: {#prp-sv-moyenne}
+## On ne prévoit pas de changer d'avis
+
+La moyenne des avis révisés est l'avis de départ : pour chaque état $\omega$,
+$$\sum_k m(k)\,p_k(\omega) \ =\ p(\omega).$$
+:::
+
+::: {.proof}
+$m(k)\,p_k(\omega) = p(\omega)\,s(k \mid \omega)$, par définition (et les deux membres sont nuls si $m(k) = 0$). On additionne sur $k$ : la somme des $s(k \mid \omega)$ vaut $1$.
+:::
+
+« Je vais lire ce rapport, et il me convaincra sûrement. » Si l'on en est sûr, on devrait être convaincu tout de suite. Si un signal peut me rapprocher d'une conclusion, un autre doit pouvoir m'en éloigner. Dans l'@exm-sv-bulletin, avec $p = 0{,}2$ : $0{,}32 \times 0{,}5 + 0{,}68 \times \frac4{68} = 0{,}16 + 0{,}04 = 0{,}2$.
+
+::: {.portrait nom="Jacob Marschak" dates="1898 – 1977" lieux="Kiev, Heidelberg, Oxford, Chicago, Los Angeles" initiales="JM" image="images/portraits/marschak.jpg" index="Marschak, Jacob"}
+**Trois exils et un bien nouveau.** Né à Kiev, il entre à dix-sept ans dans une école d'ingénieurs et dans la politique. Il est arrêté sous le tsar, libéré par la révolution, puis secrétaire au Travail d'un gouvernement éphémère du Caucase. Il part pour l'Allemagne en 1919, et soutient son doctorat à Heidelberg en 1922. En 1933, l'arrivée des nazis au pouvoir le chasse à Oxford, où il dirige un institut de statistique. Aux États-Unis à la fin de 1938, il y reste. Il dirige la commission Cowles, à Chicago, de 1943 à 1948, et finit sa carrière à Los Angeles. L'association américaine des économistes venait de l'élire à sa présidence quand il meurt, en juillet 1977.
+
+**Lien avec le chapitre.** À partir de 1954, il demande ce que l'on accepterait de payer pour une information, si l'on s'en sert au mieux. C'est la définition de la section suivante.
+
+::: {.plusloin}
+Le mémoire de Kenneth Arrow [@ArrowMarschak1991] ; @MarschakRadner1972.
+:::
+:::
+
+## Ce que vaut une source {#sec-sv-valeur}
+
+Avant le signal, on peut gagner $v(p)$ en moyenne. Après le signal $k$, on peut gagner $v(p_k)$. On ne sait pas encore quel signal viendra : on fait la moyenne.
+
+::: {#def-sv-valeur}
+## Valeur d'une source
+
+Pour une décision et un avis $p$, la **valeur** de la source $s$ est ce qu'elle ajoute, en moyenne, au gain de celui qui s'en sert au mieux :
+$$W(s) \ =\ \sum_k m(k)\,v(p_k) \ -\ v(p).$$
+:::
+
+Quand on compte en dinars, c'est le prix le plus élevé que l'on accepterait de payer.
+
+::: {#exm-sv-huit}
+## Dix dinars
+
+Combien vaut le bulletin de l'@exm-sv-bulletin pour l'agriculteur de l'@exm-sv-semer, avec $p = \frac12$ ? Et un bulletin parfait ?
+:::
+
+**Résolution.** *Après « pluie »* : l'avis est $0{,}8$ ; la fragile rapporte $80$. *Après « sec »* : l'avis est $0{,}2$ ; la fragile rapporterait $20$, la sûre $40$. Il **change** de culture. En moyenne : $\frac12 \times 80 + \frac12 \times 40 = 60$.
+
+*Bulletin parfait* : $100$ quand il pleut, $40$ sinon : $70$ en moyenne.
+
+**Résultat.** $W = 60 - 50 = 10$, et $20$ pour le bulletin parfait (@fig-sv-corde). Vérifions en comptant cent semaines. Quarante fois, « sec » évite un champ perdu : $+40$ à chaque fois. Dix fois, « sec » fait manquer une belle récolte : $-60$. En tout $1\,600 - 600 = 1\,000$, soit $10$ par semaine. Le coût des erreurs est déjà déduit.
+
+::: {#fig-sv-corde}
+
+```{=latex}
+\begin{tikzpicture}[x=8.2cm, y=0.05cm]
+  \draw[axe] (0,0) -- (1.09,0) node[right, etiq] {$p$ (pluie)}; \draw[axe] (0,0) -- (0,114) node[above, etiq] {gain moyen};
+  \foreach \y in {40,50,60,70,100} {\draw (-0.008,\y) -- (0.008,\y); \node[etiq, anchor=east] at (-0.015,\y) {$\y$};}
+  \foreach \x/\t in {0/0,0.2/{0{,}2},0.5/{0{,}5},0.8/{0{,}8},1/1} {\node[etiq, anchor=north] at (\x,-1) {$\t$};}
+  \draw[draw=grisA, line width=1.7pt] (0,40) -- (0.4,40) -- (1,100);
+  \draw[draw=orangeA, line width=1.2pt] (0.2,40) -- (0.8,80); \draw[draw=violetA, line width=1.2pt, dashed] (0,40) -- (1,100);
+  \draw[repere] (0.2,0) -- (0.2,40); \draw[repere] (0.8,0) -- (0.8,80); \draw[repere] (0.5,0) -- (0.5,50);
+  \draw[draw=vertA, line width=2.2pt] (0.5,50) -- (0.5,60); \node[pt=grisA, inner sep=2pt] at (0.5,50) {}; \node[pt=orangeA, inner sep=2pt] at (0.5,60) {}; \node[pt=violetA, inner sep=2pt] at (0.5,70) {}; \node[pt=orangeA, inner sep=1.7pt] at (0.2,40) {}; \node[pt=orangeA, inner sep=1.7pt] at (0.8,80) {};
+  \node[etiq, text=vertA, anchor=north west] at (0.53,47) {valeur : $10$}; \node[etiq, text=violetA, anchor=south east] at (0.49,71) {parfait}; \node[etiq, anchor=west] at (0.92,86) {$v(p)$};
+\end{tikzpicture}
+```
+
+La corde et le toit. Le bulletin envoie l'avis en $0{,}2$ ou en $0{,}8$ ; en moyenne, on se retrouve sur la corde orange, au-dessus du toit.
+
+:::
+
+La figure contient une idée générale. Le toit $v$ est **convexe** : il est sous ses cordes. Une source remplace un point du toit par un point d'une corde.
+
+::: {#prp-sv-convexe}
+## Le toit est convexe
+
+La fonction $v$ est convexe : si un avis $p$ est une moyenne $\sum_k m_k\,q_k$ d'autres avis, avec des poids $m_k \ge 0$ de somme $1$, alors $v(p) \le \sum_k m_k\,v(q_k)$.
+:::
+
+::: {.proof}
+Soit $a$ un meilleur acte pour $p$. Le gain moyen d'un acte fixé est une moyenne pondérée par l'avis, donc
+$$v(p) = \sum_\omega p(\omega)\,g(a, \omega) = \sum_k m_k \sum_\omega q_k(\omega)\,g(a, \omega) \ \le\ \sum_k m_k\,v(q_k),$$
+car $a$ est l'un des actes possibles pour chaque $q_k$.
+:::
+
+::: {#prp-sv-positive}
+## Savoir ne nuit pas à celui qui décide seul
+
+La valeur d'une source n'est jamais négative. Elle est nulle si et seulement si un **même** acte est un meilleur acte après tous les signaux possibles.
+:::
+
+::: {.proof}
+D'après la @prp-sv-moyenne, $p$ est la moyenne des $p_k$, avec les poids $m(k)$. La @prp-sv-convexe donne $W(s) \ge 0$.
+
+*Cas nul.* Soit $a$ un meilleur acte pour $p$. Alors $W(s) = \sum_k m(k)\,\big[v(p_k) - \sum_\omega p_k(\omega)\,g(a, \omega)\big]$. Chaque crochet est positif ou nul. Si $W(s) = 0$, tous sont nuls : $a$ est un meilleur acte après chaque signal. Réciproquement, si un acte $b$ est un meilleur acte après chaque signal, $\sum_k m(k)\,v(p_k)$ est le gain moyen de $b$ avec l'avis $p$, donc au plus $v(p)$ : $W(s) \le 0$.
+:::
+
+On peut le dire sans calcul : celui qui reçoit un signal a toujours le droit de l'oublier. Et la condition d'égalité est la question que notre agriculteur aurait dû poser. **Une information qui ne peut rien faire changer ne vaut rien**, si exacte soit-elle.
+
+::: {#exm-sv-decide}
+## Un avis déjà fait
+
+Dans une région humide, il pleut neuf semaines sur dix. Combien vaut le bulletin de l'@exm-sv-bulletin ? Pour quels avis a-t-il une valeur ?
+:::
+
+**Résolution.** *$p = 0{,}9$.* Après « sec », l'avis est $\frac{0{,}9 \times 0{,}2}{0{,}9 \times 0{,}2 + 0{,}1 \times 0{,}8} = \frac{0{,}18}{0{,}26} \approx 0{,}69$. C'est encore au-dessus de $0{,}4$ : il sème la fragile de toute façon. $W = 0$.
+
+*En général.* Le bulletin compte si « pluie » et « sec » mènent de part et d'autre de $0{,}4$. Après « sec » : $\frac{0{,}2p}{0{,}2p + 0{,}8\,(1 - p)} < 0{,}4$ équivaut à $0{,}12p < 0{,}32\,(1 - p)$, soit $p < \frac8{11} \approx 0{,}73$. Après « pluie » : $\frac{0{,}8p}{0{,}8p + 0{,}2\,(1 - p)} > 0{,}4$ équivaut à $0{,}48p > 0{,}08\,(1 - p)$, soit $p > \frac17 \approx 0{,}14$.
+
+**Résultat.** Le bulletin ne vaut quelque chose qu'entre $0{,}14$ et $0{,}73$, et il vaut le plus à la **frontière**, $0{,}4$ : $14{,}4$ dinars (@fig-sv-bosse). On paie pour savoir quand on hésite. Qui n'hésite pas n'achète pas, et il a raison.
+
+::: {#fig-sv-bosse}
+
+```{=latex}
+\begin{tikzpicture}[x=8.6cm, y=0.155cm]
+  \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {$p$ (pluie)}; \draw[axe] (0,0) -- (0,27) node[above, etiq] {valeur};
+  \foreach \y in {10,20} {\draw (-0.008,\y) -- (0.008,\y); \node[etiq, anchor=east] at (-0.015,\y) {$\y$};}
+  \foreach \x/\t in {0/0,0.1429/{0{,}14},0.4/{0{,}4},0.5/{0{,}5},0.7273/{0{,}73},1/1} {\node[etiq, anchor=north] at (\x,-0.3) {$\t$};}
+  \draw[draw=violetA, line width=1.3pt, dashed] (0,0) -- (0.4,24) -- (1,0); \draw[draw=orangeA, line width=1.8pt] (0,0) -- (0.1429,0) -- (0.4,14.4) -- (0.7273,0) -- (1,0);
+  \draw[repere] (0.4,0) -- (0.4,24); \node[pt=orangeA, inner sep=2pt] at (0.5,10) {}; \draw[repere] (0.5,0) -- (0.5,10);
+  \node[etiq, text=violetA, anchor=west] at (0.56,18.6) {bulletin parfait}; \node[etiq, text=orangeA, anchor=west] (n) at (0.76,14) {juste $8$ fois sur $10$}; \draw[draw=orangeA, line width=0.5pt] (n.west) -- (0.595,6.2);
+\end{tikzpicture}
+```
+
+La valeur d'un bulletin, selon ce que l'on croyait avant. Elle est la plus grande là où l'on hésite le plus.
+
+:::
+
+::: {#prp-sv-parfaite}
+## Le prix à ne jamais dépasser
+
+Aucune source ne vaut plus que la source parfaite, dont la valeur est $\sum_\omega p(\omega)\max_a g(a, \omega) - v(p)$.
+:::
+
+::: {.proof}
+Pour tout avis $q$, $v(q) = \max_a \sum_\omega q(\omega)\,g(a, \omega) \le \sum_\omega q(\omega) \max_a g(a, \omega)$. On applique cette inégalité à chaque $p_k$, et l'on fait la moyenne : d'après la @prp-sv-moyenne, $\sum_k m(k)\,v(p_k) \le \sum_\omega p(\omega)\max_a g(a, \omega)$. La source parfaite atteint cette borne.
+:::
+
+::: {#exm-sv-borne}
+## Refuser sans lire la brochure
+
+Dans la région humide de l'@exm-sv-decide ($p = 0{,}9$), on propose à l'agriculteur un appareil « très précis », pour $8$ dinars par semaine. Que répondre ?
+:::
+
+**Résolution.** Tout savoir donnerait $0{,}9 \times 100 + 0{,}1 \times 40 = 94$. Sans rien savoir, il a déjà $90$. La source parfaite vaut $4$.
+
+**Résultat.** Non, et sans demander de quelle précision il s'agit. Ce calcul est rapide, et il vient en premier. La @fig-sv-orgutile résume la démarche.
+
+::: {#fig-sv-orgutile}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 13mm, font=\small]
+  \node[boite=grisA, text width=44mm] (a) {Une source m'est proposée,\\ à un certain prix};
+  \node[decision, below=of a] (b) {Moins chère que\\ la source parfaite ?};
+  \node[decision, below=of b] (c) {Un signal peut-il\\ me faire changer d'acte ?};
+  \node[decision, below=of c] (d) {$W(s)$ dépasse-t-il\\ le prix ?};
+  \node[boite=vertA, text width=44mm, below=of d] (e) {\textbf{Acheter}, et suivre\\ ce que dit le signal};
+  \node[boite=rougeA, text width=40mm, right=of b] (r1) {\textbf{Refuser}\\ sans autre calcul};
+  \node[boite=rougeA, text width=40mm, right=of c] (r2) {\textbf{Refuser}\\ sa valeur est nulle};
+  \node[boite=rougeA, text width=40mm, right=of d] (r3) {\textbf{Refuser}\\ utile, mais trop chère};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {oui} (d); \draw[fleche] (d) -- node[etiq, left] {oui} (e);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {non} (r2); \draw[fleche] (d) -- node[etiq, above] {non} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : faut-il acheter cette information ?
+
+:::
+
+## Un peu savoir {#sec-sv-peu}
+
+On s'attend à ce que l'information suive la règle ordinaire : la première unité vaut beaucoup, les suivantes de moins en moins. C'est souvent l'inverse.
+
+::: {#exm-sv-six}
+## Juste six fois sur dix
+
+Reprendre l'agriculteur, avec $p = \frac12$ et un bulletin juste six fois sur dix.
+:::
+
+**Résolution.** Après « sec », l'avis est $0{,}4$ : exactement la frontière. La fragile rapporte $40$, comme la sûre. Après « pluie », $60$. En moyenne : $\frac12 \times 60 + \frac12 \times 40 = 50$.
+
+**Résultat.** $W = 0$. Le bulletin dit pourtant quelque chose : il a raison plus souvent qu'une pièce. Mais jamais assez pour faire changer de culture.
+
+::: {#prp-sv-seuil}
+## Les premières miettes ne valent rien (d'après Radner et Stiglitz)
+
+Supposons qu'avec l'avis $p$, il y ait un **seul** meilleur acte. Alors il existe $r > 0$ tel que toute source dont les avis révisés vérifient tous $|p_k(\omega) - p(\omega)| \le r$, pour chaque $\omega$, a une valeur nulle.
+:::
+
+::: {.proof}
+Soit $a$ le meilleur acte pour $p$. Pour chaque autre acte $b$, la différence $D_b(q) = \sum_\omega q(\omega)\,\big[g(a, \omega) - g(b, \omega)\big]$ est une fonction continue de $q$, et $D_b(p) > 0$. Elle reste donc positive pour les avis $q$ assez proches de $p$. Les actes sont en nombre fini : un même $r$ convient pour tous. Si tous les avis révisés sont à moins de $r$, $a$ reste un meilleur acte après chaque signal, et la @prp-sv-positive donne une valeur nulle.
+:::
+
+Le cas d'un avis placé juste à la frontière est à part : là, deux actes se valent, et la moindre miette compte. Partout ailleurs, il faut un **minimum** d'information avant qu'elle ne serve.
+
+::: {#prp-sv-bulletin}
+## La valeur d'un bulletin
+
+Un acte rapporte $G$ dans l'état $1$ et $0$ dans l'état $2$ ; un autre rapporte $b$ dans les deux, avec $0 < b < \frac G2$. On part de $p = \frac12$. Un bulletin juste avec probabilité $q \ge \frac12$ dans chaque état vaut
+$$W(q) \ =\ \tfrac12\,\max\big(0,\ b - (1 - q)\,G\big).$$
+:::
+
+::: {.proof}
+Les deux signaux ont chacun la probabilité $\frac12$, et mènent aux avis $q$ et $1 - q$. Comme $qG \ge \frac G2 > b$, on prend le premier acte après le bon signal : $qG$. Après l'autre, le mieux est $\max\big((1 - q)\,G,\ b\big)$. Donc $W(q) = \frac12\,\big[qG + \max\big((1 - q)\,G,\ b\big)\big] - \frac G2$. Or $\frac12\,qG - \frac G2 = -\frac12\,(1 - q)\,G$. D'où la formule.
+:::
+
+Pour l'agriculteur, $W(q) = \max(0,\ 50q - 30)$ : rien jusqu'à $0{,}6$, puis cinq dinars par dixième (@fig-sv-seuil).
+
+::: {#fig-sv-seuil}
+
+```{=latex}
+\begin{tikzpicture}[x=15cm, y=0.19cm]
+  \draw[axe] (0.5,0) -- (1.045,0) node[right, etiq] {justesse $q$}; \draw[axe] (0.5,-1) -- (0.5,23) node[above, etiq] {dinars};
+  \foreach \y in {5,10,15,20} {\draw (0.496,\y) -- (0.504,\y); \node[etiq, anchor=east] at (0.492,\y) {$\y$};}
+  \foreach \x/\t in {0.5/{0{,}5},0.6/{0{,}6},0.7/{0{,}7},0.8/{0{,}8},0.9/{0{,}9},1/1} {\node[etiq, anchor=north] at (\x,-0.5) {$\t$};}
+  \draw[draw=vertA, line width=1.9pt] (0.5,0) -- (0.6,0) -- (1,20); \draw[draw=rougeA, line width=1.3pt, dashed] (0.5,0) -- (1,15);
+  \node[pt=vertA, inner sep=2pt] at (0.8,10) {}; \node[pt=vertA, inner sep=2pt] at (1,20) {}; \node[pt=rougeA, inner sep=2pt] at (1,15) {};
+  \node[etiq, text=vertA, anchor=south east] at (0.885,15.4) {ce qu'il vaut}; \node[etiq, text=rougeA, anchor=south east] at (0.665,5.2) {ce qu'il coûte}; \draw[<->, draw=grisA, line width=0.7pt] (1.008,15) -- (1.008,20); \node[etiq, anchor=west] at (1.012,17.5) {$5$};
+\end{tikzpicture}
+```
+
+Rien, puis beaucoup. En pointillé, un bulletin qui coûte $30$ dinars par unité de justesse au-delà de $0{,}5$ : le meilleur achat est au bout.
+
+:::
+
+::: {#cor-sv-tout}
+## Tout ou rien
+
+Dans la situation de la @prp-sv-bulletin, si le prix du bulletin est $c\,\big(q - \frac12\big)$, le meilleur choix est de ne rien acheter, ou d'acheter la justesse parfaite.
+:::
+
+::: {.proof}
+$W$ est le maximum de deux fonctions affines de $q$ : elle est convexe. En lui retirant une fonction affine, elle le reste. Une fonction convexe sur $\left[\frac12 ; 1\right]$ est sous la corde qui joint ses extrémités, donc au plus égale à la plus grande de ses deux valeurs aux bouts.
+:::
+
+::: {#exm-sv-tout}
+## Trente ou cinquante
+
+Le bulletin coûte $c\,\big(q - \frac12\big)$. Que fait l'agriculteur pour $c = 30$ ? pour $c = 50$ ?
+:::
+
+**Résolution.** Au bout, $q = 1$ : il gagne $20$ et paie $\frac c2$. *$c = 30$* : il reste $5$. À $q = 0{,}8$, il ne resterait que $10 - 9 = 1$. *$c = 50$* : il paierait $25$ pour $20$.
+
+**Résultat.** Il achète tout, ou rien. On comprend mieux pourquoi certains ne lisent jamais un rapport, et d'autres le lisent jusqu'à la dernière page. Entre les deux, on paie sans rien pouvoir en faire. (Si la justesse coûte de plus en plus cher, on peut s'arrêter en chemin : @exr-sv-15.)
+
+::: {#exm-sv-deux}
+## Zéro et zéro font deux et demi
+
+L'agriculteur reçoit **deux** bulletins, chacun juste six fois sur dix, qui se trompent indépendamment l'un de l'autre. Combien valent-ils ensemble ?
+:::
+
+**Résolution.** *Deux « sec »* : probabilité $0{,}16$ s'il pleut, $0{,}36$ sinon ; en tout $\frac{0{,}16 + 0{,}36}2 = 0{,}26$. L'avis tombe à $\frac{0{,}08}{0{,}26} \approx 0{,}31$. La fragile rapporterait $30{,}8$, la sûre $40$ : il change. *Dans les autres cas*, l'avis est $0{,}5$ ou plus : il garde la fragile.
+
+**Résultat.** Il gagne à changer $40 - 30{,}8 = 9{,}2$, dans $26\,\%$ des cas : $W = 2{,}4$. Chaque bulletin, seul, valait **zéro**. Les informations ne s'additionnent pas comme des kilos de blé.
+
+## Comparer deux sources {#sec-sv-comparer}
+
+Un bulletin parfait vaut mieux qu'un autre, pour tout le monde. Mais entre deux bulletins imparfaits ?
+
+::: {#exm-sv-trois-sources}
+## Trois bulletins aussi justes
+
+On part de $p = \frac12$. Le bulletin **ordinaire** $O$ est juste huit fois sur dix dans les deux cas. Le bulletin **timide** $T$ n'annonce la pluie que lorsqu'il est certain : il dit « pluie » dans $60\,\%$ des semaines de pluie, et jamais dans les autres. Le bulletin **inquiet** $I$ ne dit « sec » que lorsqu'il est certain : dans $60\,\%$ des semaines sèches, et jamais dans les autres. Combien de fois chacun a-t-il raison ? Combien valent-ils pour l'agriculteur ?
+:::
+
+| | « pluie », s'il pleut | « pluie », s'il fait sec | a raison | vaut |
+|:-----------------|:----------:|:----------:|:----------:|:----------:|
+| ordinaire $O$ | $0{,}8$ | $0{,}2$ | $80\,\%$ | $10$ |
+| timide $T$ | $0{,}6$ | $0$ | $80\,\%$ | $8$ |
+| inquiet $I$ | $1$ | $0{,}4$ | $80\,\%$ | $12$ |
+
+: Trois bulletins qui se trompent aussi souvent {#tbl-sv-trois}
+
+**Résolution.** *Justesse.* $T$ : $\frac{0{,}6 + 1}2 = 0{,}8$. $I$ : $\frac{1 + 0{,}6}2 = 0{,}8$. *Valeur de $T$.* « Pluie » (chance $0{,}3$) : certitude, $100$. « Sec » (chance $0{,}7$) : l'avis est $\frac{0{,}2}{0{,}7} \approx 0{,}29$, il sème la sûre, $40$. En moyenne $58$. *Valeur de $I$.* « Sec » (chance $0{,}3$) : certitude, $40$. « Pluie » (chance $0{,}7$) : l'avis est $\frac{0{,}5}{0{,}7} \approx 0{,}71$, la fragile rapporte $71{,}4$. En moyenne $12 + 50 = 62$.
+
+**Résultat.** Le @tbl-sv-trois le montre : à justesse égale, trois valeurs différentes. L'agriculteur perd plus à semer la sûre par temps de pluie ($60$) qu'à semer la fragile par temps sec ($40$) : il préfère le bulletin qui ne manque aucune pluie. Le maçon de l'@exm-sv-parapluie ne ferait pas le même choix (@exr-sv-20). « Combien de fois a-t-il raison ? » n'est donc pas la bonne question.
+
+Existe-t-il au moins des sources que l'on puisse classer **pour tout le monde** ? Oui, et l'idée est simple : si je peux fabriquer votre bulletin à partir du mien, en y ajoutant du bruit, le mien est meilleur.
+
+::: {#def-sv-brouiller}
+## Source brouillée
+
+Soit $s$ une source à signaux dans $K$, et $t$ une source à signaux dans $L$. On dit que $t$ est une version **brouillée** de $s$ s'il existe des nombres $M(k, l) \ge 0$, avec $\sum_l M(k, l) = 1$ pour chaque $k$, tels que
+$$t(l \mid \omega) \ =\ \sum_k s(k \mid \omega)\,M(k, l) \quad\text{pour tous } \omega \text{ et } l.$$
+:::
+
+$M$ est un **messager** : il entend $k$ et répète $l$, avec probabilité $M(k, l)$. L'important est qu'il ne connaît pas l'état $\omega$. Il peut perdre de l'information ; il ne peut pas en ajouter.
+
+::: {#exm-sv-messager}
+## Le messager distrait
+
+Le bulletin ordinaire est transmis par un messager qui répète l'inverse de ce qu'il a entendu une fois sur quatre. Quelle est la justesse de ce qui arrive ? Quelle en est la valeur ?
+:::
+
+**Résolution.** Le message est juste si le bulletin l'était et que le messager l'a bien répété, ou si les deux se sont trompés : $0{,}8 \times 0{,}75 + 0{,}2 \times 0{,}25 = 0{,}65$ (@fig-sv-messager).
+
+**Résultat.** $W = 50 \times 0{,}65 - 30 = 2{,}5$, au lieu de $10$. Un quart d'erreurs dans la transmission a fait perdre les **trois quarts** de la valeur.
+
+::: {#fig-sv-messager}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[boite=vertA, minimum width=20mm] (w1) at (0,1) {pluie}; \node[boite=orangeA, minimum width=20mm] (w2) at (0,-1) {sec};
+  \node[boite=bleuA, minimum width=22mm] (k1) at (5.1,1) {« pluie »}; \node[boite=bleuA, minimum width=22mm] (k2) at (5.1,-1) {« sec »};
+  \node[boite=grisA, minimum width=22mm] (l1) at (10.2,1) {« pluie »}; \node[boite=grisA, minimum width=22mm] (l2) at (10.2,-1) {« sec »};
+  \draw[fleche] (w1) -- node[etiq, above] {$0{,}8$} (k1); \draw[fleche] (w2) -- node[etiq, below] {$0{,}8$} (k2); \draw[fleche] (w1) -- node[etiq, pos=0.22, above right=-2pt] {$0{,}2$} (k2); \draw[fleche] (w2) -- node[etiq, pos=0.22, below right=-2pt] {$0{,}2$} (k1);
+  \draw[fleche] (k1) -- node[etiq, above] {$0{,}75$} (l1); \draw[fleche] (k2) -- node[etiq, below] {$0{,}75$} (l2); \draw[fleche] (k1) -- node[etiq, pos=0.22, above right=-2pt] {$0{,}25$} (l2); \draw[fleche] (k2) -- node[etiq, pos=0.22, below right=-2pt] {$0{,}25$} (l1);
+  \node[etiq, anchor=south] at (0,1.75) {\textbf{le temps}}; \node[etiq, text=bleuA, anchor=south] at (5.1,1.75) {\textbf{la source}}; \node[etiq, anchor=south] at (10.2,1.75) {\textbf{ce qui arrive}}; \node[etiq, anchor=north] at (2.55,-1.75) {$s$}; \node[etiq, anchor=north] at (7.65,-1.75) {le messager $M$};
+\end{tikzpicture}
+```
+
+Brouiller, c'est ajouter une étape qui ne regarde plus le temps.
+
+:::
+
+::: {#lem-sv-brouiller}
+## Brouiller ne rapporte rien
+
+Si $t$ est une version brouillée de $s$, alors $W(s) \ge W(t)$ pour toute décision et tout avis.
+:::
+
+::: {.proof}
+Celui qui dispose de $s$ peut imiter celui qui dispose de $t$ : il reçoit $k$, tire lui-même $l$ au sort avec les chances $M(k, l)$, et fait ce que l'autre ferait après $l$. Dans chaque état, il choisit chaque acte avec les mêmes chances que l'autre, donc il gagne autant en moyenne. Or, après chaque $k$, tirer entre plusieurs actes ne rapporte pas plus que le meilleur d'entre eux. En suivant $s$ au mieux, il gagne au moins autant que l'autre.
+:::
+
+Le plus remarquable est la réciproque. Elle dit qu'il n'existe **aucune autre** raison, pour une source, d'être meilleure pour tous.
+
+::: {#thm-sv-blackwell}
+## Blackwell
+
+Soit $s$ et $t$ deux sources sur les mêmes états. Les trois affirmations suivantes sont équivalentes.
+
+1. $t$ est une version brouillée de $s$.
+2. $W(s) \ge W(t)$ pour toute décision et tout avis.
+3. $W(s) \ge W(t)$ pour toute décision, avec l'avis qui donne la même chance à tous les états.
+:::
+
+::: {.proof}
+$1 \Rightarrow 2$ est le @lem-sv-brouiller, et $2 \Rightarrow 3$ est évident. Montrons $3 \Rightarrow 1$. Soit $n$ le nombre d'états, $K$ et $L$ les signaux de $s$ et de $t$.
+
+*Un jeu.* Un **copiste** choisit une règle $f : K \to L$, qui remplace chaque signal de $s$ par un signal de $t$. Un **contrôleur** choisit un état $\omega$, un signal $l$ et un signe $+$ ou $-$. Le copiste gagne
+$$\pm\,\Big[\sum_{k\,:\,f(k) = l} s(k \mid \omega) \ -\ t(l \mid \omega)\Big].$$
+C'est un jeu fini à somme nulle. Si le copiste tire sa règle au sort, notons $M(k, l)$ la chance que sa règle envoie $k$ sur $l$ : il gagne en moyenne $\pm\,\big[\sum_k s(k \mid \omega)\,M(k, l) - t(l \mid \omega)\big]$.
+
+*Le copiste sait répondre à chaque contrôleur.* Un contrôleur qui tire au sort revient à des nombres $h(l, \omega)$, positifs ou négatifs : la chance du signe $+$ moins celle du signe $-$. Considérons la décision dont les actes sont les signaux $l \in L$, et les gains les $h(l, \omega)$, avec l'avis $\frac1n$ partout. Celui qui dispose de $t$ peut choisir l'acte $l$ quand il reçoit $l$ : il gagne $\frac1n \sum_{\omega, l} t(l \mid \omega)\,h(l, \omega)$, et au mieux, au moins cela. D'après $3$, celui qui dispose de $s$ fait au moins aussi bien, avec une certaine règle $f : K \to L$. Cette règle donne au copiste un gain moyen positif ou nul contre ce contrôleur.
+
+*Une réponse contre tous.* D'après le théorème du minimax (*Mathématiques 3*, théorème 8.8), le copiste a donc un tirage $M$ qui lui garantit au moins $0$ contre **chaque** choix $(\omega, l, \pm)$. Les deux signes étant possibles, le crochet est nul pour tous $\omega$ et $l$ : $t(l \mid \omega) = \sum_k s(k \mid \omega)\,M(k, l)$. C'est la définition d'une source brouillée.
+:::
+
+La preuve est la même que celle de l'existence d'un équilibre corrélé dans *Théorie des jeux* : pour trouver **une** réponse valable contre tous, il suffit de savoir répondre à chacun.
+
+::: {#exm-sv-inclassables}
+## Deux bulletins que rien ne classe
+
+Montrer que ni $T$ ni $I$ n'est une version brouillée de l'autre.
+:::
+
+**Résolution.** Pour l'agriculteur, $I$ vaut $12$ et $T$ vaut $8$ : $I$ n'est pas une version brouillée de $T$. Retournons le problème : une culture rapporte $100$ par temps **sec** et $0$ sinon, l'autre $40$. Tout s'échange, et $T$ vaut $12$, $I$ vaut $8$ : $T$ n'est pas une version brouillée de $I$.
+
+**Résultat.** Aucun des deux n'est meilleur « en général ». Demander lequel est le plus informatif n'a pas de réponse, tant que l'on ne dit pas **pour quoi faire**.
+
+### Avec deux états, une courbe suffit
+
+Quand il n'y a que deux états, la question se voit. Une source permet de déclencher une **alerte**. On voudrait qu'elle sonne souvent quand il pleut, et rarement sinon.
+
+::: {#def-sv-courbe}
+## Courbe d'une source
+
+On suppose qu'il y a deux états, $1$ et $2$. Une **règle d'alerte** sonne après certains signaux, au besoin en tirant au sort. On note $h$ la chance qu'elle sonne dans l'état $1$, et $f$ la chance qu'elle sonne dans l'état $2$. La **courbe** de la source donne, pour chaque $f$, le plus grand $h$ possible.
+:::
+
+Pour la tracer, on range les signaux du plus favorable à l'état $1$ au moins favorable, selon le rapport $\frac{s(k \mid 1)}{s(k \mid 2)}$, et l'on met leurs segments bout à bout, de $(0, 0)$ à $(1, 1)$. La courbe est donc concave. Une source muette donne la diagonale. Dans les laboratoires, on l'appelle *courbe ROC*.
+
+::: {#cor-sv-courbe}
+## La courbe la plus haute
+
+Avec deux états, $W(s) \ge W(t)$ pour toute décision et tout avis si et seulement si la courbe de $s$ est partout au-dessus de celle de $t$, ou confondue avec elle.
+:::
+
+::: {.proof}
+*La condition est nécessaire.* Si $W(s) \ge W(t)$ toujours, $t$ est une version brouillée de $s$ (@thm-sv-blackwell). Toute règle d'alerte fondée sur $t$ s'imite avec $s$, en tirant $l$ au sort : elle donne le même couple $(f, h)$. Donc la courbe de $s$ est au moins aussi haute.
+
+*Elle est suffisante.* Écrivons $v$ comme une fonction de $p$, la chance de l'état $1$. C'est le maximum d'un nombre fini de fonctions affines. À chaque point $r_j$ où elle change de pente, sa pente augmente d'un nombre $c_j > 0$. Donc
+$$v(p) \ =\ \alpha + \beta p + \sum_j c_j\,\max(0,\ p - r_j).$$
+D'après la @prp-sv-moyenne, la partie affine a la même moyenne avec les deux sources. Il reste à comparer les autres termes. Or $\max(0,\ p - r)$ est la valeur d'un avis dans une décision très simple : ne rien faire, pour $0$ ; ou agir, pour $1 - r$ dans l'état $1$ et $-r$ dans l'état $2$. Agir quand une alerte sonne rapporte en moyenne $p\,(1 - r)\,h - (1 - p)\,r\,f$, qui augmente avec $h$. À chaque $f$, la source $s$ permet un $h$ au moins aussi grand : elle fait donc au moins aussi bien pour chaque $r_j$, et pour leur somme.
+:::
+
+::: {#fig-sv-courbes}
+
+```{=latex}
+\begin{tikzpicture}[x=6.2cm, y=6.2cm]
+  \fill[grisA!5] (0,0) rectangle (1,1); \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {$f$}; \draw[axe] (0,0) -- (0,1.1) node[above, etiq] {$h$};
+  \foreach \x/\t in {0.2/{0{,}2},0.4/{0{,}4},0.6/{0{,}6},0.8/{0{,}8},1/1} {\draw (\x,-0.01) -- (\x,0.01); \node[etiq, anchor=north] at (\x,-0.02) {$\t$}; \draw (-0.01,\x) -- (0.01,\x); \node[etiq, anchor=east] at (-0.02,\x) {$\t$};}
+  \draw[repere] (0,0) -- (1,1); \node[etiq, rotate=45, anchor=north] at (0.72,0.7) {source muette};
+  \draw[draw=violetA, line width=1.5pt] (0,0) -- (0,0.6) -- (1,1); \draw[draw=rougeA, line width=1.5pt] (0,0) -- (0.4,1) -- (1,1); \draw[draw=bleuA, line width=1.7pt] (0,0) -- (0.2,0.8) -- (1,1);
+  \draw[draw=bleuA, line width=1.1pt, dashed] (0,0) -- (0.35,0.65) -- (1,1);
+  \node[pt=violetA, inner sep=2pt] at (0,0.6) {}; \node[pt=rougeA, inner sep=2pt] at (0.4,1) {}; \node[pt=bleuA, inner sep=2pt] at (0.2,0.8) {}; \node[pt=bleuA, inner sep=1.7pt] at (0.35,0.65) {};
+  \node[etiq, align=left, anchor=west] at (1.2,0.86) {\textcolor{rougeA}{\textbf{$I$, inquiet}} : aucune pluie manquée}; \node[etiq, align=left, anchor=west] at (1.2,0.70) {\textcolor{bleuA}{\textbf{$O$, ordinaire}}}; \node[etiq, align=left, anchor=west] at (1.2,0.54) {\textcolor{violetA}{\textbf{$T$, timide}} : aucune fausse alerte}; \node[etiq, align=left, anchor=west] at (1.2,0.38) {\textcolor{bleuA}{en tirets} : $O$, après le messager distrait};
+  \node[etiq, align=left, anchor=west] at (1.2,0.14) {$h$ : l'alerte sonne quand il pleut\\ $f$ : l'alerte sonne quand il fait sec};
+\end{tikzpicture}
+```
+
+Quatre sources, quatre courbes. $O$, $T$ et $I$ se croisent : aucune n'est meilleure pour tous. La courbe en tirets est partout sous $O$ : celle-là, personne ne devrait la préférer.
+
+:::
+
+Sur la @fig-sv-courbes, les trois bulletins du @tbl-sv-trois se croisent deux à deux. Le @cor-sv-courbe le dit sans calcul : on ne les classera pas. Le bulletin transmis par le messager, lui, est partout en dessous de $O$. La @fig-sv-orgcomparer rassemble les façons de comparer.
+
+::: {#fig-sv-orgcomparer}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 13mm, font=\small]
+  \node[boite=grisA, text width=42mm] (a) {Deux sources, $s$ et $t$};
+  \node[decision, below=of a] (b) {Une seule décision\\ en vue ?};
+  \node[decision, below=of b] (c) {$t$ est-elle une version\\ brouillée de $s$ ?};
+  \node[decision, below=of c] (d) {$s$ est-elle une version\\ brouillée de $t$ ?};
+  \node[boite=orangeA, text width=42mm, below=of d] (e) {\textbf{Pas de classement}\\ chacune est meilleure\\ pour quelqu'un};
+  \node[boite=vertA, text width=44mm, right=of b] (r1) {Calculer $W(s)$ et $W(t)$,\\ et prendre la plus grande};
+  \node[boite=vertA, text width=44mm, right=of c] (r2) {$s$ est meilleure\\ \textbf{pour tous}};
+  \node[boite=vertA, text width=44mm, right=of d] (r3) {$t$ est meilleure\\ \textbf{pour tous}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2); \draw[fleche] (d) -- node[etiq, above] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : comparer deux sources. Avec deux états, on regarde les courbes.
+
+:::
+
+::: {#exm-sv-filtre}
+## Bloquer un paiement
+
+Une banque note chaque paiement : rouge, orange ou vert. Les fraudes reçoivent ces notes avec les chances $(0{,}6 ; 0{,}3 ; 0{,}1)$, les paiements honnêtes avec les chances $(0{,}1 ; 0{,}3 ; 0{,}6)$. Laisser passer une fraude coûte $100$ ; bloquer un client honnête coûte $2$. Que faut-il bloquer, si une fraude arrive une fois sur cent ? cinq fois sur cent ?
+:::
+
+**Résolution.** La courbe passe par $(0{,}1 ; 0{,}6)$, en bloquant les rouges, et par $(0{,}4 ; 0{,}9)$, en bloquant aussi les orange. Le coût moyen d'un paiement est la chance d'une fraude $\times\,100\,(1 - h)$, plus la chance d'un client honnête $\times\,2f$.
+
+*Une fois sur cent* : $(1 - h) + 1{,}98f$. Rien : $1$. Les rouges : $0{,}4 + 0{,}198 \approx 0{,}60$. Rouges et orange : $0{,}1 + 0{,}792 \approx 0{,}89$. Tout : $1{,}98$. *Cinq fois sur cent* : $5\,(1 - h) + 1{,}9f$. On trouve $5$ ; $2{,}19$ ; $1{,}26$ ; $1{,}9$.
+
+**Résultat.** On bloque les rouges dans le premier cas, les rouges et les orange dans le second. La courbe dit ce que la source **permet**. Où se placer sur la courbe dépend des enjeux et de l'avis de départ. La source, elle, n'a pas changé.
+
+::: {#cor-sv-ajouter}
+## Une source de plus
+
+Recevoir deux sources à la fois n'est jamais moins bon que d'en recevoir une seule, pour toute décision et tout avis.
+:::
+
+::: {.proof}
+Le signal est un couple $(k, l)$. Un messager qui répète $k$ et oublie $l$ redonne la première source : c'est une version brouillée des deux. On applique le @lem-sv-brouiller.
+:::
+
+## Quand on n'est plus seul {#sec-sv-plusieurs}
+
+Jusqu'ici, personne ne réagissait à ce que je savais. La pluie se moque du bulletin. Avec d'autres personnes en face, la @prp-sv-positive **tombe**. *Théorie des jeux* (exemple 4.13) en donnait un cas : un joueur a intérêt à ne pas voir une pièce, et à ce que cela se sache. Voici le cas d'une annonce faite à tous.
+
+::: {#exm-sv-annonce}
+## Le bulletin qui empêche de s'aider (d'après Hirshleifer)
+
+Deux villages. S'il pleut, le premier récolte $400$ et le second rien ; s'il fait sec, c'est l'inverse. Une chance sur deux. L'utilité est $\sqrt x$. Ils peuvent signer, **avant** de savoir, l'accord « on partage moitié-moitié ». Que se passe-t-il si un bulletin parfait est lu à la radio avant la signature ?
+:::
+
+**Résolution.** *Sans bulletin.* Seul, chaque village a en moyenne $\frac12\sqrt{400} + 0 = 10$. En partageant, $200$ dans tous les cas : $\sqrt{200} \approx 14{,}1$. Ils signent. *Avec le bulletin.* Celui qui sait qu'il aura $400$ ne signe plus. Chacun garde sa récolte : $10$ en moyenne.
+
+**Résultat.** L'information est exacte, gratuite, et donnée à tous. Et **tous** y perdent. On ne peut plus s'assurer contre ce que l'on sait déjà. *Microéconomie avancée* (proposition 8.6) l'établit pour un nombre quelconque de personnes.
+
+Il faut donc distinguer deux valeurs.
+
+::: {#def-sv-prive}
+## Valeur privée, valeur pour tous
+
+Dans une situation à plusieurs, la **valeur privée** d'une information est ce que gagne, en moyenne, celui qui la reçoit. Sa **valeur pour tous** est ce qu'elle ajoute, en moyenne, à la somme des gains.
+:::
+
+::: {#exm-sv-decouvrir}
+## Découvrir, ou deviner avant les autres
+
+Un bulletin parfait permet à l'agriculteur de l'@exm-sv-semer de choisir sa culture. Le même bulletin permet à un marchand d'acheter ou de vendre, la veille, du grain à un voisin moins informé : s'il pleut, le prix baissera de $30$ ; sinon, il montera de $30$. Le marchand achète s'il doit faire sec, vend s'il doit pleuvoir. Que vaut le bulletin pour chacun ? pour tous ?
+:::
+
+**Résolution.** *L'agriculteur* gagne $20$ en moyenne (@exm-sv-huit), et personne ne perd : il y a plus de récolte. *Le marchand* gagne $30$ à coup sûr. Mais son voisin perd exactement $30$ : la même quantité de grain a seulement changé de mains.
+
+**Résultat.** Valeur pour tous : $20$ dans le premier cas, $0$ dans le second. Hirshleifer sépare ainsi la **découverte**, qui permet de mieux faire, et la simple **prévision**, qui permet de prendre. La seconde peut rapporter davantage à celui qui l'a.
+
+::: {#prp-sv-transfert}
+## Payer pour prendre
+
+Si, dans chaque état, la somme des gains de tous ne dépend pas de ce que chacun fait, aucune information n'a de valeur pour tous. Tout ce qui est dépensé pour s'informer est perdu.
+:::
+
+::: {.proof}
+La somme des gains est un nombre $T(\omega)$, qui ne dépend que de l'état. Sa moyenne est $\sum_\omega p(\omega)\,T(\omega)$, quoi que les gens apprennent et quoi qu'ils fassent : l'état ne dépend pas de ce que l'on en sait. Si l'on dépense $c$ pour s'informer, la somme moyenne baisse de $c$.
+:::
+
+::: {#exm-sv-course}
+## La course au bulletin
+
+Deux marchands se partagent un gain de $100$. Celui qui est seul à payer le bulletin, $30$, prend tout. Si tous deux paient, ou si aucun ne paie, ils partagent. Que font-ils ?
+:::
+
+**Résolution.** *Aucun* : $(50, 50)$. *Un seul* : $100 - 30 = 70$ pour lui, $0$ pour l'autre. *Les deux* : $(20, 20)$. Payer est dominant : $70 > 50$ et $20 > 0$.
+
+**Résultat.** Tous deux paient, et finissent à $20$ (@fig-sv-course). Ce sont les boulangers de *Théorie des jeux*. Chacun s'informe pour ne pas être le dernier à savoir. Soixante dinars sont partis, et pas un grain de blé n'a poussé.
+
+::: {#fig-sv-course}
+
+```{=latex}
+\begin{tikzpicture}
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (5.2,-2.1); \fill[rougeA!12] (2.6,-1.05) rectangle (5.2,-2.1); \fill[vertA!12] (0,0) rectangle (2.6,-1.05); \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (5.2,-2.1);
+  \draw[draw=grisA!45] (2.6,0) -- (2.6,-2.1); \draw[draw=grisA!45] (0,-1.05) -- (5.2,-1.05);
+  \node[font=\small] at (1.3,-0.53) {\textcolor{bleuA}{$50$}\,;\,\textcolor{rougeA}{$50$}}; \node[font=\small] at (3.9,-0.53) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$70$}};
+  \node[font=\small] at (1.3,-1.58) {\textcolor{bleuA}{$70$}\,;\,\textcolor{rougeA}{$0$}}; \node[font=\small] at (3.9,-1.58) {\textcolor{bleuA}{$20$}\,;\,\textcolor{rougeA}{$20$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.53) {ignorer}; \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.58) {s'informer};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (1.3,0.16) {ignorer}; \node[etiq, text=rougeA!90!black, anchor=base] at (3.9,0.16) {s'informer};
+  \node[etiq, align=left, anchor=west] at (6,-0.53) {somme : $100$}; \node[etiq, align=left, anchor=west] at (6,-1.58) {somme : $40$, là où l'on arrive};
+\end{tikzpicture}
+```
+
+La course à l'information. Le premier marchand choisit la ligne, le second, la colonne.
+
+:::
+
+Les deux erreurs existent donc. On peut chercher **trop**, quand l'information ne sert qu'à prendre. On peut chercher **trop peu**, quand elle sert à tous mais que chacun attend de l'apprendre du voisin (@exr-sv-24). La @fig-sv-orgplusieurs aide à reconnaître le cas où l'on est.
+
+::: {#fig-sv-orgplusieurs}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 12mm, font=\small]
+  \node[boite=grisA, text width=44mm] (a) {Une information,\\ et plusieurs personnes};
+  \node[decision, below=of a] (b) {Permet-elle de mieux\\ produire ou de mieux choisir ?};
+  \node[decision, below=of b] (c) {Peut-on en profiter\\ sans la payer ?};
+  \node[boite=vertA, text width=46mm, below=of c] (d) {Le prix peut suffire :\\ qui l'achète s'en sert};
+  \node[boite=rougeA, text width=44mm, right=of b] (r1) {\textbf{On cherche trop} : elle ne\\ fait que déplacer des gains};
+  \node[boite=orangeA, text width=44mm, right=of c] (r2) {\textbf{On cherche trop peu} :\\ c'est un bien collectif};
+  \node[boite=violetA, text width=44mm, right=of a] (r0) {À vérifier d'abord : annoncée\\ à tous, empêche-t-elle\\ un accord ?};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2); \draw[repere] (a) -- (r0);
+\end{tikzpicture}
+```
+
+Organigramme : cherche-t-on trop, ou trop peu ?
+
+:::
+
+::: {.portrait nom="Jack Hirshleifer" dates="1925 – 2005" lieux="Harvard, Santa Monica, Chicago, Los Angeles" initiales="JH" image="images/portraits/hirshleifer.jpg" index="Hirshleifer, Jack"}
+**De l'eau, de l'information, des conflits.** Après avoir servi dans la réserve de la marine américaine pendant la guerre, il termine ses études à Harvard, où il soutient sa thèse. Il travaille à la RAND de 1949 à 1955, enseigne à Chicago, puis à Los Angeles pendant plus de quarante ans. Son premier livre, écrit à plusieurs, porte sur l'approvisionnement en eau ; l'un des derniers, sur la théorie économique des conflits.
+
+**Lien avec le chapitre.** On craignait surtout que les inventeurs ne soient pas assez payés. Il montre en 1971 que l'erreur inverse est possible : celui qui sait avant les autres peut gagner beaucoup sans rien ajouter à la richesse de tous.
+
+::: {.plusloin}
+@Hirshleifer1971 ; les notices de son université [@UCLAHirshleifer].
+:::
+:::
+
+## Regards et données {#sec-sv-regards}
+
+::: {.donnees titre="Ce que change un téléphone"}
+Dans le nord du Kerala, en Inde, les sardines se vendent à l'aube, sur la plage, et ne se gardent pas. Jusqu'en 1997, un pêcheur qui rentrait choisissait sa plage sans connaître les prix ailleurs. Le 14 janvier 1997, à une même heure, le prix était de $9{,}9$ roupies le kilo sur une plage, et de **zéro** sur une autre, à moins de quinze kilomètres : onze pêcheurs y rejetaient leur prise à la mer. Robert Jensen a suivi $300$ bateaux et $15$ marchés, chaque semaine, de 1996 à 2001, pendant que le téléphone mobile arrivait, région après région [@Jensen2007].
+
+| | avant le téléphone | après |
+|:-------------------------------------------|:----------------:|:----------------:|
+| dispersion des prix entre plages (coefficient de variation) | $60$ à $70\,\%$ | $15\,\%$ ou moins |
+| pêcheurs qui vendent hors de leur plage | presque aucun | un tiers environ |
+| poisson jeté | $5$ à $8\,\%$ | presque rien |
+
+**Ce que l'on observe.** Le profit des pêcheurs monte d'environ $8\,\%$, et le prix payé par les clients baisse d'environ $4\,\%$. Le téléphone est remboursé en moins de deux mois.
+
+**Lecture.** C'est une **découverte**, au sens de l'@exm-sv-decouvrir : du poisson que l'on jetait est mangé. L'information a fait changer des actes, et c'est pour cela qu'elle a une valeur.
+:::
+
+La @fig-sv-donnees donne l'ordre de grandeur de ces changements.
+
+::: {#fig-sv-donnees}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.052cm]
+  \draw[axe] (0,0) -- (0,82) node[above, etiq] {pour cent}; \draw[draw=grisA, line width=0.6pt] (0,0) -- (12.4,0);
+  \foreach \y in {20,40,60} {\draw[draw=grisA!18] (0,\y) -- (12.3,\y); \node[etiq, anchor=east] at (-0.08,\y) {$\y$};} \node[etiq, anchor=east] at (-0.08,0) {$0$};
+  \foreach \x/\a/\la/\b/\lb/\t in {0.8/65/{$60$ à $70$}/15/{$\le 15$}/{dispersion\\ des prix},4.9/0.6/{$\approx 0$}/35/{$30$ à $40$}/{vendent hors\\ de leur plage},9.0/6.5/{$5$ à $8$}/0.6/{$\approx 0$}/{poisson jeté}} {
+    \fill[grisA!55] (\x,0) rectangle (\x+1.1,\a); \fill[orangeA!75] (\x+1.35,0) rectangle (\x+2.45,\b);
+    \node[etiq, anchor=south] at (\x+0.55,\a) {\la}; \node[etiq, anchor=south] at (\x+1.9,\b) {\lb}; \node[etiq, anchor=north, align=center] at (\x+1.22,-2) {\t};}
+  \fill[grisA!55] (8.4,70) rectangle (8.8,76); \node[etiq, anchor=west] at (8.9,73) {avant}; \fill[orangeA!75] (10.4,70) rectangle (10.8,76); \node[etiq, anchor=west] at (10.9,73) {après};
+\end{tikzpicture}
+```
+
+Avant et après le téléphone, sur les plages du Kerala. Les barres sont au milieu des intervalles donnés par Jensen.
+
+:::
+
+::: {.donnees titre="Soixante médecins et un test"}
+En 1978, Ward Casscells et ses collègues posent la question de l'@exm-sv-rare à $60$ médecins et étudiants d'hôpitaux liés à Harvard [@CasscellsSchoenbergerGraboys1978]. **Onze** donnent la bonne réponse, $2\,\%$. La réponse la plus fréquente est $95\,\%$, donnée par $27$ d'entre eux [@CardioExchange2011]. Ils ont confondu « le test est positif chez $5\,\%$ des personnes saines » et « $5\,\%$ des positifs sont sains ».
+
+Quand on pose la même question en comptant des **personnes**, et non des pour-cent, bien plus de gens répondent juste : $76\,\%$, dans une expérience faite avec des étudiants [@CardioExchange2011]. C'est pour cela que ce chapitre compte des semaines.
+:::
+
+::: {.critique titre="Savoir ce que l'on ignore"}
+**La liste des états.** Toute la théorie suppose que l'on connaît la liste de ce qui peut arriver, et les chances de chaque signal. C'est beaucoup. On peut calculer la valeur d'une étude sur la pluie. On ne peut pas calculer celle d'une étude qui révélerait une possibilité à laquelle personne n'avait pensé. Or ce sont souvent celles-là qui comptent.
+
+**Un droit d'oublier ?** « Celui qui sait peut toujours faire comme s'il ne savait pas. » C'est vrai d'un joueur de papier. Une personne qui a lu une mauvaise nouvelle ne peut pas l'oublier, et peut préférer ne pas la lire. Le modèle ne compte que ce que l'information fait **faire**, non ce qu'elle fait ressentir.
+
+**Un exemple trop parfait ?** Le Kerala est devenu un cas d'école. Janaki Srinivasan et Jenna Burrell sont retournées sur place. Selon elles, la côte et les relations de crédit y laissaient les pêcheurs plus libres qu'ailleurs de changer de plage, et le téléphone y sert aussi à bien d'autres choses que connaître les prix [@SrinivasanBurrell2015]. Savoir ne suffit pas : il faut **pouvoir** agir autrement. C'est, mot pour mot, la @prp-sv-positive.
+:::
+
+## Sur ordinateur {#sec-sv-numerique}
+
+### Ce que vaut un bulletin
+
+Une décision est un tableau de gains, une ligne par acte. Une source est un tableau de chances, une ligne par état. Il suffit de les multiplier.
+
+```{r}
+#| label: sv-valeur-r
+# g : actes en lignes, états en colonnes ; s : états, puis signaux
+valeur <- function(g, p, s) {
+  joint <- p * s                       # chances des couples
+  sum(apply(g %*% joint, 2, max)) - max(g %*% p)
+}
+semer <- rbind(fragile = c(100, 0), sure = c(40, 40))
+juste <- function(q) rbind(c(q, 1 - q), c(1 - q, q))
+
+# juste 6, 8 et 10 fois sur 10
+sapply(c(0.6, 0.8, 1), function(q) valeur(semer, c(.5, .5), juste(q)))
+# attendu : 0 10 20
+
+# trois bulletins aussi justes : ordinaire, timide, inquiet
+sources <- list(O = juste(0.8), T = rbind(c(.6, .4), c(0, 1)),
+                I = rbind(c(1, 0), c(.4, .6)))
+sapply(sources, function(s) valeur(semer, c(.5, .5), s))
+# attendu : 10 8 12
+retourne <- semer[, 2:1]               # la culture fragile aime le temps sec
+sapply(sources, function(s) valeur(retourne, c(.5, .5), s))
+# attendu : 10 12 8
+
+# n bulletins indépendants, justes 6 fois sur 10 : on compte les « pluie »
+plusieurs <- function(n, q = 0.6)
+  rbind(dbinom(0:n, n, q), dbinom(0:n, n, 1 - q))
+round(sapply(1:6, function(n) valeur(semer, c(.5, .5), plusieurs(n))), 2)
+# attendu : 0 2.4 2.4 4.13 4.13 5.51
+
+# l'avis où le bulletin ordinaire vaut le plus
+p <- seq(0, 1, by = 0.01)
+w <- sapply(p, function(x) valeur(semer, c(x, 1 - x), juste(0.8)))
+c(p[which.max(w)], max(w))             # attendu : 0.4 14.4
+```
+
+Le troisième bulletin n'ajoute rien au deuxième, le cinquième rien au quatrième : l'@exr-sv-14 dit pourquoi.
+
+### Trouver le messager
+
+Le @thm-sv-blackwell donne une méthode. On cherche un tableau $M$ qui transforme $s$ en $t$, en rendant l'écart le plus petit possible : c'est un programme linéaire. Si l'écart est nul, $s$ est meilleure pour tous. Sinon, il existe quelqu'un qui préfère $t$, et l'ordinateur peut le chercher au hasard.
+
+```{python}
+#| label: sv-brouiller-python
+import numpy as np
+from scipy.optimize import linprog
+
+def messager(s, t):                    # écart minimal entre s.M et t
+    s, t = np.array(s, float), np.array(t, float)
+    n, k = s.shape; l = t.shape[1]; e = n * l
+    S = np.kron(s, np.eye(l))          # (s.M), rangé ligne par ligne
+    c = np.r_[np.zeros(k * l), np.ones(e)]
+    A = np.block([[S, -np.eye(e)], [-S, -np.eye(e)]])
+    b = np.r_[t.ravel(), -t.ravel()]
+    E = np.c_[np.kron(np.eye(k), np.ones(l)), np.zeros((k, e))]
+    r = linprog(c, A_ub=A, b_ub=b, A_eq=E, b_eq=np.ones(k))
+    return round(r.fun, 4) + 0., r.x[:k * l].reshape(k, l).round(3)
+
+O = [[.8, .2], [.2, .8]]; T = [[.6, .4], [0, 1]]; I = [[1, 0], [.4, .6]]
+distrait = [[.65, .35], [.35, .65]]
+print(*messager(O, distrait))          # attendu : 0 0.75 0.25 0.25 0.75
+print(messager(O, T)[0] > 0, messager(T, O)[0] > 0,
+      messager(T, I)[0] > 0, messager(I, T)[0] > 0)
+
+def valeur(g, p, s):
+    J = np.array(p)[:, None] * np.array(s, float)
+    return (g @ J).max(0).sum() - (g @ np.array(p)).max()
+
+# 5 000 décisions au hasard : qui préfère quoi ?
+h = np.random.default_rng(1); n = np.zeros(3)
+for _ in range(5000):
+    g = h.normal(size=(3, 2)); p = h.dirichlet([1, 1])
+    w = [valeur(g, p, x) for x in (O, distrait, T, I)]
+    n += [w[1] > w[0] + 1e-9, w[2] > w[3] + 1e-9, w[3] > w[2] + 1e-9]
+print(n[0], n[1] > 0, n[2] > 0)        # attendu : 0
+```
+
+**Ce que montrent les nombres.** Sur cinq mille décisions tirées au hasard, **aucune** ne préfère le bulletin transmis par le messager à l'original. Entre le timide et l'inquiet, en revanche, on trouve des partisans des deux côtés.
+
+## Synthèse {#sec-sv-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Décider** : des états, des actes, des gains, un avis. Un avis vaut ce que rapporte le meilleur acte.
+- **Réviser** : la part des cas favorables parmi ceux où l'on aurait reçu ce signal. En moyenne, l'avis ne bouge pas.
+- **Valeur d'une source** : ce qu'elle ajoute au gain moyen. Jamais négative, si l'on décide seul ; nulle si rien ne peut changer.
+- **Borne** : aucune source ne vaut plus que la source parfaite. À calculer d'abord.
+- **Les premières miettes** ne valent souvent rien. Deux sources sans valeur peuvent en avoir une ensemble.
+- **Blackwell** : $s$ est meilleure que $t$ pour tous si et seulement si $t$ est une version brouillée de $s$.
+- **À plusieurs**, une information peut nuire à tous, ou n'être qu'un moyen de prendre.
+:::
+
+La @fig-sv-demonstrations montre l'ordre des démonstrations, et le @tbl-sv-methodes rassemble les méthodes.
+
+::: {#fig-sv-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=bleuA, text width=37mm] (a1) {\textbf{La moyenne}\\ des avis révisés};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Jamais négative}};
+  \node[boite=orangeA, text width=37mm, right=of b1] (c1) {\textbf{Les premières}\\ miettes};
+  \node[boite=bleuA, text width=37mm, below=of a1] (a2) {\textbf{Le toit}\\ est convexe};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Au plus}\\ la source parfaite};
+  \node[boite=violetA, text width=37mm, below=of c1] (c2) {\textbf{La courbe}\\ la plus haute};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Minimax\\ (\emph{Mathématiques 3})};
+  \node[boite=violetA, text width=37mm, below=of b2] (b3) {\textbf{Blackwell}};
+  \node[boite=violetA, text width=37mm, below=of c2] (c3) {\textbf{Brouiller}\\ ne rapporte rien};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (a2) -- (b1); \draw[fleche] (a1) -- (b2); \draw[fleche] (b1) -- (c1); \draw[fleche] (a3) -- (b3); \draw[fleche] (c3) -- (b3); \draw[fleche] (b3) -- (c2);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. La formule du bulletin et le résultat sur les transferts se démontrent directement.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Que croire après un signal ? | Compter cent cas (@exm-sv-bulletin) | une division |
+| Combien vaut cette source ? | Un meilleur acte par signal (@exm-sv-huit) | `valeur()` |
+| Est-ce la peine de calculer ? | Changerait-on d'acte ? (@exm-sv-decide) | `valeur()` |
+| Laquelle est la meilleure ? | Chercher le messager, ou tracer les courbes (@fig-sv-courbes) | `messager()` |
+| Et pour tous ? | Découverte ou transfert ? (@exm-sv-decouvrir) | — |
+
+: Méthodes du chapitre {#tbl-sv-methodes}
+
+::: {.passerelles}
+- ***Microéconomie avancée*, chapitres 4 et 6.** L'utilité espérée ; comparer des risques : un risque plus grand est, lui aussi, un risque brouillé.
+- ***Microéconomie avancée*, chapitre 8.** L'annonce qui empêche de s'assurer.
+- ***Théorie des jeux*, chapitres 4 et 8.** Une pièce que l'on préfère ne pas voir ; ce que change une annonce publique.
+- ***Mathématiques 3*, chapitre 8.** Le minimax, qui démontre Blackwell.
+- **Chapitre 2.** Chercher un prix : acheter l'information morceau par morceau.
+- **Chapitre 3.** Persuader : cette fois, quelqu'un **choisit** la source pour moi.
+- **Chapitre 11.** Quand tous s'informent, le prix parle à leur place.
+:::
+
+**Retour au problème.** *Combien vaut une information ?* Ce que rapportent les erreurs qu'elle évite, à celui qui s'en sert. Le même bulletin vaut $14$ dinars à qui hésite, et rien à son voisin qui a déjà décidé. *Une source peut-elle être meilleure pour tout le monde ?* Oui, à une condition très exigeante : que l'autre n'en soit qu'un écho. La plupart du temps, il faut donc dire à qui, et pour quoi faire. Et dès que l'on n'est plus seul, une dernière question vient avant le prix : cette information fait-elle pousser du blé, ou permet-elle seulement de prendre celui du voisin ?
+
+## Questions de compréhension {#sec-sv-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une information exacte a toujours de la valeur. »
+
+*Réponse.* Faux. Elle n'en a que si elle peut faire changer d'acte (@prp-sv-positive). Le résultat exact d'un match ne vaut rien pour l'agriculteur.
+
+**Question 2.** « Ce bulletin est juste huit fois sur dix ; donc, s'il annonce la pluie, il pleuvra huit fois sur dix. »
+
+*Réponse.* Faux. Cela dépend de l'avis de départ : en partant de $0{,}2$, on n'arrive qu'à $0{,}5$ (@exm-sv-bulletin).
+
+**Question 3.** « J'attends de cette étude qu'elle me rende plus optimiste. »
+
+*Réponse.* Ce n'est pas possible en moyenne (@prp-sv-moyenne). On peut attendre d'une étude qu'elle rende plus **sûr**, dans un sens ou dans l'autre.
+
+**Question 4.** « Deux sources sans valeur, prises ensemble, n'ont pas de valeur. »
+
+*Réponse.* Faux (@exm-sv-deux). Chacune peut être trop faible pour faire changer d'avis, et les deux réunies suffire.
+
+**Question 5.** « De deux sources, l'une est forcément plus informative que l'autre. »
+
+*Réponse.* Faux. Si aucune n'est une version brouillée de l'autre, chacune est préférée par quelqu'un (@thm-sv-blackwell).
+
+**Question 6.** « Si une information rapporte à celui qui l'obtient, il est bon pour tous qu'on la cherche. »
+
+*Réponse.* Faux. Elle peut ne faire que déplacer des gains (@prp-sv-transfert), et le coût de la recherche est alors perdu.
+
+## Exercices corrigés {#sec-sv-exercices}
+
+Tous les nombres sont fictifs. Sauf mention contraire, « l'agriculteur » est celui de l'@exm-sv-semer ($100$ ou $0$ ; $40$), et un bulletin « juste $q$ » l'est avec probabilité $q$ dans les deux états. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Réviser
+
+::: {#exr-sv-01}
+## Deux bulletins qui se contredisent
+
+On part de $p = \frac12$. Un premier bulletin, juste $0{,}8$, dit « pluie ». Un second, indépendant et tout aussi juste, dit « sec ». Que croit-on ? L'ordre compte-t-il ?
+:::
+
+**Solution.** S'il pleut, ce couple a la probabilité $0{,}8 \times 0{,}2$ ; s'il fait sec, $0{,}2 \times 0{,}8$. C'est égal : on revient à $\frac12$. L'ordre ne compte pas : on multiplie les mêmes nombres.
+
+::: {#exr-sv-02}
+## Refaire le test
+
+Dans l'@exm-sv-rare, la personne refait le test. Les erreurs des deux tests sont indépendantes. Le second est aussi positif. Quelle est maintenant la chance qu'elle soit malade ?
+:::
+
+**Solution.** Sur $1\,000$ personnes : $1$ malade, deux fois positif ; $999 \times 0{,}05^2 \approx 2{,}5$ personnes saines deux fois positives. La chance est $\frac1{3{,}5} \approx 29\,\%$. Un second test change beaucoup ; il ne suffit pas encore. (Si les erreurs viennent d'une particularité de la personne, elles ne sont pas indépendantes, et le second test n'apprend presque rien.)
+
+::: {#exr-sv-03}
+## Remonter à la source
+
+Un expert dit : « Quatre fois sur dix, mon rapport vous mènera à une chance de $0{,}9$ ; six fois sur dix, à une chance de $0{,}3$. » Que croyait-on avant ? Quelqu'un qui partait de $0{,}5$ peut-il l'accepter ?
+:::
+
+**Solution.** $0{,}4 \times 0{,}9 + 0{,}6 \times 0{,}3 = 0{,}54$. Avec un départ à $0{,}5$, c'est impossible (@prp-sv-moyenne) : l'expert se trompe, ou il promet trop.
+
+::: {#exr-sv-04}
+## Au plus une fois sur deux
+
+On part d'une chance de $0{,}3$. Montrer qu'aucune source ne peut mener à un avis d'au moins $0{,}6$ plus d'une fois sur deux.
+:::
+
+**Solution.** Soit $\pi$ la probabilité d'arriver à $0{,}6$ ou plus. La moyenne des avis révisés est au moins $0{,}6\,\pi$, puisque les autres avis sont positifs ou nuls. Donc $0{,}6\,\pi \le 0{,}3$ et $\pi \le \frac12$. Le chapitre 3 construira la source qui atteint cette borne.
+
+::: {#exr-sv-05}
+## Il n'a pas appelé
+
+Un ami passe un examen. S'il réussit, il appelle neuf fois sur dix. S'il échoue, il n'appelle jamais. On lui donnait $60\,\%$ de chances. Le soir, le téléphone n'a pas sonné. Que croire ?
+:::
+
+**Solution.** Pas d'appel : $0{,}6 \times 0{,}1 = 0{,}06$ s'il a réussi, $0{,}4$ sinon. La chance de réussite est $\frac{0{,}06}{0{,}46} \approx 13\,\%$. Ne rien recevoir est un signal, dès lors que l'on **aurait pu** recevoir quelque chose.
+
+### Évaluer
+
+::: {#exr-sv-06}
+## Dans une région plus sèche
+
+L'agriculteur part de $p = 0{,}3$. Combien vaut un bulletin juste $0{,}8$ ? un bulletin parfait ?
+:::
+
+**Solution.** Sans bulletin : la sûre, $40$. *Bulletin.* « Pluie » a la chance $0{,}24 + 0{,}14 = 0{,}38$ et mène à la fragile, qui rapporte en moyenne $100 \times 0{,}24 = 24$ (compté sur l'ensemble des cas) ; « sec », chance $0{,}62$, mène à la sûre : $24{,}8$. En tout $48{,}8$, donc $W = 8{,}8$. *Parfait* : $0{,}3 \times 100 + 0{,}7 \times 40 = 58$, donc $18$. Ici, le bulletin sert à **oser**, et non à renoncer.
+
+::: {#exr-sv-07}
+## La formule de la bosse
+
+Démontrer les formules de la @fig-sv-bosse : pour un bulletin juste $0{,}8$, la valeur est $56p - 8$ de $\frac17$ à $0{,}4$, et $32 - 44p$ de $0{,}4$ à $\frac8{11}$.
+:::
+
+**Solution.** *À gauche de $0{,}4$*, on sème la sûre sans bulletin. Après « pluie », on passe à la fragile. Gain de ce changement, compté sur l'ensemble des cas : $100 \times 0{,}8p - 40\,\big[0{,}8p + 0{,}2\,(1 - p)\big] = 80p - 24p - 8 = 56p - 8$, positif si $p > \frac17$. *À droite*, on sème la fragile sans bulletin. Après « sec », on passe à la sûre : $40\,\big[0{,}2p + 0{,}8\,(1 - p)\big] - 100 \times 0{,}2p = 32 - 24p - 20p = 32 - 44p$, positif si $p < \frac8{11}$. En $0{,}4$, les deux donnent $14{,}4$.
+
+::: {#exr-sv-08}
+## Une troisième culture
+
+On ajoute une culture qui rapporte $20$ s'il pleut et $60$ sinon. Avec $p = \frac12$, combien valent un bulletin juste $0{,}8$ et un bulletin parfait ? Comparer avec les valeurs $10$ et $20$ d'avant.
+:::
+
+**Solution.** Sans bulletin, les trois cultures rapportent $50$, $40$ et $40$ : la fragile. *Bulletin.* « Pluie » : $80$. « Sec » : $20$, $40$ et $0{,}2 \times 20 + 0{,}8 \times 60 = 52$ : la nouvelle culture. En moyenne $66$, donc $W = 16$. *Parfait* : $\frac{100 + 60}2 = 80$, donc $30$. Plus on a de choix, plus il y a à gagner à savoir lequel prendre (@fig-sv-trois-cultures).
+
+::: {#fig-sv-trois-cultures}
+
+```{=latex}
+\begin{tikzpicture}[x=7.8cm, y=0.044cm]
+  \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {$p$ (pluie)}; \draw[axe] (0,0) -- (0,112) node[above, etiq] {gain moyen};
+  \foreach \y in {20,40,60,80,100} {\draw (-0.008,\y) -- (0.008,\y); \node[etiq, anchor=east] at (-0.015,\y) {$\y$};}
+  \foreach \x/\t in {0/0,0.2/{0{,}2},0.5/{0{,}5},0.8/{0{,}8},1/1} {\node[etiq, anchor=north] at (\x,-1) {$\t$};}
+  \draw[draw=violetA, line width=0.8pt, dashed] (0,60) -- (1,20); \draw[draw=bleuA, line width=0.8pt, dashed] (0,40) -- (1,40); \draw[draw=vertA, line width=0.8pt, dashed] (0,0) -- (1,100);
+  \draw[draw=grisA, line width=1.8pt] (0,60) -- (0.4286,42.86) -- (1,100); \draw[draw=orangeA, line width=1.2pt] (0.2,52) -- (0.8,80);
+  \draw[repere] (0.5,0) -- (0.5,66); \draw[draw=vertA, line width=2.2pt] (0.5,50) -- (0.5,66); \node[pt=orangeA, inner sep=2pt] at (0.5,66) {}; \node[pt=grisA, inner sep=2pt] at (0.5,50) {}; \node[pt=orangeA, inner sep=1.7pt] at (0.2,52) {}; \node[pt=orangeA, inner sep=1.7pt] at (0.8,80) {};
+  \node[etiq, text=vertA, anchor=east] at (0.49,54) {$16$}; \node[etiq, text=violetA, anchor=west] at (1.01,20) {la nouvelle}; \node[etiq, text=bleuA, anchor=west] at (1.01,40) {la sûre}; \node[etiq, text=vertA, anchor=west] at (1.01,98) {la fragile};
+\end{tikzpicture}
+```
+
+Avec trois cultures, le toit est plus creusé : la corde passe plus haut au-dessus de lui.
+
+:::
+
+::: {#exr-sv-09}
+## Forer ou non
+
+Un forage coûte $30$ et rapporte $100$ s'il y a de l'eau, ce qui arrive une fois sur cinq. Une étude du sol annonce « eau » dans $90\,\%$ des cas où il y en a, et dans $10\,\%$ des autres. Combien vaut-elle ? Quelle est la borne ?
+:::
+
+**Solution.** Sans étude : forer rapporte $20 - 30 < 0$ ; on ne fore pas, $0$. *Étude.* « Eau » : $0{,}18$ à raison, $0{,}08$ à tort. On fore : $0{,}18 \times 70 - 0{,}08 \times 30 = 12{,}6 - 2{,}4 = 10{,}2$. *Borne* : $0{,}2 \times 70 = 14$. L'étude vaut $10{,}2$, soit près des trois quarts de ce que vaudrait la certitude.
+
+::: {#exr-sv-10}
+## Inutile, quoi qu'il dise
+
+Montrer que si un acte domine tous les autres (il rapporte au moins autant dans chaque état), toute source a une valeur nulle. La réciproque est-elle vraie ?
+:::
+
+**Solution.** Cet acte est un meilleur acte pour tout avis, donc après tout signal : on applique la @prp-sv-positive. *Réciproque* : si toute source a une valeur nulle, la source parfaite aussi. Il y a donc un même meilleur acte dans chaque état de probabilité positive : il domine les autres, dans ces états.
+
+::: {#exr-sv-11}
+## Plus on est riche, moins on demande ?
+
+La culture sûre rapporte maintenant $b$, entre $20$ et $100$. Calculer la valeur d'un bulletin juste $0{,}8$, avec $p = \frac12$, pour $b = 20$, $40$, $50$, $60$ et $80$. Commenter.
+:::
+
+**Solution.** Avec le bulletin : $80$ (ou $b$, si $b > 80$) après « pluie », $\max(20, b)$ après « sec ». Sans : $\max(50, b)$. On trouve $0$, $10$, $15$, $10$ et $0$. La valeur monte, puis descend. Elle est la plus grande quand les deux cultures se valent. Rendre l'un des choix plus attirant ne rend pas l'information plus utile, ni moins : tout dépend du côté de la frontière où l'on était.
+
+::: {#exr-sv-12}
+## Après le bulletin
+
+L'agriculteur a déjà un bulletin juste $0{,}8$ ($p = \frac12$). Combien paierait-il, avant de l'ouvrir, pour avoir **en plus** la vérité ? Et après l'avoir ouvert et lu « pluie » ?
+:::
+
+**Solution.** *Avant* : tout savoir vaut $20$, le bulletin $10$ : il reste $10$. *Après « pluie »* : l'avis est $0{,}8$. Sans plus : $80$. Avec la vérité : $0{,}8 \times 100 + 0{,}2 \times 40 = 88$. Il paierait $8$. (Après « sec » : $0{,}2 \times 100 + 0{,}8 \times 40 = 52$, contre $40$ : $12$. La moyenne de $8$ et $12$ est bien $10$.)
+
+### Un peu savoir
+
+::: {#exr-sv-13}
+## La justesse qu'il faut
+
+Avec $p = 0{,}7$, à partir de quelle justesse un bulletin a-t-il de la valeur pour l'agriculteur ? Comparer avec $p = \frac12$.
+:::
+
+**Solution.** Il faut que « sec » mène sous $0{,}4$ : $\frac{0{,}7\,(1 - q)}{0{,}7\,(1 - q) + 0{,}3q} < 0{,}4$. En développant : $0{,}42\,(1 - q) < 0{,}12q$, soit $q > \frac{0{,}42}{0{,}54} = \frac79 \approx 0{,}78$. Avec $p = \frac12$, $0{,}6$ suffisait. Plus l'avis est éloigné de la frontière, plus la source doit être forte pour le ramener de l'autre côté.
+
+::: {#exr-sv-14}
+## Le troisième n'apprend rien
+
+Avec $p = \frac12$ et des bulletins indépendants justes $0{,}6$, montrer que trois bulletins valent autant que deux : $2{,}4$.
+:::
+
+**Solution.** Un « pluie » et un « sec » s'annulent (@exr-sv-01). Avec trois bulletins, on arrive donc au même avis qu'après **trois** « sec », un « sec », un « pluie » ou trois « pluie ». Après un « sec » net, l'avis est $0{,}4$ : la frontière, où changer ne rapporte rien. Seuls trois « sec » comptent : probabilité $0{,}064$ s'il pleut, $0{,}216$ sinon. Changer rapporte $40 \times \frac{0{,}064 + 0{,}216}2 - 100 \times \frac{0{,}064}2 = 5{,}6 - 3{,}2 = 2{,}4$. Avec deux bulletins : $40 \times 0{,}26 - 100 \times 0{,}08 = 2{,}4$. Le troisième bulletin ne sert qu'à départager des cas où l'on était déjà indifférent.
+
+::: {#exr-sv-15}
+## Quand la justesse coûte de plus en plus cher
+
+Avec $p = \frac12$, un bulletin juste $q$ coûte $C\,\big(q - \frac12\big)^2$. Quelle justesse l'agriculteur achète-t-il pour $C = 100$ ? pour $C = 150$ ?
+:::
+
+**Solution.** Pour $q \ge 0{,}6$, il reste $50q - 30 - C\,\big(q - \frac12\big)^2$, maximal pour $q - \frac12 = \frac{25}C$. *$C = 100$* : $q = 0{,}75$, et il reste $7{,}5 - 6{,}25 = 1{,}25 > 0$. Il achète. *$C = 150$* : $q = \frac23$, et il reste $3{,}33 - 4{,}17 < 0$. Il n'achète **rien**. La demande d'information saute : de rien du tout à une justesse de plus de $0{,}7$. (Le saut a lieu pour $C = 125$, avec $q = 0{,}7$.)
+
+### Comparer
+
+::: {#exr-sv-16}
+## Le messager de trop
+
+Dans l'@exm-sv-messager, à partir de quelle probabilité d'erreur $e$ du messager le message ne vaut-il plus rien pour l'agriculteur ?
+:::
+
+**Solution.** La justesse finale est $0{,}8\,(1 - e) + 0{,}2\,e = 0{,}8 - 0{,}6\,e$. Elle doit dépasser $0{,}6$ : $e < \frac13$. Un messager qui se trompe une fois sur trois détruit toute la valeur, alors qu'il répète encore juste deux fois sur trois.
+
+::: {#exr-sv-17}
+## Impossible à fabriquer
+
+Montrer directement, sans calculer de valeur, qu'aucun messager ne transforme le bulletin ordinaire $O$ en bulletin timide $T$.
+:::
+
+**Solution.** $T$ ne dit jamais « pluie » par temps sec. Or, par temps sec, $O$ donne ses deux signaux avec des chances strictement positives. Le messager ne doit donc répondre « pluie » ni après l'un, ni après l'autre. Mais alors il ne le dit jamais non plus quand il pleut. Un signal **certain** ne se fabrique pas avec des signaux incertains.
+
+::: {#exr-sv-18}
+## Résumer un rapport
+
+Une source a trois signaux : « pluie », « incertain », « sec », de chances $(0{,}5 ; 0{,}3 ; 0{,}2)$ s'il pleut et $(0{,}2 ; 0{,}3 ; 0{,}5)$ sinon. Combien vaut-elle pour l'agriculteur ($p = \frac12$) ? Et si l'on confond « incertain » avec « sec » ? avec « pluie » ?
+:::
+
+**Solution.** Pour chaque signal, on compare la fragile, $50$ fois sa chance par temps de pluie, à la sûre, $20$ fois la somme de ses deux chances. « Pluie » : $25$ contre $14$. « Incertain » : $15$ contre $12$. « Sec » : $10$ contre $14$. En tout $25 + 15 + 14 = 54$ : $W = 4$. *Confondu avec « sec »* : $25$ contre $14$, puis $25$ contre $26$ : $51$, $W = 1$. *Avec « pluie »* : $40$ contre $26$, puis $14$ : $54$, $W = 4$. Résumer fait perdre de l'information, mais pas toujours de la **valeur** : on peut confondre sans dommage deux signaux qui conduisent au même acte.
+
+::: {#exr-sv-19}
+## Tracer et comparer
+
+Tracer la courbe de la source de l'@exr-sv-18. Est-elle meilleure pour tous que le bulletin ordinaire $O$, l'inverse, ou ni l'un ni l'autre ?
+:::
+
+**Solution.** On range les signaux : « pluie », « incertain », « sec ». La courbe passe par $(0, 0)$, $(0{,}2 ; 0{,}5)$, $(0{,}5 ; 0{,}8)$ et $(1, 1)$. Celle de $O$ passe par $(0{,}2 ; 0{,}8)$ : en $f = 0{,}2$, elle est à $0{,}8 > 0{,}5$ ; en $f = 0{,}5$, à $0{,}8 + 0{,}2 \times \frac{0{,}3}{0{,}8} = 0{,}875 > 0{,}8$. Elle est partout au-dessus : $O$ est meilleur pour tous, avec deux signaux au lieu de trois (@fig-sv-exo-courbes, à gauche).
+
+::: {#fig-sv-exo-courbes}
+
+```{=latex}
+\begin{tikzpicture}[x=5cm, y=5cm]
+  \foreach \s in {0,1.5} {\begin{scope}[shift={(\s,0)}] \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {$f$}; \draw[axe] (0,0) -- (0,1.1) node[above, etiq] {$h$}; \draw[repere] (0,0) -- (1,1); \foreach \x/\t in {0.5/{0{,}5},1/1} {\node[etiq, anchor=north] at (\x,-0.02) {$\t$}; \node[etiq, anchor=east] at (-0.02,\x) {$\t$};} \end{scope}}
+  \draw[draw=bleuA, line width=1.6pt] (0,0) -- (0.2,0.8) -- (1,1); \draw[draw=orangeA, line width=1.6pt] (0,0) -- (0.2,0.5) -- (0.5,0.8) -- (1,1);
+  \node[etiq, text=bleuA, anchor=south] at (0.3,0.88) {$O$}; \node[etiq, text=orangeA, anchor=west] at (0.5,0.28) {trois signaux}; \node[pt=orangeA] at (0.2,0.5) {}; \node[pt=orangeA] at (0.5,0.8) {}; \node[pt=bleuA] at (0.2,0.8) {};
+  \begin{scope}[shift={(1.5,0)}] \draw[draw=vertA, line width=1.6pt] (0,0) -- (0.3,0.7) -- (1,1); \draw[draw=violetA, line width=1.2pt, dashed] (0,0) -- (0.16,0.36) -- (0.64,0.84) -- (1,1); \node[pt=vertA] at (0.3,0.7) {}; \node[pt=violetA] at (0.16,0.36) {}; \node[pt=violetA] at (0.64,0.84) {}; \node[etiq, text=vertA, anchor=south] at (0.55,1.03) {un bulletin juste $0{,}7$}; \node[etiq, text=violetA, anchor=west, align=left] at (0.5,0.27) {deux bulletins\\ justes $0{,}6$}; \end{scope}
+\end{tikzpicture}
+```
+
+Deux comparaisons. À gauche, l'@exr-sv-19 ; à droite, l'@exr-sv-21.
+
+:::
+
+::: {#exr-sv-20}
+## Le bulletin du maçon
+
+Le maçon de l'@exm-sv-parapluie part de $p = \frac12$. Combien valent pour lui $O$, $T$ et $I$ ? Lequel choisit-il ?
+:::
+
+**Solution.** Sans bulletin : $90 - 75 = 15$, il coule. Il change s'il renonce après « pluie ». Compté sur l'ensemble des cas, couler après « sec » rapporte $45$ fois la chance de « sec » par temps sec, moins $30$ fois sa chance par temps de pluie. $O$ : $45 \times 0{,}8 - 30 \times 0{,}2 = 30$. $T$ : $45 \times 1 - 30 \times 0{,}4 = 33$. $I$ : $45 \times 0{,}6 - 0 = 27$. Et couler après « pluie » ? $O$ : $9 - 24 < 0$. $T$ : $-18 < 0$. $I$ : $18 - 30 < 0$ : non, dans les trois cas. Les valeurs sont $15$, $18$ et $12$ : il préfère le **timide**, que l'agriculteur classait dernier. Renoncer à une journée de beau temps lui coûte plus ($90$) que de perdre une dalle ($60$) : il ne veut pas de fausse alerte.
+
+::: {#exr-sv-21}
+## Un bon, ou deux moyens ?
+
+Comparer, pour tous les usages, un bulletin juste $0{,}7$ et deux bulletins indépendants justes $0{,}6$.
+:::
+
+**Solution.** Les deux bulletins donnent quatre signaux, de chances $0{,}36$, $0{,}24$, $0{,}24$ et $0{,}16$ s'il pleut, et dans l'ordre inverse sinon. Leur courbe passe par $(0{,}16 ; 0{,}36)$ et $(0{,}64 ; 0{,}84)$. Celle du bulletin juste $0{,}7$ passe par $(0{,}3 ; 0{,}7)$ : en $f = 0{,}16$, elle est à $0{,}16 \times \frac{0{,}7}{0{,}3} \approx 0{,}373$ ; en $0{,}64$, à $0{,}7 + 0{,}3 \times \frac{0{,}34}{0{,}7} \approx 0{,}846$. Elle est partout au-dessus, de très peu : le bon bulletin est meilleur pour **tous** (@fig-sv-exo-courbes, à droite). Pour l'agriculteur : $5$ contre $2{,}4$.
+
+### À plusieurs
+
+::: {#exr-sv-22}
+## Une course plus ou moins chère
+
+Dans l'@exm-sv-course, le bulletin coûte $c$. Pour quels prix les deux marchands s'informent-ils ? Combien perdent-ils ensemble ? Quel prix du bulletin leur ferait le plus de tort ?
+:::
+
+**Solution.** S'informer est dominant si $100 - c > 50$ et $50 - c > 0$ : $c < 50$ dans les deux cas. Ils perdent $2c$ à eux deux. La perte grandit avec $c$ jusqu'à près de $100$ : tout le gain. À partir de $50$, plus personne n'achète, et ils ne perdent plus rien. Une information **un peu** chère est ici la pire.
+
+::: {#exr-sv-23}
+## Payer pour que la radio se taise
+
+Dans l'@exm-sv-annonce, combien chaque village donnerait-il, au plus, sur sa récolte de $200$ partagée, pour que le bulletin ne soit pas lu avant la signature ?
+:::
+
+**Solution.** On cherche $x$ tel que $\sqrt{200 - x} = 10$ : $x = 100$. Chacun abandonnerait jusqu'à la **moitié** de sa récolte. La valeur de cette information, pour tous, est très négative. (Lu **après** la signature, le même bulletin ne nuirait à personne, et pourrait servir à semer.)
+
+::: {#exr-sv-24}
+## Synthèse : une station météo pour le village
+
+Un village compte $50$ agriculteurs, tous dans la situation de l'@exm-sv-semer, avec $p = \frac12$. Trois sources sont possibles : la **radio**, gratuite, juste $0{,}6$ ; un **message** sur le téléphone, juste $0{,}8$, à $6$ dinars par agriculteur ; une **station** au village, juste $0{,}95$, à $400$ dinars en tout.
+
+1. Combien vaut chaque source pour un agriculteur ?
+2. Que choisit chacun, s'il décide seul ?
+3. Que devrait faire le village ? À partir de combien d'agriculteurs la station bat-elle les messages ?
+4. Celui qui reçoit déjà le message gagne-t-il à écouter aussi la radio ? (Les erreurs sont indépendantes.)
+5. La station est construite, et l'on demande $8$ dinars à chacun. Que risque-t-il de se passer ?
+6. Un village voisin a un climat plus humide : $p = 0{,}9$. Quelles sources y ont une valeur ?
+:::
+
+**Solution.** *1.* $W(q) = \max(0,\ 50q - 30)$ : $0$, $10$ et $17{,}5$ (@fig-sv-station).
+
+*2.* Le message : $10 - 6 = 4$. Personne ne paiera seul $400$ pour $17{,}5$.
+
+*3.* La station rapporte $50 \times 17{,}5 - 400 = 475$ ; les messages, $50 \times 4 = 200$. Pour $n$ agriculteurs, $17{,}5n - 400 > 4n$ dès que $n > \frac{400}{13{,}5} \approx 29{,}6$ : à partir de $30$.
+
+*4.* Non. Après un message « sec » ($0{,}2$), une radio qui dit « pluie » remonte l'avis à $\frac{0{,}2 \times 0{,}6}{0{,}12 + 0{,}8 \times 0{,}4} = \frac{0{,}12}{0{,}44} \approx 0{,}27$ : encore sous $0{,}4$. Après un message « pluie » ($0{,}8$), une radio qui dit « sec » le ramène à $\frac{0{,}32}{0{,}44} \approx 0{,}73$ : encore au-dessus. La radio ne change plus aucun acte.
+
+*5.* Il suffit de regarder ce que sème le voisin, ou de lui demander. Chacun peut espérer savoir sans payer. L'information de la station est un **bien collectif** (*Microéconomie avancée*, chapitre 10) : si l'on compte sur des dons, elle risque de ne pas être construite.
+
+*6.* On sème la fragile, sauf si l'avis tombe sous $0{,}4$. *Message* : « sec » mène à $0{,}69$ ; valeur nulle, et la radio aussi. *Station* : « sec » a la chance $0{,}045 + 0{,}095 = 0{,}14$ et mène à $\frac{0{,}045}{0{,}14} \approx 0{,}32$. On change : $40 \times 0{,}14 - 100 \times 0{,}045 = 1{,}1$. Seule la station a une valeur, et petite.
+
+**Interprétation.** Trois raisons différentes empêchent une information d'être utile : elle est trop faible, elle arrive après une meilleure, ou l'on est déjà décidé. Et une raison toute différente empêche une information utile d'exister : tout le monde en profite, et personne ne veut la payer.
+
+::: {#fig-sv-station}
+
+```{=latex}
+\begin{tikzpicture}[x=15cm, y=0.19cm]
+  \draw[axe] (0.5,0) -- (1.045,0) node[right, etiq] {justesse $q$}; \draw[axe] (0.5,-1) -- (0.5,23) node[above, etiq] {valeur};
+  \foreach \y in {5,10,15,20} {\draw (0.496,\y) -- (0.504,\y); \node[etiq, anchor=east] at (0.492,\y) {$\y$};}
+  \foreach \x/\t in {0.5/{0{,}5},0.6/{0{,}6},0.8/{0{,}8},0.95/{0{,}95}} {\node[etiq, anchor=north] at (\x,-0.5) {$\t$};}
+  \draw[draw=grisA, line width=1.8pt] (0.5,0) -- (0.6,0) -- (1,20); \draw[repere] (0.8,0) -- (0.8,10); \draw[repere] (0.95,0) -- (0.95,17.5);
+  \draw[draw=rougeA, line width=3pt] (0.8,0) -- (0.8,6); \draw[draw=vertA, line width=3pt] (0.8,6) -- (0.8,10); \draw[draw=rougeA, line width=3pt] (0.95,0) -- (0.95,8); \draw[draw=vertA, line width=3pt] (0.95,8) -- (0.95,17.5);
+  \node[pt=orangeA, inner sep=2.2pt] at (0.6,0) {}; \node[pt=orangeA, inner sep=2.2pt] at (0.8,10) {}; \node[pt=orangeA, inner sep=2.2pt] at (0.95,17.5) {};
+  \node[etiq, anchor=south] at (0.6,0.8) {radio}; \node[etiq, anchor=south east] at (0.795,10.3) {message}; \node[etiq, anchor=south east] at (0.945,17.8) {station};
+  \node[etiq, text=rougeA, anchor=east] at (0.793,3) {coût $6$}; \node[etiq, text=vertA, anchor=west] at (0.806,7.6) {reste $4$}; \node[etiq, text=rougeA, anchor=east] at (0.943,3.6) {coût $8$, à $50$}; \node[etiq, text=vertA, anchor=west] at (0.956,12.6) {reste $9{,}5$};
+\end{tikzpicture}
+```
+
+Trois sources pour un village. À cinquante, la station coûte $8$ dinars chacun, et c'est elle qui laisse le plus.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-sv-c1}
+## Un meilleur bulletin
+
+Combien vaut un bulletin juste $0{,}9$ pour l'agriculteur, avec $p = \frac12$ ?
+:::
+
+*Réponse.* $15$.
+
+::: {#exr-sv-c2}
+## Sur la frontière
+
+Combien vaut la source parfaite pour l'agriculteur, avec $p = 0{,}4$ ?
+:::
+
+*Réponse.* $24$ : le plus possible.
+
+::: {#exr-sv-c3}
+## Une maladie moins rare
+
+Reprendre l'@exm-sv-rare avec une personne malade sur cent.
+:::
+
+*Réponse.* Environ $17\,\%$.
+
+::: {#exr-sv-c4}
+## Un messager moins distrait
+
+Le messager de l'@exm-sv-messager ne se trompe plus qu'une fois sur cinq. Justesse et valeur du message ?
+:::
+
+*Réponse.* $0{,}68$ et $4$.
+
+::: {#exr-sv-c5}
+## De huit à sept
+
+Un bulletin juste $0{,}7$ est-il une version brouillée d'un bulletin juste $0{,}8$ ? Par quel messager ?
+:::
+
+*Réponse.* Oui, avec un messager qui se trompe une fois sur six.
+
+::: {#exr-sv-c6}
+## Deux bons bulletins
+
+Combien valent, pour l'agriculteur, deux bulletins indépendants justes $0{,}8$, avec $p = \frac12$ ?
+:::
+
+*Réponse.* $11{,}6$ : $1{,}6$ de plus qu'un seul.
+
+::: {#exr-sv-c7}
+## Le maçon et la vérité
+
+Combien vaut la source parfaite pour le maçon de l'@exm-sv-parapluie, avec $p = \frac12$ ?
+:::
+
+*Réponse.* $45 - 15 = 30$.
+
+::: {#exr-sv-c8}
+## Programmer la courbe
+
+Écrire une fonction qui trace la courbe d'une source à deux états, et teste si une source est au-dessus d'une autre. Vérifier sur $O$, $T$, $I$ et le messager distrait.
+:::
+
+*Réponse.* Ranger les signaux par rapport décroissant, puis `cumsum`. Seul le messager distrait est partout sous $O$.
