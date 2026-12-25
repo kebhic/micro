@@ -1,0 +1,1342 @@
+# Négocier {#sec-ng}
+
+```{r}
+#| label: ng-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Une camionnette d'occasion. Le vendeur la céderait à partir de $300$ ; l'acheteur irait jusqu'à $400$ (en milliers de dinars). Tous deux ont intérêt à s'entendre. À quel prix ? *Microéconomie 1* répondait : quelque part entre $300$ et $400$. À deux, disait-elle, la négociation désigne un segment, pas un point.
+
+C'était honnête, et un peu frustrant. Car les gens négocient, et finissent par dire un nombre.
+
+::: {.enonce titre="Le problème du chapitre"}
+Comment partager un gain à deux ? Qu'est-ce qui rend un négociateur fort ?
+:::
+
+Deux chemins mènent à une réponse. Le premier demande ce qu'un bon partage **devrait** vérifier : c'est celui de John Nash. Le second décrit deux personnes qui **se répondent**, offre après offre : c'est celui d'Ariel Rubinstein. Ils n'ont rien en commun, et pourtant ils arrivent au même endroit. Le lien entre les deux est le temps qui passe.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, théorème ou corollaire est démontré. Quelques résultats plus généraux sont signalés sans preuve, et le texte le dit chaque fois. Dans tout le chapitre, chacun **connaît** les gains de l'autre. Ce que l'on se cache viendra aux chapitres 9 et 10.
+
+**Outils mathématiques.** Les ensembles et les fonctions concaves, les bornes supérieure et inférieure d'un ensemble de nombres, le principe de l'écart unique (@thm-pf-infini).
+
+::: {#fig-ng-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-ng-partager} Ce qu'il y a}\\ à partager};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ng-nash} Ce qu'un partage}\\ devrait vérifier};
+  \node[boite=bleuA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ng-axiome} Un axiome}\\ qui se discute};
+  \node[boite=vertA, text width=36mm, below=of a] (d) {\textbf{\ref*{sec-ng-offres} Offre,}\\ contre-offre};
+  \node[boite=orA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ng-rejoindre} Les deux chemins}\\ se rejoignent};
+  \node[boite=orangeA, text width=36mm, below=of c] (f) {\textbf{\ref*{sec-ng-ailleurs} Avoir ailleurs}\\ où aller};
+  \node[boite=rougeA, text width=36mm, below=of f] (g) {\textbf{\ref*{sec-ng-battre} Pourquoi}\\ se bat-on, alors ?};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (a) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (b) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g);
+\end{tikzpicture}
+```
+
+Carte du chapitre. Deux chemins, un point de rencontre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1930" lieu="Copenhague, Londres"}
+Frederik Zeuthen étudie les conflits de salaires, et demande qui doit céder le prochain pas [@Zeuthen1930].
+:::
+
+::: {.jalon an="1950" lieu="Princeton"}
+John Nash énonce quatre exigences, et montre qu'une seule règle les vérifie [@Nash1950Bargaining].
+:::
+
+::: {.jalon an="1956" lieu="Econometrica"}
+John Harsanyi montre que la règle de Zeuthen et celle de Nash n'en font qu'une [@Harsanyi1956].
+:::
+
+::: {.jalon an="1972" lieu="Stockholm"}
+Ingolf Ståhl étudie des offres alternées, avec une fin connue, en remontant le temps [@Stahl1972].
+:::
+
+::: {.jalon an="1975" lieu="Econometrica"}
+Ehud Kalai et Meir Smorodinsky remplacent une exigence de Nash, et trouvent une autre règle [@KalaiSmorodinsky1975]. Howard Raiffa y avait déjà pensé.
+:::
+
+::: {.jalon an="1982" lieu="Econometrica"}
+Ariel Rubinstein supprime la dernière offre. Il ne reste qu'un équilibre parfait [@Rubinstein1982].
+:::
+
+::: {.jalon an="1984" lieu="Londres"}
+Avner Shaked et John Sutton simplifient la preuve, et étudient celui qui peut aller voir ailleurs [@ShakedSutton1984].
+:::
+
+::: {.jalon an="1986" lieu="RAND Journal"}
+Ken Binmore, Ariel Rubinstein et Asher Wolinsky disent quand la règle de Nash décrit bien des offres alternées [@BinmoreRubinsteinWolinsky1986].
+:::
+
+::: {.sources}
+Ces travaux sont cités d'après leurs résumés, leurs notices ou des études postérieures. Les démonstrations sont rédigées pour ce livre ; celle du @thm-ng-rubinstein suit l'idée de Shaked et Sutton.
+:::
+
+:::
+
+## Ce qu'il y a à partager {#sec-ng-partager}
+
+::: {#def-ng-probleme}
+## Problème de partage
+
+Un **problème de partage** à deux est la donnée de deux choses :
+
+- l'ensemble $A$ des **accords** possibles : chaque point $u = (u_1, u_2)$ de $A$ donne le gain de chacun si l'on s'entend ainsi ;
+- le **désaccord** $d = (d_1, d_2)$ : ce que chacun garde si l'on ne s'entend pas.
+
+On suppose $A$ convexe, fermé et borné, $d \in A$, et qu'un accord au moins est strictement meilleur que $d$ pour les deux.
+:::
+
+« Convexe » n'est pas une contrainte forte : si deux accords sont possibles, on peut aussi tirer au sort entre eux. Les gains sont des utilités espérées, comme dans *Microéconomie avancée*.
+
+::: {#exm-ng-camion}
+## La camionnette
+
+Le vendeur y tient pour $300$, l'acheteur pour $400$. Chacun compte ses gains en dinars. Décrire $A$ et $d$.
+:::
+
+**Résolution.** Au prix $p$, le vendeur gagne $p - 300$ et l'acheteur $400 - p$. La somme est $100$, quel que soit le prix. Sans accord : $(0, 0)$.
+
+**Résultat.** On partage $100$ (@fig-ng-camion). Le prix ne crée rien : il **répartit**. Les accords que les deux acceptent forment un segment, de $(0, 100)$ à $(100, 0)$. Pour en choisir un point, il faut une idée de plus.
+
+::: {#fig-ng-camion}
+
+```{=latex}
+\begin{tikzpicture}[x=0.05cm, y=0.05cm]
+  \fill[bleuA!10] (0,0) -- (100,0) -- (0,100) -- cycle; \draw[draw=bleuA, line width=1.6pt] (100,0) -- (0,100);
+  \draw[axe] (0,0) -- (122,0) node[right, etiq] {gain du vendeur}; \draw[axe] (0,0) -- (0,116) node[above, etiq] {gain de l'acheteur};
+  \node[etiq, anchor=north] at (100,-2) {$100$}; \node[etiq, anchor=east] at (-2,100) {$100$}; \fill[grisA] (0,0) circle (2.4pt); \node[etiq, anchor=north east] at (-1,-1) {$d$ : pas d'accord}; \node[etiq, text=bleuA] at (30,28) {$A$};
+  \fill[vertA] (50,50) circle (2.6pt); \node[etiq, anchor=west, text=vertA!80!black] at (54,54) {prix $350$}; \fill[orangeA] (80,20) circle (2.6pt); \node[etiq, anchor=west, text=orangeA!80!black] at (84,24) {prix $380$};
+\end{tikzpicture}
+```
+
+La camionnette. Tous les points du segment épais sont possibles, et aucun n'est meilleur qu'un autre pour les deux.
+
+:::
+
+::: {#exm-ng-bruit}
+## La machine de nuit
+
+Un atelier fait tourner une machine la nuit. Elle lui rapporte $50$. Le bruit coûte $80$ au voisin. Que se passe-t-il s'ils négocient, selon que la loi permet le bruit ou l'interdit ?
+:::
+
+**Résolution.** *Si le bruit est permis*, le désaccord est $d = (50, -80)$. Arrêter la machine contre un versement $t$ donne $(t, -t)$. Les deux y gagnent si $50 < t < 80$ : il y a $30$ à partager. *Si le bruit est interdit*, le désaccord est le silence, $(0, 0)$. Pour obtenir le droit au bruit, l'atelier paierait au plus $50$ ; le voisin en demanderait au moins $80$. Pas d'accord.
+
+**Résultat.** Dans les deux cas, la machine s'arrête : c'est l'idée de Coase, vue dans *Microéconomie 1*. Mais le voisin paie entre $50$ et $80$ dans le premier cas, et rien dans le second. La loi ne change pas ce que l'on fait. Elle change le **désaccord**, donc qui paie.
+
+## Ce qu'un bon partage devrait vérifier {#sec-ng-nash}
+
+Nash ne décrit pas la discussion. Il demande : si une règle désignait un accord dans **tout** problème de partage, que voudrait-on qu'elle respecte ?
+
+::: {#def-ng-axiomes}
+## Règle de partage, axiomes de Nash
+
+Une **règle de partage** associe à tout problème $(A, d)$ un point $f(A, d)$ de $A$. On peut lui demander quatre choses.
+
+- **E, rien de perdu.** Aucun accord de $A$ n'est meilleur pour l'un sans être pire pour l'autre.
+- **S, symétrie.** Si l'on ne change ni $A$ ni $d$ en échangeant les deux joueurs, ils gagnent autant.
+- **U, unités.** Remplacer $u_i$ par $\alpha_i u_i + \beta_i$, avec $\alpha_i > 0$, dans $A$ et dans $d$, transforme la réponse de la même façon.
+- **R, retrait.** Si l'on retire de $A$ des accords autres que $d$ et que la réponse, la réponse ne change pas.
+:::
+
+L'axiome U vient de l'utilité espérée, qui n'est définie qu'à une unité et une origine près (*Microéconomie avancée*, chapitre 4). Comparer « mon » gain et « ton » gain n'a donc pas de sens par soi-même. L'axiome R dit que des accords que l'on n'aurait pas choisis ne comptent pas. Retenons-le : c'est lui que l'on discutera.
+
+::: {#def-ng-nash}
+## Partage de Nash
+
+Le **partage de Nash** est l'accord de $A$ qui rend le plus grand possible le **produit des gains**
+$$(u_1 - d_1)\,(u_2 - d_2),$$
+parmi ceux qui donnent à chacun au moins $d_i$.
+:::
+
+::: {#thm-ng-nash}
+## Une seule règle (d'après Nash)
+
+Le partage de Nash existe et est unique dans tout problème de partage. C'est la **seule** règle qui vérifie les quatre axiomes E, S, U et R.
+:::
+
+::: {.proof}
+*Existence et unicité du maximum.* Le produit est continu sur un ensemble fermé et borné : il a un maximum, strictement positif puisqu'un accord est meilleur pour les deux. Si deux accords $u \ne v$ l'atteignaient, posons $a_i = u_i - d_i$ et $b_i = v_i - d_i$, avec $a_1 a_2 = b_1 b_2 = P$. Au milieu, dans $A$ puisque $A$ est convexe, le produit vaudrait $\frac14\,(2P + a_1 b_2 + a_2 b_1)$. Or $a_1 b_2 \times a_2 b_1 = P^2$, et les deux nombres diffèrent : leur somme dépasse $2P$. Le produit dépasserait $P$. C'est absurde.
+
+*Les axiomes.* E : si un accord donnait plus à l'un sans prendre à l'autre, le produit augmenterait. S : en échangeant les joueurs, le maximum irait à un autre maximum ; il est unique, donc sur la diagonale. U : le produit est multiplié par $\alpha_1\alpha_2$, et son maximum est au même accord. R : le plus grand d'un ensemble reste le plus grand si l'on en retire d'autres.
+
+*Une seule règle.* Soit $f$ une règle qui vérifie les quatre axiomes, et $n$ le partage de Nash. Grâce à U, choisissons les unités pour que $d = (0, 0)$ et $n = (1, 1)$. Montrons que **tout accord $a$ de $A$ vérifie $a_1 + a_2 \le 2$**. Sinon, en allant un peu de $n$ vers $a$, on aurait le produit
+$$\big(1 + t\,(a_1 - 1)\big)\big(1 + t\,(a_2 - 1)\big) \ =\ 1 + t\,(a_1 + a_2 - 2) + t^2\,(a_1 - 1)(a_2 - 1),$$
+qui dépasse $1$ pour $t > 0$ assez petit. C'est absurde.
+
+L'ensemble $A$, borné, tient donc dans un grand triangle $T$, formé des points où $u_1 + u_2 \le 2$, $u_1 \ge -K$ et $u_2 \ge -K$ (@fig-ng-preuve). Ce triangle est symétrique : d'après S et E, $f(T, d) = (1, 1)$. Pour passer de $T$ à $A$, on ne retire que des accords autres que $d$ et $(1, 1)$. D'après R, $f(A, d) = (1, 1) = n$.
+:::
+
+::: {#fig-ng-preuve}
+
+```{=latex}
+\begin{tikzpicture}[x=2.1cm, y=2.1cm]
+  \fill[orA!16] (-0.35,-0.35) -- (2.35,-0.35) -- (-0.35,2.35) -- cycle; \draw[draw=orA!80!black, line width=1pt] (-0.35,-0.35) -- (2.35,-0.35) -- (-0.35,2.35) -- cycle;
+  \draw[fill=bleuA!18, draw=bleuA, line width=1.2pt] (0,0) .. controls (-0.15,0.6) and (0.05,1.25) .. (0.4,1.35) .. controls (0.62,1.36) and (0.82,1.18) .. (1,1) .. controls (1.2,0.8) and (1.55,0.4) .. (1.5,0.15) .. controls (1.4,-0.15) and (0.4,-0.2) .. (0,0) -- cycle;
+  \draw[draw=vertA, line width=1.3pt, domain=0.42:2.35, samples=50] plot (\x,{1/\x});
+  \fill[vertA] (1,1) circle (2.6pt); \node[etiq, anchor=south west, text=vertA!80!black] at (1.03,1.03) {$n = (1, 1)$}; \fill[grisA] (0,0) circle (2.4pt); \node[etiq, anchor=north west] at (0.05,0.02) {$d$};
+  \node[text=bleuA] at (0.65,0.6) {$A$}; \node[etiq, text=orA!60!black, anchor=west] at (1.9,-0.18) {$T$}; \node[etiq, text=vertA!80!black, anchor=west] at (2.4,0.44) {produit égal à $1$};
+\end{tikzpicture}
+```
+
+L'idée de la preuve. La droite $u_1 + u_2 = 2$ sépare l'ensemble $A$ de la courbe où le produit vaut $1$.
+
+:::
+
+Aucun des quatre axiomes n'est de trop. Sans E, « rester en désaccord » convient. Sans S, on peut maximiser $(u_1 - d_1)^2\,(u_2 - d_2)$. Sans U ou sans R, on verra d'autres règles à la section suivante.
+
+::: {#exm-ng-moitie}
+## Couper la différence en deux
+
+On partage une somme $M$ ; les gains se comptent en dinars, et le désaccord est $(d_1, d_2)$, avec $d_1 + d_2 < M$. Trouver le partage de Nash. Appliquer à la camionnette, à la machine de nuit, et à un salarié qui discute de $100$ avec un employeur, et garde $40$ s'ils ne s'entendent pas.
+:::
+
+**Résolution.** On maximise $(x - d_1)(M - x - d_2)$. La somme des deux facteurs est fixée : $M - d_1 - d_2$. Leur produit est le plus grand quand ils sont **égaux**. Donc
+$$x \ =\ d_1 + \tfrac12\,(M - d_1 - d_2).$$
+
+**Résultat.** Chacun reprend son désaccord, puis on coupe le reste en deux. *Camionnette* : $50$ chacun, au prix $350$. *Machine permise* : le voisin verse $50 + \frac{30}2 = 65$. *Salarié* : $40 + \frac{60}2 = 70$.
+
+::: {#prp-ng-calcul}
+## Calculer le partage de Nash
+
+On partage une somme $M$, avec un désaccord nul. Les utilités $u_1$ et $u_2$ sont concaves, strictement croissantes et dérivables, avec $u_1(0) = u_2(0) = 0$. Le premier reçoit alors l'unique $x$ tel que
+$$\frac{u_1'(x)}{u_1(x)} \ =\ \frac{u_2'(M - x)}{u_2(M - x)}.$$
+:::
+
+::: {.proof}
+Le produit $u_1(x)\,u_2(M - x)$ est nul aux deux bouts et positif entre les deux : son maximum est à l'intérieur. Sa dérivée, divisée par lui, est $\frac{u_1'(x)}{u_1(x)} - \frac{u_2'(M - x)}{u_2(M - x)}$. Quand $x$ augmente, $u_1$ augmente et $u_1'$ ne monte pas : le premier quotient diminue strictement. Le second augmente strictement. La différence ne s'annule donc qu'une fois.
+:::
+
+Le quotient $\frac{u'}{u}$ se lit bien : ce que vaut un dinar de plus, comparé à **tout ce que l'on risque de perdre**. À l'équilibre, chacun a le même.
+
+::: {#exm-ng-racine}
+## Celui qui craint le risque
+
+On partage $100$. Le premier compte en dinars : $u_1 = x$. Le second craint le risque : $u_2 = \sqrt{100 - x}$. Que donne la règle de Nash ?
+:::
+
+**Résolution.** $\frac{u_1'}{u_1} = \frac1x$. Pour la racine, $\frac{u_2'}{u_2} = \frac1{2\,(100 - x)}$. L'égalité donne $2\,(100 - x) = x$, soit $x = \frac{200}3$.
+
+**Résultat.** $66{,}7$ pour le premier, $33{,}3$ pour l'autre (@fig-ng-nash). Le second préfère une part sûre à un pari : il a plus à perdre d'une rupture, et cela se voit dans le partage. Le modèle ne dit pas que c'est juste.
+
+::: {#fig-ng-nash}
+
+```{=latex}
+\begin{tikzpicture}[x=0.078cm, y=0.52cm]
+  \fill[bleuA!12] (0,0) -- plot[domain=0:100, samples=80] (\x,{sqrt(100-\x)}) -- cycle; \draw[draw=bleuA, line width=1.4pt] plot[domain=0:100, samples=120] (\x,{sqrt(100-\x)});
+  \draw[axe] (0,0) -- (124,0) node[right, etiq] {$u_1 = x$}; \draw[axe] (0,0) -- (0,11) node[above, etiq] {$u_2 = \sqrt{100 - x}$};
+  \draw[draw=vertA, line width=1.3pt, domain=38:118, samples=60] plot (\x,{384.9/\x}); \node[etiq, text=vertA!80!black, anchor=west] at (43,9.6) {même produit, $384{,}9$};
+  \draw[repere] (66.667,0) -- (66.667,5.7735) -- (0,5.7735); \fill[vertA] (66.667,5.7735) circle (2.6pt); \node[etiq, anchor=north] at (66.667,-0.1) {$66{,}7$}; \node[etiq, anchor=east] at (-1,5.7735) {$5{,}77$}; \node[etiq, anchor=north] at (100,-0.1) {$100$}; \node[etiq, anchor=east] at (-1,10) {$10$}; \fill[grisA] (0,0) circle (2.4pt); \node[etiq, anchor=north east] at (-0.5,-0.1) {$d$};
+\end{tikzpicture}
+```
+
+Le partage de Nash. On monte sur la courbe verte la plus haute qui touche encore les accords possibles.
+
+:::
+
+Ce n'est pas propre à la racine.
+
+::: {#prp-ng-risque}
+## Craindre le risque coûte cher
+
+Dans la @prp-ng-calcul, remplaçons $u_2$ par $h(u_2)$, où $h$ est concave, strictement croissante et dérivable, avec $h(0) = 0$. La part du premier ne diminue pas.
+:::
+
+::: {.proof}
+Notons $w = u_2(M - x)$. Le nouveau quotient du second est $\frac{h'(w)}{h(w)}\,u_2'(M - x)$. Comme $h$ est concave et $h(0) = 0$, sa pente en $w$ ne dépasse pas sa pente moyenne : $h'(w) \le \frac{h(w)}w$. Le quotient du second a donc diminué, ou n'a pas bougé. À l'ancien partage, la dérivée du produit (divisée par lui) est maintenant positive ou nulle : le nouveau maximum est à droite, ou au même endroit.
+:::
+
+::: {#prp-ng-desaccord}
+## Un meilleur désaccord ne nuit pas
+
+Soit $n$ le partage de Nash de $(A, d)$, et $n'$ celui de $(A, d')$, où $d'$ ne diffère de $d$ que par $d'_1 > d_1$. Alors $n'_1 \ge n_1$.
+:::
+
+::: {.proof}
+Si $n_1 \le d'_1$, c'est clair, puisque $n'_1 > d'_1$. Sinon, chaque partage est le meilleur pour son propre désaccord :
+$$(n_1 - d_1)(n_2 - d_2) \ge (n'_1 - d_1)(n'_2 - d_2), \qquad (n'_1 - d'_1)(n'_2 - d_2) \ge (n_1 - d'_1)(n_2 - d_2).$$
+Multiplions, et simplifions par les facteurs du second joueur, qui sont positifs : $(n_1 - d_1)(n'_1 - d'_1) \ge (n'_1 - d_1)(n_1 - d'_1)$. En développant, il reste $(n'_1 - n_1)(d'_1 - d_1) \ge 0$.
+:::
+
+Négocier commence donc **avant** de négocier : en améliorant ce que l'on aura si l'on échoue. Ou, moins aimablement, en abîmant ce qu'aura l'autre (@exr-ng-06).
+
+::: {#fig-ng-orgnash}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 12mm, font=\small]
+  \node[boite=grisA, text width=56mm] (z) {Que garde chacun \emph{si l'on échoue} ? C'est $d$};
+  \node[boite=bleuA, text width=56mm, below=of z] (a) {Que gagne chacun à chaque accord ?\\ C'est $A$};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {Une somme $M$, comptée en dinars ?};
+  \node[boite=vertA, text width=42mm, right=of b] (b1) {Rendre $d_1$ et $d_2$, puis\\ couper le reste en deux};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {Des utilités dérivables ?};
+  \node[boite=vertA, text width=42mm, right=of c] (c1) {Égaler les quotients $\frac{u'}{u}$\\ (gains comptés depuis $d$)};
+  \node[boite=vertA, text width=56mm, below=of c] (e) {Comparer le produit sur chaque côté\\ et à chaque sommet de $A$};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : trouver le partage de Nash.
+
+:::
+
+::: {.portrait nom="Frederik Zeuthen" dates="1888 – 1959" lieux="Copenhague" initiales="FZ" image="images/portraits/zeuthen.jpg" index="Zeuthen, Frederik"}
+**La négociation, vue de près.** Né à Copenhague, fils d'un mathématicien connu pour son histoire des mathématiques, il étudie l'économie, puis travaille dix-huit ans dans l'administration danoise des assurances sociales. Il soutient sa thèse en 1928, et enseigne à l'université de Copenhague de 1930 à 1958. Il est aussi l'un des premiers à écrire l'équilibre de Walras avec des inégalités, ce qui permet de dire quels biens sont gratuits.
+
+**Lien avec le chapitre.** Pour lui, l'offre et la demande ne suffisent pas à fixer un salaire quand un syndicat fait face à un groupe de patrons. Il demande qui doit céder : celui qui supporte le moins le risque d'une rupture. Vingt-six ans plus tard, Harsanyi montre que cette règle mène au produit de Nash (@exr-ng-11).
+
+::: {.plusloin}
+@Zeuthen1930 et @Harsanyi1956 ; notices biographiques [@ZeuthenVind; @ZeuthenBrems].
+:::
+:::
+
+## Un axiome qui se discute {#sec-ng-axiome}
+
+::: {#exm-ng-plafond}
+## Un plafond que personne n'atteignait
+
+On partage $100$, à égalité selon Nash : $50$ et $50$. Une nouvelle règle interdit au premier de recevoir plus de $50$. Que devient le partage de Nash ? Est-ce raisonnable ?
+:::
+
+**Résolution.** On n'a retiré que des accords qui n'auraient pas été choisis. L'axiome R répond : $50$ et $50$, comme avant.
+
+**Résultat.** *Pour* : à quoi bon tenir compte de partages que personne ne voulait ? *Contre* : le second pouvait espérer $100$, et le peut encore. Le premier ne peut plus espérer que $50$, et il les **obtient tous**. « Tu as tout ce que tu pouvais avoir, et moi la moitié », dira le second. L'argument a du poids.
+
+Prenons cet argument au sérieux, et écrivons-en un axiome. Dans cette section, on ne garde que les accords au moins aussi bons que $d$ pour les deux, et l'on suppose que l'on peut toujours recevoir moins : si $u \in A$ et $d \le v \le u$, alors $v \in A$.
+
+::: {#def-ng-ks}
+## Meilleur espoir, partage de Kalai et Smorodinsky
+
+Le **meilleur espoir** du joueur $i$ est le plus grand $u_i$ parmi les accords de $A$. On le note $e_i$. Le **partage de Kalai et Smorodinsky** est le dernier point de $A$ que l'on rencontre en allant tout droit de $d$ vers $e = (e_1, e_2)$.
+
+- **M, plus de possibilités.** Si l'on ajoute des accords sans changer ni $d$ ni les meilleurs espoirs, personne n'y perd.
+:::
+
+Chacun obtient ainsi la **même fraction** de son meilleur espoir.
+
+::: {#thm-ng-ks}
+## Une autre règle (d'après Kalai et Smorodinsky)
+
+Le partage de Kalai et Smorodinsky est la seule règle qui vérifie E, S, U et M.
+:::
+
+::: {.proof}
+Grâce à U, prenons $d = (0, 0)$ et $e = (1, 1)$. Le partage est $(t, t)$, où $t$ est le plus grand possible. Puisque l'on peut recevoir moins, $(1, 0)$ et $(0, 1)$ sont dans $A$ ; leur milieu aussi : $t \ge \frac12$.
+
+*Il vérifie les axiomes.* E : si $t = 1$, on ne peut faire mieux. Sinon, supposons un accord $a$ avec $a_1 > t$ et $a_2 \ge t$ (l'autre cas est identique). Un point du segment de $a$ à $(0, 1)$, assez près de $a$, a sa première coordonnée encore supérieure à $t$, et sa seconde aussi, car $1 > t$. On pourrait alors avancer plus loin que $(t, t)$ : c'est absurde. S et U sont clairs. M : si $A$ grandit et que $e$ ne bouge pas, on va plus loin sur la même droite.
+
+*C'est le seul.* Soit $f$ une règle qui vérifie E, S, U et M, et $A'$ le quadrilatère de sommets $(0, 0)$, $(1, 0)$, $(t, t)$ et $(0, 1)$ (un triangle si $t = \frac12$). Il est contenu dans $A$, et a les mêmes meilleurs espoirs. Il est symétrique : d'après S et E, $f(A', d) = (t, t)$. D'après M, $f(A, d)$ donne au moins $t$ à chacun. Comme $(t, t)$ vérifie E dans $A$, on ne peut pas donner plus : $f(A, d) = (t, t)$.
+:::
+
+L'axiome M est ici énoncé pour deux joueurs, sous une forme simple. À trois et plus, les choses se compliquent [@Roth1979].
+
+::: {#exm-ng-deux-regles}
+## Deux règles, deux réponses
+
+Appliquer la règle de Kalai et Smorodinsky au plafond de l'@exm-ng-plafond, puis au partage de l'@exm-ng-racine.
+:::
+
+**Résolution.** *Plafond* : les meilleurs espoirs sont $50$ et $100$. On cherche $x = 50\,t$ et $100 - x = 100\,t$ : $t = \frac23$, $x = 33{,}3$. *Racine* : les meilleurs espoirs sont $100$ et $\sqrt{100} = 10$. Avec $x = 100\,t$ et $\sqrt{100 - x} = 10\,t$ : $1 - t = t^2$, soit $t = \frac{\sqrt5 - 1}2 \approx 0{,}618$.
+
+**Résultat.** *Plafond* : $33{,}3$ et $66{,}7$, au lieu de $50$ et $50$ (@fig-ng-regles, à gauche). *Racine* : $61{,}8$ et $38{,}2$, au lieu de $66{,}7$ et $33{,}3$. Les deux règles disent que craindre le risque coûte ; elles ne donnent pas le même prix.
+
+::: {#exm-ng-plus}
+## Plus de possibilités, moins de gain
+
+Les accords possibles forment le quadrilatère de sommets $(0, 0)$, $(100, 0)$, $(75, 75)$ et $(0, 100)$. On en ajoute, et le quadrilatère a maintenant pour sommets $(0, 0)$, $(100, 0)$, $(100, 70)$ et $(0, 100)$. Que devient le partage de Nash ?
+:::
+
+**Résolution.** *Avant* : par symétrie, $(75, 75)$. *Après* : sur le côté de $(0, 100)$ à $(100, 70)$, on a $u_2 = 100 - 0{,}3\,u_1$. Le produit $u_1\,(100 - 0{,}3\,u_1)$ augmente jusqu'à $u_1 = 167$, donc sur tout le côté. Le maximum est au sommet, $(100, 70)$.
+
+**Résultat.** Pour **chaque** gain du premier, le second peut espérer autant ou plus qu'avant. Et il passe de $75$ à $70$ (@fig-ng-regles, à droite). Avec Kalai et Smorodinsky, $t = 1 - 0{,}3\,t$ : $76{,}9$ pour chacun. Aucune règle ne vérifie E, S, U, R et M à la fois : il faut renoncer à quelque chose.
+
+::: {#fig-ng-regles}
+
+```{=latex}
+\begin{tikzpicture}[x=0.046cm, y=0.046cm]
+  \begin{scope}
+    \fill[bleuA!12] (0,0) -- (50,0) -- (50,50) -- (0,100) -- cycle; \draw[draw=bleuA, line width=1.3pt] (50,0) -- (50,50) -- (0,100); \draw[draw=grisA, dashed] (50,50) -- (100,0);
+    \draw[axe] (0,0) -- (116,0) node[right, etiq] {$u_1$}; \draw[axe] (0,0) -- (0,114) node[above, etiq] {$u_2$}; \draw[draw=orangeA, dashed, line width=0.9pt] (0,0) -- (50,100); \draw[draw=orangeA, line width=0.9pt] (50,100) circle (2.4pt); \node[etiq, anchor=west, text=orangeA!80!black] at (53,100) {espoirs $(50, 100)$};
+    \fill[vertA] (50,50) circle (2.6pt); \node[etiq, anchor=west, text=vertA!80!black] at (54,54) {Nash $(50, 50)$}; \fill[orangeA] (33.33,66.67) circle (2.6pt); \node[etiq, anchor=west, text=orangeA!80!black, fill=white, inner sep=1pt] at (40,75) {K.-S. $(33{,}3 ; 66{,}7)$};
+    \node[etiq, anchor=north] at (50,-2) {$50$}; \node[etiq, anchor=north] at (100,-2) {$100$};
+  \end{scope}
+  \begin{scope}[shift={(170,0)}]
+    \fill[grisA!18] (0,0) -- (100,0) -- (100,70) -- (0,100) -- cycle; \draw[draw=grisA!80!black, line width=1.1pt] (100,0) -- (100,70) -- (0,100); \fill[bleuA!16] (0,0) -- (100,0) -- (75,75) -- (0,100) -- cycle; \draw[draw=bleuA, line width=1.3pt] (100,0) -- (75,75) -- (0,100);
+    \draw[axe] (0,0) -- (116,0) node[right, etiq] {$u_1$}; \draw[axe] (0,0) -- (0,114) node[above, etiq] {$u_2$};
+    \fill[vertA] (75,75) circle (2.6pt); \node[etiq, anchor=north east, text=vertA!80!black] at (73,72) {Nash, avant}; \fill[vertA] (100,70) circle (2.6pt); \node[etiq, anchor=west, text=vertA!80!black, align=left] at (103,70) {Nash,\\ après}; \fill[orangeA] (76.92,76.92) circle (2.4pt); \node[etiq, anchor=south west, text=orangeA!80!black] at (77,82) {K.-S., après};
+    \node[etiq, anchor=north] at (100,-2) {$100$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Deux désaccords entre les deux règles. À gauche, un plafond. À droite, on ajoute des accords (en gris) : Nash déplace le partage au détriment du second.
+
+:::
+
+| Règle | E | S | U | R | M |
+|:-----------------------------------|:---:|:---:|:---:|:---:|:---:|
+| Nash : le plus grand produit | oui | oui | oui | **oui** | non |
+| Kalai et Smorodinsky : même fraction de l'espoir | oui | oui | oui | non | **oui** |
+| Gains égaux, le plus loin possible | oui\* | oui | **non** | oui | oui |
+
+: Trois règles et leurs axiomes (\* si, pour donner à l'un, il faut toujours prendre à l'autre) {#tbl-ng-regles}
+
+La troisième règle, celle des gains égaux, suppose que l'on sache comparer les gains de deux personnes [@Kalai1977]. C'est parfois ce que l'on veut. Le tableau ne dit pas laquelle est juste. Il dit **ce que l'on accepte** en choisissant l'une d'elles.
+
+## Offre, contre-offre {#sec-ng-offres}
+
+Oublions les axiomes. Deux personnes sont à table. L'une propose. L'autre accepte, ou refuse et propose à son tour. Pendant ce temps, le gâteau fond.
+
+::: {#def-ng-offres}
+## Offres alternées
+
+Un gâteau de taille $1$ est à partager. À la période $1$, le premier propose un partage ; le second accepte ou refuse. S'il accepte, c'est fini. S'il refuse, on passe à la période $2$, et les rôles s'échangent. Et ainsi de suite. Une part $x$ obtenue à la période $t$ vaut $\delta_i^{t-1}x$ pour le joueur $i$, avec $0 < \delta_i < 1$. Sans accord, chacun a $0$.
+:::
+
+$\delta_i$ est la **patience** du chapitre 5. Avec $\delta = 0{,}9$ pour les deux, tout se passe comme si le gâteau perdait $10\,\%$ à chaque refus. On écrira souvent les parts sur $100$.
+
+::: {#fig-ng-temps}
+
+```{=latex}
+\begin{tikzpicture}[font=\small, node distance=9mm and 11mm]
+  \node[boite=bleuA, text width=31mm] (a) {\textbf{Période 1}\\ gâteau : $100$\\ le premier propose}; \node[boite=rougeA, text width=31mm, right=11mm of a] (b) {\textbf{Période 2}\\ gâteau : $90$\\ le second propose}; \node[boite=bleuA, text width=31mm, right=11mm of b] (c) {\textbf{Période 3}\\ gâteau : $81$\\ le premier propose}; \node[right=10mm of c] (d) {$\cdots$};
+  \node[boite=vertA, text width=28mm, below=of a] (a1) {on partage $100$}; \node[boite=vertA, text width=28mm, below=of b] (b1) {on partage $90$}; \node[boite=vertA, text width=28mm, below=of c] (c1) {on partage $81$};
+  \draw[fleche] (a) -- node[above, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {non} (d); \draw[fleche] (a) -- node[right, etiq] {oui} (a1); \draw[fleche] (b) -- node[right, etiq] {oui} (b1); \draw[fleche] (c) -- node[right, etiq] {oui} (c1);
+\end{tikzpicture}
+```
+
+Des offres alternées, quand le gâteau fond de $10\,\%$ à chaque refus.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+### Une dernière offre connue
+
+::: {#exm-ng-tours}
+## Un tour, deux tours, trois tours
+
+Le gâteau fond de $10\,\%$ à chaque refus. On ne peut faire que $n$ offres ; après la dernière, plus rien. Que reçoit celui qui parle d'abord, pour $n = 1$, $2$, $3$ et $4$ ?
+:::
+
+**Résolution.** On remonte depuis la fin, comme au chapitre 5. Celui qui répond accepte ce qui vaut au moins ce qu'il aurait en refusant.
+
+- *Une offre* : à prendre ou à laisser. Celui qui propose garde $100$.
+- *Deux offres* : si le second refuse, il fera la dernière offre, et aura tout : $90\,\%$ de $100$. Il faut donc lui donner $90$. Reste $10$.
+- *Trois offres* : s'il refuse, le second sera le premier d'une négociation à deux offres : $10$, qui vaudront $9$. Reste $91$.
+- *Quatre offres* : $100 - 0{,}9 \times 91 = 18{,}1$.
+
+**Résultat.** $100$, $10$, $91$, $18{,}1$. Tout dépend de **qui parle le dernier**. L'accord est immédiat, mais c'est la dernière offre, jamais prononcée, qui décide de tout.
+
+::: {#prp-ng-fin}
+## Un nombre connu d'offres
+
+Avec la même patience $\delta$ pour les deux, et $n$ offres possibles, la négociation a un seul équilibre parfait. L'accord est immédiat, et celui qui propose le premier reçoit
+$$x_n \ =\ \frac{1 - (-\delta)^n}{1 + \delta}.$$
+:::
+
+::: {.proof}
+Par récurrence. Pour $n = 1$, celui qui répond accepte toute part positive ; il doit aussi accepter $0$, sinon celui qui propose n'aurait pas de meilleure offre : $x_1 = 1$. S'il reste $n$ offres, refuser mène à un jeu de $n - 1$ offres, où celui qui répond parlera le premier : cela vaut $\delta x_{n-1}$ pour lui. Il accepte plus, refuse moins, et doit accepter exactement $\delta x_{n-1}$, pour la même raison. Celui qui propose garde donc $x_n = 1 - \delta x_{n-1}$. C'est mieux que d'être refusé, car il n'aurait ensuite que $\delta\,(1 - x_{n-1}) < 1 - \delta x_{n-1}$. Enfin, si $x_{n-1} = \frac{1 - (-\delta)^{n-1}}{1 + \delta}$, alors $x_n = \frac{1 + \delta - \delta - (-\delta)^n}{1 + \delta}$, qui est la formule.
+:::
+
+Quand $n$ augmente, $(-\delta)^n$ s'éteint en changeant de signe : les parts oscillent, de moins en moins, autour de $\frac1{1 + \delta}$ (@fig-ng-tours). Le pouvoir de celui qui parle le dernier s'efface, parce que la fin est loin.
+
+::: {#fig-ng-tours}
+
+```{=latex}
+\begin{tikzpicture}[x=0.72cm, y=0.047cm]
+  \draw[axe] (0,0) -- (16.8,0) node[right, etiq] {$n$}; \draw[axe] (0,0) -- (0,113) node[above, etiq] {part de celui qui parle d'abord, sur $100$}; \foreach \y in {20,40,60,80,100} {\draw[draw=grisA!20] (0,\y) -- (16.4,\y); \node[etiq, anchor=east] at (-0.1,\y) {$\y$};}
+  \draw[repere] (0,52.63) -- (16.4,52.63); \draw[draw=grisA!60, line width=0.7pt] (1,100) \foreach \n in {2,...,16} {-- (\n,{100*(1-(-1)^\n*pow(0.9,\n))/1.9})};
+  \foreach \n in {1,...,16} {\pgfmathsetmacro{\v}{100*(1-(-1)^\n*pow(0.9,\n))/1.9} \ifodd\n \fill[bleuA] (\n,\v) circle (2.7pt); \else \fill[rougeA] (\n,\v) circle (2.7pt); \fi \node[etiq, anchor=north] at (\n,-2) {$\n$};}
+  \node[etiq, text=bleuA, anchor=west, fill=white, inner sep=1.5pt] at (9.3,89) {il parle aussi le dernier}; \node[etiq, text=rougeA, anchor=west, fill=white, inner sep=1.5pt] at (9.3,18) {l'autre parle le dernier}; \node[etiq, anchor=south west, fill=white, inner sep=1pt] at (0.25,55) {$52{,}6$};
+\end{tikzpicture}
+```
+
+Selon le nombre d'offres possibles, avec $\delta = 0{,}9$. La dernière offre compte de moins en moins.
+
+:::
+
+### Personne ne parle le dernier
+
+Dans beaucoup de négociations, il n'y a pas de dernière offre écrite d'avance. On ne peut plus remonter depuis la fin : il n'y a pas de fin. Que reste-t-il ? Ceci : après deux refus, on se retrouve dans la **même** situation qu'au début, avec un gâteau plus petit.
+
+::: {#thm-ng-rubinstein}
+## Un seul partage (Rubinstein)
+
+La négociation à offres alternées, sans dernière offre, a un **seul** équilibre parfait. L'accord est immédiat, et le premier joueur reçoit
+$$x^* \ =\ \frac{1 - \delta_2}{1 - \delta_1\delta_2}.$$
+Le second reçoit le reste, $1 - x^* = \delta_2 y^*$, où $y^* = \frac{1 - \delta_1}{1 - \delta_1\delta_2}$ est ce qu'il recevrait s'il proposait le premier.
+:::
+
+::: {.proof}
+*C'est un équilibre.* Voici les plans. Le premier demande toujours $x^*$, et accepte toute part d'au moins $\delta_1 x^*$. Le second demande toujours $y^*$, et accepte toute part d'au moins $\delta_2 y^*$. On vérifie que $1 - x^* = \delta_2 y^*$ et $1 - y^* = \delta_1 x^*$ : chacun offre exactement ce que l'autre accepte. Le lointain compte peu : il suffit d'examiner les écarts uniques (@thm-pf-infini). *Répondre* : le second, s'il refuse, aura $y^*$ à la période suivante, soit $\delta_2 y^*$ ; il a raison d'accepter à partir de là. *Proposer* : demander moins que $x^*$ est accepté, et rapporte moins ; demander plus est refusé, et le premier recevra $\delta_1\,(1 - y^*) = \delta_1^2 x^* < x^*$. De même pour l'autre.
+
+*C'est le seul.* Parmi **tous** les équilibres parfaits du jeu où le joueur $i$ propose le premier, soit $M_i$ la borne supérieure de ce qu'il gagne, et $m_i$ la borne inférieure. (Le jeu recommence à l'identique : ces nombres sont les mêmes à chaque fois que $i$ propose.)
+
+- Si le second refuse, il gagnera au plus $\delta_2 M_2$. Il accepte donc toute part supérieure à $\delta_2 M_2$. Le premier peut ainsi s'assurer presque $1 - \delta_2 M_2$ : $\ m_1 \ge 1 - \delta_2 M_2$.
+- En refusant, le second est sûr d'avoir au moins $\delta_2 m_2$. Un accord immédiat laisse donc au premier au plus $1 - \delta_2 m_2$. Un refus ne lui laisse pas plus : l'autre aura au moins $m_2$, et lui au plus $\delta_1\,(1 - m_2)$. Donc $M_1 \le 1 - \delta_2 m_2$.
+
+En échangeant les rôles, $m_2 \ge 1 - \delta_1 M_1$ et $M_2 \le 1 - \delta_1 m_1$. Rassemblons :
+$$M_1 \le 1 - \delta_2\,(1 - \delta_1 M_1), \qquad m_1 \ge 1 - \delta_2\,(1 - \delta_1 m_1).$$
+La première donne $M_1 \le x^*$, la seconde $m_1 \ge x^*$. Comme $m_1 \le M_1$, tout est égal à $x^*$. De même, $m_2 = M_2 = y^*$.
+
+*Les plans aussi sont uniques.* Celui qui répond accepte plus que $\delta_2 y^*$ et refuse moins. Le premier, qui doit obtenir $x^*$, ne le peut qu'en l'offrant tout de suite, puisqu'un refus lui laisse au plus $\delta_1\,(1 - y^*) < x^*$ ; et cette offre doit être acceptée.
+:::
+
+::: {#cor-ng-limite}
+## Ce qui fait la force
+
+Avec la même patience, celui qui parle d'abord reçoit $\frac1{1 + \delta}$, et l'autre $\frac\delta{1 + \delta}$. En général, la part du premier augmente avec $\delta_1$ et diminue quand $\delta_2$ augmente.
+:::
+
+::: {.proof}
+Le premier point est le théorème avec $\delta_1 = \delta_2$. Pour le second, $\delta_1$ n'apparaît qu'au dénominateur, qu'il fait diminuer. Et $1 - x^* = \delta_2\,\frac{1 - \delta_1}{1 - \delta_1\delta_2}$ augmente avec $\delta_2$.
+:::
+
+::: {#exm-ng-sans-fin}
+## Sans dernière offre
+
+Le gâteau fond de $10\,\%$ par refus. Que reçoit chacun ? Et s'il fond de $1\,\%$ ? de moitié ?
+:::
+
+**Résolution.** $\frac{100}{1{,}9} \approx 52{,}6$ et $47{,}4$. *$1\,\%$* : $\frac{100}{1{,}99} \approx 50{,}3$. *Moitié* : $\frac{100}{1{,}5} \approx 66{,}7$.
+
+**Résultat.** Quand attendre coûte peu, on partage presque en deux. L'avantage de parler d'abord vient de ce que l'autre devrait **perdre une période** pour répondre.
+
+::: {#exm-ng-patience}
+## Le plus pressé
+
+Le premier a la patience $0{,}95$, le second $0{,}90$. Quel est le partage ? Et si c'est le plus pressé qui parle d'abord ?
+:::
+
+**Résolution.** $\frac{1 - 0{,}9}{1 - 0{,}855} = \frac{0{,}1}{0{,}145} \approx 0{,}690$. *L'inverse* : $\frac{0{,}05}{0{,}145} \approx 0{,}345$.
+
+**Résultat.** Le plus patient reçoit $69$ s'il commence, et $65{,}5$ sinon. Le plus pressé n'attend pourtant pas un seul jour : l'accord est immédiat. Ce qui l'affaiblit n'est pas l'attente, c'est de **ne pas pouvoir s'en servir comme menace**.
+
+::: {#exm-ng-encadrer}
+## Serrer l'étau
+
+Refaire la preuve de l'unicité avec des nombres, pour $\delta = 0{,}9$. On sait seulement, au départ, que celui qui propose gagne au plus $100$.
+:::
+
+**Résolution.** Il gagne au plus $100$ ; donc celui qui répond n'attend pas plus de $90$, et celui qui propose a **au moins** $10$. Donc celui qui répond attend au moins $9$, et celui qui propose a **au plus** $91$. Donc au moins $100 - 81{,}9 = 18{,}1$. Donc au plus $83{,}7$. Et ainsi de suite.
+
+**Résultat.** $100$, $10$, $91$, $18{,}1$ : ce sont les nombres de l'@exm-ng-tours. Raisonner sur une fin lointaine, ou serrer l'étau sans fin, c'est le même calcul. L'étau se referme sur $52{,}6$.
+
+::: {.attention titre="Un seul équilibre, si l'on exige qu'il soit parfait"}
+Sans cette exigence, **tout** partage est l'issue d'un équilibre de Nash. Il suffit que chacun annonce : « je demanderai toujours cette part, et je refuserai toujours moins ». Ce sont des menaces en l'air, comme au chapitre 5 : devant une offre un peu plus petite, mieux vaudrait accepter que tenir parole. C'est la crédibilité qui réduit le segment à un point.
+:::
+
+::: {.portrait nom="Ariel Rubinstein" dates="né en 1951" lieux="Jérusalem, Tel-Aviv, New York" initiales="AR" image="images/portraits/rubinstein.jpg" index="Rubinstein, Ariel"}
+**Des modèles comme des fables.** Né à Jérusalem, il étudie les mathématiques, l'économie et la statistique à l'Université hébraïque, où il soutient sa thèse en 1979, puis enseigne. Il est professeur à Tel-Aviv de 1990 à 2019, et enseigne aussi à New York. Il reçoit le prix d'Israël en 2002. Il a travaillé sur la négociation, sur les jeux répétés, et sur ce que devient la théorie quand les joueurs ont du mal à réfléchir. Un de ses livres s'intitule *Economic Fables*.
+
+**Lien avec le chapitre.** Son article de 1982 fait passer la négociation d'une fin connue à une négociation sans fin, et retrouve un seul équilibre. On l'a déjà rencontré au chapitre 6, pour les jeux répétés sans escompte.
+
+::: {.plusloin}
+@Rubinstein1982 et, avec Martin Osborne, @OsborneRubinstein1990 ; son site personnel [@RubinsteinCV].
+:::
+:::
+
+## Les deux chemins se rejoignent {#sec-ng-rejoindre}
+
+Nash donnait $50$. Rubinstein donne $52{,}6$, puis $50{,}3$ quand attendre coûte moins. Est-ce un hasard ?
+
+::: {#def-ng-rythme}
+## Rythme des offres
+
+Il s'écoule un temps $h$ entre deux offres. L'**impatience** du joueur $i$ est un taux $r_i > 0$ tel que $\delta_i = e^{-r_i h}$. Quand on se répond de plus en plus vite, $h$ tend vers $0$, et $\delta_i$ vers $1$.
+:::
+
+Pour comparer vraiment avec Nash, il faut permettre à chacun d'avoir sa propre utilité. On partage $1$. Un accord à la période $t$, où le joueur $i$ reçoit la part $z$, lui rapporte $\delta^{t-1}u_i(z)$. Les fonctions $u_i$ sont concaves, continues, strictement croissantes, avec $u_i(0) = 0$.
+
+::: {#thm-ng-rejoindre}
+## La rencontre (d'après Binmore, Rubinstein et Wolinsky)
+
+Avec ces utilités et une même patience $\delta$, il existe un seul couple $y < x$ tel que
+$$u_1(y) = \delta\,u_1(x) \qquad\text{et}\qquad u_2(1 - x) = \delta\,u_2(1 - y).$$
+Demander chaque fois $x$ pour le premier quand il propose, lui laisser $y$ quand c'est l'autre, est un équilibre parfait. Quand $\delta$ tend vers $1$, $x$ et $y$ tendent tous deux vers la part $z$ que donne le **partage de Nash**, avec le désaccord $(0, 0)$.
+:::
+
+::: {.proof}
+*L'idée.* Posons $P(s) = u_1(s)\,u_2(1 - s)$, le produit de Nash. Il augmente strictement jusqu'à $z$, puis diminue strictement : c'est le produit de deux fonctions concaves et positives, l'une croissante, l'autre décroissante, et l'on peut reprendre l'argument du @thm-ng-nash. Les deux équations donnent
+$$P(y) \ =\ u_1(y)\,u_2(1 - y) \ =\ \delta\,u_1(x)\,u_2(1 - y) \ =\ u_1(x)\,u_2(1 - x) \ =\ P(x).$$
+**Les deux offres ont le même produit.** Elles sont donc de part et d'autre de $z$ : $y < z < x$ (@fig-ng-rejoindre).
+
+*Le couple existe.* À chaque $x$ de $[0, 1]$ correspond un seul $Y(x)$ tel que $u_1(Y(x)) = \delta u_1(x)$ ; il augmente strictement et continûment avec $x$. La fonction $x \mapsto u_2(1 - x) - \delta u_2(1 - Y(x))$ est continue ; elle vaut $(1 - \delta)\,u_2(1) > 0$ en $0$, et elle est négative en $1$, car $Y(1) < 1$. Elle s'annule donc.
+
+*Il est seul.* Soit deux couples, avec $x < x'$. Tous deux sont à droite de $z$, où $P$ diminue : $P(x) > P(x')$, donc $P(y) > P(y')$. À gauche de $z$, où $P$ augmente, cela veut dire $y > y'$. Mais $Y$ est croissante : $y < y'$. C'est absurde.
+
+*C'est un équilibre.* Chacun offre ce qui rend l'autre indifférent entre accepter et attendre. On conclut comme au @thm-ng-rubinstein : refuser rapporte la même chose, et demander plus que $x$ est refusé, puis rapporte $\delta u_1(y) < u_1(x)$.
+
+*La limite.* $u_1(x) - u_1(y) = (1 - \delta)\,u_1(x) \le (1 - \delta)\,u_1(1)$, qui tend vers $0$. Comme $u_1$ est continue et strictement croissante sur $[0, 1]$, l'écart $x - y$ tend aussi vers $0$. Et $z$ est toujours entre les deux.
+:::
+
+L'équilibre est d'ailleurs le seul équilibre parfait : la preuve par l'étau s'étend aux utilités concaves. Nous le signalons sans refaire le calcul [@BinmoreRubinsteinWolinsky1986].
+
+::: {#fig-ng-rejoindre}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.115cm]
+  \begin{scope}[shift={(-45,-345)}]
+  \draw[axe] (45,345) -- (91,345) node[right, etiq] {part du premier}; \draw[axe] (45,345) -- (45,392) node[above, etiq] {produit de Nash, $P$};
+  \draw[draw=bleuA, line width=1.4pt] plot[domain=48:82.4, samples=100] (\x,{\x*sqrt(100-\x)});
+  \foreach \a/\b/\p/\c/\t in {54.341/77.626/367.17/orangeA/{0{,}7},63.100/70.111/383.31/vertA/{0{,}9}} {\draw[draw=\c, line width=1.1pt] (\a,\p) -- (\b,\p); \fill[\c] (\a,\p) circle (2.4pt); \fill[\c] (\b,\p) circle (2.4pt); \draw[draw=\c, dashed] (\a,\p) -- (\a,345); \draw[draw=\c, dashed] (\b,\p) -- (\b,345);}
+  \fill[bleuA] (66.667,384.9) circle (2.4pt); \node[etiq, anchor=south, text=bleuA] at (66.667,385.6) {Nash};
+  \node[etiq, anchor=west, text=orangeA!80!black] at (78.6,367.2) {$\delta = 0{,}7$}; \node[etiq, anchor=west, text=vertA!80!black] at (71.2,384) {$\delta = 0{,}9$};
+  \node[etiq, anchor=north] at (54.341,344) {$54{,}3$}; \node[etiq, anchor=north] at (63.1,344) {$63{,}1$}; \node[etiq, anchor=north] at (70.111,344) {$70{,}1$}; \node[etiq, anchor=north] at (77.626,344) {$77{,}6$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les deux offres, $y$ et $x$, sont à la même hauteur. Quand on se répond plus vite, elles montent et se referment sur le sommet. (Utilités de l'@exm-ng-racine.)
+
+:::
+
+::: {#exm-ng-vite}
+## De plus en plus vite
+
+Reprendre l'@exm-ng-racine ($u_1 = x$, $u_2 = \sqrt{100 - x}$) avec des offres alternées. Trouver $x$ et $y$ pour $\delta = 0{,}9$, puis $0{,}99$ et $0{,}999$.
+:::
+
+**Résolution.** $y = \delta x$, et $\sqrt{100 - x} = \delta\sqrt{100 - \delta x}$. En élevant au carré : $100 - x = 100\,\delta^2 - \delta^3 x$, donc
+$$x \ =\ 100\,\frac{1 - \delta^2}{1 - \delta^3}.$$
+Pour $\delta = 0{,}9$ : $x = \frac{19}{0{,}271} \approx 70{,}1$ et $y \approx 63{,}1$. Pour $0{,}99$ : $67{,}0$ et $66{,}3$. Pour $0{,}999$ : $66{,}70$ et $66{,}63$.
+
+**Résultat.** Les deux tendent vers $66{,}67$, le partage de Nash. Personne n'a parlé d'axiomes. Deux personnes qui se répondent vite **se comportent comme si** elles rendaient le produit le plus grand.
+
+Et si les deux n'ont pas la même impatience ?
+
+::: {#cor-ng-poids}
+## Des impatiences différentes
+
+Si $\delta_i = e^{-r_i h}$, le partage tend, quand $h$ tend vers $0$, vers celui qui rend le plus grand
+$$u_1(z)^{1/r_1}\ u_2(1 - z)^{1/r_2}.$$
+Quand les parts se comptent en dinars, le premier reçoit à la limite $\frac{r_2}{r_1 + r_2}$.
+:::
+
+::: {.proof}
+Les deux équations deviennent $u_1(y) = e^{-r_1 h}u_1(x)$ et $u_2(1 - x) = e^{-r_2 h}u_2(1 - y)$. Élevons la première à la puissance $\frac1{r_1}$, la seconde à la puissance $\frac1{r_2}$ : le même facteur, $e^{-h}$, apparaît partout. Le produit $u_1^{1/r_1}u_2^{1/r_2}$ prend donc la même valeur en $x$ et en $y$. Son logarithme est une somme de fonctions concaves, dont une au moins strictement croissante et l'autre strictement décroissante ; il monte puis descend, et le reste de la preuve est inchangé. En dinars, on maximise $\frac{\ln z}{r_1} + \frac{\ln(1 - z)}{r_2}$ : $r_1 z = r_2\,(1 - z)$.
+:::
+
+::: {#exm-ng-taux}
+## Deux taux d'intérêt
+
+Une banque refuse d'attendre à moins de $5\,\%$ l'an ; un artisan, à moins de $10\,\%$. Ils se répondent vite. Comment partagent-ils $100$ ?
+:::
+
+**Résolution.** $\frac{10}{5 + 10} = \frac23$.
+
+**Résultat.** $66{,}7$ pour la banque. Celui qui a deux fois moins hâte reçoit deux fois plus. Que l'on se réponde chaque heure ou chaque jour ne change presque rien. Le **rapport** des impatiences, lui, compte entièrement.
+
+### Que mettre dans le désaccord ?
+
+La rencontre dit aussi ce qu'est $d$, quand on applique la règle de Nash à une situation réelle.
+
+::: {#cor-ng-rupture}
+## Attendre, ou risquer la rupture
+
+Dans les deux situations suivantes, le partage limite est celui de Nash, avec le désaccord $(d_1, d_2)$.
+
+1. *Attendre rapporte quelque chose.* Tant que l'on négocie, chacun touche un revenu qui, touché pour toujours, vaudrait $d_i$. Les deux ont la même patience $\delta$.
+2. *Tout peut casser.* Personne n'est impatient, mais après chaque refus, la négociation se rompt pour de bon avec probabilité $p$, et chacun a alors $d_i$. On fait tendre $p$ vers $0$.
+:::
+
+::: {.proof}
+*1.* Un accord à la période $t$, qui donne $u_i$, vaut $(1 - \delta^{t-1})\,d_i + \delta^{t-1}u_i = d_i + \delta^{t-1}(u_i - d_i)$. *2.* Si l'on doit s'entendre à la période $t$, la négociation y arrive avec probabilité $(1 - p)^{t-1}$ ; le gain espéré est $d_i + (1 - p)^{t-1}(u_i - d_i)$. Dans les deux cas, tout se passe comme si l'on partageait les gains **comptés depuis $d_i$**, avec la patience $\delta$ ou $1 - p$. On applique le @thm-ng-rejoindre aux accords qui donnent au moins $d_i$ à chacun, repérés par leur gain $u_1 - d_1$.
+:::
+
+## Avoir ailleurs où aller {#sec-ng-ailleurs}
+
+Un salarié discute avec un employeur. Un **autre** employeur lui a fait une offre. Est-ce un désaccord, au sens de Nash ? L'erreur est très courante.
+
+::: {#def-ng-option}
+## Option extérieure
+
+Dans une négociation à offres alternées de patience $\delta$, le second joueur a une **option extérieure** $b$, avec $0 \le b < 1$, si, après avoir refusé une offre, il peut partir pour de bon et recevoir $b$ tout de suite. Le premier reçoit alors $0$.
+:::
+
+La différence avec le corollaire précédent est simple. Le désaccord, on le **subit**, ou on en vit pendant que l'on discute. L'option extérieure, il faut **choisir** de la prendre, et l'on arrête alors de négocier.
+
+::: {#thm-ng-option}
+## L'option extérieure ne sert que si elle vaut mieux
+
+Dans cette négociation, où le premier propose d'abord, le gain de chacun est le même dans tous les équilibres parfaits. Le second reçoit
+$$\max\left(\frac\delta{1 + \delta},\ b\right),$$
+et le premier reçoit le reste. L'accord est immédiat ; personne ne part.
+:::
+
+::: {.proof}
+*Les gains sont uniques.* On reprend l'étau. Si le second refuse, il aura au moins $\max(b, \delta m_2)$ et au plus $\max(b, \delta M_2)$. Donc $m_1 \ge 1 - \max(b, \delta M_2)$ et $M_1 \le 1 - \max(b, \delta m_2)$, car le total ne dépasse jamais $1$. Quand le second propose, rien n'a changé : $m_2 \ge 1 - \delta M_1$ et $M_2 \le 1 - \delta m_1$. Posons $k(v) = 1 - \max\big(b,\ \delta\,(1 - \delta v)\big)$. On obtient $M_1 \le k(M_1)$ et $m_1 \ge k(m_1)$. La fonction $k$ augmente avec une pente d'au plus $\delta^2 < 1$ : $v - k(v)$ est strictement croissante et ne s'annule qu'en un point $v^*$. Donc $M_1 \le v^* \le m_1$, et tout est égal à $v^*$.
+
+*Le calcul.* Si $b \le \frac\delta{1 + \delta}$, on essaie $v = \frac1{1 + \delta}$ : $\delta\,(1 - \delta v) = \frac\delta{1 + \delta} \ge b$, et $k(v) = v$. Si $b \ge \frac\delta{1 + \delta}$, on essaie $v = 1 - b$ : $\delta\,\big(1 - \delta\,(1 - b)\big) \le b$ revient à $\delta\,(1 - \delta) \le b\,(1 - \delta^2)$, ce qui est vrai, et $k(v) = 1 - b = v$.
+
+*Un tel équilibre existe.* Le premier demande $v^*$ et accepte à partir de $\delta v^*$ ; le second demande $1 - \delta v^*$ et accepte à partir de $1 - v^*$ ; devant moins, il part si $b \ge \delta\,(1 - \delta v^*)$, et attend sinon. Aucun écart unique n'est rentable, puisque $1 - v^* = \max\big(b,\ \delta\,(1 - \delta v^*)\big)$.
+:::
+
+::: {#exm-ng-salarie}
+## Une autre offre d'emploi
+
+L'employeur propose d'abord, on partage $100$, et $\delta = 0{,}9$. Le salarié a une offre ailleurs. Que reçoit-il si elle vaut $40$ ? $60$ ? Comparer avec la règle « couper la différence en deux ».
+:::
+
+**Résolution.** Sans offre ailleurs, il a $\frac{90}{1{,}9} \approx 47{,}4$. *Avec $40$* : $40 < 47{,}4$ : il reçoit $47{,}4$. *Avec $60$* : $60$. *Couper la différence* : $40 + \frac{60}2 = 70$, et $60 + \frac{40}2 = 80$.
+
+**Résultat.** L'offre de $40$ ne change **rien**. « Si vous ne m'augmentez pas, je pars pour $40$ » : l'employeur sait qu'il ne partira pas, puisqu'en restant il aura $47{,}4$. L'offre de $60$, elle, est crédible. L'employeur donne ce qu'il faut pour retenir le salarié, **et pas un dinar de plus** (@fig-ng-option).
+
+::: {#fig-ng-option}
+
+```{=latex}
+\begin{tikzpicture}[x=0.085cm, y=0.055cm]
+  \draw[axe] (0,0) -- (108,0) node[right, etiq] {option $b$}; \draw[axe] (0,0) -- (0,110) node[above, etiq] {part du salarié}; \foreach \y in {20,40,60,80,100} \node[etiq, anchor=east] at (-1,\y) {$\y$}; \foreach \x in {20,40,60,80,100} \node[etiq, anchor=north] at (\x,-1) {$\x$};
+  \draw[draw=grisA!50, dashed] (0,0) -- (100,100); \draw[draw=orangeA, line width=1.4pt] (0,50) -- (100,100); \draw[draw=vertA, line width=1.8pt] (0,47.37) -- (47.37,47.37) -- (100,100);
+  \draw[repere] (40,0) -- (40,70); \draw[repere] (60,0) -- (60,80); \foreach \x/\y/\c in {40/47.37/vertA,60/60/vertA,40/70/orangeA,60/80/orangeA} \fill[\c] (\x,\y) circle (2.6pt);
+  \node[etiq, text=orangeA!80!black, anchor=south east] at (36,70) {couper la différence}; \node[etiq, text=vertA!80!black, anchor=north west] at (64,57) {offres alternées}; \node[etiq, anchor=north west] at (22,24) {$b$}; \node[etiq, anchor=south west, text=vertA!80!black] at (4,36) {$47{,}4$};
+\end{tikzpicture}
+```
+
+Ce que rapporte une offre ailleurs. En orange, si on la traite à tort comme un désaccord. En vert, le @thm-ng-option.
+
+:::
+
+::: {#exm-ng-caisse}
+## Une caisse de grève
+
+Le même salarié n'a pas d'autre offre. Mais une caisse lui verse, **tant que dure la discussion**, un revenu qui vaudrait $40$ s'il durait toujours. L'employeur ne touche rien. On se répond vite. Que reçoit-il ?
+:::
+
+**Résolution.** C'est le premier cas du @cor-ng-rupture : $d = (0, 40)$, l'employeur étant le premier. Le partage limite est celui de Nash : $40 + \frac{60}2 = 70$.
+
+**Résultat.** $70$, au lieu de $47{,}4$ avec une offre d'emploi de même valeur. Le même nombre, $40$, n'a pas le même effet : la caisse rend l'**attente** supportable, ce que ne fait pas une porte de sortie. Avant de couper la différence, il faut donc demander : quand touche-t-on ces $40$ ?
+
+::: {#fig-ng-orgoption}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=grisA, text width=50mm] (z) {« De toute façon, j'ai $b$ »};
+  \node[decision, below=of z, text width=30mm, inner sep=0pt] (a) {Le touche-t-on \emph{pendant} la discussion ?};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {Le touche-t-on si tout casse \emph{par accident} ?};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {Est-ce plus que la part sans $b$ ?};
+  \node[boite=vertA, text width=50mm, right=of a] (a1) {C'est un \textbf{désaccord}.\\ Rendre $b$, couper le reste en deux};
+  \node[boite=vertA, text width=50mm, right=of b] (b1) {C'est un \textbf{désaccord}.\\ Rendre $b$, couper le reste en deux};
+  \node[boite=orangeA, text width=50mm, right=of c] (c1) {\textbf{Option extérieure} crédible.\\ On reçoit $b$, tout juste};
+  \node[boite=rougeA, text width=50mm, below=of c] (d) {\textbf{Option extérieure} trop faible.\\ Elle ne change rien};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : désaccord, ou option extérieure ?
+
+:::
+
+Shaked et Sutton en ont tiré une idée sur le chômage. Un chômeur qui attend à la porte est une menace pour le salarié en place ; mais si l'employeur ne peut changer d'interlocuteur qu'après un certain temps, la menace est faible, et le salaire reste au-dessus de ce que le chômeur accepterait [@ShakedSutton1984].
+
+## Pourquoi se bat-on, alors ? {#sec-ng-battre}
+
+La théorie prévoit un accord **immédiat**. Les grèves durent, les procès traînent, les discussions s'arrêtent à minuit moins cinq. Que manque-t-il ?
+
+::: {#exm-ng-echeance}
+## Une date limite
+
+On partage $100$. Le gâteau ne fond pas, mais tout est perdu après la dixième offre. Les offres alternent. Que se passe-t-il, et quand ?
+:::
+
+**Résolution.** Celui qui fait la dixième offre a tout : $100$. À la neuvième, personne ne lui fera accepter moins. En remontant, il a $100$ à chaque étape.
+
+**Résultat.** Le second reçoit $100$. Mais **quand** ? À la première offre ou à la dixième, cela revient au même pour tous. Rien ne presse avant la date, et la théorie ne choisit pas. Il suffit alors d'une petite raison d'attendre, un espoir que l'autre se trompe ou s'absente, pour que tout se joue à la dernière minute.
+
+La seconde raison tient au nombre.
+
+::: {#prp-ng-trois}
+## À trois, tout redevient possible
+
+Trois joueurs se partagent $1$. Chacun propose à son tour ; les deux autres répondent l'un après l'autre, et il faut leur accord à **tous les deux**. Ils ont la même patience $\delta \ge \frac12$. Alors **tout** partage $(z_1, z_2, z_3)$ est l'issue immédiate d'un équilibre parfait.
+:::
+
+::: {.proof}
+On décrit une règle à états, comme au chapitre 6. Dans l'état $w$, un partage, on prévoit que : celui qui propose offre $w$ ; le joueur $i$ accepte une offre si elle lui donne au moins $\delta w_i$. On commence dans l'état $z$. On ne change d'état que dans un cas : si celui qui propose demande **plus** que sa part $w_i$. L'un des deux autres se voit alors offrir moins de $\frac12$, puisqu'il reste moins de $1$ pour deux. Appelons-le $j$ (le premier dans l'ordre, s'il y en a deux). Dès l'offre faite, on passe à l'état où $j$ a **tout** le gâteau.
+
+*Répondre.* En refusant dans l'état $w$, $i$ aura $w_i$ à la période suivante : il a raison d'accepter à partir de $\delta w_i$. En particulier, après une demande excessive, $j$ attend $1$ : il refuse, car on lui offre moins de $\frac12 \le \delta$.
+
+*Proposer.* Offrir $w$ est accepté, et rapporte $w_i$. Demander moins rapporte moins. Offrir autre chose, sans demander plus pour soi, et être refusé, rapporte $\delta w_i$ au plus. Demander plus est refusé par $j$, et l'on n'a ensuite plus rien. Aucun écart unique n'est rentable.
+:::
+
+À deux, celui qui refuse une demande excessive n'attend qu'une seule chose : la suite du jeu. À trois, il peut être **récompensé** de son refus aux dépens du troisième. La théorie redevient muette, comme au chapitre 6. Le résultat est connu depuis les années 1980 ; il vaut même pour toute patience si les réponses sont données en même temps [@OsborneRubinstein1990].
+
+::: {#exm-ng-trois}
+## Trois héritiers
+
+Trois héritiers se partagent $100$, à l'unanimité, avec $\delta = 0{,}9$. Montrer que $(0, 0, 100)$ est possible, même si le premier parle d'abord. Que se passe-t-il si l'on exige des plans qui ne dépendent pas du passé, et qui traitent les héritiers de la même façon ?
+:::
+
+**Résolution.** C'est la proposition, avec $z = (0, 0, 1)$. Si le premier demande $20$ et offre $(20, 40, 40)$, on passe à l'état où le deuxième, à qui l'on offre moins de la moitié, aura tout : il refuse $40$ pour $90$. Le premier n'aura rien.
+
+*Sans mémoire* : celui qui propose garde $x$ ; il offre à chacun ce que l'autre aurait en attendant. Celui qui proposera juste après attend $0{,}9\,x$ ; le suivant, $0{,}81\,x$. La somme vaut $100$ : $x = \frac{100}{1 + 0{,}9 + 0{,}81} \approx 36{,}9$, puis $33{,}2$ et $29{,}9$.
+
+**Résultat.** Le partage presque égal reste un équilibre. Il n'est plus le seul. À deux, la crédibilité suffisait pour tout décider. À trois, il faut choisir en plus une **manière de se souvenir**.
+
+Restent deux raisons, signalées sans preuve. Entre deux personnes bien informées, un conflit peut durer si l'une des deux **choisit** à chaque fois de faire grève ou non : il y a alors plusieurs équilibres, et l'on peut s'en servir pour punir [@FernandezGlazer1991]. Et surtout, on se cache des choses. Celui qui dit « je ne peux pas payer plus » doit le **prouver**, et souvent, il n'a que le temps pour le faire. C'est l'affaire des chapitres 9 et 10.
+
+## Regards et données {#sec-ng-regards}
+
+::: {.donnees titre="Un gâteau de sept livres"}
+En 1989, Binmore, Shaked et Sutton publient une expérience faite pour séparer les deux règles de l'@exm-ng-salarie [@BinmoreShakedSutton1989]. Un gâteau de $7$ livres sterling fond de $10\,\%$ à chaque refus : c'est exactement notre $\delta = 0{,}9$. Le second joueur a une option extérieure de $0$, $2$ ou $4$ livres. Il y a $120$ étudiants, en $60$ paires.
+
+| Option du second | Couper la différence | Offres alternées | Ce que l'on observe |
+|:---------------|:------------:|:------------:|:---------------------------------------|
+| $0$ | $50\,\%$ | $47\,\%$ | médiane : $50\,\%$ |
+| $2$ livres | $64\,\%$ | $47\,\%$ | médiane : $50\,\%$ |
+| $4$ livres | $79\,\%$ | $57\,\%$ | $18$ résultats sur $21$ plus proches de $57$ que de $79$ |
+
+**Ce que l'on observe.** L'option de $2$ livres ne change pas la médiane : elle n'est pas crédible, et les joueurs s'en rendent compte. L'option de $4$ livres compte, mais comme le dit le @thm-ng-option. (Dans ce groupe, les auteurs laissent de côté quatre résultats très inférieurs à $57\,\%$ ; quatre joueurs sont partis avec leur option.) On voit aussi autre chose : un fort attrait pour le partage **égal**, que ni l'une ni l'autre règle ne prévoit ici.
+:::
+
+::: {#fig-ng-donnees}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.055cm]
+  \draw[axe] (0,0) -- (11.4,0); \draw[axe] (0,0) -- (0,96) node[above, etiq] {part du second, en \%}; \foreach \y in {20,40,60,80} {\draw[draw=grisA!20] (0,\y) -- (11,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\a/\b/\la/\lb/\t in {0.7/50/47.4/50/47/{option : $0$},4.2/64.3/47.4/64/47/{option : $2$ livres},7.7/78.6/57.1/79/57/{option : $4$ livres}} {\fill[orangeA!60] (\x,0) rectangle (\x+1.2,\a); \fill[vertA!65] (\x+1.3,0) rectangle (\x+2.5,\b); \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\x+0.6,\a+1.5) {$\la$}; \node[etiq, anchor=north, text=white] at (\x+1.9,\b-2) {$\lb$}; \node[etiq, anchor=north] at (\x+1.25,-1.5) {\t};}
+  \draw[draw=bleuA, line width=1.8pt] (0.5,50) -- (3.4,50); \draw[draw=bleuA, line width=1.8pt] (4,50) -- (6.9,50);
+  \fill[orangeA!60] (0.2,-18) rectangle (0.6,-13); \node[etiq, anchor=west] at (0.7,-15.5) {couper la différence}; \fill[vertA!65] (4.4,-18) rectangle (4.8,-13); \node[etiq, anchor=west] at (4.9,-15.5) {offres alternées}; \draw[draw=bleuA, line width=1.8pt] (8,-15.5) -- (8.5,-15.5); \node[etiq, anchor=west] at (8.6,-15.5) {médiane observée};
+\end{tikzpicture}
+```
+
+Deux prévisions pour la même expérience. D'après Binmore, Shaked et Sutton. La médiane du troisième groupe n'est pas reprise ici.
+
+:::
+
+::: {.donnees titre="Refuser pour demander moins"}
+La même année, Ochs et Roth font varier la durée et la fonte du gâteau [@OchsRoth1989]. Sur $760$ premières offres, $125$ sont refusées, soit $16\,\%$. Dans $101$ de ces cas, soit $81\,\%$, le joueur qui a refusé propose ensuite un partage qui lui donne **moins d'argent** que ce qu'il vient de refuser.
+
+Aucun calcul en dinars n'explique cela. Ces joueurs ne se trompent pas forcément : ils refusent d'être mal traités, et sont prêts à le payer. C'est la leçon de l'ultimatum (chapitre 5), encore une fois. La théorie n'est pas en cause en elle-même ; ce sont les gains que l'on y a mis.
+:::
+
+::: {.donnees titre="Cinq mille négociations"}
+Cramton et Tracy ont étudié $5\,002$ négociations de contrats collectifs aux États-Unis, de 1970 à 1989, dans des unités d'au moins mille salariés [@CramtonTracy1992]. Un conflit apparaît dans $57\,\%$ des cas. Mais c'est rarement une grève : $10\,\%$ des négociations. Bien plus souvent, dans $47\,\%$ des cas, le contrat a expiré, et l'on continue à travailler et à discuter. Quand il y a grève, elle dure $27$ jours en médiane.
+
+**Lien avec le chapitre.** L'accord n'est donc pas immédiat, contrairement au @thm-ng-rubinstein. Et ce qui se passe **pendant** la discussion, l'ancien salaire ou rien, est souvent un choix.
+:::
+
+::: {.critique titre="Décrire, ou conseiller ?"}
+**Deux lectures de Nash.** On lit parfois ses axiomes comme une morale : voici un partage équitable. On les lit parfois comme une prévision : voici où deux négociateurs vont arriver. Ce ne sont pas les mêmes questions. Que celui qui craint le risque reçoive moins est une prévision raisonnable. Comme principe de justice, c'est beaucoup plus difficile à défendre.
+
+**La force avant la table.** Le modèle prend le désaccord comme donné. Or c'est là que se trouve souvent l'essentiel : qui a des réserves, qui peut attendre, qui a écrit la loi. Un partage « moitié-moitié du surplus » peut être très inégal, parce que l'on est parti d'une situation inégale.
+
+**L'accord immédiat.** Un modèle où l'on ne discute jamais est-il un modèle de la discussion ? Il dit ce que chacun peut obtenir. Il ne dit pas comment on se parle.
+:::
+
+## Sur ordinateur {#sec-ng-numerique}
+
+### Trois façons de partager
+
+Les calculs faits à la main, avec l'utilité de l'@exm-ng-racine et le gâteau qui fond.
+
+```{r}
+#| label: ng-partages-r
+# part du premier selon Nash : on cherche le plus grand produit
+nash <- function(u1, u2, d = c(0, 0)) {
+  P <- function(x) (u1(x) - d[1]) * (u2(100 - x) - d[2])
+  optimize(P, c(0, 100), maximum = TRUE, tol = 1e-9)$maximum
+}
+# Kalai et Smorodinsky : même fraction du meilleur espoir (désaccord nul)
+ks <- function(u1, u2)
+  uniroot(function(x) u1(x) / u1(100) - u2(100 - x) / u2(100),
+          c(0, 100), tol = 1e-9)$root
+id <- function(x) x
+round(c(nash(id, sqrt), ks(id, sqrt)), 1)      # attendu : 66.7 61.8
+
+# offres alternées, en remontant depuis la dernière offre
+tours <- function(n, d) {
+  x <- 1
+  if (n > 1) for (k in 2:n) x <- 1 - d * x     # celui qui répond attend d*x
+  100 * x
+}
+round(sapply(1:6, tours, d = 0.9), 1)
+# attendu : 100.0 10.0 91.0 18.1 83.7 24.7
+round(c(tours(200, 0.9), 100 / 1.9), 1)        # attendu : 52.6 52.6
+```
+
+### L'étau, la rencontre, la porte de sortie
+
+```{python}
+#| label: ng-etau-python
+import numpy as np
+
+# 1. l'étau de Shaked et Sutton (patiences d1, d2)
+def etau(d1, d2, pas):
+    M, m = 100.0, 0.0                 # celui qui propose : au plus, au moins
+    for _ in range(pas):
+        M, m = (100 - d2*(100 - d1*M), 100 - d2*(100 - d1*m))
+    return round(m, 1), round(M, 1)
+
+print([etau(.9, .9, k) for k in (1, 5, 50)])
+# attendu : (10.0, 91.0) (34.3, 69.1) (52.6, 52.6)
+print(etau(.95, .90, 300), etau(.90, .95, 300))
+# attendu : (69.0, 69.0) (34.5, 34.5)
+
+# 2. la rencontre : on cherche x tel que chacun soit indifférent
+def couple(d, u2=np.sqrt):            # u1(x) = x, donc y = d*x
+    bas, haut = 0.0, 100.0
+    for _ in range(80):               # dichotomie
+        x = (bas + haut) / 2
+        if u2(100 - x) > d*u2(100 - d*x): bas = x
+        else: haut = x
+    return x, d*x
+
+for d in (.7, .9, .99, .999):
+    x, y = couple(d)
+    print(d, round(y, 2), round(x, 2), round(x*np.sqrt(100 - x), 1))
+# attendu : 0.7 54.34 77.63 367.2
+# attendu : 0.9 63.1 70.11 383.3
+# attendu : 0.99 66.33 67.0 384.9
+# attendu : 0.999 66.63 66.7 384.9
+
+# 3. l'option extérieure b de celui qui répond : on répète le calcul
+def avec_option(b, d=.9):
+    v = 100.0
+    for _ in range(500):
+        v = 100 - max(b, d*(100 - d*v))
+    return round(100 - v, 1)
+
+print([avec_option(b) for b in (0, 40, 47, 48, 60)])
+# attendu : 47.4 47.4 47.4 48 60
+```
+
+**Ce que montrent les nombres.** L'étau se resserre d'un facteur $0{,}81$ à chaque pas : c'est $\delta^2$, un aller et retour. Dans la rencontre, le produit est le même pour les deux offres, et monte vers $384{,}9$. Quant à l'option, elle dort jusqu'à $47{,}4$, puis se réveille d'un coup.
+
+## Synthèse {#sec-ng-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Partager un gain**, c'est choisir un point entre deux espoirs. Le **désaccord** dit d'où l'on part.
+- **Nash** : une seule règle vérifie E, S, U et R, le plus grand **produit** des gains. En dinars : reprendre son désaccord, puis couper le reste en deux.
+- **Kalai et Smorodinsky** : chacun la même fraction de son meilleur espoir. On échange l'axiome R contre l'axiome M.
+- **Rubinstein** : sans dernière offre, un seul équilibre parfait, $\frac{1 - \delta_2}{1 - \delta_1\delta_2}$ à celui qui commence, et tout de suite.
+- **La rencontre** : quand on se répond vite, les offres alternées mènent au partage de Nash.
+- **Option extérieure** : elle ne compte que si elle vaut mieux que ce que l'on aurait sans elle.
+- **Limites** : une date limite, un troisième joueur, ou un secret, et l'accord immédiat n'est plus garanti.
+:::
+
+La @fig-ng-demonstrations montre l'ordre des démonstrations, et le @tbl-ng-methodes rassemble les méthodes.
+
+::: {#fig-ng-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Un maximum,\\ un ensemble convexe};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Nash} :\\ le plus grand produit};
+  \node[boite=bleuA, text width=37mm, right=of b1] (c1) {\textbf{Risque}, \textbf{désaccord},\\ autre règle};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Remonter depuis la fin\\ (chapitre 5)};
+  \node[boite=vertA, text width=37mm, right=of a2] (b2) {\textbf{Dernière offre} connue};
+  \node[boite=orangeA, text width=37mm, right=of b2] (c2) {\textbf{La rencontre},\\ les poids, la rupture};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Écart unique\\ (chapitre 5)};
+  \node[boite=vertA, text width=37mm, right=of a3] (b3) {\textbf{Rubinstein} :\\ l'étau};
+  \node[boite=vertA, text width=37mm, right=of b3] (c3) {\textbf{Option extérieure},\\ trois joueurs};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b2); \draw[fleche] (a3) -- (b3); \draw[fleche] (b3) -- (c3); \draw[fleche] (b1.south east) -- (c2.north west); \draw[fleche] (b3.north east) -- (c2.south west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Deux chemins indépendants, puis leur rencontre.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Quel est le partage de Nash ? | Désaccord, puis produit (@fig-ng-orgnash) | `nash()` |
+| Et selon l'autre règle ? | Même fraction de l'espoir (@exm-ng-deux-regles) | `ks()` |
+| Combien reste-t-il d'offres ? | Remonter depuis la dernière (@exm-ng-tours) | `tours()` |
+| Et s'il n'y a pas de dernière ? | $\frac{1 - \delta_2}{1 - \delta_1\delta_2}$ (@exm-ng-patience) | `etau()` |
+| « J'ai une autre offre » | Désaccord ou option ? (@fig-ng-orgoption) | `avec_option()` |
+
+: Méthodes du chapitre {#tbl-ng-methodes}
+
+::: {.passerelles}
+- **Chapitre 5.** L'ultimatum, l'écart unique, les menaces en l'air.
+- **Chapitre 6.** Les règles à états, et les jeux où tout est possible.
+- ***Microéconomie 1*, chapitres 11 et 12.** Le segment des échanges acceptables ; l'idée de Coase.
+- ***Microéconomie avancée*, chapitres 4 et 5.** L'utilité espérée et la crainte du risque.
+- **Chapitres 9 et 10.** Négocier avec quelqu'un que l'on ne connaît pas.
+- **Chapitre 12.** Partager à plusieurs, quand des groupes peuvent partir ensemble.
+:::
+
+**Retour au problème.** *Comment partager un gain à deux ?* Pour la camionnette, deux raisonnements sans rapport disent la même chose : $350$, ou presque. L'un écrit ce qui serait raisonnable. L'autre laisse deux personnes intéressées se répondre. *Qu'est-ce qui rend fort ?* Pouvoir attendre. Craindre peu la rupture. Avoir de quoi vivre pendant que l'on discute. Avoir une **vraie** porte de sortie, et non une porte que l'on ne prendrait pas. Crier plus fort ne figure pas dans la liste.
+
+### Bilan de la deuxième partie {.unnumbered}
+
+Trois chapitres, et une seule idée en plus de la première partie : le **temps**. On y voit ce qu'ont fait les autres, et l'on sait qu'ils verront ce que l'on fait.
+
+| Chap. | Ce que le temps apporte | Ce qui décide | Combien d'équilibres parfaits ? |
+|:----:|:-------------------------------|:-------------------------------|:-----------------------------|
+| 5 | on répond à ce que l'on a vu | la **fin** : on remonte depuis elle | souvent un seul |
+| 6 | on se souvient, on se retrouve | l'**absence** de fin, et la patience | presque toujours beaucoup trop |
+| 7 | attendre coûte | la patience de l'un **contre** celle de l'autre | un seul à deux, beaucoup à trois |
+
+: Trois idées pour des choix qui se suivent {#tbl-ng-bilan}
+
+Un même principe tient les trois : une menace ne compte que si l'on aurait envie de l'exécuter le moment venu. Et un même outil les vérifie, l'**écart unique**.
+
+Deux chapitres se ressemblent, et donnent des réponses opposées. Au chapitre 6 comme au chapitre 7, deux personnes sont patientes et n'ont pas de fin connue. Dans l'un, tout est possible ; dans l'autre, un seul partage (@fig-ng-bilan). La différence est que l'accord **arrête** le jeu. Quand on a signé, on ne se revoit plus : il n'y a plus rien à promettre, ni à punir.
+
+::: {#fig-ng-bilan}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 12mm, font=\small]
+  \node[decision, text width=30mm, inner sep=0pt] (a) {Une fin est-elle connue de tous ?};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {Un accord arrête-t-il le jeu ?};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {N'est-on que deux ?};
+  \node[boite=bleuA, text width=56mm, right=of a] (a1) {\textbf{Chapitre 5.} Remonter depuis la fin.\\ C'est elle qui décide};
+  \node[boite=vertA, text width=56mm, right=of b] (b1) {\textbf{Chapitre 6.} On peut punir et récompenser.\\ Presque tout est possible};
+  \node[boite=orangeA, text width=56mm, right=of c] (c1) {\textbf{Chapitre 7.} On peut récompenser\\ un refus : tout redevient possible};
+  \node[boite=orA, text width=56mm, below=of c] (d) {\textbf{Chapitre 7.} Un seul partage :\\ le plus patient est le plus fort};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[right, etiq] {oui} (d);
+\end{tikzpicture}
+```
+
+Organigramme : ce que le temps change, en trois questions.
+
+:::
+
+Dans ces sept chapitres, chacun connaissait les gains de tous. Personne ne mentait, faute de rien à cacher. La troisième partie retire cette dernière facilité.
+
+## Questions de compréhension {#sec-ng-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Le partage de Nash donne la même chose à chacun. »
+
+*Réponse.* Faux en général. Il le fait si la situation est symétrique. Sinon, il dépend du désaccord et de la crainte du risque.
+
+**Question 2.** « Celui qui fait la dernière offre a l'avantage. »
+
+*Réponse.* Vrai si le nombre d'offres est connu et petit. Avec $\delta = 0{,}9$ et seize offres, l'écart n'est déjà plus que de dix points environ ; sans fin, l'avantage disparaît.
+
+**Question 3.** « Le modèle de Rubinstein explique les longues négociations. »
+
+*Réponse.* Faux. L'accord y est immédiat. Il dit pourquoi l'on obtient tel partage, pas pourquoi l'on tarde.
+
+**Question 4.** « Une offre d'emploi ailleurs fait toujours monter le salaire. »
+
+*Réponse.* Faux. Si elle est inférieure à ce que l'on obtiendrait sans elle, on ne partirait pas, et l'employeur le sait.
+
+**Question 5.** « Les axiomes de Nash montrent que le produit est le partage juste. »
+
+*Réponse.* Ils montrent que c'est le seul compatible avec quatre exigences. On peut en refuser une : Kalai et Smorodinsky l'ont fait.
+
+**Question 6.** « Une grève est la preuve que quelqu'un a mal calculé. »
+
+*Réponse.* Pas forcément. Entre gens bien informés, il peut y avoir plusieurs équilibres. Et si l'on se cache des choses, tenir bon peut être la seule façon de les faire croire.
+
+## Exercices corrigés {#sec-ng-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré. Sauf mention contraire, on partage $100$, et le désaccord est nul.
+
+### Le partage de Nash
+
+::: {#exr-ng-01}
+## Le vendeur a une idée
+
+Un vendeur tient à sa camionnette pour $300$, l'acheteur pour $420$. Quel est le prix, selon Nash ? Une petite réparation permettrait au vendeur, si l'on ne s'entend pas, d'en tirer $340$ sans effort. Quel est le nouveau prix ?
+:::
+
+**Solution.** Gain total $120$ : prix $360$. *Après la réparation*, le désaccord du vendeur est $340$ ; il reste $80$ à partager : prix $380$. Le vendeur gagne $20$ de plus, la moitié des $40$ dont son désaccord s'est amélioré, sans jamais utiliser sa solution de rechange.
+
+::: {#exr-ng-02}
+## Des puissances
+
+$u_1 = x^a$ et $u_2 = (100 - x)^b$, avec $0 < a, b \le 1$. Trouver le partage de Nash. Que se passe-t-il quand $a$ est très petit ?
+:::
+
+**Solution.** $\frac ax = \frac b{100 - x}$, donc $x = \frac{100\,a}{a + b}$. Avec $a = b$ : $50$, quelle que soit la crainte du risque, pourvu qu'elle soit la même. Si $a$ est très petit, un petit gain satisfait déjà le premier presque autant qu'un grand : sa part tend vers $0$.
+
+::: {#exr-ng-03}
+## Un riche et un pauvre
+
+Les deux ont la même utilité, $\sqrt{\text{richesse}}$. Le premier possède déjà $300$, le second rien. On partage $100$. Écrire l'équation du partage de Nash, et vérifier que $x \approx 65{,}6$. Commenter.
+:::
+
+**Solution.** Les gains sont $\sqrt{300 + x} - \sqrt{300}$ et $\sqrt{100 - x}$. L'équation est
+$$\frac1{2\sqrt{300 + x}\,(\sqrt{300 + x} - \sqrt{300})} \ =\ \frac1{2\,(100 - x)}.$$
+Pour $x = 65{,}6$ : $\sqrt{365{,}6} \approx 19{,}12$, $19{,}12 \times 1{,}80 \approx 34{,}4$, et $100 - x = 34{,}4$. Le riche reçoit presque les deux tiers. Il n'est ni plus habile ni plus patient : pour lui, $100$ de plus ou de moins ne changent presque rien, et rompre lui fait moins peur.
+
+::: {#exr-ng-04}
+## Un objet que l'on ne coupe pas
+
+Deux accords seulement sont possibles : l'un donne $(4, 1)$, l'autre $(1, 3)$. On peut tirer au sort entre eux. Trouver le partage de Nash.
+:::
+
+**Solution.** Avec probabilité $p$ pour le premier accord, les gains sont $1 + 3p$ et $3 - 2p$. La dérivée du produit est $3\,(3 - 2p) - 2\,(1 + 3p) = 7 - 12p$ : $p = \frac7{12}$. Gains espérés : $2{,}75$ et $\frac{11}6 \approx 1{,}83$. Le hasard rend les accords convexes, et sert de monnaie.
+
+::: {#exr-ng-05}
+## Changer d'unité
+
+Dans l'@exm-ng-racine, on compte le gain du premier en centimes, avec un bonus : $\tilde u_1 = 100\,x + 7$. Que devient le partage de Nash ? Et la règle « gains égaux » ?
+:::
+
+**Solution.** Le désaccord devient $(7, 0)$. Le produit est $100\,x\sqrt{100 - x}$ : même maximum, $66{,}7$. *Gains égaux* : avant, $x = \sqrt{100 - x}$, soit $x \approx 9{,}5$ ; après, $100\,x = \sqrt{100 - x}$, soit $x \approx 0{,}1$. Cette règle dépend de l'unité. Elle n'a de sens que si l'on sait comparer les deux gains.
+
+::: {#exr-ng-06}
+## Abîmer pour gagner
+
+Avant de discuter, le premier peut saboter l'affaire : le désaccord passe de $(0, 0)$ à $(-10, -50)$. Que devient le partage de Nash ? Que peut-on reprocher à ce calcul ?
+:::
+
+**Solution.** $x = -10 + \frac12\,(100 + 60) = 70$ : il gagne $20$ de plus en menaçant de perdre $10$. En dinars, la part est $50 + \frac12\,(d_1 - d_2)$ : seul compte l'**écart**. *Le reproche* : il faut que la menace soit crédible. Si rien n'oblige à saboter, au moment venu, il préférera $0$ à $-10$. Nash, dans son article de 1953, suppose que l'on peut s'engager sur ses menaces [@Nash1953].
+
+### D'autres règles
+
+::: {#exr-ng-07}
+## Des plafonds
+
+Le premier ne peut pas recevoir plus de $c$. Donner le partage de Nash et celui de Kalai et Smorodinsky pour tout $c \le 100$. Calculer pour $c = 80$, $50$ et $20$.
+:::
+
+**Solution.** *Nash* : $50$ si $c \ge 50$, $c$ sinon. *K.-S.* : $x = ct$ et $100 - x = 100\,t$ : $x = \frac{100\,c}{100 + c}$. Pour $80$ : $50$ et $44{,}4$. Pour $50$ : $50$ et $33{,}3$. Pour $20$ : $20$ et $16{,}7$. Nash ne voit le plafond que lorsqu'il gêne. L'autre règle le voit toujours.
+
+::: {#exr-ng-08}
+## Quatre sommets
+
+Les accords forment le quadrilatère de sommets $(0, 0)$, $(1, 0)$, $(1, s)$ et $(0, 1)$, avec $0 < s < 1$. Trouver les deux partages en fonction de $s$. Calculer pour $s = 0{,}2$.
+:::
+
+**Solution.** Sur le côté du haut, $u_2 = 1 - (1 - s)\,u_1$. *Nash* : le produit est maximal en $u_1 = \frac1{2\,(1 - s)}$ si $s \le \frac12$, avec $u_2 = \frac12$ ; au sommet $(1, s)$ sinon. *K.-S.* : $t = 1 - (1 - s)\,t$, soit $t = \frac1{2 - s}$ pour chacun. Pour $s = 0{,}2$ : $(0{,}625 ; 0{,}5)$ et $(0{,}556 ; 0{,}556)$.
+
+::: {#exr-ng-09}
+## Un dictateur, et un paresseux
+
+Pour chacune de ces règles, dire quels axiomes de Nash elle vérifie : *(a)* tout pour le premier, autant que possible, sans que l'autre ait moins que $d_2$ ; *(b)* toujours $d$ ; *(c)* le milieu entre $d$ et le partage de Nash.
+:::
+
+**Solution.** *(a)* E (en donnant au second ce qui ne coûte rien au premier), U et R, mais pas S. *(b)* S, U et R, mais pas E. *(c)* S et U, mais ni E ni R : parmi les accords que l'on a le droit de retirer figure maintenant le partage de Nash lui-même, et la réponse change. Chaque axiome écarte quelque chose.
+
+::: {#exr-ng-10}
+## Le désaccord du voisin
+
+Avec la règle de Kalai et Smorodinsky, on partage $100$, en dinars, avec le désaccord $(d_1, d_2)$. Trouver la part du premier. Pourquoi les deux règles coïncident-elles ici ?
+:::
+
+**Solution.** Les meilleurs espoirs sont $100 - d_2$ et $100 - d_1$. Chacun gagne au plus $S = 100 - d_1 - d_2$ de plus que son désaccord : le même espoir de gain, donc la même part, $d_1 + \frac S2$. Compté depuis $d$, le problème est **symétrique** : E, S et U suffisent, et les deux règles les vérifient. Leur désaccord n'apparaît que lorsque le bord n'est pas droit.
+
+::: {#exr-ng-11}
+## Qui doit céder ? (d'après Zeuthen)
+
+Dans l'@exm-ng-racine, le premier demande $80$ pour lui ; le second ne lui en offre que $50$. Chacun peut accepter l'offre de l'autre, ou tenir bon au risque de tout casser. Jusqu'à quelle probabilité de rupture chacun préfère-t-il tenir ? Qui cède ? Montrer que c'est toujours celui dont la proposition a le **plus petit produit de Nash**.
+:::
+
+**Solution.** *Premier* : accepter donne $50$ ; tenir donne au mieux $80\,(1 - p)$ : il tient jusqu'à $p = \frac{30}{80} = 0{,}375$. *Second* : accepter donne $\sqrt{20}$ ; tenir, $\sqrt{50}\,(1 - p)$ : jusqu'à $1 - \sqrt{0{,}4} \approx 0{,}368$. Le second supporte moins de risque : il cède.
+
+*En général*, soit $a$ l'accord demandé par le premier et $b$ celui demandé par le second. Le second supporte moins de risque si $1 - \frac{u_2(a)}{u_2(b)} < 1 - \frac{u_1(b)}{u_1(a)}$, c'est-à-dire si $u_1(b)\,u_2(b) < u_1(a)\,u_2(a)$. Ici, $353{,}6 < 357{,}8$. Celui qui cède fait donc monter le plus petit produit au-dessus de l'autre, et ainsi de suite : on monte vers Nash.
+
+### Offre, contre-offre
+
+::: {#exr-ng-12}
+## Une glace qui fond vite
+
+Le gâteau fond de $20\,\%$ par refus. Que reçoit celui qui commence, avec $1$, $2$, $3$, $4$ offres possibles, puis sans fin ?
+:::
+
+**Solution.** $100$ ; $100 - 80 = 20$ ; $100 - 16 = 84$ ; $100 - 67{,}2 = 32{,}8$ ; $\frac{100}{1{,}8} \approx 55{,}6$. Plus la glace fond vite, plus parler d'abord rapporte, et plus les parts se rapprochent vite de leur limite.
+
+::: {#exr-ng-13}
+## Dix dinars par refus
+
+Le gâteau ne fond pas en proportion : chaque refus lui fait perdre $10$. Il vaut $100$, $90$, $80$… et disparaît après dix refus. Que se passe-t-il ?
+:::
+
+**Solution.** Notons $f(c)$ la part de celui qui propose quand le gâteau vaut $c$ : $f(c) = c - f(c - 10)$, et $f(0) = 0$. Donc $f(10) = 10$, $f(20) = 10$, $f(30) = 20$, $f(40) = 20$… et $f(100) = 50$. Partage égal, sans avantage à commencer. Chaque refus détruirait $10$, et c'est celui qui propose à ce moment-là qui les met de côté pour lui. Il y a dix refus possibles, donc cinq fois $10$ pour chacun.
+
+::: {#exr-ng-14}
+## À pile ou face
+
+À chaque période, une pièce désigne celui qui propose. $\delta = 0{,}9$, sans fin. On cherche un équilibre où l'on fait toujours la même chose. Que reçoit chacun ?
+:::
+
+**Solution.** Soit $V$ ce que chacun attend avant le tirage. Celui qui répond accepte $0{,}9\,V$ ; celui qui propose garde $100 - 0{,}9\,V$. Donc $V = \frac12\,(100 - 0{,}9\,V) + \frac12\,(0{,}9\,V) = 50$. Celui que la pièce désigne reçoit $55$, l'autre $45$. Avant de lancer la pièce, tout est égal.
+
+::: {#exr-ng-15}
+## Un pressé et un patient
+
+$\delta_1 = 0{,}8$ et $\delta_2 = 0{,}95$. Que reçoit le premier s'il commence ? S'il répond ? Que vaut pour lui le droit de parler d'abord ?
+:::
+
+**Solution.** *Il commence* : $\frac{0{,}05}{1 - 0{,}76} \approx 20{,}8$. *Il répond* : l'autre reçoit $\frac{0{,}2}{0{,}24} \approx 83{,}3$, et lui $16{,}7$. Le droit vaut environ $4{,}2$. C'est peu, à côté de ce que lui coûte son impatience : avec deux fois $0{,}95$, il aurait $51{,}3$.
+
+::: {#exr-ng-16}
+## Des frais de discussion
+
+Le gâteau ne fond pas, mais chaque refus coûte $1$ au premier et $3$ au second (avocats, déplacements). Montrer que, si le premier commence, il peut tout prendre. Et si le second commence ?
+:::
+
+**Solution.** Vérifions l'équilibre : le premier demande toujours $100$ ; le second demande $1$, et laisse $99$. *Le second, devant une demande de $100$* : s'il refuse, il aura $1$ à la période suivante, moins $3$ de frais : $-2 < 0$. Il accepte. *Le premier, devant $99$* : s'il refuse, il aura $100 - 1 = 99$. Il accepte. *Si le second commence* : $99$ et $1$. Un petit écart de frais donne presque tout au moins gêné. Rubinstein étudie aussi ce cas : le résultat y est bien plus brutal qu'avec un gâteau qui fond.
+
+::: {#exr-ng-17}
+## Le même produit
+
+Dans l'@exm-ng-vite, avec $\delta = 0{,}9$, vérifier que les deux offres ont le même produit de Nash. Pourquoi est-ce la clé de la preuve ?
+:::
+
+**Solution.** $70{,}11 \times \sqrt{29{,}89} \approx 383{,}3$, et $63{,}10 \times \sqrt{36{,}90} \approx 383{,}3$. Deux points de même hauteur sur une courbe qui monte puis descend sont de chaque côté du sommet. Quand ils se rapprochent, le sommet est pris entre eux.
+
+::: {#exr-ng-18}
+## Pressé, et craintif
+
+$u_1 = x$ et $u_2 = \sqrt{100 - x}$. Le premier a l'impatience $r_1 = 3\,\%$, le second $r_2 = 6\,\%$. On se répond très vite. Quel est le partage ?
+:::
+
+**Solution.** On maximise $\frac1{0{,}03}\ln x + \frac1{0{,}06} \times \frac12\ln(100 - x)$. Les poids sont $33{,}3$ et $8{,}33$, dans le rapport $4$ à $1$ : $x = 80$. Être deux fois plus pressé et craindre le risque comme une racine carrée sont deux handicaps du même ordre, et ils se **multiplient**.
+
+### Ailleurs, à plusieurs
+
+::: {#exr-ng-19}
+## Trois offres ailleurs
+
+$\delta = 0{,}8$. Celui qui répond d'abord a une option extérieure de $30$, $45$ ou $70$. Que reçoit-il ?
+:::
+
+**Solution.** Sans option : $\frac{80}{1{,}8} \approx 44{,}4$. Avec $30$ : $44{,}4$. Avec $45$ : $45$. Avec $70$ : $70$. Entre $30$ et $44$, améliorer sa porte de sortie est un effort perdu.
+
+::: {#exr-ng-20}
+## La porte est de l'autre côté
+
+C'est maintenant celui qui **propose d'abord** qui peut partir avec $60$, après avoir refusé une offre. $\delta = 0{,}9$. Que reçoit chacun ?
+:::
+
+**Solution.** Soit $v$ sa part quand il propose. Quand l'autre propose, il doit lui laisser $\max(60 ; 0{,}9\,v)$. Donc $v = 100 - 0{,}9\,\big(100 - \max(60 ; 0{,}9\,v)\big)$. Si l'option joue : $v = 100 - 0{,}9 \times 40 = 64$, et $0{,}9 \times 64 = 57{,}6 < 60$ : c'est cohérent. Il reçoit $64$, un peu plus que son option : comme il parle d'abord, l'autre devrait perdre une période pour pouvoir lui proposer $60$, et il en profite.
+
+::: {#exr-ng-21}
+## Une caisse, sans se presser
+
+Reprendre l'@exm-ng-caisse avec $\delta = 0{,}9$ et une caisse qui vaut $20$. L'employeur propose d'abord. Que reçoit le salarié ? Et à la limite ?
+:::
+
+**Solution.** On partage les gains comptés depuis $(0, 20)$ : il reste $80$. L'employeur en prend $\frac{80}{1{,}9} \approx 42{,}1$ ; le salarié reçoit $57{,}9$. À la limite : $20 + 40 = 60$. Une **offre d'emploi** de $20$ lui aurait laissé $47{,}4$.
+
+::: {#exr-ng-22}
+## Le dernier mot, au hasard
+
+Le gâteau ne fond pas. À minuit, une pièce désigne celui qui fera la toute dernière offre. Avant minuit, on discute librement. Quel partage prévoir ? Pourquoi des gens qui craignent le risque signeraient-ils plus tôt ?
+:::
+
+**Solution.** À minuit, l'un aura tout, à pile ou face : chacun attend $50$. Avant minuit, aucun n'accepte moins. En dinars, attendre ou signer à $50$ revient au même. Si l'on craint le risque, $50$ sûrs valent mieux qu'un pari entre $0$ et $100$ : avec $u = \sqrt x$, le pari vaut $5$, c'est-à-dire autant que $25$ sûrs. On signera. Un dernier mot incertain **rapproche** les parties.
+
+::: {#exr-ng-23}
+## À trois, à la majorité
+
+Trois associés partagent $100$, $\delta = 0{,}9$. À chaque période, le hasard désigne celui qui propose. On cherche un équilibre sans mémoire, où tous sont traités pareil. Que garde celui qui propose, s'il faut l'accord de **tous** ? S'il suffit d'**un** autre ?
+:::
+
+**Solution.** Avant le tirage, chacun attend $\frac{100}3$, si l'accord est immédiat. Refuser vaut donc $0{,}9 \times \frac{100}3 = 30$. *Tous* : il faut payer $30$ à deux personnes : il garde $40$. *Un seul* : il en paie un, choisi au hasard, et garde $70$. Le troisième n'a rien. La majorité rend celui qui parle beaucoup plus fort : il met les deux autres en concurrence. Baron et Ferejohn ont étudié ainsi les parlements [@BaronFerejohn1989].
+
+::: {#exr-ng-24}
+## Synthèse : la récolte de tomates
+
+Une coopérative a une récolte qui vaut $200$ au marché de la ville. Le transport coûte $60$ au transporteur. Sans lui, elle la vendrait au village pour $40$ ; lui n'aurait rien. Les deux comptent en dinars.
+
+1. Quel gain y a-t-il à partager ? Quel prix du transport donne la règle de Nash ?
+2. Ce gain fond de $10\,\%$ à chaque refus, pour les deux. La coopérative propose d'abord. Quel est le prix ?
+3. En fait, la coopérative est plus pressée : les tomates s'abîment. $\delta_1 = 0{,}8$ pour elle, $\delta_2 = 0{,}95$ pour lui. Quel est le prix ?
+4. Un autre transporteur, qui prend toujours le même prix, lui laisserait $45$ sur ce gain. Elle peut l'appeler dès qu'elle a refusé une offre. Que devient sa part ?
+5. Une chambre froide porterait $\delta_1$ à $0{,}95$. Combien vaut-elle pour la coopérative, sans l'autre transporteur, puis avec lui ?
+:::
+
+**Solution.** *1.* $200 - 60 - 40 = 100$. Chacun en prend $50$ : le transport coûte $60 + 50 = 110$, et il reste $90$ à la coopérative.
+
+*2.* Elle garde $52{,}6$, lui $47{,}4$ : le transport coûte $107{,}4$.
+
+*3.* $\frac{1 - 0{,}95}{1 - 0{,}76} \approx 20{,}8$ pour elle, $79{,}2$ pour lui : le transport coûte $139{,}2$.
+
+*4.* C'est une option extérieure de celui qui propose, comme à l'@exr-ng-20. Soit $v$ sa part quand elle propose. Quand le transporteur propose, il doit lui laisser $\max(45 ; 0{,}8\,v)$. Si l'option joue : $v = 100 - 0{,}95 \times 55 = 47{,}75$, et $0{,}8\,v = 38{,}2 < 45$ : c'est cohérent. Sa part passe de $20{,}8$ à $47{,}75$.
+
+*5.* Avec la chambre froide, à patiences égales, elle a $\frac{100}{1{,}95} \approx 51{,}3$. Et $0{,}95 \times 51{,}3 = 48{,}7 > 45$ : l'autre transporteur ne compte plus. La chambre vaut $51{,}3 - 20{,}8 \approx 30{,}4$ sans lui, et $51{,}3 - 47{,}75 \approx 3{,}5$ avec lui (@fig-ng-tomates).
+
+**Interprétation.** À la question 3, la coopérative perd plus de trente sans que rien ne soit gâté : l'accord est immédiat. C'est la **peur** de voir les tomates s'abîmer qui coûte, pas leur perte. Deux remèdes : pouvoir attendre, ou pouvoir partir. Chacun suffit presque, et avoir l'un rend l'autre presque inutile. Avant de financer un entrepôt frigorifique, il est donc bon de compter les transporteurs.
+
+::: {#fig-ng-tomates}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.075cm]
+  \draw[axe] (0,0) -- (11.4,0); \draw[axe] (0,0) -- (0,64) node[above, etiq] {part de la coopérative, sur $100$}; \foreach \y in {20,40,60} {\draw[draw=grisA!20] (0,\y) -- (11,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\v/\t/\n/\c in {0.6/20.8/{20{,}8}/{pressée, seule}/rougeA!60,3.3/47.75/{47{,}75}/{autre\\ transporteur}/orangeA!65,6/51.3/{51{,}3}/{chambre\\ froide}/vertA!70,8.7/51.3/{51{,}3}/{les deux}/bleuA!55} {\fill[\c] (\x,0) rectangle (\x+1.9,\v); \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\x+0.95,\v+1) {$\t$}; \node[etiq, anchor=north, align=center] at (\x+0.95,-1) {\n};}
+\end{tikzpicture}
+```
+
+Pouvoir attendre, ou pouvoir partir. Avoir les deux n'ajoute rien.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ng-c1}
+## Deux désaccords
+
+On partage $100$, avec le désaccord $(10, 30)$. Quel est le partage de Nash ?
+:::
+
+*Réponse.* $10 + 30 = 40$, et $60$.
+
+::: {#exr-ng-c2}
+## Une racine cubique
+
+$u_1 = x$ et $u_2 = (100 - x)^{1/3}$. Quel est le partage de Nash ?
+:::
+
+*Réponse.* $\frac{100}{1 + 1/3} = 75$.
+
+::: {#exr-ng-c3}
+## La même, autrement
+
+Et selon Kalai et Smorodinsky ?
+:::
+
+*Réponse.* $t^3 = 1 - t$, soit $t \approx 0{,}682$ : $68{,}2$.
+
+::: {#exr-ng-c4}
+## Six offres
+
+Avec un gâteau qui fond de $10\,\%$ et six offres possibles, que reçoit celui qui commence ?
+:::
+
+*Réponse.* $100 \times \frac{1 - 0{,}9^6}{1{,}9} \approx 24{,}7$.
+
+::: {#exr-ng-c5}
+## Une fonte de moitié
+
+Sans fin, $\delta = 0{,}5$. Quel est le partage ?
+:::
+
+*Réponse.* $66{,}7$ et $33{,}3$.
+
+::: {#exr-ng-c6}
+## Quatre fois plus pressé
+
+$r_1 = 2\,\%$ et $r_2 = 8\,\%$, en dinars. Quel est le partage limite ?
+:::
+
+*Réponse.* $\frac8{10}$ : $80$ pour le premier.
+
+::: {#exr-ng-c7}
+## Juste au-dessus
+
+$\delta = 0{,}9$. Que reçoit celui qui répond avec une option de $47$ ? De $48$ ?
+:::
+
+*Réponse.* $47{,}4$, puis $48$.
+
+::: {#exr-ng-c8}
+## La pièce, avec plus de hâte
+
+Dans l'@exr-ng-14, prendre $\delta = 0{,}8$.
+:::
+
+*Réponse.* $60$ pour celui que la pièce désigne, $40$ pour l'autre.
