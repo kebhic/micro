@@ -1,0 +1,1172 @@
+# S'associer {#sec-as}
+
+```{r}
+#| label: as-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Trois voyageurs sortent d'une gare. Ils vont dans la même direction, à des distances différentes. Un seul taxi coûte moins cher que trois. Ils ont donc tout intérêt à s'entendre. Reste une question, et le chauffeur attend : qui paie combien ?
+
+Pendant onze chapitres, on ne pouvait pas signer. Chacun choisissait pour soi, et l'on cherchait où cela menait. Ici, on **peut** signer. Personne n'oblige personne : on signe si l'on y gagne, et l'on part avec d'autres si l'on y gagne davantage.
+
+::: {.enonce titre="Le problème du chapitre"}
+Quel partage retient tout le monde ? Et quel partage est juste ?
+:::
+
+Ce sont **deux** questions. La première demande un partage solide : aucun groupe ne veut s'en aller. La seconde demande un partage que l'on puisse défendre devant tous. On verra quand la même réponse sert aux deux.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, théorème ou corollaire est démontré. On suppose partout que les gains se comptent en argent, et se partagent sans perte. Quelques résultats sont signalés sans preuve, et le texte le dit chaque fois.
+
+**Outils mathématiques.** Le théorème de dualité en programmation linéaire (*Mathématiques 3*, théorème 8.2). Un peu de dénombrement : $n!$ façons de ranger $n$ personnes.
+
+::: {#fig-as-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-as-groupe} Ce qu'un groupe}\\ peut faire seul};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-as-coeur} Un partage}\\ qui retient};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-as-convexe} L'union}\\ fait la force};
+  \node[boite=orA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-as-valeur} Un partage}\\ juste};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-as-vote} Le pouvoir}\\ de voter};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-as-juste} Juste}\\ ou solide ?};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre. Le solide d'abord, le juste ensuite, et la rencontre des deux.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1944" lieu="Princeton"}
+John von Neumann et Oskar Morgenstern consacrent la plus grande partie de leur livre à ce que des groupes peuvent obtenir ensemble [@vonNeumannMorgenstern1947].
+:::
+
+::: {.jalon an="1953" lieu="Princeton"}
+Lloyd Shapley cherche ce que « vaut » la participation à un jeu, et trouve une seule réponse [@Shapley1953].
+:::
+
+::: {.jalon an="1954" lieu="American Political Science Review"}
+Shapley et Martin Shubik appliquent cette valeur au pouvoir dans un comité [@ShapleyShubik1954].
+:::
+
+::: {.jalon an="1959" lieu="Princeton"}
+Donald Gillies étudie les partages que l'on ne peut pas améliorer en s'en allant [@Gillies1959].
+:::
+
+::: {.jalon an="1963" lieu="Leningrad"}
+Olga Bondareva dit exactement quand de tels partages existent [@Bondareva1963]. Shapley retrouve le résultat quatre ans plus tard [@Shapley1967].
+:::
+
+::: {.jalon an="1971" lieu="International Journal of Game Theory"}
+Shapley décrit les jeux où l'union fait la force [@Shapley1971].
+:::
+
+::: {.sources}
+Ces travaux sont cités d'après leurs résumés, leurs notices ou des études postérieures. L'année 1944 est celle de la première édition ; la référence est à la deuxième. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Ce qu'un groupe peut faire seul {#sec-as-groupe}
+
+::: {#exm-as-taxi}
+## Un taxi pour trois
+
+Trois voyageurs habitent sur la même route. Seuls, ils paieraient $6$, $12$ et $42$. Un taxi commun coûte le trajet du plus lointain. Qu'économise chaque groupe ?
+:::
+
+**Résolution.** *Les deux premiers* : $6 + 12 = 18$ séparément, $12$ ensemble : $6$ d'économie. *Le premier et le troisième* : $48$, puis $42$ : $6$. *Les deux derniers* : $54$, puis $42$ : $12$. *Tous* : $60$, puis $42$ : $18$. Seul, on n'économise rien.
+
+**Résultat.** On a oublié la route, le chauffeur et la gare. Il ne reste qu'une somme par groupe (@fig-as-taxi). C'est tout ce que retiendra la théorie.
+
+::: {#fig-as-taxi}
+
+```{=latex}
+\begin{tikzpicture}[x=0.235cm, y=1cm]
+  \draw[draw=grisA!50, line width=5pt] (0,0) -- (42,0); \foreach \x/\n/\c in {6/1/bleuA,12/2/vertA,42/3/rougeA} {\fill[\c] (\x,0) circle (4pt); \node[etiq, anchor=south, text=\c] at (\x,0.2) {$\n$};} \fill[grisA!80!black] (0,0) circle (4pt); \node[etiq, anchor=south] at (-1,0.2) {gare};
+  \foreach \a/\b/\t/\y in {0/6/{6}/-0.45,6/12/{6}/-0.45,12/42/{30}/-0.45} {\draw[<->, draw=grisA] (\a+0.2,\y) -- (\b-0.2,\y) node[midway, below, etiq] {$\t$};}
+\end{tikzpicture}
+```
+
+Où habitent les trois voyageurs. Trois tronçons, de $6$, $6$ et $30$ : tous empruntent le premier ; un seul, le dernier.
+
+:::
+
+::: {#def-as-jeu}
+## Jeu de partage
+
+Un **jeu de partage** entre les joueurs $N = \{1, \dots, n\}$ donne à chaque groupe $S \subset N$ une somme $v(S)$, celle que ses membres peuvent obtenir **sans les autres**, avec $v(\varnothing) = 0$.
+:::
+
+Les livres disent *jeu coopératif à utilité transférable*, et *coalition* pour groupe. Un groupe de joueurs $S$ étant donné, on note $x(S) = \sum_{i \in S} x_i$ ce qu'une liste $x$ de sommes lui donne en tout.
+
+::: {#def-as-partage}
+## Partage
+
+Un **partage** est une liste $x = (x_1, \dots, x_n)$ telle que $x(N) = v(N)$ : on distribue tout ce que l'on obtient ensemble, et rien de plus.
+:::
+
+::: {#exm-as-villages}
+## Trois villages et une station d'eau
+
+Trois villages peuvent construire une station commune. À deux, ils économisent $60$ (les villages $1$ et $2$), $40$ ($1$ et $3$) ou $30$ ($2$ et $3$). À trois, $90$. Un partage égal, $30$ chacun, est-il acceptable ? Et $(20 ; 30 ; 40)$ ?
+:::
+
+**Résolution.** *Partage égal.* Les villages $1$ et $2$ reçoivent $60$ : autant qu'à deux. $1$ et $3$ : $60 \ge 40$. $2$ et $3$ : $60 \ge 30$. Personne ne gagne à partir. *$(20 ; 30 ; 40)$* : les deux premiers reçoivent $50$, moins que $60$. Ils construiront sans le troisième.
+
+**Résultat.** Un partage peut être refusé sans que personne, **seul**, ait à s'en plaindre. Ce sont les groupes qu'il faut écouter.
+
+## Un partage qui retient {#sec-as-coeur}
+
+::: {#def-as-coeur}
+## Cœur
+
+Le **cœur** d'un jeu de partage est l'ensemble des partages $x$ tels que $x(S) \ge v(S)$ pour **tout** groupe $S$.
+:::
+
+Chaque groupe reçoit au moins ce qu'il aurait sans les autres. *Microéconomie 1* (chapitre 11) définissait de même le cœur d'un échange ; ici, on ne partage que de l'argent.
+
+::: {#exm-as-coeur}
+## Le cœur des villages
+
+Trouver tous les partages du cœur dans l'@exm-as-villages. Combien chaque village peut-il espérer, au plus ?
+:::
+
+**Résolution.** Les villages $2$ et $3$ doivent recevoir au moins $30$ : il reste au plus $60$ au village $1$. De même, au plus $90 - 40 = 50$ au village $2$, et $90 - 60 = 30$ au village $3$. Chacun reçoit au moins $0$.
+
+**Résultat.** Ce sont exactement les listes de somme $90$ avec $0 \le x_1 \le 60$, $0 \le x_2 \le 50$, $0 \le x_3 \le 30$ : un quadrilatère (@fig-as-coeur). Il y a de la place, et donc encore matière à négocier.
+
+::: {#exm-as-vide}
+## Il n'y en a pas pour tout le monde
+
+Les économies à deux sont maintenant $60$, $50$ et $40$, et $70$ à trois. Le cœur est-il vide ?
+:::
+
+**Résolution.** Au plus $70 - 40 = 30$ au premier, $70 - 50 = 20$ au deuxième, $70 - 60 = 10$ au troisième : $60$ en tout, alors qu'il faut distribuer $70$. Impossible.
+
+**Résultat.** Vide. À trois, on fait pourtant mieux que chaque paire. Mais les paires sont **trop bonnes** : tout accord à trois laisse deux villages qui feraient mieux ensemble. On signera, on dénoncera, on recommencera.
+
+::: {#fig-as-coeur}
+
+```{=latex}
+\begin{tikzpicture}[x=5cm, y=5cm]
+  \begin{scope}
+    \draw[draw=grisA, line width=0.8pt, fill=grisA!5] (0,0) -- (1,0) -- (0.5,0.866) -- cycle; \filldraw[draw=vertA, line width=1.3pt, fill=vertA!30] (0.3333,0) -- (0.5556,0) -- (0.7222,0.2887) -- (0.1667,0.2887) -- cycle;
+    \fill[orangeA] (0.5,0.2887) circle (2.5pt); \node[etiq, anchor=south] at (0.5,0.3) {partage égal}; \node[font=\small, text=vertA!60!black] at (0.45,0.13) {cœur};
+    \node[etiq, anchor=north] at (0,-0.02) {tout au $1$}; \node[etiq, anchor=north] at (1,-0.02) {tout au $2$}; \node[etiq, anchor=south] at (0.5,0.88) {tout au $3$}; \node[font=\small] at (0.5,-0.2) {à trois : $90$};
+  \end{scope}
+  \begin{scope}[shift={(1.45,0)}]
+    \draw[draw=grisA, line width=0.8pt, fill=grisA!5] (0,0) -- (1,0) -- (0.5,0.866) -- cycle;
+    \fill[bleuA!30] (1,0) -- (0.5,0.866) -- (0.2857,0.4949) -- (0.5714,0) -- cycle; \fill[rougeA!28] (0,0) -- (0.2857,0) -- (0.6429,0.6186) -- (0.5,0.866) -- cycle; \fill[orA!40] (0,0) -- (1,0) -- (0.9286,0.1237) -- (0.0714,0.1237) -- cycle;
+    \draw[draw=bleuA, line width=1.1pt] (0.2857,0.4949) -- (0.5714,0); \draw[draw=rougeA, line width=1.1pt] (0.2857,0) -- (0.6429,0.6186); \draw[draw=orA, line width=1.1pt] (0.0714,0.1237) -- (0.9286,0.1237);
+    \draw[draw=grisA, line width=0.8pt] (0,0) -- (1,0) -- (0.5,0.866) -- cycle; \node[font=\small] at (0.5,-0.2) {à trois : $70$};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Chaque point d'un triangle est un partage ; plus on est près d'un sommet, plus ce village reçoit. À gauche, le cœur. À droite, ce qu'accepte chaque paire, en trois couleurs : elles se croisent deux à deux, jamais les trois.
+
+:::
+
+::: {#exm-as-majorite}
+## Partager douze à la majorité
+
+Trois personnes partagent $12$. Deux d'entre elles suffisent pour décider. Montrer que le cœur est vide.
+:::
+
+**Résolution.** Chaque paire peut obtenir $12$. Il faudrait $x_1 + x_2 \ge 12$, $x_1 + x_3 \ge 12$, $x_2 + x_3 \ge 12$ : en additionnant, $2 \times 12 \ge 36$. C'est faux.
+
+**Résultat.** À $(6 ; 6 ; 0)$, le troisième propose $(7 ; 0 ; 5)$ au premier. Le deuxième répond par $(0 ; 6 ; 6)$. Aucun accord ne tient. Au chapitre 7, le partage à trois sans règle posait déjà ce problème.
+
+### Quand le cœur est-il vide ?
+
+L'addition de l'exemple précédent contient l'idée générale. Chacun partage sa journée entre deux paires. Si ces demi-journées rapportent plus que la journée tous ensemble, le grand groupe ne peut pas tenir.
+
+::: {#def-as-emploi}
+## Emploi du temps équilibré
+
+Un **emploi du temps équilibré** donne à chaque groupe non vide $S$ une durée $\lambda_S \ge 0$, telle que chaque joueur soit occupé exactement une journée :
+$$\sum_{S\,:\,i \in S} \lambda_S = 1 \qquad\text{pour tout joueur } i.$$
+Il rapporte $\sum_S \lambda_S\,v(S)$.
+:::
+
+::: {#thm-as-bondareva}
+## Le grand groupe tient-il ? (d'après Bondareva et Shapley)
+
+Le cœur n'est pas vide si et seulement si **aucun** emploi du temps équilibré ne rapporte plus que $v(N)$.
+:::
+
+::: {.proof}
+Cherchons l'emploi du temps qui rapporte le plus :
+$$(P)\qquad \max \sum_S \lambda_S\,v(S) \quad\text{sous}\quad \sum_{S \ni i} \lambda_S = 1 \ \text{ pour tout } i, \quad \lambda \ge 0.$$
+On remplace chaque égalité par deux inégalités, « au plus $1$ » et « au moins $1$ », de prix $y_i \ge 0$ et $z_i \ge 0$ dans le programme dual. Seule compte la différence $x_i = y_i - z_i$, de signe quelconque. Le dual s'écrit donc
+$$(D)\qquad \min \sum_i x_i \quad\text{sous}\quad \sum_{i \in S} x_i \ge v(S) \ \text{ pour tout groupe } S.$$
+
+$(P)$ a un choix permis : tous ensemble toute la journée, $\lambda_N = 1$. Sa valeur est bornée, car chaque $\lambda_S$ est au plus $1$. Le théorème de dualité donne donc une solution à chacun, et la même valeur $M$. Comme $\lambda_N = 1$ est permis, $M \ge v(N)$.
+
+*Si aucun emploi du temps ne rapporte plus que $v(N)$*, alors $M = v(N)$. Une solution $x$ de $(D)$ vérifie $x(N) = v(N)$ et $x(S) \ge v(S)$ pour tout $S$ : elle est dans le cœur.
+
+*Si $x$ est dans le cœur*, il est permis dans $(D)$, donc $M \le x(N) = v(N)$ : aucun emploi du temps ne rapporte plus.
+:::
+
+$M$ a un sens : c'est la somme qu'il **faudrait** pour que le grand groupe tienne. Si $M > v(N)$, il manque $M - v(N)$.
+
+::: {#exm-as-demi}
+## Il manque cinq
+
+Dans l'@exm-as-vide, trouver un emploi du temps qui rapporte plus que $70$. Quelle subvention ferait tenir le groupe des trois ?
+:::
+
+**Résolution.** Une demi-journée pour chaque paire : chaque village est dans deux paires, et travaille une journée. On obtient $\frac{60 + 50 + 40}2 = 75$. *Est-ce le plus ?* Oui : le partage $(35 ; 25 ; 15)$ donne à chaque paire exactement ce qu'elle veut, et coûte $75$. D'après la dualité, on ne peut pas faire mieux.
+
+**Résultat.** Il manque $5$. Une région qui veut une seule station au lieu d'une station pour deux villages sait ce que cela lui coûte.
+
+::: {#cor-as-trois}
+## Le critère à trois
+
+Soit trois joueurs, avec $v(\{i\}) = 0$ et $v(S) \ge 0$. Le cœur n'est pas vide si et seulement si aucune paire ne dépasse $v(N)$ et si
+$$v(\{1, 2\}) + v(\{1, 3\}) + v(\{2, 3\}) \ \le\ 2\,v(N).$$
+:::
+
+::: {.proof}
+Posons $m_1 = v(N) - v(\{2, 3\})$, et de même $m_2$ et $m_3$ : c'est ce que l'on peut laisser à chacun, au plus. Le cœur est l'ensemble des listes de somme $v(N)$ avec $0 \le x_i \le m_i$. Il en existe si et seulement si les $m_i$ sont positifs ou nuls et si leur somme, $3\,v(N) - \sum v(\text{paires})$, atteint $v(N)$.
+:::
+
+::: {#fig-as-orgtenir}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=54mm] (z) {Un groupe veut signer.\\ Écrire $v(S)$ pour chaque sous-groupe};
+  \node[decision, below=of z, text width=28mm, inner sep=0pt] (a) {Apporte-t-on plus à un groupe plus grand ?};
+  \node[boite=vertA, text width=50mm, right=of a] (a1) {\textbf{Il tiendra.} Payer chacun\\ à son entrée (section \ref*{sec-as-convexe})};
+  \node[decision, below=of a, text width=28mm, inner sep=0pt] (b) {Un emploi du temps fait-il mieux ?};
+  \node[boite=vertA, text width=50mm, right=of b] (b1) {\textbf{Il peut tenir.}\\ Choisir un partage du cœur};
+  \node[boite=rougeA, text width=54mm, below=of b] (c) {\textbf{Il ne tiendra pas} seul : subvention,\\ contrat long, ou groupes plus petits};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c);
+\end{tikzpicture}
+```
+
+Organigramme : ce groupe tiendra-t-il ?
+
+:::
+
+::: {.portrait nom="Olga Bondareva" dates="1937 – 1991" lieux="Leningrad" initiales="OB" image="images/portraits/bondareva.jpg" index="Bondareva, Olga"}
+**Quatre ans d'avance.** Née à Leningrad, elle entre à dix-sept ans à la faculté de mathématiques de l'université. Sa thèse, préparée en partie avec Nikolaï Vorobiev et soutenue en 1963, porte sur la théorie du cœur. Elle passe presque toute sa carrière dans la même université. À la fin des années 1980, quand il devient plus facile de sortir d'Union soviétique, elle est une figure active de la théorie des jeux dans le monde entier. Elle meurt dans un accident de la circulation, en décembre 1991.
+
+**Lien avec le chapitre.** Le @thm-as-bondareva vient de sa thèse. Elle voit que la question « un partage solide existe-t-il ? » est un programme linéaire, et que la réponse est dans son dual. L'article est en russe. Shapley trouve le même résultat de son côté, et le publie en 1967. Le théorème porte aujourd'hui les deux noms.
+
+::: {.plusloin}
+@Bondareva1963 ; la notice du *New Palgrave* [@Wooders2018].
+:::
+:::
+
+## Quand l'union fait la force {#sec-as-convexe}
+
+Dans certains groupes, plus on est nombreux, plus chaque nouveau venu apporte. Le cœur y est alors facile à trouver.
+
+::: {#def-as-convexe}
+## Jeu convexe
+
+Un jeu est **convexe** si l'apport d'un joueur grandit avec le groupe qu'il rejoint : pour tous $S \subset T$ et tout $i \notin T$,
+$$v(S \cup \{i\}) - v(S) \ \le\ v(T \cup \{i\}) - v(T).$$
+:::
+
+::: {#prp-as-taxi}
+## Le trajet commun est convexe
+
+Des voyageurs habitent sur une même route, aux coûts $c_1 \le \dots \le c_n$, et un groupe paie le trajet du plus lointain. Les économies de l'@exm-as-taxi forment un jeu convexe.
+:::
+
+::: {.proof}
+Soit $S$ un groupe, et $m$ le coût de son plus lointain membre ($0$ s'il est vide). Quand $i$ le rejoint, il ne paie plus $c_i$ ; et le trajet commun augmente de $c_i - m$ si $c_i > m$, de rien sinon. L'économie augmente donc de $\min(c_i, m)$. Un groupe plus grand a un $m$ plus grand ou égal : l'apport aussi.
+:::
+
+::: {#thm-as-ordre}
+## Payer chacun à son entrée (d'après Shapley)
+
+Dans un jeu convexe, faisons entrer les joueurs l'un après l'autre, dans un ordre quelconque, et donnons à chacun ce que son entrée apporte. On obtient un partage du cœur.
+:::
+
+::: {.proof}
+Numérotons les joueurs dans l'ordre d'entrée : $x_i = v(\{1, \dots, i\}) - v(\{1, \dots, i - 1\})$. La somme se simplifie, et vaut $v(N)$ : c'est un partage.
+
+Soit $S = \{i_1 < i_2 < \dots < i_k\}$ un groupe. Quand $i_j$ entre, il trouve $\{1, \dots, i_j - 1\}$, qui contient $\{i_1, \dots, i_{j - 1}\}$. Le jeu étant convexe,
+$$x_{i_j} \ \ge\ v(\{i_1, \dots, i_j\}) - v(\{i_1, \dots, i_{j - 1}\}).$$
+En additionnant pour $j$ de $1$ à $k$, le membre de droite se simplifie : $x(S) \ge v(S)$.
+:::
+
+Un jeu convexe a donc toujours un cœur, avec un partage au moins pour chaque ordre. La méthode se lit dans les deux sens : si un ordre donne un partage que quelqu'un refuse, c'est que le jeu n'était pas convexe.
+
+::: {#exm-as-ordres}
+## Deux ordres d'arrivée
+
+Au taxi, les voyageurs montent dans l'ordre $1, 2, 3$, puis dans l'ordre $3, 2, 1$. Que reçoit chacun ? Que paie-t-il ?
+:::
+
+**Résolution.** *$1, 2, 3$.* Le premier n'apporte rien : $0$. Le deuxième apporte $\min(12, 6) = 6$, le troisième $\min(42, 12) = 12$. Ils paient $6$, $6$ et $30$ : chacun, le tronçon qu'il **ajoute**. *$3, 2, 1$.* Le troisième : $0$. Le deuxième : $\min(12, 42) = 12$ ; le premier : $6$. Ils paient $0$, $0$ et $42$.
+
+**Résultat.** Les deux partages sont solides : personne ne gagne à prendre un autre taxi. Ils sont pourtant bien différents. Le cœur dit ce qui tient. Il ne dit pas ce qui est juste.
+
+::: {#exm-as-pas-convexe}
+## Les villages ne sont pas convexes
+
+Vérifier que le jeu de l'@exm-as-villages n'est pas convexe. Que donne l'ordre $1, 2, 3$ ? l'ordre $3, 2, 1$ ?
+:::
+
+**Résolution.** Le village $3$ apporte $40$ au village $1$ seul, et $90 - 60 = 30$ aux deux premiers : moins. *$1, 2, 3$* : $(0 ; 60 ; 30)$. Le deuxième dépasse son maximum de $50$, et les villages $1$ et $3$ ne reçoivent que $30 < 40$. *$3, 2, 1$* : $(60 ; 30 ; 0)$, qui est dans le cœur.
+
+**Résultat.** Sans la convexité, le théorème tombe, même si le cœur n'est pas vide. L'ordre compte alors beaucoup trop.
+
+## Un partage juste {#sec-as-valeur}
+
+Au taxi, celui qui monte le dernier fait une affaire. Aucun ordre n'est plus légitime qu'un autre. L'idée de Shapley est de les prendre **tous**.
+
+::: {#def-as-valeur}
+## Valeur de Shapley
+
+La **valeur de Shapley** du joueur $i$, notée $\varphi_i(v)$, est la moyenne de ce qu'il apporte en entrant, sur les $n!$ ordres d'entrée possibles.
+:::
+
+::: {#exm-as-six}
+## Le taxi, dans les six ordres
+
+Calculer la valeur de chaque voyageur, et ce qu'il paie.
+:::
+
+**Résolution.** Chacun apporte le plus petit de deux nombres : son coût, et le plus grand coût déjà présent.
+
+| Ordre | Voyageur 1 | Voyageur 2 | Voyageur 3 |
+|:----------------|:-------:|:-------:|:-------:|
+| $1, 2, 3$ | $0$ | $6$ | $12$ |
+| $1, 3, 2$ | $0$ | $12$ | $6$ |
+| $2, 1, 3$ | $6$ | $0$ | $12$ |
+| $2, 3, 1$ | $6$ | $0$ | $12$ |
+| $3, 1, 2$ | $6$ | $12$ | $0$ |
+| $3, 2, 1$ | $6$ | $12$ | $0$ |
+| **moyenne** | $\mathbf 4$ | $\mathbf 7$ | $\mathbf 7$ |
+
+**Résultat.** Ils économisent $4$, $7$ et $7$, et paient donc $6 - 4 = 2$, $12 - 7 = 5$ et $42 - 7 = 35$.
+
+::: {#prp-as-formule}
+## Une moyenne sur les groupes
+
+Pour tout joueur $i$, en notant $s$ le nombre de membres de $S$,
+$$\varphi_i(v) = \sum_{S \not\ni i} \frac{s!\,(n - 1 - s)!}{n!}\,\big[v(S \cup \{i\}) - v(S)\big].$$
+:::
+
+::: {.proof}
+Le joueur $i$ trouve exactement le groupe $S$ si les membres de $S$ sont entrés avant lui, dans l'un des $s!$ ordres, et les autres après, dans l'un des $(n - 1 - s)!$ ordres.
+:::
+
+Avec dix joueurs, il y a $3\,628\,800$ ordres, mais seulement $512$ groupes sans $i$.
+
+### Quatre exigences, une seule règle
+
+Pourquoi la moyenne, et non autre chose ? Shapley procède comme Nash au chapitre 7. Il ne propose pas une formule ; il dit ce qu'il attend d'une règle, et constate qu'il n'en reste qu'une.
+
+::: {#def-as-exigences}
+## Quatre exigences
+
+Une règle $\varphi$ donne à chaque joueur une somme $\varphi_i(v)$, pour tout jeu $v$ entre les joueurs de $N$. On lui demande :
+
+- **E** (*tout partager*) : $\sum_i \varphi_i(v) = v(N)$ ;
+- **S** (*même apport, même part*) : si $v(S \cup \{i\}) = v(S \cup \{j\})$ pour tout $S$ sans $i$ ni $j$, alors $\varphi_i(v) = \varphi_j(v)$ ;
+- **Z** (*rien pour rien*) : si $v(S \cup \{i\}) = v(S)$ pour tout $S$, alors $\varphi_i(v) = 0$ ;
+- **A** (*additionner*) : $\varphi_i(v + w) = \varphi_i(v) + \varphi_i(w)$.
+:::
+
+Les trois premières se défendent en une phrase. La quatrième dit que deux affaires séparées peuvent se régler séparément, ou ensemble : on trouve la même chose.
+
+::: {#lem-as-briques}
+## Des jeux simples suffisent
+
+Pour tout groupe non vide $T$, soit $w_T$ le jeu où un groupe obtient $1$ s'il contient tous les membres de $T$, et $0$ sinon. Tout jeu $v$ est une somme de jeux de la forme $a_T\,w_T$.
+:::
+
+::: {.proof}
+Construisons les $a_T$ en commençant par les petits groupes. Supposons-les choisis pour tous les groupes plus petits que $T$. On pose
+$$a_T = v(T) - \sum_{R \subsetneq T,\ R \ne \varnothing} a_R.$$
+Un jeu $w_R$ rapporte $1$ au groupe $S$ si et seulement si $R \subset S$. La somme $\sum_R a_R\,w_R(S)$ est donc $\sum_{R \subset S} a_R$, égale à $v(S)$ par construction.
+:::
+
+::: {#thm-as-shapley}
+## Une seule règle (Shapley)
+
+La valeur de Shapley est la **seule** règle qui vérifie E, S, Z et A.
+:::
+
+::: {.proof}
+*Elle les vérifie.* E : dans chaque ordre, les apports ont pour somme $v(N)$. Z : un joueur qui n'apporte jamais rien a une moyenne nulle. A : l'apport à $v + w$ est la somme des apports. S : échangeons $i$ et $j$ dans un ordre. Si $i$ y trouvait $S$ sans $j$, $j$ trouve $S$ dans l'autre : même apport. Si $i$ y trouvait $R \cup \{j\}$, $j$ trouve $R \cup \{i\}$ dans l'autre, et leurs apports sont égaux, car $v(R \cup \{i\}) = v(R \cup \{j\})$. Les ordres vont donc par paires, et les moyennes sont égales.
+
+*C'est la seule.* Soit $\varphi$ une règle qui vérifie les quatre exigences. Dans le jeu $a\,w_T$, un joueur hors de $T$ n'apporte jamais rien : il a $0$, d'après Z. Deux membres de $T$ apportent pareil : ils ont la même chose, d'après S. D'après E, chaque membre de $T$ a donc $\frac at$, où $t$ est le nombre de membres de $T$. La règle est ainsi imposée sur chaque brique $a_T\,w_T$. D'après le @lem-as-briques et A, elle l'est sur tout jeu. Deux règles qui vérifient les quatre exigences sont donc égales.
+:::
+
+::: {.portrait nom="Lloyd Shapley" dates="1923 – 2016" lieux="Cambridge (Massachusetts), Princeton, Santa Monica, Los Angeles" initiales="LS" image="images/portraits/shapley.jpg" index="Shapley, Lloyd"}
+**La recherche, et rien d'autre.** Fils de l'astronome Harlow Shapley, il grandit dans la résidence de l'observatoire de Harvard. Mobilisé en 1943, il est envoyé dans une station météorologique secrète, dans l'ouest de la Chine. Il y perce le code des bulletins soviétiques, ce qui lui vaut une médaille, un galon, et quatre dollars de plus par mois. Docteur de Princeton, il passe près de trente ans à la RAND, puis enseigne à Los Angeles. Prix Nobel d'économie en 2012, avec Alvin Roth, il disait n'avoir jamais vraiment fait d'économie.
+
+**Lien avec le chapitre.** Trois théorèmes, trois fois Shapley : le cœur (après Bondareva), les jeux convexes, la valeur. On l'a aussi croisé avec les jeux de potentiel (chapitre 2), les répétitions (chapitre 6) et un jeu où l'on n'apprend jamais (chapitre 11). Il est, avec Nash, le nom qui revient le plus dans ce livre.
+
+::: {.plusloin}
+@Shapley1953 et @Shapley1971 ; la biographie rédigée par son fils [@NobelShapley].
+:::
+:::
+
+::: {#prp-as-troncons}
+## Chacun paie les tronçons qu'il emprunte (d'après Littlechild et Owen)
+
+Au trajet commun, avec $c_1 \le \dots \le c_n$, la valeur de Shapley revient à ceci : le prix de chaque tronçon est partagé **également** entre ceux qui l'empruntent.
+:::
+
+::: {.proof}
+Posons $c_0 = 0$. Le coût d'un groupe est la somme, sur les tronçons $k$ qu'il emprunte, de $c_k - c_{k - 1}$ ; il emprunte le tronçon $k$ s'il contient l'un des voyageurs $k, \dots, n$. Le jeu des coûts est donc une somme de $n$ jeux, un par tronçon. Dans celui du tronçon $k$, les voyageurs $1, \dots, k - 1$ ne comptent pas : ils ne paient rien (Z). Les $n - k + 1$ autres comptent pareil : ils paient autant (S), et tout le tronçon (E). On additionne (A).
+
+L'économie d'un groupe est la somme des $c_i$ de ses membres, moins son coût. D'après Z et E appliqués à chacun séparément, puis A, la valeur des économies est $c_i$ moins ce que l'on vient de trouver.
+:::
+
+::: {#exm-as-troncons}
+## Le taxi, en une ligne
+
+Retrouver les sommes $2$, $5$ et $35$.
+:::
+
+**Résolution.** Premier tronçon : $6$ à trois, $2$ chacun. Deuxième : $6$ à deux, $3$ chacun. Troisième : $30$, seul. Donc $2$ ; $2 + 3 = 5$ ; $2 + 3 + 30 = 35$.
+
+**Résultat.** Ce que les voyageurs auraient peut-être proposé eux-mêmes. Littlechild et Owen l'ont appliqué aux pistes d'un aéroport, où un petit avion n'a pas besoin de toute la longueur [@LittlechildOwen1973].
+
+::: {#prp-as-deux}
+## À deux, Shapley et Nash sont d'accord
+
+Avec deux joueurs, la valeur de Shapley donne à chacun ce qu'il aurait seul, plus la moitié de ce que l'accord ajoute. C'est le partage de Nash du chapitre 7, quand les gains se comptent en argent.
+:::
+
+::: {.proof}
+Posons $g = v(\{1, 2\}) - v(\{1\}) - v(\{2\})$. Le premier apporte $v(\{1\})$ s'il entre d'abord, $v(\{1\}) + g$ sinon : en moyenne, $v(\{1\}) + \frac g2$. Le partage de Nash rend maximal $(x_1 - v(\{1\}))(x_2 - v(\{2\}))$, deux nombres de somme $g$ : ils sont égaux, à $\frac g2$ chacun.
+:::
+
+## Le pouvoir de voter {#sec-as-vote}
+
+Dans un comité, il n'y a rien à partager, sinon la décision elle-même.
+
+::: {#def-as-vote}
+## Jeu de vote, pouvoir
+
+Dans un **jeu de vote**, un groupe obtient $1$ s'il peut faire passer une décision, et $0$ sinon ; tous ensemble le peuvent, et un groupe qui contient un groupe gagnant l'est aussi. Un votant est **décisif**, dans un ordre d'entrée, si le groupe devient gagnant quand il y entre. Son **indice de pouvoir** (Shapley et Shubik) est la part des ordres où il est décisif.
+:::
+
+C'est la valeur de Shapley de ce jeu : dans chaque ordre, un seul votant apporte $1$. La somme des indices est donc $1$.
+
+::: {#exm-as-actionnaires}
+## Trois actionnaires
+
+Ils ont $50$, $49$ et $1\,\%$ des parts. Il faut plus de la moitié pour décider. Quel est le pouvoir de chacun ?
+:::
+
+**Résolution.** Le premier gagne avec n'importe lequel des autres ; les deux autres, ensemble, n'ont que $50\,\%$. Le premier est décisif s'il entre deuxième ou troisième : $4$ ordres sur $6$. Chacun des autres ne l'est que s'il entre juste après lui, en deuxième : $1$ ordre sur $6$.
+
+**Résultat.** $67\,\%$, $17\,\%$, $17\,\%$ (@fig-as-pouvoir). Celui qui a une part sur cent a **autant** de pouvoir que celui qui en a quarante-neuf. Les parts donnent droit aux bénéfices ; le pouvoir vient de ce que l'on peut faire basculer.
+
+::: {#fig-as-pouvoir}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.052cm]
+  \draw[axe] (0,0) -- (10.9,0); \draw[axe] (0,0) -- (0,80) node[above, etiq] {en \%}; \foreach \y in {25,50,75} {\draw[draw=grisA!22] (0,\y) -- (10.6,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\a/\b/\n in {0.7/50/66.7/{premier},4.1/49/16.7/{deuxième},7.5/1/16.7/{troisième}} {\fill[grisA!45] (\x,0) rectangle (\x+1.1,\a); \fill[violetA!65] (\x+1.2,0) rectangle (\x+2.3,\b); \node[etiq, anchor=north] at (\x+1.15,-1.5) {\n};}
+  \foreach \x/\v in {1.25/50,4.65/49,8.05/1} \node[etiq, anchor=south, fill=white, inner sep=1pt] at (\x,\v+1.5) {$\v$}; \foreach \x/\v/\t in {2.45/66.7/67,5.85/16.7/17,9.25/16.7/17} \node[etiq, anchor=south, fill=white, inner sep=1pt] at (\x,\v+1.5) {$\t$};
+  \fill[grisA!45] (2.6,-21) rectangle (3,-16); \node[etiq, anchor=west] at (3.1,-18.5) {parts}; \fill[violetA!65] (5.6,-21) rectangle (6,-16); \node[etiq, anchor=west] at (6.1,-18.5) {pouvoir};
+\end{tikzpicture}
+```
+
+Avoir des voix n'est pas avoir du pouvoir.
+
+:::
+
+::: {#exm-as-conseil}
+## Le Conseil de sécurité
+
+Une décision du Conseil de sécurité des Nations unies demande neuf voix sur quinze, dont celles des cinq membres permanents. Quel est le pouvoir d'un membre permanent ? d'un autre ? (On traite l'abstention d'un permanent comme un refus.)
+:::
+
+**Résolution.** *Un membre non permanent* est décisif s'il trouve, à son entrée, exactement les cinq permanents et trois des neuf autres non permanents. Il y a $\binom93 = 84$ groupes de ce type, de $8$ membres. D'après la @prp-as-formule, son indice est
+$$84 \times \frac{8!\,6!}{15!} \approx 0{,}00186.$$
+*Les dix ensemble* ont $1{,}86\,\%$ du pouvoir. Il reste $98{,}14\,\%$ pour les cinq permanents, soit $19{,}6\,\%$ chacun.
+
+**Résultat.** Plus de cent fois plus. Le droit de refuser vaut presque tout. (Dans la pratique, une abstention n'est pas comptée comme un refus : le modèle simplifie.)
+
+::: {#exm-as-luxembourg}
+## Une voix, aucun pouvoir
+
+De 1958 à 1972, au Conseil des ministres de la Communauté européenne, l'Allemagne, la France et l'Italie avaient $4$ voix chacune, la Belgique et les Pays-Bas $2$, le Luxembourg $1$. Il en fallait $12$ sur $17$. Quel était le pouvoir du Luxembourg ?
+:::
+
+**Résolution.** Pour être décisif, il devrait trouver un groupe de $11$ voix exactement. Or les voix des cinq autres sont toutes **paires**.
+
+**Résultat.** Zéro. Les trois grands avaient $\frac7{30} \approx 23\,\%$ chacun, les deux moyens $\frac3{20} = 15\,\%$. Un traité peut donner une voix, et l'arithmétique la reprendre.
+
+::: {#prp-as-veto}
+## Un vote ne tient que par un veto
+
+Le cœur d'un jeu de vote n'est pas vide si et seulement si l'un des votants a un droit de veto, c'est-à-dire appartient à tous les groupes gagnants.
+:::
+
+::: {.proof}
+*Si $i$ a un veto*, donnons-lui $1$ et rien aux autres. Tout groupe gagnant contient $i$, et reçoit $1$ : c'est dans le cœur. *Sinon*, pour chaque $i$, il existe un groupe gagnant sans $i$, donc $N$ privé de $i$ est gagnant. Dans le cœur, ce groupe recevrait au moins $1$, donc $x_i \le 0$. Cela vaut pour tous, alors que la somme doit faire $1$. C'est absurde.
+:::
+
+## Juste ou solide ? {#sec-as-juste}
+
+::: {#exm-as-gants}
+## Un gant gauche, deux gants droits
+
+Le premier a un gant gauche, les deux autres un gant droit chacun. Une paire se vend $12$, un gant seul $0$. Trouver le cœur, puis la valeur de Shapley.
+:::
+
+**Résolution.** *Le cœur.* $v(N) = 12$, et $v(\{1, 2\}) = v(\{1, 3\}) = 12$. La première paire exige $x_3 \le 0$, la seconde $x_2 \le 0$. Il reste $(12 ; 0 ; 0)$.
+
+*La valeur.* Le deuxième n'apporte quelque chose que s'il entre après le premier et avant le troisième : un ordre sur six, $\frac{12}6 = 2$. De même pour le troisième. Il reste $8$ au premier.
+
+**Résultat.** Le cœur donne **tout** au premier : les deux autres se font concurrence jusqu'à zéro. La valeur leur laisse $2$ chacun. À $(8 ; 2 ; 2)$, le premier et le deuxième, qui reçoivent $10$, gagneraient $12$ sans le troisième. Le partage juste n'est pas solide ; le partage solide choque.
+
+::: {#prp-as-accord}
+## Quand le juste est solide
+
+Dans un jeu convexe, la valeur de Shapley est dans le cœur.
+:::
+
+::: {.proof}
+Le cœur est défini par des inégalités larges, linéaires en $x$ : une moyenne de partages du cœur est dans le cœur. La valeur est la moyenne des partages obtenus dans tous les ordres, qui y sont tous (@thm-as-ordre).
+:::
+
+::: {#exm-as-verdict}
+## Les villages, enfin
+
+Calculer la valeur de Shapley de l'@exm-as-villages. Est-elle dans le cœur ?
+:::
+
+**Résolution.** Avec la @prp-as-formule à trois joueurs, les poids sont $\frac13$ (seul), $\frac16$ (chaque groupe d'un), $\frac13$ (groupe de deux). *Village 1* : $\frac{60 + 40}6 + \frac{90 - 30}3 = \frac{110}3 \approx 36{,}7$. *Village 2* : $\frac{60 + 30}6 + \frac{90 - 40}3 = \frac{95}3 \approx 31{,}7$. *Village 3* : $\frac{40 + 30}6 + \frac{90 - 60}3 = \frac{65}3 \approx 21{,}7$.
+
+*Dans le cœur ?* Chacun est sous son maximum ($60$, $50$, $30$) : oui.
+
+**Résultat.** Le jeu n'est pas convexe, et pourtant le juste est solide. La convexité suffit ; elle n'est pas nécessaire. Dans les autres cas, il faut vérifier.
+
+::: {#fig-as-juste}
+
+```{=latex}
+\begin{tikzpicture}[x=5cm, y=5cm]
+  \begin{scope}
+    \draw[draw=grisA, line width=0.8pt, fill=grisA!5] (0,0) -- (1,0) -- (0.5,0.866) -- cycle; \filldraw[draw=vertA, line width=1.3pt, fill=vertA!30] (0.3333,0) -- (0.5556,0) -- (0.7222,0.2887) -- (0.1667,0.2887) -- cycle;
+    \fill[orangeA] (0.4722,0.2085) circle (2.8pt); \node[etiq, anchor=north] at (0.4722,0.185) {valeur}; \node[etiq, anchor=north] at (0,-0.02) {tout au $1$}; \node[etiq, anchor=north] at (1,-0.02) {tout au $2$}; \node[etiq, anchor=south] at (0.5,0.88) {tout au $3$}; \node[font=\small] at (0.5,-0.2) {les villages};
+  \end{scope}
+  \begin{scope}[shift={(1.45,0)}]
+    \draw[draw=grisA, line width=0.8pt, fill=grisA!5] (0,0) -- (1,0) -- (0.5,0.866) -- cycle; \fill[vertA!80!black] (0,0) circle (3.6pt); \node[etiq, text=vertA!60!black, anchor=south east] at (0.0,0.03) {cœur}; \fill[orangeA] (0.25,0.1443) circle (2.8pt); \node[etiq, anchor=west] at (0.28,0.15) {valeur}; \node[etiq, anchor=north] at (0,-0.02) {tout au $1$}; \node[etiq, anchor=north] at (1,-0.02) {tout au $2$}; \node[font=\small] at (0.5,-0.2) {les gants};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, le partage juste est solide. À droite, le cœur n'est qu'un point, et le partage juste est ailleurs.
+
+:::
+
+::: {#exm-as-modele}
+## Expliquer une prévision
+
+Un modèle estime le prix d'une maison. Sans rien savoir, il dit $100$. Avec la seule surface, $130$ ; avec le seul quartier, $110$ ; avec les deux, $150$. Quelle part de l'écart, $50$, attribuer à chaque information ?
+:::
+
+**Résolution.** Les informations sont des joueurs, et $v(S)$ est l'écart à $100$ quand on connaît $S$ : $30$, $10$ et $50$. *Surface* : $30$ si elle entre d'abord, $50 - 10 = 40$ sinon : $35$. *Quartier* : $10$ ou $20$ : $15$.
+
+**Résultat.** $35 + 15 = 50$. C'est l'idée d'une méthode très employée en apprentissage automatique pour lire un modèle compliqué [@LundbergLee2017]. Les quatre exigences y prennent un nouveau sens : toute la prévision est expliquée, une information inutile ne reçoit rien. Mais elle explique **le modèle**, et non le monde. Dire que la surface « compte » pour $35$ ne dit pas ce que vaudrait la même maison, agrandie.
+
+::: {#fig-as-orgpartage}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=54mm] (z) {Il faut proposer un partage};
+  \node[decision, below=of z, text width=28mm, inner sep=0pt] (a) {Peut-on partir librement ?};
+  \node[boite=orA, text width=50mm, right=of a] (a1) {\textbf{Le juste} suffit :\\ valeur de Shapley};
+  \node[decision, below=of a, text width=28mm, inner sep=0pt] (b) {La valeur est-elle dans le cœur ?};
+  \node[boite=vertA, text width=50mm, right=of b] (b1) {\textbf{La proposer} :\\ juste et solide};
+  \node[decision, below=of b, text width=28mm, inner sep=0pt] (c) {Le cœur est-il vide ?};
+  \node[boite=rougeA, text width=50mm, right=of c] (c1) {Changer le jeu :\\ subvention, règle, engagement};
+  \node[boite=orangeA, text width=54mm, below=of c] (d) {\textbf{Choisir dans le cœur}\\ le partage le moins éloigné du juste,\\ et dire pourquoi};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[right, etiq] {oui} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : quel partage proposer ?
+
+:::
+
+D'autres réponses existent. Le **nucléole** de David Schmeidler rend le plus petit possible le plus grand mécontentement ; il est toujours dans le cœur, s'il n'est pas vide [@Schmeidler1969]. Robert Aumann et Michael Maschler ont montré qu'il explique un vieux passage du Talmud sur le partage d'un héritage trop petit, resté obscur pendant des siècles [@AumannMaschler1985]. Nous le signalons sans preuve.
+
+## Regards et données {#sec-as-regards}
+
+::: {.donnees titre="Ce que les gens trouvent juste"}
+Geoffroy de Clippel et Kareen Rozen demandent à $274$ personnes de partager une somme entre **trois autres**, en sachant ce que chaque paire aurait obtenu seule [@deClippelRozen2022]. Elles n'ont rien à y gagner. Quand les trois bénéficiaires sont dans la même situation, le partage égal va de soi. Sinon, un seul nombre $\delta$ résume assez bien les choix : $0$ pour un partage égal, $1$ pour la valeur de Shapley.
+
+| Présentation | $\delta$ estimé | Partages égaux, quand le troisième n'apporte rien |
+|:-----------------------------------|:----------:|:------------------------:|
+| avec un petit test de compréhension | $0{,}37$ | $41\,\%$ |
+| sans test | $0{,}37$ | $51\,\%$ |
+| avec une histoire concrète | $0{,}61$ | $26\,\%$ |
+
+**Ce que l'on observe.** On récompense l'apport, mais à moitié environ. La troisième exigence de Shapley, « rien pour rien », est celle que l'on refuse le plus : environ une personne sur trois seulement la respecte. Et raconter une histoire rapproche de Shapley. (Nombres repris du document de travail de 2020.)
+:::
+
+::: {#fig-as-donnees}
+
+```{=latex}
+\begin{tikzpicture}[x=9.5cm, y=0.85cm]
+  \draw[draw=grisA, line width=1pt] (0,0) -- (1,0); \foreach \x/\t in {0/{partage égal},1/{valeur de Shapley}} {\draw[draw=grisA, line width=1pt] (\x,-0.15) -- (\x,0.15); \node[etiq, anchor=north] at (\x,-0.25) {\t};}
+  \fill[bleuA] (0.368,0) circle (3.4pt); \fill[orangeA] (0.613,0) circle (3.4pt); \node[etiq, text=bleuA, anchor=south] at (0.368,0.2) {avec ou sans test : $0{,}37$}; \node[etiq, text=orangeA!80!black, anchor=north] at (0.613,-0.2) {avec une histoire : $0{,}61$};
+\end{tikzpicture}
+```
+
+Entre l'égalité et l'apport, une position moyenne. D'après de Clippel et Rozen.
+
+:::
+
+::: {.donnees titre="Les gants au laboratoire"}
+Keith Murnighan et Alvin Roth font jouer un jeu de la famille des gants : un joueur fort, dont on ne peut pas se passer, et deux plus faibles [@MurnighanRoth1977]. D'après leur résumé, le joueur fort gagne nettement moins que le cœur ne le prévoit. Il gagne plus quand la partie se répète sans que l'on puisse se parler, et moins quand les messages sont permis. Pour que la concurrence entre les deux faibles aille au bout, il faut qu'ils ne puissent pas s'entendre. Le cœur suppose une chose de plus que ce qu'il dit.
+:::
+
+::: {.critique titre="Ce que la fonction v cache"}
+**D'où vient $v(S)$ ?** De ce qu'un groupe obtiendrait **sans les autres**. Mais que feraient les autres, pendant ce temps ? S'ils peuvent lui nuire, ou lui profiter, $v(S)$ dépend d'eux. Il faut alors revenir aux onze premiers chapitres.
+
+**Qui signe ?** On a supposé que l'on se parle sans frais, que l'on sait tout, et que les contrats sont respectés. Un accord que tous gagneraient à signer peut échouer pour toutes les raisons des chapitres 7 à 10.
+
+**Juste pour qui ?** « Même apport, même part » a l'air neutre. Mais l'apport dépend de ce que l'on possède au départ. Celui qui a le gant gauche ne l'a peut-être pas mérité. La valeur de Shapley partage ce que l'on fait ensemble. Elle ne juge pas ce que chacun avait avant.
+
+**Qui manque à la table ?** Ceux qui boiront l'eau dans cinquante ans ne sont dans aucun groupe $S$.
+:::
+
+## Sur ordinateur {#sec-as-numerique}
+
+### Le cœur est-il vide ?
+
+```{r}
+#| label: as-coeur-r
+# les groupes de 1, 2, 3 ; villages de l'exemple 12.2, puis 12.4
+groupes <- list(1, 2, 3, c(1, 2), c(1, 3), c(2, 3), 1:3)
+v1 <- c(0, 0, 0, 60, 40, 30, 90)
+v2 <- c(0, 0, 0, 60, 50, 40, 70)
+
+dans_coeur <- function(x, v)
+  all(sapply(seq_along(v), function(k) 
+    sum(x[groupes[[k]]]) >= v[k] - 1e-9)) &&
+  abs(sum(x) - v[7]) < 1e-9
+dans_coeur(c(30, 30, 30), v1)                       # partage égal : TRUE
+dans_coeur(c(20, 30, 40), v1)                       # FALSE
+
+# ce qu'il faudrait : le plus petit total qui satisfait tous les groupes.
+# On essaie tous les partages, de 1 en 1
+faudrait <- function(v) {
+  E <- expand.grid(0:90, 0:90, 0:90)
+  bon <- E[, 1] + E[, 2] >= v[4] & E[, 1] + E[, 3] >= v[5] &
+    E[, 2] + E[, 3] >= v[6]
+  max(min(rowSums(E)[bon]), v[7])
+}
+c(faudrait(v1), faudrait(v2))                       # attendu : 90 75
+```
+
+### La valeur de Shapley, exacte puis par tirages
+
+```{python}
+#| label: as-shapley-python
+from itertools import permutations, combinations
+from math import factorial
+import numpy as np
+
+def shapley(n, v):                          # par la formule sur les groupes
+    phi = []
+    for i in range(n):
+        autres = [j for j in range(n) if j != i]; total = 0
+        for s in range(n):
+            poids = factorial(s)*factorial(n - 1 - s)/factorial(n)
+            for S in combinations(autres, s):
+                total += poids*(v(set(S) | {i}) - v(set(S)))
+        phi.append(round(total, 4))
+    return phi
+
+cout = lambda S: max([(6, 12, 42)[i] for i in S], default=0)
+gants = lambda S: 12 if 0 in S and len(S) > 1 else 0
+def vote(voix, seuil): return lambda S: int(sum(voix[i] for i in S) >= seuil)
+
+print(shapley(3, cout), shapley(3, gants))
+# attendu : [2, 5, 35] [8, 2, 2]
+print(shapley(3, vote((50, 49, 1), 51)))
+# attendu : [0.6667, 0.1667, 0.1667]
+print(shapley(6, vote((4, 4, 4, 2, 2, 1), 12)))
+# attendu : [0.2333, 0.2333, 0.2333, 0.15, 0.15, 0]
+print(shapley(15, vote((7,)*5 + (1,)*10, 39))[::14])
+# attendu : [0.1963, 0.0019]
+
+# trop de joueurs ? on tire des ordres au hasard
+rng = np.random.default_rng(0)
+def estimer(n, v, tirages):
+    phi = np.zeros(n)
+    for _ in range(tirages):
+        S = set()
+        for i in rng.permutation(n):
+            phi[i] += v(S | {i}) - v(S); S.add(i)
+    return phi/tirages
+print(np.round(estimer(3, cout, 20000)).tolist())
+# attendu : [2.0, 5.0, 35.0]
+```
+
+**Ce que montrent les nombres.** Le Conseil de sécurité s'écrit avec des voix : $7$ pour un permanent, $1$ pour un autre, et $39$ pour décider. Le calcul exact parcourt $16\,384$ groupes par joueur. Au-delà d'une vingtaine de joueurs, il devient trop long, et l'on tire des ordres au hasard : c'est ce que font les logiciels qui expliquent des modèles.
+
+## Synthèse {#sec-as-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Jeu de partage** : une somme par groupe, et rien d'autre.
+- **Cœur** : les partages dont aucun groupe ne veut sortir. Il peut être vide.
+- **Bondareva et Shapley** : le grand groupe peut tenir si et seulement si aucun emploi du temps entre petits groupes ne rapporte plus.
+- **Jeu convexe** : plus on est nombreux, plus chacun apporte. Payer chacun à son entrée donne alors un partage du cœur.
+- **Valeur de Shapley** : l'apport moyen, sur tous les ordres. C'est la seule règle qui respecte quatre exigences.
+- **Voter** : le pouvoir n'est pas la part des voix, c'est la capacité de faire basculer.
+- **Juste et solide** s'accordent si le jeu est convexe. Sinon, il faut vérifier.
+:::
+
+La @fig-as-demonstrations montre l'ordre des démonstrations, et le @tbl-as-methodes rassemble les méthodes.
+
+::: {#fig-as-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Dualité\\ (\emph{Mathématiques 3})};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Le cœur est-il vide ?}\\ Emplois du temps};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{À trois},\\ au vote};
+  \node[boite=grisA, text width=37mm, below=of a1] (a2) {Des sommes\\ qui se simplifient};
+  \node[boite=bleuA, text width=37mm, right=of a2] (b2) {\textbf{Jeu convexe} : payer\\ chacun à son entrée};
+  \node[boite=orangeA, text width=37mm, right=of b2] (c2) {\textbf{Le juste}\\ est solide};
+  \node[boite=grisA, text width=37mm, below=of a2] (a3) {Des briques\\ simples};
+  \node[boite=violetA, text width=37mm, right=of a3] (b3) {\textbf{Valeur de Shapley} :\\ une seule règle};
+  \node[boite=vertA, text width=37mm, right=of b3] (c3) {\textbf{Tronçons},\\ partage à deux};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a3) -- (b3); \draw[fleche] (b3) -- (c3); \draw[fleche] (b3.north east) -- (c2.south west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le critère à trois et le vote se démontrent aussi directement.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Ce partage tient-il ? | Regarder chaque groupe (@exm-as-villages) | `dans_coeur()` |
+| Un partage solide existe-t-il ? | Emploi du temps, ou critère à trois (@cor-as-trois) | `faudrait()` |
+| Qui a quel pouvoir ? | Compter les ordres décisifs (@exm-as-actionnaires) | `vote()` |
+| Quel partage est juste ? | Tous les ordres, ou les tronçons (@prp-as-troncons) | `shapley()` |
+| Et avec beaucoup de joueurs ? | La formule sur les groupes (@prp-as-formule) | `estimer()` |
+
+: Méthodes du chapitre {#tbl-as-methodes}
+
+::: {.passerelles}
+- **Chapitre 7.** Le partage à deux ; les axiomes.
+- **Chapitre 4.** La dualité, déjà, pour l'existence d'un signal.
+- ***Mathématiques 3*, chapitre 8.** Programmation linéaire et dualité.
+- ***Microéconomie 1*, chapitre 11.** Le cœur d'un échange, qui se resserre sur les prix.
+- ***Choix social* et *Appariement*** (à venir). Voter pour choisir ; former des couples stables.
+:::
+
+**Retour au problème.** *Quel partage retient tout le monde ?* Un partage du cœur, s'il y en a. Un programme linéaire répond, et son dual dit ce qu'il manque. *Quel partage est juste ?* Si l'on accepte quatre exigences simples, il n'y en a qu'un. *La même réponse sert-elle aux deux ?* Quand l'union fait la force, oui. Sinon, il faut choisir entre un accord que l'on peut défendre et un accord qui tiendra. Le chauffeur de taxi, lui, attend toujours. Deux, cinq et trente-cinq.
+
+### Bilan de la quatrième partie {.unnumbered}
+
+Deux chapitres, qui sortent chacun d'une hypothèse tenue depuis le début. Au chapitre 11, les joueurs ne **calculent** plus. Au chapitre 12, ils ne sont plus **seuls**.
+
+| Chap. | L'hypothèse abandonnée | Ce qui reste vrai | Ce qui change |
+|:----:|:-----------------------------|:-----------------------------|:-----------------------------|
+| 11 | chacun raisonne | les équilibres stables attirent | on peut tourner autour ; l'histoire compte |
+| 12 | personne ne signe | on compare à ce que l'on aurait ailleurs | on cherche un partage, non plus un choix |
+
+: Deux hypothèses de moins {#tbl-as-bilan}
+
+La partie s'appelait « D'où viennent les équilibres ? ». Trois réponses sont possibles. Ils viennent du raisonnement : c'étaient les parties I à III, et l'on a vu tout ce qu'il faut savoir en commun pour cela. Ils viennent du temps : on imite, on regrette, on se trompe. Ou ils viennent d'un **accord**, et leur solidité tient à ce qu'aucun groupe ne ferait mieux ailleurs. Une même situation peut relever des trois.
+
+### Bilan du livre {.unnumbered}
+
+Le livre posait trois questions à chaque sorte d'équilibre. Voici ce qu'il a pu répondre.
+
+| Notion | Chap. | Existe-t-il ? | Est-il seul ? | Comment y arrive-t-on ? |
+|:-----------------------|:---:|:----------------------|:----------------------|:---------------------------|
+| Ce qui survit à l'exclusion | 1 | toujours | par définition | en raisonnant, étape par étape |
+| Équilibre de Nash | 2, 3 | toujours, avec du hasard | rarement | s'il y a un potentiel, en s'améliorant |
+| Équilibre corrélé | 4 | toujours | presque jamais | en suivant ses regrets |
+| Équilibre parfait | 5, 6 | toujours, avec une fin | sans égalités, dans un arbre où l'on voit tout ; beaucoup trop, sans fin | en remontant depuis la fin |
+| Négociation | 7 | toujours | oui, à deux | tout de suite, si l'on se connaît |
+| Équilibre bayésien | 9 | toujours, cas fini | rarement ; un petit doute aide | comme Nash, type par type |
+| Équilibre séquentiel | 10 | toujours, cas fini | rarement | les croyances restent un choix |
+| Choix stable | 11 | pas toujours | pas toujours | par imitation, si l'on en est près |
+| Cœur | 12 | pas toujours : un critère exact | presque jamais | en négociant |
+| Valeur de Shapley | 12 | toujours | **oui** | par un calcul, ou un arbitre |
+
+: Trois questions, dix réponses {#tbl-as-livre}
+
+La première colonne est presque toute positive : c'est la grande réussite de la théorie. La deuxième est décevante. La troisième est la plus honnête : elle dit que l'équilibre est souvent un point d'arrivée dont on ne connaît pas la route.
+
+Trois idées traversent les douze chapitres.
+
+1. **Se mettre à la place de l'autre**, et savoir qu'il fait de même. Tout le reste en découle, et le chapitre 8 en a montré le prix.
+2. **Regarder ce qui n'arrive pas.** Une menace que l'on n'exécute pas, un geste que personne ne fait, un groupe qui ne part pas : ce sont eux qui tiennent l'équilibre.
+3. **Le moins risqué l'emporte**, quand il y a deux équilibres : par la colline du potentiel, par un petit doute, par des erreurs. Et ce n'est pas toujours le meilleur.
+
+::: {#fig-as-livre}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5.5mm and 12mm, font=\small]
+  \node[decision, text width=29mm, inner sep=0pt] (a) {Peut-on signer ?};
+  \node[boite=orA, text width=62mm, right=of a] (a1) {À deux : \textbf{chapitre 7}.\\ À plusieurs : \textbf{chapitre 12}};
+  \node[decision, below=of a, text width=29mm, inner sep=0pt] (b) {Les joueurs calculent-ils ?};
+  \node[boite=orangeA, text width=62mm, right=of b] (b1) {Imitation, regrets,\\ erreurs : \textbf{chapitre 11}};
+  \node[decision, below=of b, text width=29mm, inner sep=0pt] (c) {Tous connaissent-ils les gains ?};
+  \node[boite=violetA, text width=62mm, right=of c] (c1) {Sans rien voir : \textbf{chapitre 9}.\\ En se voyant agir : \textbf{chapitre 10}.\\ Une annonce : \textbf{chapitre 8}};
+  \node[decision, below=of c, text width=29mm, inner sep=0pt] (d) {Agit-on l'un après l'autre ?};
+  \node[boite=vertA, text width=62mm, right=of d] (d1) {Avec une fin : \textbf{chapitre 5}.\\ Sans fin : \textbf{chapitre 6}};
+  \node[boite=bleuA, text width=80mm, below=of d, xshift=22mm] (e) {Exclure d'abord : \textbf{chapitre 1}. Puis se répondre : \textbf{chapitre 2}.\\ Tirer au sort : \textbf{chapitre 3}. Suivre un signal : \textbf{chapitre 4}};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[right, etiq] {oui} (d); \draw[fleche] (d) -- node[above, etiq] {oui} (d1); \draw[fleche] (d) -- node[right, etiq] {non} (d |- e.north);
+\end{tikzpicture}
+```
+
+Le livre en une page : quatre questions à poser devant une situation, et le chapitre où chercher.
+
+:::
+
+Un mot, pour finir. Aucun de ces modèles n'est vrai. Les vendeurs ne sont pas deux, les croyances ne sont pas des nombres, et les lézards ne lisent pas ce livre. Ce qu'un modèle donne, c'est une question que l'on n'aurait pas posée : *et s'ils partaient à deux ? et si l'autre se posait la même question ? et si c'était la dernière fois ?* Il faut ensuite aller voir.
+
+## Questions de compréhension {#sec-as-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si tout le monde gagne à s'associer, l'association tiendra. »
+
+*Réponse.* Faux. Des groupes plus petits peuvent gagner encore plus à partir : le cœur peut être vide.
+
+**Question 2.** « Un partage que personne ne refuse est dans le cœur. »
+
+*Réponse.* Faux. Il faut aussi que nul **groupe** ne le refuse.
+
+**Question 3.** « La valeur de Shapley dépend de l'ordre d'arrivée. »
+
+*Réponse.* Faux. Elle est la moyenne sur tous les ordres, ce qui supprime l'ordre.
+
+**Question 4.** « Celui qui a le plus de voix a le plus de pouvoir. »
+
+*Réponse.* Il n'en a jamais moins. Mais il peut en avoir autant qu'un autre qui en a beaucoup moins.
+
+**Question 5.** « Le partage juste est toujours solide. »
+
+*Réponse.* Faux. Avec les gants, la valeur de Shapley n'est pas dans le cœur.
+
+**Question 6.** « Si une information a une grande valeur de Shapley dans un modèle, la modifier changerait la réalité. »
+
+*Réponse.* Faux. Elle décrit ce que le modèle utilise, et non une cause.
+
+## Exercices corrigés {#sec-as-exercices}
+
+Tous les nombres sont fictifs, sauf la règle de vote du Conseil de sécurité. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Des groupes et des partages
+
+::: {#exr-as-01}
+## Trois musiciens
+
+Un pianiste seul gagne $30$ par soirée, un chanteur et un batteur seuls, $10$ chacun. Piano et chant : $70$. Piano et batterie : $50$. Chant et batterie : $20$. À trois : $90$. Un partage $(45 ; 25 ; 20)$ est-il dans le cœur ? Et $(40 ; 35 ; 15)$ ?
+:::
+
+**Solution.** *$(45 ; 25 ; 20)$* : chacun a plus que seul. Piano et chant : $70$, juste assez. Piano et batterie : $65 \ge 50$. Chant et batterie : $45 \ge 20$. Oui. *$(40 ; 35 ; 15)$* : $75$, $55$, $50$ : oui aussi.
+
+::: {#exr-as-02}
+## Un village plus proche
+
+Dans l'@exm-as-villages, les villages $1$ et $2$ économisent maintenant $75$ à deux. Que devient le cœur ? Qui y perd ?
+:::
+
+**Solution.** $75 + 40 + 30 = 145 \le 180$ : il n'est pas vide. Le maximum du village $3$ passe de $30$ à $15$. Les autres maximums ne changent pas. Il y perd, sans que rien n'ait changé pour lui : ce sont les autres qui ont une meilleure solution sans lui.
+
+::: {#exr-as-03}
+## Combien pour les retenir ?
+
+Chaque paire obtient $50$. À partir de quelle somme à trois le cœur n'est-il pas vide ? Quel est alors le seul partage ?
+:::
+
+**Solution.** $150 \le 2\,v(N)$ : $75$. Avec $75$, chacun peut recevoir au plus $75 - 50 = 25$, et il faut distribuer $75$ : $(25 ; 25 ; 25)$.
+
+::: {#exr-as-04}
+## Quatre joueurs, des groupes de trois
+
+Quatre joueurs. Seuls ou à deux, ils n'obtiennent rien ; à trois, $12$ ; à quatre, $V$. Trouver un emploi du temps équilibré fait de groupes de trois. Que doit valoir $V$ pour que le cœur ne soit pas vide ?
+:::
+
+**Solution.** Il y a quatre groupes de trois, et chacun appartient à trois d'entre eux : $\lambda = \frac13$ pour chaque. Cela rapporte $4 \times \frac{12}3 = 16$. Il faut $V \ge 16$. C'est suffisant : avec $\frac V4 \ge 4$ chacun, tout groupe de trois a au moins $12$.
+
+::: {#exr-as-05}
+## Décider à la majorité, encore
+
+$n$ personnes partagent $1$ ; $k$ d'entre elles suffisent pour décider, avec $\frac n2 < k \le n$. Pour quels $k$ le cœur n'est-il pas vide ?
+:::
+
+**Solution.** Seulement $k = n$. Si $k < n$, personne n'a de veto : le cœur est vide (@prp-as-veto). Si $k = n$, tous ont un veto, et tout partage positif est dans le cœur. L'unanimité rend tous les accords solides, et la décision difficile.
+
+::: {#exr-as-06}
+## Un objet, deux acheteurs
+
+Un vendeur tient à un objet pour $10$. Deux acheteurs y tiennent pour $20$ et $30$. Écrire le gain de chaque groupe, puis trouver le cœur. À quel prix l'objet est-il vendu ?
+:::
+
+**Solution.** Avec le premier acheteur : $10$. Avec le second : $20$. À trois : $20$, car on vend à celui qui y tient le plus. *Le cœur.* Le premier acheteur reçoit au plus $20 - 20 = 0$. Le vendeur et lui ont au moins $10$ : le vendeur a entre $10$ et $20$. Le prix est donc entre $20$ et $30$ : assez haut pour que le premier acheteur ne puisse pas surenchérir. Il ne gagne rien, mais sa présence rapporte au vendeur.
+
+### L'union et l'ordre
+
+::: {#exr-as-07}
+## Le carré du nombre
+
+Un groupe de $s$ personnes obtient $s^2$. Le jeu est-il convexe ? Que donne l'ordre $1, 2, \dots, n$ ? Le partage égal est-il dans le cœur ?
+:::
+
+**Solution.** Un nouveau venu apporte $(s + 1)^2 - s^2 = 2s + 1$, qui grandit avec $s$ : oui. L'ordre donne $1, 3, 5, \dots, 2n - 1$. Le partage égal donne $n$ à chacun, et $sn \ge s^2$ à un groupe de $s$ : oui. C'est aussi la valeur de Shapley, par symétrie.
+
+::: {#exr-as-08}
+## La racine du nombre
+
+Un groupe de $s$ personnes obtient $12\sqrt s$. Le cœur est-il vide ?
+:::
+
+**Solution.** Oui, dès $n = 2$. Seul, on a $12$ ; à $n$, la part égale est $\frac{12}{\sqrt n} < 12$. La somme des parts est $12\sqrt n$, alors que chacun exige $12$, soit $12n$ en tout. Ici, il vaut mieux ne pas s'associer du tout.
+
+::: {#exr-as-09}
+## Un patron et ses ouvriers
+
+Un patron a un atelier. Chaque ouvrier qui y travaille produit $10$. Sans atelier, ou sans ouvrier, rien. Il y a $m$ ouvriers. Le jeu est-il convexe ? Quelle est la valeur de Shapley ?
+:::
+
+**Solution.** Un ouvrier apporte $10$ si le patron est là, $0$ sinon ; le patron apporte $10$ par ouvrier présent. Tous ces apports grandissent avec le groupe : oui. Un ouvrier entre après le patron une fois sur deux : $5$. Le patron a le reste, $5m$. La valeur partage chaque production en deux, entre les deux personnes sans qui elle n'existerait pas.
+
+::: {#exr-as-10}
+## Un ordre qui échoue
+
+Dans le jeu des gants, écrire le partage donné par l'ordre $2, 1, 3$. Est-il dans le cœur ? Et l'ordre $1, 2, 3$ ? Que peut-on en conclure ?
+:::
+
+**Solution.** $2, 1, 3$ : le premier apporte $12$ : $(12 ; 0 ; 0)$, dans le cœur. $1, 2, 3$ : le deuxième apporte $12$ : $(0 ; 12 ; 0)$ ; le premier et le troisième ont $0 < 12$ : non. Le jeu n'est donc pas convexe (@thm-as-ordre).
+
+::: {#exr-as-11}
+## Dans les deux sens
+
+Montrer que dans un jeu convexe, deux groupes $S$ et $T$ vérifient $v(S) + v(T) \le v(S \cup T) + v(S \cap T)$.
+:::
+
+**Solution.** Ajoutons un par un les membres de $S$ qui ne sont pas dans $T$, d'un côté à $S \cap T$, de l'autre à $T$. À chaque pas, le second groupe contient le premier : l'apport y est au moins aussi grand. En additionnant, $v(S) - v(S \cap T) \le v(S \cup T) - v(T)$.
+
+::: {#exr-as-12}
+## Un taxi vraiment loin
+
+Dans l'@exm-as-taxi, le troisième habite maintenant à $100$. Que change cela pour les deux premiers, dans la valeur de Shapley ? Dans l'économie totale ?
+:::
+
+**Solution.** Rien : ils empruntent les mêmes tronçons, et paient toujours $2$ et $5$. Le troisième paie $93$. L'économie totale est toujours $18$ : $6 + 12 + 100 - 100$. Le dernier tronçon n'est partagé par personne, donc n'est économisé par personne.
+
+### La valeur
+
+::: {#exr-as-13}
+## Deux associés
+
+Seuls, ils gagnent $10$ et $20$ ; ensemble, $50$. Quelle est la valeur de Shapley ? Est-ce le partage de Nash ? un partage proportionnel ?
+:::
+
+**Solution.** L'accord ajoute $20$ : $(20 ; 30)$. C'est le partage de Nash (@prp-as-deux). Le partage proportionnel serait $(16{,}7 ; 33{,}3)$ : il donne plus à celui qui avait déjà plus.
+
+::: {#exr-as-14}
+## Le vendeur et les deux acheteurs
+
+Calculer la valeur de Shapley du jeu de l'@exr-as-06. Est-elle dans le cœur ?
+:::
+
+**Solution.** *Premier acheteur* : il n'apporte quelque chose qu'au vendeur seul, $10$, un ordre sur six : $\frac53 \approx 1{,}7$. *Second acheteur* : $20$ au vendeur seul, un ordre sur six ; $10$ aux deux autres, un ordre sur trois : $\frac{20}6 + \frac{10}3 = \frac{20}3 \approx 6{,}7$. *Vendeur* : $20 - \frac{25}3 = \frac{35}3 \approx 11{,}7$. Non : le premier acheteur devrait avoir $0$.
+
+::: {#exr-as-15}
+## Additionner deux affaires
+
+Trois associés ont deux affaires. Dans la première, il faut les trois pour gagner $30$. Dans la seconde, les deux premiers suffisent pour gagner $20$. Quelle est la valeur de Shapley de l'ensemble ?
+:::
+
+**Solution.** Première affaire : $10$ chacun (S et E). Seconde : $10$, $10$, $0$ (Z). Ensemble (A) : $20$, $20$, $10$. Aucun ordre à énumérer.
+
+::: {#exr-as-16}
+## Décomposer en briques
+
+Écrire le jeu des gants avec les jeux $w_T$ du @lem-as-briques. En déduire la valeur.
+:::
+
+**Solution.** $a_{\{1,2\}} = 12$, $a_{\{1,3\}} = 12$, et $a_N = 12 - 12 - 12 = -12$. La valeur : premier, $6 + 6 - 4 = 8$ ; deuxième, $6 - 4 = 2$ ; troisième, de même. Une brique peut être négative : les deux paires ne peuvent pas être vendues à la fois.
+
+::: {#exr-as-17}
+## Un quatrième voyageur
+
+Un quatrième voyageur va au même endroit que le troisième, à $42$. Que paie chacun, selon la valeur de Shapley ?
+:::
+
+**Solution.** Premier tronçon : $6$ à quatre, $1{,}5$. Deuxième : $6$ à trois, $2$. Troisième : $30$ à deux, $15$. Donc $1{,}5$ ; $3{,}5$ ; $18{,}5$ ; $18{,}5$, soit $42$ en tout. Tous y gagnent.
+
+::: {#exr-as-18}
+## Un joueur en double
+
+Dans l'@exm-as-modele, on ajoute une troisième information, qui répète exactement la surface. Que valent les trois ? Que dire de l'explication ?
+:::
+
+**Solution.** Surface et copie sont interchangeables, et la seconde n'apporte rien après la première. *Quartier* : $10$ s'il entre en premier (une fois sur trois), $20$ sinon : $\frac{50}3 \approx 16{,}7$. Les deux autres se partagent $\frac{100}3$ : $16{,}7$ chacune. La surface semble deux fois moins importante qu'avant, alors que le modèle dit la même chose. Le résultat dépend de la liste des joueurs, donc de celui qui la dresse.
+
+### Pouvoir et justice
+
+::: {#exr-as-19}
+## Perdre des parts, gagner du pouvoir
+
+Trois actionnaires ont $40$, $40$ et $20\,\%$ ; il faut plus de la moitié. Quel est le pouvoir de chacun ? Et si le premier vend $11\,\%$ au deuxième ?
+:::
+
+**Solution.** Deux quelconques suffisent, un seul non : $\frac13$ chacun. Après la vente : $29$, $51$, $20$. Le deuxième décide seul : $0$, $1$, $0$. Le troisième n'a rien vendu, et a tout perdu.
+
+::: {#exr-as-20}
+## Quatre partis
+
+Quatre partis ont $35$, $35$, $20$ et $10$ sièges ; il en faut $51$. Trouver les groupes gagnants minimaux, et le pouvoir de chacun.
+:::
+
+**Solution.** $\{1, 2\}$, $\{1, 3\}$, $\{2, 3\}$ gagnent ($70$, $55$, $55$). Avec le quatrième, $\{1, 4\}$, $\{2, 4\}$ et $\{3, 4\}$ perdent. Le quatrième n'est jamais nécessaire : pouvoir $0$. Les trois autres : $\frac13$ chacun. Un parti à $20$ sièges pèse autant que ceux qui en ont $35$.
+
+::: {#exr-as-21}
+## Le même Conseil, avec six membres permanents
+
+Un membre non permanent devient permanent, avec droit de veto. Il faut toujours neuf voix sur quinze. Que devient le pouvoir d'un membre non permanent ? celui d'un permanent ?
+:::
+
+**Solution.** Un non permanent est décisif s'il trouve les six permanents et deux des huit autres : $\binom82 = 28$ groupes de $8$ membres. $28 \times \frac{8!\,6!}{15!} \approx 0{,}00062$, trois fois moins qu'avant. Les neuf ensemble : $0{,}56\,\%$. Un permanent : $\frac{99{,}44}6 \approx 16{,}6\,\%$, au lieu de $19{,}6$. Tous les autres y perdent.
+
+::: {#exr-as-22}
+## Premier arrivé, premier servi
+
+Une entreprise ferme, avec $200$ en caisse. Elle doit $100$, $200$ et $300$ à trois créanciers. Ils se présentent dans un ordre au hasard, et chacun prend ce qu'on lui doit, tant qu'il reste de l'argent. Que reçoit chacun, en moyenne ? Quel jeu de partage a cette valeur ?
+:::
+
+**Solution.** *Ordre $1, 2, 3$* : $100, 100, 0$. *$1, 3, 2$* : $100, 0, 100$. *$2$ ou $3$ d'abord* : tout pour lui, $200$. En moyenne : le premier, $\frac{200}6 \approx 33{,}3$ ; le deuxième, $\frac{100 + 200 + 200}6 \approx 83{,}3$ ; le troisième, $83{,}3$. C'est la valeur du jeu où un groupe obtient ce qu'on lui doit, dans la limite de la caisse. Devoir $200$ ou $300$ revient au même, quand il n'y a que $200$.
+
+::: {#exr-as-23}
+## Le juste, au plus près du solide
+
+Dans le jeu des gants, le partage $(12 ; 0 ; 0)$ est le seul solide. Un tiers propose $(10 ; 1 ; 1)$ et un contrat de longue durée, avec une amende $a$ pour celui qui part. Le premier et le deuxième songent à s'en aller. À partir de quelle amende, payée par chacun d'eux, restent-ils ?
+:::
+
+**Solution.** Ils ont $11$, et auraient $12$ à deux, moins $2a$. Ils restent si $2a \ge 1$ : $a \ge 0{,}5$. De même pour l'autre paire. Avec $(8 ; 2 ; 2)$, il faudrait $a \ge 1$. Plus le partage est loin du cœur, plus il faut de contrat pour le tenir.
+
+::: {#exr-as-24}
+## Synthèse : une conduite pour quatre villages
+
+Une conduite d'eau part d'un barrage et dessert quatre villages, l'un après l'autre. Les tronçons coûtent $40$, $30$, $60$ et $50$. Seul, un village paierait tous les tronçons jusqu'à lui.
+
+1. Que coûterait chaque village seul ? Et tous ensemble ? Quelle est l'économie ?
+2. Le conseiller propose un partage égal. Qui refuse ?
+3. Il propose un partage proportionnel aux coûts de chacun, seul. Que paierait chaque village ? Le premier groupe de deux accepterait-il ?
+4. Calculer le partage de Shapley. Pourquoi est-il solide ?
+5. Un cinquième village s'installe à côté du deuxième, et utilise la conduite. Refaire le calcul. Quelqu'un y perd-il ?
+:::
+
+**Solution.** *1.* $40$, $70$, $130$, $180$. Ensemble : $180$. L'économie est $420 - 180 = 240$.
+
+*2.* $45$ chacun. Le premier refuse : seul, il paierait $40$. Les autres peuvent alors se passer de lui, mais pas de son tronçon.
+
+*3.* $\frac{180}{420} = \frac37$ de ce que chacun paierait seul : $17{,}1$ ; $30$ ; $55{,}7$ ; $77{,}1$. Les deux premiers paient $47{,}1$, moins que $70$ : ils acceptent. Ce partage est solide aussi. Mais le premier paie $17{,}1$ pour un tronçon de $40$ que quatre villages utilisent : plus que le quart. Il paie un peu des tuyaux qui le dépassent.
+
+*4.* Chaque tronçon, partagé entre ceux qui l'utilisent : $\frac{40}4 = 10$ ; $10 + \frac{30}3 = 20$ ; $20 + \frac{60}2 = 50$ ; $50 + 50 = 100$. Total : $180$. Il est solide parce que le jeu est convexe (@prp-as-taxi et @prp-as-accord).
+
+*5.* Premier tronçon à cinq, $8$ ; deuxième à quatre, $7{,}5$ ; troisième à deux, $30$ ; quatrième seul, $50$. Donc $8$ ; $15{,}5$ ; $45{,}5$ ; $95{,}5$ ; et $15{,}5$ pour le nouveau. Tous les anciens y gagnent (@fig-as-eau).
+
+**Interprétation.** La règle des tronçons a trois qualités que l'on peut expliquer à une assemblée : on ne paie que ce que l'on utilise ; on paie autant que ceux qui utilisent la même chose ; et l'arrivée d'un voisin ne coûte rien à personne. Elle a une limite : elle suppose que l'on a déjà décidé de construire, et que chaque village **peut** payer. Le quatrième, au bout de la conduite, paie plus de la moitié du total. S'il est aussi le plus pauvre, la question n'est plus seulement de partager un coût.
+
+::: {#fig-as-eau}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.032cm]
+  \draw[axe] (0,0) -- (11.8,0); \draw[axe] (0,0) -- (0,122) node[above, etiq] {à payer}; \foreach \y in {25,50,75,100} {\draw[draw=grisA!22] (0,\y) -- (11.5,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\a/\b/\c/\d/\n/\t in {0.5/10/0/0/0/{village 1}/10,3.3/10/10/0/0/{village 2}/20,6.1/10/10/30/0/{village 3}/50,8.9/10/10/30/50/{village 4}/100} {\fill[bleuA!60] (\x,0) rectangle (\x+1.8,\a); \fill[vertA!60] (\x,\a) rectangle (\x+1.8,\a+\b); \fill[orangeA!60] (\x,\a+\b) rectangle (\x+1.8,\a+\b+\c); \fill[violetA!50] (\x,\a+\b+\c) rectangle (\x+1.8,\a+\b+\c+\d); \node[etiq, anchor=north] at (\x+0.9,-2) {\n}; \node[etiq, anchor=south, fill=white, inner sep=1pt] at (\x+0.9,\a+\b+\c+\d+2) {$\t$};}
+  \foreach \x/\c/\n in {0.3/bleuA!60/{tronçon 1},3.2/vertA!60/{tronçon 2},6.1/orangeA!60/{tronçon 3},9/violetA!50/{tronçon 4}} {\fill[\c] (\x,-31) rectangle (\x+0.4,-22); \node[etiq, anchor=west] at (\x+0.5,-26.5) {\n};}
+\end{tikzpicture}
+```
+
+Chacun paie une part égale de chaque tronçon qu'il utilise.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-as-c1}
+## Un maximum
+
+Dans un jeu à trois, $v(N) = 100$ et $v(\{1, 2\}) = 85$. Que reçoit au plus le troisième, dans le cœur ?
+:::
+
+*Réponse.* $15$.
+
+::: {#exr-as-c2}
+## Vide ou non ?
+
+Paires : $70$, $60$, $50$. À trois : $85$. Le cœur est-il vide ?
+:::
+
+*Réponse.* Oui : $180 > 170$. Il manque $5$.
+
+::: {#exr-as-c3}
+## Un taxi à deux
+
+Coûts $10$ et $30$. Que paie chacun, selon Shapley ?
+:::
+
+*Réponse.* $5$ et $25$.
+
+::: {#exr-as-c4}
+## Trois gants droits
+
+Un gant gauche, trois gants droits, une paire vaut $12$. Quelle est la valeur du premier ?
+:::
+
+*Réponse.* Il apporte $12$ sauf s'il entre en premier : $9$.
+
+::: {#exr-as-c5}
+## Un vote
+
+Voix $3$, $2$, $1$ ; il en faut $4$. Quel est le pouvoir de chacun ?
+:::
+
+*Réponse.* $\frac23$, $\frac16$, $\frac16$.
+
+::: {#exr-as-c6}
+## Un droit de veto
+
+Dans le vote précédent, le cœur est-il vide ?
+:::
+
+*Réponse.* Non : le premier a un veto. Le cœur est $(1 ; 0 ; 0)$.
+
+::: {#exr-as-c7}
+## Une brique
+
+Il faut les joueurs $1$, $2$ et $4$, parmi cinq, pour gagner $60$. Quelle est la valeur de chacun ?
+:::
+
+*Réponse.* $20$, $20$, $0$, $20$, $0$.
+
+::: {#exr-as-c8}
+## Une prévision
+
+Écarts : $20$ avec la première information, $0$ avec la seconde, $50$ avec les deux. Que vaut chacune ?
+:::
+
+*Réponse.* $35$ et $15$.
