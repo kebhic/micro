@@ -1,0 +1,1220 @@
+# Apprendre et évoluer {#sec-ap}
+
+```{r}
+#| label: ap-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Dans une ville, on conduit à droite. Personne ne l'a déduit d'un raisonnement. On a fait comme les autres, on a évité ce qui s'était mal passé la veille, et l'on a recommencé. L'équilibre est là, et nul ne l'a cherché.
+
+Pendant dix chapitres, les joueurs ont calculé. Ils devinaient ce que l'autre devinait. Ici, ils ne calculent presque plus. Ils **imitent**, ils **se souviennent**, ils **se trompent**.
+
+::: {.enonce titre="Le problème du chapitre"}
+Arrive-t-on à un équilibre sans réfléchir ? Et s'il y en a plusieurs, auquel arrive-t-on ?
+:::
+
+La réponse courte est : souvent, pas toujours, et pas toujours au meilleur. La réponse longue dépend de ce que l'on veut dire par « arriver ». Une foule peut tourner sans fin autour d'un équilibre, et s'y trouver **en moyenne**.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, théorème ou corollaire est démontré. Les résultats plus généraux sont signalés sans preuve, et le texte le dit chaque fois.
+
+**Outils mathématiques.** Les équations différentielles et le théorème de Lyapunov (*Mathématiques 3*, chapitre 10). Le logarithme et sa dérivée. La loi binomiale, pour compter des erreurs.
+
+::: {#fig-ap-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-ap-foule} Une foule}\\ qui ne calcule pas};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ap-stable} Résister}\\ aux intrus};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ap-imiter} Imiter ceux}\\ qui réussissent};
+  \node[boite=violetA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ap-tourner} Tourner}\\ en rond};
+  \node[boite=orA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ap-souvenir} Se souvenir}\\ et regretter};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ap-longtemps} Se tromper,}\\ longtemps};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre. On suit d'abord une foule, puis deux joueurs, puis un petit groupe.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1951" lieu="Santa Monica"}
+George Brown propose de résoudre un jeu en y jouant, contre ce que l'autre a fait jusqu'ici [@Brown1951]. Julia Robinson démontre que la méthode réussit à somme nulle [@Robinson1951].
+:::
+
+::: {.jalon an="1964" lieu="Princeton"}
+Lloyd Shapley construit un jeu où la même méthode tourne en rond [@Shapley1964].
+:::
+
+::: {.jalon an="1973" lieu="Nature"}
+John Maynard Smith et George Price expliquent pourquoi les combats entre animaux restent souvent limités [@MaynardSmithPrice1973].
+:::
+
+::: {.jalon an="1978" lieu="Mathematical Biosciences"}
+Peter Taylor et Leo Jonker mettent l'idée en mouvement, par une équation différentielle [@TaylorJonker1978].
+:::
+
+::: {.jalon an="1993" lieu="Econometrica"}
+Michihiro Kandori, George Mailath et Rafael Rob d'un côté, Peyton Young de l'autre, montrent ce que des erreurs rares font à la longue [@KandoriMailathRob1993; @Young1993].
+:::
+
+::: {.jalon an="2000" lieu="Econometrica"}
+Sergiu Hart et Andreu Mas-Colell font jouer des joueurs qui suivent leurs regrets [@HartMasColell2000].
+:::
+
+::: {.sources}
+Ces travaux sont cités d'après leurs résumés, leurs notices ou des études postérieures. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Une foule qui ne calcule pas {#sec-ap-foule}
+
+::: {#exm-ap-faucons}
+## Faucons et colombes (d'après Maynard Smith et Price)
+
+Des animaux se rencontrent deux à deux devant une ressource qui vaut $4$. Un **faucon** se bat ; une **colombe** menace, puis fuit si l'on se bat. Deux faucons se battent : l'un gagne $4$, l'autre est blessé, ce qui coûte $6$. Deux colombes partagent. Si une part $x$ de la foule est faite de faucons, qui réussit le mieux ?
+:::
+
+**Résolution.** *En moyenne, dans chaque rencontre* : faucon contre faucon, $\frac{4 - 6}2 = -1$ ; faucon contre colombe, $4$ ; colombe contre faucon, $0$ ; colombe contre colombe, $2$.
+
+*Contre une rencontre au hasard* : un faucon gagne $-x + 4\,(1 - x) = 4 - 5x$, une colombe $2\,(1 - x) = 2 - 2x$. L'écart est $2 - 3x$.
+
+**Résultat.** Tant qu'ils sont moins de deux tiers, les faucons réussissent mieux. Au-delà, ce sont les colombes (@fig-ap-faucons). Si ce qui réussit se répand, on va vers $x = \frac23$. Chacun y gagne $\frac23$, alors qu'une foule de colombes gagnerait $2$. Personne n'a choisi cela.
+
+::: {#fig-ap-faucons}
+
+```{=latex}
+\begin{tikzpicture}[x=7.6cm, y=0.72cm]
+  \fill[vertA!12] (0,-1.3) rectangle (0.6667,4.4); \fill[rougeA!9] (0.6667,-1.3) rectangle (1,4.4);
+  \draw[axe] (0,0) -- (1.09,0) node[right, etiq] {part $x$ de faucons}; \draw[axe] (0,-1.4) -- (0,4.8) node[above, etiq] {gain moyen}; \foreach \y in {-1,2,4} {\draw (-0.008,\y) -- (0.008,\y); \node[etiq, anchor=east] at (-0.012,\y) {$\y$};}
+  \draw[draw=rougeA, line width=1.5pt] (0,4) -- (1,-1); \draw[draw=bleuA, line width=1.5pt] (0,2) -- (1,0); \node[etiq, text=rougeA, anchor=west] at (0.2,3.3) {faucon : $4 - 5x$}; \node[etiq, text=bleuA, anchor=west] at (0.03,0.6) {colombe : $2 - 2x$};
+  \draw[repere] (0.6667,-1.3) -- (0.6667,4.4); \fill[grisA!80!black] (0.6667,0.6667) circle (2.6pt); \node[etiq, anchor=south west] at (0.675,0.05) {$\frac23$};
+  \draw[->, draw=vertA!70!black, line width=1.6pt] (0.2,-0.75) -- (0.5,-0.75); \draw[->, draw=vertA!70!black, line width=1.6pt] (0.95,-1.05) -- (0.76,-1.05);
+\end{tikzpicture}
+```
+
+Qui réussit le mieux, selon ce que font les autres. Les flèches disent où va la foule si l'on imite ceux qui réussissent.
+
+:::
+
+::: {#def-ap-foule}
+## Foule et gain
+
+Un jeu **symétrique** à deux joueurs (@def-ts-symetrique) a $n$ choix. Une **foule** est une liste $x = (x_1, \dots, x_n)$ : $x_i$ est la part de ceux qui font $i$. Les rencontres se font au hasard. On note $u(i, x)$ le gain moyen de celui qui fait $i$, et $u(y, x) = \sum_i y_i\,u(i, x)$. En particulier, $u(x, x)$ est le gain moyen dans la foule.
+:::
+
+Une foule a la même écriture qu'un choix au hasard. C'est la troisième lecture du chapitre 3 : personne ne tire au sort, mais l'on tombe **au hasard** sur quelqu'un.
+
+## Résister aux intrus {#sec-ap-stable}
+
+Une foule vit selon un usage. Quelques nouveaux arrivent, et font autrement. S'ils réussissent mieux, ils se multiplient, et l'usage disparaît.
+
+::: {#def-ap-stable}
+## Choix stable (Maynard Smith et Price)
+
+Un choix $p$, éventuellement au hasard, est **stable** si, face à tout intrus $q \ne p$, il existe $\bar\varepsilon > 0$ tel que, dès que la part $\varepsilon$ d'intrus est entre $0$ et $\bar\varepsilon$,
+$$u\big(p,\ (1 - \varepsilon)\,p + \varepsilon q\big) \ >\ u\big(q,\ (1 - \varepsilon)\,p + \varepsilon q\big).$$
+:::
+
+Les biologistes disent *stratégie évolutivement stable*. Les intrus, peu nombreux, gagnent **moins** que les autres : ils ne se répandent pas.
+
+::: {#prp-ap-critere}
+## Deux conditions à vérifier
+
+Le choix $p$ est stable si et seulement si, pour tout $q \ne p$ :
+
+1. $u(p, p) \ge u(q, p)$ ;
+2. si $u(p, p) = u(q, p)$, alors $u(p, q) > u(q, q)$.
+:::
+
+::: {.proof}
+La différence des deux membres de la définition est $(1 - \varepsilon)\,\alpha + \varepsilon\,\beta$, avec $\alpha = u(p, p) - u(q, p)$ et $\beta = u(p, q) - u(q, q)$. Elle est strictement positive pour tout $\varepsilon > 0$ assez petit si et seulement si $\alpha > 0$, ou bien $\alpha = 0$ et $\beta > 0$.
+:::
+
+La première condition dit que $(p, p)$ est un équilibre de Nash. La seconde s'y ajoute : si l'intrus fait aussi bien contre l'usage, il doit faire moins bien **contre lui-même**.
+
+::: {#exm-ap-intrus}
+## Les deux tiers résistent
+
+Vérifier que $p = \big(\frac23, \frac13\big)$ est stable dans le jeu des faucons et des colombes.
+:::
+
+**Résolution.** Face à $p$, faucon et colombe gagnent tous deux $\frac23$ : la première condition est une égalité, pour tout intrus. *La seconde.* Soit $q$ la part de faucons chez l'intrus. Contre $q$, être faucon rapporte $2 - 3q$ de plus. Donc
+$$u(p, q) - u(q, q) = \big(\tfrac23 - q\big)\,(2 - 3q) = 3\,\big(\tfrac23 - q\big)^2 > 0.$$
+
+**Résultat.** Stable. Des intrus trop belliqueux se blessent entre eux ; des intrus trop doux se partagent ce que l'usage aurait pris.
+
+::: {#prp-ap-ordre}
+## Entre strict et Nash
+
+Si $(p, p)$ est un équilibre strict, $p$ est stable. Si $p$ est stable, $(p, p)$ est un équilibre de Nash. Les réciproques sont fausses.
+:::
+
+::: {.proof}
+Strict veut dire $u(p, p) > u(q, p)$ pour tout $q \ne p$ : les deux conditions sont vérifiées. Si $p$ est stable, la première condition est celle de Nash. L'@exm-ap-intrus donne un choix stable qui n'est pas strict ; l'@exm-ap-route, un équilibre de Nash qui n'est pas stable.
+:::
+
+::: {#exm-ap-route}
+## Trois équilibres, deux usages
+
+Sur la route, deux conducteurs qui se croisent gagnent $1$ s'ils prennent le même côté, $0$ sinon. Quels sont les équilibres symétriques ? Lesquels sont stables ?
+:::
+
+**Résolution.** Tous à droite, tous à gauche : stricts, donc stables. *Une moitié de chaque côté* : c'est un équilibre de Nash, où chacun gagne $\frac12$. Un intrus $q$ qui va toujours à droite fait aussi bien contre l'usage. Contre lui-même, il gagne $1$, et l'usage $\frac12$ : la seconde condition échoue.
+
+**Résultat.** Deux usages stables. Le troisième équilibre existe sur le papier. Une poignée de conducteurs qui penchent du même côté suffit à le détruire.
+
+::: {#prp-ap-deux}
+## Avec deux choix, il y en a toujours un
+
+Dans un jeu symétrique à deux choix $A$ et $B$, supposons qu'aucun ne fasse **exactement** aussi bien que l'autre, ni contre $A$, ni contre $B$. Alors il existe un choix stable.
+:::
+
+::: {.proof}
+Notons $a = u(A, A) - u(B, A)$ et $b = u(B, B) - u(A, B)$, tous deux non nuls. Si $a > 0$, $A$ est strict, donc stable. Si $b > 0$, $B$ l'est. Sinon, $a < 0$ et $b < 0$. Contre une foule où $A$ a la part $x$, faire $A$ rapporte $ax - b\,(1 - x)$ de plus. Cet écart est nul en $x^* = \frac b{a + b}$, compris entre $0$ et $1$, et vaut $(a + b)\,(x - x^*)$. Pour $p = (x^*, 1 - x^*)$, la première condition est une égalité, et
+$$u(p, q) - u(q, q) = (x^* - q)\,(a + b)\,(q - x^*) = -(a + b)\,(q - x^*)^2 > 0,$$
+en notant $q$ la part de $A$ chez l'intrus.
+:::
+
+::: {#exm-ap-ppc}
+## Avec trois, il peut n'y en avoir aucun
+
+À pierre, papier, ciseaux, on gagne $1$, on perd $1$, ou l'on fait $0$. Existe-t-il un choix stable ?
+:::
+
+**Résolution.** Un choix stable est un équilibre symétrique, et le seul est $p = \big(\frac13, \frac13, \frac13\big)$ (@exm-ts-pierre). Prenons un intrus qui joue toujours pierre. Contre l'usage, il gagne $0$, comme tout le monde. Contre lui-même, il fait $0$ ; et l'usage, contre pierre, gagne aussi $0$ en moyenne. La seconde condition demande plus : elle échoue.
+
+**Résultat.** Aucun. L'intrus n'est pas chassé. Il n'est pas récompensé non plus. On verra ce que cela donne en mouvement (@sec-ap-tourner).
+
+::: {#fig-ap-orgstable}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=52mm] (z) {Un usage $p$, un intrus $q$};
+  \node[decision, below=of z, text width=28mm, inner sep=0pt] (a) {Contre $p$, que fait $q$ ?};
+  \node[boite=rougeA, text width=48mm, right=of a] (a1) {\textbf{Mieux} que $p$ :\\ ce n'est pas un équilibre};
+  \node[boite=vertA, text width=48mm, below=of a1] (a2) {\textbf{Moins bien} :\\ l'intrus est chassé};
+  \node[decision, below=22mm of a, text width=28mm, inner sep=0pt] (b) {Contre $q$, $p$ fait-il mieux que $q$ ?};
+  \node[boite=vertA, text width=48mm, right=of b] (b1) {L'intrus est chassé\\ dès qu'il se rencontre};
+  \node[boite=rougeA, text width=52mm, below=of b] (c) {L'usage n'est \textbf{pas stable}};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- (a1); \draw[fleche] (a.south east) -- (a2.west); \draw[fleche] (a) -- node[left, etiq] {aussi bien} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+\end{tikzpicture}
+```
+
+Organigramme : cet usage résiste-t-il à cet intrus ? Il est stable s'il résiste à **tous**.
+
+:::
+
+::: {.portrait nom="John Maynard Smith" dates="1920 – 2004" lieux="Londres, Cambridge, Brighton" initiales="JS" image="images/portraits/maynardsmith.jpg" index="Maynard Smith, John"}
+**De l'avion à la mouche.** Il étudie les sciences de l'ingénieur à Cambridge, et passe la guerre à concevoir des avions. Il les trouve, dira-t-il, bruyants et démodés, et recommence ses études : la zoologie, à Londres, auprès de J. B. S. Haldane, son héros de toujours. Il n'aura jamais de doctorat. En 1965, il devient le premier doyen de biologie de l'université du Sussex, où il reste jusqu'à la fin de sa vie.
+
+**Lien avec le chapitre.** Pourquoi les animaux se battent-ils si rarement jusqu'à la mort ? On répondait : « pour le bien de l'espèce ». Avec George Price, il répond autrement, par un équilibre où personne ne pense à l'espèce, ni à rien. La théorie des jeux, faite pour des joueurs trop intelligents, s'appliquait enfin à ceux qui ne calculent pas du tout.
+
+::: {.plusloin}
+@MaynardSmithPrice1973 ; un hommage de Brian Charlesworth [@Charlesworth2004].
+:::
+:::
+
+## Imiter ceux qui réussissent {#sec-ap-imiter}
+
+La stabilité dit ce qui résiste. Elle ne dit pas comment on y arrive. Il faut mettre la foule en mouvement.
+
+::: {#def-ap-replication}
+## Réplication
+
+La **dynamique de réplication** (ou du *réplicateur*) est le système d'équations
+$$x_i' \ =\ x_i\,\big[u(i, x) - u(x, x)\big], \qquad i = 1, \dots, n.$$
+La part d'un choix augmente s'il rapporte plus que la moyenne de la foule.
+:::
+
+Les solutions restent dans l'ensemble des foules : la somme des $x_i'$ est nulle, et une part nulle le reste. Un choix que personne ne fait ne peut pas être imité. D'où vient cette équation ?
+
+::: {#prp-ap-imiter}
+## Une règle d'imitation
+
+Supposons que chacun, de temps en temps, regarde une personne au hasard, et adopte son choix si elle gagne plus que lui, avec une probabilité proportionnelle à l'écart. Alors, dans une foule nombreuse, les parts suivent la dynamique de réplication, à la vitesse près.
+:::
+
+::: {.proof}
+La part de ceux qui passent de $j$ à $i$, par unité de temps, est proportionnelle à $x_j\,x_i$ (qui regarde, qui est regardé) et à l'écart $u(i, x) - u(j, x)$, s'il est positif. En comptant les entrées et les sorties, on obtient dans tous les cas
+$$x_i' = k\sum_j x_i\,x_j\,\big[u(i, x) - u(j, x)\big] = k\,x_i\,\big[u(i, x) - u(x, x)\big].$$
+:::
+
+Les biologistes arrivent à la même équation par un autre chemin : le gain y est un nombre de descendants.
+
+::: {#exm-ap-vitesse}
+## Combien de temps pour les faucons ?
+
+Écrire la réplication pour les faucons et les colombes. Partir de $10\,\%$ de faucons.
+:::
+
+**Résolution.** $u(x, x) = x\,(4 - 5x) + (1 - x)\,(2 - 2x)$, et l'écart entre le gain d'un faucon et la moyenne est $(1 - x)\,(2 - 3x)$. Donc
+$$x' = x\,(1 - x)\,(2 - 3x).$$
+Le signe est celui de $2 - 3x$ : on monte vers $\frac23$ si l'on est en dessous, on y descend si l'on est au-dessus (*Mathématiques 3*, chapitre 10).
+
+**Résultat.** De $10\,\%$, on passe à $31\,\%$ au temps $1$, $49\,\%$ au temps $2$, $65\,\%$ au temps $5$ (@fig-ap-vitesse). L'équilibre avec hasard du chapitre 3 n'a plus rien de fragile : quand il est stable, la foule y va toute seule.
+
+::: {#fig-ap-vitesse}
+
+```{=latex}
+\begin{tikzpicture}[x=1.25cm, y=4.3cm]
+  \draw[axe] (0,0) -- (8.5,0) node[right, etiq] {temps}; \draw[axe] (0,0) -- (0,1.1) node[above, etiq] {part de faucons}; \foreach \x in {2,4,6,8} {\draw (\x,-0.012) -- (\x,0.012); \node[etiq, anchor=north] at (\x,-0.02) {$\x$};} \foreach \y/\t in {0.1/{10\,\%},0.95/{95\,\%}} \node[etiq, anchor=east] at (-0.05,\y) {$\t$};
+  \draw[repere] (0,0.6667) -- (8.3,0.6667); \node[etiq, anchor=east] at (-0.05,0.6667) {$\frac23$};
+  \draw[draw=bleuA, line width=1.6pt] plot coordinates {(0.000,0.100) (0.100,0.116) (0.200,0.134) (0.300,0.153) (0.400,0.174) (0.500,0.196) (0.600,0.218) (0.700,0.241) (0.800,0.265) (0.900,0.288) (1.000,0.311) (1.100,0.334) (1.200,0.356) (1.300,0.377) (1.400,0.396) (1.500,0.415) (1.600,0.433) (1.700,0.450) (1.800,0.465) (1.900,0.480) (2.000,0.493) (2.100,0.506) (2.200,0.517) (2.300,0.528) (2.400,0.538) (2.500,0.547) (2.600,0.556) (2.700,0.564) (2.800,0.571) (2.900,0.578) (3.000,0.584) (3.100,0.590) (3.200,0.595) (3.300,0.600) (3.400,0.605) (3.500,0.609) (3.600,0.613) (3.700,0.617) (3.800,0.620) (3.900,0.623) (4.000,0.626) (4.100,0.629) (4.200,0.632) (4.300,0.634) (4.400,0.636) (4.500,0.638) (4.600,0.640) (4.700,0.642) (4.800,0.643) (4.900,0.645) (5.000,0.646) (5.100,0.648) (5.200,0.649) (5.300,0.650) (5.400,0.651) (5.500,0.652) (5.600,0.653) (5.700,0.654) (5.800,0.655) (5.900,0.656) (6.000,0.656) (6.100,0.657) (6.200,0.658) (6.300,0.658) (6.400,0.659) (6.500,0.659) (6.600,0.660) (6.700,0.660) (6.800,0.661) (6.900,0.661) (7.000,0.661) (7.100,0.662) (7.200,0.662) (7.300,0.662) (7.400,0.663) (7.500,0.663) (7.600,0.663) (7.700,0.663) (7.800,0.664) (7.900,0.664) (8.000,0.664)}; \draw[draw=rougeA, line width=1.6pt] plot coordinates {(0.000,0.950) (0.100,0.946) (0.200,0.941) (0.300,0.937) (0.400,0.932) (0.500,0.927) (0.600,0.921) (0.700,0.916) (0.800,0.910) (0.900,0.904) (1.000,0.897) (1.100,0.891) (1.200,0.884) (1.300,0.877) (1.400,0.871) (1.500,0.864) (1.600,0.857) (1.700,0.850) (1.800,0.843) (1.900,0.836) (2.000,0.829) (2.100,0.822) (2.200,0.815) (2.300,0.809) (2.400,0.802) (2.500,0.796) (2.600,0.789) (2.700,0.783) (2.800,0.778) (2.900,0.772) (3.000,0.766) (3.100,0.761) (3.200,0.756) (3.300,0.751) (3.400,0.747) (3.500,0.742) (3.600,0.738) (3.700,0.734) (3.800,0.730) (3.900,0.726) (4.000,0.723) (4.100,0.720) (4.200,0.717) (4.300,0.714) (4.400,0.711) (4.500,0.708) (4.600,0.706) (4.700,0.703) (4.800,0.701) (4.900,0.699) (5.000,0.697) (5.100,0.695) (5.200,0.693) (5.300,0.692) (5.400,0.690) (5.500,0.689) (5.600,0.687) (5.700,0.686) (5.800,0.685) (5.900,0.684) (6.000,0.683) (6.100,0.682) (6.200,0.681) (6.300,0.680) (6.400,0.679) (6.500,0.678) (6.600,0.677) (6.700,0.677) (6.800,0.676) (6.900,0.676) (7.000,0.675) (7.100,0.674) (7.200,0.674) (7.300,0.673) (7.400,0.673) (7.500,0.673) (7.600,0.672) (7.700,0.672) (7.800,0.672) (7.900,0.671) (8.000,0.671)};
+\end{tikzpicture}
+```
+
+Deux foules, deux départs, la même arrivée.
+
+:::
+
+::: {#prp-ap-mauvais}
+## Ce qui disparaît, et où l'on s'arrête
+
+Soit une solution de la réplication où, au départ, tous les choix sont présents.
+
+1. Un choix strictement dominé par un autre disparaît : sa part tend vers $0$.
+2. Si la foule tend vers une limite $p$, alors $(p, p)$ est un équilibre de Nash.
+:::
+
+::: {.proof}
+*1.* Si $i$ domine strictement $d$, l'écart $u(i, x) - u(d, x)$ est au moins un nombre $\delta > 0$, quelle que soit $x$, car il est le plus petit d'un nombre fini d'écarts positifs, ou une moyenne d'entre eux. Donc $\ln\frac{x_d}{x_i}$ a pour dérivée $u(d, x) - u(i, x) \le -\delta$ : il tend vers $-\infty$, et $\frac{x_d}{x_i}$ vers $0$. Or $x_i \le 1$.
+
+*2.* Sinon, un choix $i$ rapporterait strictement plus contre $p$ que $p$ lui-même : $u(i, p) - u(p, p) = 2\delta > 0$. Par continuité, à partir d'un certain moment, $\frac{x_i'}{x_i} \ge \delta$ : la part $x_i$ augmenterait sans limite. C'est absurde.
+:::
+
+La première affirmation retrouve le chapitre 1 : on élimine sans réfléchir. La seconde retrouve le chapitre 2, mais avec un « **si** ».
+
+::: {#exm-ap-boulangers}
+## Cent boulangers qui s'imitent
+
+Dans une foule de boulangers (@exm-ex-boulangers), s'entendre rapporte $3$ contre quelqu'un qui s'entend, $0$ contre un tricheur ; tricher rapporte $5$ et $1$. Partir de $90\,\%$ d'honnêtes. Que devient la foule ? et le gain moyen ?
+:::
+
+**Résolution.** Tricher domine strictement. Avec une part $c$ d'honnêtes, un tricheur gagne $5c + 1 - c$, un honnête $3c$ : l'écart est $1 + c$, toujours au moins $1$. D'après la preuve précédente, le rapport entre honnêtes et tricheurs, $9$ au départ, est au plus $9\,\mathrm e^{-t}$. Au temps $5$, il reste moins de $6\,\%$ d'honnêtes.
+
+*Le gain moyen* est $3c^2 + 5c\,(1 - c) + (1 - c)^2 = 1 + 3c - c^2$ : de $2{,}89$, il descend vers $1$.
+
+**Résultat.** À **chaque instant**, on imite ceux qui réussissent. Et à chaque instant, la foule s'appauvrit. L'évolution ne conduit pas vers ce qui est bon pour tous. Elle conduit vers ce qui bat le voisin.
+
+### Un usage stable attire
+
+::: {#lem-ap-voisin}
+## Stable, donc meilleur que toute foule voisine
+
+Si $p$ est stable, alors $u(p, x) > u(x, x)$ pour toute foule $x \ne p$ assez proche de $p$.
+:::
+
+::: {.proof}
+Soit $C$ l'ensemble des foules $q$ où l'un des choix que $p$ emploie est absent. Il est fermé et borné, et ne contient pas $p$.
+
+*Un même seuil pour tous les intrus de $C$.* Notons $\alpha(q) = u(p, p) - u(q, p) \ge 0$ et $\beta(q) = u(p, q) - u(q, q)$. Montrons qu'il existe $\bar\varepsilon > 0$ tel que $(1 - \varepsilon)\,\alpha(q) + \varepsilon\,\beta(q) > 0$ pour tout $q \in C$ et tout $\varepsilon \in {]0, \bar\varepsilon[}$. Sinon, on aurait des $q_k \in C$ et des $\varepsilon_k$ tendant vers $0$ avec $(1 - \varepsilon_k)\,\alpha(q_k) + \varepsilon_k\,\beta(q_k) \le 0$. On peut supposer que $q_k$ a une limite $q \in C$. En passant à la limite, $\alpha(q) \le 0$, donc $\alpha(q) = 0$, et $\beta(q) > 0$ d'après la @prp-ap-critere. Pour $k$ grand, $\beta(q_k) > 0$ et $\alpha(q_k) \ge 0$ : la somme est strictement positive. C'est absurde.
+
+*Toute foule voisine est l'usage, plus des intrus de $C$.* Soit $x \ne p$. Partons de $p$ dans la direction de $x$ : comme la somme des parts reste $1$, l'une d'elles baisse, et c'est la part d'un choix que $p$ emploie. On continue jusqu'à ce que la première s'annule : on est en $q \in C$, et $x = (1 - \varepsilon)\,p + \varepsilon q$. Plus $x$ est proche de $p$, plus $\varepsilon$ est petit, car $C$ est à une distance positive de $p$. Alors
+$$u(p, x) - u(x, x) = \varepsilon\,\big[u(p, x) - u(q, x)\big] = \varepsilon\,\big[(1 - \varepsilon)\,\alpha(q) + \varepsilon\,\beta(q)\big] > 0.$$
+:::
+
+::: {#thm-ap-stable}
+## La foule revient (d'après Taylor et Jonker)
+
+Si $p$ est stable, $p$ est un équilibre asymptotiquement stable de la réplication : toute foule partie assez près de $p$, et où sont présents tous les choix que $p$ emploie, reste près de $p$ et tend vers $p$.
+:::
+
+::: {.proof}
+Mesurons l'écart à $p$ par
+$$V(x) = \sum_{i\,:\,p_i > 0} p_i \ln\frac{p_i}{x_i}.$$
+*C'est une altitude.* Comme $\ln s \le s - 1$, avec égalité seulement pour $s = 1$, on a $V(x) \ge \sum p_i\,\big(1 - \frac{x_i}{p_i}\big) = 1 - \sum_{p_i > 0} x_i \ge 0$, et $V(x) = 0$ seulement si $x = p$.
+
+*Elle baisse.* Le long d'une solution, $\frac{\mathrm d}{\mathrm dt}\ln x_i = u(i, x) - u(x, x)$, donc
+$$V' = -\sum_i p_i\,\big[u(i, x) - u(x, x)\big] = -\big[u(p, x) - u(x, x)\big],$$
+strictement négatif pour $x \ne p$ assez proche de $p$, d'après le @lem-ap-voisin.
+
+$V$ est une fonction de Lyapunov. Le théorème de Lyapunov (*Mathématiques 3*, théorème 10.7) conclut ; sa preuve vaut sans changement dans l'ensemble des foules, dont les solutions ne sortent pas.
+:::
+
+::: {#exm-ap-cerf}
+## Les chasseurs s'imitent
+
+Dans une foule, on chasse le cerf ($4$ si l'autre aussi, $0$ sinon) ou le lièvre ($3$). Où va la foule, selon la part $x$ de chasseurs de cerf au départ ?
+:::
+
+**Résolution.** L'écart est $4x - 3$, et $x' = x\,(1 - x)\,(4x - 3)$. Au-dessus de $\frac34$, on monte vers $1$. En dessous, on descend vers $0$. À $\frac34$ exactement, on reste, mais le moindre écart grandit.
+
+**Résultat.** Les deux usages sont stables, et chacun attire son voisinage. Celui du lièvre est **trois fois plus grand**. Pour arriver au cerf, il faut partir d'une foule qui le chasse déjà. Un départ au hasard a peu de chances d'y mener ; on y reviendra (@sec-ap-longtemps).
+
+## Tourner en rond {#sec-ap-tourner}
+
+La @prp-ap-mauvais disait : **si** la foule s'arrête, c'est à un équilibre. Il arrive qu'elle ne s'arrête pas.
+
+::: {#exm-ap-tour}
+## Pierre bat ciseaux, qui battent papier, qui bat pierre
+
+On gagne $g$, on perd $1$, ou l'on fait $0$. Une foule imite. Qu'arrive-t-il au produit $x_1 x_2 x_3$ des trois parts ?
+:::
+
+**Résolution.** Le logarithme de ce produit a pour dérivée la somme des trois écarts à la moyenne, soit $\sum_i u(i, x) - 3\,u(x, x)$.
+
+*La somme des trois gains.* Chaque choix rencontré fait gagner $g$ à l'un et perdre $1$ à l'autre : la somme est $g - 1$. *Le gain moyen.* Une rencontre entre deux choix différents, de probabilité $2\,(x_1 x_2 + x_2 x_3 + x_3 x_1)$, rapporte $g - 1$ à partager en deux. Donc
+$$\frac{\mathrm d}{\mathrm dt}\ln(x_1 x_2 x_3) = (g - 1)\,\big[1 - 3\,(x_1 x_2 + x_2 x_3 + x_3 x_1)\big].$$
+Le crochet vaut $\frac12\,\big[(x_1 - x_2)^2 + (x_2 - x_3)^2 + (x_3 - x_1)^2\big]$ : il est positif, et nul seulement au centre.
+
+**Résultat.** Le produit est le plus grand au centre, et nul au bord. Tout dépend donc de $g$ (@fig-ap-tour).
+
+::: {#prp-ap-ppc}
+## S'approcher, tourner, s'éloigner
+
+Dans ce jeu, partons d'une foule où les trois choix sont présents, ailleurs qu'au centre.
+
+1. Si $g > 1$, la foule tend vers le centre.
+2. Si $g = 1$, elle reste sur une courbe où $x_1 x_2 x_3$ est constant, et n'a pas de limite.
+3. Si $g < 1$, le produit des parts tend vers $0$ : la foule va vers le bord.
+:::
+
+::: {.proof}
+*1.* La fonction $-\ln(27\,x_1 x_2 x_3)$ est positive, nulle seulement au centre, et baisse strictement ailleurs. Les foules où elle ne dépasse pas sa valeur de départ forment un ensemble fermé et borné, loin du bord. L'argument du théorème de Lyapunov s'y applique : la foule tend vers le centre.
+
+*2.* La dérivée est nulle : le produit est constant. Si la foule avait une limite, ce serait un équilibre symétrique (@prp-ap-mauvais), donc le centre, où le produit est strictement plus grand. C'est absurde.
+
+*3.* Le produit baisse. S'il ne tendait pas vers $0$, la foule resterait loin du bord, et aussi loin du centre, puisque le produit reste au plus égal à sa valeur de départ. Le crochet y serait supérieur à un nombre strictement positif, et le logarithme tendrait vers $-\infty$. C'est absurde.
+:::
+
+::: {#fig-ap-tour}
+
+```{=latex}
+\begin{tikzpicture}[x=3.75cm, y=3.75cm]
+  \foreach \dx/\g/\c in {0/{$g = 2$ : on s'approche}/0,1.32/{$g = 1$ : on tourne}/1,2.64/{$g = \frac12$ : on s'éloigne}/2} {\begin{scope}[shift={(\dx,0)}] \draw[draw=grisA, line width=0.8pt, fill=grisA!5] (0,0) -- (1,0) -- (0.5,0.866) -- cycle; \fill[grisA!80!black] (0.5,0.2887) circle (1.6pt); \node[etiq, anchor=north] at (0.03,-0.02) {pierre}; \node[etiq, anchor=north] at (0.97,-0.02) {papier}; \node[etiq, anchor=south] at (0.5,0.88) {ciseaux}; \node[font=\small] at (0.5,-0.24) {\g}; \end{scope}}
+  \draw[draw=vertA, line width=1.1pt] plot coordinates {(0.250,0.087) (0.266,0.083) (0.282,0.080) (0.300,0.077) (0.319,0.075) (0.339,0.073) (0.360,0.072) (0.381,0.071) (0.402,0.070) (0.424,0.070) (0.446,0.069) (0.467,0.070) (0.488,0.070) (0.509,0.071) (0.529,0.073) (0.549,0.074) (0.568,0.076) (0.585,0.079) (0.602,0.082) (0.618,0.085) (0.633,0.089) (0.646,0.093) (0.659,0.098) (0.670,0.103) (0.680,0.109) (0.689,0.116) (0.696,0.123) (0.703,0.131) (0.708,0.139) (0.712,0.148) (0.715,0.157) (0.717,0.168) (0.718,0.179) (0.718,0.190) (0.717,0.202) (0.715,0.214) (0.712,0.227) (0.709,0.241) (0.704,0.254) (0.699,0.268) (0.693,0.282) (0.687,0.296) (0.680,0.310) (0.673,0.324) (0.665,0.337) (0.657,0.350) (0.649,0.363) (0.641,0.376) (0.632,0.387) (0.623,0.398) (0.615,0.408) (0.606,0.418) (0.597,0.427) (0.588,0.434) (0.579,0.441) (0.570,0.447) (0.562,0.452) (0.553,0.456) (0.544,0.459) (0.536,0.460) (0.527,0.461) (0.518,0.461) (0.510,0.460) (0.502,0.458) (0.493,0.456) (0.485,0.452) (0.477,0.448) (0.469,0.442) (0.462,0.437) (0.454,0.430) (0.447,0.423) (0.440,0.415) (0.433,0.407) (0.426,0.399) (0.420,0.390) (0.414,0.382) (0.409,0.372) (0.404,0.363) (0.400,0.354) (0.395,0.345) (0.392,0.336) (0.389,0.327) (0.386,0.318) (0.384,0.309) (0.383,0.301) (0.382,0.293) (0.382,0.285) (0.382,0.277) (0.383,0.270) (0.385,0.263) (0.387,0.257) (0.389,0.251) (0.393,0.245) (0.396,0.240) (0.400,0.235) (0.405,0.230) (0.410,0.226) (0.415,0.222) (0.421,0.219) (0.427,0.215) (0.434,0.213) (0.440,0.211) (0.447,0.209) (0.454,0.207) (0.461,0.206) (0.468,0.205) (0.475,0.205) (0.482,0.204) (0.489,0.205) (0.496,0.205) (0.502,0.206) (0.509,0.207) (0.515,0.209) (0.521,0.210) (0.526,0.212) (0.532,0.215) (0.537,0.217) (0.541,0.220) (0.545,0.223) (0.549,0.227) (0.553,0.230) (0.556,0.234) (0.559,0.238) (0.561,0.242) (0.563,0.246) (0.564,0.251) (0.566,0.255) (0.566,0.260) (0.567,0.264) (0.567,0.269) (0.567,0.274) (0.566,0.278) (0.565,0.283) (0.564,0.288) (0.563,0.292) (0.561,0.296) (0.559,0.301) (0.557,0.305) (0.555,0.309) (0.553,0.313) (0.550,0.316) (0.547,0.320) (0.544,0.323) (0.541,0.326) (0.538,0.328) (0.535,0.331) (0.532,0.333) (0.528,0.334) (0.525,0.336) (0.522,0.337) (0.518,0.338) (0.515,0.339) (0.512,0.339) (0.508,0.339) (0.505,0.339) (0.502,0.339) (0.499,0.338) (0.496,0.337) (0.493,0.336) (0.490,0.334) (0.487,0.333) (0.484,0.331) (0.482,0.329) (0.480,0.327) (0.477,0.325) (0.475,0.323) (0.473,0.320) (0.472,0.318) (0.470,0.315) (0.469,0.312) (0.467,0.310) (0.466,0.307) (0.465,0.304) (0.465,0.302) (0.464,0.299) (0.464,0.296) (0.464,0.294) (0.464,0.291) (0.464,0.289) (0.465,0.286) (0.465,0.284) (0.466,0.282) (0.467,0.279) (0.468,0.277) (0.469,0.276) (0.470,0.274) (0.472,0.272) (0.473,0.271) (0.475,0.269) (0.477,0.268) (0.478,0.267) (0.480,0.266) (0.482,0.265) (0.484,0.264) (0.486,0.263) (0.488,0.263) (0.490,0.263) (0.492,0.262) (0.494,0.262) (0.496,0.262) (0.498,0.262) (0.500,0.263) (0.502,0.263) (0.504,0.264) (0.505,0.264) (0.507,0.265) (0.509,0.266) (0.510,0.267) (0.512,0.268) (0.513,0.269) (0.514,0.270) (0.515,0.271) (0.516,0.272) (0.517,0.273) (0.518,0.275) (0.518,0.276) (0.519,0.278) (0.519,0.279) (0.520,0.280) (0.520,0.282) (0.520,0.283) (0.520,0.285) (0.520,0.286) (0.520,0.288) (0.519,0.289) (0.519,0.290) (0.519,0.291) (0.518,0.293) (0.517,0.294) (0.517,0.295) (0.516,0.296) (0.515,0.297) (0.514,0.298) (0.514,0.299) (0.513,0.300) (0.512,0.301) (0.511,0.301) (0.510,0.302) (0.509,0.302) (0.508,0.303) (0.507,0.303) (0.506,0.303) (0.504,0.303) (0.503,0.303) (0.502,0.303) (0.501,0.303) (0.500,0.303) (0.499,0.303) (0.498,0.303) (0.498,0.302) (0.497,0.302) (0.496,0.302) (0.495,0.301) (0.494,0.301) (0.494,0.300) (0.493,0.299) (0.492,0.299) (0.492,0.298) (0.491,0.297) (0.491,0.296) (0.490,0.296) (0.490,0.295) (0.490,0.294) (0.489,0.293) (0.489,0.293) (0.489,0.292) (0.489,0.291) (0.489,0.290) (0.489,0.289) (0.489,0.289) (0.489,0.288) (0.490,0.287) (0.490,0.287) (0.490,0.286) (0.491,0.285) (0.491,0.285) (0.491,0.284) (0.492,0.284) (0.492,0.283) (0.493,0.283) (0.493,0.282) (0.494,0.282) (0.494,0.282) (0.495,0.281) (0.496,0.281) (0.496,0.281) (0.497,0.281) (0.497,0.281) (0.498,0.281) (0.498,0.281) (0.499,0.281) (0.500,0.281) (0.500,0.281) (0.501,0.281) (0.501,0.281) (0.502,0.281) (0.502,0.282) (0.503,0.282) (0.503,0.282) (0.503,0.282) (0.504,0.283)};
+  \begin{scope}[shift={(1.32,0)}] \draw[draw=violetA, line width=1.1pt] plot coordinates {(0.350,0.173) (0.355,0.169) (0.360,0.165) (0.365,0.162) (0.371,0.158) (0.378,0.155) (0.384,0.152) (0.391,0.150) (0.398,0.147) (0.406,0.145) (0.413,0.143) (0.421,0.141) (0.429,0.139) (0.438,0.138) (0.446,0.136) (0.455,0.135) (0.464,0.134) (0.473,0.134) (0.482,0.133) (0.491,0.133) (0.500,0.133) (0.509,0.133) (0.519,0.133) (0.528,0.134) (0.537,0.135) (0.545,0.135) (0.554,0.137) (0.563,0.138) (0.571,0.139) (0.579,0.141) (0.587,0.143) (0.595,0.145) (0.602,0.147) (0.609,0.150) (0.616,0.152) (0.623,0.155) (0.629,0.159) (0.635,0.162) (0.640,0.166) (0.646,0.169) (0.650,0.173) (0.655,0.178) (0.659,0.182) (0.662,0.187) (0.666,0.192) (0.668,0.197) (0.671,0.203) (0.673,0.208) (0.674,0.214) (0.676,0.220) (0.677,0.227) (0.677,0.233) (0.677,0.240) (0.677,0.247) (0.676,0.254) (0.675,0.261) (0.674,0.268) (0.673,0.276) (0.671,0.284) (0.668,0.291) (0.666,0.299) (0.663,0.307) (0.660,0.315) (0.657,0.323) (0.653,0.331) (0.649,0.340) (0.645,0.348) (0.641,0.356) (0.636,0.364) (0.632,0.372) (0.627,0.379) (0.622,0.387) (0.617,0.394) (0.612,0.402) (0.607,0.409) (0.601,0.416) (0.596,0.422) (0.591,0.429) (0.585,0.435) (0.579,0.441) (0.574,0.446) (0.568,0.451) (0.562,0.456) (0.556,0.460) (0.550,0.464) (0.545,0.468) (0.539,0.471) (0.533,0.473) (0.527,0.476) (0.521,0.477) (0.515,0.479) (0.509,0.480) (0.503,0.480) (0.497,0.480) (0.491,0.480) (0.486,0.479) (0.480,0.478) (0.474,0.476) (0.468,0.474) (0.462,0.471) (0.456,0.468) (0.450,0.464) (0.444,0.461) (0.439,0.456) (0.433,0.452) (0.427,0.447) (0.421,0.441) (0.416,0.435) (0.410,0.429) (0.405,0.423) (0.399,0.417) (0.394,0.410) (0.389,0.403) (0.383,0.395) (0.378,0.388) (0.373,0.380) (0.369,0.372) (0.364,0.365) (0.360,0.357) (0.355,0.349) (0.351,0.340) (0.347,0.332) (0.344,0.324) (0.340,0.316) (0.337,0.308) (0.334,0.300) (0.332,0.292) (0.330,0.284) (0.328,0.277) (0.326,0.269) (0.325,0.262) (0.324,0.254) (0.323,0.247) (0.323,0.240) (0.323,0.234) (0.323,0.227) (0.324,0.221) (0.325,0.215) (0.327,0.209) (0.329,0.203) (0.331,0.198) (0.334,0.193) (0.337,0.188) (0.341,0.183) (0.345,0.178) (0.349,0.174) (0.354,0.170) (0.359,0.166) (0.364,0.162) (0.370,0.159) (0.376,0.156) (0.383,0.153) (0.390,0.150) (0.397,0.148) (0.404,0.145) (0.412,0.143) (0.420,0.141) (0.428,0.139) (0.436,0.138) (0.445,0.137) (0.454,0.136) (0.462,0.135) (0.471,0.134) (0.480,0.133) (0.490,0.133) (0.499,0.133) (0.508,0.133) (0.517,0.133) (0.526,0.134) (0.535,0.134) (0.544,0.135) (0.553,0.136) (0.561,0.138) (0.570,0.139) (0.578,0.141) (0.586,0.142) (0.594,0.145) (0.601,0.147) (0.608,0.149) (0.615,0.152) (0.622,0.155) (0.628,0.158) (0.634,0.161) (0.639,0.165) (0.645,0.169) (0.649,0.173) (0.654,0.177) (0.658,0.181) (0.662,0.186) (0.665,0.191) (0.668,0.196) (0.670,0.202) (0.672,0.207) (0.674,0.213) (0.676,0.219) (0.676,0.225) (0.677,0.232) (0.677,0.238) (0.677,0.245) (0.677,0.252) (0.676,0.260) (0.674,0.267) (0.673,0.275) (0.671,0.282) (0.669,0.290) (0.666,0.298) (0.664,0.306) (0.660,0.314) (0.657,0.322) (0.654,0.330) (0.650,0.338) (0.646,0.346) (0.642,0.354) (0.637,0.362) (0.633,0.370) (0.628,0.378) (0.623,0.386) (0.618,0.393) (0.613,0.400) (0.608,0.408) (0.602,0.415) (0.597,0.421) (0.592,0.428) (0.586,0.434) (0.580,0.440) (0.575,0.445) (0.569,0.450) (0.563,0.455) (0.557,0.459) (0.551,0.463) (0.546,0.467) (0.540,0.470) (0.534,0.473) (0.528,0.475) (0.522,0.477) (0.516,0.479) (0.510,0.480) (0.504,0.480) (0.498,0.480) (0.493,0.480) (0.487,0.479) (0.481,0.478) (0.475,0.476) (0.469,0.474) (0.463,0.472) (0.457,0.469) (0.451,0.465) (0.445,0.461) (0.440,0.457) (0.434,0.452) (0.428,0.447) (0.422,0.442) (0.417,0.437) (0.411,0.431) (0.406,0.424) (0.400,0.418) (0.395,0.411) (0.389,0.404) (0.384,0.397) (0.379,0.389) (0.374,0.382) (0.369,0.374) (0.365,0.366) (0.360,0.358) (0.356,0.350) (0.352,0.342) (0.348,0.334) (0.344,0.326) (0.341,0.318) (0.338,0.310) (0.335,0.302) (0.332,0.294) (0.330,0.286) (0.328,0.278) (0.326,0.271) (0.325,0.263) (0.324,0.256) (0.323,0.249) (0.323,0.242) (0.323,0.235) (0.323,0.228)}; \end{scope}
+  \begin{scope}[shift={(2.64,0)}] \draw[draw=rougeA, line width=0.9pt] plot coordinates {(0.485,0.268) (0.486,0.268) (0.487,0.267) (0.488,0.266) (0.489,0.265) (0.490,0.264) (0.492,0.264) (0.493,0.263) (0.494,0.263) (0.495,0.262) (0.497,0.262) (0.498,0.261) (0.500,0.261) (0.501,0.261) (0.503,0.261) (0.505,0.260) (0.506,0.260) (0.508,0.260) (0.509,0.261) (0.511,0.261) (0.513,0.261) (0.514,0.261) (0.516,0.262) (0.517,0.262) (0.519,0.263) (0.521,0.264) (0.522,0.265) (0.524,0.265) (0.525,0.266) (0.526,0.267) (0.528,0.268) (0.529,0.270) (0.530,0.271) (0.531,0.272) (0.532,0.274) (0.533,0.275) (0.534,0.277) (0.535,0.278) (0.536,0.280) (0.537,0.282) (0.537,0.283) (0.538,0.285) (0.538,0.287) (0.538,0.289) (0.539,0.291) (0.539,0.293) (0.539,0.295) (0.538,0.297) (0.538,0.299) (0.538,0.302) (0.537,0.304) (0.537,0.306) (0.536,0.308) (0.535,0.310) (0.534,0.312) (0.533,0.315) (0.532,0.317) (0.531,0.319) (0.530,0.321) (0.528,0.323) (0.527,0.325) (0.525,0.327) (0.523,0.328) (0.521,0.330) (0.519,0.332) (0.517,0.333) (0.515,0.335) (0.513,0.336) (0.511,0.338) (0.509,0.339) (0.506,0.340) (0.504,0.341) (0.502,0.341) (0.499,0.342) (0.497,0.342) (0.494,0.343) (0.491,0.343) (0.489,0.343) (0.486,0.342) (0.483,0.342) (0.481,0.342) (0.478,0.341) (0.475,0.340) (0.473,0.339) (0.470,0.338) (0.467,0.336) (0.465,0.335) (0.462,0.333) (0.460,0.331) (0.457,0.329) (0.455,0.327) (0.452,0.324) (0.450,0.322) (0.448,0.319) (0.446,0.316) (0.443,0.313) (0.442,0.310) (0.440,0.307) (0.438,0.304) (0.436,0.301) (0.435,0.297) (0.433,0.294) (0.432,0.290) (0.431,0.286) (0.430,0.283) (0.429,0.279) (0.429,0.275) (0.429,0.272) (0.428,0.268) (0.428,0.264) (0.429,0.260) (0.429,0.257) (0.430,0.253) (0.431,0.250) (0.432,0.246) (0.433,0.243) (0.434,0.239) (0.436,0.236) (0.438,0.233) (0.441,0.230) (0.443,0.227) (0.446,0.224) (0.449,0.221) (0.452,0.219) (0.455,0.216) (0.459,0.214) (0.463,0.212) (0.467,0.210) (0.471,0.208) (0.476,0.206) (0.480,0.205) (0.485,0.203) (0.490,0.202) (0.495,0.201) (0.500,0.200) (0.506,0.200) (0.511,0.199) (0.517,0.199) (0.522,0.199) (0.528,0.199) (0.534,0.200) (0.539,0.200) (0.545,0.201) (0.550,0.202) (0.556,0.203) (0.561,0.205) (0.567,0.206) (0.572,0.208) (0.577,0.210) (0.582,0.213) (0.587,0.215) (0.591,0.218) (0.596,0.221) (0.600,0.224) (0.604,0.228) (0.607,0.231) (0.610,0.235) (0.613,0.239) (0.616,0.244) (0.619,0.248) (0.621,0.253) (0.622,0.258) (0.624,0.263) (0.625,0.269) (0.625,0.275) (0.626,0.280) (0.626,0.287) (0.625,0.293) (0.625,0.299) (0.624,0.306) (0.622,0.313) (0.621,0.320) (0.619,0.327) (0.616,0.334) (0.614,0.341) (0.611,0.348) (0.607,0.356) (0.604,0.363) (0.600,0.371) (0.596,0.378) (0.592,0.385) (0.587,0.392) (0.582,0.399) (0.577,0.406) (0.572,0.413) (0.567,0.420) (0.562,0.426) (0.556,0.432) (0.550,0.438) (0.544,0.443) (0.538,0.448) (0.532,0.453) (0.526,0.457) (0.520,0.461) (0.514,0.464) (0.507,0.467) (0.501,0.469) (0.494,0.471) (0.488,0.472) (0.481,0.473) (0.475,0.473) (0.468,0.473) (0.461,0.472) (0.455,0.470) (0.448,0.468) (0.441,0.465) (0.434,0.462) (0.428,0.458) (0.421,0.454) (0.414,0.449) (0.407,0.443) (0.400,0.437) (0.393,0.430) (0.386,0.423) (0.379,0.415) (0.372,0.407) (0.365,0.398) (0.359,0.389) (0.352,0.380) (0.345,0.370) (0.339,0.360) (0.332,0.350) (0.326,0.339) (0.320,0.328) (0.314,0.317) (0.308,0.306) (0.303,0.295) (0.298,0.284) (0.293,0.273) (0.288,0.262) (0.284,0.251) (0.281,0.240) (0.277,0.230) (0.274,0.220) (0.272,0.210) (0.270,0.200) (0.269,0.190) (0.268,0.181) (0.268,0.172) (0.268,0.164) (0.269,0.156) (0.271,0.148) (0.273,0.141) (0.276,0.134) (0.280,0.128) (0.284,0.121) (0.289,0.116) (0.294,0.110) (0.301,0.105) (0.307,0.100) (0.315,0.096) (0.323,0.092) (0.332,0.088) (0.342,0.085) (0.353,0.081) (0.364,0.078) (0.375,0.076) (0.388,0.073) (0.401,0.071) (0.414,0.069) (0.428,0.068) (0.443,0.066) (0.458,0.065) (0.474,0.064) (0.490,0.063) (0.506,0.062) (0.523,0.062) (0.539,0.061) (0.556,0.061) (0.573,0.061) (0.591,0.061) (0.608,0.062) (0.624,0.062) (0.641,0.063) (0.657,0.064) (0.673,0.065) (0.688,0.066) (0.703,0.068) (0.718,0.070) (0.731,0.071) (0.744,0.074) (0.757,0.076) (0.768,0.078) (0.779,0.081) (0.789,0.084) (0.798,0.088) (0.807,0.091) (0.814,0.095) (0.821,0.099) (0.827,0.103) (0.833,0.108) (0.837,0.113) (0.841,0.119) (0.844,0.124) (0.846,0.130) (0.848,0.137) (0.849,0.144) (0.849,0.151) (0.849,0.159) (0.848,0.167) (0.847,0.175) (0.845,0.185) (0.842,0.194) (0.839,0.204) (0.835,0.215) (0.831,0.226) (0.826,0.238) (0.821,0.250) (0.815,0.263) (0.809,0.276) (0.802,0.290) (0.795,0.305) (0.788,0.320) (0.780,0.335) (0.771,0.351) (0.762,0.368) (0.753,0.385) (0.743,0.402) (0.734,0.420) (0.724,0.438) (0.713,0.456) (0.703,0.474) (0.693,0.492) (0.682,0.510) (0.671,0.528) (0.661,0.546) (0.651,0.564) (0.640,0.581) (0.630,0.597) (0.620,0.614) (0.611,0.629) (0.602,0.644) (0.593,0.658) (0.584,0.671) (0.576,0.684) (0.568,0.695) (0.561,0.706) (0.554,0.716) (0.547,0.725) (0.541,0.733) (0.535,0.741) (0.529,0.748) (0.524,0.753) (0.518,0.759) (0.514,0.763) (0.509,0.767) (0.505,0.770) (0.501,0.772) (0.497,0.774) (0.493,0.776) (0.489,0.776) (0.485,0.777) (0.482,0.776) (0.478,0.775) (0.475,0.774) (0.471,0.772) (0.467,0.770) (0.464,0.768) (0.460,0.764) (0.456,0.761) (0.453,0.757) (0.449,0.752) (0.445,0.747) (0.440,0.742) (0.436,0.736) (0.431,0.730) (0.427,0.723) (0.422,0.716) (0.417,0.708) (0.411,0.700) (0.405,0.691) (0.400,0.681) (0.393,0.671) (0.387,0.660) (0.380,0.649) (0.373,0.637) (0.365,0.625) (0.357,0.612) (0.349,0.598) (0.341,0.584) (0.332,0.569) (0.323,0.553) (0.313,0.537) (0.303,0.520) (0.293,0.503) (0.283,0.485) (0.272,0.466) (0.261,0.448) (0.250,0.428) (0.239,0.409) (0.228,0.389) (0.216,0.370) (0.205,0.350) (0.193,0.330) (0.182,0.311) (0.171,0.291) (0.160,0.272) (0.150,0.254) (0.139,0.236) (0.129,0.219) (0.120,0.202) (0.111,0.186) (0.102,0.171) (0.094,0.157) (0.086,0.143) (0.079,0.131) (0.073,0.119) (0.066,0.108) (0.061,0.098) (0.056,0.088) (0.051,0.080) (0.047,0.072) (0.043,0.065) (0.039,0.058) (0.036,0.052) (0.033,0.047) (0.031,0.042) (0.029,0.038) (0.027,0.034) (0.025,0.030) (0.024,0.027) (0.023,0.024) (0.022,0.022) (0.021,0.019) (0.020,0.017) (0.020,0.015) (0.019,0.014) (0.019,0.012) (0.019,0.011) (0.019,0.010) (0.019,0.009) (0.020,0.008) (0.020,0.007) (0.021,0.006) (0.022,0.005) (0.022,0.005) (0.023,0.004) (0.024,0.004) (0.025,0.003) (0.027,0.003) (0.028,0.003) (0.029,0.002) (0.031,0.002) (0.033,0.002) (0.034,0.002) (0.036,0.002) (0.038,0.001) (0.041,0.001) (0.043,0.001) (0.045,0.001) (0.048,0.001) (0.051,0.001) (0.054,0.001) (0.057,0.001) (0.061,0.001) (0.065,0.001) (0.068,0.000) (0.073,0.000) (0.077,0.000) (0.082,0.000) (0.087,0.000) (0.092,0.000) (0.098,0.000) (0.104,0.000) (0.110,0.000) (0.117,0.000) (0.124,0.000) (0.131,0.000) (0.139,0.000) (0.148,0.000) (0.156,0.000) (0.166,0.000) (0.176,0.000) (0.186,0.000) (0.197,0.000) (0.209,0.000) (0.221,0.000) (0.234,0.000) (0.248,0.000) (0.262,0.000) (0.277,0.000) (0.293,0.000) (0.309,0.000) (0.326,0.000) (0.344,0.000) (0.363,0.000) (0.382,0.000) (0.402,0.000) (0.422,0.000) (0.444,0.000) (0.465,0.000) (0.487,0.000) (0.510,0.000) (0.532,0.000) (0.555,0.000) (0.579,0.000) (0.602,0.000) (0.625,0.000) (0.647,0.000) (0.670,0.000) (0.692,0.000) (0.713,0.000) (0.734,0.000) (0.754,0.000) (0.773,0.000) (0.791,0.000) (0.808,0.000) (0.824,0.000) (0.840,0.000) (0.854,0.000) (0.868,0.000) (0.880,0.000) (0.891,0.000) (0.902,0.000) (0.912,0.000) (0.920,0.000) (0.928,0.000) (0.936,0.000) (0.942,0.000) (0.948,0.000) (0.954,0.000) (0.959,0.000) (0.963,0.000) (0.967,0.000) (0.971,0.000) (0.974,0.000) (0.977,0.000) (0.979,0.000) (0.981,0.000) (0.984,0.000) (0.985,0.000) (0.987,0.000) (0.988,0.000) (0.990,0.000) (0.991,0.000) (0.992,0.000) (0.993,0.000) (0.993,0.000) (0.994,0.000) (0.995,0.000) (0.995,0.000) (0.996,0.000) (0.996,0.000) (0.997,0.000) (0.997,0.000) (0.997,0.000) (0.998,0.000) (0.998,0.000) (0.998,0.000) (0.998,0.000) (0.998,0.001) (0.998,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.001) (0.999,0.002) (0.999,0.002) (0.999,0.002) (0.999,0.002) (0.999,0.002) (0.999,0.002) (0.999,0.002) (0.999,0.002) (0.998,0.003) (0.998,0.003) (0.998,0.003) (0.998,0.003) (0.998,0.003) (0.998,0.003) (0.998,0.004) (0.998,0.004) (0.998,0.004) (0.998,0.004) (0.997,0.005) (0.997,0.005) (0.997,0.005) (0.997,0.005) (0.997,0.006) (0.996,0.006) (0.996,0.007) (0.996,0.007) (0.996,0.007) (0.995,0.008) (0.995,0.008) (0.995,0.009) (0.995,0.009) (0.994,0.010) (0.994,0.011)}; \end{scope}
+\end{tikzpicture}
+```
+
+Chaque point d'un triangle est une foule ; un sommet, une foule qui fait un seul choix. Trois jeux qui se ressemblent, et trois histoires.
+
+:::
+
+### Tireurs et gardiens
+
+Le chapitre 3 avait laissé cent tireurs s'imiter, face à un gardien. Faisons-les tous s'imiter : les tireurs entre eux, les gardiens entre eux. Chaque foule suit sa réplication, avec les gains que l'autre lui fait.
+
+::: {#exm-ap-penalty}
+## Deux foules se poursuivent
+
+Au pénalty de l'@exm-ts-penalty, notons $p$ la part des tireurs qui vont à gauche, $q$ celle des gardiens qui plongent à gauche. Écrire les deux équations. Montrer que $p^2\,(1 - p)^4\,q^3\,(1 - q)^3$ ne change jamais.
+:::
+
+**Résolution.** Tirer à gauche rapporte $50q + 90\,(1 - q)$, à droite $80q + 60\,(1 - q)$ : un écart de $30 - 60q$. Pour un gardien, plonger à gauche rapporte $60p - 20$ de plus. En comptant les gains en dizaines de points :
+$$p' = p\,(1 - p)\,(3 - 6q), \qquad q' = q\,(1 - q)\,(6p - 2).$$
+Le logarithme du produit a pour dérivée
+$$\Big(\frac2p - \frac4{1 - p}\Big)\,p' + \Big(\frac3q - \frac3{1 - q}\Big)\,q' = (2 - 6p)\,(3 - 6q) + (3 - 6q)\,(6p - 2) = 0.$$
+
+**Résultat.** Le mouvement reste sur une courbe fermée autour de $\big(\frac13, \frac12\big)$ (@fig-ap-penalty). Partie de la moitié, la part des tirs à gauche va de $50\,\%$ à $19\,\%$, et revient. Trop de tirs à droite font plonger les gardiens à droite, ce qui ramène les tireurs à gauche, et ainsi de suite. La réponse à la question du chapitre 3 est **non** : la foule n'arrive pas à l'équilibre.
+
+::: {#fig-ap-penalty}
+
+```{=latex}
+\begin{tikzpicture}[x=7cm, y=5.4cm]
+  \draw[draw=grisA!60] (0,0) rectangle (1,1); \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {tireurs à gauche, $p$}; \draw[axe] (0,0) -- (0,1.08) node[above, etiq] {gardiens à gauche, $q$}; \foreach \v/\t in {0/0,0.5/{0{,}5},1/1} {\node[etiq, anchor=north] at (\v,-0.02) {$\t$}; \node[etiq, anchor=east] at (-0.015,\v) {$\t$};}
+  \draw[repere] (0.3333,0) -- (0.3333,1); \draw[repere] (0,0.5) -- (1,0.5); \fill[orangeA] (0.3333,0.5) circle (3pt); \node[etiq, anchor=north] at (0.3333,-0.02) {$\frac13$};
+  \draw[draw=bleuA!45, line width=1pt] plot[smooth cycle] coordinates {(0.400,0.500) (0.400,0.505) (0.399,0.510) (0.398,0.515) (0.397,0.520) (0.396,0.524) (0.394,0.529) (0.391,0.533) (0.389,0.538) (0.386,0.542) (0.383,0.546) (0.380,0.549) (0.376,0.552) (0.372,0.555) (0.368,0.558) (0.364,0.561) (0.360,0.563) (0.355,0.564) (0.351,0.566) (0.346,0.567) (0.342,0.568) (0.337,0.568) (0.333,0.568) (0.328,0.568) (0.324,0.568) (0.319,0.567) (0.315,0.566) (0.311,0.564) (0.307,0.562) (0.303,0.560) (0.299,0.558) (0.296,0.555) (0.292,0.552) (0.289,0.549) (0.286,0.546) (0.284,0.542) (0.281,0.538) (0.279,0.534) (0.277,0.530) (0.275,0.526) (0.274,0.521) (0.273,0.517) (0.272,0.512) (0.271,0.508) (0.271,0.503) (0.271,0.498) (0.271,0.494) (0.272,0.489) (0.272,0.484) (0.273,0.480) (0.275,0.476) (0.276,0.471) (0.278,0.467) (0.280,0.463) (0.283,0.459) (0.285,0.455) (0.288,0.452) (0.291,0.449) (0.295,0.446) (0.298,0.443) (0.302,0.440) (0.306,0.438) (0.310,0.436) (0.314,0.435) (0.318,0.433) (0.322,0.433) (0.327,0.432) (0.331,0.432) (0.336,0.432) (0.340,0.432) (0.345,0.433) (0.350,0.434) (0.354,0.435) (0.358,0.437) (0.363,0.439) (0.367,0.441) (0.371,0.444) (0.375,0.447) (0.378,0.450) (0.382,0.453) (0.385,0.457) (0.388,0.461) (0.391,0.465) (0.393,0.470) (0.395,0.474) (0.397,0.479) (0.398,0.484) (0.399,0.488) (0.400,0.493) (0.400,0.498)}; \draw[draw=bleuA, line width=1.6pt] plot[smooth cycle] coordinates {(0.500,0.500) (0.500,0.512) (0.498,0.525) (0.496,0.537) (0.493,0.549) (0.488,0.561) (0.483,0.572) (0.478,0.583) (0.471,0.593) (0.464,0.603) (0.456,0.612) (0.447,0.620) (0.438,0.628) (0.428,0.635) (0.418,0.641) (0.408,0.647) (0.397,0.651) (0.386,0.655) (0.375,0.658) (0.364,0.661) (0.353,0.662) (0.342,0.663) (0.331,0.664) (0.320,0.663) (0.309,0.662) (0.299,0.660) (0.289,0.657) (0.280,0.654) (0.271,0.650) (0.262,0.645) (0.254,0.640) (0.246,0.634) (0.239,0.628) (0.232,0.621) (0.226,0.614) (0.220,0.606) (0.215,0.598) (0.210,0.589) (0.206,0.580) (0.202,0.570) (0.199,0.560) (0.197,0.550) (0.195,0.540) (0.193,0.530) (0.192,0.519) (0.191,0.509) (0.191,0.498) (0.191,0.487) (0.192,0.477) (0.194,0.466) (0.195,0.456) (0.198,0.446) (0.201,0.436) (0.204,0.426) (0.208,0.417) (0.212,0.408) (0.217,0.399) (0.222,0.391) (0.228,0.383) (0.235,0.376) (0.242,0.369) (0.249,0.363) (0.257,0.358) (0.265,0.353) (0.274,0.348) (0.283,0.345) (0.293,0.342) (0.303,0.339) (0.313,0.338) (0.324,0.337) (0.335,0.336) (0.346,0.337) (0.357,0.338) (0.368,0.340) (0.379,0.343) (0.390,0.346) (0.401,0.351) (0.412,0.356) (0.422,0.361) (0.432,0.368) (0.442,0.375) (0.451,0.383) (0.459,0.392) (0.467,0.401) (0.474,0.411) (0.480,0.421) (0.486,0.432) (0.490,0.444) (0.494,0.456) (0.497,0.468) (0.499,0.480) (0.500,0.492)}; \draw[draw=bleuA!70, line width=1pt] plot[smooth cycle] coordinates {(0.700,0.500) (0.699,0.527) (0.697,0.555) (0.692,0.581) (0.686,0.607) (0.678,0.632) (0.669,0.655) (0.658,0.677) (0.645,0.698) (0.631,0.717) (0.615,0.734) (0.597,0.750) (0.579,0.764) (0.559,0.776) (0.538,0.787) (0.516,0.797) (0.494,0.805) (0.471,0.812) (0.447,0.818) (0.424,0.822) (0.400,0.825) (0.377,0.828) (0.354,0.829) (0.332,0.830) (0.310,0.829) (0.289,0.828) (0.270,0.825) (0.251,0.822) (0.233,0.818) (0.217,0.813) (0.201,0.807) (0.187,0.801) (0.174,0.793) (0.162,0.785) (0.151,0.776) (0.141,0.766) (0.131,0.755) (0.123,0.744) (0.116,0.731) (0.109,0.718) (0.103,0.704) (0.098,0.689) (0.093,0.674) (0.089,0.658) (0.085,0.641) (0.082,0.623) (0.080,0.605) (0.078,0.587) (0.076,0.568) (0.075,0.549) (0.074,0.530) (0.073,0.510) (0.073,0.491) (0.074,0.471) (0.075,0.452) (0.076,0.433) (0.077,0.414) (0.079,0.396) (0.082,0.378) (0.085,0.360) (0.089,0.344) (0.093,0.327) (0.097,0.312) (0.103,0.297) (0.108,0.283) (0.115,0.270) (0.123,0.257) (0.131,0.245) (0.140,0.235) (0.150,0.225) (0.161,0.215) (0.173,0.207) (0.186,0.200) (0.200,0.193) (0.216,0.187) (0.232,0.182) (0.250,0.178) (0.268,0.175) (0.288,0.173) (0.309,0.171) (0.330,0.170) (0.352,0.171) (0.375,0.172) (0.398,0.174) (0.422,0.178) (0.445,0.182) (0.469,0.188) (0.492,0.195) (0.515,0.203) (0.537,0.212) (0.558,0.223) (0.577,0.235) (0.596,0.249) (0.614,0.265) (0.630,0.282) (0.644,0.301) (0.657,0.321) (0.668,0.343) (0.678,0.367) (0.686,0.391) (0.692,0.417) (0.696,0.443) (0.699,0.471) (0.700,0.498)};
+  \fill[bleuA] (0.5,0.5) circle (2.6pt); \node[etiq, anchor=west] at (0.51,0.53) {départ}; \draw[->, draw=rougeA, line width=1.4pt] (0.47,0.63) -- (0.40,0.665); \draw[->, draw=rougeA, line width=1.4pt] (0.215,0.40) -- (0.265,0.345);
+\end{tikzpicture}
+```
+
+Trois départs, trois rondes. Au centre, l'équilibre, où personne ne va.
+
+:::
+
+::: {#prp-ap-moyenne}
+## La moyenne, elle, y est
+
+Soit une solution de la réplication, pour une foule ou pour deux, qui reste à une distance positive du bord. Notons $\bar x_T$ la foule moyenne entre les temps $0$ et $T$. Toute limite d'une suite $\bar x_{T_k}$, avec $T_k \to +\infty$, est un équilibre de Nash. S'il n'y a qu'un équilibre où tous les choix sont employés, $\bar x_T$ tend vers lui.
+:::
+
+::: {.proof}
+Pour une foule, divisons par $T$ l'intégrale de $\frac{\mathrm d}{\mathrm dt} \ln x_i$ :
+$$\frac{\ln x_i(T) - \ln x_i(0)}T = u(i, \bar x_T) - \frac1T\int_0^T u(x, x)\,\mathrm dt,$$
+car $u(i, \cdot)$ se moyenne comme $x$. Loin du bord, $\ln x_i$ reste borné : le membre de gauche tend vers $0$. À la limite, tous les $u(i, \bar x)$ sont donc **égaux** : c'est un équilibre, d'après la règle d'indifférence (@thm-ts-indifference). Pour deux foules, on fait de même, avec $u_1(i, \bar y_T)$ et $u_2(j, \bar x_T)$. Enfin, $\bar x_T$ reste dans un ensemble fermé et borné, où toutes ses limites sont le même point : elle y tend.
+:::
+
+::: {#exm-ap-observateur}
+## Ce que voit un observateur
+
+Un journaliste note les tirs d'une saison entière, sans regarder les dates. Un entraîneur regarde les tirs du dernier mois. Que concluent-ils ?
+:::
+
+**Résolution.** *Le journaliste* a une moyenne : environ un tir sur trois à gauche. Il écrit que les tireurs jouent l'équilibre. *L'entraîneur* voit, selon le mois, de $19$ à $50\,\%$. Il prépare son gardien en conséquence, et il a raison.
+
+**Résultat.** Tous deux disent vrai. Une moyenne conforme à l'équilibre ne prouve pas que l'on y soit. Au chapitre 3, les études des professionnels vérifiaient **deux** choses : les moyennes, et l'absence de lien entre un tir et le précédent. On voit pourquoi la seconde est nécessaire.
+
+## Se souvenir {#sec-ap-souvenir}
+
+Passons d'une foule à deux joueurs, qui se retrouvent souvent. Ils ont une mémoire.
+
+::: {#def-ap-fictif}
+## Jeu fictif (Brown)
+
+Deux joueurs jouent, partie après partie. La première est quelconque. Ensuite, chacun joue une meilleure réponse aux **fréquences** des choix passés de l'autre, comme si l'autre tirait au sort avec ces probabilités.
+:::
+
+C'est un raisonnement honnête, et un peu naïf : chacun croit l'autre immobile, alors que l'autre fait de même.
+
+::: {#exm-ap-fictif}
+## Les premiers tirs
+
+Au pénalty, le tireur et le gardien commencent à gauche. Suivre les parties suivantes, selon le jeu fictif.
+:::
+
+**Résolution.** *Partie 2.* Le tireur a vu $100\,\%$ de plongeons à gauche : il tire à droite. Le gardien a vu $100\,\%$ de tirs à gauche : il plonge à gauche. *Partie 3.* Les tirs à gauche sont à $50\,\%$, plus d'un tiers : le gardien reste à gauche, le tireur à droite. *Partie 4.* On en est à un tiers juste ; en cas d'égalité, disons que l'on va à gauche. *Partie 5.* Un quart de tirs à gauche : le gardien plonge enfin à droite.
+
+**Résultat.** Au bout de $10$ parties, le tireur a tiré à gauche $30\,\%$ du temps ; de $1\,000$, $34\,\%$. Les fréquences approchent lentement $\frac13$ et $\frac12$.
+
+::: {#prp-ap-fictif}
+## Si les fréquences se fixent, c'est à un équilibre
+
+Dans un jeu fini à deux joueurs, si les fréquences du jeu fictif tendent vers $(x, y)$, alors $(x, y)$ est un équilibre de Nash.
+:::
+
+::: {.proof}
+Soit $i$ un choix tel que $x_i > 0$. Le premier joueur le fait une infinité de fois. À chacune, $i$ était une meilleure réponse aux fréquences du moment. Celles-ci tendent vers $y$ : par continuité, $i$ est une meilleure réponse à $y$. De même pour le second.
+:::
+
+Julia Robinson a démontré qu'à somme nulle, elles se fixent toujours [@Robinson1951]. Nous le signalons sans preuve. Hors de la somme nulle, ce n'est plus vrai.
+
+::: {#exm-ap-shapley}
+## Un jeu qui ne se fixe jamais (d'après Shapley)
+
+Deux joueurs choisissent $1$, $2$ ou $3$. Le premier gagne $1$ s'il fait **comme** le second. Le second gagne $1$ s'il fait **le suivant** ($2$ après $1$, $3$ après $2$, $1$ après $3$). Quel est l'équilibre ? Que donne le jeu fictif, en partant de $(1, 1)$ ?
+:::
+
+**Résolution.** *L'équilibre* : chacun tire au sort, un tiers partout. *Le jeu fictif.* Le premier poursuit le second, qui s'enfuit d'un cran. À $(1, 1)$, le second passe à $2$ ; le premier finit par le suivre ; le second passe à $3$… À chaque fois, il faut effacer un passé plus long : les séries durent de plus en plus longtemps, en proportion du passé.
+
+**Résultat.** Les fréquences du premier valent $(0{,}49 ; 0{,}16 ; 0{,}35)$ après $10\,000$ parties, $(0{,}15 ; 0{,}32 ; 0{,}53)$ après $50\,000$. Elles tournent toujours (@fig-ap-shapley). Et cette fois, même la moyenne n'aide pas : les fréquences **sont** déjà des moyennes.
+
+::: {#fig-ap-shapley}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x=4.6cm, y=4.6cm]
+    \draw[draw=grisA, line width=0.8pt, fill=grisA!5] (0,0) -- (1,0) -- (0.5,0.866) -- cycle; \fill[orangeA] (0.5,0.2887) circle (2.4pt); \draw[draw=violetA, line width=1pt] plot coordinates {(0.633,0.462) (0.629,0.475) (0.625,0.487) (0.621,0.499) (0.618,0.509) (0.614,0.520) (0.611,0.529) (0.608,0.538) (0.603,0.555) (0.600,0.563) (0.598,0.570) (0.595,0.577) (0.581,0.564) (0.556,0.539) (0.543,0.527) (0.532,0.516) (0.510,0.495) (0.500,0.485) (0.481,0.466) (0.472,0.458) (0.455,0.441) (0.439,0.425) (0.431,0.418) (0.417,0.404) (0.403,0.391) (0.391,0.379) (0.379,0.367) (0.368,0.357) (0.357,0.346) (0.347,0.337) (0.338,0.328) (0.329,0.319) (0.316,0.307) (0.309,0.299) (0.301,0.292) (0.291,0.282) (0.284,0.276) (0.275,0.266) (0.266,0.258) (0.258,0.250) (0.253,0.245) (0.245,0.238) (0.238,0.231) (0.248,0.222) (0.268,0.217) (0.287,0.211) (0.311,0.204) (0.328,0.199) (0.349,0.192) (0.369,0.187) (0.388,0.181) (0.401,0.177) (0.423,0.171) (0.438,0.166) (0.453,0.162) (0.471,0.156) (0.484,0.153) (0.500,0.148) (0.515,0.143) (0.529,0.139) (0.542,0.135) (0.557,0.131) (0.568,0.128) (0.582,0.124) (0.594,0.120) (0.606,0.117) (0.617,0.113) (0.627,0.110) (0.639,0.107) (0.650,0.104) (0.660,0.101) (0.669,0.098) (0.671,0.109) (0.665,0.132) (0.661,0.153) (0.656,0.174) (0.652,0.193) (0.647,0.211) (0.643,0.231) (0.639,0.249) (0.635,0.268) (0.631,0.284) (0.627,0.301) (0.624,0.317) (0.620,0.334) (0.616,0.350) (0.613,0.364) (0.610,0.378) (0.607,0.393) (0.604,0.406) (0.600,0.420) (0.598,0.433) (0.595,0.445) (0.592,0.458) (0.589,0.469) (0.587,0.481) (0.584,0.492) (0.582,0.503) (0.579,0.514) (0.577,0.524) (0.561,0.510) (0.545,0.495) (0.529,0.481) (0.514,0.467) (0.499,0.454) (0.484,0.440) (0.470,0.427) (0.457,0.415) (0.444,0.403) (0.431,0.391) (0.418,0.380) (0.406,0.369) (0.395,0.359) (0.383,0.348) (0.372,0.338) (0.361,0.328) (0.351,0.319) (0.341,0.309) (0.331,0.301) (0.321,0.292) (0.312,0.283) (0.303,0.275) (0.294,0.267) (0.286,0.260) (0.277,0.252) (0.269,0.245) (0.263,0.238) (0.284,0.231) (0.306,0.224) (0.325,0.218) (0.345,0.211) (0.364,0.205) (0.382,0.199) (0.400,0.193) (0.418,0.188) (0.434,0.182) (0.451,0.177) (0.467,0.172) (0.482,0.167) (0.497,0.162) (0.512,0.158) (0.526,0.153) (0.539,0.149) (0.553,0.144) (0.566,0.140) (0.578,0.136) (0.591,0.132) (0.602,0.128) (0.614,0.125) (0.625,0.121) (0.636,0.117) (0.646,0.114) (0.657,0.111) (0.658,0.122) (0.654,0.144) (0.649,0.165) (0.645,0.185) (0.641,0.204) (0.637,0.224) (0.633,0.242) (0.629,0.260) (0.625,0.278) (0.621,0.295) (0.618,0.311) (0.615,0.327) (0.611,0.343) (0.608,0.358) (0.605,0.373) (0.602,0.387) (0.599,0.401) (0.596,0.414) (0.593,0.427) (0.591,0.440) (0.588,0.452) (0.585,0.464) (0.583,0.476) (0.581,0.487) (0.578,0.498) (0.576,0.509) (0.569,0.512) (0.553,0.497) (0.537,0.483) (0.521,0.469) (0.506,0.455) (0.492,0.442) (0.477,0.429) (0.464,0.417) (0.450,0.405) (0.437,0.393) (0.425,0.382) (0.412,0.371) (0.400,0.360) (0.389,0.349) (0.378,0.339) (0.367,0.329) (0.356,0.320) (0.346,0.311) (0.336,0.302) (0.326,0.293) (0.317,0.284) (0.307,0.276) (0.299,0.268) (0.290,0.261) (0.282,0.253) (0.273,0.246) (0.269,0.239) (0.290,0.232) (0.311,0.225) (0.331,0.218) (0.350,0.212) (0.369,0.206) (0.387,0.200) (0.405,0.194) (0.422,0.189) (0.439,0.183) (0.455,0.178) (0.471,0.173) (0.486,0.168) (0.501,0.163) (0.515,0.158) (0.529,0.154) (0.543,0.149) (0.556,0.145) (0.569,0.141) (0.582,0.137) (0.594,0.133) (0.605,0.129) (0.617,0.125) (0.628,0.121) (0.639,0.118) (0.649,0.115) (0.659,0.112) (0.654,0.134) (0.650,0.155) (0.646,0.175) (0.641,0.195) (0.637,0.215) (0.633,0.233) (0.629,0.252) (0.626,0.270) (0.622,0.287) (0.619,0.304) (0.615,0.320) (0.612,0.336) (0.609,0.351) (0.605,0.366) (0.602,0.380) (0.599,0.394) (0.597,0.408) (0.594,0.421) (0.591,0.434) (0.588,0.447) (0.586,0.459) (0.583,0.471) (0.581,0.482) (0.579,0.493) (0.576,0.504) (0.574,0.514) (0.558,0.501)}; \node[etiq, anchor=north] at (0,-0.02) {$1$}; \node[etiq, anchor=north] at (1,-0.02) {$2$}; \node[etiq, anchor=south] at (0.5,0.88) {$3$}; \node[font=\small] at (0.5,-0.24) {jeu de Shapley};
+  \end{scope}
+  \begin{scope}[shift={(6.6,0)}, x=1.35cm, y=4cm]
+    \draw[axe] (0,0) -- (4.35,0) node[right, etiq] {parties}; \draw[axe] (0,0) -- (0,1.08) node[above, etiq] {tirs à gauche}; \foreach \x/\t in {0/1,1/10,2/100,3/{1\,000},4/{10\,000}} {\draw (\x,-0.012) -- (\x,0.012); \node[etiq, anchor=north] at (\x,-0.02) {$\t$};} \foreach \y/\t in {0.3333/{\frac13},1/1} \node[etiq, anchor=east] at (-0.06,\y) {$\t$}; \draw[repere] (0,0.3333) -- (4.2,0.3333);
+    \draw[draw=bleuA, line width=1.3pt] plot coordinates {(0.000,1.000) (0.301,0.500) (0.477,0.333) (0.602,0.250) (0.699,0.200) (0.778,0.167) (0.845,0.143) (0.903,0.125) (0.954,0.222) (1.000,0.300) (1.041,0.364) (1.079,0.417) (1.114,0.462) (1.146,0.500) (1.176,0.533) (1.204,0.500) (1.230,0.471) (1.255,0.444) (1.279,0.421) (1.301,0.400) (1.322,0.381) (1.362,0.348) (1.380,0.333) (1.415,0.308) (1.447,0.286) (1.462,0.276) (1.491,0.258) (1.519,0.242) (1.556,0.222) (1.580,0.263) (1.602,0.300) (1.633,0.349) (1.663,0.391) (1.690,0.429) (1.716,0.404) (1.740,0.382) (1.771,0.356) (1.792,0.339) (1.820,0.318) (1.851,0.296) (1.875,0.280) (1.903,0.263) (1.929,0.306) (1.959,0.352) (1.982,0.385) (2.013,0.388) (2.037,0.367) (2.064,0.345) (2.093,0.323) (2.121,0.303) (2.146,0.286) (2.173,0.302) (2.199,0.342) (2.228,0.385) (2.253,0.363) (2.281,0.340) (2.307,0.320) (2.334,0.301) (2.362,0.309) (2.389,0.351) (2.415,0.369) (2.442,0.347) (2.468,0.327) (2.496,0.307) (2.522,0.315) (2.550,0.358) (2.576,0.353) (2.603,0.332) (2.630,0.311) (2.657,0.324) (2.684,0.364) (2.711,0.342) (2.738,0.322) (2.765,0.313) (2.792,0.354) (2.818,0.342) (2.845,0.321) (2.872,0.325) (2.899,0.353) (2.926,0.332) (2.953,0.312) (2.980,0.350) (3.006,0.336) (3.033,0.316) (3.060,0.350) (3.087,0.334) (3.114,0.317) (3.141,0.348) (3.168,0.327) (3.195,0.336) (3.221,0.336) (3.248,0.320) (3.275,0.342) (3.302,0.322) (3.329,0.345) (3.356,0.325) (3.382,0.345) (3.409,0.325) (3.436,0.343) (3.463,0.322) (3.490,0.338) (3.517,0.330) (3.544,0.332) (3.570,0.344) (3.597,0.324) (3.624,0.335) (3.651,0.342) (3.678,0.324) (3.705,0.332) (3.732,0.339) (3.758,0.337) (3.785,0.326) (3.812,0.329) (3.839,0.333) (3.866,0.336) (3.893,0.338) (3.919,0.340) (3.946,0.340) (3.973,0.340) (4.000,0.340)}; \node[font=\small] at (2.1,-0.276) {pénalty};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le même procédé, dans deux jeux. À gauche, les fréquences du premier joueur, de la trentième à la soixante-millième partie. À droite, elles se fixent.
+
+:::
+
+### Suivre ses regrets
+
+Le jeu fictif suppose que l'autre ne change pas. Existe-t-il une règle qui ne suppose **rien** ?
+
+::: {#def-ap-regret}
+## Regret global
+
+Après $T$ parties, où un joueur a fait les choix au hasard $x^1, \dots, x^T$ et l'autre $y^1, \dots, y^T$, le **regret global** du premier pour le choix $i$ est
+$$G_T(i) \ =\ \sum_{t = 1}^T \big[u(i, y^t) - u(x^t, y^t)\big] :$$
+ce qu'il aurait gagné de plus en faisant **toujours** $i$.
+:::
+
+Au chapitre 4, le regret allait d'un choix à un autre (@def-sg-regret). Celui-ci est plus grossier : il compare tout le passé à un seul choix. Il suffira.
+
+::: {#def-ap-suivre}
+## Suivre ses regrets
+
+À la partie $T + 1$, faire chaque choix avec une probabilité proportionnelle à $G_T(i)$, s'il est positif, et nulle sinon. Si aucun regret n'est positif, faire n'importe quoi.
+:::
+
+::: {#exm-ap-regrets}
+## Cinq parties, à la main
+
+Au pénalty, les deux joueurs suivent leurs regrets, comptés en points de réussite. Sans regret, on va à gauche. Suivre les cinq premières parties.
+:::
+
+**Résolution.** On note les regrets (gauche ; droite), après chaque partie.
+
+| Partie | Tireur | Gardien | Réussite | Regrets du tireur | Regrets du gardien |
+|:----:|:----:|:----:|:----:|:----:|:----:|
+| 1 | gauche | gauche | $50$ | $0$ ; $30$ | $0$ ; $-40$ |
+| 2 | droite | gauche | $80$ | $-30$ ; $30$ | $0$ ; $-20$ |
+| 3 | droite | gauche | $80$ | $-60$ ; $30$ | $0$ ; $0$ |
+| 4 | droite | gauche | $80$ | $-90$ ; $30$ | $0$ ; $20$ |
+| 5 | droite | droite | $60$ | $-60$ ; $30$ | $-20$ ; $20$ |
+
+**Résultat.** Le gardien met quatre parties à changer d'avis. C'est peu, et cela suffit : ses regrets ne grandissent pas plus vite.
+
+::: {#thm-ap-regret}
+## Les regrets s'effacent (d'après Hart et Mas-Colell)
+
+Soit $n$ le nombre de choix d'un joueur, et $L$ l'écart entre son plus grand et son plus petit gain. S'il suit ses regrets, alors, **quoi que fasse l'autre**, et pour tout $T$,
+$$\frac1T\,\max_i G_T(i) \ \le\ L\,\sqrt{\frac nT}.$$
+:::
+
+::: {.proof}
+Notons $r_i = u(i, y^{T + 1}) - u(x^{T + 1}, y^{T + 1})$ ce qui s'ajoute au regret de $i$ à la partie $T + 1$, et $a^+$ le nombre $a$ s'il est positif, $0$ sinon. Suivons la somme des carrés $\Phi_T = \sum_i \big(G_T(i)^+\big)^2$.
+
+*Un pas ne coûte presque rien.* On a toujours $(a + b)^+ \le |a^+ + b|$ : si $a + b \ge 0$, c'est que $a \le a^+$. Donc
+$$\Phi_{T + 1} \le \sum_i \big(G_T(i)^+ + r_i\big)^2 = \Phi_T + 2\sum_i G_T(i)^+\,r_i + \sum_i r_i^2.$$
+
+*Le terme du milieu est nul.* C'est évident si aucun regret n'est positif. Sinon, soit $S > 0$ la somme des $G_T(i)^+$. Par définition de la règle, $G_T(i)^+ = S\,x_i^{T + 1}$, et
+$$\sum_i G_T(i)^+\,r_i = S\Big[\sum_i x_i^{T + 1} u(i, y^{T + 1}) - u(x^{T + 1}, y^{T + 1})\Big] = 0.$$
+
+Chaque $|r_i|$ est au plus $L$. Donc $\Phi_{T + 1} \le \Phi_T + nL^2$, et $\Phi_T \le nTL^2$. Enfin, $\max_i G_T(i) \le \sqrt{\Phi_T} \le L\sqrt{nT}$.
+:::
+
+L'idée tient dans le terme nul. En partageant ses choix selon ses regrets, on se met à l'abri **avant** de savoir ce que fera l'autre : ce que l'on perd sur un regret se compense sur les autres.
+
+::: {#cor-ap-nulle}
+## Trouver la valeur sans la chercher
+
+Dans un jeu fini à somme nulle, si les deux joueurs suivent leurs regrets, le gain moyen du premier tend vers la valeur $V$ du jeu. La moyenne $\bar x_T$ de ses choix lui garantit un gain qui tend vers $V$, et de même pour le second.
+:::
+
+::: {.proof}
+Soit $\bar u_T$ le gain moyen du premier, et $e_1$, $e_2$ les majorants du théorème pour chacun. Le premier ne regrette presque rien : $\max_i u(i, \bar y_T) \le \bar u_T + e_1$. Le second non plus : $\min_j u(\bar x_T, j) \ge \bar u_T - e_2$. Or $\min_j u(\bar x_T, j) \le V \le \max_i u(i, \bar y_T)$. Donc $V - e_1 \le \bar u_T \le V + e_2$, puis $\min_j u(\bar x_T, j) \ge V - e_1 - e_2$ et $\max_i u(i, \bar y_T) \le V + e_1 + e_2$. Les deux erreurs tendent vers $0$.
+:::
+
+::: {#exm-ap-valeur}
+## Le pénalty, sans théorie
+
+Si tireur et gardien suivent leurs regrets, combien de parties faut-il, d'après le théorème, pour que le regret moyen soit sous $1$ point ? Qu'observe-t-on ?
+:::
+
+**Résolution.** $L = 90 - 50 = 40$ et $n = 2$ : il suffit que $40\,\sqrt{2/T} \le 1$, soit $T \ge 3\,200$. *En pratique*, il est de $0{,}96$ point après $100$ parties, et de $0{,}11$ après $10\,000$. La part des tirs à gauche est alors de $33\,\%$, celle des plongeons à gauche de $51\,\%$.
+
+**Résultat.** Deux joueurs qui ignorent tout du minimax, et même les gains de l'autre, le trouvent. La preuve du corollaire contient même une démonstration du théorème de von Neumann (@exr-ap-20).
+
+Hors de la somme nulle, le théorème reste vrai, mais son corollaire ne l'est plus : sans regrets, on n'est pas forcément à un équilibre de Nash. Avec les regrets plus fins du chapitre 4, Hart et Mas-Colell arrivent aux équilibres **corrélés**, dans tous les jeux [@HartMasColell2000; @HartMasColell2001]. Nous le signalons sans preuve.
+
+::: {#fig-ap-orgregle}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=52mm] (z) {On joue souvent, sans savoir calculer};
+  \node[decision, below=of z, text width=28mm, inner sep=0pt] (a) {Est-on une foule ?};
+  \node[boite=vertA, text width=50mm, right=of a] (a1) {\textbf{Imiter.} On va aux usages stables ;\\ sinon, on tourne autour};
+  \node[decision, below=of a, text width=28mm, inner sep=0pt] (b) {L'autre joue-t-il toujours pareil ?};
+  \node[boite=bleuA, text width=50mm, right=of b] (b1) {\textbf{Jeu fictif.} Répondre\\ à ses fréquences};
+  \node[boite=orA, text width=52mm, below=of b] (c) {\textbf{Suivre ses regrets.}\\ Une garantie, quoi qu'il fasse};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non, ou je ne sais pas} (c);
+\end{tikzpicture}
+```
+
+Organigramme : quelle règle, pour quelle garantie ?
+
+:::
+
+::: {.portrait nom="Julia Robinson" dates="1919 – 1985" lieux="Saint-Louis, San Diego, Berkeley" initiales="JR" image="images/portraits/juliarobinson.jpg" index="Robinson, Julia"}
+**Un an dans les jeux.** À neuf ans, la scarlatine, puis une fièvre rhumatismale, lui coûtent plus de deux années d'école et abîment son cœur. À Berkeley, elle étudie avec Alfred Tarski. Un règlement contre l'emploi des époux la tient longtemps à l'écart d'un vrai poste. Le cœur de son œuvre est ailleurs : le dixième problème de Hilbert, résolu en 1970 par Youri Matiassevitch à partir de ses idées. Elle est la première femme élue à la section de mathématiques de l'Académie des sciences des États-Unis, puis la première à présider la Société mathématique américaine.
+
+**Lien avec le chapitre.** Elle passe l'année 1949-1950 à la RAND, à Santa Monica. George Brown y a mis un prix sur une question : sa méthode conduit-elle toujours à la valeur d'un jeu à somme nulle ? Elle répond oui, en six pages.
+
+::: {.plusloin}
+@Robinson1951 ; la notice de Solomon Feferman [@Feferman1994].
+:::
+:::
+
+## Se tromper, longtemps {#sec-ap-longtemps}
+
+Il reste une question. S'il y a deux usages stables, le cerf et le lièvre, lequel verra-t-on ? L'imitation répond : celui près duquel on a commencé. C'est vrai pour un temps. Mais les gens se trompent.
+
+::: {#def-ap-erreurs}
+## Groupe qui se trompe
+
+Un jeu symétrique a deux choix, $A$ et $B$, et deux équilibres stricts. Un groupe de $N$ personnes y joue chaque jour. Le matin, chacun regarde la part de $A$ **la veille**. Si elle atteint le seuil $p^*$ à partir duquel $A$ est le meilleur, il veut faire $A$ ; sinon, $B$. Puis, avec une petite probabilité $\varepsilon$, indépendamment des autres, il **se trompe**, et fait le contraire.
+:::
+
+::: {#exm-ap-chasseurs}
+## Huit chasseurs
+
+Huit chasseurs, avec $p^* = \frac34$ pour le cerf, se trompent une fois sur vingt. Hier, tous chassaient le cerf. Combien de temps cet usage dure-t-il ? Et celui du lièvre ?
+:::
+
+**Résolution.** *Quitter le cerf.* Il faut moins de $6$ chasseurs de cerf le même jour, donc au moins $3$ erreurs sur $8$. Leur nombre suit une loi binomiale : la probabilité est
+$$a = \sum_{k = 3}^8 \binom8k\,0{,}05^k\,0{,}95^{8 - k} \approx 0{,}0058, \qquad\text{une fois tous les } 173 \text{ jours.}$$
+*Quitter le lièvre.* Il faut au moins $6$ erreurs : $c \approx 4{,}0 \times 10^{-7}$, une fois tous les $2{,}5$ millions de jours.
+
+**Résultat.** On quitte le cerf après une mauvaise semaine, et le lièvre presque jamais. Sur une très longue période, le groupe passe $\frac a{a + c} \approx 99{,}99\,\%$ de ses jours au lièvre.
+
+::: {#def-ap-longue}
+## Équilibre de longue durée
+
+Un équilibre est **de longue durée** si, quand $\varepsilon$ tend vers $0$, la part du temps que le groupe y passe, à la longue, tend vers $1$, quel que soit l'usage de départ.
+:::
+
+::: {#thm-ap-longue}
+## Les erreurs choisissent le moins risqué (d'après Kandori, Mailath, Rob et Young)
+
+Dans un groupe qui se trompe, supposons $p^* > \frac12$, et $N\,(2p^* - 1) > 1$. Alors $B$, l'équilibre le moins risqué, est de longue durée.
+:::
+
+::: {.proof}
+*Deux états.* Ce que chacun veut faire demain ne dépend que du côté du seuil où le groupe est aujourd'hui. Il n'y a donc que deux états, « on veut $A$ » et « on veut $B$ ». On passe du premier au second avec une probabilité $a$, toujours la même, et du second au premier avec une probabilité $c$.
+
+*La part du temps.* Si $\pi_t$ est la probabilité d'être au premier état le jour $t$, alors $\pi_{t + 1} = (1 - a)\,\pi_t + c\,(1 - \pi_t)$. L'écart $\pi_t - \frac c{a + c}$ est multiplié chaque jour par $1 - a - c$, strictement compris entre $-1$ et $1$ : $\pi_t$ tend vers $\frac c{a + c}$, quel que soit le départ, et la part moyenne du temps aussi.
+
+*Compter les erreurs.* Quitter $A$ demande au moins $k_A$ erreurs, le plus petit entier strictement supérieur à $N\,(1 - p^*)$. Quitter $B$ en demande au moins $k_B$, le plus petit entier supérieur ou égal à $N p^*$. La probabilité qu'il y ait au moins $k$ erreurs est comprise entre $\varepsilon^k\,(1 - \varepsilon)^{N}$ et $2^N \varepsilon^k$. Donc
+$$\frac c{a + c} \le \frac ca \le \frac{2^N}{(1 - \varepsilon)^N}\,\varepsilon^{k_B - k_A}.$$
+Or $k_A \le N\,(1 - p^*) + 1 < N p^* \le k_B$, d'après l'hypothèse. L'exposant est au moins $1$ : le quotient tend vers $0$.
+
+*Enfin*, $p^* > \frac12$ veut dire que $A$ n'est pas le meilleur choix face à quelqu'un que l'on croit à une chance sur deux : $B$ est le moins risqué (@def-re-choisir). Et quand on veut faire $B$, le nombre d'erreurs tend vers $0$.
+:::
+
+C'est la **troisième fois** que le moins risqué l'emporte. Au chapitre 2, il était au sommet de la colline du potentiel. Au chapitre 9, un petit doute y menait. Ici, ce sont des erreurs. Trois histoires sans rapport, et la même réponse : s'attendre à une chance sur deux est la croyance de celui qui ne sait rien.
+
+::: {#exm-ap-taille}
+## Le nombre fige
+
+Reprendre l'@exm-ap-chasseurs avec $4$ chasseurs, puis $12$.
+:::
+
+**Résolution.** *À quatre*, il faut $2$ erreurs pour quitter le cerf, $3$ pour quitter le lièvre : $71$ jours et $2\,078$ jours en moyenne. *À douze*, $4$ et $9$ : $447$ jours, et $2{,}7$ milliards de jours.
+
+**Résultat.** Un petit groupe change d'usage. Un grand reste où il est, et l'histoire y compte plus que la théorie. La longue durée est parfois **très** longue.
+
+::: {#exm-ap-logiciels}
+## Deux logiciels
+
+Dix collègues utilisent le logiciel $A$ ou $B$. Avec quelqu'un qui a le même, on gagne $3$ avec $A$, $2$ avec $B$ ; sinon, rien. Tous ont $B$, par habitude. Qu'attendre, avec une erreur sur vingt ?
+:::
+
+**Résolution.** $A$ est meilleur si $3x \ge 2\,(1 - x)$, soit $x \ge \frac25$. Quitter $B$ demande $4$ erreurs, quitter $A$ en demande $7$. Le premier événement arrive tous les $972$ jours environ, le second tous les $12$ millions de jours.
+
+**Résultat.** On passera à $A$ en moins de trois ans, et l'on n'en repartira pas. Ici, le moins risqué est aussi le meilleur pour tous. Rien ne garantit que ce soit toujours le cas, comme le lièvre le rappelle.
+
+::: {#fig-ap-orgorigine}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=54mm] (z) {J'observe un usage.\\ D'où vient-il ?};
+  \node[decision, below=of z, text width=28mm, inner sep=0pt] (a) {Est-il le seul stable ?};
+  \node[boite=vertA, text width=50mm, right=of a] (a1) {\textbf{Le jeu} l'explique :\\ on y revient toujours};
+  \node[decision, below=of a, text width=28mm, inner sep=0pt] (b) {Le groupe est-il petit, ou ancien ?};
+  \node[boite=orangeA, text width=50mm, right=of b] (b1) {\textbf{Les erreurs} l'expliquent :\\ c'est sans doute le moins risqué};
+  \node[boite=violetA, text width=54mm, below=of b] (c) {\textbf{L'histoire} l'explique :\\ il faut demander d'où l'on est parti};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c);
+\end{tikzpicture}
+```
+
+Organigramme : pourquoi fait-on ainsi, et pas autrement ?
+
+:::
+
+Kandori, Mailath, Rob et Young traitent des jeux et des règles bien plus généraux [@KandoriMailathRob1993; @Young1993]. Nous le signalons sans preuve.
+
+## Regards et données {#sec-ap-regards}
+
+::: {.donnees titre="Des groupes qui tournent"}
+Cason, Friedman et Hopkins ont fait jouer des groupes de $8$ personnes à des jeux du type pierre, papier, ciseaux, en $11$ séances [@CasonFriedmanHopkins2014]. Chacun peut changer de choix à tout instant, contre le groupe entier, pendant trois minutes. Les gains sont tels que l'équilibre est toujours $(25\,\% ; 25\,\% ; 50\,\%)$. Dans un jeu, la théorie prévoit que l'on s'en approche en tournant ; dans l'autre, que l'on s'en éloigne.
+
+| Jeu, changements lents | Pierre | Papier | Ciseaux | Tours dans le sens prévu | Dans l'autre sens |
+|:------------------------------|:-------:|:-------:|:-------:|:-------:|:-------:|
+| on devrait s'approcher | $23{,}6$ | $26{,}5$ | $50{,}0$ | $9{,}3$ | $0{,}9$ |
+| on devrait s'éloigner | $22{,}8$ | $28{,}1$ | $49{,}1$ | $8{,}3$ | $0{,}0$ |
+
+**Ce que l'on observe.** Les groupes **tournent**, dans le bon sens, et ne s'arrêtent pas, même dans le premier jeu. En moyenne, pourtant, ils sont presque à l'équilibre (parts en pour cent). Quand on ne peut changer qu'à des moments fixés d'avance, tous ensemble, on tourne beaucoup moins. (Nombres repris de la version des auteurs.)
+:::
+
+::: {#fig-ap-donnees}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.078cm]
+  \draw[axe] (0,0) -- (12,0); \draw[axe] (0,0) -- (0,62) node[above, etiq] {part, en \%}; \foreach \y in {25,50} {\draw[draw=grisA!25] (0,\y) -- (11.7,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\e/\a/\b/\n in {0.6/25/23.6/22.8/{pierre},4.4/25/26.5/28.1/{papier},8.2/50/50.0/49.1/{ciseaux}} {\fill[grisA!45] (\x,0) rectangle (\x+0.9,\e); \fill[vertA!70] (\x+1,0) rectangle (\x+1.9,\a); \fill[orangeA!65] (\x+2,0) rectangle (\x+2.9,\b); \node[etiq, anchor=north] at (\x+1.45,-1) {\n};}
+  \fill[grisA!45] (0.6,-14) rectangle (1,-11); \node[etiq, anchor=west] at (1.1,-12.5) {équilibre}; \fill[vertA!70] (3.6,-14) rectangle (4,-11); \node[etiq, anchor=west] at (4.1,-12.5) {on devrait s'approcher}; \fill[orangeA!65] (8.1,-14) rectangle (8.5,-11); \node[etiq, anchor=west] at (8.6,-12.5) {on devrait s'éloigner};
+\end{tikzpicture}
+```
+
+La moyenne est à l'équilibre. Le groupe, lui, n'y est presque jamais. D'après Cason, Friedman et Hopkins.
+
+:::
+
+::: {.donnees titre="Trois sortes de lézards"}
+Chez un petit lézard de l'Ouest américain, les mâles ont la gorge orange, bleue ou jaune, et trois façons de vivre [@SinervoLively1996]. Les orange prennent de grands territoires ; les bleus gardent leur femelle ; les jaunes se glissent chez les autres. L'orange l'emporte sur le bleu, le bleu sur le jaune, le jaune sur l'orange. Suivis de 1990 à 1995, les bleus dominent, puis les orange, puis les jaunes, et de nouveau les bleus. Six ans, c'est un seul tour. Mais personne n'a expliqué les règles aux lézards.
+:::
+
+::: {.critique titre="Ce que ces modèles ne disent pas"}
+**Que mesure un gain ?** Pour un lézard, un nombre de descendants : on peut le compter. Pour une personne, qu'est-ce que « réussir », et qui le voit ? On imite ce qui **paraît** réussir. Ceux qui ont tout perdu ne se montrent pas.
+
+**Rien de neuf n'apparaît.** Dans la réplication, un choix absent le reste. Dans la longue durée, on ne se trompe qu'entre deux choix. Or l'histoire des usages est aussi celle des inventions.
+
+**La longue durée est-elle à notre échelle ?** Pour huit chasseurs, $2{,}5$ millions de jours font près de sept mille ans. Un théorème sur l'infini peut être exact, et ne rien dire de ce que nous verrons.
+
+**Naturel n'est pas bon.** Que cent boulangers finissent par tricher n'est ni une justification, ni une fatalité. C'est une raison de changer le jeu.
+:::
+
+## Sur ordinateur {#sec-ap-numerique}
+
+### Deux foules qui se poursuivent
+
+```{r}
+#| label: ap-foules-r
+# un petit pas, plusieurs fois corrigé (méthode de Runge et Kutta)
+pas <- function(f, z, h) {
+  a <- f(z); b <- f(z + h/2 * a); c <- f(z + h/2 * b); d <- f(z + h * c)
+  z + h/6 * (a + 2*b + 2*c + d)
+}
+suivre <- function(f, z, duree, h = .01) {
+  M <- matrix(z, 1)
+  for (i in seq_len(round(duree / h))) { z <- pas(f, z, h); M <- rbind(M, z) }
+  M
+}
+# faucons et colombes, à partir de 10 % de faucons
+F <- suivre(function(x) x * (1 - x) * (2 - 3*x), .1, 5)
+unname(round(F[c(101, 201, 501), 1], 2))
+# attendu : 0.31 0.49 0.65
+
+# tireurs p, gardiens q
+foules <- function(z) c(z[1] * (1 - z[1]) * (3 - 6*z[2]),
+                        z[2] * (1 - z[2]) * (6*z[1] - 2))
+Z <- suivre(foules, c(.5, .5), 46)
+round(range(Z[, 1]), 2)                                 # attendu : 0.19 0.50
+constant <- function(z) z[1]^2 * (1 - z[1])^4 * z[2]^3 * (1 - z[2])^3
+signif(c(constant(Z[1, ]), constant(Z[nrow(Z), ])), 4)
+# attendu : 0.0002441 0.0002441
+round(colMeans(Z), 2)                                   # attendu : 0.33 0.50
+```
+
+### Des regrets, puis des erreurs
+
+```{python}
+#| label: ap-regrets-python
+import numpy as np
+from math import comb
+
+U = np.array([[50., 90.], [80., 60.]])        # réussite du tireur
+
+def suivre(regrets):                          # partager selon les regrets
+    r = np.maximum(regrets, 0)
+    return r/r.sum() if r.sum() > 0 else np.eye(len(r))[0]
+
+def apprendre(U, T):                          # à somme constante
+    n, m = U.shape
+    G, H, X, Y = np.zeros(n), np.zeros(m), np.zeros(n), np.zeros(m)
+    for t in range(T):
+        x, y = suivre(G), suivre(H)
+        G += U @ y - x @ U @ y                # regrets du tireur
+        H += x @ U @ y - x @ U                # regrets du gardien
+        X += x; Y += y
+    return (X[0]/T).round(2), (Y[0]/T).round(2), (max(G.max(), 0)/T).round(2)
+
+for T in (5, 100, 10000): print(T, *apprendre(U, T))
+# attendu : 5 0.2 0.8 6.0
+# attendu : 100 0.27 0.5 0.96
+# attendu : 10000 0.33 0.51 0.11
+
+# groupe de N personnes, seuil s : jours avant de quitter chaque usage
+def erreurs(N, k, eps):                       # au moins k erreurs
+    return sum(comb(N, j) * eps**j * (1 - eps)**(N - j)
+               for j in range(k, N + 1))
+
+def longue(N, s, eps):
+    k_A = int(np.floor(N*(1 - s) + 1e-9)) + 1; k_B = int(np.ceil(N*s - 1e-9))
+    a, c = erreurs(N, k_A, eps), erreurs(N, k_B, eps)
+    return k_A, k_B, round(1/a), round(1/c), round(a/(a + c), 4)
+
+print(longue(8, .75, .05))        # attendu : 3 6 173 2494884 0.9999
+print(longue(4, .75, .05))        # attendu : 2 3 71 2078 0.9668
+print(longue(10, .4, .05)[:3])    # attendu : 7 4 12197504
+```
+
+**Ce que montrent les nombres.** Les regrets s'effacent bien plus vite que le théorème ne le garantit, et la durée d'un usage dépend énormément du nombre de personnes. Une différence d'**une** erreur, sur quatre personnes, suffit déjà à donner $97\,\%$ du temps au lièvre.
+
+## Synthèse {#sec-ap-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Choix stable** : quelques intrus y gagnent moins. C'est un peu plus que Nash, un peu moins que strict.
+- **Imiter** ceux qui réussissent élimine les choix dominés, et mène aux usages stables voisins.
+- **Bon pour qui ?** L'imitation mène vers ce qui bat le voisin, non vers ce qui est bon pour tous.
+- **Tourner** : une foule peut ne jamais s'arrêter. Sa moyenne, elle, est à l'équilibre.
+- **Suivre ses regrets** les efface, quoi que fasse l'autre. À deux, à somme nulle, on trouve la valeur du jeu.
+- **Des erreurs rares** choisissent, à la longue, l'équilibre le moins risqué.
+- **L'histoire** compte : dans un grand groupe, on reste où l'on a commencé.
+:::
+
+La @fig-ap-demonstrations montre l'ordre des démonstrations, et le @tbl-ap-methodes rassemble les méthodes.
+
+::: {#fig-ap-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Lyapunov\\ (\emph{Mathématiques 3})};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Un usage stable}\\ attire la foule};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Choix stable} :\\ deux conditions};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Règle d'indifférence\\ (chapitre 3)};
+  \node[boite=violetA, text width=37mm, right=of a2] (b2) {\textbf{Tourner} : seule\\ la moyenne y est};
+  \node[boite=vertA, text width=37mm, right=of b2] (c2) {\textbf{Imiter} :\\ la réplication};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Somme nulle, valeur\\ (chapitre 3)};
+  \node[boite=orangeA, text width=37mm, right=of a3] (b3) {\textbf{Sans regret},\\ on trouve la valeur};
+  \node[boite=orangeA, text width=37mm, right=of b3] (c3) {\textbf{Longue durée} :\\ compter les erreurs};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (c1) -- (b1); \draw[fleche] (c2.north west) -- (b1.south east); \draw[fleche] (a2) -- (b2); \draw[fleche] (c2) -- (b2); \draw[fleche] (a3) -- (b3); \draw[fleche] (a1.south east) -- (b2.north west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les regrets et les erreurs se traitent à part, avec des outils élémentaires.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Un usage résiste-t-il ? | Deux conditions (@fig-ap-orgstable) | |
+| Où va la foule ? | Le signe de l'écart (@exm-ap-vitesse) | `suivre()` |
+| Tourne-t-elle ? | Chercher un produit constant (@exm-ap-penalty) | `constant()` |
+| Comment jouer sans rien savoir ? | Tenir le compte des regrets (@exm-ap-regrets) | `apprendre()` |
+| Quel usage, à la longue ? | Compter les erreurs (@exm-ap-chasseurs) | `longue()` |
+
+: Méthodes du chapitre {#tbl-ap-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** Les choix dominés, que l'imitation élimine aussi.
+- **Chapitre 2.** Les jeux de potentiel ; la chasse au cerf.
+- **Chapitre 3.** Le pénalty ; une population qui ressemble à un tirage au sort.
+- **Chapitre 4.** Les regrets, et les équilibres corrélés.
+- **Chapitre 9.** Un petit doute, qui choisit lui aussi le moins risqué.
+- ***Mathématiques 3*, chapitre 10.** Stabilité, fonctions de Lyapunov.
+- **Chapitre 12.** Et si l'on pouvait signer ?
+:::
+
+**Retour au problème.** *Arrive-t-on à un équilibre sans réfléchir ?* Souvent. Des foules qui imitent, des joueurs qui se souviennent, et même des lézards, s'en approchent. Parfois, ils tournent autour, et seule leur moyenne lui donne raison. *Auquel arrive-t-on ?* À celui près duquel on était, puis, très longtemps après, au moins risqué. Les dix premiers chapitres demandaient beaucoup d'intelligence aux joueurs. Celui-ci montre qu'une partie de leurs résultats n'en a pas besoin, et que l'autre en dépend vraiment. Savoir laquelle est laquelle vaut bien un détour par les lézards. Reste une hypothèse que nous n'avons jamais quittée : chacun pour soi. Le chapitre 12 l'abandonne.
+
+## Questions de compréhension {#sec-ap-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « L'évolution conduit au meilleur résultat pour le groupe. »
+
+*Réponse.* Faux. Elle conduit vers ce qui fait mieux que le voisin. Les cent boulangers s'imitent, et s'appauvrissent.
+
+**Question 2.** « Tout équilibre de Nash symétrique est stable. »
+
+*Réponse.* Faux. Sur la route, « une moitié de chaque côté » ne l'est pas.
+
+**Question 3.** « Si une moyenne est à l'équilibre, c'est que l'on y joue. »
+
+*Réponse.* Faux. Les tireurs et les gardiens tournent autour sans y passer.
+
+**Question 4.** « Pour bien jouer, il faut prévoir ce que fera l'autre. »
+
+*Réponse.* Pas forcément. Celui qui suit ses regrets ne prévoit rien, et fait à la longue aussi bien que le meilleur choix fixe.
+
+**Question 5.** « Les erreurs ne font que du bruit autour de l'équilibre. »
+
+*Réponse.* Faux. Très rares, elles décident à la longue **quel** équilibre on voit.
+
+**Question 6.** « Si un usage dure depuis longtemps, c'est qu'il est le meilleur. »
+
+*Réponse.* Faux. Il peut être seulement difficile à quitter, ou le moins risqué.
+
+## Exercices corrigés {#sec-ap-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Des usages stables
+
+::: {#exr-ap-01}
+## Des blessures plus graves
+
+L'enjeu est de $6$, une blessure coûte $10$. Quelle est la part de faucons stable ? Que gagne chacun ?
+:::
+
+**Solution.** Faucon contre faucon : $-2$. L'écart est $-2x + 6\,(1 - x) - 3\,(1 - x) = 3 - 5x$ : $x = \frac35$, le rapport de l'enjeu à la blessure. Une colombe gagne $3 \times \frac25 = 1{,}2$, et un faucon aussi.
+
+::: {#exr-ap-02}
+## Un enjeu qui en vaut la peine
+
+L'enjeu est de $6$, une blessure ne coûte que $4$. Quel est l'usage stable ? Est-il bon ?
+:::
+
+**Solution.** Deux faucons gagnent $\frac{6 - 4}2 = 1$ chacun. Le faucon rapporte toujours plus : contre un faucon, $1 > 0$ ; contre une colombe, $6 > 3$. Il domine : tous faucons, et $1$ chacun, au lieu de $3$. C'est un dilemme.
+
+::: {#exr-ap-03}
+## Le propriétaire (d'après Maynard Smith)
+
+Dans le jeu de l'@exm-ap-faucons, l'un des deux est arrivé le premier. Une troisième conduite, le « bourgeois », fait le faucon s'il est chez lui, la colombe sinon. On est chez soi une fois sur deux. Montrer que, dans une foule de bourgeois, faucons et colombes gagnent strictement moins.
+:::
+
+**Solution.** *Bourgeois entre eux* : jamais de combat ; $\frac12 \times 4 = 2$. *Un faucon chez les bourgeois* : une fois sur deux, l'autre se bat, $-1$ ; sinon il fuit, $4$ : en moyenne $1{,}5$. *Une colombe* : une fois sur deux, $0$ ; sinon, deux colombes partagent, $2$ : en moyenne $1$. Donc $2 > 1{,}5 > 1$. Une différence sans importance, qui est arrivé le premier, supprime les combats. C'est le signal commun du chapitre 4, trouvé cette fois sans meneur.
+
+::: {#exr-ap-04}
+## La seconde condition
+
+Un choix $A$ rapporte $2$ contre $A$ et $1$ contre $B$ ; $B$ rapporte $2$ contre $A$ et $x$ contre $B$. Pour quels $x$ le choix $A$ est-il stable ?
+:::
+
+**Solution.** Contre $A$, $A$ et $B$ font aussi bien : la première condition est une égalité. Soit un intrus qui fait $B$ avec probabilité $r > 0$. Contre lui, $A$ rapporte $r\,(1 - x)$ de plus que $B$, donc $u(A, q) - u(q, q) = r \times r\,(1 - x)$. Il faut $x < 1$.
+
+::: {#exr-ap-05}
+## Trop coopérer
+
+La règle « donnant-donnant » du chapitre 6 est-elle stable, au sens de la @def-ap-stable, face à la règle « toujours coopérer » ?
+:::
+
+**Solution.** Non. Entre elles, les deux règles coopèrent toujours : elles gagnent la même chose contre l'une et contre l'autre. La seconde condition demande une différence, et il n'y en a pas. Les naïfs ne sont pas chassés. Ils peuvent se multiplier par hasard, et ouvrir la porte aux tricheurs.
+
+::: {#exr-ap-06}
+## Autant de filles que de garçons
+
+Dans une espèce, chaque enfant a un père et une mère. Une part $m$ des naissances est masculine. Combien d'enfants un mâle a-t-il, comparé à une femelle ? Quelle est la part stable ?
+:::
+
+**Solution.** Tous les mâles ensemble ont autant d'enfants que toutes les femelles ensemble. Un mâle en a donc $\frac{1 - m}m$ fois autant qu'une femelle. Si $m < \frac12$, les mâles en ont plus : ceux qui font des fils ont plus de petits-enfants, et $m$ augmente. L'inverse au-delà. On va vers $\frac12$, même si un seul mâle suffirait à dix femelles. Là encore, ce n'est pas « pour l'espèce ».
+
+### Imiter
+
+::: {#exr-ap-07}
+## Des vitesses
+
+Pour les faucons et les colombes, calculer $x'$ pour $x = 0{,}1$, $0{,}5$ et $0{,}9$. Où va-t-on le plus vite ?
+:::
+
+**Solution.** $0{,}09 \times 1{,}7 = 0{,}153$ ; $0{,}25 \times 0{,}5 = 0{,}125$ ; $0{,}09 \times (-0{,}7) = -0{,}063$. Vite au début, car l'avantage est grand ; lentement près de $\frac23$, car il disparaît.
+
+::: {#exr-ap-08}
+## Un lièvre plus maigre
+
+Dans l'@exm-ap-cerf, le lièvre ne vaut plus que $1$. Où est la frontière entre les deux usages ? Et si le lièvre est payé $3{,}8$ ?
+:::
+
+**Solution.** $4x - 1 = 0$ : $x = \frac14$. Le cerf attire maintenant les trois quarts des départs. Avec $3{,}8$ : $x = 0{,}95$. Presque tout mène au lièvre, alors que le cerf vaut toujours plus.
+
+::: {#exr-ap-09}
+## Une nouveauté
+
+Une nouvelle façon de faire rapporte toujours $s$ de plus que l'ancienne. Montrer que $\ln\frac x{1 - x}$ augmente de $s$ par unité de temps. Combien de temps pour passer de $1\,\%$ à $50\,\%$, puis de $50\,\%$ à $99\,\%$, avec $s = 0{,}1$ ?
+:::
+
+**Solution.** $\frac{x'}x = s\,(1 - x)$ et $\frac{(1 - x)'}{1 - x} = -s x$ : la différence est $s$. De $1\,\%$ à $50\,\%$, le logarithme passe de $-\ln 99$ à $0$ : $\frac{\ln 99}{0{,}1} \approx 46$. Autant de $50$ à $99\,\%$. La courbe est un S : longtemps rien, puis tout d'un coup, puis les derniers traînent.
+
+::: {#exr-ap-10}
+## Quand tout le monde gagne plus
+
+On ajoute $10$ à tous les gains d'un jeu. Que change la réplication ? Et si l'on multiplie tous les gains par $2$ ?
+:::
+
+**Solution.** Ajouter $10$ augmente autant $u(i, x)$ et $u(x, x)$ : rien ne change. Multiplier par $2$ double les vitesses : le même chemin, deux fois plus vite. Seules comptent les différences.
+
+::: {#exr-ap-11}
+## Trois choix, dont un mauvais
+
+Aux faucons et aux colombes s'ajoute le « peureux », qui fuit toujours, même devant une colombe, et gagne $0$. Une colombe qui le rencontre gagne $4$. Que devient la foule, si tous sont présents au départ ?
+:::
+
+**Solution.** Contre une foule $x$ où il reste des colombes ou des peureux, une colombe gagne $2x_C + 4x_P > 0$. Mais contre un faucon, elle ne gagne que $0$, comme le peureux : la domination n'est pas stricte, et la @prp-ap-mauvais ne s'applique pas. Regardons pourtant $\ln\frac{x_P}{x_C}$ : sa dérivée est $-(2x_C + 4x_P) < 0$. Le peureux recule toujours par rapport à la colombe. Ou bien ce recul est sans fin, et il disparaît. Ou bien il se ralentit jusqu'à s'arrêter, ce qui demande que $2x_C + 4x_P$ devienne négligeable : il disparaît aussi. Il ne reste que des faucons et des colombes, et l'on revient aux deux tiers.
+
+::: {#exr-ap-12}
+## Arrêter les tricheurs
+
+Dans l'@exm-ap-boulangers, une amende $f$ est prise à chaque tricheur à chaque rencontre. À partir de quelle amende les honnêtes gagnent-ils, en partant de $90\,\%$ ? de $10\,\%$ ? Conclure.
+:::
+
+**Solution.** L'écart en faveur des tricheurs est $1 + c - f$. Partant de $c = 0{,}9$, il faut $f > 1{,}9$. Alors $c$ augmente, et l'écart aussi, jusqu'à $2 - f$ : pour aller jusqu'à $1$, il faut $f \ge 2$. Partant de $0{,}1$, une amende de $1{,}2$ suffit à **commencer**, mais on s'arrête à $c = f - 1 = 0{,}2$. Entre $1$ et $2$, la foule est mélangée, et ce mélange est stable : plus il y a d'honnêtes, plus il est tentant de les tromper.
+
+### Tourner et se souvenir
+
+::: {#exr-ap-13}
+## Retrouver la ronde
+
+Dans l'@exm-ap-penalty, la foule part de $\big(\frac12, \frac12\big)$. Montrer qu'elle passe, quand $q = \frac12$, par une seule autre valeur de $p$, et la trouver.
+:::
+
+**Solution.** Pour $q = \frac12$, il faut $p^2\,(1 - p)^4 = \frac1{64}$, soit $p\,(1 - p)^2 = \frac18$. On connaît la solution $p = \frac12$ : $p^3 - 2p^2 + p - \frac18 = \big(p - \frac12\big)\big(p^2 - \frac32\,p + \frac14\big)$. Le second facteur s'annule en $\frac{3 - \sqrt5}4 \approx 0{,}191$ (l'autre racine dépasse $1$). La part des tirs à gauche varie donc de $19$ à $50\,\%$.
+
+::: {#exr-ap-14}
+## Une victoire double
+
+À pierre, papier, ciseaux avec $g = 2$, la foule est $(0{,}5 ; 0{,}3 ; 0{,}2)$ (pierre, papier, ciseaux). Que gagne chaque choix ? Le produit des parts augmente-t-il ?
+:::
+
+**Solution.** Pierre : $2 \times 0{,}2 - 0{,}3 = 0{,}1$. Papier : $2 \times 0{,}5 - 0{,}2 = 0{,}8$. Ciseaux : $2 \times 0{,}3 - 0{,}5 = 0{,}1$. Moyenne : $0{,}05 + 0{,}24 + 0{,}02 = 0{,}31$. Le logarithme du produit a pour dérivée $1{,}0 - 0{,}93 = 0{,}07 > 0$. Il augmente, un peu : on s'approche en tournant.
+
+::: {#exr-ap-15}
+## Se croiser sans fin
+
+Sur la route de l'@exm-ap-route, deux conducteurs suivent le jeu fictif. À la première rencontre, l'un va à droite et l'autre à gauche. En cas d'égalité des fréquences, chacun change de côté. Que se passe-t-il ? Vers quoi vont les fréquences ?
+:::
+
+**Solution.** *Rencontre 2* : chacun a vu l'autre de l'autre côté, et va l'y rejoindre : ils se croisent encore. *Ensuite*, les fréquences sont à égalité, chacun change, et ainsi de suite. Ils vont vers $\frac12$, $\frac12$ : c'est bien un équilibre de Nash, celui où l'on se croise bien une fois sur deux. Mais eux se manquent **à chaque fois**. Les fréquences convergent ; la conduite, non.
+
+::: {#exr-ap-16}
+## Un seul regard en arrière
+
+Dans le jeu fictif, montrer qu'un choix strictement dominé n'est plus jamais joué après la première partie.
+:::
+
+**Solution.** Une meilleure réponse à des fréquences est une meilleure réponse à un choix au hasard. Un choix strictement dominé ne l'est jamais (chapitre 1). Le jeu fictif élimine donc tout de suite, là où l'imitation élimine peu à peu.
+
+::: {#exr-ap-17}
+## Tenir les comptes
+
+Un joueur a deux choix, de gains inconnus de nous. Après quatre parties, il a gagné $1$, $0$, $2$, $1$. Avec le premier choix à chaque fois, il aurait gagné $2$, $0$, $1$, $3$ ; avec le second, $1$, $1$, $2$, $0$. Que fait-il ensuite, s'il suit ses regrets ? Et si le second total avait été $5$ ?
+:::
+
+**Solution.** Il a gagné $4$. Regrets : $6 - 4 = 2$ et $4 - 4 = 0$. Il fait le premier choix, à coup sûr. Avec $5$ : regrets $2$ et $1$. Il fait le premier avec probabilité $\frac23$, le second avec $\frac13$.
+
+::: {#exr-ap-18}
+## Combien de parties ?
+
+À pierre, papier, ciseaux ($g = 1$), combien de parties faut-il, d'après le @thm-ap-regret, pour que le regret moyen soit au plus $0{,}1$ ? Pour le diviser encore par $2$ ?
+:::
+
+**Solution.** $L = 2$, $n = 3$ : $2\sqrt{3/T} \le 0{,}1$ donne $T \ge 1\,200$. Pour diviser par $2$, il faut quatre fois plus de parties : $4\,800$.
+
+### Regrets et longue durée
+
+::: {#exr-ap-19}
+## Suivre le meilleur, et se faire avoir
+
+Un joueur choisit pile ou face ; il gagne $1$ s'il fait comme l'autre, $0$ sinon. Il joue toujours le choix qui **aurait** le mieux réussi jusqu'ici. Montrer que l'autre, s'il le sait, peut le faire perdre à chaque partie. Que vaut alors son regret moyen ?
+:::
+
+**Solution.** L'autre sait ce que le joueur va faire, et fait le contraire : gain nul. Sur $T$ parties, l'autre a montré l'un des deux côtés au moins $\frac T2$ fois : ce choix fixe aurait rapporté au moins $\frac T2$. Le regret moyen reste au moins $\frac12$. Suivre ses regrets, au contraire, **partage** ses choix quand deux regrets sont proches : on ne peut plus être deviné.
+
+::: {#exr-ap-20}
+## Le minimax, par l'usage
+
+Dans un jeu fini à somme nulle, notons $\underline V = \max_x \min_j u(x, j)$ et $\overline V = \min_y \max_i u(i, y)$. On ne suppose **pas** qu'ils sont égaux. Montrer $\underline V \le \overline V$, puis l'égalité, à l'aide du @thm-ap-regret.
+:::
+
+**Solution.** Pour tous $x$ et $y$, $\min_j u(x, j) \le u(x, y) \le \max_i u(i, y)$ : d'où $\underline V \le \overline V$. Faisons jouer deux joueurs qui suivent leurs regrets. Comme dans la preuve du @cor-ap-nulle, $\max_i u(i, \bar y_T) - \min_j u(\bar x_T, j) \le e_1 + e_2$. Donc $\overline V - \underline V \le e_1 + e_2$ pour tout $T$, et $e_1 + e_2$ tend vers $0$ : $\overline V = \underline V$. C'est le théorème de von Neumann, sans point fixe et sans séparation.
+
+::: {#exr-ap-21}
+## Un cerf plus gras
+
+Le cerf vaut $5$, le lièvre $3$. Dix chasseurs. Combien d'erreurs pour quitter chaque usage ? Lequel est de longue durée ?
+:::
+
+**Solution.** Seuil : $\frac35$. Quitter le cerf : moins de $6$ chasseurs de cerf, soit $5$ erreurs. Quitter le lièvre : $6$ erreurs. C'est encore le lièvre, mais de justesse. À partir de $6$ pour le cerf, le seuil est $\frac12$, et la balance penche de l'autre côté au-delà.
+
+::: {#exr-ap-22}
+## Une chaîne à deux états
+
+On quitte $A$ avec probabilité $0{,}01$ par jour, $B$ avec probabilité $0{,}002$. Quelle part du temps passe-t-on en $A$, à la longue ? Partant de $A$, quelle est la probabilité d'y être le lendemain ? après $100$ jours ?
+:::
+
+**Solution.** $\frac{0{,}002}{0{,}012} = \frac16$. Le lendemain : $0{,}99$. Après $100$ jours : $\frac16 + \frac56 \times 0{,}988^{100} \approx 0{,}167 + 0{,}833 \times 0{,}299 \approx 0{,}42$. Le départ s'oublie, lentement.
+
+::: {#exr-ap-23}
+## Des voisins qui comptent plus
+
+Cent personnes habitent autour d'un lac. Chacune ne regarde que ses deux voisins, et fait $A$ si l'un d'eux au moins le faisait la veille. Tous font $B$. Montrer que deux erreurs bien placées suffisent pour que $A$ gagne tout le monde. Comparer avec un groupe où l'on regarde les cent personnes, de seuil $0{,}4$.
+:::
+
+**Solution.** *Sur le cercle* : si deux voisins se trompent le même jour et font $A$, chacun a un voisin en $A$ : ils continuent, et leurs voisins les rejoignent. $A$ gagne deux personnes par jour, sans autre erreur : **deux** erreurs suffisent, à côté l'une de l'autre. *Si l'on regarde tout le monde*, il en faut $40$ le même jour. La forme des rencontres peut compter plus que le nombre : les usages passent par les voisins.
+
+::: {#exr-ap-24}
+## Synthèse : deux monnaies au marché
+
+Dix marchands d'un marché de village acceptent l'ancienne monnaie $B$ ou la nouvelle, $A$. Deux marchands qui acceptent la même gagnent $3$ s'il s'agit de $A$, plus commode, $2$ s'il s'agit de $B$ ; sinon, $0$.
+
+1. Quels sont les usages stables ? À partir de quelle part de marchands en $A$ a-t-on intérêt à prendre $A$ ?
+2. La foule s'imite. Où va-t-elle, selon son départ ?
+3. Tous sont en $B$. Chaque jour, chacun regarde le marché de la veille, et se trompe une fois sur vingt. Combien d'erreurs pour passer à $A$ ? pour en revenir ? Quel est l'usage de longue durée ?
+4. Des voyageurs s'installent : $v$ places sur dix sont tenues par des gens qui n'ont que $B$. Les marchands regardent les dix places. Refaire le compte, pour $v = 2$ et $v = 5$.
+5. Le village veut passer à $A$ sans attendre. Combien de marchands faut-il convaincre, le même jour ? Pour combien de temps ?
+:::
+
+**Solution.** *1.* Tous en $A$, tous en $B$ : stricts, donc stables. $3x \ge 2\,(1 - x)$ pour $x \ge \frac25$. À $\frac25$ exactement, un équilibre qui n'est pas stable.
+
+*2.* $x' = x\,(1 - x)\,(5x - 2)$ : vers $A$ au-dessus de $40\,\%$, vers $B$ en dessous. Partie de $0$, elle y reste.
+
+*3.* Pour quitter $B$ : $4$ erreurs, tous les $972$ jours en moyenne. Pour quitter $A$ : $7$ erreurs, tous les $12$ millions de jours. $A$ est de longue durée : le moins risqué, et ici le meilleur.
+
+*4.* Il faut toujours $4$ places en $A$ pour vouloir $A$ ; il y a $10 - v$ marchands. *Quitter $B$* : $4$ erreurs, mais parmi $10 - v$ personnes. *Quitter $A$* : il faut descendre à $3$, soit $7 - v$ erreurs. Pour $v = 2$ : $4$ contre $5$ ; $A$ reste de longue durée, mais on l'attend $2\,690$ jours au lieu de $972$. Pour $v = 5$ : $4$ contre $2$. **La balance penche** : c'est $B$, et si l'on passait à $A$, on le quitterait au bout de $44$ jours. Le partage se fait à $v = 3$, où les deux comptes sont égaux (@fig-ap-monnaies).
+
+*5.* Quatre marchands sur dix, le même jour, et **un seul jour** suffit, si personne ne se trompe : le lendemain, tous ont intérêt à prendre $A$. Le village n'a pas à payer longtemps, ni tout le monde. Il a à payer **assez de monde à la fois**. Avec cinq places de voyageurs, il faudrait recommencer souvent.
+
+**Interprétation.** Le même jeu a trois réponses. L'imitation dit que l'ancienne monnaie dure toujours. Les erreurs disent qu'elle finira par céder. Et l'autorité peut faire en un jour ce que les erreurs font en trois ans. Mais quelques personnes qui ne changent jamais suffisent à retourner la réponse : ce ne sont pas les plus nombreux qui décident, ce sont ceux qui ne bougent pas.
+
+::: {#fig-ap-monnaies}
+
+```{=latex}
+\begin{tikzpicture}[x=1.35cm, y=0.62cm]
+  \fill[vertA!12] (-0.4,0) rectangle (3,7.6); \fill[orangeA!14] (3,0) rectangle (6.4,7.6); \draw[axe] (-0.4,0) -- (6.9,0) node[right, etiq] {voyageurs $v$}; \draw[axe] (-0.4,0) -- (-0.4,8.1) node[above, etiq] {erreurs nécessaires}; \foreach \y in {2,4,6} {\draw[draw=grisA!22] (-0.4,\y) -- (6.4,\y); \node[etiq, anchor=east] at (-0.45,\y) {$\y$};} \foreach \x in {0,...,6} \node[etiq, anchor=north] at (\x,-0.1) {$\x$};
+  \draw[draw=bleuA, line width=1.5pt] (0,4) -- (6,4); \foreach \x in {0,...,6} \fill[bleuA] (\x,4) circle (2.4pt); \draw[draw=rougeA, line width=1.5pt] (0,7) -- (6,1); \foreach \x in {0,...,6} \fill[rougeA] (\x,7-\x) circle (2.4pt);
+  \node[etiq, text=bleuA, anchor=south] at (5.2,4.1) {quitter $B$}; \node[etiq, text=rougeA, anchor=west] at (0.6,6.75) {quitter $A$}; \node[font=\small, text=vertA!60!black] at (1.3,1) {nouvelle monnaie}; \node[font=\small, text=orangeA!80!black] at (4.3,0.6) {ancienne monnaie};
+\end{tikzpicture}
+```
+
+L'usage de longue durée est celui qu'il faut le plus d'erreurs pour quitter. Au-delà de trois personnes qui ne changent jamais, tout bascule.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ap-c1}
+## Une part de faucons
+
+Enjeu $2$, blessure $8$. Quelle est la part stable de faucons ?
+:::
+
+*Réponse.* $\frac14$.
+
+::: {#exr-ap-c2}
+## Un écart
+
+Dans l'@exm-ap-faucons, une foule compte $80\,\%$ de faucons. Qui réussit le mieux, et de combien ?
+:::
+
+*Réponse.* Les colombes, de $0{,}4$.
+
+::: {#exr-ap-c3}
+## Une frontière
+
+Cerf $5$, lièvre $2$. À partir de quelle part de chasseurs de cerf la foule va-t-elle au cerf ?
+:::
+
+*Réponse.* $40\,\%$.
+
+::: {#exr-ap-c4}
+## Une nouveauté rapide
+
+Avantage $s = 0{,}5$. Combien de temps pour passer de $10\,\%$ à $90\,\%$ ?
+:::
+
+*Réponse.* $\frac{2\ln 9}{0{,}5} \approx 8{,}8$.
+
+::: {#exr-ap-c5}
+## Des regrets
+
+Regrets $3$, $-2$ et $1$. Avec quelles probabilités joue-t-on ?
+:::
+
+*Réponse.* $\frac34$, $0$, $\frac14$.
+
+::: {#exr-ap-c6}
+## Une garantie
+
+$L = 10$, $n = 4$, $T = 400$. Quel regret moyen, au plus ?
+:::
+
+*Réponse.* $10\sqrt{0{,}01} = 1$.
+
+::: {#exr-ap-c7}
+## Compter
+
+Vingt personnes, seuil $0{,}7$ pour $A$. Combien d'erreurs pour quitter $A$ ? $B$ ?
+:::
+
+*Réponse.* $7$ ; $14$.
+
+::: {#exr-ap-c8}
+## À la longue
+
+On quitte $A$ avec probabilité $0{,}03$, $B$ avec probabilité $0{,}01$. Quelle part du temps en $A$ ?
+:::
+
+*Réponse.* $\frac14$.
