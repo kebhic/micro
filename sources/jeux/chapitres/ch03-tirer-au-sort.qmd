@@ -1,0 +1,1276 @@
+# Tirer au sort {#sec-ts}
+
+```{r}
+#| label: ts-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Le ballon est posé à onze mètres. Le tireur, un gaucher, est plus à l'aise vers sa droite. Le gardien le sait. Le tireur sait que le gardien le sait. Il pourrait donc viser à gauche. Mais cela aussi, le gardien peut y penser.
+
+Au chapitre 2, on cherchait un point où personne ne regrette. Ici, il n'y en a pas : quel que soit le côté choisi, l'un des deux, après coup, aurait préféré l'autre. Que faire quand toute habitude est une faiblesse ? Ne pas en avoir. Laisser une pièce décider. Mais quelle pièce ? Une pièce **équilibrée** ne serait pas la bonne.
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi se rendre imprévisible ? Et comment, au juste ?
+:::
+
+La réponse surprend presque tout le monde. Quand on tire au sort, on ne cherche pas à gagner plus. On cherche à **ne pas être deviné**. Il en découle une règle étrange, qui est le fil du chapitre : mes chances ne se règlent pas sur **mes** gains, mais sur ceux de **l'autre**.
+
+Le hasard sert aussi hors des stades. Il explique qu'un contrôleur passe un jour sur quatre, qu'un joueur mise avec une mauvaise main, qu'un magasin fasse des soldes sans prévenir. Il permet enfin de payer une dette : *Microéconomie 2* avait laissé deux vendeurs sans équilibre, et un théorème à moitié démontré.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, théorème ou corollaire est démontré. Trois résultats viennent de *Mathématiques 3* : l'existence d'un équilibre dans tout jeu fini, le théorème de Kakutani et le théorème du minimax. Quatre faits sont signalés sans preuve, et le texte le dit chaque fois.
+
+**Outils mathématiques.** Des moyennes pondérées. Une fonction de répartition : $F(p)$ est la probabilité d'un prix inférieur ou égal à $p$. L'intégrale, pour un prix moyen. Les gains sont des utilités espérées (*Microéconomie avancée*, chapitre 4) : c'est ce qui permet d'en faire des moyennes.
+
+::: {#fig-ts-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-ts-imprevisible} Imprévisible}\\ choisir\\ ses chances};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ts-indifference} Indifférent}\\ la règle\\ qui fixe les chances};
+  \node[boite=grisA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ts-trouver} Trouver}\\ tous les\\ équilibres};
+  \node[boite=rougeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ts-nulle} Somme nulle}\\ prudence\\ et bluff};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ts-prix} Des prix}\\ soldes,\\ capacités};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ts-lire} Que veut dire}\\ « tirer au sort » ?};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1713" lieu="Paris"}
+Dans le livre de Montmort, une solution qui mélange des choix, pour un jeu de cartes : la première que l'on connaisse. Elle est d'un ami, Waldegrave [@Montmort1713; @BellhouseFillion2015].
+:::
+
+::: {.jalon an="1897" lieu="Giornale degli Economisti"}
+Edgeworth montre que des vendeurs aux capacités limitées n'ont pas de prix d'équilibre [@Edgeworth1897].
+:::
+
+::: {.jalon an="1928" lieu="Allemagne"}
+John von Neumann démontre qu'avec le hasard, tout jeu à deux joueurs et à somme nulle a une valeur [@vonNeumann1928].
+:::
+
+::: {.jalon an="1950" lieu="Princeton"}
+John Nash étend l'existence à tous les jeux finis [@Nash1950].
+:::
+
+::: {.jalon an="1971" lieu="Stanford"}
+Robert Wilson montre que, sauf exception, le nombre d'équilibres est impair [@Wilson1971]. Harsanyi en donne une autre preuve deux ans plus tard [@Harsanyi1973b].
+:::
+
+::: {.jalon an="1973" lieu="Berkeley"}
+Harsanyi propose de lire le hasard comme une ignorance [@Harsanyi1973a].
+:::
+
+::: {.jalon an="1980" lieu="Ann Arbor"}
+Hal Varian explique les soldes par des prix tirés au sort [@Varian1980].
+:::
+
+::: {.jalon an="1983" lieu="Stanford, Chicago"}
+David Kreps et José Scheinkman réconcilient Cournot et Bertrand [@KrepsScheinkman1983].
+:::
+
+::: {.jalon an="2003" lieu="Providence"}
+Ignacio Palacios-Huerta met la théorie à l'épreuve de 1 417 pénaltys [@PalaciosHuerta2003].
+:::
+
+::: {.sources}
+La plupart de ces travaux sont décrits d'après leurs résumés, leurs introductions ou des études postérieures. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Se rendre imprévisible {#sec-ts-imprevisible}
+
+Au chapitre 1, un mélange n'était qu'un instrument de mesure. Il devient un choix comme un autre.
+
+::: {#def-ts-hasard}
+## Choix au hasard, choix employés
+
+Dans un jeu fini, un **choix au hasard** du joueur $i$ est une probabilité $m_i$ sur $S_i$. Les choix qui ont une probabilité strictement positive sont ses choix **employés**. Quand chacun tire au sort de son côté, indépendamment, le gain du joueur $i$ est la moyenne
+$$u_i(m_1, \dots, m_n) \ =\ \sum_{s} m_1(s_1) \cdots m_n(s_n)\,u_i(s).$$
+:::
+
+Les livres disent *stratégie mixte*, et *support* pour l'ensemble des choix employés. Un choix sûr est un cas particulier : toute la probabilité est au même endroit.
+
+::: {#def-ts-equilibre}
+## Équilibre avec hasard
+
+Une liste de choix au hasard $(m_1^*, \dots, m_n^*)$ est un **équilibre** si aucun joueur n'augmente son gain moyen en changeant seul de choix au hasard.
+:::
+
+C'est la définition du chapitre 2, sur un ensemble de choix plus grand. Les équilibres sans hasard en font partie (@exr-ts-05).
+
+::: {#exm-ts-penalty}
+## Le pénalty
+
+Le tireur vise à gauche ou à droite ; le gardien plonge à gauche ou à droite (toujours vu du tireur). Les chances de marquer sont dans la @fig-ts-penalty. Le tireur veut marquer, le gardien veut l'en empêcher. Y a-t-il un équilibre sans hasard ? Que vaut, pour le tireur, une pièce équilibrée ?
+:::
+
+**Résolution.** *Sans hasard.* Si le tireur vise à droite, le gardien plonge à droite ($60$ plutôt que $80$). Mais alors le tireur préfère la gauche ($90$). Le gardien aussi, donc ($50$). Le tireur repasse à droite. On tourne en rond.
+
+*Avec une pièce équilibrée.* Si le gardien plonge à gauche, le tireur marque $\frac{50 + 80}2 = 65\,\%$ du temps ; s'il plonge à droite, $\frac{90 + 60}2 = 75\,\%$. Un gardien averti ira toujours à gauche.
+
+**Résultat.** Aucun équilibre sans hasard. La pièce équilibrée garantit $65\,\%$. C'est mieux que toute habitude : qui vise toujours à droite finit à $60$, toujours à gauche, à $50$. Peut-on garantir davantage ?
+
+::: {#fig-ts-penalty}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (5.40,-1.90);
+  \draw[draw=grisA!45] (2.70,0) -- (2.70,-1.90);
+  \draw[draw=grisA!45] (0,-0.95) -- (5.40,-0.95);
+  \node[font=\small] at (1.35,-0.47) {\textcolor{bleuA}{$50$}};
+  \node[font=\small] at (4.05,-0.47) {\textcolor{bleuA}{$90$}};
+  \node[font=\small] at (1.35,-1.42) {\textcolor{bleuA}{$80$}};
+  \node[font=\small] at (4.05,-1.42) {\textcolor{bleuA}{$60$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.47) {vise à gauche};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.42) {vise à droite};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (1.35,0.16) {plonge à gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (4.05,0.16) {plonge à droite};
+  \node[etiq, text=rougeA, anchor=south] at (2.70,0.5) {\textbf{Gardien}};
+  \node[etiq, text=bleuA, anchor=south, rotate=90] at (-2.30,-0.95) {\textbf{Tireur}};
+  \end{scope}
+  \node[etiq, align=left, anchor=west] at (6.1,-0.95) {chances de marquer, en \%\\ (nombres fictifs ; les vrais\\ sont à la section \ref*{sec-ts-regards})};
+\end{tikzpicture}
+```
+
+Le pénalty. Un seul nombre par case : ce que le tireur gagne, le gardien le perd.
+
+:::
+
+::: {#exm-ts-tiers}
+## Un tiers, un tiers, un tiers
+
+À pierre, papier, ciseaux (gain $1$, perte $-1$), montrer que jouer chaque geste une fois sur trois est un équilibre. Que gagne-t-on contre un adversaire qui joue toujours pierre ?
+:::
+
+**Résolution.** Contre ce mélange, chaque geste gagne une fois sur trois, perd une fois sur trois, et fait égalité une fois sur trois : il rapporte $0$. Aucun changement ne fait mieux.
+
+**Résultat.** C'est un équilibre. Et contre l'amateur de pierres, on gagne aussi $0$ en moyenne, alors que le papier gagnerait toujours. Être imprévisible **protège**. Cela n'exploite pas les faiblesses de l'autre.
+
+## La règle d'indifférence {#sec-ts-indifference}
+
+Cherchons la meilleure pièce. Le tireur vise à gauche avec probabilité $p$. Il marque
+$$\begin{aligned} 50p + 80\,(1 - p) &= 80 - 30p &&\text{si le gardien va à gauche,}\\ 90p + 60\,(1 - p) &= 60 + 30p &&\text{s'il va à droite.}\end{aligned}$$
+La première quantité baisse quand $p$ augmente, la seconde monte. Le gardien prend la plus petite. Le mieux est donc de les rendre **égales** : $80 - 30p = 60 + 30p$, soit $p = \frac13$ (@fig-ts-droites). Les deux valent $70$.
+
+::: {#fig-ts-droites}
+
+```{=latex}
+\begin{tikzpicture}[x=8cm, y=0.085cm]
+  \draw[axe] (0,40) -- (1.08,40) node[right, etiq] {$p$ (viser à gauche)}; \draw[axe] (0,40) -- (0,96) node[above, etiq] {chances de marquer, en \%}; \foreach \y in {50,60,70,80,90} {\draw (-0.008,\y) -- (0.008,\y); \node[etiq, anchor=east] at (-0.015,\y) {$\y$};}
+  \fill[bleuA!12] (0,40) -- (0,60) -- (0.3333,70) -- (1,50) -- (1,40) -- cycle;
+  \draw[draw=rougeA, line width=1.5pt] (0,80) -- (1,50) node[right, etiq, text=rougeA] {gardien à gauche}; \draw[draw=orangeA, line width=1.5pt] (0,60) -- (1,90) node[right, etiq, text=orangeA] {gardien à droite};
+  \draw[draw=bleuA, line width=2.4pt] (0,60) -- (0.3333,70) -- (1,50); \draw[repere] (0.3333,40) -- (0.3333,70); \draw[repere] (0,70) -- (0.3333,70); \draw[repere] (0.5,40) -- (0.5,65); \node[eq] at (0.3333,70) {}; \node[pt=grisA] at (0.5,65) {};
+  \node[etiq, anchor=north] at (0.3333,39) {$\frac13$}; \node[etiq, anchor=north] at (0.5,39) {$\frac12$}; \node[etiq, anchor=north] at (0,39) {$0$}; \node[etiq, anchor=north] at (1,39) {$1$}; \node[etiq, text=bleuA] at (0.62,48) {ce que l'on peut garantir};
+\end{tikzpicture}
+```
+
+En gras, ce que marque le tireur face à un gardien averti. Le sommet est en $\frac13$.
+
+:::
+
+Remarquons ce qui vient de se passer. À $p = \frac13$, le **gardien** n'a plus de préférence : les deux côtés lui donnent la même chose. Être imprévisible, c'est cela : laisser l'autre devant deux choix qui se valent. Ce n'est pas un hasard de cet exemple.
+
+::: {#thm-ts-indifference}
+## La règle d'indifférence
+
+Dans un jeu fini, $(m_1^*, \dots, m_n^*)$ est un équilibre si et seulement si, pour chaque joueur $i$, il existe un nombre $v_i$ tel que, contre les choix $m_{-i}^*$ des autres,
+
+- chaque choix **employé** par $i$ rapporte exactement $v_i$ ;
+- chaque choix **non employé** rapporte au plus $v_i$.
+:::
+
+::: {.proof}
+Notons $g_i(s_i)$ le gain moyen du choix sûr $s_i$ contre $m_{-i}^*$. Le gain d'un choix au hasard $m_i$ est $\sum_{s_i} m_i(s_i)\,g_i(s_i)$ : une moyenne des $g_i(s_i)$.
+
+*Si les deux conditions sont vraies*, aucune moyenne ne dépasse $v_i$, et $m_i^*$ donne $v_i$. Le joueur ne peut pas faire mieux.
+
+*Réciproquement*, supposons que ce soit un équilibre, et soit $v_i$ le plus grand des $g_i(s_i)$. Le joueur peut obtenir $v_i$ par un choix sûr ; donc $m_i^*$ lui donne au moins $v_i$. Or une moyenne de nombres au plus égaux à $v_i$ ne vaut $v_i$ que si tous ceux qui comptent valent $v_i$. Les choix employés rapportent donc $v_i$.
+:::
+
+La condition sur les choix **non employés** est souvent oubliée. Sans elle, on prendrait pour équilibre une situation où un joueur laisse de côté un choix meilleur que les siens.
+
+::: {#exm-ts-solution}
+## La solution du pénalty
+
+Trouver l'équilibre du pénalty. Que gagnerait le tireur à viser aussi le **centre**, s'il y marque $68\,\%$ du temps, quoi que fasse le gardien ?
+:::
+
+**Résolution.** *Le tireur* rend le gardien indifférent : $p = \frac13$. *Le gardien* plonge à gauche avec probabilité $q$ et rend le tireur indifférent : $50q + 90\,(1 - q) = 80q + 60\,(1 - q)$, soit $90 - 40q = 60 + 20q$ et $q = \frac12$. Les deux côtés donnent alors $70$.
+
+*Le centre* donne $68 < 70$ : il n'est pas employé, et la seconde condition est vérifiée.
+
+**Résultat.** Le tireur vise à gauche une fois sur trois, le gardien plonge à gauche une fois sur deux, et l'on marque $70$ fois sur cent. Le centre ne sert à rien : l'équilibre ne change pas.
+
+### Mes chances, tes gains
+
+Relisons le calcul. Pour trouver $p$, la probabilité du **tireur**, on a écrit que le **gardien** était indifférent. Les gains du tireur n'ont servi qu'à trouver $q$.
+
+::: {#prp-ts-croise}
+## Le croisement
+
+Deux joueurs ont deux choix chacun. Le second gagne $b_{11}, b_{12}$ sur la première ligne, $b_{21}, b_{22}$ sur la seconde. Si, à un équilibre, **le second** emploie ses deux choix et que $b_{11} - b_{12} \ne b_{21} - b_{22}$, alors le premier joue sa première ligne avec la probabilité
+$$p \ =\ \frac{b_{22} - b_{21}}{b_{11} - b_{12} - b_{21} + b_{22}}.$$
+Elle ne dépend que des gains du **second**.
+:::
+
+::: {.proof}
+D'après le @thm-ts-indifference, les deux colonnes rapportent autant au second joueur : $p\,b_{11} + (1 - p)\,b_{21} = p\,b_{12} + (1 - p)\,b_{22}$. On isole $p$.
+:::
+
+::: {#exm-ts-progres}
+## Le tireur progresse
+
+À l'entraînement, le tireur améliore son tir à gauche quand le gardien y plonge : $60\,\%$ au lieu de $50$. Que devient l'équilibre ?
+:::
+
+**Résolution.** *Le tireur* : $60p + 80\,(1 - p) = 90p + 60\,(1 - p)$, soit $80 - 20p = 60 + 30p$ et $p = 0{,}4$. *Le gardien* : $60q + 90\,(1 - q) = 80q + 60\,(1 - q)$, soit $q = 0{,}6$.
+
+**Résultat.** On marque $72$ fois sur cent. Le gardien va **plus** souvent à gauche ($60\,\%$ au lieu de $50$), justement là où le tireur a progressé. Une partie du progrès se voit donc à **droite**, où le gardien n'est plus. Un entraîneur qui ne regarderait que les tirs à gauche se tromperait.
+
+::: {#exm-ts-controle}
+## Tripler l'amende
+
+Un contribuable peut frauder ou déclarer. Frauder rapporte $10$ s'il n'est pas contrôlé ; s'il l'est, il paie une amende $A$. Déclarer rapporte $0$. Un contrôle coûte $4$ au service, et lui rapporte $20$ s'il découvre une fraude ; l'amende, elle, va au budget de l'État. Trouver l'équilibre pour $A = 10$, puis pour $A = 30$.
+:::
+
+**Résolution.** *Pas d'équilibre sans hasard* : si l'on contrôle, personne ne fraude ; si personne ne fraude, on ne contrôle pas ; si l'on ne contrôle pas, on fraude.
+
+*Probabilité $c$ d'un contrôle* : elle rend le **contribuable** indifférent : $10\,(1 - c) - Ac = 0$, soit $c = \frac{10}{10 + A}$ : $50\,\%$, puis $25\,\%$.
+
+*Probabilité $f$ d'une fraude* : elle rend le **contrôleur** indifférent : $20f = 4$, soit $f = 20\,\%$. L'amende n'y figure pas.
+
+**Résultat.** On triple l'amende, et la fraude reste à $20\,\%$ (@fig-ts-controle). Ce sont les **contrôles** qui diminuent de moitié. La menace n'a pas été perdue : elle a permis au service d'en faire moins. Pour réduire la fraude, il faut agir sur le **contrôleur** : baisser le coût d'un contrôle, ou mieux récompenser une découverte.
+
+::: {#fig-ts-controle}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.055cm]
+  \draw[axe] (0,0) -- (10.6,0); \draw[axe] (0,0) -- (0,62) node[above, etiq] {probabilité, en \%}; \foreach \y in {10,20,30,40,50} {\draw[draw=grisA!20] (0,\y) -- (10.2,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\v/\c in {0.8/50/bleuA!75,2.2/25/bleuA!75,6/20/rougeA!65,7.4/20/rougeA!65} {\fill[\c] (\x,0) rectangle (\x+1.1,\v); \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\x+0.55,\v+1) {$\v$};}
+  \foreach \x/\t in {1.35/{$A = 10$},2.75/{$A = 30$},6.55/{$A = 10$},7.95/{$A = 30$}} {\node[etiq, anchor=north] at (\x,-1) {\t};}
+  \node[etiq, text=bleuA, anchor=north] at (2.05,-8) {\textbf{contrôles}}; \node[etiq, text=rougeA, anchor=north] at (7.25,-8) {\textbf{fraudes}};
+\end{tikzpicture}
+```
+
+L'amende triple. La fraude ne bouge pas.
+
+:::
+
+::: {.attention titre="À manier avec prudence"}
+Ce résultat est celui d'un **équilibre**, où le service adapte ses contrôles. Si le nombre de contrôles est fixé par la loi, une amende plus forte décourage bel et bien la fraude. Avant d'appliquer un théorème, demandez qui, dans le modèle, a le droit de réagir.
+:::
+
+::: {#prp-ts-fragile}
+## Jamais strict
+
+Un équilibre où un joueur emploie au moins deux choix n'est pas strict : ce joueur gagne autant avec n'importe quel mélange de ses choix employés.
+:::
+
+::: {.proof}
+D'après le @thm-ts-indifference, ses choix employés rapportent tous $v_i$. Toute moyenne de ces choix rapporte $v_i$.
+:::
+
+Voilà le point faible du hasard. À l'équilibre du pénalty, le tireur n'a **aucune raison personnelle** de viser à gauche une fois sur trois plutôt qu'une fois sur deux : contre ce gardien-là, il marquera $70$ fois sur cent de toute façon. S'il se tient à $\frac13$, c'est qu'autrement le gardien finirait par changer. La @sec-ts-lire y reviendra.
+
+## Trouver tous les équilibres {#sec-ts-trouver}
+
+Au chapitre 2, un jeu sur huit, à deux choix par joueur, n'avait aucun équilibre. Le hasard comble ce vide. *Mathématiques 3* (chapitre 9) a démontré le théorème de Nash : **tout jeu fini a au moins un équilibre, si chacun peut tirer au sort**. Le théorème ne dit ni combien, ni lequel, ni comment on y arrive. Il dit que chercher n'est jamais vain.
+
+**Comment chercher ?** On ne sait pas d'avance quels choix seront employés. On essaie donc toutes les possibilités.
+
+1. **Supposer** quels choix chacun emploie.
+2. **Écrire l'indifférence** : les choix employés rapportent autant. Ce sont des équations.
+3. **Vérifier** : les probabilités sont-elles strictement positives ? Les choix laissés de côté rapportent-ils au plus autant ?
+
+::: {#fig-ts-orgsupports}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=44mm] (z) {Barrer les choix strictement dominés};
+  \node[boite=bleuA, text width=44mm, below=of z] (a) {Supposer les choix employés\\ par chacun};
+  \node[boite=bleuA, text width=44mm, below=of a] (b) {Résoudre les équations\\ d'indifférence};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {Probabilités toutes positives ?};
+  \node[decision, below=of c, text width=30mm, inner sep=0pt] (d) {Un choix laissé de côté ferait-il mieux ?};
+  \node[boite=vertA, text width=44mm, below=of d] (e) {C'est un équilibre. Le noter};
+  \node[boite=orangeA, text width=44mm, right=of c] (f) {Essayer d'autres choix employés,\\ jusqu'à les avoir tous essayés};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- node[above, etiq] {non} (f); \draw[fleche] (c) -- node[right, etiq] {oui} (d); \draw[fleche] (d) -| node[near start, above, etiq] {oui} (f); \draw[fleche] (d) -- node[right, etiq] {non} (e); \draw[fleche] (f) |- (a);
+\end{tikzpicture}
+```
+
+Organigramme : trouver tous les équilibres d'un petit jeu.
+
+:::
+
+::: {#exm-ts-pierre}
+## Une pierre qui compte double
+
+À pierre, papier, ciseaux, on décide que la *pierre* qui bat les *ciseaux* rapporte $2$ au lieu de $1$ (et coûte $2$ au perdant). Trouver l'équilibre où les trois gestes sont employés. Joue-t-on davantage la pierre ?
+:::
+
+**Résolution.** Soit $x$, $y$, $z$ les probabilités de *pierre*, *papier* et *ciseaux*. Contre ce mélange, *pierre* rapporte $-y + 2z$, *papier*, $x - z$, *ciseaux*, $-2x + y$. Le jeu est symétrique : si les trois rapportent autant, c'est $0$, car la moyenne d'un joueur contre son double est nulle. Donc $y = 2z$, $x = z$, et $x + y + z = 1$.
+
+**Résultat.** $\frac14$, $\frac12$, $\frac14$. On joue **moins** la pierre qu'avant ($\frac14$ au lieu de $\frac13$), et beaucoup plus le papier. La pierre est plus tentante ; donc l'autre s'y attend ; donc le papier.
+
+::: {#exm-ts-cerf}
+## Le troisième équilibre des chasseurs
+
+Dans la chasse au cerf (@exm-re-cerf), trouver un équilibre où chacun tire au sort. Que vaut-il ?
+:::
+
+**Résolution.** Si l'autre chasse le cerf avec probabilité $p$, le cerf rapporte $4p$, le lièvre $3$. Indifférence : $p = \frac34$, pour chacun.
+
+**Résultat.** Chacun gagne $3$ : pas plus qu'avec le lièvre. Le seuil de confiance du chapitre 2 **est** un équilibre. Mais il est instable : si l'on croit l'autre un peu plus fidèle que $\frac34$, on chasse le cerf à coup sûr ; un peu moins, le lièvre. C'est une ligne de partage, plus qu'un endroit où l'on habite.
+
+::: {#prp-ts-troisieme}
+## Deux équilibres stricts en cachent un troisième
+
+Un jeu à deux joueurs et deux choix chacun, où les cases (ligne $1$, colonne $1$) et (ligne $2$, colonne $2$) sont des équilibres stricts, a exactement trois équilibres. Dans le troisième, chacun emploie ses deux choix.
+:::
+
+::: {.proof}
+Notons $\alpha_i > 0$ ce que perd le joueur $i$ à quitter seul la première case, et $\beta_i > 0$ la seconde.
+
+*Un joueur ne tire pas au sort.* L'autre a alors une seule meilleure réponse, puisque les deux équilibres sont stricts : la case du même numéro. Il ne tire pas au sort non plus, et l'on est à l'un des deux équilibres donnés.
+
+*Les deux tirent au sort.* Si le premier joue la ligne $1$ avec probabilité $p$, la colonne $1$ rapporte au second $p\,\alpha_2 - (1 - p)\,\beta_2$ de plus que la colonne $2$. Il est indifférent si et seulement si $p = \frac{\beta_2}{\alpha_2 + \beta_2}$, qui est strictement entre $0$ et $1$. De même, $q = \frac{\beta_1}{\alpha_1 + \beta_1}$. Ces deux nombres donnent un équilibre, d'après le @thm-ts-indifference, et c'est le seul de cette sorte.
+:::
+
+Un ou trois : jamais deux. Ce n'est pas une coïncidence. **Presque tous** les jeux finis ont un nombre impair d'équilibres. Nous le signalons sans preuve [@Wilson1971; @Harsanyi1973b]. Les exceptions, comme les deux associés de l'@exm-re-perdu, tiennent à des égalités entre gains, que la moindre perturbation fait disparaître.
+
+::: {#exm-ts-soiree}
+## La soirée au hasard
+
+Deux amis : au concert ensemble, $(2, 1)$ ; au match ensemble, $(1, 2)$ ; séparés, $(0, 0)$. Trouver le troisième équilibre. Est-ce un bon compromis ?
+:::
+
+**Résolution.** Le premier rend le second indifférent : s'il va au concert avec probabilité $p$, le concert rapporte $p$ au second, le match $2\,(1 - p)$ ; donc $p = \frac23$. De même, le second va au match avec probabilité $\frac23$.
+
+**Résultat.** Ils se retrouvent avec probabilité $\frac23 \times \frac13 + \frac13 \times \frac23 = \frac49$. Chacun gagne $\frac23$ : moins que dans le **pire** des deux autres équilibres, qui donne $1$. Tirer au sort chacun de son côté est juste, et désastreux. Tirer au sort **ensemble**, une seule pièce pour les deux, donnerait $1{,}5$ à chacun. Ce sera le chapitre 4.
+
+::: {#def-ts-symetrique}
+## Jeu symétrique, équilibre symétrique
+
+Un jeu à deux joueurs est **symétrique** si les deux ont les mêmes choix et si le gain de l'un ne change pas quand on échange les rôles : $u_2(s, t) = u_1(t, s)$. Un équilibre est **symétrique** si les deux jouent le même choix au hasard.
+:::
+
+::: {#prp-ts-symetrique}
+## Des semblables peuvent se conduire en semblables
+
+Tout jeu fini symétrique à deux joueurs a un équilibre symétrique.
+:::
+
+::: {.proof}
+Soit $\Delta$ l'ensemble des choix au hasard, convexe et compact. À $m \in \Delta$, associons l'ensemble $R(m)$ des choix au hasard qui répondent le mieux à $m$. Le gain est continu, et linéaire en son propre choix : $R(m)$ est non vide, convexe et fermé, et son graphe est fermé. Le théorème de Kakutani (*Mathématiques 3*, chapitre 9) donne $m^* \in R(m^*)$ : si les deux jouent $m^*$, chacun répond au mieux.
+:::
+
+Sans le hasard, c'est faux : les deux boulangers à l'amende trop faible (@exr-re-02) n'avaient que des équilibres où l'un tient et l'autre baisse.
+
+::: {.portrait nom="Pierre Rémond de Montmort" dates="1678 – 1719" lieux="Paris, château de Montmort" initiales="PM" image="images/portraits/montmort.jpg" index="Montmort, Pierre Rémond de"}
+**Un philosophe au jeu.** Son père le destinait au droit ; il voyage, lit Malebranche et devient son élève. Riche à vingt-deux ans, il achète le domaine de Montmort et y reçoit des savants : Nicolas Bernoulli y passe trois mois en 1712. Son *Essay d'analyse sur les jeux de hazard* paraît en 1708. Il meurt de la variole à quarante ans.
+
+**Lien avec le chapitre.** La seconde édition, en 1713, publie ses lettres avec Bernoulli. On y discute du « Her », un jeu de cartes où chacun peut vouloir faire le contraire de ce que l'autre attend. Un ami, Waldegrave, propose de tirer au sort avec huit jetons de deux couleurs, dans la proportion de trois à cinq. Deux siècles avant von Neumann, c'est un choix au hasard.
+
+::: {.plusloin}
+@Montmort1713 ; l'étude de Bellhouse et Fillion [-@BellhouseFillion2015] ; notice biographique [@MacTutorMontmort].
+:::
+:::
+
+## Quand l'un gagne ce que l'autre perd {#sec-ts-nulle}
+
+Le pénalty a une particularité : les deux joueurs n'ont aucun intérêt commun. Dans ce cas, la théorie répond à presque **toutes** les questions.
+
+::: {#def-ts-nulle}
+## Jeu à somme nulle
+
+Un jeu fini à deux joueurs est **à somme nulle** si $u_2 = -u_1$. On note alors $u$ le gain du premier, $x$ un choix au hasard du premier, $y$ un choix au hasard du second.
+:::
+
+Le pénalty n'est pas à somme nulle au sens strict : les gains du tireur et du gardien font toujours $100$. Mais retrancher $50$ à chacun ne change rien à leurs choix. Une somme **constante** suffit.
+
+::: {#def-ts-prudent}
+## Valeur, choix prudent
+
+La **valeur** du jeu est le nombre $V = \max_x \min_y u(x, y) = \min_y \max_x u(x, y)$, qui existe d'après le théorème du minimax (*Mathématiques 3*, théorème 8.8). Un choix $x$ du premier est **prudent** s'il lui garantit $V$ : $u(x, y) \ge V$ pour tout $y$. Un choix $y$ du second est **prudent** si $u(x, y) \le V$ pour tout $x$.
+:::
+
+Un choix prudent est un choix fait pour le **pire** : on suppose que l'autre lit dans nos pensées. Il n'est question ni de deviner, ni d'avoir raison. Et pourtant...
+
+::: {#thm-ts-prudence}
+## Prudence et équilibre, c'est tout un
+
+Dans un jeu fini à somme nulle, $(x, y)$ est un équilibre si et seulement si $x$ et $y$ sont tous deux prudents. Le premier joueur y gagne $V$.
+:::
+
+::: {.proof}
+*Deux choix prudents.* $u(x, y) \ge V$ car $x$ est prudent, et $u(x, y) \le V$ car $y$ l'est : donc $u(x, y) = V$. Si le premier change pour $x'$, il obtient $u(x', y) \le V$, puisque $y$ est prudent : il n'y gagne rien. De même pour le second.
+
+*Un équilibre.* Pour tous $x'$ et $y'$, $u(x', y) \le u(x, y) \le u(x, y')$. Donc
+$$\min_{y'} \max_{x'} u(x', y') \ \le\ \max_{x'} u(x', y) \ =\ u(x, y) \ =\ \min_{y'} u(x, y') \ \le\ \max_{x'} \min_{y'} u(x', y').$$
+Les deux bouts sont égaux à $V$ : tout est égal à $V$. En particulier, $x$ garantit $V$ au premier, et $y$ empêche de le dépasser.
+:::
+
+::: {#exm-ts-gardien}
+## Un gardien prudent
+
+Au pénalty, que garantit le gardien en allant toujours à gauche ? Toujours à droite ? Une fois sur deux de chaque côté ?
+:::
+
+**Résolution.** Toujours à gauche : le tireur vise à droite, et marque $80\,\%$. Toujours à droite : il vise à gauche, $90\,\%$. Une fois sur deux : $\frac{50 + 90}2 = 70$ à gauche, $\frac{80 + 60}2 = 70$ à droite.
+
+**Résultat.** Le gardien ne peut pas empêcher $70$ ; il peut empêcher davantage. Le tireur, de son côté, est sûr de $70$. Chacun a calculé pour soi, sans regarder l'autre, et ils tombent sur le même nombre. C'est tout le théorème.
+
+::: {#def-ts-echange}
+## Équilibres échangeables
+
+Les équilibres d'un jeu à deux joueurs sont **échangeables** si, dès que $(x, y)$ et $(x', y')$ en sont, $(x, y')$ et $(x', y)$ en sont aussi.
+:::
+
+::: {#cor-ts-echange}
+## Aucun problème de choix
+
+Dans un jeu fini à somme nulle, tous les équilibres donnent les mêmes gains, et ils sont échangeables.
+:::
+
+::: {.proof}
+Le @thm-ts-prudence dit que $x$, $x'$, $y$ et $y'$ sont tous prudents. Or deux choix prudents, quels qu'ils soient, forment un équilibre, de gain $V$.
+:::
+
+La question « lequel ? » du chapitre 2 disparaît. Chacun prend un choix prudent, sans se demander lequel l'autre a pris. Hors de la somme nulle, c'est faux : sur la route, « tous deux à droite » et « tous deux à gauche » sont des équilibres ; si l'un pense au premier et l'autre au second, c'est l'accident.
+
+::: {#exm-ts-malentendu}
+## Un malentendu au cerf
+
+Dans la chasse au cerf, le premier croit à l'équilibre (cerf, cerf), le second à (lièvre, lièvre). Chacun joue sa part. Que se passe-t-il ? Quel est le choix prudent ?
+:::
+
+**Résolution.** Le premier est au cerf, seul : il gagne $0$. Le second a son lièvre : $3$. Ce n'est pas un équilibre. Le cerf garantit $0$, le lièvre $3$ : le lièvre est prudent.
+
+**Résultat.** Les équilibres ne s'échangent pas : deux personnes raisonnables, avec chacune un équilibre en tête, peuvent tomber à côté. Et la prudence, ici, mène au moins bon des deux équilibres sans hasard. À somme nulle, aucun de ces ennuis n'existe.
+
+::: {#prp-ts-convexe}
+## On peut mélanger la prudence
+
+L'ensemble des choix prudents d'un joueur est convexe. S'il en a deux, il en a donc une infinité.
+:::
+
+::: {.proof}
+Si $x$ et $x'$ garantissent $V$, alors, pour $0 \le \lambda \le 1$ et tout $y$, $u(\lambda x + (1 - \lambda)x', y) = \lambda\,u(x, y) + (1 - \lambda)\,u(x', y) \ge V$.
+:::
+
+### Bluffer
+
+Mentir au bon moment, avec la bonne fréquence, est une affaire de calcul.
+
+::: {#exm-ts-bluff}
+## Un poker de poche
+
+Chacun met $1$ au pot. Le premier tire une carte, *bonne* ou *mauvaise*, à une chance sur deux, et la regarde seul. Il peut **miser** $1$ de plus, ou abandonner le pot. S'il mise, le second peut **suivre**, en misant $1$ aussi, ou abandonner. S'il suit, on montre la carte : bonne, le premier emporte tout ; mauvaise, le second. Comment jouer ?
+:::
+
+**Résolution.** Avec une bonne carte, miser est toujours mieux. La seule question est la mauvaise : **bluffer** ou abandonner ? Pour le second : suivre ou abandonner ? Calculons le gain moyen du premier dans les quatre cas.
+
+- *Il bluffe, on suit* : $\frac12 \times 2 + \frac12 \times (-2) = 0$.
+- *Il bluffe, on abandonne* : il gagne $1$ avec les deux cartes : $1$.
+- *Il ne bluffe pas, on suit* : $\frac12 \times 2 + \frac12 \times (-1) = \frac12$.
+- *Il ne bluffe pas, on abandonne* : $\frac12 \times 1 + \frac12 \times (-1) = 0$.
+
+Soit $b$ la probabilité de bluffer avec une mauvaise carte. Le second est indifférent si $\frac12\,(1 - b) = b$ : $b = \frac13$. Soit $c$ la probabilité de suivre. Le premier est indifférent si $1 - c = \frac12c$ : $c = \frac23$.
+
+**Résultat.** Il faut bluffer **une fois sur trois**, et l'adversaire doit suivre **deux fois sur trois** (@fig-ts-bluff). Le jeu vaut $\frac13$ au premier. Qui ne bluffe jamais ne gagne rien : dès qu'il mise, l'autre s'enfuit. On ne bluffe pas pour gagner avec de mauvaises cartes. On bluffe pour être **payé** avec les bonnes.
+
+::: {#fig-ts-bluff}
+
+```{=latex}
+\begin{tikzpicture}[font=\small, n/.style={boite=grisA, minimum height=7mm}]
+  \node[n] (o) at (0,0) {le sort}; \node[boite=bleuA] (g) at (3.1,1.7) {bonne carte : miser}; \node[boite=bleuA] (m) at (3.1,-1.7) {mauvaise carte};
+  \node[boite=rougeA] (s1) at (7.4,1.7) {le second}; \node[boite=rougeA] (s2) at (7.4,-1) {le second}; \node[etiq] (z) at (7.4,-2.6) {$-1$};
+  \draw[fleche] (o) -- node[above left, etiq] {$\frac12$} (g); \draw[fleche] (o) -- node[below left, etiq] {$\frac12$} (m); \draw[fleche] (g) -- (s1); \draw[fleche] (m) -- node[above, etiq] {bluffer : $\frac13$} (s2); \draw[fleche] (m) -- node[below, etiq] {abandonner : $\frac23$} (z);
+  \foreach \k/\y/\a in {s1/1.7/{+2},s2/-1/{-2}} {\draw[fleche] (\k) -- node[above, etiq, pos=0.45] {suit : $\frac23$} (11.2,\y+0.55) node[right, etiq] {$\a$}; \draw[fleche] (\k) -- node[below, etiq, pos=0.45] {abandonne : $\frac13$} (11.2,\y-0.55) node[right, etiq] {$+1$};}
+  \draw[draw=rougeA, dashed, line width=1pt] (s1) -- (s2); \node[etiq, text=rougeA, align=center, fill=white, inner sep=1.5pt] at (7.4,0.35) {il ne sait pas\\ où il est};
+\end{tikzpicture}
+```
+
+Le poker de poche, avec les probabilités d'équilibre et les gains du premier joueur.
+
+:::
+
+::: {#fig-ts-orgprudence}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=30mm, inner sep=0pt] (a) {La somme des gains est-elle constante ?};
+  \node[boite=vertA, text width=52mm, right=of a] (a1) {Jouer un choix prudent.\\ C'est aussi l'équilibre};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {Un seul équilibre ?};
+  \node[boite=bleuA, text width=52mm, right=of b] (b1) {Le jouer, si l'on croit\\ que l'autre le trouvera};
+  \node[boite=orangeA, text width=52mm, below=of b1] (c) {Il faut se coordonner : usage,\\ repère, signal (chapitres 2 et 4).\\ La prudence garantit parfois peu};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) |- node[near start, right, etiq] {non} (c);
+\end{tikzpicture}
+```
+
+Organigramme : prudence ou équilibre ?
+
+:::
+
+## Des prix tirés au sort {#sec-ts-prix}
+
+Un prix est un nombre réel : le jeu n'est plus fini. Le hasard y garde le même rôle, et la règle d'indifférence, la même forme.
+
+::: {#def-ts-prix}
+## Prix au hasard
+
+Un vendeur annonce un **prix au hasard** s'il tire son prix selon une fonction de répartition $F$ : $F(p)$ est la probabilité que son prix soit inférieur ou égal à $p$. Deux prix au hasard forment un **équilibre** si aucun vendeur n'augmente sa recette moyenne en annonçant un autre prix, sûr ou au hasard.
+:::
+
+### Les soldes
+
+::: {#exm-ts-soldes}
+## Deux boutiques
+
+Deux boutiques vendent la même chemise, qui ne leur coûte rien. Chacune a $100$ clients **fidèles**, qui n'achètent que chez elle, tant que le prix ne dépasse pas $12$. Cent autres clients **cherchent** le moins cher, avec la même limite. Y a-t-il un équilibre sans hasard ?
+:::
+
+**Résolution.** *Prix égaux et strictement positifs.* Chacune a la moitié des chercheurs. En baissant d'un rien, on les a tous. *Prix nuls.* On gagnerait $1\,200$ en montant à $12$, avec ses seuls fidèles. *Prix différents.* La moins chère peut monter un peu sans perdre personne.
+
+**Résultat.** Aucun. Les boutiques courent après les chercheurs, jusqu'à ce que le prix soit si bas que mieux vaut se contenter des fidèles, à $12$. Et la course reprend.
+
+::: {#prp-ts-pas-sans}
+## Il faut du hasard
+
+Deux boutiques ont chacune $L > 0$ fidèles, et $S > 0$ clients cherchent le moins cher ; tous paient au plus $v > 0$. Il n'y a pas d'équilibre sans hasard.
+:::
+
+::: {.proof}
+C'est le raisonnement de l'exemple. À prix égaux $p > 0$, une baisse assez petite fait gagner environ $\frac{pS}2$. À prix nuls, monter à $v$ rapporte $vL > 0$. À prix différents, la moins chère est sous $v$ : elle gagne à monter, en restant la moins chère.
+:::
+
+::: {#thm-ts-soldes}
+## L'équilibre des soldes (d'après Varian)
+
+Dans ce jeu, posons $\underline p = \dfrac{vL}{L + S}$. Si chaque boutique tire son prix entre $\underline p$ et $v$ selon
+$$F(p) \ =\ 1 - \frac{L\,(v - p)}{S\,p},$$
+c'est un équilibre. Chacune gagne $vL$ en moyenne : autant qu'avec ses seuls fidèles.
+:::
+
+::: {.proof}
+*$F$ est une fonction de répartition.* Elle vaut $0$ en $\underline p$, $1$ en $v$, et augmente entre les deux, car $\frac{v - p}p$ diminue. Elle est continue : la probabilité d'un prix égal à celui de l'autre est nulle.
+
+*Indifférence.* Une boutique au prix $p$, entre $\underline p$ et $v$, vend à ses $L$ fidèles, et aux $S$ chercheurs si l'autre est plus chère, ce qui arrive avec probabilité $1 - F(p)$. Sa recette moyenne est
+$$p\,\big[L + S\,(1 - F(p))\big] \ =\ pL + L\,(v - p) \ =\ vL.$$
+
+*Ailleurs.* Sous $\underline p$, on vend au plus à $L + S$ clients : moins de $\underline p\,(L + S) = vL$. Au-dessus de $v$, on ne vend rien.
+:::
+
+C'est la règle d'indifférence, avec une infinité de choix employés. Et c'est encore l'**autre** qui fixe $F$ : la formule est faite pour que **je** n'aie pas de préférence.
+
+::: {#exm-ts-soldes-nombres}
+## Les soldes en nombres
+
+Avec $L = S = 100$ et $v = 12$, donner les prix possibles, la probabilité d'un prix inférieur à $8$, et le prix moyen.
+:::
+
+**Résolution.** $\underline p = \frac{1\,200}{200} = 6$, et $F(p) = 1 - \frac{12 - p}p = 2 - \frac{12}p$. $F(8) = \frac12$. Le prix moyen est $6 + \int_6^{12} (1 - F(p))\,dp = 6 + \int_6^{12} \left(\frac{12}p - 1\right) dp = 12 \ln 2$.
+
+**Résultat.** Des prix de $6$ à $12$, une fois sur deux sous $8$, et $8{,}32$ en moyenne (@fig-ts-soldes). Ils changent sans raison visible : ni le coût, ni la demande n'ont bougé. C'est leur raison d'être : une boutique dont on pourrait prévoir les soldes serait battue d'un dinar, la veille.
+
+::: {#fig-ts-soldes}
+
+```{=latex}
+\begin{tikzpicture}[x=0.72cm, y=3.6cm]
+  \draw[axe] (0,0) -- (13.2,0) node[right, etiq] {prix}; \draw[axe] (0,0) -- (0,1.15) node[above, etiq] {probabilité d'un prix plus bas};
+  \foreach \x in {3,6,8,12} {\draw (\x,-0.02) -- (\x,0.02); \node[etiq, anchor=north] at (\x,-0.03) {$\x$};} \foreach \y/\t in {0.5/{\frac12},1/1} {\draw (-0.1,\y) -- (0.1,\y); \node[etiq, anchor=east] at (-0.12,\y) {$\t$};}
+  \draw[draw=bleuA, line width=1.8pt] (0,0) -- (6,0); \draw[draw=bleuA, line width=1.8pt] plot[domain=6:12, samples=60] (\x,{2-12/\x}); \draw[draw=bleuA, line width=1.8pt] (12,1) -- (13,1);
+  \draw[draw=orangeA, line width=1.8pt, dashed] plot[domain=3:12, samples=60] (\x,{1-(12-\x)/(3*\x)}); \draw[repere] (8,0) -- (8,0.5) -- (0,0.5); \node[pt=bleuA] at (8,0.5) {};
+  \node[etiq, text=bleuA, anchor=west, align=left] at (9.2,0.55) {$100$ chercheurs}; \node[etiq, text=orangeA, anchor=east] at (3.75,0.72) {$300$ chercheurs};
+\end{tikzpicture}
+```
+
+Les prix au hasard des deux boutiques. Plus les chercheurs sont nombreux, plus les prix sont bas.
+
+:::
+
+::: {#exm-ts-profite}
+## Qui profite de qui ?
+
+Le nombre de chercheurs passe de $100$ à $300$. Que deviennent les prix ? Que gagnent les fidèles, qui ne comparent rien ?
+:::
+
+**Résolution.** $\underline p = \frac{1\,200}{400} = 3$, et $1 - F(p) = \frac{12 - p}{3p}$. Prix moyen : $3 + \int_3^{12} \left(\frac4p - \frac13\right) dp = 4 \ln 4 \approx 5{,}55$.
+
+**Résultat.** Le prix moyen baisse d'un tiers, pour tout le monde. Ceux qui cherchent font baisser les prix pour ceux qui ne cherchent pas. Les boutiques, elles, gagnent toujours $1\,200$. (Que cet équilibre soit le seul symétrique est signalé sans preuve.)
+
+### Des capacités limitées
+
+Payons maintenant la dette de *Microéconomie 2* (chapitre 12). Deux vendeurs ont construit des capacités ; produire dans leur limite ne coûte plus rien. Au prix $p$, on demande $a - p$. Le moins cher sert d'abord les clients qui tiennent le plus au bien ; l'autre reçoit ce qui **reste**. Avec de petites capacités, il y avait un équilibre simple. Avec $50$ et $50$ pour $a = 120$, il n'y en avait aucun, et les prix tournaient : le cycle d'Edgeworth.
+
+::: {#def-ts-reste}
+## La recette du reste
+
+Face à un concurrent qui vend toute sa capacité $q$, un vendeur qui se contente des clients restants, $a - q - p$, gagne au mieux
+$$R(q) \ =\ \max_p\, p\,(a - q - p) \ =\ \left(\frac{a - q}2\right)^2, \quad\text{au prix}\quad \overline p = \frac{a - q}2.$$
+:::
+
+C'est ce dont un vendeur est **sûr**, s'il est assez grand pour servir ce reste. Le théorème dit qu'il n'aura **rien de plus**.
+
+::: {#thm-ts-capacites}
+## Des capacités et des prix
+
+Deux vendeurs ont les capacités $k$ et $q$, avec $0 < q \le k$, $q < a$ et $k > \frac{a - q}2$. Il existe un équilibre en prix au hasard où le plus **grand** gagne exactement $R(q)$, quelle que soit sa capacité $k$.
+:::
+
+::: {.proof}
+Notons $m(p) = \min(k, a - p)$ ce que vend le grand quand il est le moins cher. Le petit, lui, vend $q$, car $a - p \ge q$ pour $p \le \overline p$. Quand il est le plus cher, le grand vend $a - q - p$ et le petit, $a - p - m(p)$. Posons
+$$d(p) \ =\ m(p) + q - a + p :$$
+c'est ce que perd chacun, en ventes, à être le plus cher. La fonction $p\,m(p)$ augmente sur $[0 ; \overline p]$, et dépasse $R(q)$ en $\overline p$, car $m(\overline p) > \overline p$. Soit $\underline p$ le prix où $p\,m(p) = R(q)$.
+
+*Les prix.* Entre $\underline p$ et $\overline p$, le petit suit la répartition $F_q$, et le grand, $F_k$ :
+$$F_q(p) = \frac{p\,m(p) - R(q)}{p\,d(p)}, \qquad F_k(p) = \frac{q\,(p - \underline p)}{p\,d(p)}.$$
+Si $F_k$ n'atteint pas $1$ avant $\overline p$, le grand annonce $\overline p$ avec la probabilité qui manque.
+
+*Indifférence.* Au prix $p$, le grand gagne $p\,[m(p) - F_q(p)\,d(p)] = R(q)$. Le petit gagne $p\,[q - F_k(p)\,d(p)] = q\,\underline p$. Chacun gagne autant à tous les prix employés.
+
+*Ce sont des répartitions.* Toutes deux valent $0$ en $\underline p$, et $F_q(\overline p) = 1$, car $m(\overline p) - d(\overline p) = a - q - \overline p = \overline p$. Montrons qu'elles augmentent.
+
+- *Là où $m(p) = a - p$* : $d(p) = q$, $F_k = 1 - \frac{\underline p}p$ augmente et reste sous $1$ ; $F_q = \frac1q\left(a - p - \frac{R(q)}p\right)$ a pour dérivée $\frac1q\left(\frac{R(q)}{p^2} - 1\right) \ge 0$, puisque $p \le \overline p = \sqrt{R(q)}$.
+- *Là où $m(p) = k$* : si ce cas se présente au-dessus de $\underline p$, alors $k\underline p = R(q)$, donc $F_q = \frac{k\,(p - \underline p)}{p\,(p - b)}$, avec $b = a - q - k$, et $F_k = \frac qk F_q$. La dérivée de $F_q$ a le signe de $N(p) = -p^2 + 2\underline p\,p - b\,\underline p$. Or $N(\overline p) = \frac{R(q)}k\,(-k + 2\overline p - b) = 0$, et $N(\underline p) = \underline p\,(\underline p - b) \ge 0$, car $k\,(\underline p - b) = \left(k - \frac{a - q}2\right)^2$. $N$ est concave : elle est positive ou nulle entre les deux.
+
+*Ailleurs.* Sous $\underline p$, le grand gagne au plus $p\,m(p) < R(q)$, et le petit $pq < \underline p\,q$. Au-dessus de $\overline p$, le grand est toujours le plus cher : il gagne $p\,(a - q - p) < R(q)$. Le petit y gagnerait $p\,\max(a - k - p, 0)$, qui décroît, car $\overline p \ge \frac{a - k}2$ ; c'est donc au plus sa valeur en $\overline p$, qui ne dépasse pas ce que le petit obtient juste en dessous : $\underline p\,q$.
+:::
+
+La preuve est longue, mais l'idée est courte : deux équations d'indifférence, puis la vérification que leurs solutions sont bien des probabilités.
+
+::: {#exm-ts-cinquante}
+## Cinquante et cinquante
+
+Avec $a = 120$ et deux capacités de $50$, trouver les prix et les recettes.
+:::
+
+**Résolution.** $\overline p = \frac{120 - 50}2 = 35$ et $R = 35^2 = 1\,225$. $\underline p = \frac{1\,225}{50} = 24{,}5$. Les deux vendeurs ont la même répartition :
+$$F(p) = \frac{50p - 1\,225}{p\,(p - 20)}.$$
+
+**Résultat.** Des prix tirés entre $24{,}5$ et $35$, et $1\,225$ en moyenne pour chacun (@fig-ts-edgeworth). Edgeworth voyait des prix qui descendent, puis sautent, puis descendent. À l'équilibre, on ne voit plus de cycle, parce qu'un cycle se prévoit. Il ne reste que les mêmes prix, dans le désordre.
+
+::: {#fig-ts-edgeworth}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \begin{scope}[x=0.55cm, y=0.16cm]
+    \draw[axe] (0,18) -- (10.6,18) node[below, etiq] {temps}; \draw[axe] (0,18) -- (0,38.5) node[above, etiq] {prix}; \foreach \y in {20,25,30,35} {\draw (-0.12,\y) -- (0.12,\y); \node[etiq, anchor=east] at (-0.18,\y) {$\y$};}
+    \draw[draw=orangeA, line width=1.6pt] (0.3,35) -- (3.1,24.5) -- (3.1,35) -- (5.9,24.5) -- (5.9,35) -- (8.7,24.5) -- (8.7,35) -- (9.8,30.9); \node[etiq] at (5,15.2) {ce qu'imaginait Edgeworth};
+  \end{scope}
+  \begin{scope}[shift={(8,0)}, x=0.42cm, y=0.16cm]
+    \draw[axe] (0,18) -- (13.2,18) node[below, etiq] {tirages}; \draw[axe] (0,18) -- (0,38.5) node[above, etiq] {prix}; \foreach \y in {20,25,30,35} {\draw (-0.15,\y) -- (0.15,\y); \node[etiq, anchor=east] at (-0.22,\y) {$\y$};}
+    \foreach \x/\y in {1/26.8,2/29.6,3/27.9,4/25.1,5/25.3,6/29.2,7/24.5,8/28.4,9/28.2,10/25.9,11/25.3,12/25.2} {\node[pt=bleuA] at (\x,\y) {};} \node[etiq] at (6.3,15.2) {ce que donne l'équilibre};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, le cycle. À droite, douze prix tirés selon la répartition d'équilibre.
+
+:::
+
+### La fin du théorème de Kreps et Scheinkman
+
+Rappelons l'histoire. Deux vendeurs choisissent d'abord leurs capacités, qui coûtent $c$ par unité, puis leurs prix. *Microéconomie 2* a montré que si l'un construit la quantité de Cournot, $q^c = \frac{a - c}3$, l'autre n'a pas intérêt à s'en écarter **un peu**. Il restait à montrer qu'il n'a pas intérêt à construire **beaucoup** plus.
+
+::: {#cor-ts-ks}
+## Construire trop grand (d'après Kreps et Scheinkman)
+
+Soit $0 < c < a$, et un concurrent de capacité $q^c$. Un vendeur qui construit $k > \frac{a - q^c}2$ gagne, à l'équilibre en prix du @thm-ts-capacites, $R(q^c) - ck$ : strictement moins que le profit de Cournot.
+:::
+
+::: {.proof}
+Comme $q^c < \frac a3$, on a $\frac{a - q^c}2 > q^c$ : les hypothèses du théorème sont vérifiées. Le profit, $R(q^c) - ck$, diminue avec $k$. Il est donc plus petit que sa valeur en $k_0 = \frac{a - q^c}2$, qui est
+$$k_0^2 - ck_0 \ =\ (a - k_0 - q^c - c)\,k_0 :$$
+exactement ce que donnerait la quantité $k_0$ dans le jeu de Cournot. Or, dans ce jeu, le profit est maximal en $q^c$ seulement, et $k_0 \ne q^c$.
+:::
+
+::: {#exm-ts-ks}
+## Doubler son usine
+
+Dans *Microéconomie 2*, $a = 120$ et $c = 30$ : chacun construit $30$ et gagne $900$. L'un construit $60$. Que gagne-t-il ?
+:::
+
+**Résolution.** $R(30) = 45^2 = 2\,025$, moins $30 \times 60 = 1\,800$ : il reste $225$. *Les prix* : entre $\frac{2\,025}{60} = 33{,}75$ et $45$. Le grand annonce $45$ une fois sur deux ; le petit, jamais.
+
+**Résultat.** Il a doublé son usine, et son profit tombe de $900$ à $225$ (@fig-ts-ks). La capacité de trop ne sert qu'à menacer. Or une menace qui oblige à vendre moins cher se retourne contre celui qui la porte.
+
+::: {#fig-ts-ks}
+
+```{=latex}
+\begin{tikzpicture}[x=0.11cm, y=0.0043cm]
+  \draw[axe] (0,0) -- (80,0) node[right, etiq] {capacité $k$}; \draw[axe] (0,-150) -- (0,1080) node[above, etiq] {profit}; \foreach \x in {15,30,45,60} {\draw (\x,-15) -- (\x,15); \node[etiq, anchor=north] at (\x,-22) {$\x$};} \foreach \y in {225,675,900} {\draw (-0.5,\y) -- (0.5,\y); \node[etiq, anchor=east] at (-0.9,\y) {$\y$};}
+  \draw[draw=bleuA, line width=1.7pt] plot[domain=0:45, samples=50] (\x,{\x*(60-\x)}); \draw[draw=bleuA!45, line width=1.2pt, dashed] plot[domain=45:61.5, samples=30] (\x,{\x*(60-\x)}); \draw[draw=rougeA, line width=1.7pt] (45,675) -- (70,-75);
+  \draw[repere] (30,0) -- (30,900) -- (0,900); \draw[repere] (60,0) -- (60,225) -- (0,225); \draw[repere] (45,0) -- (45,675) -- (0,675); \node[eq] at (30,900) {}; \node[pt=rougeA] at (60,225) {};
+  \node[etiq, text=bleuA, anchor=west] at (36,935) {Cournot}; \node[etiq, text=rougeA, anchor=west] at (56.5,390) {prix tirés au sort};
+\end{tikzpicture}
+```
+
+Le profit selon la capacité, face à un concurrent de capacité $30$. À gauche de $45$, l'exemple de *Microéconomie 2* ; à droite, la partie qui manquait.
+
+:::
+
+**Ce qui reste ouvert.** Nous avons construit **un** équilibre en prix. Que les recettes soient les mêmes dans **tous** les équilibres en prix, et que Cournot soit la seule issue du jeu entier, est démontré par Kreps et Scheinkman [-@KrepsScheinkman1983] ; nous le signalons sans preuve.
+
+::: {.portrait nom="David Kreps" dates="né en 1950" lieux="New York, Dartmouth, Stanford" initiales="DK" image="images/portraits/kreps.jpg" index="Kreps, David"}
+**Mettre la question en ordre.** Il soutient sa thèse de recherche opérationnelle à Stanford en 1975, et y enseigne aussitôt, à l'école de gestion. Il reçoit en 1989 la médaille John Bates Clark. Son université le décrit comme un maître de la modélisation : quelqu'un qui sait donner une forme exacte à une intuition confuse.
+
+**Lien avec le chapitre.** Son article avec José Scheinkman tient dans son titre : s'engager sur des quantités, puis se battre sur les prix, donne le résultat de Cournot. La question divisait les économistes depuis un siècle. La réponse est que Cournot et Bertrand ne parlaient pas du même moment. On retrouvera Kreps au chapitre 10, pour l'équilibre séquentiel.
+
+::: {.plusloin}
+@KrepsScheinkman1983 ; sa page à Stanford [@StanfordKreps].
+:::
+:::
+
+## Que veut dire « tirer au sort » ? {#sec-ts-lire}
+
+Presque personne ne sort une pièce de sa poche avant de décider. Que décrit donc un équilibre avec hasard ? On en donne trois lectures.
+
+**Je lance un dé.** C'est la lecture de ce début de chapitre, et elle est parfois vraie : il arrive que des contrôles soient réellement tirés au sort. Elle convient quand on joue souvent, contre des gens qui observent. Mais la @prp-ts-fragile la gêne : pourquoi suivre le dé, puisque chaque côté rapporte autant ?
+
+**Tu doutes de moi.** Le tireur sait très bien où il va tirer. C'est le **gardien** qui n'en sait rien. La probabilité $\frac13$ n'est pas dans la main du tireur : elle est dans la tête du gardien. L'équilibre ne décrit plus des actes, mais des **croyances**, telles que personne n'ait de raison d'en changer. Harsanyi en a fait un théorème : un choix au hasard est presque toujours la limite de choix **sûrs**, faits par des joueurs qui se connaissent un peu mal [@Harsanyi1973a]. Le chapitre 9 le montrera sur un exemple.
+
+**Nous sommes nombreux.** Aucun tireur ne tire au sort. Mais il y a beaucoup de tireurs ; un tiers va à gauche, deux tiers à droite. Le gardien, qui tombe sur l'un d'eux, est devant une chance sur trois. L'équilibre décrit une **population**. C'est la lecture des biologistes, et celle du chapitre 11.
+
+::: {#exm-ts-foule}
+## Cent tireurs
+
+Un gardien affronte, un par un, cent tireurs qu'il ne connaît pas. Chacun tire toujours du même côté : $40$ à gauche, $60$ à droite. Que fait le gardien ? Que se passe-t-il ensuite, si les tireurs s'imitent ?
+:::
+
+**Résolution.** Pour le gardien, c'est $p = 0{,}4$. À gauche, il encaisse $80 - 12 = 68\,\%$ ; à droite, $60 + 12 = 72\,\%$. Il va à gauche. Alors ceux qui tirent à gauche marquent $50\,\%$ du temps, et les autres $80\,\%$.
+
+**Résultat.** Quelques tireurs de gauche vont changer de côté, par simple imitation. La part de la gauche baisse, vers un tiers. Personne ne tire au sort, personne ne calcule, et la foule prend la forme de l'équilibre. Si elle y arrive, et si elle y reste, est une autre question : le chapitre 11 montrera que ce n'est pas toujours le cas.
+
+::: {#fig-ts-orglire}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[decision, text width=30mm, inner sep=0pt] (a) {Le même joueur décide-t-il souvent, observé ?};
+  \node[boite=bleuA, text width=52mm, right=of a] (a1) {\textbf{Un dé.} Contrôles, tennis,\\ pénaltys d'un même tireur};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {Une foule, chacun sa façon de faire ?};
+  \node[boite=vertA, text width=52mm, right=of b] (b1) {\textbf{Une population.}\\ Voir le chapitre 11};
+  \node[boite=violetA, text width=52mm, below=of b1] (c) {\textbf{Un doute.} Une rencontre unique :\\ la probabilité est une croyance.\\ Voir le chapitre 9};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) |- node[near start, right, etiq] {non} (c);
+\end{tikzpicture}
+```
+
+Organigramme : quelle lecture du hasard ?
+
+:::
+
+Ce livre ne tranche pas. Les trois lectures partagent les mêmes calculs, et ne se vérifient pas de la même façon. Quand un modèle emploie un équilibre avec hasard, il est honnête de dire laquelle on a en tête.
+
+## Regards et données {#sec-ts-regards}
+
+::: {.donnees titre="1 417 pénaltys"}
+Ignacio Palacios-Huerta a réuni $1\,417$ pénaltys du football professionnel européen [@PalaciosHuerta2003]. Le « côté naturel » d'un droitier est à sa gauche. Le tireur marque dans les proportions suivantes.
+
+| | le gardien va du côté non naturel | du côté naturel |
+|:------------------------------|:------------------:|:------------------:|
+| tir du côté non naturel | $58{,}30\,\%$ | $94{,}97\,\%$ |
+| tir du côté naturel | $92{,}91\,\%$ | $69{,}92\,\%$ |
+
+**Ce que prédit la règle d'indifférence.** Le tireur devrait viser son côté non naturel $38{,}5\,\%$ du temps, et le gardien y plonger $42{,}0\,\%$ du temps. **Ce que l'on observe** : $40\,\%$ et $42\,\%$. L'auteur trouve aussi que chaque joueur réussit autant des deux côtés, et que ses choix ne se devinent pas d'après les précédents.
+
+**Au tennis**, Walker et Wooders ont fait les mêmes tests sur le service, dans de grands tournois [@WalkerWooders2001]. Les deux côtés réussissent autant, comme prévu. Mais les joueurs **changent trop souvent**. Imiter le hasard, c'est accepter de longues suites du même côté ; on les évite, parce qu'elles n'ont pas l'air d'être du hasard.
+:::
+
+::: {.critique titre="Le hasard ne s'improvise pas"}
+**Au laboratoire, les gens ordinaires y arrivent mal.** O'Neill avait cru trouver, en 1987, une confirmation de la théorie ; Brown et Rosenthal ont repris ses données et y ont vu des choix liés aux précédents [@BrownRosenthal1990]. Imiter le hasard de tête est difficile. Les professionnels du sport, eux, ont eu des années pour apprendre, et beaucoup à perdre.
+
+**Une prédiction que l'on vérifie mal.** Si le gardien joue l'équilibre, le tireur peut faire n'importe quoi : il gagnera autant. Rien ne le **pousse** vers $\frac13$. La théorie prédit donc avec précision une conduite qu'elle ne sait pas motiver.
+
+**Des soldes trop réguliers.** Beaucoup de magasins annoncent leurs soldes, à dates fixes. Le modèle de Varian n'explique pas ceux-là. Il parle des autres : le prix de l'essence, d'un billet, d'un paquet de café, qui change sans que l'on sache pourquoi.
+:::
+
+::: {#fig-ts-donnees}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.062cm]
+  \draw[axe] (0,0) -- (10.6,0); \draw[axe] (0,0) -- (0,54) node[above, etiq] {côté non naturel, en \%}; \foreach \y in {10,20,30,40} {\draw[draw=grisA!20] (0,\y) -- (10.2,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\v/\t/\c in {0.9/38.5/{38{,}5}/grisA!50,2.2/40/{40}/bleuA!75,6/42/{42{,}0}/grisA!50,7.3/42/{42}/rougeA!65} {\fill[\c] (\x,0) rectangle (\x+1,\v); \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\x+0.5,\v+1) {$\t$};}
+  \foreach \x/\t in {1.4/prédit,2.7/observé,6.5/prédit,7.8/observé} {\node[etiq, anchor=north] at (\x,-0.8) {\t};} \node[etiq, text=bleuA, anchor=north] at (2.05,-7) {\textbf{tireurs}}; \node[etiq, text=rougeA, anchor=north] at (7.15,-7) {\textbf{gardiens}};
+\end{tikzpicture}
+```
+
+La théorie et le stade. Prédictions calculées pour ce livre à partir des quatre pourcentages.
+
+:::
+
+## Sur ordinateur {#sec-ts-numerique}
+
+### Mille pénaltys
+
+La première fonction résout un jeu à deux choix par la règle d'indifférence. On vérifie ensuite, par simulation, qu'une habitude se paie : le gardien apprend, et choisit le côté où il encaisse le moins.
+
+```{r}
+#| label: ts-penalty-r
+indifferent <- function(A, B) {        # chances : ligne 1, colonne 1
+  p <- (B[2, 2] - B[2, 1]) / (B[1, 1] - B[1, 2] - B[2, 1] + B[2, 2])
+  q <- (A[2, 2] - A[1, 2]) / (A[1, 1] - A[1, 2] - A[2, 1] + A[2, 2])
+  c(p = p, q = q, gain = sum(c(p, 1 - p) * (A %*% c(q, 1 - q))))
+}
+but <- rbind(c(50, 90), c(80, 60))
+round(indifferent(but, 100 - but), 3)  # attendu : 0.333 0.500 70.000
+vrai <- rbind(c(58.30, 94.97), c(92.91, 69.92))
+round(indifferent(vrai, 100 - vrai), 3)       # attendu : 0.385 0.420 79.573
+fisc <- function(A) indifferent(rbind(c(16, -4), c(0, 0)),  # contrôler ou non
+                                rbind(c(-A, 0), c(10, 0)))  # frauder ou non
+round(rbind(fisc(10), fisc(30))[, 1:2], 2)    # attendu : 0.50 0.20 0.25 0.20
+
+# un gardien qui connaît l'habitude du tireur
+set.seed(1)
+marque <- function(p, n = 1e5) {
+  cote <- if (50 * p + 80 * (1 - p) < 90 * p + 60 * (1 - p)) 1 else 2
+  tir <- ifelse(runif(n) < p, 1, 2)
+  round(100 * mean(runif(n) < but[cbind(tir, cote)] / 100))
+}
+sapply(c(0, 1/3, 1/2, 1), marque)      # attendu : 60 70 65 50
+```
+
+### Essayer tous les choix employés
+
+La fonction suit l'organigramme de la @fig-ts-orgsupports. Elle essaie tous les couples de choix employés, de même nombre pour les deux joueurs, ce qui suffit pour presque tous les jeux.
+
+```{python}
+#| label: ts-supports-python
+import itertools
+import numpy as np
+
+def egaliser(M, I, J):                  # chances sur J, à gains égaux
+    n = len(J)
+    E = np.zeros((n + 1, n + 1))
+    E[:n, :n] = M[np.ix_(I, J)]; E[:n, n] = -1; E[n, :n] = 1
+    try:
+        z = np.linalg.solve(E, np.r_[np.zeros(n), 1])
+    except np.linalg.LinAlgError:
+        return None, 0
+    y = np.zeros(M.shape[1]); y[list(J)] = z[:n]
+    return y, z[n]
+
+def equilibres(A, B):
+    A, B = np.array(A, float), np.array(B, float); L = []
+    for n in range(1, min(A.shape) + 1):
+        for I in itertools.combinations(range(A.shape[0]), n):
+            for J in itertools.combinations(range(A.shape[1]), n):
+                y, v = egaliser(A, I, J); x, w = egaliser(B.T, J, I)
+                if x is None or y is None or min(x[list(I)]) <= 0:
+                    continue
+                if min(y[list(J)]) <= 0 or (A @ y).max() > v + 1e-9:
+                    continue
+                if (B.T @ x).max() <= w + 1e-9:
+                    L.append((x.round(3), y.round(3)))
+    return L
+
+pierre = np.array([[0, -1, 2], [1, 0, -1], [-2, 1, 0]])
+for x, y in equilibres(pierre, -pierre):
+    print(x, y)
+# attendu : 0.25 0.5 0.25 et 0.25 0.5 0.25
+for x, y in equilibres([[2, 0], [0, 1]], [[1, 0], [0, 2]]):
+    print(x, y)                         # la soirée : trois équilibres
+# attendu : 1 0 1 0 et 0 1 0 1 et 0.667 0.333 0.333 0.667
+
+# deux capacités de 50 : la recette est-elle la même à tous les prix ?
+F = lambda p: (50 * p - 1225) / (p * (p - 20))
+p = np.array([24.5, 27, 30, 33, 35])
+print((p * ((1 - F(p)) * 50 + F(p) * (70 - p))).round(6))
+# attendu : 1225 1225 1225 1225 1225
+```
+
+## Synthèse {#sec-ts-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Tirer au sort** sert à ne pas être deviné, non à gagner plus.
+- **Règle d'indifférence** : les choix que j'emploie me rapportent autant ; les autres, pas davantage.
+- **Le croisement** : mes chances se calculent avec les gains de l'autre. Tripler l'amende change les contrôles, pas la fraude.
+- **Existence** : tout jeu fini a un équilibre si l'on admet le hasard. On le cherche en essayant les choix employés.
+- **Somme nulle** : prudence et équilibre se confondent. Une seule valeur, des équilibres échangeables.
+- **Prix** : soldes et capacités limitées donnent des prix au hasard. Construire trop grand ne rapporte rien.
+- **Trois lectures** : un dé, un doute, une population. Dire laquelle.
+:::
+
+La @fig-ts-demonstrations montre l'ordre des démonstrations, et le @tbl-ts-methodes rassemble les méthodes.
+
+::: {#fig-ts-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Une moyenne ne dépasse\\ pas le plus grand};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Indifférence}};
+  \node[boite=bleuA, text width=37mm, right=of b1] (c1) {\textbf{Croisement},\\ troisième équilibre};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Minimax\\ (\emph{Mathématiques 3})};
+  \node[boite=rougeA, text width=37mm, below=of b1] (b2) {\textbf{Prudence}\\ et équilibre};
+  \node[boite=rougeA, text width=37mm, below=of c1] (c2) {\textbf{Équilibres}\\ échangeables};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {La recette du reste};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {\textbf{Prix au hasard} :\\ soldes, capacités};
+  \node[boite=orangeA, text width=37mm, below=of c2] (c3) {\textbf{Construire trop grand}\\ (Kreps et Scheinkman)};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a3) -- (b3); \draw[fleche] (b3) -- (c3); \draw[fleche, dashed] (b1.south west) to[bend right=28] (b3.north west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. En pointillé : la même idée, avec une infinité de prix. L'équilibre symétrique s'appuie à part, sur le théorème de Kakutani.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Quelles chances, à deux choix ? | Rendre l'autre indifférent (@exm-ts-solution) | `indifferent()` |
+| Et à trois choix ? | Essayer les choix employés (@exm-ts-pierre) | `equilibres()` |
+| Que garantir contre le pire ? | Tracer les deux droites (@fig-ts-droites) | `marque()` |
+| Combien bluffer ? | Quatre cas, puis l'indifférence (@exm-ts-bluff) | `indifferent()` |
+| Quels prix au hasard ? | Écrire la recette constante (@exm-ts-soldes-nombres) | une ligne |
+
+: Méthodes du chapitre {#tbl-ts-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** Le mélange, qui n'était qu'un instrument de mesure.
+- **Chapitre 2.** Les jeux sans équilibre, et le seuil de confiance des chasseurs.
+- ***Mathématiques 3*, chapitres 8 et 9.** Le minimax et le théorème de Nash.
+- ***Microéconomie 2*, chapitre 12.** Les capacités : la partie admise est maintenant démontrée.
+- **Chapitres 4, 9 et 11.** Une seule pièce pour deux ; le hasard comme ignorance ; le hasard comme population.
+:::
+
+**Retour au problème.** *Pourquoi se rendre imprévisible ?* Parce qu'un adversaire qui me devine me tient. *Comment, au juste ?* En le laissant devant des choix qui se valent. Le tireur du début ne doit donc pas se demander où il tire le mieux, mais ce qui embarrasse le gardien. La réponse, une fois sur trois, n'a rien d'intuitif, et les professionnels la trouvent pourtant, sans l'avoir calculée. Reste un malaise : cet équilibre ne récompense pas celui qui le respecte. Il punit seulement ceux qui s'en écartent trop longtemps.
+
+## Questions de compréhension {#sec-ts-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Quand on hésite entre deux choix, il faut tirer à pile ou face. »
+
+*Réponse.* Faux. La bonne pièce est rarement équilibrée : au pénalty, c'est un tiers, deux tiers.
+
+**Question 2.** « À l'équilibre, je choisis plus souvent ce qui me rapporte le plus. »
+
+*Réponse.* Faux. Les choix que j'emploie me rapportent **autant**. Et leurs probabilités dépendent des gains de l'autre.
+
+**Question 3.** « Une amende plus lourde fait toujours baisser la fraude. »
+
+*Réponse.* Faux, si le contrôleur adapte ses contrôles : la fraude ne bouge pas. Vrai, si les contrôles sont fixés d'avance.
+
+**Question 4.** « Bluffer, c'est espérer gagner avec de mauvaises cartes. »
+
+*Réponse.* Faux. À l'équilibre, une mauvaise carte rapporte autant, que l'on bluffe ou non. Le bluff sert à être suivi quand on a une **bonne** carte.
+
+**Question 5.** « Dans un jeu quelconque, un choix prudent est un choix d'équilibre. »
+
+*Réponse.* Faux. C'est vrai à somme nulle. Dans la chasse au cerf, le lièvre est prudent, et l'équilibre préféré de tous est le cerf.
+
+**Question 6.** « Si les prix d'un magasin changent sans raison, c'est que le gérant ne sait pas ce qu'il fait. »
+
+*Réponse.* Pas forcément. S'il a des clients qui comparent, un prix prévisible serait battu par le concurrent.
+
+## Exercices corrigés {#sec-ts-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Rendre l'autre indifférent
+
+::: {#exr-ts-01}
+## Un jeu qui paraît honnête
+
+Deux personnes montrent chacune une pièce, côté pile ou face. Deux piles : le second donne $3$ au premier. Deux faces : il lui donne $1$. Sinon, le premier donne $2$ au second. Le jeu est-il équitable ?
+:::
+
+**Solution.** En moyenne sur les quatre cas, tout s'équilibre : $3 + 1 - 2 - 2 = 0$. Soit $p$ la probabilité que le premier montre pile. Il gagne $3p - 2\,(1 - p) = 5p - 2$ contre pile, et $-2p + (1 - p) = 1 - 3p$ contre face. Égalité : $p = \frac38$, et la valeur est $-\frac18$. Le jeu favorise le **second**, d'un huitième par partie.
+
+::: {#exr-ts-02}
+## Un autre tireur
+
+Un autre tireur marque $60\,\%$ à gauche contre un gardien à gauche, $90\,\%$ à gauche contre un gardien à droite, $80\,\%$ à droite contre un gardien à gauche, $50\,\%$ à droite contre un gardien à droite. Trouver l'équilibre.
+:::
+
+**Solution.** *Tireur* : $60p + 80\,(1 - p) = 90p + 50\,(1 - p)$, soit $80 - 20p = 50 + 40p$ et $p = \frac12$. *Gardien* : $60q + 90\,(1 - q) = 80q + 50\,(1 - q)$, soit $90 - 30q = 50 + 30q$ et $q = \frac23$. On marque $70$ fois sur cent.
+
+::: {#exr-ts-03}
+## Contrôler à moindres frais
+
+Dans l'@exm-ts-controle, avec $A = 10$, un logiciel fait passer le coût d'un contrôle de $4$ à $2$. Que deviennent les contrôles et la fraude ?
+:::
+
+**Solution.** $20f = 2$ : la fraude tombe à $10\,\%$. Les contrôles restent à $50\,\%$. Aider le contrôleur ne lui fait pas faire plus de contrôles. Cela change ce que fait l'**autre**.
+
+::: {#exr-ts-04}
+## Le centre du but
+
+Au pénalty de l'@exm-ts-penalty, le tireur marque $x\,\%$ du temps au centre, quoi que fasse le gardien. À partir de quelle valeur de $x$ vise-t-il le centre ? Que vaut alors le jeu ?
+:::
+
+**Solution.** À l'équilibre, les deux côtés donnent $70$. Pour $x < 70$, le centre est laissé de côté. Pour $x > 70$, viser le centre garantit $x$. Et si le gardien va à gauche une fois sur deux, les côtés ne donnent que $70$ : on ne peut pas dépasser $x$. Le jeu vaut $x$, et le tireur vise **toujours** le centre. (Dans la réalité, un gardien prévenu resterait debout : c'est le modèle qui est alors trop pauvre.)
+
+::: {#exr-ts-05}
+## Rien de perdu
+
+Montrer qu'un équilibre sans hasard, au sens du chapitre 2, reste un équilibre quand on permet à chacun de tirer au sort.
+:::
+
+**Solution.** Contre les choix sûrs $s_{-i}^*$, un choix au hasard rapporte une moyenne des gains $u_i(t_i, s_{-i}^*)$. Chacun de ces gains est au plus $u_i(s^*)$ ; la moyenne aussi. Le hasard ajoute des équilibres. Il n'en retire aucun.
+
+::: {#exr-ts-06}
+## Deux inconnues, deux équations
+
+Le premier gagne $4$ et $1$ sur la première ligne, $2$ et $3$ sur la seconde ; le second gagne $1$ et $3$ sur la première, $2$ et $0$ sur la seconde. Trouver l'équilibre et les gains.
+:::
+
+**Solution.** *Pas d'équilibre sans hasard* : on tourne. *Première ligne avec probabilité $p$* : $p + 2\,(1 - p) = 3p$, soit $p = \frac12$. *Première colonne avec probabilité $q$* : $4q + (1 - q) = 2q + 3\,(1 - q)$, soit $1 + 3q = 3 - q$ et $q = \frac12$. Le premier gagne $2{,}5$, le second $1{,}5$.
+
+### Trouver les équilibres
+
+::: {#exr-ts-07}
+## Un plus gros cerf, moins de chasseurs
+
+Le cerf rapporte $a > 3$ à chacun, le lièvre $3$. Trouver l'équilibre au hasard. Que devient la probabilité de chasser le cerf quand $a$ augmente ? Est-ce raisonnable ?
+:::
+
+**Solution.** $ap = 3$, soit $p = \frac3a$. Plus le cerf est gros, **moins** on le chasse, à cet équilibre-là. C'est le croisement : pour que l'autre hésite encore devant un plus gros cerf, il faut qu'il compte moins sur moi. Raisonnable ? Non. C'est un signe que cet équilibre est une ligne de partage, non une prédiction. Le seuil baisse : il devient plus **facile** de se retrouver au cerf.
+
+::: {#exr-ts-08}
+## Une seule pièce
+
+Dans la soirée de l'@exm-ts-soiree, comparer les gains : chacun tire au sort de son côté ; on tire à pile ou face, une fois, pour les deux. Le second procédé demande-t-il un juge ?
+:::
+
+**Solution.** Séparément : $\frac23$ chacun. Ensemble : $\frac12 \times 2 + \frac12 \times 1 = 1{,}5$. Pas de juge : une fois la pièce tombée sur « concert », aller au concert est un équilibre strict.
+
+::: {#exr-ts-09}
+## Le neuf cases, suite et fin
+
+Dans le jeu de l'@exm-re-souligner, deux équilibres sans hasard étaient connus. En trouver un troisième, où le premier emploie *milieu* et *bas*, et le second, *gauche* et *centre*.
+:::
+
+**Solution.** *Milieu* donne $(1, 4)$ au premier, *bas* $(2, 3)$ : si *gauche* a la probabilité $q$, $q + 4\,(1 - q) = 2q + 3\,(1 - q)$, soit $q = \frac12$ ; tous deux rapportent $2{,}5$, et *haut* seulement $\frac{3 + 1}2 = 2$. *Gauche* donne au second $(1, 4)$, *centre* $(2, 1)$ : si *milieu* a la probabilité $p$, $p + 4\,(1 - p) = 2p + (1 - p)$, soit $p = \frac34$ ; tous deux rapportent $1{,}75$, et *droite* seulement $\frac34$. Les conditions sont vérifiées. En tout, trois équilibres : un nombre impair.
+
+::: {#exr-ts-10}
+## À qui baissera
+
+Dans l'@exr-re-02 (amende de $1{,}5$), tenir contre tenir rapporte $3$, tenir contre baisser $0$, baisser contre tenir $3{,}5$, baisser contre baisser $-0{,}5$. Trouver l'équilibre symétrique.
+:::
+
+**Solution.** Si l'autre tient avec probabilité $p$ : $3p = 3{,}5p - 0{,}5\,(1 - p)$, soit $p = 1 - p$ et $p = \frac12$. Chacun gagne $1{,}5$. Les deux autres équilibres donnent $3{,}5$ à l'un et $0$ à l'autre. Se conduire en semblables est possible, mais coûte ici un peu : $3$ en tout, au lieu de $3{,}5$.
+
+::: {#exr-ts-11}
+## Ouvrir une boutique
+
+Deux personnes hésitent à ouvrir une pharmacie dans un village. Seule, elle gagne $6$. À deux, chacune perd $2$. Ne pas ouvrir rapporte $0$. Trouver tous les équilibres. Avec quelle probabilité le village n'a-t-il aucune pharmacie ?
+:::
+
+**Solution.** Deux équilibres sûrs : une seule ouvre. Au hasard, chacune ouvre avec probabilité $p$ : $6\,(1 - p) - 2p = 0$, soit $p = \frac34$. Aucune pharmacie : $\frac1{16}$. Deux : $\frac9{16}$. Une seule, le bon nombre : $\frac38$. Et chacune gagne $0$ en moyenne : le hasard a mangé tout le profit.
+
+::: {#exr-ts-12}
+## Deux équilibres, vraiment ?
+
+Dans le jeu des deux associés (@exm-re-perdu), chacun gagne $1$ si tous deux signent, et $0$ sinon. Montrer qu'il n'y a pas d'autre équilibre que les deux connus, même avec du hasard. Quelle hypothèse de la @prp-ts-troisieme n'est pas vérifiée ? Que se passe-t-il si attendre ensemble rapporte $0{,}01$ ?
+:::
+
+**Solution.** Si l'autre signe avec une probabilité $p > 0$, signer rapporte $p > 0$ et attendre $0$ : on signe à coup sûr. Donc soit personne ne signe jamais, soit les deux signent. Deux équilibres : l'un d'eux n'est pas strict. Avec $0{,}01$, il le devient, et un troisième apparaît : $p = 0{,}01\,(1 - p)$, soit $p = \frac1{101}$. On retrouve trois.
+
+### Prudence et bluff
+
+::: {#exr-ts-13}
+## Quand la formule se trompe
+
+Le premier gagne $3$ et $5$ sur la première ligne, $2$ et $1$ sur la seconde ; le second perd autant. Appliquer la formule du croisement. Que se passe-t-il ? Trouver la valeur.
+:::
+
+**Solution.** La formule donne $p = \frac{-1 + 2}{-3 + 5 + 2 - 1} = \frac13$, mais pour la colonne, $3q + 5\,(1 - q) = 2q + (1 - q)$ donne $q = \frac43$ : ce n'est pas une probabilité. L'hypothèse était fausse : la première ligne domine la seconde. Le premier la joue, le second répond par la première colonne : la valeur est $3$. Avant d'écrire l'indifférence, on **barre**.
+
+::: {#exr-ts-14}
+## Trois lignes, deux employées
+
+À somme nulle, le premier gagne $(6, 0)$, $(0, 6)$ ou $(2, 2)$ selon la ligne. Trouver la valeur et les choix prudents des deux joueurs.
+:::
+
+**Solution.** La troisième ligne est dominée par un mélange à parts égales des deux autres (@exr-ex-13). Restent $6p = 6\,(1 - p)$ : $p = \frac12$, valeur $3$. Le second joue aussi $\frac12$, $\frac12$. Un choix qui ne risque rien, la troisième ligne, n'est pas le choix prudent : le hasard garantit davantage.
+
+::: {#exr-ts-15}
+## Échanger, au volant
+
+Dans l'@exm-re-route, vérifier que les équilibres ne sont pas échangeables. Trouver le troisième équilibre. Quelle est la probabilité d'un accident ?
+:::
+
+**Solution.** (droite, droite) et (gauche, gauche) sont des équilibres ; (droite, gauche) n'en est pas un. Le troisième est à une chance sur deux pour chacun, par symétrie. Un accident a lieu une fois sur deux. Un équilibre peut donc être un cauchemar : c'est pourquoi l'on écrit des codes de la route.
+
+::: {#exr-ts-16}
+## Miser plus gros
+
+Dans le poker de poche, la mise supplémentaire est $m$ au lieu de $1$. Trouver la probabilité de bluffer, celle de suivre, et la valeur. Que deviennent-elles quand $m$ augmente ?
+:::
+
+**Solution.** Bluffer et être suivi : $0$. Bluffer sans être suivi : $1$. Ne pas bluffer et être suivi : $\frac{(1 + m) - 1}2 = \frac m2$. Ne pas bluffer, et l'autre abandonne : $0$. Le second est indifférent si $\frac m2\,(1 - b) = b$ : $b = \frac m{m + 2}$. Le premier l'est si $1 - c = \frac m2c$ : $c = \frac2{m + 2}$. La valeur est $\frac m{m + 2}$. Plus la mise est grosse, plus on bluffe, moins on est suivi, et plus la carte secrète vaut cher. Pour $m = 2$ : une fois sur deux, une fois sur deux, et $\frac12$.
+
+::: {#exr-ts-17}
+## Une infinité de prudents
+
+À somme nulle, le premier gagne $(1, -1)$, $(-1, 1)$ ou $(0, 0)$ selon la ligne. Trouver tous ses choix prudents.
+:::
+
+**Solution.** La valeur est $0$. Un choix $(x_1, x_2, x_3)$ donne $x_1 - x_2$ contre la première colonne, et $x_2 - x_1$ contre la seconde. Pour garantir $0$, il faut $x_1 = x_2$. Les choix prudents sont $(t, t, 1 - 2t)$, pour $0 \le t \le \frac12$ : un segment, comme l'annonce la @prp-ts-convexe. À un bout, on ne joue pas. À l'autre, on joue à pile ou face.
+
+### Des prix au hasard
+
+::: {#exr-ts-18}
+## Moins de chercheurs
+
+Dans l'@exm-ts-soldes-nombres, il n'y a que $50$ chercheurs. Trouver les prix possibles et le prix moyen.
+:::
+
+**Solution.** $\underline p = \frac{12 \times 100}{150} = 8$. $1 - F(p) = \frac{2\,(12 - p)}p$. Prix moyen : $8 + \int_8^{12} \left(\frac{24}p - 2\right) dp = 24 \ln\frac32 \approx 9{,}73$. Moins on compare, plus on paie.
+
+::: {#exr-ts-19}
+## Ce que paie celui qui cherche
+
+Dans l'@exm-ts-soldes-nombres, les chercheurs paient le plus petit des deux prix. Combien en moyenne ? Vérifier avec la recette totale.
+:::
+
+**Solution.** Le plus petit dépasse $p$ avec probabilité $(1 - F(p))^2$. Moyenne : $6 + \int_6^{12}\left(\frac{12}p - 1\right)^2 dp = 24 - 24 \ln 2 \approx 7{,}36$. *Vérification.* Les fidèles versent $200 \times 8{,}318$, les chercheurs $100 \times 7{,}364$ : en tout, $2\,400$. C'est bien deux fois $1\,200$.
+
+::: {#exr-ts-20}
+## Soixante et soixante
+
+Avec $a = 120$ et deux capacités de $60$, trouver les prix, la recette, et la probabilité d'un prix inférieur à $20$.
+:::
+
+**Solution.** $\overline p = 30$, $R = 900$, $\underline p = 15$. Ici $a - 2k = 0$, et $F(p) = \frac{60p - 900}{p^2}$. $F(20) = \frac{300}{400} = 75\,\%$. Les vendeurs sont plus gros que dans l'@exm-ts-cinquante, et gagnent moins : $900$ au lieu de $1\,225$.
+
+::: {#exr-ts-21}
+## Trois usines
+
+Face à un concurrent de capacité $30$, avec $a = 120$ et un coût de capacité $c = 30$, calculer le profit pour $k = 45$, $50$ et $80$.
+:::
+
+**Solution.** $R(30) = 2\,025$. $k = 45$ : $2\,025 - 1\,350 = 675$. $k = 50$ : $525$. $k = 80$ : $2\,025 - 2\,400 = -375$. Chaque unité au-delà de $45$ coûte $30$, et ne rapporte rien.
+
+::: {#exr-ts-22}
+## Le retour de Bertrand
+
+Dans le jeu des soldes, que deviennent les prix quand le nombre de fidèles tend vers zéro ? Et quand le nombre de chercheurs tend vers zéro ?
+:::
+
+**Solution.** *Plus de fidèles* : $\underline p = \frac{vL}{L + S} \to 0$, et la recette $vL \to 0$ aussi. Tous les prix se tassent vers $0$, le coût : c'est Bertrand. *Plus de chercheurs* : $\underline p \to v$. Chaque boutique est seule avec ses fidèles : c'est le monopole. Les soldes sont entre les deux.
+
+::: {#exr-ts-23}
+## La recette du reste
+
+Avec $a = 120$ et un concurrent de capacité $q$, à partir de quelle capacité $k$ les prix sont-ils tirés au sort ? Appliquer à $q = 30$ et à $q = 40$, avec $k = q$.
+:::
+
+**Solution.** À partir de $k > \frac{120 - q}2$. Pour $q = 30$ : au-delà de $45$ ; deux capacités de $30$ ont donc un prix sûr, $60$. Pour $q = 40$ : au-delà de $40$. Deux capacités de $40$ sont exactement à la limite : le prix sûr est $120 - 80 = 40$, et $\overline p = 40$ aussi. Une unité de plus, et le hasard commence.
+
+::: {#exr-ts-24}
+## Synthèse : le garde et le braconnier
+
+Un parc a deux entrées. Au **nord**, le gibier vaut $6$ au braconnier ; au **sud**, $3$. Un seul garde, qui choisit chaque nuit une entrée. Pris au nord, le braconnier perd $2$ ; pris au sud, $1$. Le garde perd ce que gagne le braconnier, et inversement.
+
+1. Montrer qu'il n'y a pas d'équilibre sans hasard.
+2. Trouver l'équilibre et la valeur. Où va surtout le garde ? Et le braconnier ?
+3. Le gibier du nord vaut maintenant $9$. Que change le braconnier ?
+4. Le garde publie son règlement : « au nord, sept nuits sur douze, au hasard ». A-t-il tort ? Et s'il publie son calendrier ?
+5. On revient à $6$ et $3$, avec la même amende $A$ aux deux entrées. Le braconnier peut aussi rester chez lui, et gagner $0$. À partir de quelle amende reste-t-il chez lui ?
+:::
+
+**Solution.** *1.* Si le garde est à une entrée, le braconnier préfère l'autre. Mais si le braconnier va à une entrée, le garde veut y être.
+
+*2.* *Le garde* est au nord avec probabilité $g$. Le nord rapporte au braconnier $6\,(1 - g) - 2g = 6 - 8g$, le sud $3g - (1 - g) = 4g - 1$. Égalité : $g = \frac7{12}$. *Le braconnier* va au nord avec probabilité $n$. Le garde perd $-2n + 3\,(1 - n) = 3 - 5n$ au nord, $6n - (1 - n) = 7n - 1$ au sud. Égalité : $n = \frac13$. La valeur est $6 - \frac{56}{12} = \frac43$ (@fig-ts-parc). Le garde va surtout au nord, où il y a le plus à voler. Le braconnier va surtout au **sud**, où il y a le moins à craindre.
+
+*3.* $9 - 11g = 4g - 1$ donne $g = \frac23$ ; $3 - 5n = 10n - 1$ donne $n = \frac4{15}$ ; la valeur est $\frac53$. Le nord vaut plus cher, et le braconnier y va **moins souvent** : $27\,\%$ au lieu de $33$. C'est le croisement, une fois encore.
+
+*4.* Il n'a pas tort. Son choix est prudent : il garantit au plus $\frac43$ de perte, **même** si le braconnier le connaît. Un calendrier, au contraire, dirait chaque nuit où il n'est pas : la perte monterait au moins à $3$. On peut publier ses chances. On ne publie pas le résultat du tirage.
+
+*5.* Nord : $6 - (6 + A)\,g$. Sud : $(3 + A)\,g - A$. Égalité : $g = \frac{6 + A}{9 + 2A}$, et la valeur est $6 - \frac{(6 + A)^2}{9 + 2A}$. Elle est nulle quand $54 + 12A = 36 + 12A + A^2$, soit $A^2 = 18$ : $A \approx 4{,}24$. Au-delà, un garde qui tire au sort suffit à tenir le braconnier chez lui.
+
+**Interprétation.** Un seul garde protège deux entrées, parce qu'on ne sait pas où il est. C'est tout le prix du hasard : il multiplie une présence. Mais il a une condition, que la question 4 rappelle. Le garde qui prend l'habitude du nord, parce que le gibier y est plus beau, ne garde plus rien.
+
+::: {#fig-ts-parc}
+
+```{=latex}
+\begin{tikzpicture}[x=8cm, y=0.62cm]
+  \draw[axe] (0,-2.3) -- (0,6.8) node[above, etiq] {gain du braconnier}; \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {$g$ (garde au nord)}; \foreach \y in {-2,-1,1,2,3,4,5,6} {\draw (-0.008,\y) -- (0.008,\y); \node[etiq, anchor=east] at (-0.015,\y) {$\y$};}
+  \draw[draw=bleuA, line width=1.4pt] (0,6) -- (1,-2) node[right, etiq, text=bleuA] {nord}; \draw[draw=orangeA, line width=1.4pt] (0,-1) -- (1,3) node[right, etiq, text=orangeA] {sud};
+  \draw[draw=rougeA, line width=2.4pt] (0,6) -- (0.5833,1.3333) -- (1,3); \draw[repere] (0.5833,0) -- (0.5833,1.3333); \node[eq] at (0.5833,1.3333) {}; \node[etiq, anchor=north] at (0.5833,-0.1) {$\frac7{12}$}; \node[etiq, anchor=west] at (0.62,1.05) {$\frac43$}; \node[etiq, text=rougeA] at (0.68,4.6) {ce que prend un braconnier averti};
+\end{tikzpicture}
+```
+
+Le garde cherche le point le plus bas de la ligne rouge.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ts-c1}
+## Pair ou impair
+
+Deux enfants montrent chacun un ou deux doigts. Total pair : le premier gagne $1$ ; impair : il perd $1$. Trouver l'équilibre et la valeur.
+:::
+
+*Réponse.* Une chance sur deux chacun ; valeur $0$.
+
+::: {#exr-ts-c2}
+## Amende et contrôle
+
+Dans l'@exm-ts-controle, quelle amende ramène les contrôles à $10\,\%$ ? Et la fraude ?
+:::
+
+*Réponse.* $A = 90$ ; la fraude reste à $20\,\%$.
+
+::: {#exr-ts-c3}
+## Le troisième
+
+Trouver le troisième équilibre du jeu $(3, 2)$, $(0, 0)$ ; $(0, 0)$, $(2, 3)$.
+:::
+
+*Réponse.* Première ligne à $\frac35$, première colonne à $\frac25$ ; chacun gagne $\frac65$.
+
+::: {#exr-ts-c4}
+## Deux déposants, au hasard
+
+Trouver le troisième équilibre du jeu de l'@exm-re-banque, et ce qu'il rapporte.
+:::
+
+*Réponse.* Chacun attend avec probabilité $\frac34$ ; $92{,}5$.
+
+::: {#exr-ts-c5}
+## Une mise de trois
+
+Dans le poker de poche, avec $m = 3$, combien bluffer ? Combien suivre ?
+:::
+
+*Réponse.* $\frac35$ ; $\frac25$.
+
+::: {#exr-ts-c6}
+## Trois cents chercheurs
+
+Dans le jeu des soldes, avec $L = 100$, $S = 300$ et $v = 12$, quelle est la probabilité d'un prix inférieur à $6$ ?
+:::
+
+*Réponse.* $\frac23$.
+
+::: {#exr-ts-c7}
+## Capacités de quarante-cinq
+
+Avec $a = 90$ et deux capacités de $45$, trouver les prix extrêmes et la recette.
+:::
+
+*Réponse.* De $11{,}25$ à $22{,}5$ ; $506{,}25$.
+
+::: {#exr-ts-c8}
+## Compter les équilibres
+
+Avec `equilibres()`, tirer au hasard mille jeux à trois choix. Combien ont un nombre impair d'équilibres ?
+:::
+
+*Réponse.* Tous.
