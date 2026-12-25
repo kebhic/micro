@@ -1,0 +1,1195 @@
+# Jouer contre un inconnu {#sec-ic}
+
+```{r}
+#| label: ic-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Un nouveau concurrent ouvre en face. On dit qu'il a acheté une machine moderne, et que ses coûts sont très bas. On dit aussi qu'il a payé trop cher une machine d'occasion. Lui, sait. Vous, non. Combien produire ?
+
+Vous ne savez pas contre qui vous jouez. Mais lui se demande ce que vous croyez, et choisira en conséquence. Jusqu'ici, chaque joueur connaissait les gains de tous. Dans la vie, on se trompe plus souvent de **jeu** que de choix.
+
+::: {.enonce titre="Le problème du chapitre"}
+Comment répondre à quelqu'un que l'on ne connaît pas ? Et que devient un équilibre quand chacun garde un secret ?
+:::
+
+L'idée est de John Harsanyi, et elle tient en une phrase : je ne joue pas contre une personne, mais contre **toutes les personnes que l'autre pourrait être**. Chacune a son propre plan. On cherche un équilibre entre elles toutes.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, théorème ou corollaire est démontré. Le théorème d'existence porte sur des cas en nombre fini. Quand une quantité varie sans saut (un coût, une valeur), on vérifie directement l'équilibre proposé. Quelques résultats plus généraux sont signalés sans preuve, et le texte le dit chaque fois.
+
+**Outils mathématiques.** Les partitions et les croyances du chapitre 8. La loi uniforme : entre $0$ et $100$, la probabilité d'être sous $x$ est $\frac x{100}$. La dérivée d'une intégrale par rapport à sa borne.
+
+::: {#fig-ic-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-ic-cout} Un concurrent}\\ mal connu};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ic-types} Les types}\\ et les croyances};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ic-equilibre} L'équilibre}\\ entre types};
+  \node[boite=orA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ic-negocier} Négocier}\\ avec un inconnu};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ic-humeur} Le hasard}\\ vu de l'autre côté};
+  \node[boite=orangeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ic-doute} Un petit doute}\\ choisit};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (c.south west) -- (e.north east); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre. Les deux dernières sections paient des dettes anciennes.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1967" lieu="Berkeley"}
+John Harsanyi publie la première de trois parties d'un même article : comment traiter un jeu dont on ne connaît pas les gains [@Harsanyi1967; @Harsanyi1968].
+:::
+
+::: {.jalon an="1973" lieu="Berkeley"}
+Harsanyi montre que le hasard d'un équilibre peut se lire comme une ignorance [@Harsanyi1973a].
+:::
+
+::: {.jalon an="1983" lieu="Operations Research"}
+Kalyan Chatterjee et William Samuelson étudient un vendeur et un acheteur qui écrivent chacun un prix [@ChatterjeeSamuelson1983]. La même année, Roger Myerson et Mark Satterthwaite montrent ce qu'aucune règle ne peut faire [@MyersonSatterthwaite1983].
+:::
+
+::: {.jalon an="1985" lieu="Louvain, Jérusalem"}
+Jean-François Mertens et Shmuel Zamir donnent aux types de Harsanyi des fondations générales [@MertensZamir1985].
+:::
+
+::: {.jalon an="1993" lieu="Econometrica"}
+Hans Carlsson et Eric van Damme montrent qu'un doute très petit peut choisir entre deux équilibres [@CarlssonvanDamme1993].
+:::
+
+::: {.jalon an="1998" lieu="American Economic Review"}
+Stephen Morris et Hyun Song Shin appliquent cette idée aux attaques contre une monnaie [@MorrisShin1998].
+:::
+
+::: {.jalon an="2004" lieu="Econometrica"}
+Frank Heinemann, Rosemarie Nagel et Peter Ockenfels la mettent à l'épreuve au laboratoire [@HeinemannNagelOckenfels2004].
+:::
+
+::: {.sources}
+Ces travaux sont cités d'après leurs résumés, leurs notices ou des études postérieures ; l'expérience de 2004, d'après son document de travail. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Un concurrent mal connu {#sec-ic-cout}
+
+::: {#exm-ic-cout}
+## La machine du concurrent
+
+Deux vendeurs choisissent leurs quantités. Le prix est $120 - Q$. Le coût du premier est de $30$ par unité, et tous le savent. Celui du second est de $20$ ou de $40$, avec des chances égales. Le second connaît son coût ; le premier non. Combien chacun produit-il ?
+:::
+
+**Résolution.** Il y a trois décideurs : le premier vendeur, le second **s'il a un coût de $20$**, et le second **s'il a un coût de $40$**. Notons $q_1$, $q_B$ (coût bas) et $q_H$ (coût haut) leurs quantités.
+
+*Le second* connaît son coût, et répond à $q_1$ comme dans *Microéconomie 2* :
+$$q_B = \frac{120 - 20 - q_1}2, \qquad q_H = \frac{120 - 40 - q_1}2.$$
+
+*Le premier* ne sait pas s'il fait face à $q_B$ ou à $q_H$. Son gain moyen est $\big(120 - 30 - q_1 - \frac{q_B + q_H}2\big)\,q_1$. Il répond donc à la **moyenne** : $q_1 = \frac12\,\big(90 - \frac{q_B + q_H}2\big)$.
+
+*Les trois ensemble.* La moyenne de $q_B$ et $q_H$ est $\frac{90 - q_1}2$. Donc $q_1 = \frac12\,\big(90 - \frac{90 - q_1}2\big)$, soit $\frac34\,q_1 = \frac{90}4$ et $q_1 = 30$.
+
+**Résultat.** $q_1 = 30$, $q_B = 35$, $q_H = 25$. Si tout le monde savait tout, on aurait $26{,}7$ et $36{,}7$ face au coût bas, $33{,}3$ et $23{,}3$ face au coût haut (@fig-ic-cournot). Le secret **rapproche** les cas : le premier vendeur ne peut pas s'adapter. Celui qui a un coût bas en souffre, car il aurait voulu faire reculer son rival. Celui qui a un coût haut en profite.
+
+::: {#fig-ic-cournot}
+
+```{=latex}
+\begin{tikzpicture}[x=0.13cm, y=0.105cm]
+  \draw[axe] (0,0) -- (62,0) node[right, etiq] {$q_1$}; \draw[axe] (0,0) -- (0,58) node[above, etiq] {production du second}; \foreach \v in {10,20,30,40,50} {\node[etiq, anchor=north] at (\v,-1) {$\v$}; \node[etiq, anchor=east] at (-1,\v) {$\v$};}
+  \draw[draw=rougeA, line width=1.3pt] (0,50) -- (60,20) node[right, etiq, text=rougeA] {coût bas}; \draw[draw=rougeA, line width=1.3pt] (0,40) -- (60,10) node[right, etiq, text=rougeA] {coût haut}; \draw[draw=rougeA!60, dashed, line width=1pt] (0,45) -- (60,15) node[right, etiq, text=rougeA!80] {moyenne};
+  \draw[draw=bleuA, line width=1.5pt] (18,54) -- (43,4) node[right, etiq, text=bleuA] {le premier};
+  \draw[repere] (30,0) -- (30,35); \fill[vertA] (30,35) circle (2.6pt); \fill[vertA] (30,25) circle (2.6pt); \fill[grisA] (30,30) circle (2pt); \node[etiq, anchor=west, text=vertA!80!black, fill=white, inner sep=1pt] at (31.2,37.2) {$35$}; \node[etiq, anchor=east, text=vertA!80!black, fill=white, inner sep=1pt] at (29,23.4) {$25$};
+  \draw[draw=orangeA, line width=1pt, fill=white] (26.667,36.667) circle (2.6pt); \draw[draw=orangeA, line width=1pt, fill=white] (33.333,23.333) circle (2.6pt); \node[etiq, anchor=south west, text=orangeA!80!black] at (36,46) {cercles : si l'on savait tout}; \draw[draw=orangeA!80, line width=0.6pt] (36,46.6) -- (27.6,37.7);
+\end{tikzpicture}
+```
+
+Le premier répond à la moyenne des deux droites rouges. Le second, lui, sait sur laquelle il est.
+
+:::
+
+::: {#prp-ic-cournot}
+## Seule la moyenne compte
+
+Le prix est $a - Q$, le coût du premier $c_1$, et celui du second une quantité $c$ de moyenne $\bar c$, connue de lui seul. Si toutes les quantités calculées sont positives, l'équilibre est
+$$q_1 = \frac{a - 2c_1 + \bar c}3, \qquad q_2(c) = \frac{a - c - q_1}2,$$
+et chaque vendeur gagne le carré de sa quantité (en moyenne, pour le premier).
+:::
+
+::: {.proof}
+Le gain est quadratique et concave en sa propre quantité. Le second répond $q_2(c) = \frac{a - c - q_1}2$, et gagne $q_2(c)^2$. Le premier maximise $\big(a - c_1 - q_1 - \bar q_2\big)\,q_1$, où $\bar q_2 = \frac{a - \bar c - q_1}2$ est la production moyenne du second : $q_1 = \frac{a - c_1 - \bar q_2}2$, et son gain moyen est $q_1^2$. En remplaçant : $4q_1 = 2a - 2c_1 - a + \bar c + q_1$.
+:::
+
+::: {#exm-ic-facture}
+## Qui veut montrer sa facture ?
+
+Avant de produire, le second peut montrer la facture de sa machine, ce qui prouve son coût. Le ferait-il avec un coût de $20$ ? de $40$ ? Que conclut le premier, s'il ne montre rien ?
+:::
+
+**Résolution.** *Coût de $20$* : en se cachant, il gagne $35^2 = 1\,225$ ; en montrant, $36{,}7^2 \approx 1\,344$. Il montre. *Coût de $40$* : $25^2 = 625$ caché, $23{,}3^2 \approx 544$ montré. Il préfère se taire.
+
+*Mais alors* celui qui se tait a forcément un coût de $40$. Le premier le comprend, et produit $33{,}3$.
+
+**Résultat.** Le silence parle. Le coût haut est connu, sans avoir été dit. Le secret ne tient pas, dès que l'on **pouvait** le lever.
+
+::: {#prp-ic-devoiler}
+## Le silence se défait
+
+Dans la situation de la @prp-ic-cournot, le coût du second peut prendre $K$ valeurs, et il peut prouver le sien gratuitement avant de produire. À l'équilibre, tous les coûts sont prouvés, sauf peut-être le plus haut ; et le premier connaît toujours le vrai coût.
+:::
+
+::: {.proof}
+Le gain du second, à coût donné, diminue quand $q_1$ augmente, donc quand le premier croit à un coût moyen plus élevé. Considérons l'ensemble des coûts qui se taisent. S'il en contient au moins deux, le plus bas des coûts de cet ensemble est inférieur à leur moyenne, qui est ce que croit le premier devant un silence. En prouvant son coût, il serait cru plus bas : il gagnerait strictement. Ce n'est pas un équilibre. Au plus un coût se tait ; le premier le reconnaît donc. Si ce n'était pas le plus haut, le plus haut gagnerait à se taire, car il serait pris pour celui-là.
+:::
+
+## Les types {#sec-ic-types}
+
+::: {#def-ic-types}
+## Jeu à types
+
+Un **jeu à types** (ou jeu bayésien) à $n$ joueurs est formé :
+
+- pour chaque joueur $i$, d'un ensemble $T_i$ de **types** et d'un ensemble $S_i$ de choix ;
+- d'une probabilité $p$ sur les listes de types $t = (t_1, \dots, t_n)$, la même pour tous : les **croyances de départ** ; chaque type a une probabilité strictement positive ;
+- pour chaque joueur, d'un gain $u_i(s, t)$, qui dépend des choix **et** des types.
+
+On tire $t$ selon $p$. Chaque joueur apprend **son** type, et lui seul. Puis tous choisissent en même temps. Sauf mention contraire, les ensembles sont finis.
+:::
+
+Un type résume tout ce qu'un joueur sait et que les autres ignorent : son coût, son goût, mais aussi ce qu'il a appris. C'est l'outil du chapitre 8 : les états sont les listes de types, et le joueur $i$ ne distingue pas deux listes où $t_i$ est le même.
+
+::: {#def-ic-croyance}
+## Croyance d'un type
+
+Le type $t_i$ croit que les autres ont les types $t_{-i}$ avec la probabilité
+$$p(t_{-i} \mid t_i) \ =\ \frac{p(t_i, t_{-i})}{\sum_{t'_{-i}} p(t_i, t'_{-i})}.$$
+Les types sont **indépendants** si cette croyance est la même pour tous les types de $i$.
+:::
+
+::: {#exm-ic-lies}
+## Le même fournisseur
+
+Deux vendeurs achètent leurs machines au même endroit. Les deux coûts sont bas avec probabilité $0{,}4$, hauts tous les deux avec probabilité $0{,}4$, et différents dans les deux autres cas, $0{,}1$ chacun. Que croit un vendeur dont le coût est bas ?
+:::
+
+**Résolution.** Son type a la probabilité $0{,}4 + 0{,}1 = 0{,}5$. Il croit donc que l'autre a un coût bas avec probabilité $\frac{0{,}4}{0{,}5} = 0{,}8$. Avec un coût haut, il croirait $0{,}2$.
+
+**Résultat.** Mon type m'apprend quelque chose **sur l'autre**. Un coût bas est une bonne nouvelle pour ma machine, et une mauvaise pour la concurrence. Et l'autre ne sait pas ce que je crois, puisqu'il ne connaît pas mon type.
+
+::: {#exm-ic-espion}
+## Celui qui sait peut-être
+
+Reprenons l'@exm-ic-cout. Une fois sur deux, sans que le second le sache, le premier a pu se renseigner sur son coût. Décrire les types. Trouver l'équilibre.
+:::
+
+**Résolution.** Le premier a maintenant **trois** types : il ne sait rien ($R$) ; il sait que le coût est bas ($B$) ; il sait qu'il est haut ($H$). Le second a toujours deux types. Cinq décideurs, donc cinq équations. Par exemple, le premier de type $B$ répond à $q_B$ seul ; le second de coût bas croit faire face à $R$ ou à $B$, à chances égales :
+$$q_1^R = \tfrac12\big(90 - \tfrac{q_B + q_H}2\big), \quad q_1^B = \tfrac12\,(90 - q_B), \quad q_1^H = \tfrac12\,(90 - q_H),$$
+$$q_B = \tfrac12\big(100 - \tfrac{q_1^R + q_1^B}2\big), \quad q_H = \tfrac12\big(80 - \tfrac{q_1^R + q_1^H}2\big).$$
+
+**Résultat.** $q_1 = 30$, $27{,}1$ ou $32{,}9$ selon son type ; $q_B = 35{,}7$ et $q_H = 24{,}3$. On est entre le secret complet et la transparence. Ne pas savoir **ce que l'autre sait** s'écrit avec les mêmes outils que ne pas connaître son coût. C'est la force de l'idée : tous les secrets sont des types.
+
+::: {#fig-ic-orgtypes}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=56mm] (z) {Qui sait quoi, que les autres ignorent ?};
+  \node[boite=bleuA, text width=56mm, below=of z] (a) {Un type pour chaque chose qu'un joueur\\ peut avoir apprise};
+  \node[boite=bleuA, text width=56mm, below=of a] (b) {Le tableau des probabilités des listes\\ de types : somme $1$};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {Mon type m'apprend-il qui est l'autre ?};
+  \node[boite=orangeA, text width=44mm, right=of c] (c1) {Types liés : une croyance\\ par type (règle de Bayes)};
+  \node[boite=vertA, text width=56mm, below=of c] (d) {Types indépendants : la même croyance\\ pour tous mes types};
+  \node[boite=bleuA, text width=56mm, below=of d] (e) {Un gain, un choix, \textbf{une équation}\\ par type de chaque joueur};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d); \draw[fleche] (d) -- (e); \draw[fleche] (c1) |- (e);
+\end{tikzpicture}
+```
+
+Organigramme : écrire un jeu à types.
+
+:::
+
+::: {.portrait nom="John Harsanyi" dates="1920 – 2000" lieux="Budapest, Sydney, Canberra, Berkeley" initiales="JH" image="images/portraits/harsanyi.jpg" index="Harsanyi, John"}
+**Une vie en trois langues.** Né à Budapest, où ses parents tiennent une pharmacie, il étudie la pharmacie parce qu'elle éloigne de l'armée. En 1944, enrôlé de force dans une unité de travail, il s'échappe de la gare d'où l'on déporte, et se cache dans la cave d'un monastère. Docteur en philosophie en 1947, il perd son poste pour ses opinions, et quitte le pays illégalement en 1950. À Sydney, il travaille en usine le jour et étudie l'économie le soir. Il soutient une seconde thèse à Stanford, avec Kenneth Arrow. Professeur à Berkeley à partir de 1964, il partage en 1994 le prix d'économie en mémoire d'Alfred Nobel avec John Nash et Reinhard Selten.
+
+**Lien avec le chapitre.** Avant lui, un jeu dont on ignorait les gains n'était pas un jeu : on ne savait qu'en dire. Il montre comment le remplacer par un jeu ordinaire, qui commence par un tirage au sort. C'est aussi lui qui donne au hasard la lecture de la @sec-ic-humeur.
+
+::: {.plusloin}
+@Harsanyi1967 et @Harsanyi1968 ; son autobiographie [@NobelHarsanyi].
+:::
+:::
+
+## L'équilibre entre types {#sec-ic-equilibre}
+
+::: {#def-ic-plan}
+## Plan par type
+
+Un **plan** du joueur $i$ dit quoi faire pour **chacun** de ses types : un choix $s_i(t_i)$, ou un choix au hasard $m_i(t_i)$.
+:::
+
+Pourquoi écrire un plan pour tous mes types, puisque je connais le mien ? Parce que l'autre ne le connaît pas. Pour me répondre, il doit savoir ce que j'aurais fait si j'avais été quelqu'un d'autre. Et moi, pour deviner sa réponse, je dois y penser aussi.
+
+::: {#def-ic-equilibre}
+## Équilibre bayésien
+
+Une liste de plans est un **équilibre bayésien** si le choix de chaque type de chaque joueur est le meilleur pour lui, compte tenu de sa croyance sur les types des autres, et de leurs plans : pour tout $i$, tout $t_i$ et tout autre choix $s'_i$,
+$$\sum_{t_{-i}} p(t_{-i} \mid t_i)\,u_i\big(s_i(t_i), s_{-i}(t_{-i}), t\big) \ \ge\ \sum_{t_{-i}} p(t_{-i} \mid t_i)\,u_i\big(s'_i, s_{-i}(t_{-i}), t\big).$$
+(Avec du hasard, on prend la moyenne.)
+:::
+
+::: {#prp-ic-avant}
+## Avant ou après
+
+Un plan est le meilleur pour le joueur $i$ **avant** qu'il apprenne son type, en moyenne sur tous les tirages, si et seulement s'il est le meilleur pour **chacun** de ses types.
+:::
+
+::: {.proof}
+Le gain moyen avant le tirage est la somme, sur les types $t_i$, de la probabilité de $t_i$ (strictement positive) fois le gain moyen de ce type. Le choix de chaque type n'apparaît que dans son propre terme. La somme est donc maximale si et seulement si chaque terme l'est.
+:::
+
+::: {#thm-ic-existe}
+## Un équilibre de Nash entre types (d'après Harsanyi)
+
+Un jeu à types fini a au moins un équilibre bayésien, si chaque type peut tirer au sort. Ses équilibres bayésiens sont exactement les équilibres de Nash du jeu où **chaque type** de chaque joueur est un joueur à part entière, dont le gain est le gain moyen de ce type.
+:::
+
+::: {.proof}
+Construisons ce second jeu. Ses joueurs sont tous les couples $(i, t_i)$, en nombre fini ; les choix de $(i, t_i)$ sont ceux de $S_i$. Son gain est $\sum_{t_{-i}} p(t_{-i} \mid t_i)\,u_i(s_i, s_{-i}(t_{-i}), t)$, où $s_j(t_j)$ est le choix du joueur $(j, t_j)$. C'est un jeu fini ordinaire. La condition de Nash pour $(i, t_i)$ est mot pour mot celle de la @def-ic-equilibre. D'après le théorème de Nash (*Mathématiques 3*, chapitre 9), un équilibre existe.
+:::
+
+Rien de nouveau, donc, dans la **notion** d'équilibre. La nouveauté est dans la liste des joueurs. Harsanyi n'a pas inventé une théorie de plus : il a fait entrer l'ignorance dans l'ancienne.
+
+::: {#exm-ic-enchere}
+## Une enchère, relue
+
+Deux acheteurs remettent chacun une offre cachetée ; la plus haute gagne, et l'on paie son offre. Chacun connaît sa valeur, tirée entre $0$ et $100$, et ignore celle de l'autre. Vérifier que « offrir la moitié de sa valeur » est un équilibre bayésien.
+:::
+
+**Résolution.** Le type est la valeur $v$. Si l'autre offre la moitié de la sienne, offrir $b \le 50$ gagne quand cette moitié est sous $b$, avec probabilité $\frac{2b}{100}$. Le gain moyen est $(v - b)\,\frac{2b}{100}$, maximal pour $b = \frac v2$.
+
+**Résultat.** C'est un cas particulier du chapitre 11 de *Microéconomie avancée*, qui traite les enchères en détail. Tout ce chapitre-là était, sans le dire, une étude d'équilibres bayésiens. Nous n'y reviendrons pas.
+
+### Des seuils
+
+::: {#def-ic-seuil}
+## Règle à seuil
+
+Quand les types sont des nombres et qu'il y a deux choix, « agir » et « s'abstenir », un plan est une **règle à seuil** s'il existe un nombre $c$ tel que l'on agit d'un côté de $c$, et que l'on s'abstient de l'autre. (Au seuil même, tout est permis.)
+:::
+
+::: {#prp-ic-seuil}
+## Plus tenté, donc on agit
+
+Les types sont des nombres indépendants. Supposons que, quoi que fassent les autres, ce que l'on gagne à agir plutôt qu'à s'abstenir augmente strictement avec son **propre** type. Alors, dans tout équilibre bayésien, chaque joueur suit une règle à seuil : il agit au-dessus.
+:::
+
+::: {.proof}
+Fixons les plans des autres. Comme les types sont indépendants, la croyance de $i$ sur ce que feront les autres est la même pour tous ses types. Son avantage moyen à agir est donc une moyenne, avec des poids **fixes**, de fonctions strictement croissantes de $t_i$ : il est strictement croissant. Il change de signe au plus une fois, de négatif à positif.
+:::
+
+Pour trouver l'équilibre, il ne reste qu'à chercher un nombre : celui où l'on est indifférent.
+
+::: {#exm-ic-lampe}
+## La lampe de la ruelle
+
+Deux voisins partagent une ruelle sombre. Une lampe allumée vaut $60$ pour chacun. L'un ou l'autre peut la poser ; une seule suffit. Poser la lampe coûte à chacun un effort tiré entre $0$ et $100$, qu'il est seul à connaître. Qui la pose ?
+:::
+
+**Résolution.** Poser rapporte $60 - c$, à coup sûr. Attendre rapporte $60$ si l'autre la pose. Moins mon effort est grand, plus je suis tenté : règle à seuil. Cherchons un seuil commun $c^*$ : on pose si $c \le c^*$. L'autre la pose alors avec probabilité $\frac{c^*}{100}$. Au seuil, on est indifférent :
+$$60 - c^* \ =\ 60 \times \frac{c^*}{100}, \qquad\text{donc}\qquad c^* = \frac{60}{1{,}6} = 37{,}5.$$
+
+**Résultat.** On ne la pose que si l'effort est inférieur à $37{,}5$. La ruelle reste noire avec probabilité $0{,}625^2 \approx 39\,\%$ (@fig-ic-lampe). Or, à eux deux, la lampe vaut $120$, plus que n'importe quel effort : il faudrait **toujours** la poser. Et $14\,\%$ du temps, on la pose deux fois. Chacun espère que l'autre s'en charge, et ne peut pas le vérifier.
+
+::: {#fig-ic-lampe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.052cm, y=0.052cm]
+  \fill[vertA!22] (0,37.5) rectangle (37.5,100); \fill[vertA!22] (37.5,0) rectangle (100,37.5); \fill[orangeA!28] (0,0) rectangle (37.5,37.5); \fill[grisA!30] (37.5,37.5) rectangle (100,100);
+  \draw[draw=grisA] (0,0) rectangle (100,100); \draw[draw=grisA, line width=1pt] (37.5,0) -- (37.5,100); \draw[draw=grisA, line width=1pt] (0,37.5) -- (100,37.5);
+  \draw[axe] (0,0) -- (114,0) node[right, etiq] {effort du premier}; \draw[axe] (0,0) -- (0,112) node[above, etiq] {effort du second};
+  \node[align=center, font=\small] at (69,69) {\textbf{noir}\\ $39\,\%$}; \node[align=center, font=\small] at (18.7,69) {une\\ $23\,\%$}; \node[align=center, font=\small] at (69,18.7) {une : $23\,\%$}; \node[align=center, font=\small] at (18.7,18.7) {deux\\ $14\,\%$};
+  \node[etiq, anchor=north] at (37.5,-1.5) {$37{,}5$}; \node[etiq, anchor=east] at (-1.5,37.5) {$37{,}5$}; \node[etiq, anchor=north] at (100,-1.5) {$100$}; \node[etiq, anchor=east] at (-1.5,100) {$100$};
+\end{tikzpicture}
+```
+
+Qui pose la lampe ? Chaque point du carré est un couple d'efforts possibles. Il faudrait une lampe, et une seule, partout.
+
+:::
+
+### Se taire
+
+Peut-on être plus utile en ne disant rien ? Voici un cas où tout le monde veut **la même chose**.
+
+::: {#exm-ic-voter}
+## À côté d'un expert
+
+Deux personnes votent entre $A$ et $B$. L'un des deux est le bon choix, à chances égales, et toutes deux veulent le bon. En cas d'égalité, on tire au sort. La première est experte : elle connaît le bon choix, et vote pour lui. La seconde ne sait rien. Doit-elle voter ?
+:::
+
+**Résolution.** *Elle vote $A$.* Si $A$ est bon, $A$ gagne. Si $B$ est bon, il y a égalité : une chance sur deux. En tout, $\frac12 + \frac14 = 75\,\%$. *Elle vote $B$* : de même. *Elle s'abstient* : l'experte décide, et c'est juste à $100\,\%$.
+
+**Résultat.** S'abstenir, même si voter ne coûte rien. Son vote ne compte que dans un seul cas : quand il **contredit** l'experte. On ne doit donc pas se demander « qu'est-ce que je crois ? », mais « que dois-je croire **quand mon vote compte** ? ». Timothy Feddersen et Wolfgang Pesendorfer ont bâti sur cette idée une théorie de l'abstention [@FeddersenPesendorfer1996].
+
+::: {#prp-ic-abstention}
+## Laisser faire ceux qui savent
+
+Des personnes qui veulent toutes le bon choix votent à la majorité entre $A$ et $B$ ; une égalité se tranche au sort. L'une au moins connaît le bon choix. Que celles qui savent votent pour lui, et que toutes les autres s'abstiennent, est un équilibre bayésien, et le bon choix gagne toujours.
+:::
+
+::: {.proof}
+Avec ces plans, toutes les voix vont au bon choix, et il y en a au moins une : il gagne à coup sûr. Personne ne peut faire mieux que d'être sûr du résultat que tous désirent.
+:::
+
+::: {#exm-ic-annuler}
+## Voter pour annuler
+
+Même vote, avec une troisième personne, qui ne sait rien non plus, mais vote **toujours** $A$, par habitude. L'experte vote juste. Que doit faire la seconde personne ?
+:::
+
+**Résolution.** *S'abstenir* : si $A$ est bon, deux voix contre zéro. Si $B$ est bon, une contre une : le sort. $75\,\%$. *Voter $B$* : si $A$ est bon, $A$ a deux voix, $B$ une. Si $B$ est bon, $B$ a deux voix, $A$ une. $100\,\%$.
+
+**Résultat.** Elle vote $B$ sans croire $B$ meilleur : elle **annule** la voix qui ne savait pas, et rend la décision à l'experte. Un vote ne dit pas toujours ce que l'on pense.
+
+::: {#fig-ic-orgequilibre}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=56mm] (z) {Prendre un joueur et \textbf{un} de ses types};
+  \node[boite=bleuA, text width=56mm, below=of z] (a) {Dans quels cas mon choix change-t-il\\ quelque chose ? Avec quelle chance ?};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {Deux choix, et un type qui rend plus tenté ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Règle à seuil} : écrire\\ que l'on est indifférent au seuil};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {Un nombre à choisir (prix, offre) ?};
+  \node[boite=vertA, text width=46mm, right=of c] (c1) {\textbf{Deviner la forme} (une droite),\\ puis annuler la dérivée};
+  \node[boite=vertA, text width=56mm, below=of c] (d) {Peu de types : une équation par type,\\ ou un tableau entre types};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : chercher un équilibre bayésien.
+
+:::
+
+## Négocier avec un inconnu {#sec-ic-negocier}
+
+Au chapitre 7, le vendeur et l'acheteur de la camionnette connaissaient leurs limites. L'accord était immédiat. Reprenons-les, chacun avec son secret.
+
+::: {#def-ic-deuxprix}
+## Vente à deux prix
+
+Un vendeur tient à un objet pour $c$, un acheteur pour $v$. Chacun connaît sa valeur ; toutes deux sont tirées entre $0$ et $100$, indépendamment et sans préférence. En même temps, le vendeur écrit un prix $s$, l'acheteur un prix $b$. Si $b \ge s$, l'objet est vendu au prix $\frac{s + b}2$. Sinon, rien ne se passe.
+:::
+
+On **coupe la différence en deux**. Cela paraît juste. Cela paraît même inviter à la franchise.
+
+::: {#exm-ic-franc}
+## Un seul des deux est franc
+
+L'acheteur écrit exactement sa valeur. Le vendeur le sait, et tient à l'objet pour $50$. Que doit-il écrire ?
+:::
+
+**Résolution.** S'il écrit $s$, la vente a lieu quand $v \ge s$, et rapporte $\frac{s + v}2 - 50$. Son gain moyen est $\frac1{100}\int_s^{100}\big(\frac{s + v}2 - 50\big)\,\mathrm dv$. Augmenter $s$ d'un peu fait perdre la vente au bord, qui rapportait $s - 50$, et gagner la moitié de l'augmentation sur toutes les autres :
+$$-(s - 50) + \tfrac12\,(100 - s) = 0, \qquad\text{soit}\qquad s = \tfrac{200}3 \approx 66{,}7.$$
+
+**Résultat.** Il ment de $16{,}7$. Il renonce à quelques ventes pour mieux vendre les autres. Et l'acheteur, qui le sait, n'a plus de raison d'être franc.
+
+::: {#prp-ic-lineaire}
+## Un équilibre en lignes droites (d'après Chatterjee et Samuelson)
+
+Dans la vente à deux prix,
+$$s(c) = \tfrac23\,c + 25 \qquad\text{et}\qquad b(v) = \tfrac23\,v + \tfrac{25}3$$
+forment un équilibre bayésien. L'objet est vendu si et seulement si $v \ge c + 25$.
+:::
+
+::: {.proof}
+*Le vendeur.* Quand $v$ va de $0$ à $100$, l'offre $b$ est répartie également entre $\frac{25}3$ et $75$. S'il écrit $s$ entre ces deux nombres, son gain moyen est, à un facteur positif près, $\int_s^{75}\big(\frac{s + b}2 - c\big)\,\mathrm db$. La dérivée par rapport à $s$ est
+$$-(s - c) + \tfrac12\,(75 - s) \ =\ \tfrac32\,\big(\tfrac23\,c + 25 - s\big) :$$
+positive avant $s(c)$, négative après. C'est donc son meilleur prix, s'il est au plus $75$, c'est-à-dire si $c \le 75$. (Écrire moins de $\frac{25}3$ fait baisser le prix sans vendre plus souvent.) Si $c > 75$, il ne peut vendre qu'à perte ; $s(c) > 75$ : il ne vend pas, et a raison.
+
+*L'acheteur.* Le prix $s$ est réparti également entre $25$ et $\frac{275}3$. S'il écrit $b$, il gagne, au même facteur près, $\int_{25}^b\big(v - \frac{s + b}2\big)\,\mathrm ds$, de dérivée $(v - b) - \frac12\,(b - 25) = \frac32\,\big(\frac23\,v + \frac{25}3 - b\big)$. On conclut de même, avec $v \ge 25$ ; en dessous, il n'achète pas.
+
+*La vente* : $\frac23\,v + \frac{25}3 \ge \frac23\,c + 25$ revient à $v \ge c + 25$.
+:::
+
+::: {#exm-ic-camionnette}
+## Vingt-cinq de trop
+
+Quelle part des bonnes affaires se fait ? Quelle part du gain possible ? Que se passe-t-il avec $c = 30$ et $v = 50$ ? avec $v = 60$ ?
+:::
+
+**Résolution.** *Idéalement*, on vend dès que $v \ge c$ : une fois sur deux. *Ici*, dès que $v \ge c + 25$ : c'est un triangle de côté $75$ dans un carré de côté $100$ (@fig-ic-deuxprix), soit $\frac12 \times 0{,}75^2 = \frac9{32} \approx 28\,\%$. *Le gain* : une affaire vaut $v - c$. En moyenne, $16{,}7$ si l'on fait toutes les bonnes affaires, et $14{,}1$ ici.
+
+*$c = 30$* : le vendeur écrit $45$. *$v = 50$* : l'acheteur écrit $41{,}7$. Pas de vente, alors que l'affaire créait $20$. *$v = 60$* : il écrit $48{,}3$. Vente à $46{,}7$.
+
+**Résultat.** On rate $44\,\%$ des bonnes affaires, mais surtout les **petites** : on garde $84\,\%$ du gain. Au chapitre 7, l'accord était toujours immédiat. Voici une première raison pour laquelle, dans la vie, il ne l'est pas : on ne peut pas à la fois bien défendre son prix et être cru.
+
+::: {#fig-ic-deuxprix}
+
+```{=latex}
+\begin{tikzpicture}[x=0.047cm, y=0.047cm]
+  \begin{scope}
+    \fill[vertA!25] (0,25) -- (75,100) -- (0,100) -- cycle; \fill[orangeA!25] (0,0) -- (100,100) -- (75,100) -- (0,25) -- cycle; \draw[draw=grisA] (0,0) rectangle (100,100); \draw[draw=grisA, line width=1pt] (0,0) -- (100,100); \draw[draw=vertA, line width=1.3pt] (0,25) -- (75,100);
+    \draw[axe] (0,0) -- (112,0) node[right, etiq] {$c$}; \draw[axe] (0,0) -- (0,112) node[above, etiq] {$v$}; \node[etiq, anchor=east] at (-1.5,25) {$25$}; \node[etiq, anchor=east] at (-1.5,100) {$100$}; \node[etiq, anchor=north] at (100,-1.5) {$100$}; \node[etiq, anchor=north] at (75,-1.5) {$75$};
+    \node[font=\small] at (24,77) {vendu}; \node[font=\small, rotate=45] at (45,57) {affaires ratées}; \node[font=\small, align=center] at (68,30) {rien\\ à gagner};
+  \end{scope}
+  \begin{scope}[shift={(146,0)}]
+    \draw[axe] (0,0) -- (112,0) node[right, etiq] {sa valeur}; \draw[axe] (0,0) -- (0,112) node[above, etiq] {prix écrit}; \draw[draw=grisA!60, dashed] (0,0) -- (100,100);
+    \draw[draw=bleuA, line width=1.5pt] (0,25) -- (100,91.67) node[right, etiq, text=bleuA] {vendeur}; \draw[draw=rougeA, line width=1.5pt] (0,8.33) -- (100,75) node[right, etiq, text=rougeA] {acheteur};
+    \node[etiq, anchor=east] at (-1.5,25) {$25$}; \node[etiq, anchor=east] at (-1.5,8.33) {$8{,}3$}; \node[etiq, anchor=north] at (100,-1.5) {$100$}; \node[etiq, text=grisA, anchor=west] at (101,103) {franchise};
+  \end{scope}
+\end{tikzpicture}
+```
+
+À gauche, ce qui est vendu. À droite, ce que chacun écrit : le vendeur demande trop, l'acheteur offre trop peu.
+
+:::
+
+::: {#exm-ic-fixe}
+## Un prix écrit d'avance
+
+La mairie fixe le prix à $50$. Chacun dit seulement oui ou non. Quand l'échange a-t-il lieu ? Est-ce mieux ? Ce résultat est-il un équilibre de la vente à deux prix ?
+:::
+
+**Résolution.** Il a lieu si $c \le 50 \le v$ : une fois sur quatre. Le gain est alors de $50$ en moyenne ($v$ vaut $75$, $c$ vaut $25$) : $12{,}5$ en tout, soit $75\,\%$ du possible. *Est-ce un équilibre ?* Oui : si l'autre écrit $50$ ou rien, je n'ai pas mieux à faire que d'écrire $50$ si cela m'arrange.
+
+**Résultat.** Un peu moins bien que l'équilibre en lignes droites, mais personne n'a à mentir. La vente à deux prix a donc **plusieurs** équilibres, et ils ne se valent pas.
+
+Peut-on faire toutes les bonnes affaires, avec une règle plus astucieuse ? Myerson et Satterthwaite ont démontré que non, sauf à y mettre de l'argent venu d'ailleurs, ou à forcer les gens à participer [@MyersonSatterthwaite1983]. Ils montrent aussi que, dans ce cas précis, les lignes droites donnent le plus grand gain possible. Nous le signalons sans preuve ; ce sera le sujet de *Théorie des mécanismes*.
+
+::: {.portrait nom="Jean-François Mertens" dates="1946 – 2012" lieux="Anvers, Louvain" initiales="JM" image="images/portraits/mertens.jpg" index="Mertens, Jean-François"}
+**La profondeur avant la vitesse.** Né à Anvers, docteur de l'Université catholique de Louvain en 1970, il fait sa carrière au CORE, le centre de recherche de cette université. Il travaille sur les jeux répétés, où l'on apprend peu à peu ce que sait l'autre, sur les jeux qui changent en cours de route, et sur le choix entre équilibres. Le traité sur les jeux répétés qu'il écrit avec Sylvain Sorin et Shmuel Zamir circule comme document de travail dès 1994.
+
+**Lien avec le chapitre.** Le type d'un joueur doit dire ce qu'il sait, ce qu'il croit que les autres savent, ce qu'il croit qu'ils croient… Une telle liste a-t-elle une fin ? Un tel objet existe-t-il seulement ? Avec Shmuel Zamir, il montre en 1985 que oui : un ensemble de types assez grand contient toutes les croyances possibles. L'idée de Harsanyi reposait enfin sur du solide.
+
+::: {.plusloin}
+@MertensZamir1985 ; un entretien avec Françoise Forges [@ForgesMertens2014].
+:::
+:::
+
+## Le hasard, vu de l'autre côté {#sec-ic-humeur}
+
+Le chapitre 3 a laissé une question. À l'équilibre, le tireur de pénalty va à gauche une fois sur trois. Mais les deux côtés lui rapportent autant : pourquoi respecter cette proportion ? Et qui a jamais vu un tireur lancer un dé ?
+
+Harsanyi répond : personne n'en lance. Mais personne ne connaît **exactement** l'autre.
+
+::: {#def-ic-humeur}
+## Jeu avec humeur
+
+Prenons un jeu à deux joueurs et deux choix chacun. Dans le **jeu avec humeur** de taille $\varepsilon > 0$, le joueur $i$ gagne en plus $\varepsilon\,t_i$ quand il fait son **premier** choix. Son humeur $t_i$ est tirée entre $-1$ et $1$, sans préférence, indépendamment de l'autre ; il est seul à la connaître.
+:::
+
+Une humeur, c'est une légère préférence du jour : une chaussure qui serre, une envie de changer.
+
+::: {#thm-ic-purifier}
+## Personne ne tire au sort (d'après Harsanyi)
+
+Soit un jeu à deux joueurs et deux choix, avec un équilibre où chacun emploie ses deux choix, le premier jouant son premier choix avec probabilité $p^*$, le second avec probabilité $q^*$. On suppose que l'avantage du premier choix, pour chaque joueur, dépend vraiment de ce que fait l'autre. Pour $\varepsilon$ assez petit, le jeu avec humeur a un équilibre bayésien où **aucun type ne tire au sort**, et où la probabilité, vue de l'autre, que chacun fasse son premier choix tend vers $p^*$ et $q^*$ quand $\varepsilon$ tend vers $0$.
+:::
+
+::: {.proof}
+Si le second fait son premier choix avec probabilité $q$, l'avantage du premier joueur à faire le sien est une fonction affine de $q$, nulle en $q^*$ (@thm-ts-indifference) : c'est $\alpha\,(q - q^*)$, avec $\alpha \ne 0$. De même, l'avantage du second est $\beta\,(p - p^*)$, avec $\beta \ne 0$.
+
+*Avec l'humeur*, le premier fait son premier choix si $\alpha\,(q - q^*) + \varepsilon t_1 \ge 0$ : une règle à seuil. Si $|\alpha\,(q - q^*)| \le \varepsilon$, cela arrive avec probabilité $\frac12\,\big(1 + \frac{\alpha\,(q - q^*)}\varepsilon\big)$. On a donc un équilibre dès que $p$ et $q$, compris entre $0$ et $1$, vérifient
+$$\alpha\,(q - q^*) = \varepsilon\,(2p - 1) \qquad\text{et}\qquad \beta\,(p - p^*) = \varepsilon\,(2q - 1).$$
+
+*C'est un système de deux équations linéaires*, de déterminant $4\varepsilon^2 - \alpha\beta$, non nul pour $\varepsilon$ assez petit. Sa solution est unique, et dépend continûment de $\varepsilon$ ; pour $\varepsilon = 0$, c'est $(p^*, q^*)$. Elle tend donc vers $(p^*, q^*)$. Or $0 < p^* < 1$ et $0 < q^* < 1$ : pour $\varepsilon$ petit, $p$ et $q$ sont bien entre $0$ et $1$.
+:::
+
+::: {#cor-ic-strict}
+## Tous ont une bonne raison
+
+Dans cet équilibre, tous les types, sauf un seul par joueur, préfèrent **strictement** ce qu'ils font.
+:::
+
+::: {.proof}
+L'avantage $\alpha\,(q - q^*) + \varepsilon t_1$ est strictement croissant en $t_1$ : il n'est nul que pour une humeur.
+:::
+
+La question du chapitre 3 a sa réponse. Celui qui va à gauche ne respecte aucune proportion. Il va à gauche parce qu'il en a un peu envie, et qu'à si peu de chose près, cela suffit. La proportion n'est pas dans sa tête. Elle est dans l'ignorance de l'autre.
+
+::: {#exm-ic-soiree}
+## La soirée, avec des humeurs
+
+Dans la soirée du chapitre 3, $(2, 1)$ au concert, $(1, 2)$ au match et $(0, 0)$ sinon, chacun a une humeur de taille $\varepsilon$ pour le concert. Trouver l'équilibre pour $\varepsilon = 1$, $0{,}3$ et $0{,}1$.
+:::
+
+**Résolution.** Si le second va au concert avec probabilité $q$, le concert rapporte $2q$ au premier, et le match $1 - q$ : l'avantage est $3q - 1 = 3\,\big(q - \frac13\big)$. Pour le second, face à $p$ : $p - 2\,(1 - p) = 3\,\big(p - \frac23\big)$. Les deux équations sont
+$$3\,\big(q - \tfrac13\big) = \varepsilon\,(2p - 1), \qquad 3\,\big(p - \tfrac23\big) = \varepsilon\,(2q - 1).$$
+Par symétrie, $q = 1 - p$. Il reste $3p - 2 = \varepsilon\,(1 - 2p)$, donc $p = \frac{2 + \varepsilon}{3 + 2\varepsilon}$.
+
+**Résultat.** $p = 0{,}6$, puis $0{,}639$, puis $0{,}656$ : on va vers $\frac23$ (@fig-ic-humeur). Chacun sait très bien où il va. Vu de l'autre, c'est deux chances sur trois.
+
+::: {#fig-ic-humeur}
+
+```{=latex}
+\begin{tikzpicture}[x=4.6cm, y=1.05cm]
+  \foreach \e/\s/\p/\y in {{1}/-0.2/{0{,}600}/3,{0{,}3}/-0.2778/{0{,}639}/2,{0{,}1}/-0.3125/{0{,}656}/1,{0{,}01}/-0.3311/{0{,}666}/0} {
+    \fill[rougeA!35] (-1,\y-0.22) rectangle (\s,\y+0.22); \fill[vertA!45] (\s,\y-0.22) rectangle (1,\y+0.22); \draw[draw=grisA] (-1,\y-0.22) rectangle (1,\y+0.22); \draw[draw=grisA!80!black, line width=1.3pt] (\s,\y-0.32) -- (\s,\y+0.32);
+    \node[etiq, anchor=east] at (-1.05,\y) {$\varepsilon = \e$}; \node[etiq, anchor=west] at (1.05,\y) {concert : $\p$}; }
+  \node[font=\small] at (-0.62,3) {match}; \node[font=\small] at (0.4,3) {concert};
+  \draw[axe] (-1.02,-0.55) -- (1.12,-0.55) node[right, etiq] {humeur $t_1$}; \foreach \v in {-1,0,1} {\draw (\v,-0.6) -- (\v,-0.5); \node[etiq, anchor=north] at (\v,-0.62) {$\v$};} \draw[repere] (-0.3333,-0.55) -- (-0.3333,3.4);
+\end{tikzpicture}
+```
+
+Ce que fait le premier ami, selon son humeur. Quand l'humeur compte de moins en moins, le partage se fixe à un tiers et deux tiers.
+
+:::
+
+::: {#exm-ic-penalty}
+## Le pénalty, avec des humeurs
+
+Au pénalty du chapitre 3 ($50$, $90$, $80$, $60\,\%$ de réussite), le tireur a une humeur pour la gauche, et le gardien aussi, valant chacune jusqu'à $6$ points de réussite. Trouver l'équilibre.
+:::
+
+**Résolution.** *Le tireur.* Si le gardien plonge à gauche avec probabilité $q$, la gauche rapporte $50q + 90\,(1 - q)$, la droite $80q + 60\,(1 - q)$ : avantage $30 - 60q = -60\,\big(q - \frac12\big)$. *Le gardien*, face à un tireur qui va à gauche avec probabilité $p$ : avantage $40p - 20\,(1 - p) = 60\,\big(p - \frac13\big)$. Le système est
+$$-60\,\big(q - \tfrac12\big) = 6\,(2p - 1), \qquad 60\,\big(p - \tfrac13\big) = 6\,(2q - 1).$$
+
+**Résultat.** $p \approx 0{,}340$ et $q \approx 0{,}532$, au lieu de $0{,}333$ et $0{,}5$. Une humeur qui vaut jusqu'à six points ne déplace le tireur que de moins d'un point. Le hasard d'un équilibre est une bonne approximation de gens qui ne tirent rien au sort.
+
+Harsanyi montre bien plus : c'est vrai pour **presque tous** les jeux finis, avec un nombre quelconque de joueurs et de choix, et des humeurs de lois très diverses. Nous le signalons sans preuve.
+
+## Un petit doute choisit {#sec-ic-doute}
+
+Une petite ignorance ne change presque rien à l'équilibre avec hasard. Avec deux équilibres **sans** hasard, elle peut tout changer.
+
+::: {#exm-ic-investir}
+## Investir à deux
+
+Deux entreprises peuvent investir, ou non. Ne rien faire rapporte $0$. Investir rapporte $\theta$ si l'autre investit aussi, et $\theta - 1$ sinon. Si tous connaissent $\theta$, quels sont les équilibres, selon sa valeur ?
+:::
+
+**Résolution.** *$\theta > 1$* : investir domine. *$\theta < 0$* : ne rien faire domine. *Entre $0$ et $1$* : si l'autre investit, investir rapporte $\theta > 0$ ; sinon, $\theta - 1 < 0$. Deux équilibres sans hasard.
+
+**Résultat.** Entre $0$ et $1$, la théorie ne dit rien. Pour $\theta = 0{,}9$, on imagine mal que tous renoncent ; pour $\theta = 0{,}1$, que tous se lancent. Mais l'équilibre permet les deux.
+
+::: {#def-ic-doute}
+## Petit doute
+
+Dans le jeu précédent, $\theta$ est tiré entre $-1$ et $2$, sans préférence. Personne ne le voit exactement. Chaque joueur observe un signal $x_i = \theta + \varepsilon\,\eta_i$, où l'erreur $\eta_i$ est tirée entre $-1$ et $1$, sans préférence, indépendamment de l'autre erreur et de $\theta$. On suppose $0 < \varepsilon \le \frac12$.
+:::
+
+Deux conséquences simples. Celui qui voit $x$, entre $0$ et $1$, croit $\theta$ réparti également entre $x - \varepsilon$ et $x + \varepsilon$ : en moyenne, $\theta$ vaut $x$. Et l'autre signal est, en moyenne aussi souvent, **au-dessus ou au-dessous** du sien : une chance sur deux.
+
+::: {#thm-ic-doute}
+## Un seul seuil (d'après Carlsson et van Damme)
+
+Dans le jeu avec petit doute, quel que soit $\varepsilon$, l'élimination répétée des choix dominés ne laisse qu'un plan, à la valeur du seuil près : investir si son signal dépasse $\frac12$, ne pas investir s'il est en dessous. C'est donc le seul équilibre bayésien.
+:::
+
+::: {.proof}
+*Le départ.* Avec un signal $x < 0$, $\theta$ est négatif en moyenne : investir perd, quoi que fasse l'autre. Avec $x > 1$, investir gagne toujours. (Près des bords, pour $x < -1 + \varepsilon$ ou $x > 2 - \varepsilon$, la moyenne de $\theta$ n'est plus $x$, mais elle reste négative dans le premier cas, supérieure à $1$ dans le second.)
+
+*La contagion par le bas.* Supposons établi que personne n'investit avec un signal inférieur à $a$, où $0 \le a \le \frac12$. Un joueur qui voit $x \in [0, 1]$ sait alors que l'autre renonce au moins avec la probabilité que son signal $y$ soit sous $a$. Son gain à investir est au plus
+$$g(x, a) \ =\ x - \mathrm P(y < a \mid x).$$
+Cette fonction est continue, et strictement croissante en $x$ : plus mon signal est haut, plus celui de l'autre l'est aussi. Pour $x = a$, l'autre signal est sous $a$ une fois sur deux : $g(a, a) = a - \frac12$. Pour $x = \frac12$, il est sous $a \le \frac12$ au plus une fois sur deux : $g(\frac12, a) \ge 0$. Il existe donc un seul $a'$, avec $a \le a' \le \frac12$, tel que $g(a', a) = 0$. En dessous de $a'$, on n'investit pas.
+
+On recommence à partir de $a'$. La suite obtenue croît, et reste sous $\frac12$ : elle tend vers une limite $l$, telle que $g(l, l) = 0$, c'est-à-dire $l - \frac12 = 0$. Personne n'investit avec un signal inférieur à $\frac12$.
+
+*La contagion par le haut* est la même, renversée. Si tous investissent au-dessus de $b \ge \frac12$, le gain à investir est au moins $x - \mathrm P(y < b \mid x)$, qui vaut $b - \frac12$ en $x = b$. La suite décroît vers $\frac12$. Tout équilibre bayésien survit à l'élimination : c'est le seul.
+:::
+
+Le plus surprenant est que $\varepsilon$ n'apparaît pas dans le résultat. Un doute d'un millionième suffit. C'est l'idée des messages perdus du chapitre 8, où la prudence se transmettait de case en case. Mais ici, la contagion vient **des deux côtés**, et les deux vagues se rencontrent.
+
+::: {#exm-ic-contagion}
+## Les deux vagues
+
+Avec $\varepsilon = 0{,}1$, calculer le premier pas de la contagion par le bas, puis suivre les suivants.
+:::
+
+**Résolution.** On part de $a = 0$. Pour un signal $x$ entre $0$ et $0{,}2$, la probabilité que l'autre soit négatif est $\frac12\,\big(1 - \frac x{0{,}2}\big)^2$. On cherche $x$ égal à cette probabilité : $x \approx 0{,}107$, car $\frac12 \times 0{,}465^2 \approx 0{,}108$.
+
+**Résultat.** Les pas suivants donnent $0{,}186$, $0{,}245$, $0{,}292$, $0{,}330$, $0{,}360$… vers $0{,}5$ (@fig-ic-contagion). Un joueur dont le signal est $0{,}3$ sait que le projet est rentable si l'autre vient, sait que l'autre le sait aussi, sait que l'autre sait qu'il le sait… Mais pas à tous les étages. Et cela suffit à l'arrêter.
+
+::: {#fig-ic-contagion}
+
+```{=latex}
+\begin{tikzpicture}[x=0.78cm, y=5.2cm]
+  \fill[rougeA!10] (0,0) -- (0,0) \foreach \k/\a in {0/0,1/.107,2/.186,3/.245,4/.292,5/.330,6/.360,7/.385,8/.405,9/.421,10/.435,11/.446,12/.455,13/.463,14/.469} {-- (\k,\a)} -- (14,0) -- cycle;
+  \fill[vertA!12] (0,1) \foreach \k/\a in {0/0,1/.107,2/.186,3/.245,4/.292,5/.330,6/.360,7/.385,8/.405,9/.421,10/.435,11/.446,12/.455,13/.463,14/.469} {-- (\k,1-\a)} -- (14,1) -- cycle;
+  \draw[axe] (0,0) -- (14.9,0) node[right, etiq] {tours}; \draw[axe] (0,0) -- (0,1.12) node[above, etiq] {signal}; \foreach \y/\t in {0/0,0.5/{0{,}5},1/1} \node[etiq, anchor=east] at (-0.1,\y) {$\t$}; \draw[repere] (0,0.5) -- (14.5,0.5);
+  \foreach \k/\a in {0/0,1/.107,2/.186,3/.245,4/.292,5/.330,6/.360,7/.385,8/.405,9/.421,10/.435,11/.446,12/.455,13/.463,14/.469} {\fill[rougeA] (\k,\a) circle (2.3pt); \fill[vertA] (\k,1-\a) circle (2.3pt); \ifnum\k>0 \node[etiq, anchor=north] at (\k,-0.02) {$\k$}; \fi}
+  \node[font=\small, text=rougeA!80!black] at (9.5,0.2) {on n'investit pas}; \node[font=\small, text=vertA!70!black] at (9.5,0.8) {on investit};
+\end{tikzpicture}
+```
+
+Deux vagues de prudence et d'audace, tour après tour, avec $\varepsilon = 0{,}1$. Elles se rejoignent à $\frac12$.
+
+:::
+
+::: {#cor-ic-risque}
+## Le moins risqué l'emporte
+
+Dans l'équilibre du théorème, si $\theta > \frac12 + \varepsilon$, les deux investissent ; si $\theta < \frac12 - \varepsilon$, aucun n'investit. Pour $\theta$ entre $0$ et $1$, hors de cette bande étroite, on joue donc toujours l'équilibre **le moins risqué** au sens de la @def-re-choisir.
+:::
+
+::: {.proof}
+Les signaux sont à moins de $\varepsilon$ de $\theta$ : ils sont tous deux du même côté de $\frac12$. L'équilibre où l'on investit est le moins risqué si investir est le meilleur choix face à un joueur que l'on croit à une chance sur deux : $\frac12\,\theta + \frac12\,(\theta - 1) > 0$, c'est-à-dire $\theta > \frac12$.
+:::
+
+Pourquoi « une chance sur deux », toujours ? Parce que celui qui est juste au seuil ne sait rien du **rang** de son signal. Au chapitre 2, ce critère semblait arbitraire. Il ne l'est plus : c'est ce que croit le joueur le plus hésitant.
+
+::: {#prp-ic-perte}
+## Quand l'autre compte davantage
+
+Remplaçons $\theta - 1$ par $\theta - k$, avec $0 < k \le 1$ : c'est ce que l'on gagne à investir seul. Le seuil est $\frac k2$.
+:::
+
+::: {.proof}
+La preuve est la même : investir est dominé sous $0$, dominant au-dessus de $k$, et la borne devient $g(x, a) = x - k\,\mathrm P(y < a \mid x)$. Elle vaut $a - \frac k2$ pour $x = a$. Les deux suites tendent vers la solution de $l - \frac k2 = 0$.
+:::
+
+::: {#exm-ic-cerf}
+## Le cerf et le lièvre, enfin
+
+Au chapitre 2, un cerf pris à deux rapporte $4$ à chacun, un cerf manqué $0$, et un lièvre $3$, à coup sûr. Supposons maintenant que la valeur du lièvre, $\lambda$, soit vue avec un petit doute. À partir de quelle valeur chasse-t-on le lièvre ? Que se passe-t-il pour $\lambda = 3$ ?
+:::
+
+**Résolution.** Divisons les gains par $4$. Chasser le cerf plutôt que le lièvre rapporte $1 - \frac\lambda4$ si l'autre fait de même, et $1$ de moins sinon : c'est le jeu de l'investissement, avec $\theta = 1 - \frac\lambda4$. Le seuil $\theta = \frac12$ correspond à $\lambda = 2$. On le retrouve sans calcul : celui qui est au seuil croit l'autre au cerf une fois sur deux, et le cerf rapporte alors $2$ en moyenne.
+
+**Résultat.** Pour $\lambda = 3$, tous chassent le lièvre. Le cerf est meilleur pour les deux, tous le savent, tous savent presque que tous le savent. Et le cerf court toujours. Rousseau avait raison de le croire fragile.
+
+::: {#exm-ic-banque}
+## Des paniques sans raison, mais pas au hasard
+
+Deux déposants. Retirer rapporte $0$. Laisser son argent rapporte $\theta$, la santé de la banque, si l'autre le laisse aussi, et $\theta - 1$ si l'autre retire. Chacun voit $\theta$ avec un petit doute. Pour quelles banques y a-t-il une panique ? Que change une garantie qui ramène la perte de $1$ à $0{,}4$ ?
+:::
+
+**Résolution.** C'est le même jeu. Seuil : $\frac12$. Sous $0$, la banque est mauvaise : retirer est justifié. Au-dessus de $\frac12$, tout va bien. **Entre $0$ et $\frac12$**, la banque est saine, tous gagneraient à laisser leur argent, et tous le retirent. *Avec la garantie*, $k = 0{,}4$ : le seuil tombe à $0{,}2$.
+
+**Résultat.** La panique n'est plus un mystère qui frappe n'importe où : elle touche les banques **fragiles mais saines**. Et l'on peut calculer ce que change une politique, ce que deux équilibres ne permettaient pas. Itay Goldstein et Ady Pauzner ont développé cette analyse [@GoldsteinPauzner2005].
+
+::: {.attention titre="Une information publique défait tout"}
+Si une agence publie la vraie valeur de $\theta$, elle devient un savoir commun, et l'on retrouve deux équilibres. Le seuil n'est unique que si chacun reste un peu seul avec son signal. C'est le problème du communiqué de la banque (@exr-sa-24), retrouvé par un autre chemin.
+:::
+
+::: {#fig-ic-orgdoute}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=50mm] (z) {Deux équilibres stricts : lequel ?};
+  \node[decision, below=of z, text width=29mm, inner sep=0pt] (a) {Les gains sont-ils un savoir commun ?};
+  \node[boite=rougeA, text width=50mm, right=of a] (a1) {La théorie ne choisit pas.\\ Usage, repère,\\ annonce (chapitre 2)};
+  \node[decision, below=of a, text width=29mm, inner sep=0pt] (b) {Chacun a-t-il son propre signal, un peu faux ?};
+  \node[boite=orangeA, text width=50mm, right=of b] (b1) {Écrire les types de chacun\\ (figure \ref*{fig-ic-orgtypes})};
+  \node[boite=vertA, text width=50mm, below=of b] (c) {Se mettre \textbf{au seuil} :\\ croire l'autre à une chance\\ sur deux, et comparer};
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[right, etiq] {oui} (c);
+\end{tikzpicture}
+```
+
+Organigramme : choisir entre deux équilibres.
+
+:::
+
+Morris et Shin ont montré l'étendue de ces idées, avec un grand nombre de joueurs et des erreurs de lois diverses [@MorrisShin1998; @MorrisShin2003]. Nous le signalons sans preuve.
+
+## Regards et données {#sec-ic-regards}
+
+::: {.donnees titre="Vingt-cinq séances, et des seuils"}
+Heinemann, Nagel et Ockenfels font jouer un jeu proche de l'@exm-ic-investir à des groupes de $15$ personnes, en $25$ séances [@HeinemannNagelOckenfels2004]. L'option sûre rapporte $T$. L'option risquée rapporte $Y$, mais seulement si assez de gens la choisissent. Dans $13$ séances, tous voient $Y$ ; dans $12$, chacun le voit avec une erreur d'au plus $10$.
+
+| $T$ ; difficulté | $Y$ public : seuil observé | $Y$ avec erreur : observé | théorie, avec erreur |
+|:----------------------|:------------:|:------------:|:------------:|
+| $20$ ; faible | $26{,}3$ | $29{,}8$ | $32{,}4$ |
+| $20$ ; forte | $37{,}8$ | $42{,}0$ | $41{,}8$ |
+| $50$ ; faible | $53{,}0$ | $55{,}2$ | $61{,}0$ |
+| $50$ ; forte | $52{,}6$ | $57{,}0$ | $66{,}0$ |
+
+**Ce que l'on observe.** Plus de neuf joueurs sur dix suivent des règles à seuil. Avec un doute, on est plus prudent, et plus près de la théorie. Mais l'écart entre les deux situations est **petit**, alors que la théorie y voit deux mondes : d'un côté deux équilibres, de l'autre un seul. Et l'on ose souvent plus qu'elle ne le dit. (Nombres repris du document de travail.)
+:::
+
+::: {#fig-ic-donnees}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.054cm]
+  \draw[axe] (0,0) -- (12.4,0); \draw[axe] (0,0) -- (0,76) node[above, etiq] {seuil}; \foreach \y in {20,40,60} {\draw[draw=grisA!20] (0,\y) -- (12,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\a/\b/\c/\n in {0.5/26.3/29.76/32.36/{$T = 20$, faible},3.4/37.84/41.95/41.84/{$T = 20$, forte},6.3/52.96/55.22/60.98/{$T = 50$, faible},9.2/52.56/57.02/66.03/{$T = 50$, forte}} {\fill[bleuA!55] (\x,0) rectangle (\x+1.1,\a); \fill[orangeA!65] (\x+1.2,0) rectangle (\x+2.3,\b); \draw[draw=vertA!80!black, line width=1.9pt] (\x+1.1,\c) -- (\x+2.4,\c); \node[etiq, anchor=north] at (\x+1.15,-1) {\n};}
+  \fill[bleuA!55] (0.6,-20.5) rectangle (1,-16.5); \node[etiq, anchor=west] at (1.1,-18.5) {$Y$ public}; \fill[orangeA!65] (3.9,-20.5) rectangle (4.3,-16.5); \node[etiq, anchor=west] at (4.4,-18.5) {$Y$ avec erreur}; \draw[draw=vertA!80!black, line width=1.9pt] (7.9,-18.5) -- (8.4,-18.5); \node[etiq, anchor=west] at (8.5,-18.5) {théorie, avec erreur};
+\end{tikzpicture}
+```
+
+On est plus prudent quand chacun a son propre signal. D'après Heinemann, Nagel et Ockenfels.
+
+:::
+
+::: {.donnees titre="Deux prix sur deux papiers"}
+Roy Radner et Andrew Schotter ont fait jouer la vente à deux prix, en huit expériences [@RadnerSchotter1989]. D'après leur résumé, les participants réalisent une grande partie du gain possible, et leur conduite ressemble, dans ses grandes lignes, à l'équilibre en lignes droites plutôt qu'aux autres.
+
+C'est remarquable, car ce jeu a énormément d'équilibres. On ne sait pas pourquoi celui-là attire. Peut-être parce qu'il est simple : demander « un peu plus », offrir « un peu moins », d'autant plus que l'on a de la marge.
+:::
+
+::: {.critique titre="D'où vient la liste des types ?"}
+**Une liste connue de tous.** Je ne connais pas votre coût, mais je connais la liste des coûts possibles, leurs chances, et je sais que vous les connaissez aussi. L'ignorance a été enfermée dans un tirage au sort dont les règles sont un savoir commun. Mertens et Zamir montrent que c'est toujours **possible**. Est-ce toujours raisonnable ? Que faire de celui que l'on n'avait pas imaginé ?
+
+**Les mêmes croyances de départ.** Comme au chapitre 8, l'hypothèse est forte. Elle a au moins un mérite : elle oblige à écrire qui sait quoi. (Pour une relecture des articles de Harsanyi par un théoricien des jeux, voir @Myerson2004.)
+
+**Un résultat fragile sur la fragilité.** Le petit doute choisit un seul équilibre, mais lequel dépend parfois de la **forme** du doute. Avec une erreur uniforme et deux joueurs, la réponse est nette. C'est un cas favorable.
+:::
+
+## Sur ordinateur {#sec-ic-numerique}
+
+### Résoudre entre types, puis simuler une vente
+
+```{r}
+#| label: ic-types-r
+# cinq décideurs : premier (ne sait rien, sait bas, sait haut), second (bas, haut)
+A <- rbind(c(2,  0,  0,  .5, .5),
+           c(0,  2,  0,  1,  0),
+           c(0,  0,  2,  0,  1),
+           c(.5, .5, 0,  2,  0),
+           c(.5, 0,  .5, 0,  2))
+round(solve(A, c(90, 90, 90, 100, 80)), 1)
+# attendu : 30.0 27.1 32.9 35.7 24.3
+
+# vente à deux prix : un million de rencontres
+set.seed(1); n <- 1e6
+c0 <- runif(n, 0, 100); v0 <- runif(n, 0, 100)
+s <- 2/3 * c0 + 25; b <- 2/3 * v0 + 25/3
+vendu <- b >= s
+round(c(mean(vendu), sum((v0 - c0)[vendu]) / sum((v0 - c0)[v0 >= c0])), 2)
+# attendu : 0.28 0.84
+
+# un vendeur qui tient à l'objet pour 30 a-t-il mieux à faire que 45 ?
+gain <- function(s, c) mean(ifelse(b >= s, (s + b) / 2 - c, 0))
+essais <- seq(20, 70, 1)
+essais[which.max(sapply(essais, gain, c = 30))]   # attendu : 45
+```
+
+### Les humeurs, puis les deux vagues
+
+```{python}
+#| label: ic-doute-python
+import numpy as np
+
+# 1. jeu avec humeur : a, b = pentes ; p0, q0 = équilibre avec hasard
+def humeur(a, b, p0, q0, eps):
+    M = np.array([[-2*eps, a], [b, -2*eps]])
+    return np.linalg.solve(M, [a*q0 - eps, b*p0 - eps])
+
+for eps in (1, .3, .1, .01):
+    print(eps, np.round(humeur(3, 3, 2/3, 1/3, eps), 3).tolist())
+# attendu : 1 [0.6, 0.4]
+# attendu : 0.3 [0.639, 0.361]
+# attendu : 0.1 [0.656, 0.344]
+# attendu : 0.01 [0.666, 0.334]
+print(np.round(humeur(-60, 60, 1/3, 1/2, 6), 3).tolist())   # le pénalty
+# attendu : [0.34, 0.532]
+
+# 2. probabilité que l'autre signal soit sous a, quand je vois x
+def sous(a, x, eps):
+    d = np.clip((a - x)/(2*eps), -1, 1)
+    return .5*(1 + d)**2 if d <= 0 else 1 - .5*(1 - d)**2
+
+def vague(a, k, eps):                 # le x tel que x = k * P(y < a | x)
+    bas, haut = 0.0, k
+    for _ in range(60):
+        x = (bas + haut)/2
+        if x < k*sous(a, x, eps): bas = x
+        else: haut = x
+    return x
+
+def seuils(k, eps, tours):
+    a, b = 0.0, k                     # en bas on renonce, en haut on investit
+    for _ in range(tours): a, b = vague(a, k, eps), vague(b, k, eps)
+    return round(float(a), 3), round(float(b), 3)
+
+print([seuils(1, .1, n) for n in (1, 2, 6)])
+# attendu : (0.107, 0.893) (0.186, 0.814) (0.36, 0.64)
+print(seuils(1, .1, 400), seuils(1, .02, 4000), seuils(.4, .1, 400))
+# attendu : (0.5, 0.5) (0.5, 0.5) (0.2, 0.2)
+```
+
+**Ce que montrent les nombres.** Avec un doute cinq fois plus petit, il faut beaucoup plus de tours, mais les vagues se rejoignent au même endroit. Un doute minuscule demande donc un raisonnement très long. C'est une raison de ne pas prendre le théorème au pied de la lettre, et une explication possible de l'audace observée au laboratoire.
+
+## Synthèse {#sec-ic-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Type** : tout ce qu'un joueur sait et que les autres ignorent.
+- **Équilibre bayésien** : un équilibre de Nash entre **tous les types**. Il en existe toujours un, dans le cas fini.
+- **Un plan pour chaque type**, même ceux que je ne suis pas : l'autre doit y répondre.
+- **Penser aux cas où mon choix compte** : à côté d'un expert, se taire.
+- **Négocier avec un inconnu** : on perd des affaires, surtout les petites.
+- **Le hasard d'un équilibre** est une ignorance : personne ne tire au sort, et tous ont une bonne raison.
+- **Un petit doute** peut choisir entre deux équilibres. Il choisit le **moins risqué**.
+:::
+
+La @fig-ic-demonstrations montre l'ordre des démonstrations, et le @tbl-ic-methodes rassemble les méthodes.
+
+::: {#fig-ic-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {Théorème de Nash\\ (\emph{Mathématiques 3})};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Équilibre bayésien}\\ entre types};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Coût caché},\\ silence, abstention};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Règle d'indifférence\\ (chapitre 3)};
+  \node[boite=bleuA, text width=37mm, right=of a2] (b2) {\textbf{Règles à seuil}};
+  \node[boite=violetA, text width=37mm, right=of b2] (c2) {\textbf{Humeurs} :\\ personne ne tire au sort};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Choix dominés\\ (chapitre 1)};
+  \node[boite=orangeA, text width=37mm, right=of a3] (b3) {\textbf{Petit doute} :\\ deux vagues};
+  \node[boite=orangeA, text width=37mm, right=of b3] (c3) {\textbf{Le moins risqué}\\ (chapitre 2)};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (b1) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a2.north east) to[bend left=12] (c2.north west); \draw[fleche] (a3) -- (b3); \draw[fleche] (b2) -- (b3); \draw[fleche] (b3) -- (c3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les seuils sont au centre.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Répondre à un secret ? | Une équation par type (@exm-ic-cout) | `solve()` |
+| Agir ou s'abstenir ? | Être indifférent au seuil (@exm-ic-lampe) | |
+| Quel prix écrire ? | Deviner une droite (@prp-ic-lineaire) | `gain()` |
+| Que veut dire ce hasard ? | Ajouter une humeur (@exm-ic-soiree) | `humeur()` |
+| Lequel des deux équilibres ? | Se mettre au seuil (@fig-ic-orgdoute) | `seuils()` |
+
+: Méthodes du chapitre {#tbl-ic-methodes}
+
+::: {.passerelles}
+- **Chapitre 2.** La chasse au cerf, et l'équilibre le moins risqué.
+- **Chapitre 3.** Le pénalty, la soirée, et les lectures du hasard.
+- **Chapitre 7.** Négocier quand on se connaît.
+- **Chapitre 8.** Les partitions ; les messages perdus ; le communiqué.
+- ***Microéconomie avancée*, chapitre 11.** Les enchères.
+- ***Microéconomie 2*, chapitre 12.** Deux vendeurs qui se connaissent.
+- **Chapitre 10.** Quand le type se devine à ce que l'on fait.
+:::
+
+**Retour au problème.** *Comment répondre à quelqu'un que l'on ne connaît pas ?* En répondant à toutes les personnes qu'il pourrait être, chacune avec son poids. *Que devient un équilibre quand chacun garde un secret ?* Il reste un équilibre de Nash, avec plus de monde autour de la table. Mais le secret n'est pas un détail. Il fait rater des affaires dont tous voulaient. Il donne un sens au hasard. Et, plus petit encore, il fait pencher la balance entre deux mondes possibles. Reste un cas que nous avons évité : celui où l'on **voit** l'autre agir, et où l'on en tire des conclusions. C'est le chapitre 10.
+
+## Questions de compréhension {#sec-ic-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Je connais mon type : je n'ai pas besoin d'un plan pour les autres. »
+
+*Réponse.* Faux. L'autre ne connaît pas mon type, et répond à tout mon plan. Pour prévoir sa réponse, il me faut le plan entier.
+
+**Question 2.** « Garder un secret est toujours un avantage. »
+
+*Réponse.* Faux. Le vendeur dont le coût est bas voudrait le montrer. Et si l'on peut prouver, le silence finit par parler.
+
+**Question 3.** « Voter ne coûte rien, donc autant voter. »
+
+*Réponse.* Faux. Une voix ignorante ne compte que lorsqu'elle contredit ceux qui savent.
+
+**Question 4.** « Si l'on ne s'est pas mis d'accord, c'est qu'il n'y avait rien à gagner. »
+
+*Réponse.* Faux. Dans la vente à deux prix, $44\,\%$ des bonnes affaires échouent, parce que chacun défend son prix.
+
+**Question 5.** « Un joueur de pénalty doit tirer au sort. »
+
+*Réponse.* Pas forcément. Il suffit que l'autre ne puisse pas deviner. Une petite humeur que l'on garde pour soi donne le même résultat.
+
+**Question 6.** « Une erreur minuscule sur les gains ne peut avoir que des effets minuscules. »
+
+*Réponse.* Faux. Elle peut faire disparaître l'un des deux équilibres.
+
+## Exercices corrigés {#sec-ic-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Des coûts et des types
+
+::: {#exr-ic-01}
+## Un secret plus gros
+
+Dans l'@exm-ic-cout, le coût du second est de $10$ ou de $50$. Que change ce secret plus grand pour le premier ? Pour le second ?
+:::
+
+**Solution.** La moyenne reste $30$ : $q_1 = 30$, comme avant (@prp-ic-cournot). Le second produit $\frac{120 - 10 - 30}2 = 40$ ou $20$, au lieu de $35$ ou $25$. Le premier ne réagit qu'à la moyenne ; la dispersion ne concerne que le second. En moyenne, ce dernier gagne $\frac{1\,600 + 400}2 = 1\,000$, au lieu de $925$ : pouvoir s'adapter à son propre coût a de la valeur.
+
+::: {#exr-ic-02}
+## Une rumeur
+
+Une rumeur fait passer de $\frac12$ à $\frac34$ la chance que le coût du second soit de $20$ (sinon $40$). Trouver les nouvelles quantités. Qui a intérêt à la lancer ?
+:::
+
+**Solution.** $\bar c = 25$ : $q_1 = \frac{120 - 60 + 25}3 \approx 28{,}3$ ; $q_B \approx 35{,}8$ et $q_H \approx 25{,}8$. Le premier recule. Le second y gagne **quel que soit** son coût : c'est lui qui a intérêt à se dire bien équipé. Une affirmation que tout le monde aurait intérêt à faire ne prouve rien.
+
+::: {#exr-ic-03}
+## Deux secrets
+
+Les deux vendeurs ont chacun un coût de $20$ ou de $40$, à chances égales, indépendants, et chacun ignore celui de l'autre. Trouver l'équilibre où tous deux suivent le même plan.
+:::
+
+**Solution.** $q(c) = \frac{120 - c - \bar q}2$, où $\bar q$ est la production moyenne. En moyenne : $\bar q = \frac{90 - \bar q}2$, soit $\bar q = 30$. Donc $q(20) = 35$ et $q(40) = 25$. Mon type ne m'apprend rien de l'autre : je réponds toujours à $30$.
+
+::: {#exr-ic-04}
+## Deux secrets liés
+
+Mêmes coûts, mais avec les probabilités de l'@exm-ic-lies : $0{,}4$ pour deux coûts bas, $0{,}4$ pour deux hauts, $0{,}1$ pour chaque cas mélangé. Trouver l'équilibre symétrique. Comparer avec l'exercice précédent.
+:::
+
+**Solution.** Un coût bas croit l'autre bas à $80\,\%$ : $2q_B = 100 - 0{,}8\,q_B - 0{,}2\,q_H$. De même, $2q_H = 80 - 0{,}2\,q_B - 0{,}8\,q_H$. D'où $q_B = \frac{264}{7{,}8} \approx 33{,}8$ et $q_H = \frac{204}{7{,}8} \approx 26{,}2$. L'écart se réduit. Avoir un coût bas annonce un rival fort, et rend plus prudent.
+
+::: {#exr-ic-05}
+## Trois factures
+
+Le coût du second est de $20$, $30$ ou $40$, à chances égales, et il peut le prouver. Décrire, étape par étape, comment le silence se défait.
+:::
+
+**Solution.** *Si tous se taisent*, le premier croit à $30$ en moyenne. Le coût de $20$ gagne à se montrer. *Le silence veut alors dire* « $30$ ou $40$ », en moyenne $35$ : le coût de $30$ gagne à se montrer. *Le silence veut dire* $40$. Tout est connu. Chaque départ rend le silence plus lourd pour ceux qui restent.
+
+::: {#exr-ic-06}
+## Un ami, ou quelqu'un qui vous évite ?
+
+Vous irez au concert, qui vous plaît, ou au match. Retrouver l'autre vaut $2$ au concert, $1$ au match ; ne pas le retrouver, $0$. L'autre est, à chances égales, un ami, qui gagne $1$ à vous retrouver au concert et $2$ au match, ou quelqu'un qui vous **évite**, et gagne $1$ s'il est au concert sans vous, $2$ s'il est au match sans vous. Vérifier que ceci est un équilibre bayésien : vous allez au concert, l'ami aussi, l'autre va au match.
+:::
+
+**Solution.** *L'ami*, vous sachant au concert : $1$ au concert, $0$ au match. *L'autre type* : $0$ au concert, $2$ au match. *Vous* : au concert, vous retrouvez l'ami une fois sur deux : $1$. Au match, vous tomberiez sur celui qui vous évite, une fois sur deux : $0{,}5$. Le concert est meilleur. Trois décideurs, trois vérifications.
+
+### Des seuils
+
+::: {#exr-ic-07}
+## Une lampe plus utile
+
+Dans l'@exm-ic-lampe, la lampe vaut $100$ pour chacun. Quel est le seuil ? La probabilité de rester dans le noir ? Pourquoi n'est-elle pas nulle, alors que l'on aurait raison de la poser même seul ?
+:::
+
+**Solution.** $100 - c^* = c^*$ : $c^* = 50$. Noir : $0{,}5^2 = 25\,\%$. Même si la poser vaut toujours son effort, **attendre** peut valoir mieux : l'autre la posera peut-être. Ce n'est pas la lampe qui est trop chère, c'est l'espoir.
+
+::: {#exr-ic-08}
+## Trois voisins
+
+La lampe vaut $60$, et ils sont trois. Écrire l'équation du seuil et la résoudre. Est-on plus souvent dans le noir qu'à deux ?
+:::
+
+**Solution.** On compte les efforts sur $1$ : $w = 0{,}6$. On pose si $w - c \ge w\,\big(1 - (1 - c^*)^2\big)$, donc $c^* = 0{,}6\,(1 - c^*)^2$, soit $0{,}6\,c^{*2} - 2{,}2\,c^* + 0{,}6 = 0$ et $c^* \approx 0{,}297$. Noir : $0{,}703^3 \approx 35\,\%$, un peu moins que $39\,\%$. Chacun compte davantage sur les autres, mais il y a plus de monde.
+
+::: {#exr-ic-09}
+## Trois jurés
+
+Trois jurés veulent tous la bonne décision. L'un a un indice juste $95$ fois sur cent, les deux autres $70$ fois sur cent, indépendamment. Comparer : tous votent selon leur indice, à la majorité ; seul le premier vote.
+:::
+
+**Solution.** *Tous votent* : la majorité est juste si le premier a raison et l'un des deux autres au moins, ou si le premier a tort et les deux autres raison : $0{,}95 \times (1 - 0{,}09) + 0{,}05 \times 0{,}49 = 0{,}889$. *Le premier seul* : $0{,}95$. Les deux autres savent quelque chose, et feraient pourtant mieux de se taire. La majorité donne le même poids à des indices de valeurs différentes.
+
+::: {#exr-ic-10}
+## Un expert faillible
+
+Deux personnes. L'experte a raison $9$ fois sur $10$, et vote selon son avis. J'ai un indice juste $6$ fois sur $10$. En cas d'égalité, on tire au sort. Dois-je voter selon mon indice ?
+:::
+
+**Solution.** *Je vote* : les deux justes, $0{,}54$ ; un seul juste, égalité : $\frac12\,(0{,}36 + 0{,}06) = 0{,}21$. En tout, $75\,\%$. *Je m'abstiens* : $90\,\%$. Mon indice vaut mieux que rien, mais mon vote ne pèse que contre elle, et alors elle a raison bien plus souvent que moi.
+
+::: {#exr-ic-11}
+## Entrer ou non
+
+Deux entreprises peuvent entrer sur un marché. Seule, on y gagne $80$ ; à deux, $20$ chacune. Le coût d'entrée de chacune est tiré entre $0$ et $100$, et secret. Trouver le seuil. Quelle est la probabilité que personne n'entre ? Que les deux entrent ?
+:::
+
+**Solution.** Au seuil, l'autre entre avec probabilité $\frac{c^*}{100}$ : $c^* = 80 - 60 \times \frac{c^*}{100}$, donc $c^* = 50$. Personne : $25\,\%$. Les deux : $25\,\%$. Dans ce dernier cas, celles dont le coût dépasse $20$ regrettent d'être entrées, sans avoir commis d'erreur.
+
+### Écrire un prix
+
+::: {#exr-ic-12}
+## Des prix à calculer
+
+Dans l'équilibre en lignes droites, calculer les prix écrits et l'issue pour $(c, v) = (0, 25)$, $(40, 70)$ et $(60, 80)$.
+:::
+
+**Solution.** $(0, 25)$ : $s = 25$, $b = 25$ : vendu à $25$, tout juste. $(40, 70)$ : $s = 51{,}7$, $b = 55$ : vendu à $53{,}3$. $(60, 80)$ : $s = 65$, $b = 61{,}7$ : pas de vente, et $20$ de perdus.
+
+::: {#exr-ic-13}
+## À prendre ou à laisser
+
+Le vendeur écrit un prix, et l'acheteur dit oui ou non. Quel prix choisit un vendeur qui tient à l'objet pour $c$ ? Quelle part du gain possible réalise-t-on ? Comparer avec la vente à deux prix.
+:::
+
+**Solution.** Il maximise $(s - c)\,(100 - s)$ : $s = \frac{100 + c}2$. La vente a lieu si $v \ge \frac{100 + c}2$. Pour $c$ donné, le gain moyen est $\frac38 \times \frac{(100 - c)^2}{100}$, au lieu de $\frac12 \times \frac{(100 - c)^2}{100}$ : $75\,\%$. Moins bien que $84\,\%$. Quand un seul parle, il défend trop bien son prix.
+
+::: {#exr-ic-14}
+## Quel prix fixer d'avance ?
+
+La mairie fixe un prix $P$. Montrer que le gain moyen est $\frac{P\,(100 - P)}{200}$. Quel est le meilleur prix ?
+:::
+
+**Solution.** L'échange a lieu avec probabilité $\frac P{100} \times \frac{100 - P}{100}$, et rapporte alors $\frac{100 + P}2 - \frac P2 = 50$ en moyenne. Le produit est $\frac{P\,(100 - P)}{200}$, maximal pour $P = 50$ : $12{,}5$.
+
+::: {#exr-ic-15}
+## L'autre menteur
+
+Dans la vente à deux prix, c'est le vendeur qui écrit franchement sa valeur. Que doit écrire un acheteur qui tient à l'objet pour $60$ ?
+:::
+
+**Solution.** Il maximise $\int_0^b\big(60 - \frac{s + b}2\big)\,\mathrm ds$, de dérivée $(60 - b) - \frac b2$ : $b = 40$. En général, les deux tiers de sa valeur. L'exemple du vendeur, renversé.
+
+::: {#exr-ic-16}
+## Quand tout le monde s'entend
+
+La valeur du vendeur est tirée entre $0$ et $50$, celle de l'acheteur entre $50$ et $100$. Trouver une règle qui fait toutes les bonnes affaires sans que personne ait à dire sa valeur. Pourquoi est-ce possible ici ?
+:::
+
+**Solution.** Un prix fixe de $50$ : tous disent oui, toujours. Tout échange est bon, et tout le monde le sait. La difficulté du cas général n'est pas que l'on se cache des choses. C'est que l'on ne sait pas **s'il faut** échanger.
+
+### Des humeurs et des doutes
+
+::: {#exr-ic-17}
+## L'humeur au seuil
+
+Dans l'@exm-ic-soiree, avec $\varepsilon = 0{,}3$, à partir de quelle humeur le premier va-t-il au concert ? Vérifier la probabilité trouvée.
+:::
+
+**Solution.** $q = 1 - 0{,}639 = 0{,}361$ : l'avantage du concert est $3 \times 0{,}361 - 1 \approx 0{,}083$. Il y va si $0{,}083 + 0{,}3\,t_1 \ge 0$, soit $t_1 \ge -0{,}278$. Probabilité : $\frac{1 + 0{,}278}2 = 0{,}639$. C'est cohérent.
+
+::: {#exr-ic-18}
+## Un tireur plus capricieux
+
+Reprendre l'@exm-ic-penalty avec des humeurs valant jusqu'à $12$ points.
+:::
+
+**Solution.** Posons $P = p - \frac13$ et $Q = q - \frac12$. Le système devient $-60\,Q = 24\,P - 4$ et $60\,P = 24\,Q$. Donc $P = 0{,}4\,Q$ et $Q = \frac4{69{,}6} \approx 0{,}057$ : $q \approx 0{,}557$ et $p \approx 0{,}356$. L'écart est un peu moins que doublé : à peu près proportionnel à $\varepsilon$.
+
+::: {#exr-ic-19}
+## Les autres équilibres de la soirée
+
+Avec de petites humeurs, l'équilibre « tous deux au concert » subsiste-t-il ? Jusqu'à quelle taille $\varepsilon$ ?
+:::
+
+**Solution.** Si l'autre va toujours au concert, le premier y gagne $2$ contre $0$ : il y va même avec l'humeur $-1$, si $\varepsilon \le 2$. Le second y gagne $1$ contre $0$ : il faut $\varepsilon \le 1$. Un équilibre **strict** résiste à toutes les petites humeurs. Le théorème ne dit donc pas que l'équilibre avec hasard est le bon : il dit ce qu'il **signifie**.
+
+::: {#exr-ic-20}
+## Une aventure plus risquée
+
+Dans le jeu de l'investissement avec petit doute, investir seul rapporte $\theta - 0{,}5$. Quel est le seuil ? Pour quelles valeurs de $\theta$ renonce-t-on à un projet qui aurait profité aux deux ?
+:::
+
+**Solution.** $k = 0{,}5$ : seuil $0{,}25$. On renonce à tort pour $\theta$ entre $0$ et $0{,}25$ (à l'erreur près). Moins on dépend de l'autre, plus cette zone est étroite.
+
+::: {#exr-ic-21}
+## Se manquer
+
+Avec le seuil $\frac12$ et $\varepsilon = 0{,}05$, la vraie valeur est $\theta = 0{,}53$. Quelle est la probabilité que les deux investissent ? Qu'un seul investisse ?
+:::
+
+**Solution.** On investit si $0{,}53 + 0{,}05\,\eta > 0{,}5$, soit $\eta > -0{,}6$ : probabilité $0{,}8$. Les deux : $0{,}64$. Un seul : $2 \times 0{,}8 \times 0{,}2 = 0{,}32$. L'erreur de coordination existe, mais seulement dans une bande de largeur $2\varepsilon$ autour du seuil.
+
+::: {#exr-ic-22}
+## Un lièvre maigre
+
+Dans l'@exm-ic-cerf, que chasse-t-on si le lièvre vaut $1{,}5$ ? Si le cerf vaut $5$ et le lièvre $2{,}4$ ? Comparer avec le seuil de confiance du chapitre 2.
+:::
+
+**Solution.** *$1{,}5 < 2$* : le cerf. *Cerf à $5$* : le seuil est $2{,}5 > 2{,}4$ : le cerf. Au chapitre 2, il fallait croire l'autre au cerf avec probabilité $\frac{1{,}5}4 = 37{,}5\,\%$, ou $\frac{2{,}4}5 = 48\,\%$. Le petit doute retient le cerf exactement quand cette confiance est inférieure à $50\,\%$.
+
+::: {#exr-ic-23}
+## Que vaut une garantie ?
+
+Dans l'@exm-ic-banque, $\theta$ est tiré entre $-1$ et $2$. Quelle est la probabilité d'une panique inutile sans garantie ? Avec la garantie ? Quelle garantie la ferait disparaître ? (On néglige l'erreur.)
+:::
+
+**Solution.** *Sans* : $\theta$ entre $0$ et $0{,}5$ : $\frac{0{,}5}3 \approx 17\,\%$. *Avec* : entre $0$ et $0{,}2$ : $6{,}7\,\%$. Pour la supprimer, il faut $k = 0$ : celui qui laisse son argent ne doit rien perdre au départ de l'autre. Le modèle ne dit pas qui paie, ni ce que feraient des banques ainsi protégées.
+
+::: {#exr-ic-24}
+## Synthèse : le forage
+
+Deux agriculteurs voisins ont besoin d'un forage. Un seul suffit aux deux, et vaut $60$ pour chacun. Creuser coûte à chacun un effort tiré entre $0$ et $100$, indépendamment, qu'il est seul à connaître.
+
+1. Que faudrait-il faire, si l'on connaissait les coûts ?
+2. Chacun décide de son côté. Que se passe-t-il, d'après l'@exm-ic-lampe ?
+3. Ils se réunissent, et conviennent que « le moins cher creuse ». Chacun annonce son coût, sans compensation. Que vaut cette règle ?
+4. Autre règle : chacun écrit un nombre. Celui qui a écrit le plus **petit** creuse, et l'autre lui verse la moitié de ce nombre. Montrer qu'écrire $\frac{100 + 2c}3$ est un équilibre bayésien.
+5. Que réalise cette règle ? Tous préfèrent-ils y participer, plutôt que de décider chacun de son côté ? Pourquoi réussit-on ici, et pas dans la vente à deux prix ?
+:::
+
+**Solution.** *1.* Le forage vaut $120$, plus que tout coût : toujours creuser, et une seule fois, chez celui à qui cela coûte le moins.
+
+*2.* Seuil $37{,}5$. Aucun forage : $39\,\%$. Un seul : $47\,\%$. Deux : $14\,\%$.
+
+*3.* Annoncer un grand coût ne coûte rien, et évite de creuser. Tous annoncent $100$, et l'on n'a rien appris.
+
+*4.* Comptons sur $1$, avec $b(c) = \frac{1 + 2c}3$, croissante. Écrire $b(z)$, c'est se faire passer pour le coût $z$. On creuse alors avec probabilité $1 - z$, et l'on reçoit $\frac{b(z)}2$ ; sinon, on verse $\frac{b(y)}2$, où $y$ est le coût de l'autre. À la valeur du forage près, qui est acquise dans tous les cas, le gain est
+$$(1 - z)\,\big(\tfrac{b(z)}2 - c\big) - \int_0^z\tfrac{b(y)}2\,\mathrm dy.$$
+Sa dérivée en $z$ est $c - b(z) + \frac{1 - z}2\,b'(z) = c - \frac{1 + 2z}3 + \frac{1 - z}3 = c - z$ : positive avant $c$, négative après. Le meilleur choix est $z = c$.
+
+*5.* Le moins cher creuse, toujours, une seule fois : c'est la réponse à la question 1 (@fig-ic-forage). *Le plus mal loti* est celui dont le coût est $100$ : il ne creuse jamais, et verse en moyenne $\frac12 \times 66{,}7 = 33{,}3$ ; il lui reste $26{,}7$. En décidant seul, il n'aurait eu que $60 \times 0{,}375 = 22{,}5$. Un coût nul donne $60 + 16{,}7 = 76{,}7$, au lieu de $60$. Entre les deux, pour un coût $c > 37{,}5$, le gain sans règle reste $22{,}5$, et le gain avec la règle est au moins $26{,}7$, car on peut toujours se faire passer pour le coût $100$. Pour $c \le 37{,}5$, le gain sans règle est $60 - c$ ; avec la règle, on peut se faire passer pour un coût nul, et obtenir $60 + 16{,}7 - c$. Tous y gagnent.
+
+*Pourquoi ici ?* On sait d'avance **qu'il faut** creuser ; la seule question est qui. Dans la vente, on ne sait pas s'il faut échanger, et chacun peut faire échouer l'affaire en défendant son prix.
+
+**Interprétation.** La réunion ne sert à rien si parler est gratuit. Elle réussit quand la règle fait payer à chacun ses paroles : celui qui se dit cher ne creuse pas, mais il paie. Aucun des deux n'a eu à révéler son coût ; il se lit dans ce qu'il écrit.
+
+::: {#fig-ic-forage}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.042cm]
+  \draw[axe] (0,0) -- (10.4,0); \draw[axe] (0,0) -- (0,114) node[above, etiq] {fréquence, en \%}; \foreach \y in {25,50,75,100} {\draw[draw=grisA!20] (0,\y) -- (10,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\a/\b/\c/\n in {1/39/47/14/{chacun de son côté},6/0/100/0/{avec la règle}} {\fill[rougeA!60] (\x,0) rectangle (\x+0.9,\a); \fill[vertA!70] (\x+1,0) rectangle (\x+1.9,\b); \fill[orangeA!65] (\x+2,0) rectangle (\x+2.9,\c); \node[etiq, anchor=south, fill=white, inner sep=1pt] at (\x+0.45,\a+1.5) {$\a$}; \node[etiq, anchor=south, fill=white, inner sep=1pt] at (\x+1.45,\b+1.5) {$\b$}; \node[etiq, anchor=south, fill=white, inner sep=1pt] at (\x+2.45,\c+1.5) {$\c$}; \node[etiq, anchor=north] at (\x+1.45,-2) {\n};}
+  \fill[rougeA!60] (0.9,-24) rectangle (1.3,-18); \node[etiq, anchor=west] at (1.4,-21) {aucun forage}; \fill[vertA!70] (4.2,-24) rectangle (4.6,-18); \node[etiq, anchor=west] at (4.7,-21) {un seul}; \fill[orangeA!65] (7,-24) rectangle (7.4,-18); \node[etiq, anchor=west] at (7.5,-21) {deux forages};
+\end{tikzpicture}
+```
+
+Les mêmes secrets, avec et sans règle.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ic-c1}
+## Une rumeur contraire
+
+Dans l'@exm-ic-cout, le coût est de $20$ avec probabilité $\frac14$. Que produit le premier ?
+:::
+
+*Réponse.* $\bar c = 35$ : $\frac{95}3 \approx 31{,}7$.
+
+::: {#exr-ic-c2}
+## Une croyance
+
+Dans l'@exm-ic-lies, que croit un vendeur dont le coût est haut ?
+:::
+
+*Réponse.* L'autre a un coût haut avec probabilité $0{,}8$.
+
+::: {#exr-ic-c3}
+## Une petite lampe
+
+La lampe ne vaut que $25$ pour chacun. Quel est le seuil ?
+:::
+
+*Réponse.* $\frac{25}{1{,}25} = 20$.
+
+::: {#exr-ic-c4}
+## Écrire un prix
+
+Dans l'équilibre en lignes droites, qu'écrit un acheteur dont la valeur est $40$ ? Un vendeur dont la valeur est $60$ ?
+:::
+
+*Réponse.* $35$, et $65$.
+
+::: {#exr-ic-c5}
+## Une offre cachetée
+
+Dans l'@exm-ic-enchere, avec une valeur de $80$, qu'offre-t-on, et avec quelle probabilité gagne-t-on ?
+:::
+
+*Réponse.* $40$ ; $80\,\%$.
+
+::: {#exr-ic-c6}
+## Une humeur moyenne
+
+Dans l'@exm-ic-soiree, prendre $\varepsilon = 0{,}5$.
+:::
+
+*Réponse.* $p = \frac{2{,}5}4 = 0{,}625$.
+
+::: {#exr-ic-c7}
+## Un seuil
+
+Avec un petit doute, investir seul rapporte $\theta - 0{,}8$. Quel est le seuil ?
+:::
+
+*Réponse.* $0{,}4$.
+
+::: {#exr-ic-c8}
+## Sans hésiter
+
+Seuil $\frac12$, $\varepsilon = 0{,}1$, $\theta = 0{,}65$. Quelle est la probabilité que les deux investissent ?
+:::
+
+*Réponse.* $1$ : les deux signaux dépassent $0{,}55$.
