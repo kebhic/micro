@@ -1,0 +1,1332 @@
+# Suivre un même signal {#sec-sg}
+
+```{r}
+#| label: sg-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Deux voitures arrivent à un carrefour. Il est tard, personne ne surveille. Le feu est rouge pour l'une, vert pour l'autre. La première s'arrête. Pourquoi ?
+
+Pas à cause de l'amende : il n'y a pas de policier. Pas non plus par politesse. Elle s'arrête parce que l'autre, qui voit du vert, **va passer**. Et l'autre passe parce que la première, qui voit du rouge, va s'arrêter. Le feu ne force personne. Il donne à chacun une raison de faire ce que l'autre attend.
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi obéit-on à un signal qui n'oblige à rien ? Et que peut-on y gagner ?
+:::
+
+Au chapitre 3, chacun tirait au sort dans son coin. Deux amis qui cherchent à se retrouver s'y manquaient plus d'une fois sur deux. Ici, ils regardent **la même** pièce. L'idée paraît modeste. Elle va plus loin qu'un feu rouge : le meilleur signal n'est pas toujours celui que tout le monde voit. Il vaut parfois mieux que chacun n'en connaisse qu'un morceau.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, théorème ou corollaire est démontré. Le théorème du minimax vient de *Mathématiques 3* (théorème 8.8). Quelques faits sont signalés sans preuve, et le texte le dit chaque fois.
+
+**Outils mathématiques.** Des probabilités conditionnelles, sur un nombre fini de cas. Des inégalités linéaires, que l'on additionne. Le minimax, une fois.
+
+::: {#fig-sg-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=bleuA, text width=36mm] (a) {\textbf{\ref*{sec-sg-piece} Une pièce}\\ pour deux,\\ vue des deux};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-sg-conseil} Un conseil}\\ à chacun,\\ en secret};
+  \node[boite=grisA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-sg-lineaire} Calculer}\\ le meilleur\\ signal};
+  \node[boite=orA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-sg-existe} Exister}\\ sans point fixe};
+  \node[boite=rougeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-sg-inutile} Ne servir}\\ à rien};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-sg-secret} et \ref*{sec-sg-regret}}\\ Ne pas savoir,\\ ne rien regretter};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1974" lieu="Jérusalem"}
+Robert Aumann étudie des joueurs qui observent des signaux liés entre eux [@Aumann1974]. La même année, Robert Rosenthal leur donne le nom d'équilibres « corrélés » [@Rosenthal1974].
+:::
+
+::: {.jalon an="1978" lieu="Louvain"}
+Hervé Moulin et Jean-Philippe Vial cherchent quels équilibres au hasard un signal peut améliorer [@MoulinVial1978].
+:::
+
+::: {.jalon an="1983" lieu="Journal of Political Economy"}
+David Cass et Karl Shell se demandent si des « taches solaires », un signal sans aucun rapport avec l'économie, peuvent agir sur elle [@CassShell1983].
+:::
+
+::: {.jalon an="1987" lieu="Econometrica"}
+Aumann présente l'équilibre corrélé comme une conséquence de la rationalité [@Aumann1987].
+:::
+
+::: {.jalon an="1989" lieu="Tel-Aviv"}
+Sergiu Hart et David Schmeidler en prouvent l'existence sans théorème de point fixe [@HartSchmeidler1989]. Robert Nau et Kevin McCardle, à la même époque, y arrivent par une autre voie [@NauMcCardle1990].
+:::
+
+::: {.jalon an="2000" lieu="Jérusalem, Barcelone"}
+Hart et Andreu Mas-Colell donnent une règle simple, fondée sur le regret, qui y conduit [@HartMasColell2000].
+:::
+
+::: {.jalon an="2010" lieu="Pittsburgh, Aberdeen"}
+John Duffy et Nick Feltovich mettent l'idée à l'épreuve au laboratoire [@DuffyFeltovich2010].
+:::
+
+::: {.sources}
+Sauf celui de Duffy et Feltovich, ces travaux sont cités d'après leurs notices, leurs résumés ou des études postérieures. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Une pièce pour deux {#sec-sg-piece}
+
+::: {#def-sg-signal}
+## Signal
+
+Un **signal** est un tirage au sort, connu de tous dans ses règles, dont chaque joueur observe une partie avant de choisir. Il est **public** si tous observent la même chose. Il ne change rien aux gains du jeu.
+:::
+
+« Sans effet sur les gains » est essentiel. Un feu, une pièce, une date de calendrier n'ajoutent ni amende ni récompense.
+
+::: {#def-sg-equilibre-signal}
+## Équilibre avec signal
+
+Un **plan** dit au joueur quoi faire pour chaque chose qu'il peut observer (un choix, ou un choix au hasard). Une liste de plans est un **équilibre avec signal** si aucun joueur n'augmente son gain moyen en changeant seul de plan.
+:::
+
+::: {#exm-sg-soiree}
+## La soirée, avec une seule pièce
+
+Reprenons les deux amis de l'@exm-ts-soiree : au concert ensemble, $(2, 1)$ ; au match ensemble, $(1, 2)$ ; séparés, $(0, 0)$. On lance une pièce devant eux. Pile : concert. Face : match. Obéiront-ils ? Que gagnent-ils ?
+:::
+
+**Résolution.** Pile est tombé. Si l'autre va au concert, y aller rapporte $2$ ou $1$, et aller au match, $0$. De même pour face. Personne ne s'écarte.
+
+**Résultat.** Chacun gagne $\frac12 \times 2 + \frac12 \times 1 = 1{,}5$, au lieu de $\frac23$ avec deux pièces séparées. Ils ne se manquent plus jamais. La dette du chapitre 3 est payée.
+
+::: {#exm-sg-carrefour}
+## Le carrefour
+
+Deux conducteurs arrivent ensemble. Chacun peut **céder** ou **passer**. Les gains sont dans la @fig-sg-carrefour. Trouver les équilibres de Nash. Que donne une pièce lancée devant les deux, qui dit lequel passe ?
+:::
+
+**Résolution.** *Sans hasard* : l'un passe, l'autre cède. Deux équilibres, $(2, 7)$ et $(7, 2)$.
+
+*Au hasard, chacun de son côté.* Si l'autre cède avec probabilité $p$, céder rapporte $6p + 2\,(1 - p)$, et passer, $7p$. Égalité : $p = \frac23$. Le gain est $\frac{14}3 \approx 4{,}67$.
+
+*La pièce publique.* Chacun passe une fois sur deux : $\frac{7 + 2}2 = 4{,}5$.
+
+**Résultat.** La pièce évite tout accident, et pourtant elle rapporte **un peu moins** que le hasard séparé. C'est qu'elle ne dit jamais « cédez » aux deux, alors que cette case est la meilleure en tout : $12$, contre $9$.
+
+::: {#fig-sg-carrefour}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (4.40,-1.90);
+  \draw[draw=grisA!45] (2.20,0) -- (2.20,-1.90);
+  \draw[draw=grisA!45] (0,-0.95) -- (4.40,-0.95);
+  \node[font=\small] at (1.10,-0.47) {\textcolor{bleuA}{$6$}\,;\,\textcolor{rougeA}{$6$}};
+  \node[font=\small] at (3.30,-0.47) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$7$}};
+  \node[font=\small] at (1.10,-1.42) {\textcolor{bleuA}{$7$}\,;\,\textcolor{rougeA}{$2$}};
+  \node[font=\small] at (3.30,-1.42) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.47) {cède};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.42) {passe};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (1.10,0.16) {cède};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (3.30,0.16) {passe};
+  \node[etiq, text=rougeA, anchor=south] at (2.20,0.5) {\textbf{Second}};
+  \node[etiq, text=bleuA, anchor=south, rotate=90] at (-1.70,-0.95) {\textbf{Premier}};
+  \end{scope}
+  \node[etiq, align=left, anchor=west] at (5.1,-0.95) {tous deux cèdent : on s'arrange\\ tous deux passent : l'accident};
+\end{tikzpicture}
+```
+
+Le carrefour. Il vaut mieux passer si l'autre cède, et céder si l'autre passe.
+
+:::
+
+Peut-on faire mieux avec une autre pièce publique ? Non, et la raison est générale.
+
+::: {#prp-sg-public}
+## Ce que donne un signal public
+
+Une liste de plans est un équilibre avec signal **public** si et seulement si, après chaque observation possible, les joueurs jouent un équilibre de Nash. Les gains sont alors une moyenne pondérée de gains d'équilibres de Nash.
+:::
+
+::: {.proof}
+Soit $\pi(\omega) > 0$ la probabilité de l'observation $\omega$. Le gain moyen d'un joueur est la somme des $\pi(\omega)$ fois son gain après $\omega$. Tous voient $\omega$ : changer ce que l'on fait après $\omega$ ne change rien ailleurs. On ne peut donc améliorer un plan que si l'on peut faire mieux après l'une des observations. Ne pas le pouvoir après $\omega$, c'est être à un équilibre de Nash.
+:::
+
+Au carrefour, une pièce publique donne donc des moyennes de $(2, 7)$, $(7, 2)$ et $\left(\frac{14}3, \frac{14}3\right)$. Aucune ne donne plus de $\frac{14}3$ à chacun. Pour aller plus loin, il faut que les deux ne voient pas la même chose.
+
+## Un conseil à chacun, en secret {#sec-sg-conseil}
+
+::: {#exm-sg-cartes}
+## Trois cartes
+
+Un tiers mélange trois cartes : « le premier passe, le second cède » ; « le premier cède, le second passe » ; « tous deux cèdent ». Il en tire une au hasard. Il dit à chacun, à l'oreille, **sa** part, et rien de plus. Les conducteurs ont-ils intérêt à obéir ?
+:::
+
+**Résolution.** *On me dit « passez ».* Une seule carte le dit, et l'autre y cède. Passer rapporte $7$, céder $6$. J'obéis.
+
+*On me dit « cédez ».* Deux cartes le disent. Sur l'une, l'autre cède ; sur l'autre, il passe. Une chance sur deux pour chacune. Céder rapporte $\frac{6 + 2}2 = 4$, passer $\frac{7 + 0}2 = 3{,}5$. J'obéis.
+
+**Résultat.** Chacun gagne $\frac{6 + 2 + 7}3 = 5$ : plus que $\frac{14}3$, donc plus que tout ce qu'une pièce publique peut donner aux deux à la fois (@fig-sg-cartes).
+
+::: {#fig-sg-cartes}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \foreach \x/\a/\b/\g/\ca/\cb in {0/passe/cède/{7\,;\,2}/orangeA/bleuA,3.4/cède/passe/{2\,;\,7}/bleuA/orangeA,6.8/cède/cède/{6\,;\,6}/bleuA/bleuA} {
+    \draw[draw=grisA, line width=0.7pt, rounded corners=2pt] (\x,0) rectangle (\x+2.5,2.6);
+    \fill[\ca!18] (\x+0.12,1.36) rectangle (\x+2.38,2.48); \fill[\cb!18] (\x+0.12,0.12) rectangle (\x+2.38,1.24);
+    \node[etiq] at (\x+1.25,2.2) {au premier :}; \node[text=\ca] at (\x+1.25,1.72) {\textbf{\a}};
+    \node[etiq] at (\x+1.25,0.96) {au second :}; \node[text=\cb] at (\x+1.25,0.48) {\textbf{\b}};
+    \node[etiq, anchor=north] at (\x+1.25,-0.1) {gains : $\g$};}
+  \draw[draw=bleuA, line width=1pt, dashed, rounded corners=3pt] (3.28,1.3) rectangle (9.42,2.72);
+  \node[etiq, text=bleuA, anchor=south, align=center] at (6.35,2.8) {le premier entend « cède » : il ne sait pas laquelle des deux cartes est sortie};
+\end{tikzpicture}
+```
+
+Trois cartes également probables. Ce que l'on ignore fait tenir l'accord.
+
+:::
+
+Pourquoi « cédez » est-il suivi ? Parce que l'autre va **peut-être** passer. Si l'on me montrait la carte « tous deux cèdent », je passerais. Le secret n'est pas un défaut du procédé. C'est son moteur.
+
+::: {#def-sg-tirage}
+## Tirage de conseils
+
+Dans un jeu fini, un **tirage de conseils** est une probabilité $\mu$ sur l'ensemble $S$ des listes de choix. On tire $s = (s_1, \dots, s_n)$ avec probabilité $\mu(s)$, puis on dit à chaque joueur $i$ son conseil $s_i$, à lui seul. **Obéir**, c'est jouer $s_i$.
+:::
+
+::: {#def-sg-correle}
+## Équilibre corrélé
+
+Le tirage $\mu$ est un **équilibre corrélé** si, quand les autres obéissent, chacun a intérêt à obéir : pour tout joueur $i$ et tous choix $s_i$, $t_i$ de $S_i$,
+$$\sum_{s_{-i}} \mu(s_i, s_{-i})\,\big[u_i(s_i, s_{-i}) - u_i(t_i, s_{-i})\big] \ \ge\ 0.$$
+:::
+
+Lisons cette formule. On me conseille $s_i$. J'envisage $t_i$. Le crochet est ce que je **perds** à désobéir, si les autres jouent $s_{-i}$. Je pondère par $\mu(s_i, s_{-i})$ : en divisant par la probabilité de recevoir le conseil $s_i$, on obtient mes croyances sur les autres **sachant** ce que l'on m'a dit. Si $s_i$ n'est jamais conseillé, la somme est nulle, et la condition ne demande rien.
+
+::: {#exm-sg-gentil}
+## Un conseil trop gentil
+
+Un tiers conseille « cédez » aux deux, toujours. Chacun gagnerait $6$. Est-ce un équilibre corrélé ? Et si l'on ajoute, une fois sur cinq, la carte « le premier passe », et une fois sur cinq, « le second passe » ?
+:::
+
+**Résolution.** *Toujours « cédez »* : l'autre cède à coup sûr, et passer rapporte $7 > 6$. La condition donne $1 \times (6 - 7) < 0$.
+
+*Avec les deux autres cartes.* Conseil « cédez », envisager de passer : $\frac35\,(6 - 7) + \frac15\,(2 - 0) = -\frac15 < 0$.
+
+**Résultat.** Ni l'un ni l'autre. Une promesse trop belle n'est pas crue. Il faut que celui qui cède ait une raison **suffisante** d'avoir peur.
+
+Des cartes, un feu, une rumeur, la météo : il y a mille signaux possibles. Faut-il les étudier tous ? Non.
+
+::: {#thm-sg-conseils}
+## Des conseils suffisent (d'après Aumann)
+
+Soit un équilibre avec signal, public ou non, d'un jeu fini. Appelons $\mu(s)$ la probabilité que les joueurs jouent finalement $s$. Alors $\mu$ est un équilibre corrélé, avec les mêmes gains. Réciproquement, tout équilibre corrélé est un équilibre avec signal, où chacun observe son conseil.
+:::
+
+::: {.proof}
+*Réciproquement* d'abord : un plan, face à des conseils, associe à chaque $s_i$ un choix, ou un choix au hasard. Le gain est une somme sur les conseils reçus. La @def-sg-correle dit que, pour chaque conseil, aucun choix ne fait mieux qu'obéir ; aucune moyenne de choix non plus. Obéir est donc un meilleur plan.
+
+*Directement* : supposons que $\mu$ ne soit pas un équilibre corrélé. Il existe $i$, $s_i$ et $t_i$ tels que
+$$\sum_{s_{-i}} \mu(s_i, s_{-i})\,\big[u_i(t_i, s_{-i}) - u_i(s_i, s_{-i})\big] \ >\ 0.$$
+Dans le jeu avec signal, le joueur $i$ peut suivre ce nouveau plan : « faire comme avant, mais chaque fois que mon ancien plan me conduit à $s_i$, jouer $t_i$ à la place ». Il n'a besoin de rien savoir de plus. Les autres ne voient pas la différence. Son gain augmente exactement de la somme ci-dessus : l'ancien plan n'était pas le meilleur. C'est absurde.
+:::
+
+Le théorème remplace une infinité de signaux par **un** objet : une liste de probabilités, une par case du tableau. Les spécialistes parlent d'un *principe de révélation* ; Myerson en a tiré une théorie générale des conseils [@Myerson1982].
+
+::: {#exm-sg-meteo}
+## La météo sert de feu
+
+Un matin sur trois, il fait soleil ; un sur trois, des nuages ; un sur trois, il pleut. Le premier conducteur, distrait, remarque seulement s'il fait soleil ; le second, seulement s'il pleut. Ils ont ces plans : le premier passe s'il voit du soleil, le second s'il voit de la pluie ; sinon, ils cèdent. Est-ce un équilibre avec signal ? Quels conseils donneraient le même résultat ?
+:::
+
+**Résolution.** *Soleil* : le premier passe, le second cède. *Pluie* : l'inverse. *Nuages* : tous deux cèdent. Chaque case a une chance sur trois.
+
+**Résultat.** Ce sont les trois cartes (@fig-sg-meteo). Le premier, quand il ne voit pas de soleil, ne sait pas s'il pleut : il cède, pour la même raison qu'avec les cartes. Personne n'a mélangé de paquet, personne n'a chuchoté. Le théorème permet de ne plus y penser : des conseils, et rien d'autre.
+
+::: {#fig-sg-meteo}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \foreach \x/\t in {0/soleil,3.3/nuages,6.6/pluie} {\node[etiq, anchor=south] at (\x+1.55,2.75) {\textbf{\t}};}
+  \fill[orangeA!22] (0,1.5) rectangle (3.1,2.6); \fill[bleuA!16] (3.3,1.5) rectangle (9.7,2.6); \fill[bleuA!16] (0,0.2) rectangle (6.4,1.3); \fill[orangeA!22] (6.6,0.2) rectangle (9.7,1.3);
+  \draw[draw=grisA] (0,1.5) rectangle (3.1,2.6) (3.3,1.5) rectangle (9.7,2.6) (0,0.2) rectangle (6.4,1.3) (6.6,0.2) rectangle (9.7,1.3);
+  \node at (1.55,2.05) {\textbf{passe}}; \node at (6.5,2.05) {cède : « pas de soleil »}; \node at (3.2,0.75) {cède : « pas de pluie »}; \node at (8.15,0.75) {\textbf{passe}};
+  \node[etiq, text=bleuA, anchor=east] at (-0.15,2.05) {le premier}; \node[etiq, text=rougeA, anchor=east] at (-0.15,0.75) {le second};
+  \foreach \x/\g in {1.55/{7\,;\,2},4.85/{6\,;\,6},8.15/{2\,;\,7}} {\node[etiq, anchor=north] at (\x,0.08) {$\g$};}
+\end{tikzpicture}
+```
+
+Chacun confond deux matins sur trois, mais pas les mêmes.
+
+:::
+
+::: {.portrait nom="Robert Aumann" dates="né en 1930" lieux="Francfort, New York, Jérusalem" initiales="RA" image="images/portraits/aumann.jpg" index="Aumann, Robert"}
+**Des nœuds aux jeux.** Né à Francfort dans une famille juive, il quitte l'Allemagne pour New York en 1938. Sa thèse, au MIT, porte sur la théorie des nœuds. Un problème de défense contre des avions, dont la plupart sont des leurres, le conduit à la théorie des jeux, dont John Nash lui avait parlé. Il enseigne à Jérusalem à partir de 1956. Il reçoit en 2005 le prix d'économie en mémoire d'Alfred Nobel, avec Thomas Schelling, pour l'étude du conflit et de la coopération.
+
+**Lien avec le chapitre.** L'équilibre corrélé est de lui. On le retrouvera au chapitre 6, pour les jeux répétés, et au chapitre 8, pour le savoir commun.
+
+::: {.plusloin}
+@Aumann1974 et @Aumann1987 ; son autobiographie [@NobelAumann].
+:::
+:::
+
+## Une question de programme linéaire {#sec-sg-lineaire}
+
+Les conditions de la @def-sg-correle sont des inégalités **linéaires** en $\mu$. C'est la grande différence avec Nash, dont les conditions multiplient les probabilités entre elles.
+
+::: {#thm-sg-convexe}
+## Un ensemble simple
+
+Dans un jeu fini, l'ensemble des équilibres corrélés est convexe, fermé et borné, défini par un nombre fini d'inégalités linéaires. Il contient tous les équilibres de Nash : si $(m_1, \dots, m_n)$ en est un, le tirage $\mu(s) = m_1(s_1) \cdots m_n(s_n)$ est un équilibre corrélé.
+:::
+
+::: {.proof}
+Les conditions sont $\mu(s) \ge 0$, $\sum_s \mu(s) = 1$, et celles de la @def-sg-correle : un nombre fini d'inégalités et une égalité, toutes linéaires et larges. Un tel ensemble est convexe et fermé. Il est borné, car $0 \le \mu(s) \le 1$.
+
+*Nash.* Soit $g_i(t_i)$ le gain moyen de $t_i$ contre $m_{-i}$. Pour le tirage produit, la somme de la @def-sg-correle vaut $m_i(s_i)\,[g_i(s_i) - g_i(t_i)]$. Si $m_i(s_i) = 0$, elle est nulle. Sinon $s_i$ est employé, et $g_i(s_i) \ge g_i(t_i)$ d'après le @thm-ts-indifference.
+:::
+
+Chercher le meilleur signal devient donc un problème de *Mathématiques 3* : maximiser une somme linéaire, sous des contraintes linéaires. Pour Nash, rien de tel : la moyenne de deux équilibres de Nash n'en est en général pas un (@exr-sg-11).
+
+::: {#prp-sg-produit}
+## Quand les conseils sont indépendants
+
+Un tirage produit $\mu(s) = m_1(s_1) \cdots m_n(s_n)$ est un équilibre corrélé si et seulement si $(m_1, \dots, m_n)$ est un équilibre de Nash.
+:::
+
+::: {.proof}
+Un sens est dans le @thm-sg-convexe. Dans l'autre, si $\mu$ est un équilibre corrélé et $m_i(s_i) > 0$, le calcul précédent donne $g_i(s_i) \ge g_i(t_i)$ pour tout $t_i$. Les choix employés rapportent donc tous le maximum. D'après le @thm-ts-indifference, c'est un équilibre de Nash.
+:::
+
+Un conseil n'apprend quelque chose sur les autres que s'il est **lié** aux leurs. Nash est le cas où il n'apprend rien.
+
+::: {#exm-sg-meilleur}
+## Le meilleur signal du carrefour
+
+Notons $a$ la probabilité de (cède, cède), $b$ celle de (cède, passe), $c$ celle de (passe, cède), $d$ celle de (passe, passe). Trouver le signal qui donne le plus grand gain **total**.
+:::
+
+**Résolution.** *Les quatre conditions.*
+
+- Au premier, « cédez » : $6a + 2b \ge 7a$, soit $2b \ge a$. « Passez » : $7c \ge 6c + 2d$, soit $c \ge 2d$.
+- Au second, de même : $2c \ge a$ et $b \ge 2d$.
+
+*Le total* est $12a + 9b + 9c$. Additionnons $2b \ge a$ et $2c \ge a$ : $a \le b + c$. Comme $a + b + c \le 1$, on en tire $2a \le 1$. Donc
+$$12a + 9\,(b + c) \ =\ 9\,(a + b + c) + 3a \ \le\ 9 + \tfrac32 \ =\ 10{,}5.$$
+
+*Est-ce atteint ?* Il faut $d = 0$, $a = \frac12$, $b = c = \frac14$. Les quatre conditions sont vérifiées.
+
+**Résultat.** Quatre cartes, dont deux « tous deux cèdent » : chacun gagne $5{,}25$. On conseille aussi souvent que possible la meilleure case, juste assez peu pour que « cédez » reste crédible. Celui qui l'entend est alors exactement **indifférent**. Un signal parfait n'a pas de marge.
+
+::: {#exm-sg-pire}
+## Le pire signal
+
+Quel équilibre corrélé donne le plus **petit** total ?
+:::
+
+**Résolution.** Le total vaut $9 + 3a - 9d$. Additionnons $c \ge 2d$ et $b \ge 2d$ : $4d \le b + c = 1 - a - d$, donc $5d \le 1 - a$. Alors $9 + 3a - 9d \ge 9 + 3a - \frac95\,(1 - a) \ge 7{,}2$, avec égalité pour $a = 0$, $d = \frac15$, $b = c = \frac25$.
+
+**Résultat.** $3{,}6$ chacun, et un accident une fois sur cinq. Le total, $7{,}2$, est plus petit qu'à chacun des équilibres de Nash, et pourtant chacun obéit. Un signal suivi n'est pas forcément un bon signal.
+
+::: {#fig-sg-gains}
+
+```{=latex}
+\begin{tikzpicture}[x=1.05cm, y=0.82cm]
+  \draw[axe] (0,0) -- (8.3,0) node[right, etiq] {gain du premier}; \draw[axe] (0,0) -- (0,8) node[above, etiq] {gain du second};
+  \foreach \k in {1,...,7} {\draw (\k,0.07) -- (\k,-0.07); \node[etiq, anchor=north] at (\k,-0.08) {$\k$}; \draw (0.06,\k) -- (-0.06,\k); \node[etiq, anchor=east] at (-0.08,\k) {$\k$};}
+  \fill[vertA!18] (2,7) -- (5.25,5.25) -- (7,2) -- (3.6,3.6) -- cycle; \draw[draw=vertA, line width=1.4pt] (2,7) -- (5.25,5.25) -- (7,2) -- (3.6,3.6) -- cycle;
+  \fill[bleuA!30] (2,7) -- (4.667,4.667) -- (7,2) -- cycle; \draw[draw=bleuA, line width=1pt] (2,7) -- (4.667,4.667) -- (7,2) -- cycle;
+  \node[eq] at (2,7) {}; \node[eq] at (7,2) {}; \node[eq] at (4.667,4.667) {}; \node[pt=vertA] at (5.25,5.25) {}; \node[pt=vertA] at (3.6,3.6) {}; \node[pt=grisA] at (6,6) {}; \node[pt=vertA] at (5,5) {};
+  \node[etiq, anchor=west] at (6.12,6.05) {$(6, 6)$ : personne n'y obéit}; \node[etiq, text=vertA, anchor=west] at (5.4,5.35) {$(5{,}25 ; 5{,}25)$ : le meilleur signal}; \node[etiq, text=vertA, anchor=north east] at (3.55,3.55) {$(3{,}6 ; 3{,}6)$ : le pire};
+  \node[etiq, anchor=west] at (7.12,2) {Nash}; \node[etiq, anchor=south] at (2,7.12) {Nash};
+  \draw[draw=grisA, line width=0.5pt] (4.72,4.62) -- (6.75,4.2); \node[etiq, anchor=west] at (6.75,4.2) {Nash, au hasard : $4{,}67$}; \node[etiq, text=bleuA, anchor=east] at (2.62,4.6) {signaux publics}; \draw[draw=bleuA, line width=0.5pt] (2.35,4.78) -- (3.35,5.72);
+\end{tikzpicture}
+```
+
+Les gains possibles au carrefour. En bleu, avec un signal public ; en vert, avec tous les signaux. Le point sans nom, juste sous le meilleur, est celui des trois cartes.
+
+:::
+
+La @fig-sg-gains résume tout. Le triangle bleu est la moyenne des trois équilibres de Nash. Les conseils secrets ajoutent la zone verte, des **deux** côtés.
+
+::: {#cor-sg-symetrie}
+## Le mieux peut être équitable
+
+Dans un jeu symétrique à deux joueurs, il existe un équilibre corrélé qui donne le plus grand gain total et le partage également.
+:::
+
+::: {.proof}
+L'ensemble des équilibres corrélés est fermé et borné, et le total est continu : un meilleur tirage $\mu$ existe, si l'ensemble n'est pas vide, ce que montre le @thm-sg-existe. Échangeons les rôles : $\mu'(s, t) = \mu(t, s)$ est aussi un équilibre corrélé, de même total, puisque le jeu est symétrique. La moyenne $\frac12(\mu + \mu')$ en est un, par convexité (@thm-sg-convexe). Son total est le même, et chacun y gagne autant.
+:::
+
+Au chapitre 3, se conduire en semblables coûtait cher. Avec un signal, la justice ne coûte rien.
+
+::: {#fig-sg-orgverifier}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 13mm, font=\small]
+  \node[boite=grisA, text width=52mm] (z) {Écrire la probabilité\\ de chaque case};
+  \node[boite=bleuA, text width=52mm, below=of z] (a) {Prendre un joueur et un conseil.\\ Garder les cases qui le contiennent};
+  \node[boite=bleuA, text width=52mm, below=of a] (b) {Comparer : obéir, ou jouer\\ chacun des autres choix};
+  \node[decision, below=of b, text width=28mm, inner sep=0pt] (c) {Obéir est-il au moins aussi bon ?};
+  \node[decision, below=of c, text width=28mm, inner sep=0pt] (d) {Tous les conseils sont-ils vus ?};
+  \node[boite=vertA, text width=52mm, below=of d] (e) {Équilibre corrélé};
+  \node[boite=rougeA, text width=40mm, right=of c] (f) {Signal non suivi.\\ Désobéir doit devenir\\ plus risqué};
+  \coordinate[left=22mm of d] (g);
+  \draw[fleche] (z) -- (a); \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- node[above, etiq] {non} (f); \draw[fleche] (c) -- node[right, etiq] {oui} (d); \draw[fleche] (d) -- node[right, etiq] {oui} (e); \draw[fleche] (d) -- node[above, etiq] {non} (g) |- (a);
+\end{tikzpicture}
+```
+
+Organigramme : vérifier qu'un signal sera suivi.
+
+:::
+
+## Il en existe toujours un {#sec-sg-existe}
+
+Le théorème de Nash donne une preuve en une ligne : il existe un équilibre de Nash, et c'est un équilibre corrélé. Mais cette ligne cache un théorème de point fixe, c'est-à-dire un outil lourd. Or notre ensemble est décrit par de simples inégalités. Il doit y avoir un chemin plus court. Hart et Schmeidler l'ont trouvé.
+
+**L'idée.** Imaginons un **contradicteur**. Le meneur de jeu propose un tirage de conseils. Le contradicteur parie que quelqu'un voudra désobéir : il désigne un joueur, un conseil, et une désobéissance. Si le meneur peut résister à tous les paris, il tient un équilibre corrélé.
+
+::: {#def-sg-contradicteur}
+## Le jeu du contradicteur
+
+Le **meneur** choisit une liste $s \in S$. Le **contradicteur** choisit un joueur $i$ et deux choix différents $a$ et $b$ de $S_i$ : « quand on conseille $a$ à $i$, il préfère $b$ ». Si $s_i = a$, le contradicteur paie au meneur $u_i(a, s_{-i}) - u_i(b, s_{-i})$. Sinon, rien.
+:::
+
+C'est un jeu à deux joueurs, à somme nulle. Un choix au hasard du meneur est exactement un tirage $\mu$. Contre le pari $(i, a, b)$, il gagne la somme de la @def-sg-correle. Donc : $\mu$ est un équilibre corrélé **si et seulement si** il garantit au moins $0$ au meneur.
+
+Il faut montrer que la valeur de ce jeu est positive ou nulle. D'après le minimax, il suffit de savoir **répondre** à chaque contradicteur, en connaissant ses paris. C'est bien plus facile. Il nous faut seulement un petit lemme sur des flux.
+
+::: {#lem-sg-flux}
+## Des flux qui s'équilibrent
+
+Soit $y(a, b) \ge 0$ des nombres donnés, pour $a \ne b$ dans un ensemble fini $A$. Il existe une probabilité $m$ sur $A$ telle que, pour tout $a$,
+$$\underbrace{m(a) \sum_{b \ne a} y(a, b)}_{\text{ce qui sort de } a} \ =\ \underbrace{\sum_{b \ne a} m(b)\,y(b, a)}_{\text{ce qui entre en } a}.$$
+:::
+
+::: {.proof}
+Soit $c > 0$ plus grand que toutes les sommes $\sum_b y(a, b)$. Imaginons une foule. À chaque période, une proportion $\frac{y(a, b)}c$ de ceux qui sont en $a$ passe en $b$ ; les autres restent. Partons d'une répartition $m^0$, et soit $m^t$ la répartition après $t$ périodes. Soit $T$ l'opération, linéaire, qui fait passer de $m^t$ à $m^{t+1}$.
+
+La moyenne $\overline m^{\,n} = \frac1n\,(m^0 + \dots + m^{n-1})$ vérifie $T\overline m^{\,n} - \overline m^{\,n} = \frac1n\,(m^n - m^0)$, qui tend vers $0$. Les répartitions forment un ensemble fermé et borné : une sous-suite de $\overline m^{\,n}$ tend vers une probabilité $m$, et $Tm = m$ par continuité. La répartition $m$ ne change plus : en chaque point, il entre autant qu'il sort.
+:::
+
+::: {#exm-sg-flux}
+## Deux salles
+
+Chaque minute, un quart des gens de la salle 1 passent en salle 2, et la moitié de ceux de la salle 2 passent en salle 1. Quelle répartition ne change plus ?
+:::
+
+**Résolution.** Ce qui sort de la salle 1 doit égaler ce qui y entre : $\frac14 m(1) = \frac12 m(2)$, donc $m(1) = 2m(2)$.
+
+**Résultat.** Deux tiers en salle 1, un tiers en salle 2. Des gens bougent sans cesse, et la répartition est immobile.
+
+::: {#thm-sg-existe}
+## Existence (Hart et Schmeidler)
+
+Tout jeu fini a un équilibre corrélé.
+:::
+
+::: {.proof}
+D'après le théorème du minimax, le meneur peut garantir la valeur du jeu du contradicteur, qui est le plus petit gain auquel un contradicteur, jouant au hasard, puisse le réduire. Il suffit donc de montrer que, **contre tout** choix au hasard $y$ du contradicteur, le meneur a un tirage qui rapporte au moins $0$.
+
+Soit $y_i(a, b)$ la probabilité du pari $(i, a, b)$. Pour chaque joueur $i$, le @lem-sg-flux donne une probabilité $m_i$ sur $S_i$ qui équilibre les flux $y_i$. Le meneur joue le tirage produit $\mu(s) = m_1(s_1) \cdots m_n(s_n)$.
+
+Fixons $i$ et une liste $s_{-i}$ des autres. Les paris sur $i$ rapportent au meneur, à un facteur près qui ne dépend que de $s_{-i}$,
+$$\sum_{a \ne b} m_i(a)\,y_i(a, b)\,\big[u_i(a, s_{-i}) - u_i(b, s_{-i})\big].$$
+Regroupons ce qui multiplie $u_i(a, s_{-i})$, pour un $a$ donné : avec le signe $+$, $m_i(a) \sum_b y_i(a, b)$ ; avec le signe $-$, $\sum_b m_i(b)\,y_i(b, a)$. Ce qui sort, moins ce qui entre : c'est $0$. La somme est donc nulle, pour chaque $i$ et chaque $s_{-i}$. Le meneur gagne exactement $0$.
+:::
+
+::: {#exm-sg-pas}
+## La preuve, à la main
+
+Au carrefour, le contradicteur choisit au hasard, à parts égales, l'un des quatre paris : (premier, « cédez », passer), (premier, « passez », céder), et les deux mêmes pour le second. Que répond le meneur ? Que gagne-t-il ? Sa réponse est-elle un équilibre corrélé ?
+:::
+
+**Résolution.** Pour chaque conducteur, les deux flux sont égaux : $m_i$ donne $\frac12$ à chaque choix. Le meneur tire donc les quatre cases à parts égales.
+
+*Premier conducteur.* « Cédez » : obéir rapporte $\frac14\,(6 - 7) + \frac14\,(2 - 0) = \frac14$ de plus. « Passez » : $\frac14\,(7 - 6) + \frac14\,(0 - 2) = -\frac14$. Les deux paris ont le même poids : en tout, $0$. De même pour le second.
+
+**Résultat.** Le meneur gagne $0$, comme prévu. Mais sa réponse n'est **pas** un équilibre corrélé : « passez » n'est pas suivi. Elle ne vaut que contre **ce** contradicteur, qui se trompe la moitié du temps. C'est le minimax qui, de toutes ces réponses particulières, fait une réponse valable contre tous.
+
+::: {#fig-sg-flux}
+
+```{=latex}
+\begin{tikzpicture}[font=\small, node distance=9mm and 16mm]
+  \node[boite=rougeA, text width=40mm] (a) {\textbf{Contradicteur}\\ ses paris, connus : $y$};
+  \node[boite=orA, text width=40mm, right=of a] (b) {\textbf{Lemme}\\ une répartition $m_i$\\ où les flux s'équilibrent};
+  \node[boite=vertA, text width=40mm, below=of b] (c) {\textbf{Meneur}\\ le tirage produit\\ rapporte $0$};
+  \node[boite=bleuA, text width=40mm, left=of c] (d) {\textbf{Minimax}\\ un même tirage\\ résiste à tous les paris};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d);
+  \node[circle, draw=bleuA, line width=1pt, minimum size=11mm] (u) at (9.4,-0.1) {$a$}; \node[circle, draw=bleuA, line width=1pt, minimum size=11mm] (v) at (9.4,-2.5) {$b$};
+  \draw[fleche] (u) to[bend left=35] node[right, etiq] {$m(a)\,y(a,b)$} (v); \draw[fleche] (v) to[bend left=35] node[left, etiq, xshift=1mm] {} (u); \node[etiq, anchor=north] at (9.4,-3.15) {il sort de $a$ autant qu'il y entre};
+\end{tikzpicture}
+```
+
+La preuve en quatre temps, et l'image qui la porte.
+
+:::
+
+Résumons : les équilibres corrélés sont au moins aussi nombreux que ceux de Nash, plus faciles à décrire, plus faciles à calculer, et leur existence se prouve avec des outils plus simples.
+
+## Quand le signal ne sert à rien {#sec-sg-inutile}
+
+Si un signal pouvait tout, on n'écrirait pas de contrats. Voici ses limites.
+
+::: {#prp-sg-domine}
+## On ne conseille pas l'absurde
+
+À un équilibre corrélé, un choix strictement dominé, même par un mélange, n'est jamais conseillé.
+:::
+
+::: {.proof}
+Soit $s_i$ strictement dominé par le mélange $m$. Multiplions par $m(t_i)$ la condition de la @def-sg-correle qui compare $s_i$ à $t_i$, et additionnons sur tous les $t_i$ :
+$$\sum_{s_{-i}} \mu(s_i, s_{-i})\,\big[u_i(s_i, s_{-i}) - u_i(m, s_{-i})\big] \ \ge\ 0.$$
+Tous les crochets sont strictement négatifs. Donc tous les $\mu(s_i, s_{-i})$ sont nuls.
+:::
+
+::: {#cor-sg-elimination}
+## Les conseils survivent à l'élimination
+
+À un équilibre corrélé, on ne conseille que des choix qui survivent à l'élimination répétée des choix strictement dominés (même par des mélanges). S'il ne reste qu'une liste de choix, elle est le seul équilibre corrélé.
+:::
+
+::: {.proof}
+D'après la @prp-sg-domine, aucun choix barré à la première étape n'est conseillé. Le tirage est donc une probabilité sur le jeu réduit, où il vérifie les mêmes conditions : c'est un équilibre corrélé du jeu réduit. On recommence, jusqu'à la dernière étape. S'il ne reste qu'une liste, le tirage la conseille à coup sûr. Et un équilibre corrélé existe (@thm-sg-existe).
+:::
+
+::: {#exm-sg-boulangers}
+## Un médiateur chez les boulangers
+
+Les deux boulangers de l'@exm-ex-boulangers gagnent $(3, 3)$ s'ils tiennent leur prix, $(5, 0)$ si l'un triche, $(1, 1)$ si les deux trichent. Un médiateur habile, avec toutes les cartes qu'il veut, peut-il les faire coopérer, ne serait-ce qu'une fois sur dix ?
+:::
+
+**Résolution.** Baisser son prix domine strictement : $5 > 3$ et $1 > 0$. « Tenez votre prix » n'est donc jamais suivi, quel que soit le tirage.
+
+**Résultat.** Non, même pas une fois sur dix. Le médiateur coordonne ceux qui **veulent** être coordonnés. Il ne change pas les envies. Pour les boulangers, il faudra autre chose : le temps, au chapitre 6.
+
+::: {#exm-sg-cournot}
+## Un cartel par signaux ?
+
+Deux vendeurs font face au prix $120 - q_1 - q_2$ ; une unité coûte $30$. Chacun choisit $22{,}5$ (la moitié du monopole), $30$ (Cournot) ou $45$ (le monopole). Un signal peut-il soutenir l'entente ?
+:::
+
+**Résolution.** Le gain est $q_1\,(90 - q_1 - q_2)$. Contre $22{,}5$, $30$ et $45$ :
+
+- $q_1 = 45$ rapporte $1\,012{,}5$, $675$ et $0$ ;
+- $q_1 = 30$ rapporte $1\,125$, $900$ et $450$ ;
+- $q_1 = 22{,}5$ rapporte $1\,012{,}5$, $843{,}75$ et $506{,}25$.
+
+$30$ domine strictement $45$. Une fois $45$ barré, $30$ domine $22{,}5$.
+
+**Résultat.** Il ne reste que Cournot : c'est le seul équilibre corrélé. L'entente donnerait $1\,012{,}5$ à chacun au lieu de $900$, et aucun signal ne la soutient. Avec des quantités quelconques, c'est encore vrai : Liu l'a montré pour le modèle de Cournot linéaire, et Neyman pour les jeux qui ont un potentiel strictement concave, sur des ensembles de choix convexes et compacts [@Liu1996; @Neyman1997]. Nous le signalons sans preuve.
+
+Reste le cas où l'un gagne ce que l'autre perd.
+
+::: {#thm-sg-nulle}
+## Rien à coordonner
+
+Dans un jeu fini à somme nulle, de valeur $V$, tout équilibre corrélé donne $V$ au premier joueur et $-V$ au second. De plus, si l'on ne regarde que les conseils donnés à **un** joueur, leurs probabilités forment un choix prudent.
+:::
+
+::: {.proof}
+Notons $u$ le gain du premier, $\mu$ un équilibre corrélé, $v$ le gain moyen du premier, et $\mu_1$, $\mu_2$ les probabilités des conseils donnés à chacun.
+
+*Ignorer ses conseils ne rapporte rien.* Additionnons, sur tous les conseils $s_1$, les conditions du premier pour un même $t_1$ : on obtient $v \ge u(t_1, \mu_2)$. C'est vrai pour tout $t_1$, donc pour tout mélange. Si le premier prend un choix prudent $x$, on a donc $v \ge u(x, \mu_2) \ge V$.
+
+*De même pour le second* : son gain $-v$ est au moins $-V$. Donc $v = V$.
+
+*Prudence.* On a vu que $u(t_1, \mu_2) \le v = V$ pour tout $t_1$ : en jouant $\mu_2$, le second limite sa perte à $V$. C'est un choix prudent. De même pour $\mu_1$.
+:::
+
+::: {#exm-sg-penalty}
+## Le pénalty, avec un conseiller
+
+Au pénalty de l'@exm-ts-penalty, un même conseiller parle en secret au tireur et au gardien. Montrer que ses conseils sont forcément indépendants.
+:::
+
+**Résolution.** *Au tireur, « à gauche ».* Il obéit s'il croit que le gardien va à gauche avec une probabilité $q$ telle que $50q + 90\,(1 - q) \ge 80q + 60\,(1 - q)$, soit $q \le \frac12$. *« À droite »* : il faut $q \ge \frac12$.
+
+*En moyenne*, d'après le @thm-sg-nulle, le gardien est prudent : il va à gauche une fois sur deux, exactement. Une moyenne d'un nombre au plus égal à $\frac12$ et d'un nombre au moins égal à $\frac12$ : rien ne l'interdit encore. Regardons le **gardien**. « À gauche » n'est suivi que s'il croit que le tireur vise à gauche avec une probabilité $p$ telle que $50p + 80\,(1 - p) \le 90p + 60\,(1 - p)$, soit $p \ge \frac13$ ; « à droite », $p \le \frac13$.
+
+*Les deux ensemble.* D'après le tireur, « gauche » pour l'un va plutôt avec « droite » pour l'autre. D'après le gardien, « gauche » va plutôt avec « gauche ». Les deux ne sont vrais que si les conseils ne sont pas liés du tout.
+
+**Résultat.** Le seul équilibre corrélé est celui de Nash : $\frac16$, $\frac16$, $\frac13$, $\frac13$. Un signal commun suppose un intérêt commun, au moins un petit.
+
+::: {#fig-sg-orgaider}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 14mm, font=\small]
+  \node[decision, text width=30mm, inner sep=0pt] (a) {L'élimination ne laisse qu'une issue ?};
+  \node[decision, below=of a, text width=30mm, inner sep=0pt] (b) {La somme des gains est constante ?};
+  \node[decision, below=of b, text width=30mm, inner sep=0pt] (c) {La meilleure case est un équilibre de Nash ?};
+  \node[boite=rougeA, text width=50mm, right=of a] (a1) {Aucun signal ne change rien.\\ Il faut un contrat, ou du temps};
+  \node[boite=rougeA, text width=50mm, right=of b] (b1) {Aucun signal ne change les gains};
+  \node[boite=bleuA, text width=50mm, right=of c] (c1) {Un signal public suffit :\\ se mettre d'accord sur elle};
+  \node[boite=vertA, text width=50mm, below=of c] (d) {Des conseils secrets peuvent aider.\\ Résoudre le programme linéaire};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[right, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[right, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[right, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : un signal peut-il aider ? La « meilleure case » est celle du plus grand gain total.
+
+:::
+
+::: {.portrait nom="Hervé Moulin" dates="né en 1950" lieux="Paris, Houston, Glasgow" initiales="HM" image="images/portraits/moulin.jpg" index="Moulin, Hervé"}
+**Un mathématicien du partage.** Ancien élève de l'École normale supérieure, il soutient à Paris, en 1975, une thèse de mathématiques sur les jeux à somme nulle. Il enseigne à Dauphine, puis aux États-Unis, notamment à Duke et à Rice, et rejoint Glasgow en 2013. Ses travaux portent ensuite surtout sur le vote et sur le partage équitable.
+
+**Lien avec le chapitre.** On l'a déjà croisé au chapitre 1, pour les choix dominés. Ici, avec Jean-Philippe Vial, il demande quels équilibres au hasard peuvent être améliorés par un signal. Ceux qui ne le peuvent pas ressemblent, en un sens précis, à ceux d'un jeu à somme nulle.
+
+::: {.plusloin}
+@MoulinVial1978 ; sa page à l'université [@GlasgowMoulin].
+:::
+:::
+
+## Il vaut parfois mieux ne pas savoir {#sec-sg-secret}
+
+En général, on ne refuse pas une information gratuite : au pire, on n'en tient pas compte. Dans un jeu, c'est faux. Les autres savent que je sais.
+
+::: {#exm-sg-trois}
+## Une pièce cachée au troisième
+
+Le premier choisit *haut* ou *bas*, le second *gauche* ou *droite*, le troisième l'un des trois tableaux de la @fig-sg-trois. Le premier et le second voient une pièce équilibrée. Pile : *haut* et *gauche*. Face : *bas* et *droite*. Le troisième sait qu'il y a une pièce, mais ne la voit pas ; il choisit le tableau B. Est-ce un équilibre ? Et si on lui montre la pièce ?
+:::
+
+**Résolution.** *Le troisième.* B lui rapporte $2$ à coup sûr. A lui rapporterait $3$ sur pile et $0$ sur face, soit $1{,}5$ ; C, de même. Il garde B. *Le premier et le second*, dans B : ils gagnent $2$ s'ils obéissent, $0$ si l'un s'écarte. Ils obéissent.
+
+*On montre la pièce au troisième.* Sur pile, il préfère A : $3$ au lieu de $2$. Mais alors le premier, dans A, préfère *bas* ($1$ au lieu de $0$). L'accord tombe.
+
+**Résultat.** Sans rien savoir, le troisième gagne $2$. S'il pouvait regarder, et si les autres le savaient, il perdrait cet accord. Il a intérêt à fermer les yeux, et à ce que cela se **voie**. L'exemple est dans l'esprit de ceux d'Aumann [-@Aumann1974], où un troisième joueur préfère lui aussi ne pas connaître le résultat d'une pièce.
+
+::: {#fig-sg-trois}
+
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (3.50,-1.70);
+  \draw[draw=grisA!45] (1.75,0) -- (1.75,-1.70);
+  \draw[draw=grisA!45] (0,-0.85) -- (3.50,-0.85);
+  \node[font=\small] at (0.88,-0.42) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{3}$}};
+  \node[font=\small] at (2.62,-0.42) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{0}$}};
+  \node[font=\small] at (0.88,-1.27) {\textcolor{bleuA}{$1$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{0}$}};
+  \node[font=\small] at (2.62,-1.27) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{0}$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.42) {haut};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.27) {bas};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.88,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.62,0.16) {droite};
+  \node[etiq, anchor=north, align=center] at (1.75,-1.80) {\textbf{tableau A}};
+  \end{scope}
+  \begin{scope}[shift={(4.1,0)}]
+  \fill[vertA!22] (0.00,0.00) rectangle (1.75,-0.85);
+  \fill[vertA!22] (1.75,-0.85) rectangle (3.50,-1.70);
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (3.50,-1.70);
+  \draw[draw=grisA!45] (1.75,0) -- (1.75,-1.70);
+  \draw[draw=grisA!45] (0,-0.85) -- (3.50,-0.85);
+  \node[font=\small] at (0.88,-0.42) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$2\,;\,\textcolor{violetA}{2}$}};
+  \node[font=\small] at (2.62,-0.42) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{0}$}};
+  \node[font=\small] at (0.88,-1.27) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{0}$}};
+  \node[font=\small] at (2.62,-1.27) {\textcolor{bleuA}{$2$}\,;\,\textcolor{rougeA}{$2\,;\,\textcolor{violetA}{2}$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.42) {};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.27) {};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.88,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.62,0.16) {droite};
+  \node[etiq, anchor=north, align=center] at (1.75,-1.80) {\textbf{tableau B}};
+  \end{scope}
+  \begin{scope}[shift={(8.2,0)}]
+  \draw[draw=grisA, line width=0.6pt] (0,0) rectangle (3.50,-1.70);
+  \draw[draw=grisA!45] (1.75,0) -- (1.75,-1.70);
+  \draw[draw=grisA!45] (0,-0.85) -- (3.50,-0.85);
+  \node[font=\small] at (0.88,-0.42) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{0}$}};
+  \node[font=\small] at (2.62,-0.42) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{0}$}};
+  \node[font=\small] at (0.88,-1.27) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$1\,;\,\textcolor{violetA}{0}$}};
+  \node[font=\small] at (2.62,-1.27) {\textcolor{bleuA}{$0$}\,;\,\textcolor{rougeA}{$0\,;\,\textcolor{violetA}{3}$}};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-0.42) {};
+  \node[etiq, text=bleuA!90!black, anchor=east] at (-0.08,-1.27) {};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (0.88,0.16) {gauche};
+  \node[etiq, text=rougeA!90!black, anchor=base] at (2.62,0.16) {droite};
+  \node[etiq, anchor=north, align=center] at (1.75,-1.80) {\textbf{tableau C}};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Trois joueurs. Le troisième, en violet, choisit le tableau.
+
+:::
+
+Les deux premiers pourraient-ils obtenir autant sans signal ?
+
+::: {#exm-sg-trois-nash}
+## Jamais plus de un
+
+Montrer que, dans ce jeu, aucun équilibre de Nash ne donne plus de $1$ à un joueur.
+:::
+
+**Résolution.** Soit $x$ la probabilité de *haut*, $y$ celle de *gauche*, et $\alpha$, $\beta$, $\gamma$ celles de A, B, C. Posons $P = xy$ et $Q = (1 - x)(1 - y)$. A rapporte $3P$ au troisième, B $2\,(P + Q)$, C $3Q$.
+
+*Si B n'est pas employé* ($\beta = 0$). Le premier et le second ne trouvent jamais plus de $1$ dans A et C. Si A est employé, *haut* rapporte $0$ au premier, *bas* rapporte $\alpha y$ : donc $x = 0$ ou $y = 0$, et $P = 0$. De même, si C est employé, $Q = 0$. Le troisième gagne $0$.
+
+*Si B est employé*, il vaut au moins A et C : $P \le 2Q$ et $Q \le 2P$. Donc $P$ et $Q$ sont tous deux nuls, ou tous deux strictement positifs.
+
+- *Nuls* : les deux premiers se manquent toujours, (haut, droite) ou (bas, gauche). Dans le premier cas, le premier gagne $0$ et gagnerait $2\beta$ en passant à *bas* : impossible. Dans le second, tous les gains viennent de A ou de C : au plus $1$.
+- *Positifs* : chacun des deux premiers emploie ses deux choix. Indifférence du premier : $2\beta y = \alpha y + 2\beta\,(1 - y)$. Du second : $2\beta x + \gamma\,(1 - x) = 2\beta\,(1 - x)$. Si $\alpha = \gamma = 0$, alors $x = y = \frac12$, et chacun gagne $1$. Si $\alpha > 0$, A vaut B : $P = 2Q$ ; C vaut moins, donc $\gamma = 0$, puis $x = \frac12$, $y = \frac23$, $\alpha = \beta = \frac12$, et les gains sont $\frac23$, $\frac12$ et $1$. Si $\gamma > 0$, c'est l'inverse.
+
+**Résultat.** Jamais plus de $1$, contre $2$ avec la pièce cachée. Et il ne suffit pas de tirer au sort : il faut que deux personnes voient, et que la troisième ne voie pas.
+
+::: {#prp-sg-montrer}
+## Montrer toutes les cartes
+
+Si l'on montre à tous la liste $s$ tirée, obéir reste un équilibre si et seulement si toute liste tirée avec une probabilité strictement positive est un équilibre de Nash, sans hasard.
+:::
+
+::: {.proof}
+Le signal devient public. D'après la @prp-sg-public, obéir est un équilibre si et seulement si, après chaque $s$ possible, jouer $s$ est un équilibre de Nash.
+:::
+
+::: {#exm-sg-montrer}
+## Le feu, ou les cartes ?
+
+Au carrefour, on affiche les cartes de l'@exm-sg-meilleur sur un grand panneau. Que se passe-t-il ? Quel est le meilleur signal que l'on puisse afficher ?
+:::
+
+**Résolution.** (cède, cède) n'est pas un équilibre de Nash. Quand cette carte s'affiche, chacun veut passer. Le signal ne tient plus. S'il doit être public, il ne peut montrer que « l'un passe, l'autre cède ».
+
+**Résultat.** C'est le feu rouge : $4{,}5$ en moyenne, au lieu de $5{,}25$. Pourquoi l'a-t-on choisi ? Parce qu'il n'est pas le meilleur signal **de ce modèle**. Mais il ne demande aucune confiance, et chacun peut le vérifier. Ces avantages ne sont pas dans notre tableau.
+
+## Sans regret {#sec-sg-regret}
+
+Jusqu'ici, un tiers tirait les cartes. Que se passe-t-il s'il n'y a personne ? Deux conducteurs se croisent chaque matin au même endroit. Chacun se souvient. Le soir, il se demande : « toutes les fois où j'ai cédé, aurais-je mieux fait de passer ? »
+
+::: {#def-sg-regret}
+## Regret
+
+Après $T$ parties $s^1, \dots, s^T$, le **regret** du joueur $i$ de $a$ vers $b$ est
+$$R_i^T(a, b) \ =\ \frac1T \sum_{t\,:\,s_i^t = a} \big[u_i(b, s_{-i}^t) - u_i(a, s_{-i}^t)\big] :$$
+ce qu'il aurait gagné de plus, en moyenne par partie, à jouer $b$ **chaque fois** qu'il a joué $a$.
+:::
+
+::: {#exm-sg-regrets}
+## Cinq matins
+
+Au carrefour, on a vu, le premier conducteur d'abord : (cède, cède), (passe, cède), (passe, passe), (cède, passe), (cède, cède). Calculer les regrets du premier.
+:::
+
+**Résolution.** *De « cède » vers « passe »* : matins 1, 4 et 5. Il aurait gagné $7 - 6$, puis $0 - 2$, puis $7 - 6$ : en tout $0$. *De « passe » vers « cède »* : matins 2 et 3. Il aurait gagné $6 - 7$, puis $2 - 0$ : en tout $1$, soit $\frac15$ par matin.
+
+**Résultat.** Il ne regrette pas d'avoir cédé. Il regrette un peu d'être passé : l'accident du troisième matin pèse plus que le gain du deuxième.
+
+Comparons avec la @def-sg-correle. La somme du regret porte sur les parties ; celle de l'équilibre corrélé, sur les cases, pondérées par $\mu$. Si l'on prend pour $\mu$ les **fréquences** observées, c'est la même.
+
+::: {#def-sg-presque}
+## Presque suivi
+
+Un tirage $\mu$ est un équilibre corrélé **à $\varepsilon$ près** si chaque somme de la @def-sg-correle est au moins égale à $-\varepsilon$.
+:::
+
+::: {#prp-sg-regret}
+## Sans regret, donc corrélé
+
+Soit $\mu^T(s)$ la proportion des $T$ premières parties où l'on a joué $s$.
+
+1. $\mu^T$ est un équilibre corrélé à $\varepsilon$ près si et seulement si aucun regret $R_i^T(a, b)$ ne dépasse $\varepsilon$.
+2. Si le plus grand regret, compté pour $0$ quand il est négatif, tend vers $0$, alors la distance de $\mu^T$ à l'ensemble des équilibres corrélés tend vers $0$.
+:::
+
+::: {.proof}
+*1.* Regroupons les parties où $i$ a joué $a$ selon ce qu'ont fait les autres. La liste $(a, s_{-i})$ est apparue $T\mu^T(a, s_{-i})$ fois. Donc
+$$R_i^T(a, b) \ =\ \sum_{s_{-i}} \mu^T(a, s_{-i})\,\big[u_i(b, s_{-i}) - u_i(a, s_{-i})\big] :$$
+l'opposé de la somme de la @def-sg-correle.
+
+*2.* Sinon, il existerait $\delta > 0$ et une suite d'instants où la distance dépasse $\delta$. Les tirages forment un ensemble fermé et borné : une sous-suite de $\mu^T$ tend vers un tirage $\mu$, à distance au moins $\delta$. Mais, par continuité, tous les regrets de $\mu$ sont négatifs ou nuls : c'est un équilibre corrélé. C'est absurde.
+:::
+
+Il n'y a plus de meneur, plus de cartes. **L'histoire commune** tient lieu de signal. Reste à savoir si des joueurs peuvent vraiment faire disparaître leurs regrets. Oui, et la règle est simple : passer de $a$ à $b$ avec une probabilité proportionnelle au regret de $a$ vers $b$, s'il est positif ; sinon, continuer. Hart et Mas-Colell montrent que, si tous la suivent, les regrets tendent vers $0$, quel que soit le jeu [@HartMasColell2000]. Nous le signalons sans preuve ; le chapitre 11 reviendra sur les façons d'apprendre.
+
+::: {#exm-sg-tour}
+## Chacun son tour
+
+Deux conducteurs passent à tour de rôle : un matin l'un, un matin l'autre. Ont-ils des regrets ? Vers quel équilibre corrélé vont les fréquences ?
+:::
+
+**Résolution.** *De « cède » vers « passe »* : l'autre passait ; $0 - 2 < 0$. *De « passe » vers « cède »* : l'autre cédait ; $6 - 7 < 0$. Aucun regret.
+
+**Résultat.** Les fréquences tendent vers $\frac12$, $\frac12$ : le feu rouge. Le calendrier a joué le rôle de la pièce. Rien, dans la proposition, ne conduit au **meilleur** signal : « sans regret » dit où l'on arrive, à un ensemble près, et non à quel point de l'ensemble.
+
+## Regards et données {#sec-sg-regards}
+
+::: {.donnees titre="Le carrefour au laboratoire"}
+John Duffy et Nick Feltovich ont fait jouer un jeu du même type à $192$ personnes, par paires renouvelées [@DuffyFeltovich2010]. Les gains : $(7, 7)$ si tous deux cèdent, $(3, 9)$ ou $(9, 3)$ si un seul passe, $(0, 0)$ si tous deux passent. Un tiers donne à chacun un conseil secret, selon un tirage annoncé à tous. Quatre tirages sont comparés.
+
+| Tirage | Équilibre corrélé ? | Gain si tous obéissent | Conseils suivis | Gain observé |
+|:-----------------------|:-----------:|:----------:|:----------:|:----------:|
+| **bon** : trois cartes à $\frac13$ | oui | $6{,}33$ | $73\,\%$ | $5{,}44$ |
+| **Nash** : l'un ou l'autre passe | oui | $6$ | $67\,\%$ | $5{,}65$ |
+| **trop beau** : « cédez » aux deux, 8 fois sur 10 | non | $6{,}8$ | $60\,\%$ | $5{,}35$ |
+| **mauvais** : un accident sur cinq | oui | $4{,}8$ | $54\,\%$ | $5{,}18$ |
+
+**Ce que l'on observe.** On suit surtout les conseils qui forment un équilibre corrélé **et** qui rapportent plus que le hasard séparé ($5{,}4$ dans ce jeu). Le tirage trop beau se défait avec le temps : à la fin, ceux à qui l'on dit de passer n'obéissent plus que $23$ fois sur cent. Le mauvais signal est un équilibre, et on ne le suit guère plus que le hasard.
+
+**Ce que l'on n'observe pas.** Le bon signal devait rapporter $6{,}33$. Il a rapporté $5{,}44$, à peine plus que l'absence de conseil ($5{,}39$). Trois conseils suivis sur quatre, cela ne suffit pas : il faut que les **deux** obéissent.
+:::
+
+::: {.critique titre="Qui tient les cartes ?"}
+**Le meneur a disparu du modèle.** On suppose qu'il tire honnêtement, qu'il se tait, et qu'il ne veut rien pour lui. Un meneur qui préfère le premier joueur a de quoi le servir : au carrefour, il peut lui donner $7$ et laisser $2$ à l'autre, et chacun obéira.
+
+**Lequel ?** Beaucoup de jeux ont une infinité d'équilibres corrélés. La théorie dit lesquels tiennent. Elle ne dit pas comment on s'accorde sur l'un d'eux. C'est la question du chapitre 2, un étage plus haut.
+
+**Des signaux sans signal.** Un marché peut réagir à une nouvelle qui n'a aucun rapport avec lui, si chacun pense que les autres y réagiront. Cass et Shell [-@CassShell1983] ont appelé cela des « taches solaires ». L'idée explique une chose ; elle peut aussi tout expliquer, ce qui est moins bon signe.
+:::
+
+::: {#fig-sg-donnees}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.048cm]
+  \draw[axe] (0,0) -- (11,0); \draw[axe] (0,0) -- (0,90) node[above, etiq] {conseils suivis, en \%}; \foreach \y in {20,40,60,80} {\draw[draw=grisA!20] (0,\y) -- (10.6,\y); \node[etiq, anchor=east] at (0,\y) {$\y$};}
+  \foreach \x/\v/\t/\c in {0.7/73/bon/vertA!65,3.3/67/{Nash}/bleuA!65,5.9/60/{trop beau}/orangeA!65,8.5/54/mauvais/rougeA!60} {\fill[\c] (\x,0) rectangle (\x+1.6,\v); \node[etiq, anchor=south, fill=white, inner sep=1.2pt] at (\x+0.8,\v+1) {$\v$}; \node[etiq, anchor=north] at (\x+0.8,-1.5) {\t};}
+\end{tikzpicture}
+```
+
+Quels conseils suit-on ? D'après le tableau 3 de Duffy et Feltovich (2010), toutes les parties.
+
+:::
+
+## Sur ordinateur {#sec-sg-numerique}
+
+### Un signal est-il suivi ?
+
+La fonction `marge()` calcule toutes les sommes de la @def-sg-correle et donne la plus petite. Si elle est positive ou nulle, le signal est suivi.
+
+```{r}
+#| label: sg-marge-r
+marge <- function(mu, A, B) {          # mu : une probabilité par case
+  m <- c()
+  for (i in 1:nrow(A)) for (k in setdiff(1:nrow(A), i))
+    m <- c(m, sum(mu[i, ] * (A[i, ] - A[k, ])))       # le premier obéit
+  for (j in 1:ncol(B)) for (k in setdiff(1:ncol(B), j))
+    m <- c(m, sum(mu[, j] * (B[, j] - B[, k])))       # le second obéit
+  c(marge = min(m), premier = sum(mu * A), second = sum(mu * B))
+}
+A <- rbind(cede = c(6, 2), passe = c(7, 0)); B <- t(A)
+tirage <- function(a, b, c, d) rbind(c(a, b), c(c, d))
+
+round(marge(tirage(1/3, 1/3, 1/3, 0), A, B), 3)   # attendu : 0.333 5 5
+round(marge(tirage(1/2, 1/4, 1/4, 0), A, B), 3)   # attendu : 0 5.25 5.25
+round(marge(tirage(3/5, 1/5, 1/5, 0), A, B), 3)   # attendu : -0.2 5.4 5.4
+round(marge(tirage(0, 2/5, 2/5, 1/5), A, B), 3)   # attendu : 0 3.6 3.6
+
+# les quatre tirages du laboratoire
+G <- rbind(c(7, 3), c(9, 0))
+L <- list(bon = tirage(1/3, 1/3, 1/3, 0), nash = tirage(0, 1/2, 1/2, 0),
+          beau = tirage(.8, .1, .1, 0), mauvais = tirage(0, .4, .4, .2))
+t(round(sapply(L, marge, A = G, B = t(G)), 2))
+# attendu : 0.33 6.33 6.33
+# attendu : 1.00 6.00 6.00
+# attendu : -1.30 6.80 6.80
+# attendu : 0.20 4.80 4.80
+```
+
+Seul le tirage trop beau a une marge négative. Les trois autres devraient être suivis, « mauvais » compris. La marge la plus grande est celle du tirage « Nash », qui n'est pourtant pas le plus suivi : la théorie dit où l'on n'a pas intérêt à désobéir, non à quel point on obéira.
+
+### Le meilleur signal, et la règle du regret
+
+Le programme linéaire de la @sec-sg-lineaire s'écrit pour n'importe quel tableau. La seconde fonction simule la règle de Hart et Mas-Colell : on quitte le choix que l'on vient de jouer avec une probabilité proportionnelle à son regret.
+
+```{python}
+#| label: sg-signal-python
+import numpy as np
+from scipy.optimize import linprog
+
+def meilleur_signal(A, B, poids=(1, 1)):
+    A, B = np.array(A, float), np.array(B, float); m, n = A.shape; L = []
+    for i in range(m):
+        for k in range(m):
+            if k != i:
+                M = np.zeros((m, n)); M[i] = A[k] - A[i]; L.append(M.ravel())
+    for j in range(n):
+        for k in range(n):
+            if k != j:
+                M = np.zeros((m, n)); M[:, j] = B[:, k] - B[:, j]
+                L.append(M.ravel())
+    r = linprog(-(poids[0] * A + poids[1] * B).ravel(), A_ub=np.array(L),
+                b_ub=np.zeros(len(L)), A_eq=np.ones((1, m * n)), b_eq=[1])
+    mu = r.x.reshape(m, n)
+    gains = [round(float((mu * X).sum()), 4) for X in (A, B)]
+    return mu.round(4) + 0., gains
+
+A = np.array([[6, 2], [7, 0]])
+print(meilleur_signal(A, A.T))              # le carrefour
+# attendu : 0.5 0.25 0.25 0 5.25 5.25
+print(meilleur_signal([[3, 0], [5, 1]], [[3, 5], [0, 1]])[1])
+# attendu : 1 1
+print(meilleur_signal([[50, 90], [80, 60]], [[-50, -90], [-80, -60]])[0])
+# attendu : 0.1667 0.1667 0.3333 0.3333
+
+def sans_regret(A, B, T, graine, frein=20):
+    rng = np.random.default_rng(graine); G = [np.array(A), np.array(B).T]
+    k = G[0].shape[0]; s = [0, 0]; f = np.zeros((k, k))
+    D = [np.zeros((k, k)), np.zeros((k, k))]      # regrets cumulés
+    for t in range(1, T + 1):
+        f[s[0], s[1]] += 1; vu = list(s)
+        for i in (0, 1):
+            a, b = vu[i], vu[1 - i]
+            D[i][a] += G[i][:, b] - G[i][a, b]
+            p = np.maximum(D[i][a], 0) / (t * frein); p[a] = 0
+            u = rng.random(); c = np.cumsum(p)
+            if u < c[-1]:
+                s[i] = int(np.searchsorted(c, u, side="right"))
+    return f / T, max(d.max() for d in D) / T
+
+for g in range(4):                          # quatre histoires du carrefour
+    f, R = sans_regret(A, A.T, 20000, g)
+    print(f.round(2).ravel(), "regret :", round(float(R), 3))
+# attendu : 0 0 1 0 0
+# attendu : 0 1 0 0 0
+# attendu : 0 1 0 0 0.001
+# attendu : 0 0 1 0 0.001
+```
+
+La règle fait bien disparaître les regrets. Mais elle ne trouve pas le meilleur signal : dans ces quatre histoires, l'un des conducteurs a pris l'habitude de passer, et l'autre de céder. C'est un équilibre de Nash, donc un équilibre corrélé, et l'un des moins justes. Ce sont les hasards des premiers jours qui ont décidé lequel des deux céderait.
+
+## Synthèse {#sec-sg-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Un signal** ne change pas les gains. Il lie les choix, et chacun obéit parce que les autres obéissent.
+- **Public**, il donne des moyennes d'équilibres de Nash. **Secret**, il peut donner mieux.
+- **Équilibre corrélé** : sachant mon conseil, et seulement lui, je ne gagne rien à désobéir.
+- **Conseils** : tout signal se ramène à un conseil par joueur.
+- **Calcul** : des inégalités linéaires, un ensemble convexe, un programme linéaire. L'existence ne demande pas de point fixe.
+- **Limites** : rien si l'élimination suffit, rien à somme nulle. Un signal coordonne ; il ne change pas les envies.
+- **Regret** : si personne ne regrette, les fréquences approchent un équilibre corrélé, sans meneur.
+:::
+
+La @fig-sg-demonstrations montre l'ordre des démonstrations, et le @tbl-sg-methodes rassemble les méthodes.
+
+::: {#fig-sg-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=orA, text width=37mm] (a1) {La définition :\\ des sommes linéaires};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Des conseils}\\ suffisent};
+  \node[boite=bleuA, text width=37mm, right=of b1] (c1) {\textbf{Ensemble convexe}\\ qui contient Nash};
+  \node[boite=orA, text width=37mm, below=of a1] (a2) {Minimax\\ (\emph{Mathématiques 3})};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Existence}\\ (Hart et Schmeidler)};
+  \node[boite=bleuA, text width=37mm, below=of c1] (c2) {\textbf{Le mieux}\\ peut être équitable};
+  \node[boite=orA, text width=37mm, below=of a2] (a3) {Flux qui s'équilibrent};
+  \node[boite=rougeA, text width=37mm, below=of b2] (b3) {\textbf{Élimination} :\\ un seul équilibre corrélé};
+  \node[boite=orangeA, text width=37mm, below=of c2] (c3) {\textbf{Sans regret},\\ donc corrélé};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a3) -- (b2.south west); \draw[fleche] (b2) -- (b3); \draw[fleche] (c1) -- (c2);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le résultat à somme nulle et celui sur le regret viennent directement de la définition.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Ce signal sera-t-il suivi ? | Un conseil à la fois (@exm-sg-cartes) | `marge()` |
+| Quel est le meilleur ? | Additionner les conditions (@exm-sg-meilleur) | `meilleur_signal()` |
+| Peut-il être affiché ? | Chaque case est-elle un Nash ? (@exm-sg-montrer) | |
+| Un signal peut-il aider ? | Éliminer d'abord (@exm-sg-cournot) | `meilleur_signal()` |
+| Ai-je des regrets ? | Regrouper les parties par choix (@exm-sg-regrets) | `sans_regret()` |
+
+: Méthodes du chapitre {#tbl-sg-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** L'élimination, et les croyances qui lient les choix des autres.
+- **Chapitre 3.** La soirée à deux pièces, et la règle d'indifférence.
+- ***Mathématiques 3*, chapitre 8.** La programmation linéaire et le minimax.
+- **Chapitre 6.** Quand un signal ne suffit pas : le temps.
+- **Chapitre 8.** Pourquoi des joueurs rationnels, partis des mêmes croyances, jouent un équilibre corrélé : c'est le théorème d'Aumann de 1987.
+- **Chapitre 11.** Les règles simples qui font disparaître les regrets.
+:::
+
+**Retour au problème.** *Pourquoi obéit-on à un signal qui n'oblige à rien ?* Parce qu'il me renseigne sur ce que feront les autres, et que, le sachant, obéir est mon intérêt. *Que peut-on y gagner ?* Éviter les rencontres manquées, d'abord. Et parfois davantage, si chacun ignore une partie du message. Mais le signal ne convertit personne. Il aide ceux qui ont déjà une raison de s'entendre à trouver comment.
+
+### Bilan de la première partie {.unnumbered}
+
+Quatre chapitres, une seule situation : on choisit en même temps, une seule fois, et chacun connaît les gains de tous. Nous avons quatre réponses. Elles ne se contredisent pas : elles **s'emboîtent** (@fig-sg-emboites).
+
+| Chap. | Ce que l'on suppose | Ce que l'on prévoit | Toujours possible ? |
+|:----:|:-----------------------------------|:----------------------------|:-----------------------------|
+| 1 | chacun réfléchit, et le sait des autres | les choix rationalisables | oui |
+| 2 | en plus, chacun devine juste | un équilibre sans hasard | non |
+| 3 | on peut tirer au sort, chacun de son côté | un équilibre de Nash | oui (Nash) |
+| 4 | on peut observer des signaux liés | un équilibre corrélé | oui (Hart et Schmeidler) |
+
+: Quatre idées pour des choix simultanés {#tbl-sg-bilan}
+
+::: {#fig-sg-emboites}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \draw[draw=grisA, fill=grisA!8, rounded corners=6pt, line width=1pt] (0,0) rectangle (13.6,5.6); \node[anchor=north west, align=left] at (0.2,5.45) {\textbf{Choix rationalisables} (chapitre 1)};
+  \draw[draw=vertA, fill=vertA!12, rounded corners=6pt, line width=1pt] (1,0.35) rectangle (13.2,4.6); \node[anchor=north west, text=vertA] at (1.2,4.45) {\textbf{Équilibres corrélés} (chapitre 4)};
+  \draw[draw=bleuA, fill=bleuA!14, rounded corners=6pt, line width=1pt] (2,0.65) rectangle (12.8,3.6); \node[anchor=north west, text=bleuA] at (2.2,3.45) {\textbf{Équilibres de Nash} (chapitre 3)};
+  \draw[draw=orangeA, fill=orangeA!16, rounded corners=6pt, line width=1pt] (3,0.95) rectangle (12.4,2.6); \node[anchor=west, text=orangeA!80!black, align=left] at (3.2,1.78) {\textbf{Équilibres sans hasard} (chapitre 2)\\ parfois aucun};
+\end{tikzpicture}
+```
+
+Quatre idées emboîtées. Plus on suppose, plus on prévoit, et plus on risque de se tromper.
+
+:::
+
+Que tous les choix conseillés à un équilibre corrélé soient rationalisables est le @cor-sg-elimination, joint au @thm-ex-survivre du chapitre 1. Que Nash soit un cas particulier de l'équilibre corrélé est le @thm-sg-convexe.
+
+Deux questions restent. *Lequel*, quand il y en a plusieurs ? Aucun des quatre chapitres ne le dit vraiment. *Et si l'on joue l'un après l'autre ?* Une menace peut alors être essayée, crue, ou ignorée. C'est la deuxième partie.
+
+## Questions de compréhension {#sec-sg-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « On s'arrête au feu rouge à cause de l'amende. »
+
+*Réponse.* Pas seulement. Même sans amende, celui qui voit du rouge sait que l'autre voit du vert, et va passer.
+
+**Question 2.** « Un signal doit être connu de tous pour servir. »
+
+*Réponse.* Faux. Ses **règles** doivent l'être. Son contenu, pas toujours : au carrefour, le meilleur signal est en partie secret.
+
+**Question 3.** « Avec un bon médiateur, les deux boulangers coopéreraient. »
+
+*Réponse.* Faux. Tenir son prix est strictement dominé : ce conseil n'est jamais suivi.
+
+**Question 4.** « Un équilibre corrélé est meilleur qu'un équilibre de Nash. »
+
+*Réponse.* Faux. Il y en a de pires : $3{,}6$ au carrefour. Il y en a seulement **plus**.
+
+**Question 5.** « Être mieux informé ne peut pas nuire. »
+
+*Réponse.* Faux dans un jeu. Si les autres savent que je sais, ils changent de conduite (@exm-sg-trois).
+
+**Question 6.** « Si personne n'a de regret, on a trouvé la meilleure entente. »
+
+*Réponse.* Faux. On est près d'un équilibre corrélé, mais pas forcément du meilleur : passer à tour de rôle ne laisse aucun regret, et rapporte moins que les cartes.
+
+## Exercices corrigés {#sec-sg-exercices}
+
+Tous les nombres sont fictifs. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré. « Le carrefour » est celui de la @fig-sg-carrefour, et $a$, $b$, $c$, $d$ y sont les probabilités de l'@exm-sg-meilleur.
+
+### Lire un signal
+
+::: {#exr-sg-01}
+## Une pièce truquée pour la soirée
+
+Dans l'@exm-sg-soiree, la pièce tombe sur « concert » avec probabilité $\lambda$. Obéit-on toujours ? Que gagne chacun ? Pour quelle pièce les gains sont-ils égaux ?
+:::
+
+**Solution.** On obéit quel que soit $\lambda$ : chaque issue est un équilibre de Nash. Gains : $1 + \lambda$ et $2 - \lambda$. Égalité pour $\lambda = \frac12$. Un signal public se discute donc : chacun préfère sa pièce.
+
+::: {#exr-sg-02}
+## Quatre cartes égales
+
+Au carrefour, on tire l'une des quatre cases, à parts égales. Qui obéit ?
+:::
+
+**Solution.** « Cédez » : l'autre cède une fois sur deux ; $4$ contre $3{,}5$, on obéit. « Passez » : $\frac{7 + 0}2 = 3{,}5$ contre $\frac{6 + 2}2 = 4$ : on désobéit. Ce n'est pas un équilibre corrélé. Il y a trop d'accidents sur les cartes.
+
+::: {#exr-sg-03}
+## Combien de cartes « cédez » ?
+
+Le paquet contient une carte « le premier passe », une carte « le second passe », et $n$ cartes « tous deux cèdent ». Jusqu'à quelle valeur de $n$ obéit-on ? Que gagne-t-on ?
+:::
+
+**Solution.** « Cédez » : $n$ cas où l'autre cède, un où il passe. Obéir : $6n + 2$. Désobéir : $7n$. Il faut $n \le 2$. « Passez » est toujours suivi. Gain : $\frac{6n + 9}{n + 2}$, soit $4{,}5$, $5$ et $5{,}25$ pour $n = 0$, $1$ et $2$. Avec $n = 3$, on gagnerait $5{,}4$ si l'on obéissait, mais on n'obéit plus.
+
+::: {#exr-sg-04}
+## Une fuite
+
+Avec les trois cartes de l'@exm-sg-cartes, le premier conducteur arrive à voir toute la carte. Le second ne le sait pas. Que fait le premier ? Que gagne chacun ? Et si le second l'apprend ?
+:::
+
+**Solution.** Sur « tous deux cèdent », le premier passe : $7$ au lieu de $6$. Il gagne $\frac{7 + 2 + 7}3 = \frac{16}3$, et le second $\frac{2 + 7 + 2}3 = \frac{11}3$ au lieu de $5$. Si le second l'apprend, il sait que « cédez » veut dire « il passe » : il cède, et gagne $2$ ; « passez » reste bon. Il n'a rien de mieux à faire qu'obéir. L'information du premier, ici, lui profite : comparer avec l'@exm-sg-trois, où elle détruit l'accord.
+
+::: {#exr-sg-05}
+## Le poids de chaque conseil
+
+Avec le meilleur signal du carrefour, que gagne en moyenne un conducteur à qui l'on dit « cédez » ? « Passez » ? Retrouver $5{,}25$. Celui qui entend « cédez » est-il lésé ?
+:::
+
+**Solution.** « Cédez » (probabilité $\frac34$) : l'autre cède deux fois sur trois ; $6 \times \frac23 + 2 \times \frac13 = \frac{14}3$. « Passez » (probabilité $\frac14$) : $7$. Moyenne : $\frac34 \times \frac{14}3 + \frac14 \times 7 = 3{,}5 + 1{,}75 = 5{,}25$. Même en entendant « cédez », on gagne autant qu'à l'équilibre de Nash au hasard. L'indifférence est exacte : passer rapporterait $7 \times \frac23 = \frac{14}3$.
+
+::: {#exr-sg-06}
+## Une pièce, puis chacun pour soi
+
+On lance une pièce devant les deux conducteurs. Pile : chacun tire au sort de son côté, comme à l'équilibre de Nash. Face : le premier passe, le second cède. Trouver le tirage de conseils équivalent, et les gains.
+:::
+
+**Solution.** Nash au hasard donne $\left(\frac49, \frac29, \frac29, \frac19\right)$. En moyenne avec $(0, 0, 1, 0)$ : $a = \frac29$, $b = \frac19$, $c = \frac{11}{18}$, $d = \frac1{18}$. Gains : $\frac12\left(\frac{14}3 + 7\right) = \frac{35}6$ et $\frac12\left(\frac{14}3 + 2\right) = \frac{10}3$. Vérification : $2b = a$, $c \ge 2d$, $2c \ge a$, $b = 2d$. C'est bien un équilibre corrélé, comme l'annonce le @thm-sg-conseils.
+
+### Calculer
+
+::: {#exr-sg-07}
+## Un signal pour les chasseurs
+
+Dans la chasse au cerf (cerf ensemble, $4$ chacun ; lièvre, toujours $3$ ; cerf seul, $0$), écrire les conditions d'un équilibre corrélé. Trouver le plus grand et le plus petit total.
+:::
+
+**Solution.** Avec $a$ pour (cerf, cerf), $b$ pour (cerf, lièvre), $c$ pour (lièvre, cerf), $d$ pour (lièvre, lièvre) : « cerf » est suivi par le premier si $4a \ge 3\,(a + b)$, soit $a \ge 3b$ ; « lièvre », si $3d \ge c$ ; pour le second, $a \ge 3c$ et $3d \ge b$. *Le plus grand* : $8$, le cerf à coup sûr. Le signal est inutile, il suffit de se mettre d'accord. *Le plus petit* : chacun peut s'assurer $3$ en ignorant son conseil, donc le total est au moins $6$. C'est atteint, par le lièvre.
+
+::: {#exr-sg-08}
+## Favoriser le premier
+
+Un meneur partial veut le plus grand gain pour le premier conducteur, mais doit laisser au moins $4$ au second. Que peut-il obtenir ?
+:::
+
+**Solution.** D'après la @fig-sg-gains, il faut se placer sur le côté qui va de $(7, 2)$ à $(5{,}25 ; 5{,}25)$. Avec un poids $t$ sur le second point, le second gagne $2 + 3{,}25t = 4$, soit $t = \frac8{13}$. Le premier gagne $7 - 1{,}75t = \frac{77}{13} \approx 5{,}92$. En pratique : une pièce truquée choisit entre « le premier passe » et le meilleur signal.
+
+::: {#exr-sg-09}
+## Un accident plus grave
+
+Au carrefour, l'accident coûte maintenant $k \ge 0$ : les gains sont $(-k, -k)$. Trouver l'équilibre de Nash au hasard et le meilleur signal. Que deviennent les gains quand $k$ grandit ?
+:::
+
+**Solution.** *Nash.* $6p + 2\,(1 - p) = 7p - k\,(1 - p)$ donne $p = \frac{2 + k}{3 + k}$ et le gain $2 + 4p$. *Signal.* « Cédez » : $6a + 2b \ge 7a - kb$, soit $a \le (2 + k)\,b$ ; de même pour $c$. Le total $9 + 3a$ est le plus grand pour $b = c$ et $a = \frac{2 + k}{4 + k}$. Pour $k = 4$ : Nash donne $\frac{38}7 \approx 5{,}43$, le signal $5{,}625$. Quand $k$ grandit, les deux tendent vers $6$. La peur de l'accident discipline tout le monde (@fig-sg-accident).
+
+::: {#fig-sg-accident}
+
+```{=latex}
+\begin{tikzpicture}[x=0.85cm, y=2.3cm]
+  \draw[axe] (0,4.4) -- (12.6,4.4) node[right, etiq] {$k$}; \draw[axe] (0,4.4) -- (0,6.25) node[above, etiq] {gain de chacun}; \foreach \y/\t in {4.5/{4{,}5},5/{5},5.5/{5{,}5},6/{6}} {\draw (-0.08,\y) -- (0.08,\y); \node[etiq, anchor=east] at (-0.15,\y) {$\t$};} \foreach \x in {0,4,8,12} {\draw (\x,4.38) -- (\x,4.42); \node[etiq, anchor=north] at (\x,4.36) {$\x$};}
+  \draw[repere] (0,6) -- (12,6); \draw[repere] (4,4.4) -- (4,5.625);
+  \draw[draw=vertA, line width=1.8pt, domain=0:12, samples=80] plot (\x,{4.5+1.5*(2+\x)/(4+\x)}); \draw[draw=bleuA, line width=1.8pt, domain=0:12, samples=80] plot (\x,{2+4*(2+\x)/(3+\x)});
+  \node[pt=vertA] at (4,5.625) {}; \node[pt=bleuA] at (4,5.4286) {}; \node[etiq, text=vertA, anchor=south east] at (3.9,5.65) {meilleur signal}; \node[etiq, text=bleuA, anchor=north west] at (4.3,5.38) {Nash, au hasard};
+\end{tikzpicture}
+```
+
+Plus l'accident est grave, plus on gagne, avec ou sans signal.
+
+:::
+
+::: {#exr-sg-10}
+## Rendre la justice
+
+Partir du tirage de l'@exr-sg-06, qui favorise le premier. Appliquer la méthode du @cor-sg-symetrie. Que gagne chacun ?
+:::
+
+**Solution.** On échange les rôles et on fait la moyenne : $a = \frac29$, $b = c = \frac12\left(\frac19 + \frac{11}{18}\right) = \frac{13}{36}$, $d = \frac1{18}$. Chacun gagne $\frac12\left(\frac{35}6 + \frac{10}3\right) = \frac{55}{12} \approx 4{,}58$. Le total n'a pas changé.
+
+::: {#exr-sg-11}
+## La moyenne de deux Nash
+
+Au carrefour, la moyenne des tirages « le premier passe » et « le second passe » est-elle un équilibre corrélé ? Est-ce un équilibre de Nash ?
+:::
+
+**Solution.** Corrélé : oui, par convexité ; c'est le feu rouge. Nash : non. Chacun passe une fois sur deux, mais jamais en même temps : les conseils sont liés. Et si chacun passait une fois sur deux **de son côté**, ce ne serait pas un équilibre, puisqu'il faut céder deux fois sur trois.
+
+::: {#exr-sg-12}
+## Deux pharmacies, une pièce
+
+Dans l'@exr-ts-11, ouvrir seule rapporte $6$, à deux $-2$ chacune, ne pas ouvrir $0$. Trouver le plus grand total d'un équilibre corrélé. Un signal secret apporte-t-il quelque chose de plus qu'un signal public ?
+:::
+
+**Solution.** Le total vaut $6\,(b + c) - 4d \le 6$. On l'atteint avec une pièce publique, qui désigne celle qui ouvre : $3$ chacune, au lieu de $0$ au hasard. Le secret n'ajoute rien, car la meilleure case est déjà un équilibre de Nash.
+
+### Les limites du signal
+
+::: {#exr-sg-13}
+## Dominé, mais faiblement
+
+Deux associés gagnent $1$ chacun si tous deux signent, $0$ sinon. Attendre est faiblement dominé. Un équilibre corrélé peut-il conseiller d'attendre ?
+:::
+
+**Solution.** Oui : si l'on conseille d'attendre aux deux, à coup sûr, signer seul ne rapporte rien, et chacun obéit. La @prp-sg-domine ne parle que de la domination **stricte**. En revanche, si un tirage conseille à l'un d'attendre et à l'autre de signer avec une probabilité strictement positive, le premier désobéit : il gagnerait à signer.
+
+::: {#exr-sg-14}
+## Pierre, papier, conseiller
+
+À pierre, papier, ciseaux, un conseiller parle en secret aux deux joueurs. Que gagnent-ils ? Quelle est la probabilité que le premier s'entende conseiller « pierre » ?
+:::
+
+**Solution.** D'après le @thm-sg-nulle, chacun gagne $0$, et les conseils donnés au premier forment un choix prudent. Le seul est un tiers pour chaque geste (un mélange $(x, y, z)$ de *pierre*, *papier*, *ciseaux* rapporte $y - z$ contre *pierre*, $z - x$ contre *papier*, $x - y$ contre *ciseaux* ; leur somme est nulle, et pour garantir $0$ il faut $x = y = z$). On conseille donc « pierre » une fois sur trois.
+
+::: {#exr-sg-15}
+## Le prix d'un conseil
+
+Un consultant propose à deux adversaires, dans un jeu à somme nulle, un système de conseils secrets que chacun aura intérêt à suivre. Combien chacun devrait-il payer pour y accéder ? Et au carrefour, si l'on jouait jusque-là l'équilibre au hasard ?
+:::
+
+**Solution.** À somme nulle : rien. L'équilibre corrélé rapporte la valeur, que chacun s'assure tout seul. Au carrefour : jusqu'à $5{,}25 - \frac{14}3 = \frac7{12} \approx 0{,}58$ chacun. Un conseil commun n'a de prix que s'il y a quelque chose à mettre en commun.
+
+::: {#exr-sg-16}
+## Le contrôleur et le fraudeur
+
+Dans l'@exm-ts-controle, avec $A = 10$, un tiers peut-il améliorer les choses en conseillant en secret le contribuable et le contrôleur ?
+:::
+
+**Solution.** « Fraudez » n'est suivi que si un contrôle a une probabilité d'au plus $\frac12$ ; « déclarez », d'au moins $\frac12$. « Contrôlez » n'est suivi que si une fraude a une probabilité d'au moins $20\,\%$ ; « ne contrôlez pas », d'au plus $20\,\%$. Un conseil toujours identique pour l'un ne marche pas : l'autre aurait une réponse sûre, et le premier s'en écarterait. Donc les quatre conseils sont donnés. D'après le contribuable, fraude et contrôle vont plutôt **séparément** ; d'après le contrôleur, plutôt **ensemble**. Ils sont donc indépendants, et l'on retrouve $50\,\%$ et $20\,\%$. Non : aucun signal n'aide. Le jeu n'est pourtant pas à somme nulle.
+
+::: {#exr-sg-17}
+## Un plancher
+
+Montrer qu'à tout équilibre corrélé, chaque joueur gagne au moins ce qu'il peut se garantir par un choix prudent. Que vaut ce plancher au carrefour ? Est-il atteint par les deux à la fois ?
+:::
+
+**Solution.** Ignorer ses conseils et jouer un choix prudent $x$ est une désobéissance : elle ne rapporte pas plus qu'obéir (on additionne les conditions, comme dans la preuve du @thm-sg-nulle). Or elle rapporte au moins le plancher. *Au carrefour*, si l'on cède avec probabilité $x$, on gagne $7 - x$ si l'autre cède et $2x$ s'il passe : le pire est $2x$, au plus $2$. Le plancher est $2$, atteint par celui qui cède toujours. Les deux à la fois ? Non : le total serait $4$, et le plus petit est $7{,}2$.
+
+::: {#exr-sg-18}
+## Désigner un volontaire
+
+Une fuite d'eau gêne trois voisins. Si l'un d'eux au moins appelle le plombier, chacun gagne $3$ ; appeler coûte $1$. Comparer l'équilibre symétrique au hasard et un tirage au sort public qui désigne le volontaire.
+:::
+
+**Solution.** *Au hasard.* Appeler rapporte $2$. Ne pas appeler rapporte $3\,(1 - q^2)$, si chaque autre s'abstient avec probabilité $q$. Égalité : $q = \frac1{\sqrt3} \approx 0{,}58$. Chacun gagne $2$, et personne n'appelle avec probabilité $q^3 \approx 19\,\%$. *Volontaire désigné.* S'il n'appelle pas, il gagne $0$ au lieu de $2$ : il obéit. Les autres n'ont aucune raison d'appeler. Chacun gagne $3 - \frac13 = \frac83$, et la fuite est toujours réparée. Le total, $8$, est le plus grand possible.
+
+### Secrets et regrets
+
+::: {#exr-sg-19}
+## Un secret mal gardé
+
+Dans l'@exm-sg-trois, le troisième joueur aperçoit la pièce, et devine juste avec une probabilité $r \ge \frac12$. Les deux autres le savent. Jusqu'à quelle valeur de $r$ l'accord tient-il ?
+:::
+
+**Solution.** S'il croit « pile », A lui rapporte $3r$, contre $2$ pour B. Il garde B tant que $r \le \frac23$. De même pour « face » et C. Un secret n'a pas besoin d'être parfait. Il faut seulement que le doute reste assez fort.
+
+::: {#exr-sg-20}
+## Une pièce truquée, encore
+
+Dans le même exemple, sans fuite, la pièce tombe sur pile avec probabilité $\lambda$. Pour quelles valeurs de $\lambda$ l'accord tient-il ?
+:::
+
+**Solution.** B rapporte $2$, A $3\lambda$, C $3\,(1 - \lambda)$. Il faut $\frac13 \le \lambda \le \frac23$. Une pièce trop prévisible est une pièce que l'on montre.
+
+::: {#exr-sg-21}
+## Douze matins
+
+Au carrefour, on a compté en douze matins : $4$ fois (cède, cède), $3$ fois (cède, passe), $3$ fois (passe, cède), $2$ fois (passe, passe). Calculer les regrets. Les fréquences forment-elles un équilibre corrélé ?
+:::
+
+**Solution.** *De « cède » vers « passe »* : $4 \times 1 + 3 \times (-2) = -2$. *De « passe » vers « cède »* : $3 \times (-1) + 2 \times 2 = 1$, soit un regret de $\frac1{12}$ par matin. Le jeu et les comptes sont symétriques : c'est vrai pour les deux. Ce n'est pas un équilibre corrélé, mais c'en est un à $\frac1{12}$ près.
+
+::: {#exr-sg-22}
+## Deux sortes de regret
+
+Un joueur se demande seulement : « aurais-je gagné plus à jouer **toujours** $b$ ? » Montrer que s'il n'a aucun regret au sens de la @def-sg-regret, la réponse est non. Et réciproquement, avec deux choix ?
+:::
+
+**Solution.** Jouer toujours $b$ aurait changé le gain moyen de $\sum_{a \ne b} R_i^T(a, b)$, une somme de nombres négatifs ou nuls. Avec deux choix $a$ et $b$, cette somme n'a qu'un terme : les deux sortes de regret se confondent. Avec trois choix ou plus, un regret positif peut être caché par un autre, négatif : la réciproque est fausse.
+
+::: {#exr-sg-23}
+## Un gardien qui apprend
+
+Sur douze pénaltys (@exm-ts-penalty), on a compté, tireur puis gardien : (gauche, gauche) $3$, (gauche, droite) $1$, (droite, gauche) $3$, (droite, droite) $5$. Calculer les regrets des deux. Qui a compris l'autre ?
+:::
+
+**Solution.** *Tireur.* De gauche vers droite : $3 \times 30 + 1 \times (-30) = 60$. De droite vers gauche : $3 \times (-30) + 5 \times 30 = 60$. Deux regrets de $5$ points par tir. *Gardien*, qui veut faire baisser le score. De gauche vers droite : le score passerait de $50$ à $90$ trois fois, et de $80$ à $60$ trois fois : $+60$, il n'y gagne rien. De droite vers gauche : de $90$ à $50$ une fois, de $60$ à $80$ cinq fois : $+60$. Aucun regret. Le gardien a compris le tireur. Leurs choix sont liés, alors qu'à l'équilibre ils ne le seraient pas (@exm-sg-penalty).
+
+::: {#exr-sg-24}
+## Synthèse : deux pompes, une source
+
+Deux agriculteurs puisent à la même source. Chacun pompe **doucement** ou **fort**. Tous deux doucement : $4$ chacun. L'un fort, l'autre doucement : $6$ et $1$. Tous deux fort : la source se trouble, $0$ chacun.
+
+1. Trouver les équilibres de Nash.
+2. Ils pompent fort à tour de rôle, une semaine chacun. Est-ce tenable ? Que gagnent-ils ?
+3. Un technicien donne à chacun un conseil secret. Quel est le meilleur signal ?
+4. Quel est le pire signal que l'on suivrait ?
+5. Pomper fort tous les deux abîme la source : $-3$ chacun au lieu de $0$. Reprendre les questions 1 et 3. Qui y gagne ?
+:::
+
+**Solution.** Notons $a$, $b$, $c$, $d$ les probabilités de (doux, doux), (doux, fort), (fort, doux), (fort, fort).
+
+*1.* (doux, fort) et (fort, doux). Au hasard : si l'autre pompe doucement avec probabilité $p$, $4p + (1 - p) = 6p$, soit $p = \frac13$. Chacun gagne $2$.
+
+*2.* Chaque semaine est un équilibre de Nash : c'est tenable, sans contrat. Gain : $\frac{6 + 1}2 = 3{,}5$.
+
+*3.* « Doux » : $4a + b \ge 6a$, soit $b \ge 2a$ ; de même $c \ge 2a$. « Fort » : $6c \ge 4c + d$, soit $2c \ge d$ ; de même $2b \ge d$. Le total est $8a + 7\,(b + c) = 7 + a - 7d$. Or $4a \le b + c \le 1 - a$, donc $a \le \frac15$, et le total ne dépasse pas $7{,}2$. Le meilleur signal est $a = \frac15$, $b = c = \frac25$ : $3{,}6$ chacun.
+
+*4.* Le total est $7 + a - 7d$. De $d \le b + c = 1 - a - d$, on tire $d \le \frac{1 - a}2$. Le plus petit total est $3{,}5$, pour $a = 0$, $d = \frac12$, $b = c = \frac14$ : $1{,}75$ chacun.
+
+*5.* Nash au hasard : $4p + (1 - p) = 6p - 3\,(1 - p)$, soit $p = \frac23$, et le gain est $3$. Signal : « doux » demande $4a + b \ge 6a - 3b$, soit $2b \ge a$, et $2c \ge a$. Donc $a \le b + c$, $a = \frac12$ au mieux, et chacun gagne $\frac{7{,}5}2 = 3{,}75$. **Les deux** y gagnent. Une source plus fragile fait de meilleurs voisins, parce que chacun craint davantage de forcer en même temps que l'autre.
+
+**Interprétation.** Le secret ajoute ici bien peu : $3{,}6$ au lieu de $3{,}5$ (@fig-sg-source). Le tour de rôle se voit, se vérifie, et ne demande aucun technicien. Entre un signal un peu meilleur et un signal que tout le monde comprend, on peut préférer le second. Le modèle ne le dit pas ; il dit ce que ce choix coûte : un dixième.
+
+::: {#fig-sg-source}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm, y=0.85cm]
+  \draw[axe] (0,0) -- (7.2,0) node[right, etiq] {gain du premier}; \draw[axe] (0,0) -- (0,6.9) node[above, etiq] {gain du second};
+  \foreach \k in {1,...,6} {\draw (\k,0.07) -- (\k,-0.07); \node[etiq, anchor=north] at (\k,-0.08) {$\k$}; \draw (0.05,\k) -- (-0.05,\k); \node[etiq, anchor=east] at (-0.08,\k) {$\k$};}
+  \fill[vertA!18] (1,6) -- (3.6,3.6) -- (6,1) -- (1.75,1.75) -- cycle; \draw[draw=vertA, line width=1.4pt] (1,6) -- (3.6,3.6) -- (6,1) -- (1.75,1.75) -- cycle;
+  \fill[bleuA!30] (1,6) -- (2,2) -- (6,1) -- cycle; \draw[draw=bleuA, line width=1pt] (1,6) -- (2,2) -- (6,1) -- cycle;
+  \node[eq] at (1,6) {}; \node[eq] at (6,1) {}; \node[eq] at (2,2) {}; \node[pt=vertA] at (3.6,3.6) {}; \node[pt=bleuA] at (3.5,3.5) {}; \node[pt=vertA] at (1.75,1.75) {}; \node[pt=grisA] at (4,4) {};
+  \node[etiq, anchor=west] at (4.12,4.15) {tous deux doucement : $(4, 4)$, personne n'y obéit}; \node[etiq, text=vertA, anchor=west] at (3.78,3.55) {meilleur signal : $3{,}6$}; \draw[draw=bleuA, line width=0.5pt] (4.75,2.9) -- (3.56,3.46); \node[etiq, text=bleuA, anchor=west] at (4.75,2.9) {tour de rôle : $3{,}5$};
+  \node[etiq, anchor=west] at (2.15,2.2) {hasard : $2$}; \node[etiq, text=vertA, anchor=north] at (1.7,1.55) {pire signal : $1{,}75$};
+\end{tikzpicture}
+```
+
+Les gains possibles à la source, questions 1 à 4. Le secret n'ajoute au tour de rôle qu'un mince liseré.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-sg-c1}
+## Une soirée sur quatre
+
+Dans la soirée, la pièce envoie au concert trois fois sur quatre. Gains ?
+:::
+
+*Réponse.* $1{,}75$ et $1{,}25$.
+
+::: {#exr-sg-c2}
+## Une entente moins bonne
+
+Au carrefour, (cède, cède) ne rapporte plus que $5$ à chacun. Trouver l'équilibre de Nash au hasard et le meilleur signal.
+:::
+
+*Réponse.* Nash : $p = \frac12$, gain $3{,}5$. Signal : $a = b = c = \frac13$, gain $\frac{14}3 \approx 4{,}67$.
+
+::: {#exr-sg-c3}
+## Les accidents
+
+Au carrefour, quelle est la probabilité d'un accident à l'équilibre de Nash au hasard, au meilleur signal, au pire ?
+:::
+
+*Réponse.* $\frac19$, $0$ et $\frac15$.
+
+::: {#exr-sg-c4}
+## Quatre voisins
+
+Même question que l'@exr-sg-18 avec quatre voisins et un volontaire désigné.
+:::
+
+*Réponse.* Chacun gagne $3 - \frac14 = 2{,}75$.
+
+::: {#exr-sg-c5}
+## Deviner trois fois sur cinq
+
+Dans l'@exr-sg-19, $r = 0{,}6$. Que rapporte A au troisième joueur s'il croit « pile » ? L'accord tient-il ?
+:::
+
+*Réponse.* $1{,}8 < 2$. Il tient.
+
+::: {#exr-sg-c6}
+## Toujours céder
+
+Les deux conducteurs ont cédé quatre matins de suite. Calculer le regret de « cède » vers « passe ».
+:::
+
+*Réponse.* $1$ par matin. Une entente sans signal ni sanction se défait.
+
+::: {#exr-sg-c7}
+## Le feu en panne
+
+Le feu est vert des deux côtés avec probabilité $\varepsilon$, et sinon l'un ou l'autre passe, à parts égales. Jusqu'à quelle valeur de $\varepsilon$ s'engage-t-on encore au vert ?
+:::
+
+*Réponse.* Il faut $\frac{1 - \varepsilon}2 \ge 2\varepsilon$, soit $\varepsilon \le \frac15$.
+
+::: {#exr-sg-c8}
+## Avec le programme
+
+Avec `meilleur_signal()`, traiter la source de l'@exr-sg-24 quand pomper fort tous les deux rapporte $-1$.
+:::
+
+*Réponse.* $a = b = c = \frac13$ ; chacun gagne $\frac{11}3 \approx 3{,}67$.
