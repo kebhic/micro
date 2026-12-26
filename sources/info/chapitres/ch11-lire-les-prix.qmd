@@ -1,0 +1,1320 @@
+# Lire les prix {#sec-lx}
+
+```{r}
+#| label: lx-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require("numpy")
+```
+
+Sur la place du marché, on vend déjà la récolte d'orge qui sera coupée dans un mois. Vaudra-t-elle beaucoup, ou peu ? Un marchand n'en sait rien. Il n'a pas vu les champs. Mais il voit le prix monter depuis ce matin, et il se dit : « Quelqu'un sait quelque chose. »
+
+Il a raison. Un prix est aussi une nouvelle. Son voisin, lui, se lève à quatre heures pour aller voir les épis. Il lui demande un jour : « Pourquoi te lèves-tu ? Il suffit de regarder le prix. » Et si tout le monde faisait comme lui ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Un prix peut-il dire tout ce que chacun sait ?
+:::
+
+Au chapitre 10, un prix refusait de bouger. Ici, le prix bouge, et il parle. La question est de savoir ce qu'il dit, qui l'a fait parler, et qui a payé pour cela.
+
+Trois résultats dominent le chapitre. **Un prix peut rassembler ce que des gens savent séparément**, et le dire à tous. Mais **s'il disait tout, plus personne ne paierait pour apprendre**, et il n'aurait plus rien à dire. Enfin, **un prix utile contient donc du bruit** : une part d'échanges sans rapport avec ce que l'on sait. La @fig-lx-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition ou théorème est démontré. Les exemples sont très simples : deux valeurs possibles, ou des lois normales. Les articles d'origine sont souvent plus généraux ; nous le signalons.
+
+**Outils mathématiques.** La révision d'un avis (chapitre 1). La loi des grands nombres, une fois. Les lois normales et l'utilité exponentielle, pour la section [-@sec-lx-normale] seulement, avec un rappel.
+
+**Ce que l'on ne refait pas.** *Théorie des jeux*, chapitre 8, montre pourquoi deux personnes prudentes ne parient pas l'une contre l'autre, quand chacune connaît la prudence de l'autre [@MilgromStokey1982]. Nous nous en servirons. Les prix et le risque sont étudiés dans *Microéconomie avancée*, chapitre 9.
+
+::: {#fig-lx-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-lx-hayek} Un prix}\\ qui raconte};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-lx-apprendre} Apprendre}\\ du prix};
+  \node[boite=rougeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-lx-paradoxe} Le paradoxe}};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-lx-bruit}, \ref*{sec-lx-normale} Le bruit,}\\ deux versions};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-lx-juste} À quoi sert}\\ un prix juste ?};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-lx-silence} Quand le prix}\\ se tait};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1945" lieu="Londres"}
+Friedrich Hayek voit dans les prix un moyen de se servir d'un savoir que personne ne possède en entier [@Hayek1945].
+:::
+
+::: {.jalon an="1976" lieu="au Journal of Finance"}
+Sanford Grossman montre un marché où le prix en dit plus que ce que sait chaque participant [@Grossman1976].
+:::
+
+::: {.jalon an="1977" lieu="au Journal of Economic Theory"}
+David Kreps donne un marché où aucun équilibre de ce genre n'existe [@Kreps1977].
+:::
+
+::: {.jalon an="1979" lieu="à Econometrica"}
+Roy Radner établit que, si les situations possibles sont en nombre fini, ce cas est une exception [@Radner1979].
+:::
+
+::: {.jalon an="1980" lieu="à l'American Economic Review"}
+Grossman et Joseph Stiglitz : si s'informer coûte, un prix ne peut pas tout dire [@GrossmanStiglitz1980].
+:::
+
+::: {.jalon an="1985" lieu="au Journal of Financial Economics"}
+Lawrence Glosten et Paul Milgrom expliquent l'écart entre prix d'achat et prix de vente par la crainte du mieux informé [@GlostenMilgrom1985].
+:::
+
+::: {.sources}
+Les articles sont cités d'après leur notice, leur résumé ou des extraits, et non d'après une lecture complète. Les démonstrations sont rédigées pour ce livre, dans des cas simples.
+:::
+
+:::
+
+## Un prix qui raconte {#sec-lx-hayek}
+
+::: {#def-lx-local}
+## Un savoir dispersé
+
+Des ateliers se partagent une quantité $O$ d'un même bien. L'atelier $i$ tire de la quantité $x$ un **bénéfice** $B_i(x)$, où $B_i$ est dérivable et strictement concave : chaque unité de plus lui sert moins que la précédente. Le savoir est **dispersé** si chaque atelier ne connaît que son propre $B_i$, et si personne ne connaît $O$.
+:::
+
+Au prix $p$, l'atelier achète la quantité $D_i(p)$ qui rend $B_i(x) - p\,x$ le plus grand possible. Tant qu'elle n'est pas nulle, elle vérifie $B_i'(x) = p$ : on s'arrête quand l'unité suivante vaut juste son prix.
+
+::: {#exm-lx-etain}
+## Une mine s'effondre
+
+Trois ateliers utilisent de l'étain. Au prix $p$, ils en demandent $35 - \frac p2$, $40 - \frac p2$ et $45 - p$. L'offre est de $60$. Une mine s'effondre loin de là, et l'offre tombe à $40$. Aucun atelier ne l'apprend. Que se passe-t-il ?
+:::
+
+**Résolution.** La demande totale est $120 - 2p$. *Avant* : $120 - 2p = 60$, donc $p = 30$. Les ateliers utilisent $20$, $25$ et $15$. *Après* : $120 - 2p = 40$, donc $p = 40$. Ils utilisent $15$, $20$ et $5$.
+
+**Résultat.** Ils réduisent leur usage de $5$, $5$ et $10$ : en tout $20$, exactement ce qui manque (@fig-lx-etain). Le troisième, qui s'en passe le plus facilement, fait le plus gros effort. Personne ne le lui a demandé. Personne ne sait même qu'une mine s'est effondrée.
+
+::: {#fig-lx-etain}
+
+```{=latex}
+\begin{tikzpicture}[x=0.14cm, y=0.105cm]
+  \draw[axe] (0,10) -- (80,10) node[right, etiq] {quantité d'étain}; \draw[axe] (0,10) -- (0,64) node[above, etiq] {prix};
+  \draw[draw=bleuA, line width=2pt] (4,58) -- (76,22) node[right, etiq, text=bleuA] {les trois ateliers};
+  \draw[draw=grisA, line width=1.6pt] (60,10) -- (60,54) node[above, etiq] {avant}; \draw[draw=rougeA, line width=1.6pt] (40,10) -- (40,54) node[above, etiq, text=rougeA] {après};
+  \draw[repere] (0,30) -- (60,30); \draw[repere] (0,40) -- (40,40); \node[pt=grisA, inner sep=2.6pt] at (60,30) {}; \node[pt=rougeA, inner sep=2.6pt] at (40,40) {};
+  \node[etiq, anchor=east] at (-1,30) {$30$}; \node[etiq, anchor=east] at (-1,40) {$40$}; \node[etiq, anchor=north] at (60,9) {$60$}; \node[etiq, anchor=north] at (40,9) {$40$};
+  \draw[fleche, draw=rougeA] (58,15) -- (42,15);
+\end{tikzpicture}
+```
+
+La mine disparaît, le prix monte, et les ateliers font la place.
+
+:::
+
+::: {#prp-lx-suffit}
+## Un seul nombre suffit (d'après Hayek)
+
+Supposons que $\sum_i D_i(p) = O$. Alors aucun autre partage de $O$ ne donne une somme de bénéfices plus grande. Quelqu'un qui connaîtrait tous les $B_i$ et la quantité $O$ ne ferait pas mieux.
+:::
+
+::: {.proof}
+Soit $(x_i)$ un autre partage, avec $\sum_i x_i = O$. Au prix $p$, l'atelier $i$ a choisi le mieux pour lui : $B_i(D_i(p)) - p\,D_i(p) \ge B_i(x_i) - p\,x_i$. On additionne. Les termes en $p$ sont égaux des deux côtés, car $\sum_i D_i(p) = \sum_i x_i = O$. Il reste $\sum_i B_i(D_i(p)) \ge \sum_i B_i(x_i)$.
+:::
+
+La démonstration tient en quatre lignes, et n'utilise pas la concavité, qui sert seulement à rendre $D_i$ unique. C'est le premier théorème du bien-être, lu autrement. D'ordinaire, on en retient que le marché est efficace. Hayek en retient qu'il est **économe** : au lieu d'envoyer partout la liste des mines, des ateliers et des besoins, on envoie un nombre.
+
+::: {#exm-lx-prorata}
+## Le chef qui ne sait pas
+
+Un responsable apprend l'effondrement avant tout le monde. Il ne connaît pas les ateliers. Il décide donc que chacun réduira son usage d'un tiers. Que perd-on ?
+:::
+
+**Résolution.** Chacun reçoit les deux tiers de ce qu'il avait : $13{,}3$, $16{,}7$ et $10$. On retrouve les bénéfices en renversant les demandes : $B_1' = 70 - 2x$, $B_2' = 80 - 2x$, $B_3' = 45 - x$. Donc $B_1 = 70x - x^2$, $B_2 = 80x - x^2$ et $B_3 = 45x - \frac{x^2}2$. Avec le prix, la somme est $825 + 1\,200 + 212{,}5 = 2\,237{,}5$. Avec la règle du tiers, elle est $755{,}6 + 1\,055{,}6 + 400 \approx 2\,211{,}1$.
+
+**Résultat.** On perd environ $26{,}4$. La règle a l'air juste, et le responsable a la bonne nouvelle. Ce qui lui manque est ailleurs : dans la tête de chaque chef d'atelier. Pour faire aussi bien, il devrait la leur demander à tous, et espérer qu'ils disent vrai.
+
+::: {.attention titre="Ce que ce résultat ne dit pas"}
+Il compare des **sommes de bénéfices en argent**. Un atelier pauvre qui réduit son usage n'en a peut-être pas moins besoin : il a moins d'argent. Et tout repose sur une hypothèse : chacun ne sait que ce qui le concerne **lui**. Si l'un des ateliers sait quelque chose qui intéresse **tous** les autres, le raisonnement ne suffit plus. C'est la suite du chapitre.
+:::
+
+::: {.portrait nom="Friedrich Hayek" dates="1899 – 1992" lieux="Vienne, Londres, Chicago, Fribourg-en-Brisgau" initiales="FH" image="images/portraits/hayek.jpg" index="Hayek, Friedrich"}
+**Ce que personne ne sait en entier.** Il obtient à Vienne deux doctorats, en droit en 1921, puis en science politique en 1923. Il dirige l'institut autrichien d'étude de la conjoncture, puis enseigne à la London School of Economics à partir de 1931, à Chicago de 1950 à 1962, et ensuite à Fribourg. Il reçoit en 1974 le prix d'économie en mémoire d'Alfred Nobel, partagé avec Gunnar Myrdal, dont les idées politiques étaient très éloignées des siennes.
+
+**Lien avec le chapitre.** L'article de 1945 répond à ceux qui voulaient remplacer les marchés par un calcul central. Son argument porte sur le **savoir**, et c'est lui que nous reprenons. Hayek a aussi été un auteur politique très lu et très discuté. Le chapitre ne prend pas parti sur ce point, et n'en a pas besoin.
+
+::: {.plusloin}
+@Hayek1945 ; sa notice à la fondation Nobel [@NobelHayek].
+:::
+:::
+
+## Apprendre du prix {#sec-lx-apprendre}
+
+L'étain servait à chacun à sa manière. Une récolte achetée pour être **revendue** vaudra la même chose pour tous. Si quelqu'un connaît cette valeur, son savoir intéresse tout le monde.
+
+::: {#def-lx-recolte}
+## Le marché de la récolte
+
+La récolte vaudra $v = 120$ ou $v = 80$ par sac, une chance sur deux. On l'échange aujourd'hui, au prix $p$. Une part $m$ des marchands connaît déjà $v$ : ce sont les **informés**. Les autres ne savent rien. Un marchand qui achète $q$ sacs gagne $q\,(v - p) - \frac{q^2}2$ : la différence, moins l'embarras de s'engager. S'il **vend**, $q$ est négatif. Autant de sacs sont achetés que vendus.
+:::
+
+L'**exemple principal** est ce marché. Celui qui attend une valeur moyenne $E$ choisit $q$ pour rendre $q\,(E - p) - \frac{q^2}2$ maximal. Il prend donc
+$$q \ =\ E - p ,$$
+et il espère en tirer $\frac12\,(E - p)^2$. Il achète si le prix est au-dessous de ce qu'il attend, il vend s'il est au-dessus.
+
+::: {#exm-lx-naif}
+## Sans réfléchir
+
+La moitié des marchands sont informés. Les autres attendent $100$, sans regarder le prix. Quel est le prix ? Qui gagne, qui perd ?
+:::
+
+**Résolution.** On écrit que les achats et les ventes se compensent : $\frac12\,(v - p) + \frac12\,(100 - p) = 0$, donc $p = \frac{v + 100}2$. Le prix est $110$ si $v = 120$, et $90$ si $v = 80$. *Si $v = 120$* : un informé achète $10$ sacs et gagne $10 \times 10 - 50 = 50$. Un ignorant en **vend** $10$, qui vaudront $120$, à $110$ : il gagne $-10 \times 10 - 50 = -150$.
+
+**Résultat.** L'autre cas est symétrique. L'ignorant perd toujours $150$. Pourtant, il avait la réponse sous les yeux : le prix ne vaut $110$ **que** si $v = 120$.
+
+::: {#def-lx-equilibre}
+## Équilibre où chacun lit le prix
+
+Un **équilibre où chacun lit le prix** est une règle qui donne un prix $p(s)$ pour chaque situation $s$, et telle que, dans chaque situation :
+
+- chacun choisit au mieux, d'après ce qu'il sait déjà **et** d'après ce que ce prix lui apprend, puisqu'il connaît la règle ;
+- les achats et les ventes se compensent.
+
+(On dit aussi « équilibre en anticipations rationnelles ».)
+:::
+
+La définition a l'air de tourner en rond. Les gens lisent le prix, et le prix dépend de ce qu'ils y lisent. C'est vrai. C'est une règle qui se confirme elle-même, comme tout équilibre.
+
+::: {#prp-lx-parle}
+## Le prix trahit le secret
+
+Dans le marché de la récolte, dès qu'une part $m > 0$ des marchands est informée, le seul équilibre où chacun lit le prix est $p = v$. Tout le monde y sait tout, et personne n'y gagne rien.
+:::
+
+::: {.proof}
+*Le prix change avec $v$.* Sinon, il n'apprendrait rien, et les ignorants attendraient $100$. On aurait $m\,(v - p) + (1 - m)(100 - p) = 0$, donc $p = m v + (1 - m)\,100$, qui change avec $v$ : contradiction.
+
+*Donc il dit $v$.* Chacun le lit, et demande $v - p$. Les échanges ne se compensent que si $p = v$. Alors chacun demande $0$ et gagne $0$. Cette règle est bien un équilibre.
+:::
+
+::: {#exm-lx-lire}
+## Un seul homme suffit
+
+Un marchand sur mille est informé. Que vaut le prix ? Combien d'argent gagne ce marchand ?
+:::
+
+**Résolution.** On applique la proposition avec $m = 0{,}001$ : le prix est $120$ ou $80$, et l'informé ne gagne rien.
+
+**Résultat.** Un secret connu d'une personne sur mille est connu de tous. C'est très beau, et déjà un peu suspect : comment ce petit marchand a-t-il fait bouger le prix de $20$, s'il n'a finalement rien acheté ? Gardons la question.
+
+::: {#def-lx-toutdit}
+## Un prix qui dit tout
+
+Appelons **savoir réuni** ce que l'on saurait en mettant ensemble tout ce que savent les marchands. Un prix **dit tout** si celui qui le lit agit comme s'il connaissait le savoir réuni.
+:::
+
+« Tout » veut dire : tout ce que **quelqu'un** sait. Si personne n'a vu les criquets, le prix n'en dira rien.
+
+::: {#thm-lx-grossman}
+## Le prix en sait plus que chacun (d'après Grossman, et Radner)
+
+Soit un marché où le savoir réuni peut prendre un nombre fini de formes $s$. Notons $\hat p(s)$ un prix qui égalise achats et ventes quand **tous** connaissent $s$. Si $\hat p$ prend des valeurs différentes pour des $s$ différents, alors $\hat p$ est un équilibre où chacun lit le prix, et il dit tout.
+:::
+
+::: {.proof}
+Supposons que chacun s'attende à la règle $\hat p$. En voyant le prix, il retrouve $s$, puisque deux formes différentes n'ont jamais le même prix. Il demande donc ce qu'il demanderait s'il connaissait $s$. Or $\hat p(s)$ est justement un prix où ces demandes se compensent. La règle se confirme, et le prix dit tout.
+:::
+
+Le théorème ne parle ni de récolte, ni d'embarras : il vaut pour tout marché. Radner ajoute que la condition « des prix différents » est presque toujours remplie quand les formes sont en nombre fini. La section [-@sec-lx-silence] montrera le « presque ».
+
+::: {#exm-lx-criquets}
+## La pluie et les criquets
+
+Un sac vaut $80$, plus $20$ s'il a plu dans la montagne, plus $20$ s'il n'y a pas de criquets au sud. Chaque événement a une chance sur deux, sans lien avec l'autre. La moitié des marchands connaît la pluie. L'autre moitié connaît les criquets. Quel est le prix si l'on ne réfléchit pas ? Et si l'on réfléchit ?
+:::
+
+**Résolution.** *Sans réfléchir.* Celui qui a une bonne nouvelle attend $110$, celui qui en a une mauvaise attend $90$. Le prix est la moyenne des deux avis : $110$ si les deux nouvelles sont bonnes, $100$ si une seule l'est, $90$ sinon. *En réfléchissant.* Le savoir réuni donne $\hat p = 120$, $100$ ou $80$. Une bonne et une mauvaise nouvelle donnent $100$ dans les deux sens ; mais comme le sac vaut alors $100$ dans les deux cas, on n'a pas besoin de les distinguer.
+
+**Résultat.** Avec deux bonnes nouvelles, le prix est $120$. Or **personne**, au départ, n'attendait plus de $110$. Le prix dépasse l'avis le plus optimiste, et il a raison (@fig-lx-lecture). Chacun apporte une moitié du secret, et repart avec le tout.
+
+::: {#fig-lx-lecture}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.85cm]
+  \foreach \x in {80,90,100,110,120} {\draw[draw=grisA!25] (\x,-0.4) -- (\x,4.5); \node[etiq, anchor=north] at (\x,-0.45) {$\x$};}
+  \foreach \y/\n in {4/{un sur deux sait $v$, sans réfléchir},3/{un sur deux sait $v$, en lisant le prix},1/{pluie et criquets, sans réfléchir},0/{pluie et criquets, en lisant le prix}} {\draw[draw=grisA!60, line width=1pt] (78,\y) -- (122,\y); \node[etiq, anchor=east] at (77,\y) {\n};}
+  \foreach \x in {90,110} \node[pt=orangeA, inner sep=2.8pt] at (\x,4) {}; \foreach \x in {80,120} \node[pt=vertA, inner sep=2.8pt] at (\x,3) {};
+  \foreach \x in {90,100,110} \node[pt=orangeA, inner sep=2.8pt] at (\x,1) {}; \foreach \x in {80,100,120} \node[pt=vertA, inner sep=2.8pt] at (\x,0) {};
+  \draw[axe] (78,-0.4) -- (123.5,-0.4) node[right, etiq] {prix};
+\end{tikzpicture}
+```
+
+Les prix possibles. Lire le prix les écarte, jusqu'à la vraie valeur.
+
+:::
+
+## Le paradoxe {#sec-lx-paradoxe}
+
+Revenons à celui qui se lève à quatre heures. S'informer lui coûte $c$ : du sommeil, un trajet. Il choisit avant de connaître $v$. Que lui rapporte sa peine ?
+
+::: {#exm-lx-changer}
+## Chacun veut faire autrement
+
+S'informer coûte $50$. Personne n'est informé : un marchand a-t-il intérêt à l'être ? La moitié est informée : l'un d'eux a-t-il intérêt à cesser ?
+:::
+
+**Résolution.** *Personne.* Tous attendent $100$, et le prix est $100$. Un marchand qui connaîtrait $v$ prendrait $q = \pm20$. Il est trop petit pour changer le prix. Il gagnerait $\frac12 \times 20^2 = 200$, pour $50$. Il se lève. *La moitié.* Le prix dit $v$ (@prp-lx-parle). L'informé gagne $0$, moins $50$. L'ignorant gagne $0$, et a dormi. L'informé reste au lit.
+
+**Résultat.** Si personne ne s'informe, chacun veut commencer. Si quelques-uns s'informent, chacun veut cesser. Il n'y a pas de situation où l'on reste en place.
+
+::: {#thm-lx-paradoxe}
+## Un prix ne peut pas tout dire (d'après Grossman et Stiglitz)
+
+Dans le marché de la récolte, chacun lit le prix, et s'informer coûte $c > 0$.
+
+1. Si $c < 200$, il n'y a **pas d'équilibre** : aucune part $m$ d'informés n'est telle que chacun soit content de son choix.
+2. Si $c \ge 200$, il y a un seul équilibre : personne ne s'informe, et le prix, toujours égal à $100$, ne dit rien.
+:::
+
+::: {.proof}
+*Avec $m > 0$ informés*, le prix est $v$ (@prp-lx-parle). Chacun gagne $0$ à l'échange. Un informé gagnerait donc $c$ à ne plus l'être. Ce n'est jamais un équilibre.
+
+*Avec $m = 0$*, le prix est $100$. Celui qui s'informerait seul gagnerait $\frac12\,(v - 100)^2 = 200$, moins $c$. C'est un équilibre si et seulement si $c \ge 200$.
+:::
+
+::: {#fig-lx-paradoxe}
+
+```{=latex}
+\begin{tikzpicture}[x=9.5cm, y=0.021cm]
+  \draw[axe] (0,0) -- (1.08,0) node[right, etiq] {part informée $m$}; \draw[axe] (0,0) -- (0,235) node[above, etiq] {ce que rapporte l'information};
+  \draw[draw=orangeA, line width=1.6pt, dashed] (0,50) -- (1,50); \node[etiq, text=orangeA, anchor=west] at (1.01,50) {ce qu'elle coûte : $50$};
+  \draw[draw=rougeA, line width=2.4pt] (0.012,0) -- (1,0); \node[pt=rougeA, inner sep=3pt] at (0,200) {}; \draw[draw=rougeA, fill=white, line width=1.2pt] (0,0) circle (3.2pt);
+  \node[etiq, anchor=east] at (-0.02,200) {$200$}; \node[etiq, anchor=east] at (-0.02,50) {$50$}; \node[etiq, anchor=north] at (1,-6) {$1$}; \node[etiq, anchor=north] at (0,-8) {$0$};
+  \node[etiq, text=rougeA, anchor=west] at (0.03,200) {si personne ne sait}; \node[etiq, text=rougeA, anchor=south] at (0.55,4) {dès que quelqu'un sait};
+\end{tikzpicture}
+```
+
+L'information vaut $200$, ou rien. La courbe saute par-dessus son coût, sans jamais le rencontrer.
+
+:::
+
+La @fig-lx-paradoxe explique tout. Pour qu'il y ait un équilibre, il faudrait que l'information rapporte **juste** ce qu'elle coûte. Or elle passe d'un coup de $200$ à $0$. Le prix parle trop bien.
+
+::: {#exm-lx-cher}
+## Une information hors de prix
+
+S'informer coûte $250$. Que dit le prix ? Est-ce un marché plus efficace, ou moins, que celui où l'information coûte $50$ ?
+:::
+
+**Résolution.** On a $c \ge 200$ : personne ne s'informe, et le prix est $100$ en toute occasion.
+
+**Résultat.** Le prix ne dit rien, et le marché est calme. Avec $50$, la théorie ne sait pas dire ce qui arrive. Ce n'est pas que le marché explose. C'est que l'une de nos hypothèses est de trop. Le coupable est l'idée que le prix ne bouge **que** pour une raison.
+
+::: {.attention titre="Le même saut qu'au chapitre 2"}
+Au chapitre 2, si chacun connaissait déjà les prix, tous les magasins vendraient au même prix, et comparer ne servirait à rien ; et si personne ne compare, les prix montent. Dans les deux cas, une information qui profite à tous n'est produite par personne. Il faut un peu de désordre pour que quelqu'un prenne la peine de chercher.
+:::
+
+## Le bruit {#sec-lx-bruit}
+
+Le vrai marché compte aussi des gens **pressés**. Une veuve vend son orge pour payer un enterrement. Un éleveur en achète parce que ses bêtes ont faim. Ils ne savent rien de la récolte, et n'y pensent pas. Leurs échanges font bouger le prix sans rien vouloir dire : c'est le **bruit**.
+
+::: {#def-lx-presse}
+## Informés et pressés
+
+Les clients viennent un par un, chacun pour acheter ou vendre **un** sac. Un client **pressé** achète ou vend, une chance sur deux, quel que soit le prix affiché. Un client **informé** connaît $v$ : il achète si $v = 120$, et vend si $v = 80$. On note $\mu$ la part des informés parmi les clients.
+:::
+
+En face, des marchands sont en concurrence. Ils ne craignent pas le risque, ne connaissent pas $v$, et ne savent pas à qui ils ont affaire.
+
+::: {#def-lx-deuxprix}
+## Les deux prix du marchand
+
+Le marchand affiche deux prix : celui auquel un client peut lui **acheter** un sac, $A$, et celui auquel un client peut lui en **vendre** un, $B$. La concurrence les fixe de façon que chaque échange rapporte zéro **en moyenne** :
+\begin{align*}
+A &= \text{valeur moyenne d'un sac, sachant que le client achète}, \\
+B &= \text{valeur moyenne d'un sac, sachant que le client vend} .
+\end{align*}
+La différence $A - B$ est l'**écart**.
+:::
+
+::: {#exm-lx-sixdix}
+## Six sur dix
+
+Six clients sur dix sont informés. Un client veut acheter. Quelle est la chance que le sac vaille $120$ ? Quels prix faut-il afficher ?
+:::
+
+**Résolution.** Prenons $100$ clients quand $v = 120$ : $60$ informés achètent, et $20$ pressés sur $40$. Cela fait $80$ acheteurs. Quand $v = 80$, il n'y a que $20$ acheteurs, tous pressés. Un acheteur annonce donc une bonne récolte $80$ fois sur $100$. Le sac vaut en moyenne $0{,}8 \times 120 + 0{,}2 \times 80 = 112$. De même, il vaut $88$ si le client vend.
+
+**Résultat.** $A = 112$ et $B = 88$. Le marchand ne prend aucune marge : il ne gagne rien en moyenne. L'écart de $24$ est le prix de sa méfiance. Celui qui achète puis revend aussitôt perd $24$, et cet argent ne va pas au marchand. À qui va-t-il ?
+
+::: {#prp-lx-deuxprix}
+## L'écart (d'après Glosten et Milgrom)
+
+Avec une part $\mu$ d'informés, et une chance sur deux que $v = 120$,
+$$A = 100 + 20\,\mu , \qquad B = 100 - 20\,\mu , \qquad A - B = 40\,\mu .$$
+Si les marchands pensent que $v = 120$ avec une chance $\pi$, alors
+$$A = 80 + 40\,\frac{\pi\,(1 + \mu)}{\pi\,(1 + \mu) + (1 - \pi)(1 - \mu)} , \qquad B = 80 + 40\,\frac{\pi\,(1 - \mu)}{\pi\,(1 - \mu) + (1 - \pi)(1 + \mu)} .$$
+:::
+
+::: {.proof}
+Si $v = 120$, un client achète avec une chance de $\mu + \frac{1 - \mu}2 = \frac{1 + \mu}2$. Si $v = 80$, avec une chance de $\frac{1 - \mu}2$. La règle de révision (chapitre 1) donne la chance que $v = 120$, sachant que le client achète : c'est la fraction écrite dans $A$. Pour une vente, on échange $\frac{1 + \mu}2$ et $\frac{1 - \mu}2$. Avec $\pi = \frac12$, la première fraction vaut $\frac{1 + \mu}2$, et $A = 80 + 20\,(1 + \mu)$ ; de même $B = 80 + 20\,(1 - \mu)$.
+:::
+
+::: {#exm-lx-extremes}
+## Aucun, neuf sur dix, tous
+
+Quels sont les deux prix si aucun client n'est informé ? Si neuf sur dix le sont ? Si tous le sont ?
+:::
+
+**Résolution.** On lit la formule. *Aucun* : $100$ et $100$. *Neuf sur dix* : $118$ et $82$. *Tous* : $120$ et $80$.
+
+**Résultat.** Sans informé, pas d'écart, et un prix muet. Avec des informés seulement, le marchand vend au prix fort et achète au prix faible : plus aucun informé n'y gagne (@fig-lx-ecart). C'est encore le tri du chapitre 4. Celui qui veut échanger avec moi en sait peut-être plus que moi, et je m'en protège par le prix.
+
+::: {#fig-lx-ecart}
+
+```{=latex}
+\begin{tikzpicture}[x=9cm, y=0.115cm]
+  \draw[axe] (0,76) -- (1.1,76) node[right, etiq] {part $\mu$ d'informés}; \draw[axe] (0,76) -- (0,126) node[above, etiq] {prix affichés};
+  \fill[orangeA!15] (0,100) -- (1,120) -- (1,80) -- cycle; \draw[draw=rougeA, line width=2pt] (0,100) -- (1,120); \draw[draw=bleuA, line width=2pt] (0,100) -- (1,80);
+  \draw[repere] (0.6,76) -- (0.6,112); \draw[repere] (0,112) -- (0.6,112); \draw[repere] (0,88) -- (0.6,88); \node[pt=rougeA, inner sep=2.5pt] at (0.6,112) {}; \node[pt=bleuA, inner sep=2.5pt] at (0.6,88) {};
+  \foreach \y in {88,100,112} \node[etiq, anchor=east] at (-0.012,\y) {$\y$}; \node[etiq, anchor=north] at (0.6,75.2) {$0{,}6$}; \node[etiq, anchor=north] at (1,75.2) {$1$};
+  \node[etiq, text=rougeA, anchor=west] at (1.01,120) {$A$ : le client achète}; \node[etiq, text=bleuA, anchor=west] at (1.01,80) {$B$ : le client vend}; \node[etiq] at (0.79,100) {l'écart};
+\end{tikzpicture}
+```
+
+Plus il y a d'informés, plus les deux prix s'écartent.
+
+:::
+
+::: {#prp-lx-transfert}
+## Ce que les uns gagnent, les autres le perdent
+
+Avec $\pi = \frac12$, un client informé gagne $20\,(1 - \mu)$, et un client pressé perd en moyenne $20\,\mu$. Sur l'ensemble des clients, la somme moyenne des gains est nulle.
+:::
+
+::: {.proof}
+L'informé achète à $A$ un sac qui vaut $120$, ou vend à $B$ un sac qui vaut $80$. Dans les deux cas, il gagne $20 - 20\mu$. Le pressé achète à $A$, ou vend à $B$, un sac qui vaut $100$ en moyenne, puisque son choix ne dépend pas de $v$. Il perd $20\,\mu$. Par client, la moyenne est $\mu \times 20\,(1 - \mu) - (1 - \mu) \times 20\,\mu = 0$. Le marchand gagne zéro en moyenne.
+:::
+
+Le marchand n'est qu'un passage. L'argent va de la veuve à celui qui se lève à quatre heures. C'est la réponse à la question laissée ouverte : l'information rapporte **parce que** d'autres échangent sans elle.
+
+::: {#thm-lx-part}
+## Combien s'informent ?
+
+Chaque jour, $N$ clients pressés viennent, et les prix du matin valent toute la journée. Chacun peut s'informer pour un coût $c$, avec $0 < c < 20$, et venir échanger un sac. À l'équilibre :
+
+1. la part des informés est $\mu^* = 1 - \dfrac c{20}$, **quel que soit** $N$ ;
+2. il y a $N\,\dfrac{20 - c}c$ informés, et l'écart est $40 - 2c$ ;
+3. ce que perdent les clients pressés, $N\,(20 - c)$, est **exactement** ce que les informés dépensent pour s'informer.
+
+Si $c \ge 20$, personne ne s'informe, et le prix ne dit rien.
+:::
+
+::: {.proof}
+*1.* S'informer rapporte $20\,(1 - \mu) - c$, qui baisse strictement quand $\mu$ augmente. Si c'est positif, d'autres s'informent ; si c'est négatif, certains cessent. L'équilibre demande $20\,(1 - \mu) = c$. *2.* Avec $I$ informés, $\frac I{I + N} = \mu^*$ donne $I = N\,\frac{\mu^*}{1 - \mu^*} = N\,\frac{20 - c}c$. L'écart est $40\,\mu^*$. *3.* Les pressés perdent chacun $20\,\mu^* = 20 - c$. Les informés dépensent $I\,c = N\,(20 - c)$. *Si $c \ge 20$*, le premier informé gagnerait au plus $20$.
+:::
+
+Cette fois, il y a un équilibre (@fig-lx-part). Le bruit a rendu la courbe **continue** : l'information perd sa valeur peu à peu, et non d'un coup. (Le nombre d'informés est traité comme une quantité quelconque, sans l'arrondir.)
+
+::: {#exm-lx-huit}
+## Le réveil coûte huit
+
+S'informer coûte $8$. Cent clients pressés viennent chaque jour. Combien d'informés ? Que perdent les pressés ? Et si mille pressés viennent ?
+:::
+
+**Résolution.** $\mu^* = 1 - \frac8{20} = 0{,}6$, et $I = 100 \times \frac{12}8 = 150$. Les prix sont $112$ et $88$. Chaque pressé perd $12$, en tout $1\,200$. Les informés dépensent $150 \times 8 = 1\,200$. *Avec mille pressés* : $1\,500$ informés, et les **mêmes** prix.
+
+**Résultat.** Plus de bruit n'embrouille pas le prix : il attire plus d'informés, et le prix en dit autant. Aucun informé ne s'enrichit : tout le gain part en réveils à quatre heures. Seul le coût de l'information décide de ce que dit le prix.
+
+::: {#fig-lx-part}
+
+```{=latex}
+\begin{tikzpicture}[x=9cm, y=0.2cm]
+  \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {part $\mu$ d'informés}; \draw[axe] (0,0) -- (0,23) node[above, etiq] {par client informé};
+  \draw[draw=vertA, line width=2pt] (0,20) -- (1,0); \draw[draw=orangeA, line width=1.6pt, dashed] (0,8) -- (1.02,8);
+  \draw[repere] (0.6,0) -- (0.6,8); \node[pt=rougeA, inner sep=2.8pt] at (0.6,8) {}; \node[etiq, anchor=north] at (0.6,-0.3) {$0{,}6$}; \node[etiq, anchor=north] at (1,-0.3) {$1$}; \node[etiq, anchor=east] at (-0.012,20) {$20$}; \node[etiq, anchor=east] at (-0.012,8) {$8$};
+  \node[etiq, text=vertA, anchor=west] at (0.28,16) {ce que rapporte l'information}; \node[etiq, text=orangeA, anchor=west] at (1.03,8) {ce qu'elle coûte}; \node[etiq, text=rougeA, anchor=south west] at (0.61,8.7) {équilibre};
+\end{tikzpicture}
+```
+
+Avec du bruit, les deux lignes se croisent. À comparer à la @fig-lx-paradoxe.
+
+:::
+
+Les prix du matin peuvent aussi changer au fil des clients. Le marchand apprend de chaque échange.
+
+::: {#prp-lx-ordres}
+## Client après client
+
+Le marchand révise ses prix après chaque client, et $0 < \mu < 1$. Notons $k$ le nombre d'achats moins le nombre de ventes, depuis le matin.
+
+1. La chance que $v = 120$ est $\dfrac{r^k}{1 + r^k}$, avec $r = \dfrac{1 + \mu}{1 - \mu}$. Seule la différence $k$ compte, non l'ordre des clients.
+2. En moyenne, le prochain échange se fera à la valeur que l'on attend déjà : personne ne peut prévoir la hausse ou la baisse d'après les échanges passés.
+3. À la longue, le prix s'approche de la vraie valeur, avec une chance de $1$.
+:::
+
+::: {.proof}
+*1.* Le rapport des chances de « $120$ » et « $80$ » vaut $1$ le matin. Un achat le multiplie par $r$, une vente le divise par $r$.
+
+*2.* Soit $E$ la valeur attendue. Le prochain prix est $A$ si le client achète, $B$ s'il vend, et ce sont les valeurs attendues dans les deux cas. Leur moyenne est $E$ : la moyenne des avis révisés est l'avis de départ (chapitre 1).
+
+*3.* Si $v = 120$, chaque client ajoute $1$ ou $-1$ à $k$, avec une moyenne de $\mu > 0$. D'après la loi des grands nombres, $k$ divisé par le nombre de clients s'approche de $\mu$. Donc $k$ devient aussi grand que l'on veut, et comme $r > 1$, la chance s'approche de $1$. Si $v = 80$, $k$ s'en va de l'autre côté.
+:::
+
+::: {#exm-lx-trois}
+## Trois achats de suite
+
+Six clients sur dix sont informés. Les trois premiers achètent. À quels prix ? Un quatrième vend ensuite : que pense alors le marchand ?
+:::
+
+**Résolution.** $r = \frac{1{,}6}{0{,}4} = 4$. Après $1$, $2$, $3$ achats, la chance d'une bonne récolte est $\frac45$, $\frac{16}{17}$, $\frac{64}{65}$. Les prix payés sont $112$, puis $117{,}6$, puis $119{,}4$. Une vente ramène $k$ à $2$ : la chance redescend à $\frac{16}{17}$, et la valeur à $117{,}6$.
+
+**Résultat.** Le premier achat déplace le prix de $12$, le troisième de moins de $2$. Un prix qui sait déjà presque tout bouge peu (@fig-lx-ordres).
+
+::: {#fig-lx-ordres}
+
+```{=latex}
+\begin{tikzpicture}[x=1.35cm, y=0.165cm]
+  \draw[axe] (0,96) -- (7.4,96) node[right, etiq] {clients}; \draw[axe] (0,96) -- (0,125) node[above, etiq] {valeur attendue}; \draw[draw=vertA, line width=1.1pt, dashed] (0,120) -- (7,120) node[right, etiq, text=vertA] {la vérité : $120$};
+  \draw[draw=bleuA, line width=2pt] (0,100) -- (1,100) -- (1,112) -- (2,112) -- (2,117.65) -- (3,117.65) -- (3,112) -- (4,112) -- (4,117.65) -- (5,117.65) -- (5,119.38) -- (6,119.38) -- (6,119.84) -- (7,119.84);
+  \foreach \x/\t/\c in {1/achat/vertA,2/achat/vertA,3/vente/rougeA,4/achat/vertA,5/achat/vertA,6/achat/vertA} \node[etiq, text=\c, anchor=north] at (\x,95.3) {\t};
+  \node[etiq, anchor=east] at (-0.08,100) {$100$}; \node[etiq, anchor=south] at (1.5,112.2) {$112$}; \node[etiq, anchor=north] at (2.5,117.1) {$117{,}6$}; \node[etiq, anchor=north] at (3.5,111.4) {$112$}; \node[etiq, anchor=north] at (5.5,118.8) {$119{,}4$};
+\end{tikzpicture}
+```
+
+Une matinée. Une vente fait reculer le prix, et la suite le ramène.
+
+:::
+
+::: {#exm-lx-combien}
+## Combien de clients pour être presque sûr ?
+
+Le marchand veut être sûr à $95\,\%$ au moins, dans un sens ou dans l'autre. Quel $k$ faut-il si $\mu = 0{,}6$ ? si $\mu = 0{,}2$ ? Combien de clients faut-il, en moyenne ?
+:::
+
+**Résolution.** Il faut $\frac{r^k}{1 + r^k} \ge 0{,}95$, donc $r^k \ge 19$. *Avec $\mu = 0{,}6$* : $r = 4$, et $4^3 = 64$ : $k = 3$. *Avec $\mu = 0{,}2$* : $r = 1{,}5$, et $1{,}5^8 \approx 25{,}6$ : $k = 8$.
+
+Pour le nombre de clients, on raisonne quand $v = 120$. On s'arrête à $k = 3$ avec une chance de $\frac{64}{65}$, à $k = -3$ sinon : $k$ vaut $3 \times \frac{63}{65} \approx 2{,}91$ en moyenne à l'arrêt. Comme chaque client ajoute $0{,}6$ en moyenne, il en faut $\frac{2{,}91}{0{,}6} \approx 4{,}8$. Pour $\mu = 0{,}2$, on trouve de même environ $37$.
+
+**Résultat.** Cinq clients d'un côté, trente-sept de l'autre. (Le passage de la moyenne de $k$ à celle du nombre de clients est l'identité de Wald ; nous l'admettons, et la section [-@sec-lx-numerique] la vérifie par tirage au sort.)
+
+::: {.portrait nom="Fischer Black" dates="1938 – 1995" lieux="Washington, Harvard, Chicago, MIT, New York" initiales="FB" image="images/portraits/black.jpg" index="Black, Fischer"}
+**L'éloge du bruit.** Il étudie la physique, puis obtient en 1964 un doctorat de mathématiques appliquées à Harvard. Il découvre la finance en travaillant dans un cabinet de conseil. Avec Myron Scholes, il établit entre 1968 et 1971 la formule du prix des options qui porte leurs noms. Il enseigne à Chicago, puis au MIT, avant de rejoindre une banque d'affaires en 1984. Il meurt en 1995, deux ans avant que le prix Nobel ne récompense cette formule.
+
+**Lien avec le chapitre.** En 1986, il consacre un article entier à un seul mot, « bruit ». Il y soutient que les échanges sans information rendent les marchés possibles, et les rendent en même temps imparfaits. C'est le @thm-lx-part en deux idées.
+
+::: {.plusloin}
+@Black1986 ; sa biographie à l'université de St Andrews [@MacTutorBlack].
+:::
+:::
+
+Avant de payer pour savoir, il faut donc se demander ce que dit déjà le prix, et qui sera de l'autre côté. La @fig-lx-orgprofite rassemble ces questions.
+
+::: {#fig-lx-orgprofite}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Vous pouvez apprendre quelque chose.\\ Cela vous rapportera-t-il ?};
+  \node[decision, below=of a] (b) {Le prix le\\ dit-il déjà ?};
+  \node[decision, below=of b] (c) {Des gens échangent-ils\\ pour une autre raison ?};
+  \node[decision, below=of c] (d) {Y gagnez-vous plus\\ que ce que cela coûte ?};
+  \node[boite=vertA, text width=66mm, below=of d] (e) {\textbf{Oui :} apprenez, et échangez\\ Le prix en dira un peu plus aux autres};
+  \node[boite=rougeA, text width=43mm, right=of b] (r1) {\textbf{Non :} restez au lit,\\ et lisez le prix};
+  \node[boite=rougeA, text width=43mm, right=of c] (r2) {\textbf{Non :} on se demandera\\ pourquoi vous achetez};
+  \node[boite=orangeA, text width=43mm, right=of d] (r3) {\textbf{Non :} d'autres le\\ font déjà assez};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- node[etiq, left] {oui} (d); \draw[fleche] (d) -- node[etiq, left] {oui} (e);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (c) -- node[etiq, above] {non} (r2); \draw[fleche] (d) -- node[etiq, above] {non} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : une information rapporte-t-elle ?
+
+:::
+
+## La version de Grossman et Stiglitz {#sec-lx-normale}
+
+Dans l'article de 1980, il n'y a pas de marchand. Chacun choisit une **quantité**, et craint le risque. Le bruit vient de la quantité offerte. Cette section demande un peu plus de calcul. On peut la sauter sans perdre le fil.
+
+**Rappel.** Si $W$ suit une loi normale de moyenne $m$ et de variance $s^2$, une personne d'utilité $-\mathrm e^{-aW}$ la juge équivalente à la somme sûre $m - \frac a2\,s^2$ ; le nombre $a > 0$ mesure sa crainte du risque. Et si l'on observe $z = \theta + b$, où $\theta$ et $b$ sont normaux, indépendants, de variances $\sigma_\theta^2$ et $n$, avec $b$ de moyenne nulle, alors
+$$\text{moyenne de } \theta \text{ sachant } z \ =\ \bar v + \varphi\,(z - \bar v) , \qquad \text{variance} \ =\ (1 - \varphi)\,\sigma_\theta^2 , \qquad \varphi = \frac{\sigma_\theta^2}{\sigma_\theta^2 + n} ,$$
+où $\bar v$ est la moyenne de $\theta$. L'annexe de probabilités y reviendra.
+
+::: {#def-lx-normal}
+## Le marché normal
+
+Un titre vaudra $v = \theta + \varepsilon$. L'informé paie $c$ et connaît $\theta$. Personne ne connaît $\varepsilon$. La quantité offerte à chacun, en moyenne, est $x$, que personne n'observe. Les variables $\theta$, $\varepsilon$ et $x$ sont normales et indépendantes, de variances $\sigma_\theta^2$, $\sigma_\varepsilon^2$ et $\sigma_x^2$, et de moyennes $\bar v$, $0$ et $0$. Chacun a l'utilité $-\mathrm e^{-aW}$, et lit le prix. On note $\lambda$ la part des informés.
+:::
+
+::: {#def-lx-dit}
+## Ce que dit le prix
+
+Dans le marché normal, **ce que dit le prix** est le nombre $\varphi$ du rappel : la part de la variance de $\theta$ que l'on fait disparaître en lisant le prix. Il va de $0$ (rien) à $1$ (tout).
+:::
+
+Celui qui attend $E$, avec une variance $V$, achète $q$ titres pour rendre $q\,(E - p) - \frac a2\,q^2 V$ maximal. Il prend $q = \frac{E - p}{a V}$. Plus il est sûr de lui, plus il en prend.
+
+::: {#prp-lx-lire}
+## Ce que l'on lit dans le prix
+
+Si $\lambda > 0$, il existe un équilibre où lire le prix revient à observer
+$$z \ =\ \theta - \frac{a\,\sigma_\varepsilon^2}\lambda\,x .$$
+Donc $\varphi = \dfrac{\lambda^2\sigma_\theta^2}{\lambda^2\sigma_\theta^2 + a^2\sigma_\varepsilon^4\sigma_x^2}$ : le prix en dit plus s'il y a plus d'informés, moins de risque, moins de crainte ou moins de bruit.
+:::
+
+::: {.proof}
+Un informé demande $\frac{\theta - p}{a\sigma_\varepsilon^2}$. Supposons que les autres apprennent $z$. Ils attendent $E = \bar v + \varphi\,(z - \bar v)$, avec la variance $V = \sigma_\varepsilon^2 + (1 - \varphi)\,\sigma_\theta^2$. L'équilibre s'écrit
+$$\lambda\,\frac{\theta - p}{a\sigma_\varepsilon^2} + (1 - \lambda)\,\frac{E - p}{aV} \ =\ x , \qquad\text{soit}\qquad \lambda\,\frac{z - p}{a\sigma_\varepsilon^2} + (1 - \lambda)\,\frac{E - p}{aV} \ =\ 0 .$$
+Le prix est donc une moyenne pondérée de $z$ et de $E$, avec un poids positif sur $z$. Comme $E$ augmente avec $z$, le prix augmente strictement avec $z$ : connaître $p$ ou connaître $z$, c'est la même chose. La supposition est confirmée. La formule de $\varphi$ s'obtient avec $n = \frac{a^2\sigma_\varepsilon^4\sigma_x^2}{\lambda^2}$.
+:::
+
+Celui qui voit le prix baisser hésite entre deux raisons : une mauvaise nouvelle ($\theta$ petit), ou beaucoup de vendeurs ($x$ grand). La lettre $z$ mélange les deux.
+
+::: {#thm-lx-gs}
+## Combien s'informent, et ce que dit le prix (d'après Grossman et Stiglitz)
+
+Dans le marché normal, être informé vaut
+$$I(\lambda) \ =\ \frac1{2a}\,\ln\!\left(1 + \frac{\sigma_\theta^2}{\sigma_\varepsilon^2}\,\bigl(1 - \varphi(\lambda)\bigr)\right) ,$$
+avec $\varphi(0) = 0$. Supposons $\sigma_x > 0$ et $I(1) < c < I(0)$. Alors, quand on lit le prix comme dans la @prp-lx-lire, une seule part $\lambda^*$ d'informés donne un équilibre. Elle est strictement entre $0$ et $1$, et le prix dit
+$$\varphi^* \ =\ 1 - \frac{\sigma_\varepsilon^2}{\sigma_\theta^2}\left(\mathrm e^{2ac} - 1\right) .$$
+Ce nombre **ne dépend pas du bruit** $\sigma_x$. S'il y a moins de bruit, il y a moins d'informés, en proportion. Et sans bruit du tout, si $0 < c < I(0)$, il n'y a plus d'équilibre.
+:::
+
+::: {.proof}
+*La valeur.* Fixons le prix, donc $z$, $E$ et $V$. Celui qui n'est pas informé obtient l'utilité $-\exp\left(-\frac{(E - p)^2}{2V}\right)$, en remplaçant $q$ par sa valeur. L'informé obtient $-\mathrm e^{ac}\exp\left(-\frac{(\theta - p)^2}{2\sigma_\varepsilon^2}\right)$. Avant de connaître $\theta$, il sait que $\theta - p$ est normal, de moyenne $E - p$ et de variance $\tau^2 = V - \sigma_\varepsilon^2$. En complétant le carré dans l'intégrale, on trouve, pour $X$ normal de moyenne $m$ et de variance $\tau^2$ :
+$$\text{moyenne de } \exp\left(-\frac{X^2}{2\sigma^2}\right) \ =\ \sqrt{\frac{\sigma^2}{\sigma^2 + \tau^2}}\ \exp\left(-\frac{m^2}{2(\sigma^2 + \tau^2)}\right) .$$
+Avec $\sigma = \sigma_\varepsilon$, on a $\sigma^2 + \tau^2 = V$. L'utilité de l'informé est donc celle de l'autre, multipliée par $\mathrm e^{ac}\sqrt{\sigma_\varepsilon^2 / V}$, **quel que soit le prix**. Être informé vaut mieux si ce nombre est plus petit que $1$, c'est-à-dire si $c < \frac1{2a}\ln\frac V{\sigma_\varepsilon^2} = I(\lambda)$.
+
+*L'équilibre.* $\varphi$ augmente strictement avec $\lambda$, donc $I$ baisse strictement, de façon continue. Il y a un seul $\lambda$ avec $I(\lambda) = c$. On en tire $1 - \varphi$. Enfin, $\varphi$ ne dépend de $\lambda$ et de $\sigma_x$ que par le rapport $\frac\lambda{\sigma_x}$ : si $\varphi^*$ est fixé, $\lambda^*$ est proportionnel à $\sigma_x$.
+
+*Sans bruit*, $\varphi = 1$ dès que $\lambda > 0$, donc $I(\lambda) = 0 < c$ ; et $I(0) > c$. C'est le saut du @thm-lx-paradoxe.
+:::
+
+::: {#exm-lx-trentecinq}
+## Trente-cinq pour cent
+
+On prend $a = 1$ et toutes les variances égales à $1$. S'informer coûte $0{,}25$. Combien s'informent ? Que dit le prix ? Et si la variance du bruit est divisée par deux ?
+:::
+
+**Résolution.** On calcule $I(\lambda) = \frac12\ln\left(1 + \frac1{1 + \lambda^2}\right)$. Elle va de $I(0) = 0{,}347$ à $I(1) = 0{,}203$ : le coût est entre les deux. $\varphi^* = 1 - (\mathrm e^{0{,}5} - 1) \approx 0{,}351$. Puis $\varphi = \frac{\lambda^2}{1 + \lambda^2}$ donne $\lambda^* = \sqrt{\frac{0{,}351}{0{,}649}} \approx 0{,}736$. *Avec $\sigma_x^2 = 0{,}5$* : $\lambda^* = 0{,}736 \times \sqrt{0{,}5} \approx 0{,}520$.
+
+**Résultat.** $74\,\%$ des gens s'informent, et le prix ne dit que $35\,\%$ de ce qu'ils savent. Avec moitié moins de bruit, ils ne sont plus que $52\,\%$, et le prix en dit **toujours** $35\,\%$ (@fig-lx-normale). Les deux versions du chapitre se rejoignent : c'est le coût de l'information, et non la quantité de bruit, qui décide de ce qu'un prix dit.
+
+::: {#fig-lx-normale}
+
+```{=latex}
+\begin{tikzpicture}[x=9.5cm, y=14cm]
+  \draw[axe] (0,0.05) -- (1.08,0.05) node[right, etiq] {part informée $\lambda$}; \draw[axe] (0,0.05) -- (0,0.39) node[above, etiq] {ce que vaut l'information};
+  \draw[draw=vertA, line width=2pt, domain=0:1, samples=80] plot (\x,{0.5*ln(1+1/(1+\x*\x))}); \draw[draw=violetA, line width=2pt, domain=0:1, samples=80] plot (\x,{0.5*ln(1+1/(1+2*\x*\x))});
+  \draw[draw=orangeA, line width=1.6pt, dashed] (0,0.25) -- (1,0.25); \node[etiq, text=orangeA, anchor=west] at (1.01,0.25) {son coût : $0{,}25$};
+  \foreach \x/\t/\k in {0.736/{0{,}74}/vertA,0.520/{0{,}52}/violetA} {\draw[repere] (\x,0.05) -- (\x,0.25); \node[pt=\k, inner sep=2.6pt] at (\x,0.25) {}; \node[etiq, anchor=north] at (\x,0.044) {$\t$};} \node[etiq, anchor=north] at (1,0.044) {$1$};
+  \node[etiq, anchor=east] at (-0.012,0.347) {$0{,}35$}; \node[etiq, anchor=east] at (-0.012,0.25) {$0{,}25$}; \node[etiq, text=vertA, anchor=west] at (1.01,0.203) {$\sigma_x^2 = 1$}; \node[etiq, text=violetA, anchor=west] at (1.01,0.144) {$\sigma_x^2 = 0{,}5$};
+\end{tikzpicture}
+```
+
+Avec moins de bruit, l'information perd sa valeur plus vite, et moins de gens la paient.
+
+:::
+
+::: {#exm-lx-journee}
+## Une journée de marché
+
+Mêmes nombres, avec $\bar v = 10$. Ce jour-là, $\theta = 11$ et $x = 0{,}5$. Calculer $z$, le prix, et ce que chacun achète.
+:::
+
+**Résolution.** $z = 11 - \frac{0{,}5}{0{,}736} \approx 10{,}32$. Les non-informés attendent $E = 10 + 0{,}351 \times 0{,}32 \approx 10{,}11$, avec $V = 1 + 0{,}649 = 1{,}649$. Les poids de $z$ et de $E$ sont $0{,}736$ et $\frac{0{,}264}{1{,}649} = 0{,}160$. Le prix est $\frac{0{,}736 \times 10{,}32 + 0{,}160 \times 10{,}11}{0{,}896} \approx 10{,}28$. Un informé achète $11 - 10{,}28 = 0{,}72$. Un autre achète $\frac{10{,}11 - 10{,}28}{1{,}649} \approx -0{,}10$ : il vend.
+
+**Résultat.** La nouvelle est très bonne. Le prix monte, mais trop peu, car il y a beaucoup de vendeurs. L'informé en profite. On vérifie : $0{,}736 \times 0{,}72 - 0{,}264 \times 0{,}10 \approx 0{,}5$, la quantité offerte.
+
+## À quoi sert un prix juste ? {#sec-lx-juste}
+
+Jusqu'ici, l'information n'a fait que déplacer de l'argent. Les marchands échangent, la récolte reste la même. Tout ce que l'on a dépensé pour savoir est perdu pour l'ensemble : c'est la proposition du chapitre 1 sur ceux qui « paient pour prendre ». Un prix juste n'a-t-il donc aucune utilité ?
+
+Si, quand quelqu'un **décide** en le regardant.
+
+::: {#exm-lx-moulin}
+## Le moulin
+
+Un meunier peut agrandir son moulin. Il y gagne $50$ si le sac vaut $120$, et y perd $30$ s'il vaut $80$. Il n'échange pas de grain, mais il voit le premier échange de la journée. Six clients sur dix sont informés. Que vaut pour lui ce renseignement gratuit ?
+:::
+
+**Résolution.** *Sans rien savoir* : $\frac12 \times 50 - \frac12 \times 30 = 10$. Il agrandit. *S'il voit un achat à $112$* : la chance d'une bonne récolte est $0{,}8$, et agrandir rapporte $0{,}8 \times 50 - 0{,}2 \times 30 = 34$. *S'il voit une vente à $88$* : $0{,}2 \times 50 - 0{,}8 \times 30 = -14$. Il renonce. Un achat et une vente ont chacun une chance sur deux : il gagne en moyenne $\frac12 \times 34 = 17$.
+
+**Résultat.** Le prix lui rapporte $17 - 10 = 7$. S'il connaissait $v$, il gagnerait $\frac12 \times 50 = 25$, soit $15$ de plus que sans rien savoir. Le prix en donne presque la moitié, à quelqu'un qui n'a rien payé et n'a même rien échangé.
+
+::: {#prp-lx-decision}
+## Ce qu'un prix vaut pour qui décide
+
+Une décision rapporte $G$ si $v = 120$, et fait perdre $L$ si $v = 80$, avec $G > L > 0$. Voir le premier échange de la journée rapporte
+$$\max\left(0,\ \ \frac{(1 + \mu)\,L - (1 - \mu)\,G}4\right) ,$$
+donc rien du tout tant que $\mu \le \dfrac{G - L}{G + L}$.
+
+Dans le marché du @thm-lx-part, avec $K$ décideurs de ce type, l'information produit pour l'ensemble des gens $K$ fois ce gain, **moins** $N\,(20 - c)$. Ce total peut être négatif ou positif.
+:::
+
+::: {.proof}
+Sans renseignement, on agit, et l'on gagne $\frac{G - L}2 > 0$. Un achat rend l'action encore meilleure. Une vente laisse une chance $\frac{1 - \mu}2$ que $v = 120$ : agir rapporterait alors $\frac{(1 - \mu)\,G - (1 + \mu)\,L}2$. Si c'est positif, on agit toujours, et le renseignement ne sert à rien (chapitre 1). Sinon, on renonce après une vente, une fois sur deux, et l'on évite cette perte : le gain est la moitié de son opposé.
+
+Pour l'ensemble, les échanges ne font que déplacer de l'argent (@prp-lx-transfert). Il reste ce que gagnent les décideurs, et ce que les informés ont dépensé, $N\,(20 - c)$. L'exemple suivant montre les deux signes.
+:::
+
+::: {#fig-lx-moulin}
+
+```{=latex}
+\begin{tikzpicture}[x=9cm, y=0.25cm]
+  \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {part $\mu$ d'informés}; \draw[axe] (0,0) -- (0,17.5) node[above, etiq] {ce que le prix rapporte au meunier};
+  \draw[draw=orangeA, line width=2.2pt] (0,0) -- (0.25,0) -- (1,15); \draw[repere] (0.6,0) -- (0.6,7) -- (0,7); \draw[repere] (1,0) -- (1,15) -- (0,15); \node[pt=orangeA, inner sep=2.6pt] at (0.6,7) {};
+  \node[etiq, anchor=north] at (0.25,-0.3) {$0{,}25$}; \node[etiq, anchor=north] at (0.6,-0.3) {$0{,}6$}; \node[etiq, anchor=north] at (1,-0.3) {$1$}; \node[etiq, anchor=east] at (-0.012,7) {$7$}; \node[etiq, anchor=east] at (-0.012,15) {$15$};
+  \node[etiq, align=left, anchor=south west] at (0.012,1) {il agrandirait\\ de toute façon};
+\end{tikzpicture}
+```
+
+Un prix qui en dit trop peu ne change aucune décision, et ne vaut rien.
+
+:::
+
+::: {#exm-lx-trop}
+## Trop, ou pas assez
+
+Un seul client pressé vient chaque jour, et s'informer coûte $8$. Faire le compte pour l'ensemble des gens, avec un moulin, puis dix. S'informer coûte maintenant $25$ : que se passe-t-il, avec dix moulins ? Que pourrait faire la commune ?
+:::
+
+**Résolution.** *Coût $8$.* On a $\mu = 0{,}6$, et les informés dépensent $1 \times 12 = 12$. Avec un moulin : $7 - 12 = -5$. Avec dix : $70 - 12 = 58$. *Coût $25$.* Personne ne s'informe, puisqu'on ne peut gagner plus de $20$. Le prix est muet, et les moulins agrandissent toujours. Pourtant, si l'on connaissait $v$, ils gagneraient $10 \times 15 = 150$ de plus.
+
+**Résultat.** Dans le premier cas, on s'informe **trop** : on dépense $12$ pour produire $7$. Dans le dernier, on ne s'informe **pas assez** : personne ne dépense $25$ pour produire $150$. La commune peut payer quelqu'un $25$, et afficher ce qu'il a vu sur la porte du marché. L'intérêt de celui qui s'informe et l'intérêt de tous n'ont aucune raison de coïncider (@fig-lx-orgaider).
+
+::: {#fig-lx-orgaider}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Des gens dépensent pour savoir avant\\ les autres. Faut-il les aider, ou les freiner ?};
+  \node[decision, below=of a] (b) {Quelqu'un décide-t-il\\ en lisant le prix ?};
+  \node[decision, below=of b] (c) {Le prix en dit-il assez\\ pour changer sa décision ?};
+  \node[boite=vertA, text width=66mm, below=of c] (d) {\textbf{Oui}\\ Comparer ce qu'il y gagne à ce qui est dépensé};
+  \node[boite=rougeA, text width=43mm, right=of b] (r1) {\textbf{Non :} une course.\\ La freiner ne coûte\\ rien à personne};
+  \node[boite=bleuA, text width=43mm, right=of c] (r2) {\textbf{Non :} publier\\ soi-même la nouvelle,\\ gratuite et pour tous};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {oui} (d);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {non} (r2);
+\end{tikzpicture}
+```
+
+Organigramme : aider ceux qui s'informent, ou les freiner ?
+
+:::
+
+## Quand le prix se tait {#sec-lx-silence}
+
+Un prix est **un** nombre. Il ne peut pas répondre à deux questions à la fois. Or un prix élevé peut venir d'une bonne récolte, ou d'une foule d'acheteurs pressés.
+
+Reprenons le marché de la récolte, où l'on choisit une quantité, avec une moitié d'informés. Ajoutons des gens pressés : pour chaque marchand, ils achètent en moyenne $h$ sacs, ou en vendent $h$, une chance sur deux, sans lien avec $v$. On note $x = h$ ou $x = -h$ cette demande. Personne ne l'observe, pas même les informés. Il y a quatre situations. Si tous connaissaient $v$, on aurait $v - p + x = 0$, donc $p = v + x$.
+
+::: {#exm-lx-cent}
+## Cent, dans les deux sens
+
+On prend $h = 10$. Vérifier que la règle suivante est un équilibre où chacun lit le prix :
+
+| | acheteurs pressés ($x = 10$) | vendeurs pressés ($x = -10$) |
+|:-------------------|:-----------------:|:-----------------:|
+| **bonne récolte** ($120$) | $130$ | $100$ |
+| **mauvaise récolte** ($80$) | $100$ | $70$ |
+:::
+
+**Résolution.** *À $130$ et à $70$*, on reconnaît la situation : tout le monde connaît $v$, et $v + x$ est bien le prix. *À $100$*, un ignorant hésite entre deux situations aussi probables. Il attend $100$, et n'échange pas. Bonne récolte : les informés achètent $\frac12 \times 20 = 10$ sacs, et les pressés en vendent $10$. Mauvaise récolte : l'inverse. Les échanges se compensent.
+
+**Résultat.** Une fois sur deux, le prix est $100$, comme si de rien n'était. Une grande nouvelle est cachée derrière une grande vente. L'ignorant qui conclut « il ne se passe rien » se trompe : il se passe **deux** choses.
+
+::: {#prp-lx-silence}
+## Un prix, deux inconnues
+
+Dans ce marché, avec une moitié d'informés et $h > 0$ :
+
+1. si $h \ne 20$, la règle $p = v + x$ est un équilibre, et elle dit tout ;
+2. si $h = 10$, il y a **aussi** l'équilibre de l'@exm-lx-cent, où le prix se tait une fois sur deux ;
+3. si $h = 20$, il n'y a **aucun** équilibre où chacun lit le prix.
+
+Il n'y en a pas d'autre.
+:::
+
+::: {.proof}
+Notons $E$ ce qu'attend un ignorant qui voit le prix. L'équilibre demande $\frac12\,(v - p) + \frac12\,(E - p) + x = 0$, donc $p = \frac v2 + \frac E2 + x$.
+
+*Quand deux situations peuvent-elles avoir le même prix ?* Elles ont alors le même $E$, donc le même $\frac v2 + x$. Les quatre valeurs de $\frac v2 + x$ sont $60 + h$, $60 - h$, $40 + h$ et $40 - h$. Comme $h > 0$, les seules qui peuvent être égales sont $60 - h$ et $40 + h$, et cela demande $h = 10$.
+
+*Si $h \ne 10$*, les quatre prix sont donc différents. Le prix dit tout, $E = v$, et $p = v + x$. Mais il faut que ces prix soient vraiment différents. $120 - h = 80 + h$ si et seulement si $h = 20$. Si $h \ne 20$, c'est un équilibre, et le seul. Si $h = 20$, il y a contradiction, et aucun équilibre.
+
+*Si $h = 10$*, soit les quatre prix sont différents, et l'on a $130$, $110$, $90$, $70$ ; soit les deux situations du milieu ont le même prix, et c'est l'@exm-lx-cent.
+:::
+
+Le troisième cas est curieux. Si les gens **pensent** que le prix parle, ils agissent d'une façon qui donne $100$ dans les deux situations, et il se tait. S'ils pensent qu'il se tait, il prend deux valeurs, $90$ et $110$, et il parle. Kreps a publié en 1977 un cas où aucun équilibre n'existe ; le nôtre est du même genre. C'est aussi le « presque » de Radner : il suffit de changer un peu $h$ pour que l'équilibre revienne.
+
+::: {#exm-lx-second}
+## Un second prix
+
+Toujours avec $h = 20$. Au coin de la place, on loue des charrettes. Leur prix monte les jours où les acheteurs pressés sont nombreux, et baisse les autres jours. Chacun peut le voir. Que devient le marché ?
+:::
+
+**Résolution.** Le prix des charrettes révèle $x$. Un ignorant qui voit $100$ pour l'orge calcule $v = p - x$ : si les pressés vendent, $100 + 20 = 120$ ; s'ils achètent, $100 - 20 = 80$. Il connaît $v$, et la règle $p = v + x$ se confirme.
+
+**Résultat.** Le prix de l'orge est toujours $100$, mais il est redevenu lisible. Deux inconnues, deux prix. Un prix se lit rarement seul (@fig-lx-orglire).
+
+::: {#fig-lx-orglire}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Un prix monte.\\ Que peut-on en conclure ?};
+  \node[decision, below=of a] (b) {Quelqu'un pouvait-il\\ savoir quelque chose ?};
+  \node[decision, below=of b] (c) {Les besoins ont-ils pu\\ changer en même temps ?};
+  \node[boite=vertA, text width=66mm, below=of c] (d) {\textbf{Non}\\ C'est une nouvelle : réviser son avis};
+  \node[boite=grisA, text width=43mm, right=of b] (r1) {\textbf{Non :} des besoins,\\ et rien de plus};
+  \node[boite=orangeA, text width=43mm, right=of c] (r2) {\textbf{Oui :} deux inconnues.\\ Chercher un second prix,\\ ou les quantités};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2);
+\end{tikzpicture}
+```
+
+Organigramme : que lit-on dans un prix qui bouge ?
+
+:::
+
+## Regards et données {#sec-lx-regards}
+
+::: {.donnees titre="Le jus d'orange et le gel"}
+Aux États-Unis, les oranges à jus poussaient surtout dans une petite région de Floride. Une nuit de gel détruit la récolte. Le prix du jus à terme devrait donc suivre la météo.
+
+En 1984, Richard Roll fait le compte [@Roll1984]. Les surprises de la météo n'expliquent qu'une petite part des mouvements du prix. On en a souvent conclu que les prix bougent sans raison.
+
+En 2007, Jacob Boudoukh et ses collègues reprennent la question [@BoudoukhEtAl2007]. Ils ne regardent la température que là où elle compte : près du gel. Ces jours-là sont rares, moins de $4{,}5\,\%$ des jours d'hiver. Mais ils portent les deux tiers de la variabilité de tout l'hiver (@fig-lx-gel), et leur modèle en explique alors environ la moitié.
+
+**Lecture.** Le marché est le même, et la conclusion s'est retournée. On demandait à la météo d'expliquer le prix des jours où elle n'avait rien à dire. Avant d'affirmer qu'un prix ne reflète rien, il faut savoir ce qu'il **devrait** refléter, et quand. L'autre moitié reste inexpliquée.
+:::
+
+::: {#fig-lx-gel}
+
+```{=latex}
+\begin{tikzpicture}[x=0.095cm, y=1.1cm]
+  \fill[bleuA!75] (0,1) rectangle (4.5,1.6); \fill[grisA!25] (4.5,1) rectangle (100,1.6); \fill[bleuA!75] (0,0) rectangle (66.7,0.6); \fill[grisA!25] (66.7,0) rectangle (100,0.6);
+  \node[etiq, anchor=east] at (-1.5,1.3) {jours d'hiver}; \node[etiq, anchor=east] at (-1.5,0.3) {variabilité du prix}; \node[etiq, anchor=west] at (6,1.3) {moins de $4{,}5\,\%$}; \node[etiq, text=white] at (33,0.3) {deux tiers}; \node[etiq] at (83,0.3) {un tiers}; \node[etiq, anchor=east] at (99,1.3) {les autres jours};
+  \draw[axe] (0,-0.25) -- (106,-0.25); \foreach \x in {0,50,100} \node[etiq, anchor=north] at (\x,-0.3) {$\x\,\%$}; \node[etiq, text=bleuA, anchor=south west] at (0,1.65) {jours proches du gel};
+\end{tikzpicture}
+```
+
+Quelques jours de gel font l'essentiel des mouvements de l'hiver, d'après le résumé de l'article de 2007.
+
+:::
+
+::: {.donnees titre="Un matin de janvier"}
+Le 28 janvier 1986, la navette Challenger explose peu après son départ. Les sept membres de l'équipage meurent. Quatre entreprises cotées en bourse avaient fourni les principaux éléments. Michael Maloney et Harold Mulherin ont étudié leurs cours, minute par minute [@MaloneyMulherin2003 ; chiffres d'après la présentation de @Gross2003].
+
+Les quatre cours baissent aussitôt. Le soir, trois d'entre eux ont perdu de $2$ à $3\,\%$. Le quatrième, celui de Morton Thiokol, a perdu près de $12\,\%$. Personne ne connaissait encore la cause. En juin, la commission d'enquête désigne un joint des fusées fabriquées par Morton Thiokol.
+
+**Comment le marché le savait-il ?** Les auteurs ont cherché, et n'ont pas trouvé. Ils n'ont repéré ni gros gains, ni échanges par lesquels la nouvelle serait entrée dans le prix.
+
+**Prudence.** C'est **un** événement, que l'on raconte parce qu'il est frappant. On parle moins des jours où les marchés désignent le mauvais coupable. Et Morton Thiokol pouvait souffrir davantage pour une autre raison, par exemple si elle dépendait plus de la navette.
+:::
+
+::: {.donnees titre="Un marché dans une salle"}
+Charles Plott et Shyam Sunder créent des marchés en laboratoire [@PlottSunder1988]. Chaque participant reçoit un morceau du secret, comme avec la pluie et les criquets. Mis ensemble, les morceaux donnent la vérité.
+
+Ils essaient trois formes de marché. Quand tous les participants ont les mêmes préférences, le prix rassemble bien les morceaux. Quand on échange un titre pour **chaque** situation possible, aussi. Mais avec un seul titre et des gens aux préférences différentes, il échoue.
+
+**Lecture.** La théorie prévoyait la même chose dans les trois cas. Le résultat ressemble à celui de la section [-@sec-lx-silence] : si le prix peut monter parce que l'un **sait**, ou parce que l'autre **aime** davantage, il devient difficile à lire. Avec plusieurs prix, on s'y retrouve.
+:::
+
+::: {.critique titre="Ce que le prix ne dit pas"}
+**Il ne compte pas les voix, mais l'argent.** Celui qui n'a rien n'a pas d'influence sur le prix, même s'il sait. Le berger qui a vu les criquets n'a peut-être pas de quoi acheter un sac.
+
+**Tout le monde lit bien.** Nos marchands connaissent la règle qui lie le prix aux nouvelles, et ne se trompent jamais dans leurs calculs. C'est beaucoup demander. Dans le modèle, ils n'apprennent pas cette règle : ils la savent.
+
+**Qui paie ?** Dans notre marché, celui qui se lève tôt vit aux dépens de la veuve. « Le marché découvre la vérité » et « des gens informés prennent l'argent des autres » sont deux façons de dire la même chose. La loi interdit d'ailleurs souvent d'échanger quand on a appris la nouvelle grâce à sa place, et non grâce à son travail.
+
+**Un prix peut diffuser une erreur.** Si beaucoup lisent le prix, et peu regardent les champs, une erreur du début peut se répandre. Ici, le bruit finissait par se corriger, car les informés continuaient de regarder la récolte. Le chapitre 12 montrera ce qui arrive quand chacun préfère regarder les autres.
+:::
+
+## Sur ordinateur {#sec-lx-numerique}
+
+### L'étain, les deux prix, et la part informée
+
+On retrouve les nombres des trois premiers modèles, puis ceux du marché normal.
+
+```{r}
+#| label: lx-prix-r
+demandes <- function(p) c(35 - p / 2, 40 - p / 2, 45 - p)
+prix_etain <- function(offre) uniroot(function(p) sum(demandes(p)) - offre, c(0, 45), tol = 1e-10)$root
+sapply(c(60, 40), prix_etain)
+# attendu : 30 40
+B <- function(x) sum(c(70, 80, 45) * x - c(1, 1, 0.5) * x^2)      # bénéfices
+round(c(B(demandes(40)), B(demandes(30) * 2 / 3)), 1)
+# attendu : 2237.5 2211.1
+
+prix <- function(mu, pi = 0.5) {                  # les deux prix du marchand
+  h <- (1 + mu) / 2                               # chance d'un achat si v = 120
+  c(A = 80 + 40 * pi * h / (pi * h + (1 - pi) * (1 - h)),
+    B = 80 + 40 * pi * (1 - h) / (pi * (1 - h) + (1 - pi) * h))
+}
+prix(0.6)
+# attendu : 112 88
+r <- 1.6 / 0.4; k <- 1:4
+round(80 + 40 * r^k / (1 + r^k), 1)               # après k achats de plus que de ventes
+# attendu : 112.0 117.6 119.4 119.8
+gain <- function(mu) (120 - prix(mu)[["A"]] + prix(mu)[["B"]] - 80) / 2
+uniroot(function(mu) gain(mu) - 8, c(0, 0.99), tol = 1e-10)$root
+# attendu : 0.6
+
+phi <- function(l, bruit = 1) l^2 / (l^2 + bruit)            # a = 1, variances 1
+vaut <- function(l, bruit = 1) log(1 + 1 - phi(l, bruit)) / 2
+part <- function(bruit) uniroot(function(l) vaut(l, bruit) - 0.25, c(0, 1), tol = 1e-10)$root
+l <- sapply(c(1, 0.5, 0.1), part)
+round(rbind(part = l, dit = phi(l, c(1, 0.5, 0.1))), 3)
+# attendu : 0.736 0.520 0.233 0.351 0.351 0.351
+```
+
+### Des marchés tirés au sort
+
+On ne donne à l'ordinateur ni équilibre, ni théorème. D'abord, un million de clients passent devant un marchand qui affiche $112$ et $88$. Ensuite, on compte les clients qu'il faut pour être sûr à $95\,\%$.
+
+```{python}
+#| label: lx-clients-python
+import numpy as np
+rng = np.random.default_rng(11)
+
+n = 1_000_000
+v = rng.choice([80, 120], n)
+informe = rng.random(n) < 0.6
+achete = np.where(informe, v == 120, rng.random(n) < 0.5)
+gain = np.where(achete, v - 112, 88 - v)          # gain du client
+print(round(gain[informe].mean(), 1), round(gain[~informe].mean(), 1), round(-gain.mean(), 1))
+# attendu : 8.0 -12.0 0.0
+
+def clients(mu, seuil, n=200_000):                # la vérité est 120
+    k, t, actif = np.zeros(n, int), np.zeros(n, int), np.ones(n, bool)
+    while actif.any():
+        i = np.flatnonzero(actif)
+        k[i] += np.where(rng.random(i.size) < (1 + mu) / 2, 1, -1)
+        t[i] += 1
+        actif[i] = abs(k[i]) < seuil
+    return t.mean(), 100 * (k < 0).mean()
+
+for mu, seuil in ((0.6, 3), (0.2, 8)):
+    t, faux = clients(mu, seuil)
+    print(mu, round(t, 1), round(faux, 1))
+# attendu : 0.6 4.8 1.5 0.2 37.0 3.7
+```
+
+Le dernier nombre de chaque ligne est la part des matinées, en pour cent, où le marchand est presque sûr, **et se trompe**. Voici enfin le marché normal. On tire deux millions de journées, et l'on compare la satisfaction de ceux qui paient et de ceux qui ne paient pas.
+
+```{python}
+#| label: lx-normale-python
+theta, eps, x = rng.standard_normal((3, 2_000_000))
+
+def marche(l, c=0.25):
+    phi = l**2 / (l**2 + 1)
+    V = 2 - phi
+    z = theta - x / l
+    E = phi * z                                   # moyenne de départ : 0
+    p = (l * z + (1 - l) / V * E) / (l + (1 - l) / V)
+    paie = (theta - p) * (theta + eps - p) - c    # gain de l'informé
+    libre = (E - p) / V * (theta + eps - p)
+    surs = [-np.log(np.exp(-w).mean()) for w in (paie, libre)]   # sommes sûres équivalentes
+    return surs[0] - surs[1], np.corrcoef(p, theta)[0, 1]**2
+
+for l in (0.4, 0.736, 1.0):
+    ecart, dit = marche(l)
+    print(l, round(ecart, 2), round(dit, 2))
+# attendu : 0.4 0.06 0.14 0.736 0.00 0.35 1.0 -0.05 0.50
+```
+
+**Ce que montrent les nombres.** Avec $40\,\%$ d'informés, mieux vaut payer. Avec tout le monde, mieux vaut s'abstenir. À $73{,}6\,\%$, les deux se valent. Et le carré de la corrélation entre le prix et $\theta$ est bien $0{,}35$ : c'est ce que dit le prix.
+
+## Synthèse {#sec-lx-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Un prix rassemble des savoirs dispersés.** Si chacun ne connaît que ses propres besoins, un seul nombre suffit à bien partager un bien.
+- **Un prix est une nouvelle.** Dans un marché sans bruit, un seul informé suffit à renseigner tout le monde.
+- **Le paradoxe.** S'il disait tout, personne ne paierait pour savoir, et il n'aurait rien à dire. Si s'informer coûte, mais pas trop, il n'y a alors aucun équilibre.
+- **Le bruit rend l'information possible.** L'écart entre prix d'achat et prix de vente mesure la crainte du mieux informé.
+- **C'est le coût de l'information qui décide** de ce que dit le prix, et non la quantité de bruit. Plus de bruit attire plus d'informés.
+- **Ce que gagnent les informés vient des autres**, et part en frais. Un prix juste n'est utile à tous que s'il change des décisions.
+- **Un prix ne répond pas à deux questions à la fois.** Il faut alors un second prix.
+:::
+
+La @fig-lx-demonstrations montre l'ordre des démonstrations, et le @tbl-lx-methodes rassemble les méthodes.
+
+::: {#fig-lx-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=bleuA, text width=37mm] (a1) {\textbf{Le prix trahit}\\ le secret};
+  \node[boite=rougeA, text width=37mm, right=of a1] (b1) {\textbf{Le paradoxe}};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Marché normal :}\\ combien s'informent};
+  \node[boite=vertA, text width=37mm, below=of a1] (a2) {\textbf{L'écart}};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Les uns gagnent,}\\ les autres perdent};
+  \node[boite=vertA, text width=37mm, below=of c1] (c2) {\textbf{Combien}\\ s'informent ?};
+  \node[boite=vertA, text width=37mm, below=of a2] (a3) {\textbf{Client}\\ après client};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {\textbf{Un prix}\\ pour décider};
+  \node[boite=grisA, text width=37mm, below=of c2] (c3) {\textbf{Un seul nombre ;}\\ le prix en sait plus ;\\ un prix, deux inconnues};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a2) -- (a3); \draw[fleche] (b2) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Le résultat sur le marché normal utilise aussi « ce que l'on lit dans le prix ». Les trois résultats du dernier cadre se démontrent directement.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Que dit le prix ? | Le calculer comme si tous savaient, et voir s'il change (@exm-lx-criquets) | --- |
+| Quels prix afficher ? | Compter les clients dans chaque cas (@exm-lx-sixdix) | `prix()` |
+| Combien s'informent ? | Gain d'un informé $=$ coût (@exm-lx-huit) | `gain()` |
+| Après plusieurs échanges ? | $r^k$, avec $r = \frac{1+\mu}{1-\mu}$ (@exm-lx-trois) | `clients()` |
+| Avec des lois normales ? | $\varphi^*$ d'abord, $\lambda^*$ ensuite (@exm-lx-trentecinq) | `part()`, `marche()` |
+| Le prix est-il utile ? | Change-t-il une décision ? (@exm-lx-moulin) | --- |
+
+: Méthodes du chapitre {#tbl-lx-methodes}
+
+::: {.passerelles}
+- ***Théorie des jeux*, chapitre 8.** Ce que chacun sait que l'autre sait ; pourquoi l'on ne parie pas entre gens prudents.
+- ***Microéconomie avancée*, chapitre 9.** Les prix des titres, quand tous savent la même chose.
+- **Chapitre 1.** La valeur d'une source ; payer pour prendre.
+- **Chapitre 2.** Le même paradoxe, chez les acheteurs qui comparent.
+- **Chapitre 4.** La crainte du mieux informé, qui vidait le marché ; ici, elle écarte deux prix.
+- **Chapitre 12.** Suivre les autres : au lieu de lire un prix, on regarde ce que font les gens.
+:::
+
+**Retour au problème.** *Un prix peut-il dire tout ce que chacun sait ?* Il peut dire plus que ce que sait n'importe lequel d'entre nous. Mais il ne peut pas tout dire **et** faire vivre ceux qui le renseignent. Le marchand du début a raison de regarder le prix, au lieu de se lever à quatre heures. Son voisin a raison de se lever, puisque des gens pressés le paient sans le savoir. Et si tous deux ont raison, c'est que le prix n'est pas parfait. Il vit de ses défauts.
+
+## Questions de compréhension {#sec-lx-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Un prix ne peut pas en savoir plus que le mieux informé des marchands. »
+
+*Réponse.* Faux. Avec la pluie et les criquets, il atteint une valeur que personne n'attendait (@exm-lx-criquets).
+
+**Question 2.** « Si le prix dit tout, le marché est en équilibre parfait. »
+
+*Réponse.* Non, si s'informer coûte. Personne ne paierait plus, et le prix n'aurait plus rien à dire (@thm-lx-paradoxe).
+
+**Question 3.** « L'écart entre les deux prix est le bénéfice du marchand. »
+
+*Réponse.* Pas ici. Il ne gagne rien en moyenne : l'écart compense ce que lui prennent les informés (@prp-lx-transfert).
+
+**Question 4.** « Plus il y a de gens qui échangent au hasard, moins le prix est fiable. »
+
+*Réponse.* Pas à l'équilibre. Ils attirent plus d'informés, et le prix en dit autant (@thm-lx-part).
+
+**Question 5.** « Un prix plus juste est toujours une bonne chose pour l'ensemble des gens. »
+
+*Réponse.* Non. S'il ne change aucune décision, ce que l'on a dépensé pour le rendre juste est perdu (@prp-lx-decision).
+
+**Question 6.** « Le prix n'a pas bougé : il ne s'est rien passé. »
+
+*Réponse.* Ou bien il s'est passé deux choses qui se cachent l'une l'autre (@exm-lx-cent).
+
+## Exercices corrigés {#sec-lx-exercices}
+
+Tous les nombres sont fictifs. « La récolte » est l'exemple principal : $v = 120$ ou $80$, une chance sur deux. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Un prix qui raconte
+
+::: {#exr-lx-01}
+## Deux boulangers
+
+Deux boulangers demandent $50 - p$ et $30 - \frac p2$ sacs de farine. L'offre passe de $50$ à $35$. Trouver les deux prix, et ce que chacun utilise.
+:::
+
+**Solution.** $80 - 1{,}5\,p = 50$ donne $p = 20$, et $30$ et $20$ sacs. $80 - 1{,}5\,p = 35$ donne $p = 30$, et $20$ et $15$ sacs. Le premier cède $10$ sacs, le second $5$.
+
+::: {#exr-lx-02}
+## Moitié-moitié
+
+Dans l'exercice précédent, on demande plutôt à chacun de céder $7{,}5$ sacs. Que perd-on ?
+:::
+
+**Solution.** Ils ont $22{,}5$ et $12{,}5$ sacs, au lieu de $20$ et $15$. Les bénéfices marginaux sont $50 - x$ et $60 - 2x$. Ils valent $30$ tous deux au bon partage. En déplaçant $2{,}5$ sacs, on perd $\frac12\,(1 + 2) \times 2{,}5^2 \approx 9{,}4$.
+
+::: {#exr-lx-03}
+## Peu importe la cause
+
+L'offre reste de $50$ sacs, mais le premier boulanger, qui a de nouveaux clients, demande maintenant $65 - p$. Que fait le second ? Comparer avec l'exercice 1.
+:::
+
+**Solution.** $95 - 1{,}5\,p = 50$ : $p = 30$. Le second utilise $15$ sacs, comme lorsque l'offre avait baissé. Pour lui, les deux histoires ont le même prix, donc la même réponse. C'est ce que voulait dire Hayek : on n'a pas besoin de savoir **pourquoi** un bien est devenu rare.
+
+### Lire un prix
+
+::: {#exr-lx-04}
+## Un sur quatre
+
+Dans la récolte, un marchand sur quatre est informé. Quels sont les prix si les autres ne réfléchissent pas ? Et s'ils lisent le prix ?
+:::
+
+**Solution.** Sans réfléchir, $p = \frac14\,v + \frac34 \times 100$ : $105$ ou $95$. En lisant : $120$ ou $80$. Un petit mouvement suffit à trahir le secret.
+
+::: {#exr-lx-05}
+## Ce que coûte de ne pas lire
+
+Avec les prix $105$ et $95$ de l'exercice précédent, combien gagne un informé ? Combien perd un ignorant ? Et un ignorant qui serait le seul à lire le prix ?
+:::
+
+**Solution.** Si $v = 120$, l'informé prend $15$ sacs et gagne $\frac12 \times 15^2 = 112{,}5$. L'ignorant prend $-5$ sacs : $-5 \times 15 - 12{,}5 = -87{,}5$. L'autre cas est symétrique. Celui qui lit seul devine $v$, et gagne $112{,}5$ comme l'informé, sans rien payer.
+
+::: {#exr-lx-06}
+## Une bonne et une mauvaise nouvelle
+
+Dans l'@exm-lx-criquets, il a plu, et il y a des criquets. Le prix est $100$. Que conclut celui qui connaît la pluie ? A-t-il encore envie d'échanger ?
+:::
+
+**Solution.** Il attendait $110$, et voit $100$. Si l'autre nouvelle était bonne, le prix serait $120$. Il en conclut qu'il y a des criquets, et que le sac vaut $100$. Il n'échange pas. Il a appris une mauvaise nouvelle sans que personne ne la lui dise.
+
+::: {#exr-lx-07}
+## Ce que personne ne sait
+
+Un sac vaudra $60$, $100$ ou $140$, avec la même chance. La moitié des marchands sait seulement si la récolte est perdue ($60$) ou non. Quel est le prix quand chacun le lit ? Dit-il tout ?
+:::
+
+**Solution.** Il vaut $60$ si elle est perdue, et $120$ sinon, la moyenne de $100$ et $140$. Il dit tout au sens de la @def-lx-toutdit : tout ce que quelqu'un sait. Mais le sac vaudra $100$ ou $140$, jamais $120$. Un prix juste n'est pas un prix qui tombe juste.
+
+### Le paradoxe
+
+::: {#exr-lx-08}
+## Une récolte plus risquée
+
+Un sac vaudra $130$ ou $70$, une chance sur deux. Que vaut l'information si personne ne l'a ? Pour quels coûts n'y a-t-il pas d'équilibre ?
+:::
+
+**Solution.** $\frac12 \times 30^2 = 450$. Il n'y a pas d'équilibre si $0 < c < 450$. Plus la récolte est incertaine, plus le problème est fréquent.
+
+::: {#exr-lx-09}
+## Une chance sur quatre
+
+Un sac vaudra $120$ avec une chance sur quatre, $80$ sinon. Même question.
+:::
+
+**Solution.** La moyenne est $90$, et l'on gagnerait $\frac12\,(v - 90)^2$ : $450$ une fois sur quatre, $50$ sinon. En moyenne, $112{,}5 + 37{,}5 = 150$. Pas d'équilibre si $0 < c < 150$. C'est toujours la moitié de la variance.
+
+::: {#exr-lx-10}
+## Le journal gratuit
+
+Dans la récolte sans gens pressés, l'État paie quelqu'un $150$ pour connaître $v$, et l'annonce à tous avant le marché. Quel est le prix ? Qui y gagne ? Est-ce une bonne dépense ?
+:::
+
+**Solution.** Le prix est $v$, et personne n'échange. Personne n'y gagne **dans ce marché** : avant l'annonce, tous attendaient $100$, et n'échangeaient pas non plus. La dépense est perdue, sauf si quelqu'un, comme le meunier, décide en voyant le prix.
+
+::: {#exr-lx-11}
+## Les guides de voyage
+
+Dans une ville, tous les touristes suivent le même guide, qui dit où l'on mange bien. L'auteur du guide propose d'arrêter ses visites, et de recommander les restaurants où il y a du monde. Où est le problème ?
+:::
+
+**Solution.** Il y a du monde là où le guide l'a dit. S'il lit la foule, et que la foule le lit, plus personne ne goûte les plats. C'est le paradoxe : une source ne peut pas vivre en se lisant elle-même. (Le chapitre 12 reprendra cette idée.)
+
+### Le bruit
+
+::: {#exr-lx-12}
+## Trois sur dix
+
+Trois clients sur dix sont informés. Quels prix ? Que gagne un informé, que perd un pressé ?
+:::
+
+**Solution.** $A = 106$, $B = 94$. L'informé gagne $14$, le pressé perd $6$. On vérifie : $0{,}3 \times 14 = 0{,}7 \times 6 = 4{,}2$.
+
+::: {#exr-lx-13}
+## Un réveil à cinq
+
+S'informer coûte $5$, et $40$ clients pressés viennent chaque jour. Part et nombre d'informés, prix, et bilan de la journée.
+:::
+
+**Solution.** $\mu^* = 0{,}75$, et $I = 40 \times \frac{15}5 = 120$. Les prix sont $115$ et $85$. Les pressés perdent $40 \times 15 = 600$, et les informés dépensent $120 \times 5 = 600$. Quand l'information devient moins chère, le prix en dit plus, et les pressés paient **plus** cher.
+
+::: {#exr-lx-14}
+## La saison des achats
+
+Six clients sur dix sont informés. Mais, en cette saison, trois pressés sur quatre achètent. Quels prix ? Pourquoi ne sont-ils plus symétriques ?
+:::
+
+**Solution.** Si $v = 120$, un client achète avec une chance de $0{,}6 + 0{,}4 \times 0{,}75 = 0{,}9$ ; si $v = 80$, de $0{,}3$. Après un achat, la chance de $120$ est $\frac{0{,}9}{1{,}2} = 0{,}75$ : $A = 110$. Après une vente, $\frac{0{,}1}{0{,}1 + 0{,}7} = 0{,}125$ : $B = 85$. Un achat étonne moins, donc apprend moins. Une vente surprend, et fait davantage bouger le prix.
+
+::: {#exr-lx-15}
+## Achat, achat, vente
+
+Six clients sur dix sont informés. Le marchand voit deux achats, puis une vente. Quelle est sa valeur attendue ? Quels prix affiche-t-il au client suivant ?
+:::
+
+**Solution.** $k = 1$ : la chance est $\frac45$, et la valeur $112$. Au suivant, un achat donnerait $k = 2$, donc $A = 117{,}6$ ; une vente donnerait $k = 0$, donc $B = 100$.
+
+::: {#exr-lx-16}
+## Un marchand optimiste
+
+Le marchand pense que $v = 120$ trois fois sur quatre. La moitié des clients est informée. Quels prix ? Vérifier qu'il attend en moyenne la valeur dont il est parti.
+:::
+
+**Solution.** Un achat multiplie le rapport $3$ par $\frac{1{,}5}{0{,}5} = 3$ : la chance est $\frac9{10}$, et $A = 116$. Une vente le divise par $3$ : une chance sur deux, et $B = 100$. Un client achète avec une chance de $0{,}75 \times 0{,}75 + 0{,}25 \times 0{,}25 = 0{,}625$. La moyenne est $0{,}625 \times 116 + 0{,}375 \times 100 = 110 = 80 + 0{,}75 \times 40$.
+
+::: {#exr-lx-17}
+## Interdire aux initiés
+
+Six clients sur dix sont informés. Parmi eux, beaucoup le sont grâce à leur poste. Une loi leur interdit d'échanger, et la part des informés tombe à deux sur dix. Que gagne un client pressé ? Que perd le meunier de l'@exm-lx-moulin ?
+:::
+
+**Solution.** Un pressé perd $4$ au lieu de $12$ : il gagne $8$. Le meunier perdait tout intérêt au prix dès que $\mu \le 0{,}25$ : il perd ses $7$. La loi protège ceux qui échangent, et rend le prix moins bavard. Avec beaucoup de clients pressés et peu de décideurs, elle est bonne ; dans le cas contraire, il faut faire le compte.
+
+### Lois normales
+
+::: {#exr-lx-18}
+## Trente centimes
+
+Dans l'@exm-lx-trentecinq, s'informer coûte $0{,}3$. Que dit le prix ? Combien s'informent ?
+:::
+
+**Solution.** $\varphi^* = 1 - (\mathrm e^{0{,}6} - 1) \approx 0{,}178$, et $\lambda^* = \sqrt{\frac{0{,}178}{0{,}822}} \approx 0{,}465$. Un coût un peu plus élevé réduit de moitié ce que dit le prix.
+
+::: {#exr-lx-19}
+## Des gens plus craintifs
+
+Toutes les variances valent $1$, mais $a = 2$, et $c = 0{,}1$. La formule donne $\varphi^* \approx 0{,}508$. Quel $\lambda$ faudrait-il ? Que se passe-t-il ?
+:::
+
+**Solution.** Ici, $\varphi = \frac{\lambda^2}{\lambda^2 + 4}$, donc $\lambda = 2\sqrt{\frac{0{,}508}{0{,}492}} \approx 2{,}03$ : impossible. Avec $\lambda = 1$, $\varphi = 0{,}2$, et $I(1) = \frac14\ln 1{,}8 \approx 0{,}147 > 0{,}1$. Tout le monde s'informe, et le prix ne dit que $20\,\%$. Les gens craintifs échangent peu, et leur savoir passe mal dans le prix.
+
+::: {#exr-lx-20}
+## Trop cher
+
+Dans l'@exm-lx-trentecinq, $c = 0{,}4$. Combien s'informent ? Avec $\bar v = 10$, quel est le prix quand $x = 0{,}5$ ? Pourquoi est-il inférieur à $10$ ?
+:::
+
+**Solution.** $0{,}4 > I(0) \approx 0{,}347$ : personne. Chacun attend $10$, avec une variance de $2$. $\frac{10 - p}2 = 0{,}5$ donne $p = 9$. Le prix ne parle plus que de la quantité à vendre : il faut un rabais pour que des gens prudents la prennent.
+
+### À quoi sert un prix ?
+
+::: {#exr-lx-21}
+## Un autre moulin
+
+Agrandir rapporte $40$ si $v = 120$, et fait perdre $20$ sinon. À partir de quelle part d'informés le prix est-il utile ? Que rapporte-t-il si $\mu = 0{,}6$ ?
+:::
+
+**Solution.** À partir de $\frac{40 - 20}{40 + 20} = \frac13$. À $0{,}6$ : $\frac{1{,}6 \times 20 - 0{,}4 \times 40}4 = 4$. On vérifie : $\frac12\,(0{,}8 \times 40 - 0{,}2 \times 20) = 14$, au lieu de $10$.
+
+::: {#exr-lx-22}
+## Un silence, avec un quart d'informés
+
+Dans le marché de la section [-@sec-lx-silence], un marchand sur **quatre** est informé. Pour quel $h$ le prix peut-il se taire ? Vérifier qu'il vaut alors $100$.
+:::
+
+**Solution.** Il faut que $\frac v4 + x$ soit le même dans deux situations : $30 - h = 20 + h$, donc $h = 5$. À $100$, les ignorants n'échangent pas, et les informés achètent $\frac14 \times 20 = 5$ sacs, que vendent les pressés. Moins il y a d'informés, moins il faut de vendeurs pour les cacher.
+
+::: {#exr-lx-23}
+## Le prix se contredit
+
+Avec $h = 20$ et une moitié d'informés, montrer que chaque croyance se détruit elle-même : calculer les prix des deux situations du milieu si les ignorants pensent que le prix dit $v$, puis s'ils pensent qu'il ne dit rien.
+:::
+
+**Solution.** *S'ils connaissent $v$* : $p = v + x$, soit $120 - 20 = 100$ et $80 + 20 = 100$. Le prix ne permet donc pas de connaître $v$. *S'ils attendent $100$* : $p = \frac v2 + 50 + x$, soit $90$ et $110$. Le prix permet donc de connaître $v$. Et c'est le prix le plus **bas** qui annonce la bonne récolte.
+
+::: {#exr-lx-24}
+## Synthèse : le marché aux dattes
+
+Dans une oasis, un quintal de dattes vaudra $280$ ou $200$, une chance sur deux. Visiter les palmeraies coûte $10$ et dit la vérité.
+
+1. Supposons d'abord qu'il n'y ait que des marchands, comme à la section [-@sec-lx-paradoxe]. Pourquoi n'y a-t-il pas d'équilibre ?
+2. Soixante clients pressés viennent chaque jour, et des marchands en concurrence affichent deux prix. Combien de visiteurs ? Quels prix ? Qui paie les visites ?
+3. Les prix sont maintenant révisés après chaque client. Que vaut un quintal pour un marchand qui a vu un achat ? Deux ?
+4. Une coopérative peut bâtir une chambre froide. Elle y gagne $90$ si le quintal vaut $280$, et perd $60$ sinon. Que lui rapporte la lecture du premier échange ? Combien faudrait-il de coopératives pour que les visites soient utiles à l'ensemble ?
+5. La radio diffuse chaque matin une prévision gratuite. Un jour, elle porte la chance de $280$ à trois sur quatre. Combien de gens font encore la visite ce jour-là ? Que gagnent les clients pressés ?
+:::
+
+**Solution.** *1.* Dès qu'un marchand sait, le prix dit tout, et sa visite ne rapporte rien. Si aucun ne sait, elle rapporte $\frac12 \times 40^2 = 800$, bien plus que $10$.
+
+*2.* L'informé gagne $40\,(1 - \mu)$. À l'équilibre, $\mu = 1 - \frac{10}{40} = 0{,}75$, et $I = 60 \times \frac{0{,}75}{0{,}25} = 180$. Les prix sont $240 \pm 30$ : $270$ et $210$. Les clients pressés perdent $30$ chacun, soit $1\,800$, et les visites coûtent $1\,800$.
+
+*3.* $r = \frac{1{,}75}{0{,}25} = 7$. Après un achat : $\frac78$, et $270$. Après deux : $\frac{49}{50}$, et $278{,}4$.
+
+*4.* Sans rien savoir : $\frac12\,(90 - 60) = 15$. Le prix rapporte $\frac{1{,}75 \times 60 - 0{,}25 \times 90}4 = 20{,}6$. Il faudrait que $20{,}6\,K$ dépasse $1\,800$ : au moins $88$ coopératives.
+
+*5.* Avec $\pi = \frac34$, la @prp-lx-deuxprix donne le gain moyen d'un visiteur : $\pi\,(280 - A) + (1 - \pi)(B - 200) = \frac{30\,(1 - \mu)}{1 - \frac{\mu^2}4}$. Il vaut $10$ si $2{,}5\,\mu^2 - 30\,\mu + 20 = 0$, donc $\mu \approx 0{,}709$ (@fig-lx-dattes). Il reste environ $146$ visiteurs, au lieu de $180$. Ce que perdent les clients pressés est ce que coûtent les visites, $1\,458$ au lieu de $1\,800$ : ils gagnent environ $340$ ce jour-là. Une prévision publique remplace une partie des visites privées. Elle vaut d'être payée si elle coûte moins que ce qu'elle épargne, sans même compter les coopératives.
+
+::: {#fig-lx-dattes}
+
+```{=latex}
+\begin{tikzpicture}[x=9cm, y=0.078cm]
+  \draw[axe] (0,0) -- (1.1,0) node[right, etiq] {part $\mu$ de visiteurs}; \draw[axe] (0,0) -- (0,44) node[above, etiq] {par visiteur};
+  \draw[draw=vertA, line width=2pt] (0,40) -- (1,0); \draw[draw=violetA, line width=2pt, domain=0:1, samples=80] plot (\x,{30*(1-\x)/(1-0.25*\x*\x)}); \draw[draw=orangeA, line width=1.6pt, dashed] (0,10) -- (1.02,10);
+  \draw[repere] (0.75,0) -- (0.75,10); \draw[repere] (0.7085,0) -- (0.7085,10); \node[pt=vertA, inner sep=2.4pt] at (0.75,10) {}; \node[pt=violetA, inner sep=2.4pt] at (0.7085,10) {};
+  \node[etiq, anchor=north west] at (0.745,-0.5) {$0{,}75$}; \node[etiq, anchor=north east] at (0.715,-0.5) {$0{,}71$}; \node[etiq, anchor=east] at (-0.012,40) {$40$}; \node[etiq, anchor=east] at (-0.012,30) {$30$}; \node[etiq, anchor=east] at (-0.012,10) {$10$};
+  \node[etiq, text=vertA, anchor=west] at (0.2,35) {sans la radio}; \node[etiq, text=violetA, anchor=east] at (0.3,18) {avec la radio}; \node[etiq, text=orangeA, anchor=west] at (1.03,10) {une visite};
+\end{tikzpicture}
+```
+
+Le marché aux dattes. Ce que tout le monde sait déjà ne se vend plus.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-lx-c1}
+## Deux ateliers
+
+Ils demandent $20 - p$ et $30 - p$. L'offre est de $20$. Prix ?
+:::
+
+*Réponse.* $15$.
+
+::: {#exr-lx-c2}
+## Quatre sur dix
+
+Quatre clients sur dix sont informés. Prix affichés ?
+:::
+
+*Réponse.* $108$ et $92$.
+
+::: {#exr-lx-c3}
+## Douze
+
+Avec des clients pressés, s'informer coûte $12$. Part informée ?
+:::
+
+*Réponse.* $0{,}4$.
+
+::: {#exr-lx-c4}
+## Trente pressés
+
+$N = 30$ et $c = 4$. Nombre d'informés ?
+:::
+
+*Réponse.* $120$.
+
+::: {#exr-lx-c5}
+## Trois achats
+
+$\mu = 0{,}5$, et les trois premiers clients achètent. Valeur attendue ?
+:::
+
+*Réponse.* Environ $118{,}6$.
+
+::: {#exr-lx-c6}
+## Une récolte plus calme
+
+Sans clients pressés, avec $v = 110$ ou $90$. Dès quel coût y a-t-il un équilibre ?
+:::
+
+*Réponse.* $50$.
+
+::: {#exr-lx-c7}
+## Vingt centimes
+
+Dans l'@exm-lx-trentecinq, $c = 0{,}2$. Combien s'informent ?
+:::
+
+*Réponse.* Tout le monde : $0{,}2 < I(1)$.
+
+::: {#exr-lx-c8}
+## Le prix des charrettes
+
+Dans l'@exm-lx-second, l'orge est à $140$. Que vaut un sac ?
+:::
+
+*Réponse.* $120$ : c'est la bonne récolte, avec des acheteurs pressés.
