@@ -1,0 +1,1309 @@
+# Trier {#sec-tr}
+
+```{r}
+#| label: tr-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require("numpy")
+```
+
+Un jeune homme assure sa première voiture. L'employée lui tend deux feuilles. La première couvre tout, et coûte cher. La seconde est bon marché ; mais en cas d'accident, il paiera lui-même l'essentiel. « Prenez votre temps », dit-elle.
+
+Il croit choisir. Il est aussi en train de répondre. Elle n'a pas demandé s'il conduit bien, car tout le monde répond oui. Elle regarde quelle feuille il prend.
+
+::: {.enonce titre="Le problème du chapitre"}
+Des assureurs en concurrence peuvent-ils trier leurs clients ?
+:::
+
+Au chapitre 5, celui qui savait montrait une preuve. Ici, il n'y en a pas. Mais celui qui **ne sait pas** peut proposer plusieurs contrats, et laisser les choix parler.
+
+Trois résultats dominent le chapitre. **Un même contrat pour tous ne tient jamais** : un rival finit par en retirer les meilleurs clients. **Le seul équilibre possible est un tri**, où les moins exposés paient, par une mauvaise couverture, le droit d'être distingués. Et **parfois, il n'y a pas d'équilibre du tout**. La @fig-tr-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition ou théorème est démontré, pour **deux** niveaux de risque. Les théorèmes valent pour toute utilité croissante, dérivable et strictement concave. Les propositions qui utilisent l'exemple principal le disent. Un exemple montre ce qui se passe avec trois risques.
+
+**Outils mathématiques.** L'utilité espérée, et l'inégalité de Jensen : à moyenne égale, qui craint le risque préfère une somme sûre (*Microéconomie avancée*). Une équation du second degré.
+
+**Ce que l'on ne refait pas.** Un vendeur **seul** qui propose un menu à des clients qu'il ne reconnaît pas : c'est le chapitre 11 de *Microéconomie avancée*. Ici, il y a des concurrents, et cela change tout.
+
+::: {#fig-tr-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-tr-point}, \ref*{sec-tr-crois} Un contrat}\\ est un point ;\\ des goûts qui se croisent};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-tr-commun} Un contrat}\\ pour tous ?\\ Il ne tient pas};
+  \node[boite=bleuA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-tr-tri} Le tri,}\\ et qui le paie};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-tr-existe} Y a-t-il}\\ un équilibre ?};
+  \node[boite=vertA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-tr-mieux} Faire mieux,}\\ sans en savoir plus};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-tr-critere} Trier sur}\\ ce que l'on voit};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1976" lieu="dans le Quarterly Journal"}
+Michael Rothschild et Joseph Stiglitz placent la concurrence sur les contrats, et non sur les prix. Leur équilibre peut ne pas exister [@RothschildStiglitz1976].
+:::
+
+::: {.jalon an="1977" lieu="dans deux revues"}
+Charles Wilson laisse les assureurs retirer un contrat qui se met à perdre [@Wilson1977]. Hajime Miyazaki étudie, pour des emplois, des contrats dont l'un aide à payer l'autre [@Miyazaki1977].
+:::
+
+::: {.jalon an="1978" lieu="au Journal of Public Economics"}
+Michael Spence reprend la question pour l'assurance [@Spence1978].
+:::
+
+::: {.jalon an="1985" lieu="dans la même revue"}
+Keith Crocker et Arthur Snow montrent que l'équilibre de Miyazaki et Wilson est toujours efficace, compte tenu de ce que l'on ignore [@CrockerSnow1985].
+:::
+
+::: {.jalon an="2000" lieu="en France"}
+Pierre-André Chiappori et Bernard Salanié cherchent la trace du phénomène dans l'assurance automobile, et ne la trouvent pas [@ChiapporiSalanie2000].
+:::
+
+::: {.jalon an="2006" lieu="aux États-Unis"}
+Amy Finkelstein et Kathleen McGarry montrent comment il peut exister sans laisser de trace visible [@FinkelsteinMcGarry2006].
+:::
+
+::: {.sources}
+L'article de Rothschild et Stiglitz a été consulté ; les autres sont cités d'après leur résumé, leur notice ou des extraits. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Un contrat est un point {#sec-tr-point}
+
+::: {#def-tr-contrat}
+## Contrat, risque
+
+Chacun possède $W$. Un accident lui coûte $D$, avec $0 < D < W$. Un **contrat** demande une **prime** $P \ge 0$, payée dans tous les cas, et verse une **indemnité** $I$ après un accident, avec $0 \le I \le D$. Il laisse donc
+$$a = W - P \ \text{ sans accident},\qquad b = W - P - D + I \ \text{ avec accident}.$$
+On désigne le contrat par le couple $(a, b)$. La **couverture** est complète si $a = b$, et l'écart $a - b = D - I$ est ce qui reste à la charge du client.
+
+Un client dont l'accident a la probabilité $r$ évalue un contrat par
+$$V_r(a, b) \ =\ (1 - r)\,u(a) + r\,u(b),$$
+où $u$ est strictement croissante, dérivable et strictement concave.
+:::
+
+Il y a deux sortes de clients. Les **prudents** ont un accident avec la probabilité $p$, les **exposés** avec la probabilité $q > p$. La part des exposés est $h$, avec $0 < h < 1$. Chacun connaît son risque. L'assureur connaît $p$, $q$ et $h$, mais ne reconnaît personne.
+
+L'**exemple principal** : $W = 100$, $D = 72$, $p = \frac14$, $q = \frac12$, et $u(x) = \sqrt x$.
+
+::: {#exm-tr-point}
+## Dix de prime, cinquante d'indemnité
+
+Un contrat coûte $10$ et verse $50$ après un accident. Quel point est-ce ? Qui préfère l'acheter plutôt que de rester sans assurance ? Que rapporte-t-il à l'assureur ?
+:::
+
+**Résolution.** $a = 90$ et $b = 90 - 72 + 50 = 68$. *Les prudents* : $\frac34\sqrt{90} + \frac14\sqrt{68} \approx 9{,}18$, contre $\frac34\sqrt{100} + \frac14\sqrt{28} \approx 8{,}82$ sans assurance. *Les exposés* : $8{,}87$ contre $7{,}65$. *L'assureur* encaisse $10$, et verse en moyenne $12{,}5$ à un prudent, $25$ à un exposé.
+
+**Résultat.** Tout le monde l'achète, et l'assureur perd sur tout le monde. Un contrat a donc deux faces : ce qu'il vaut pour qui le choisit, et ce qu'il coûte **selon qui le choisit**.
+
+::: {#def-tr-juste}
+## Juste prix
+
+Le **gain** de l'assureur sur un client de risque $r$ est $G_r(a, b) = m_r - (1 - r)\,a - r\,b$, où $m_r = W - rD$ est la richesse moyenne de ce client. Un contrat est **au juste prix** pour le risque $r$ si $G_r = 0$ : le client garde en moyenne $m_r$.
+:::
+
+Dans le plan $(a, b)$, les contrats au juste prix forment une droite, qui passe par le point « sans assurance » $(W, W - D)$ et par le point de couverture complète $(m_r, m_r)$. Pour les prudents, $m_p = 82$ ; pour les exposés, $m_q = 64$ (@fig-tr-plan).
+
+::: {#fig-tr-plan}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.088cm]
+  \draw[axe] (52,20) -- (107,20) node[right, etiq] {$a$ (sans accident)}; \draw[axe] (52,20) -- (52,95) node[above, etiq] {$b$ (avec accident)};
+  \foreach \x in {64,82,100} {\draw (\x,19.2) -- (\x,20.8); \node[etiq, anchor=north] at (\x,18.8) {$\x$};} \foreach \y in {28,64,82} {\draw (51.6,\y) -- (52.4,\y); \node[etiq, anchor=east] at (51,\y) {$\y$};}
+  \draw[draw=grisA, line width=1pt, dashed] (52,52) -- (91,91) node[etiq, anchor=west] {couverture complète};
+  \draw[draw=bleuA, line width=1.6pt] (100,28) -- (82,82); \draw[draw=orangeA, line width=1.6pt] (100,28) -- (64,64);
+  \node[pt=bleuA, inner sep=2.3pt] at (82,82) {}; \node[pt=orangeA, inner sep=2.3pt] at (64,64) {}; \node[pt=grisA, inner sep=2.3pt] at (100,28) {}; \node[pt=rougeA, inner sep=2.1pt] at (90,68) {};
+  \node[etiq, anchor=west] at (101,28) {sans assurance}; \node[etiq, text=bleuA, anchor=west] at (92,56) {juste prix, prudents}; \node[etiq, text=orangeA, anchor=north east] at (80,46) {juste prix, exposés}; \node[etiq, text=rougeA, anchor=west] at (91,69) {le contrat de l'exemple};
+\end{tikzpicture}
+```
+
+Les contrats dans le plan. L'assureur gagne au-dessous d'une droite, et perd au-dessus.
+
+:::
+
+::: {#prp-tr-visible}
+## Si les risques se voyaient
+
+Parmi les contrats qui ne font pas perdre d'argent sur un client de risque $r$, le meilleur pour lui est la couverture complète au juste prix, $(m_r, m_r)$, et c'est le seul.
+:::
+
+::: {.proof}
+Si $G_r(a, b) \ge 0$, le client garde en moyenne $(1 - r)\,a + r\,b \le m_r$. Comme $u$ est strictement concave, $V_r(a, b) \le u\big((1 - r)\,a + r\,b\big) \le u(m_r)$. La première inégalité est stricte si $a \ne b$, la seconde si la moyenne est inférieure à $m_r$.
+:::
+
+::: {#exm-tr-visibles}
+## Deux guichets
+
+Dans l'exemple principal, l'assureur reconnaît chacun. Que propose la concurrence ? Que se passe-t-il s'il cesse de les reconnaître, sans changer ses contrats ?
+:::
+
+**Résolution.** Un prudent paie $\frac14 \times 72 = 18$, et garde $82$ dans tous les cas. Un exposé paie $36$, et garde $64$. *Sans les reconnaître* : un exposé demande le contrat à $18$. Il y gagne, et l'assureur perd $36 - 18 = 18$ sur lui.
+
+**Résultat.** Le meilleur des mondes ne survit pas à une question : « êtes-vous prudent ? ». Il faut des contrats que les exposés **n'aient pas envie** de prendre à la place du leur.
+
+## Des goûts qui se croisent {#sec-tr-crois}
+
+::: {#prp-tr-crois}
+## Un seul croisement
+
+Soit deux contrats, $(a, b)$ et $(a', b')$, où le second couvre moins : $a' > a$ et $b' < b$. Si un exposé juge le second au moins aussi bon que le premier, un prudent le juge **strictement** meilleur.
+:::
+
+::: {.proof}
+Pour un client de risque $r$, passer du premier au second apporte
+$$V_r(a', b') - V_r(a, b) \ =\ (1 - r)\,\big(u(a') - u(a)\big) - r\,\big(u(b) - u(b')\big).$$
+Les deux parenthèses sont strictement positives. Quand $r$ diminue, le premier terme augmente, et l'on retranche moins : la différence augmente strictement. Si elle est positive ou nulle pour $q$, elle est strictement positive pour $p < q$.
+:::
+
+Un prudent accepte donc plus volontiers de garder une part du risque à sa charge : elle lui coûte moins souvent. C'est tout ce dont l'assureur a besoin.
+
+::: {#exm-tr-choix}
+## Deux feuilles sur le comptoir
+
+La première feuille laisse $78$ dans tous les cas. La seconde laisse $90$ sans accident, et $50$ avec. Qui prend quoi ?
+:::
+
+**Résolution.** La première vaut $\sqrt{78} \approx 8{,}83$ pour tous. La seconde vaut $\frac34\sqrt{90} + \frac14\sqrt{50} \approx 8{,}88$ pour un prudent, et $\frac12\sqrt{90} + \frac12\sqrt{50} \approx 8{,}28$ pour un exposé.
+
+**Résultat.** Le prudent prend la seconde, l'exposé la première (@fig-tr-crois). Personne n'a menti, personne n'a été interrogé. L'employée sait maintenant à qui elle a affaire.
+
+::: {#fig-tr-crois}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.088cm]
+  \draw[axe] (58,30) -- (107,30) node[right, etiq] {$a$}; \draw[axe] (58,30) -- (58,97) node[above, etiq] {$b$};
+  \foreach \x in {78,90} {\draw[repere] (\x,30) -- (\x,{\x==78 ? 78 : 50}); \node[etiq, anchor=north] at (\x,28.8) {$\x$};} \draw[repere] (58,78) -- (78,78); \draw[repere] (58,50) -- (90,50); \node[etiq, anchor=east] at (57,78) {$78$}; \node[etiq, anchor=east] at (57,50) {$50$};
+  \draw[draw=grisA, line width=1pt, dashed] (58,58) -- (93,93);
+  \draw[draw=bleuA, line width=1.7pt, domain=75:96, samples=60] plot (\x,{(35.327-3*sqrt(\x))^2});
+  \draw[draw=orangeA, line width=1.7pt, domain=65:103, samples=60] plot (\x,{(17.664-sqrt(\x))^2});
+  \node[pt=rougeA, inner sep=2.3pt] at (78,78) {}; \node[pt=rougeA, inner sep=2.3pt] at (90,50) {};
+  \node[etiq, text=bleuA, anchor=east] at (89,37) {prudents}; \node[etiq, text=orangeA, anchor=west] at (97,65) {exposés}; \node[etiq, text=rougeA, anchor=west] at (91,51) {seconde feuille}; \node[etiq, text=rougeA, anchor=west] at (80,79.5) {première};
+\end{tikzpicture}
+```
+
+Les contrats jugés équivalents à la première feuille. La seconde est au-dessus de la courbe des prudents, et au-dessous de celle des exposés.
+
+:::
+
+L'énoncé suppose que tous ont la **même** fonction $u$. Ce n'est pas un détail.
+
+::: {#exm-tr-craintif}
+## Le prudent qui a peur de tout
+
+Karima est prudente, et ne regarde que le pire. Samir est exposé, et son utilité est $\sqrt x$. Une feuille laisse $74$ dans tous les cas ; l'autre, $90$ sans accident et $60$ avec. Que choisissent-ils ?
+:::
+
+**Résolution.** Karima compare $74$ et $60$ : elle prend la couverture complète. Samir compare $\sqrt{74} \approx 8{,}60$ et $\frac{\sqrt{90} + \sqrt{60}}2 \approx 8{,}62$ : il prend l'autre.
+
+**Résultat.** Le tri est **à l'envers** : la mieux couverte est la moins exposée. (Karima est un cas limite, sans utilité espérée ; une aversion très forte donnerait la même chose.) Si la prudence au volant et la crainte du risque vont ensemble, un choix ne se lit plus aussi simplement. Nous retrouverons Karima dans les données.
+
+## Un contrat pour tous ? {#sec-tr-commun}
+
+::: {#def-tr-equilibre}
+## Équilibre
+
+Chaque assureur propose un contrat. Chaque client prend, parmi les contrats proposés, celui qu'il préfère, ou reste sans assurance ; pour simplifier, tous les clients d'une même sorte font le même choix. Un ensemble de contrats est un **équilibre** si :
+
+1. aucun contrat proposé ne perd d'argent, compte tenu de ceux qui le prennent ;
+2. aucun contrat **nouveau**, ajouté aux autres, ne gagnerait d'argent.
+:::
+
+C'est, à un détail près, la définition de Rothschild et Stiglitz. Un nouveau venu tient les contrats des autres pour donnés. Il ne se demande pas ce qu'ils feront ensuite ; la section [-@sec-tr-mieux] reviendra sur ce point.
+
+::: {#def-tr-commun}
+## Contrat commun, tri
+
+Un équilibre est **commun** si les deux sortes de clients prennent le même contrat. C'est un **tri** si elles prennent des contrats différents.
+:::
+
+::: {#exm-tr-rival}
+## Le rival qui n'attire que les bons
+
+La moitié des clients sont exposés. Un assureur leur propose à tous une couverture complète, à $27$, qui est leur perte moyenne. Un rival propose $(93, 46)$. Que se passe-t-il ?
+:::
+
+**Résolution.** Avec le premier, chacun garde $73$ : $\sqrt{73} \approx 8{,}54$. Avec le rival, un prudent obtient $8{,}93$ et un exposé $8{,}21$. Les prudents partent, les exposés restent. *Le rival* gagne $82 - \frac34 \times 93 - \frac14 \times 46 = 0{,}75$ par client. *Le premier* n'a plus que des exposés, et perd $73 - 64 = 9$ sur chacun.
+
+**Résultat.** Le contrat commun ne tient pas (@fig-tr-rival). Le rival n'a pas offert mieux. Il a offert **pire, mais autrement** : une franchise que seuls les prudents acceptent.
+
+::: {#fig-tr-rival}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.088cm]
+  \draw[axe] (58,24) -- (107,24) node[right, etiq] {$a$}; \draw[axe] (58,24) -- (58,95) node[above, etiq] {$b$};
+  \begin{scope}
+    \clip (73,24) -- (100,28) -- (82,82) -- (73,82) -- cycle;
+    \fill[vertA!30] plot[domain=73:104, samples=60] (\x,{(17.088-sqrt(\x))^2}) -- plot[domain=104:73, samples=60] (\x,{(34.176-3*sqrt(\x))^2}) -- cycle;
+  \end{scope}
+  \draw[draw=grisA, line width=1pt, dashed] (58,58) -- (92,92); \draw[draw=grisA, line width=1.2pt] (100,28) -- (82,82);
+  \draw[draw=bleuA, line width=1.6pt, domain=70:92, samples=60] plot (\x,{(34.176-3*sqrt(\x))^2}); \draw[draw=orangeA, line width=1.6pt, domain=63:103, samples=60] plot (\x,{(17.088-sqrt(\x))^2});
+  \node[pt=grisA, inner sep=2.4pt] at (73,73) {}; \node[pt=rougeA, inner sep=2.4pt] at (93,46) {}; \node[etiq, anchor=north] at (67,63) {contrat}; \node[etiq, anchor=north] at (67,58) {commun}; \draw[draw=grisA, ->] (68.5,63.5) -- (72,71.5); \node[etiq, text=rougeA, anchor=west] at (95.5,46) {rival};
+  \node[etiq, text=bleuA, anchor=north] at (86,29) {prudents}; \node[etiq, text=orangeA, anchor=west] at (101,55) {exposés}; \node[etiq, anchor=west] at (84,80) {juste prix, prudents};
+\end{tikzpicture}
+```
+
+En vert, les contrats qui attirent les prudents seuls, et rapportent. Il y en a toujours, au voisinage du contrat commun.
+
+:::
+
+::: {#thm-tr-commun}
+## Pas de contrat commun (d'après Rothschild et Stiglitz)
+
+Un contrat commun n'est jamais un équilibre.
+:::
+
+::: {.proof}
+Soit $C = (a, b)$ le contrat pris par tous. Il ne perd pas en moyenne : $(1 - h)\,G_p(C) + h\,G_q(C) \ge 0$.
+
+*S'il ne couvre rien* ($a - b = D$), les clients ne l'acceptent que si la prime est nulle : personne n'est assuré. Un nouveau venu propose $(m_q - \varepsilon,\ m_q - \varepsilon)$. Pour $\varepsilon$ petit, les exposés le prennent (@prp-tr-visible), et il gagne $\varepsilon$ sur chacun. Si des prudents viennent aussi, il gagne davantage. Ce n'est pas un équilibre.
+
+*S'il couvre quelque chose* ($a - b < D$), un prudent rapporte plus qu'un exposé :
+$$G_p(C) - G_q(C) \ =\ (q - p)\,\big(D - (a - b)\big) > 0.$$
+La moyenne étant positive ou nulle, $G_p(C) > 0$. Cherchons un contrat $C'$ très proche de $C$, qui n'attire que les prudents. On ajoute un peu à $a$, soit $\varepsilon > 0$, et l'on retire $\eta\,\varepsilon$ à $b$. Un client de risque $r$ y gagne, pour $\varepsilon$ petit, si $\eta < \frac{(1 - r)\,u'(a)}{r\,u'(b)}$, et y perd si $\eta$ est plus grand. Cette borne est plus élevée pour $p$ que pour $q$. On choisit $\eta$ entre les deux : les prudents préfèrent $C'$, les exposés préfèrent $C$. Et comme $C'$ est aussi proche de $C$ que l'on veut, $G_p(C')$ est aussi proche que l'on veut de $G_p(C) > 0$. Le nouveau venu gagne.
+:::
+
+La preuve ne demande presque rien. Dès qu'un contrat commun assure quelque chose, les prudents y paient pour les exposés. Quelqu'un finira par leur proposer de ne plus le faire.
+
+::: {#fig-tr-orgrival}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Un contrat $C$ est proposé.\\ Tient-il face à un rival ?};
+  \node[decision, below=of a] (b) {Perd-il sur ceux\\ qui le prennent ?};
+  \node[decision, below=of b] (c) {Est-il pris par des\\ clients différents ?};
+  \node[decision, below=of c] (d) {Pourrait-on offrir mieux\\ aux siens sans perdre ?};
+  \node[boite=vertA, text width=66mm, below=of d] (e) {\textbf{Il tient}};
+  \node[boite=rougeA, text width=42mm, right=of b] (r1) {\textbf{Il disparaît}};
+  \node[boite=rougeA, text width=42mm, right=of c] (r2) {\textbf{Un rival prend}\\ les meilleurs clients};
+  \node[boite=rougeA, text width=42mm, right=of d] (r3) {\textbf{Un rival le fait}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2); \draw[fleche] (d) -- node[etiq, above] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : un contrat résiste-t-il à un rival ?
+
+:::
+
+La @fig-tr-orgrival donne la marche à suivre. La dernière question demande du soin : « mieux aux siens », sans attirer les autres.
+
+::: {.portrait nom="Michael Rothschild" dates="né en 1942" lieux="Chicago, Portland, Yale, Cambridge (Massachusetts), Princeton" initiales="MR" image="images/portraits/rothschild.jpg" index="Rothschild, Michael"}
+**De l'anthropologie aux contrats.** Il étudie d'abord l'anthropologie, puis les relations internationales, et soutient en 1969 une thèse d'économie au MIT. Il enseigne ensuite, entre autres, à Harvard, dans le Wisconsin, à San Diego et à Princeton, où il dirige l'école d'affaires publiques à partir de 1995. L'association américaine d'économie, qui l'honore en 2005, voit en lui l'un de ceux qui ont remplacé les grands modèles abstraits par de **petits** modèles, bâtis autour d'une question. Avec Joseph Stiglitz, il a aussi défini ce qu'est un risque « plus grand ».
+
+**Lien avec le chapitre.** Leur article sur l'assurance est l'un de ces petits modèles : deux sortes de clients, un seul accident, un dessin. L'éloge de l'association en retient deux choses : l'équilibre peut ne pas exister ; et quand il existe, il peut être inefficace.
+
+::: {.plusloin}
+@RothschildStiglitz1976 ; l'éloge de l'association américaine d'économie [@AEARothschild] ; sa présentation par le NBER [@NBERRothschild]. Année de naissance et premières études d'après sa notice dans Wikipédia.
+:::
+:::
+
+## Le tri {#sec-tr-tri}
+
+Si les deux sortes prennent des contrats différents, celui des prudents ne doit pas faire envie aux exposés. Quel est le meilleur que l'on puisse leur offrir sous cette contrainte ?
+
+::: {#exm-tr-calcul}
+## Le contrat des prudents
+
+Dans l'exemple principal, les exposés sont couverts complètement, à $36$ : ils gardent $64$. Chercher le contrat au juste prix pour les prudents, le mieux couvert possible, que les exposés n'envient pas.
+:::
+
+**Résolution.** On travaille avec les utilités. Les exposés ont $\sqrt{64} = 8$. Ils n'envient pas $(a, b)$ si $\frac{\sqrt a + \sqrt b}2 \le 8$. À la limite, $\sqrt a = 8 + t$ et $\sqrt b = 8 - t$, où $t$ mesure la part du risque laissée au client. Le juste prix des prudents s'écrit
+$$\tfrac34\,(8 + t)^2 + \tfrac14\,(8 - t)^2 = 82, \qquad\text{soit}\qquad t^2 + 8\,t - 18 = 0,$$
+d'où $t = \sqrt{34} - 4 \approx 1{,}83$.
+
+**Résultat.** $a = (4 + \sqrt{34})^2 \approx 96{,}7$ et $b = (12 - \sqrt{34})^2 \approx 38{,}1$. Un prudent paie $3{,}4$, et ne reçoit que $13{,}4$ après un accident qui lui coûte $72$ : il n'est couvert qu'à $19\,\%$ (@fig-tr-tri). Son utilité est $8 + \frac t2 \approx 8{,}916$, celle d'une somme sûre de $79{,}5$.
+
+::: {#def-tr-contrattri}
+## Le contrat du tri
+
+Le **contrat du tri** est le contrat $T$ au juste prix des prudents pour lequel un exposé est indifférent entre $T$ et sa propre couverture complète : $G_p(T) = 0$ et $V_q(T) = u(m_q)$.
+:::
+
+::: {#prp-tr-meilleur}
+## Le meilleur contrat que les exposés n'envient pas
+
+Il existe un et un seul contrat du tri $T$. Parmi tous les contrats qui ne perdent pas sur les prudents, et que les exposés ne préfèrent pas à $(m_q, m_q)$, il est le meilleur pour les prudents, et c'est le seul. Il vaut mieux, pour eux, que l'absence d'assurance.
+:::
+
+::: {.proof}
+*Existence.* Parcourons la droite du juste prix des prudents, de la couverture complète à l'absence d'assurance : $a = m_p + p\,z$, $b = m_p - (1 - p)\,z$, avec $z$ de $0$ à $D$. L'utilité d'un client de risque $r$ y varie à la vitesse $(1 - r)\,p\,u'(a) - r\,(1 - p)\,u'(b)$. Pour $r = p$ ou $r = q$, on a $(1 - r)\,p \le r\,(1 - p)$, et $u'(a) < u'(b)$ dès que $z > 0$ : les deux utilités **décroissent** strictement. Celle des exposés part de $u(m_p) > u(m_q)$, et finit à $V_q(W, W - D) < u(m_q)$ (@prp-tr-visible). Elle vaut donc $u(m_q)$ une fois, et une seule. Et $T$ vaut mieux pour les prudents que le bout de la droite, l'absence d'assurance.
+
+*Optimalité.* Notons $T = (a^*, b^*)$, et soit $C = (a, b) \ne T$ avec $G_p(C) \ge 0$ et $V_q(C) \le u(m_q) = V_q(T)$.
+
+- *Si $a \le a^*$ et $b \le b^*$*, $C$ donne moins que $T$ : il est moins bon.
+- *Si $a < a^*$ et $b > b^*$*, $T$ couvre moins que $C$, et les exposés le jugent au moins aussi bon. Les prudents le jugent donc strictement meilleur (@prp-tr-crois).
+- *Si $a > a^*$*, soit $C_1$ le contrat de même $a$ sur la droite du juste prix. $C$ ne perd pas, donc il est au-dessous de $C_1$, ou confondu avec lui. Et $C_1$ est plus loin que $T$ sur la droite, donc moins bon.
+:::
+
+::: {#fig-tr-tri}
+
+```{=latex}
+\begin{tikzpicture}[x=0.17cm, y=0.088cm]
+  \draw[axe] (55,20) -- (107,20) node[right, etiq] {$a$}; \draw[axe] (55,20) -- (55,93) node[above, etiq] {$b$};
+  \foreach \x/\t in {64/64,82/82,96.65/{96{,}7}} \node[etiq, anchor=north] at (\x,18.8) {$\t$}; \foreach \y/\t in {38.06/{38{,}1},64/64} \node[etiq, anchor=east] at (54,\y) {$\t$};
+  \draw[draw=grisA, line width=1pt, dashed] (55,55) -- (90,90); \draw[draw=bleuA, line width=1.3pt] (100,28) -- (82,82); \draw[draw=orangeA!60, line width=1.1pt] (100,28) -- (64,64);
+  \draw[draw=orangeA, line width=1.8pt, domain=57:104, samples=70] plot (\x,{(16-sqrt(\x))^2});
+  \draw[repere] (96.65,20) -- (96.65,38.06) -- (55,38.06); \draw[repere] (64,20) -- (64,64) -- (55,64); \draw[repere] (82,20) -- (82,82);
+  \node[pt=orangeA, inner sep=2.5pt] at (64,64) {}; \node[pt=rougeA, inner sep=2.7pt] at (96.65,38.06) {}; \node[draw=bleuA, circle, inner sep=1.8pt, line width=1pt, fill=white] at (82,82) {};
+  \node[etiq, text=rougeA, anchor=west] at (98,40.5) {$T$, pour les prudents}; \node[etiq, text=orangeA, anchor=west] at (65,45) {pour les exposés}; \draw[draw=orangeA, ->] (67,47) -- (64.5,61.5); \node[etiq, text=bleuA, anchor=west] at (83.5,82) {ce qu'auraient les prudents, si l'on savait};
+\end{tikzpicture}
+```
+
+Le tri. La courbe des exposés passe par leur contrat ; elle coupe en $T$ le juste prix des prudents.
+
+:::
+
+::: {#thm-tr-tri}
+## Le seul équilibre possible (d'après Rothschild et Stiglitz)
+
+S'il existe un équilibre, les exposés prennent la couverture complète à leur juste prix, $(m_q, m_q)$, et les prudents prennent le contrat du tri $T$.
+:::
+
+::: {.proof}
+D'après le @thm-tr-commun, les deux sortes prennent des contrats différents, $C_q$ et $C_p$.
+
+*Les exposés.* S'ils avaient moins de $u(m_q)$, un nouveau venu proposerait $(m_q - \varepsilon,\ m_q - \varepsilon)$, attirerait les exposés, et gagnerait au moins $\varepsilon$ par client. Ils ont donc au moins $u(m_q)$. Mais $C_q$, qu'ils sont seuls à prendre, ne perd pas sur eux. D'après la @prp-tr-visible, $C_q = (m_q, m_q)$.
+
+*Les prudents.* $C_p$ ne perd pas sur eux, et les exposés ne le préfèrent pas au leur. D'après la @prp-tr-meilleur, $V_p(C_p) \le V_p(T)$. Si l'inégalité était stricte, un nouveau venu proposerait $T$ avec $a^*$ diminué d'un $\varepsilon$ petit : les prudents viendraient, les exposés non, et il gagnerait. Donc $V_p(C_p) = V_p(T)$, et $C_p = T$, seul à atteindre ce niveau.
+:::
+
+On a donc un tri : les exposés, bien couverts, à prix élevé ; les prudents, mal couverts, à bas prix. Ce n'est pas l'assureur qui refuse de mieux couvrir les prudents. C'est qu'à ce prix, une meilleure couverture attirerait **les autres**.
+
+::: {#exm-tr-genereux}
+## Un geste commercial
+
+La moitié des clients sont exposés, et le tri est en place. Un assureur trouve injuste que les prudents soient si mal couverts. Il leur propose une indemnité de $15$ au lieu de $13{,}4$, au juste prix de $3{,}75$. Que se passe-t-il ?
+:::
+
+**Résolution.** $a = 96{,}25$ et $b = 39{,}25$. Pour un exposé : $\frac{\sqrt{96{,}25} + \sqrt{39{,}25}}2 \approx 8{,}04 > 8$. Il vient aussi. Il coûte $\frac12 \times 15 - 3{,}75 = 3{,}75$.
+
+**Résultat.** L'assureur ne gagne rien sur les prudents, et perd $3{,}75$ sur chaque exposé. Un dinar et demi d'indemnité de plus a suffi. La franchise des prudents n'est pas une punition. C'est la **serrure**.
+
+Qui paie cette serrure ?
+
+::: {#prp-tr-cout}
+## Un dommage sans bénéficiaire
+
+Comparons le tri à la situation où les risques se voient.
+
+1. Les exposés ont exactement la même chose. Les prudents y perdent strictement.
+2. Le contrat $T$ ne dépend pas de la part $h$ des exposés, tant qu'il y en a.
+:::
+
+::: {.proof}
+*1.* Dans les deux cas, les exposés ont $(m_q, m_q)$. Les prudents avaient $(m_p, m_p)$, le seul meilleur contrat qui ne perde pas sur eux (@prp-tr-visible) ; $T$ en est différent. *2.* Les deux équations qui définissent $T$ ne contiennent pas $h$.
+:::
+
+::: {#exm-tr-unmille}
+## Un sur mille
+
+Un exposé arrive dans une ville de mille prudents, couverts complètement jusque-là. À l'équilibre du tri, que perd la ville ? Que gagne le nouveau venu ?
+:::
+
+**Résolution.** Chaque prudent passe d'une somme sûre de $82$ à l'équivalent de $79{,}5$ : il perd $2{,}5$. Pour mille : $2\,500$. L'exposé garde $64$, comme s'il était seul au monde.
+
+**Résultat.** Une seule personne, qui n'y gagne rien, coûte $2\,500$ aux autres. Il lui suffirait d'**avouer** pour que tout redevienne comme avant, et cela ne lui coûterait rien. Rothschild et Stiglitz insistent sur ce point : cette perte n'est un transfert vers personne. (Nous verrons bientôt que ce tri, avec un seul exposé, ne tiendrait pas. L'histoire est pire que cela.)
+
+::: {#fig-tr-couverture}
+
+```{=latex}
+\begin{tikzpicture}[x=0.105cm, y=1cm]
+  \foreach \y/\t in {3.3/{exposés, si l'on sait},2.2/{exposés, tri},1.1/{prudents, si l'on sait},0/{prudents, tri}} \node[etiq, anchor=east] at (-2,\y+0.3) {\t};
+  \fill[orangeA!60] (0,3.3) rectangle (72,3.9); \fill[orangeA!60] (0,2.2) rectangle (72,2.8); \fill[bleuA!60] (0,1.1) rectangle (72,1.7); \fill[bleuA!60] (0,0) rectangle (13.41,0.6);
+  \foreach \y in {0,1.1,2.2,3.3} \draw[draw=grisA] (0,\y) rectangle (72,\y+0.6);
+  \node[etiq, anchor=west] at (74,3.6) {prime $36$}; \node[etiq, anchor=west] at (74,2.5) {prime $36$}; \node[etiq, anchor=west] at (74,1.4) {prime $18$}; \node[etiq, anchor=west] at (74,0.3) {prime $3{,}4$};
+  \node[etiq] at (42,0.3) {à la charge du client}; \node[etiq, anchor=north] at (0,-0.1) {$0$}; \node[etiq, anchor=north] at (13.41,-0.1) {$13{,}4$}; \node[etiq, anchor=north] at (72,-0.1) {$72$};
+\end{tikzpicture}
+```
+
+L'indemnité versée après un accident de $72$. Seule la dernière ligne change.
+
+:::
+
+## Y a-t-il un équilibre ? {#sec-tr-existe}
+
+Le tri est le seul candidat. Encore faut-il qu'il tienne. Il résiste à tout contrat qui n'attirerait qu'une sorte de clients : il a été construit pour cela. Reste un danger, celui d'un contrat qui les attirerait **tous**.
+
+::: {#exm-tr-dix}
+## Un exposé sur dix
+
+Seul un client sur dix est exposé, et le tri est en place. Un nouveau venu propose à tous une couverture complète. Combien peut-il laisser à chacun sans perdre ? Qui vient ?
+:::
+
+**Résolution.** Le risque moyen est $0{,}9 \times 0{,}25 + 0{,}1 \times 0{,}5 = 0{,}275$, et la perte moyenne $19{,}8$. Il laisse donc $80{,}2$ : une utilité de $8{,}955$. Les exposés avaient $8$, les prudents $8{,}916$. Tous viennent.
+
+**Résultat.** Le contrat commun plaît davantage à **tout le monde**, et détruit le tri. Mais un contrat commun ne tient pas (@thm-tr-commun). Un rival en retirera les prudents, le contrat commun perdra, le tri reviendra, et sera de nouveau détruit. Il n'y a pas d'équilibre.
+
+::: {#thm-tr-seuil}
+## L'équilibre existe si les exposés sont assez nombreux
+
+Il existe un seuil $h^*$, strictement compris entre $0$ et $1$, tel que : si $h > h^*$, le tri est un équilibre ; si $h < h^*$, il n'y a aucun équilibre.
+:::
+
+::: {.proof}
+Notons $B(h)$ la plus grande utilité que peut donner aux prudents un contrat pris par **tous**, et qui ne perd pas en moyenne : $(1 - h)\,G_p + h\,G_q \ge 0$.
+
+*Ce qui menace le tri.* Un contrat nouveau $C$ qui n'attire que les exposés perd, car ils ont déjà le meilleur contrat à leur juste prix. S'il n'attire que les prudents, il perd aussi, d'après la @prp-tr-meilleur. S'il attire tout le monde sans perdre, alors $V_p(T) < V_p(C) \le B(h)$. Donc, si $B(h) \le V_p(T)$, le tri est un équilibre. Et si $B(h) > V_p(T)$, le contrat qui donne $B(h)$, avec $a$ et $b$ à peine diminués, attire les prudents et rapporte, que les exposés viennent ou non. (Chaque exposé absent améliore le compte.) Le tri tombe, et il n'y a pas d'autre candidat (@thm-tr-tri).
+
+*Le seuil.* Quand $h$ augmente, les contrats permis sont moins nombreux, car $G_p \ge G_q$ : $B$ ne peut que diminuer, et elle varie sans saut. Quand $h$ tend vers $0$, $B(h)$ tend vers $u(m_p) > V_p(T)$. Quand $h$ tend vers $1$, elle tend vers la meilleure utilité que donne aux prudents un contrat qui ne perd pas sur les **exposés**. Un tel contrat rapporte sur les prudents s'il couvre quelque chose, et les exposés ne le préfèrent pas à $(m_q, m_q)$ : il est donc moins bon que $T$ (@prp-tr-meilleur), et l'absence d'assurance aussi. La limite est inférieure à $V_p(T)$. Il y a donc un passage. Il est unique : tant que $B(h) > V_p(W, W - D)$, le meilleur contrat commun couvre quelque chose, donc rapporte plus sur un prudent que sur un exposé, et $B$ décroît strictement.
+:::
+
+Le résultat surprend. On croirait que l'équilibre est menacé quand les exposés sont **nombreux**. C'est l'inverse. S'ils sont rares, les prudents préfèrent payer un peu pour eux plutôt que de vivre avec une mauvaise couverture. Et cette préférence, que tous partagent, détruit le tri sans rien mettre de durable à sa place.
+
+::: {#prp-tr-exemple}
+## Le seuil de l'exemple
+
+Dans l'exemple principal, soit $r = \frac{1 + h}4$ le risque moyen. Tant que le meilleur contrat commun couvre quelque chose, l'utilité qu'il donne aux prudents vérifie
+$$B(h)^2 \ =\ (100 - 72\,r)\left(\frac9{16\,(1 - r)} + \frac1{16\,r}\right),$$
+et le seuil est $h^* \approx 18{,}4\,\%$.
+:::
+
+::: {.proof}
+On maximise $\frac34\alpha + \frac14\beta$, où $\alpha = \sqrt a$ et $\beta = \sqrt b$, sous la contrainte $(1 - r)\,\alpha^2 + r\,\beta^2 = m = 100 - 72\,r$. L'inégalité de Cauchy–Schwarz donne
+$$\left(\frac{3/4}{\sqrt{1 - r}}\,\sqrt{1 - r}\;\alpha + \frac{1/4}{\sqrt r}\,\sqrt r\;\beta\right)^2 \le \left(\frac{9/16}{1 - r} + \frac{1/16}r\right) m,$$
+avec égalité pour un certain couple. C'est la formule. On cherche ensuite $h$ tel que $B(h)^2 = V_p(T)^2 \approx 79{,}49$. À $h = 0{,}184$, $r = 0{,}296$, et la formule donne $78{,}69 \times 1{,}0101 \approx 79{,}49$.
+:::
+
+::: {#exm-tr-moitie}
+## Un exposé sur deux
+
+La moitié des clients sont exposés. Le tri tient-il ?
+:::
+
+**Résolution.** $r = 0{,}375$ et $m = 73$. $B^2 = 73\left(\frac9{10} + \frac16\right) \approx 77{,}9$, donc $B \approx 8{,}82 < 8{,}916$.
+
+**Résultat.** Oui. Avec autant d'exposés, aucun contrat commun ne peut consoler les prudents (@fig-tr-seuil).
+
+::: {#fig-tr-seuil}
+
+```{=latex}
+\begin{tikzpicture}[x=17cm, y=26cm]
+  \draw[axe] (0,8.78) -- (0.56,8.78) node[right, etiq] {$h$}; \draw[axe] (0,8.78) -- (0,9.08) node[above, etiq] {utilité des prudents};
+  \fill[rougeA!12] (0,8.78) rectangle (0.1841,9.055);
+  \draw[draw=bleuA, line width=1.8pt] (0,8.9155) -- (0.54,8.9155); \draw[draw=orangeA, line width=1.8pt, domain=0:0.5, samples=60] plot (\x,{sqrt((100-18*(1+\x))*(9/(16-4*(1+\x))+1/(4*(1+\x))))});
+  \draw[repere] (0.1841,8.78) -- (0.1841,8.9155); \node[pt=rougeA, inner sep=2.3pt] at (0.1841,8.9155) {};
+  \foreach \y/\t in {8.9155/{8{,}916},9.0554/{9{,}055}} \node[etiq, anchor=east] at (-0.004,\y) {$\t$}; \foreach \x/\t in {0.1841/{18{,}4\,\%},0.5/{50\,\%}} \node[etiq, anchor=north] at (\x,8.777) {$\t$};
+  \node[etiq, text=bleuA, anchor=south] at (0.42,8.917) {le tri}; \node[etiq, text=orangeA, anchor=west] at (0.2,8.96) {le meilleur contrat commun}; \node[etiq, text=rougeA] at (0.092,8.82) {pas d'équilibre}; \node[etiq] at (0.36,8.805) {équilibre : le tri};
+\end{tikzpicture}
+```
+
+Tant que la courbe orange est au-dessus de la droite, un contrat commun détruit le tri.
+
+:::
+
+::: {#exm-tr-partiel}
+## Le contrat commun n'est pas toujours complet
+
+Quinze clients sur cent sont exposés. La couverture complète, au même prix pour tous, détruit-elle le tri ? Et le contrat $(88\,;\ 57{,}5)$ ?
+:::
+
+**Résolution.** *Couverture complète* : il reste $100 - 72 \times 0{,}2875 = 79{,}3$, une utilité de $8{,}905 < 8{,}916$. Les prudents ne viennent pas. *L'autre contrat* : $\frac34\sqrt{88} + \frac14\sqrt{57{,}5} \approx 8{,}931$ pour les prudents, $8{,}48$ pour les exposés. Tous viennent. En moyenne, il laisse $0{,}7125 \times 88 + 0{,}2875 \times 57{,}5 \approx 79{,}23$, moins que les $79{,}3$ disponibles : il rapporte.
+
+**Résultat.** Le premier échoue, le second détruit le tri. Les prudents paient trop cher, dans un contrat commun, chaque dinar d'indemnité : ils préfèrent en prendre un peu moins. Pour savoir si le tri tient, il faut le comparer au **meilleur** contrat commun, et non au plus simple.
+
+::: {#fig-tr-orgequilibre}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Des assureurs en concurrence.\\ Y a-t-il un équilibre, et lequel ?};
+  \node[decision, below=of a] (b) {Voient-ils\\ les risques ?};
+  \node[boite=bleuA, text width=66mm, below=of b] (c) {Calculer le contrat du tri $T$, puis le meilleur\\ contrat commun $B(h)$, pour les prudents};
+  \node[decision, below=of c] (d) {Le contrat commun\\ est-il meilleur que $T$ ?};
+  \node[boite=vertA, text width=66mm, below=of d] (e) {\textbf{Le tri}\\ Prudents mal couverts, exposés bien couverts};
+  \node[boite=vertA, text width=42mm, right=of b] (r1) {\textbf{Couverture complète}\\ pour chacun,\\ à son prix};
+  \node[boite=rougeA, text width=42mm, right=of d] (r2) {\textbf{Pas d'équilibre}\\ (exposés trop rares)};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (d) -- node[etiq, above] {oui} (r2);
+\end{tikzpicture}
+```
+
+Organigramme : y a-t-il un équilibre ?
+
+:::
+
+La @fig-tr-orgequilibre résume la marche à suivre.
+
+## Faire mieux, sans en savoir plus {#sec-tr-mieux}
+
+Le chapitre 4 a montré qu'une autorité ignorante ne peut pas améliorer un marché de voitures à son meilleur équilibre. En est-il de même ici ? Un assureur a maintenant plus d'outils qu'un prix.
+
+::: {#def-tr-paire}
+## Paire réalisable
+
+Une **paire** est la donnée d'un contrat pour les exposés, $C_q$, et d'un contrat pour les prudents, $C_p$. (Ici, $a$ et $b$ sont positifs et, par ailleurs, quelconques.) Elle est **réalisable** si :
+
+1. les exposés n'envient pas le contrat des prudents : $V_q(C_q) \ge V_q(C_p)$ ;
+2. les prudents n'envient pas celui des exposés : $V_p(C_p) \ge V_p(C_q)$ ;
+3. **ensemble**, les deux contrats ne perdent pas : $(1 - h)\,G_p(C_p) + h\,G_q(C_q) \ge 0$.
+:::
+
+La nouveauté est dans le mot « ensemble ». Le contrat des exposés peut perdre, si celui des prudents rapporte assez.
+
+::: {#exm-tr-paire}
+## Les prudents ont intérêt à aider
+
+Un client sur cinq est exposé. Le tri est un équilibre, puisque $20\,\% > 18{,}4\,\%$. Un assureur propose maintenant deux contrats : $(67{,}8\,;\ 67{,}8)$ et $(92{,}3\,;\ 47{,}1)$. Qui prend quoi ? Combien chaque sorte coûte-t-elle ? Qui y gagne ?
+:::
+
+**Résolution.** *Les exposés* : $\sqrt{67{,}8} \approx 8{,}24$ avec le premier, et $\frac{\sqrt{92{,}3} + \sqrt{47{,}1}}2 \approx 8{,}24$ avec le second. Ils sont à la limite, et prennent le premier. *Les prudents* : $\frac34\sqrt{92{,}3} + \frac14\sqrt{47{,}1} \approx 8{,}923$ avec le second. *Le compte* : un exposé coûte $67{,}8 - 64 = 3{,}8$. Un prudent rapporte $82 - \frac34 \times 92{,}3 - \frac14 \times 47{,}1 \approx 0{,}96$. Il y a quatre prudents pour un exposé : $4 \times 0{,}96 \approx 3{,}8$.
+
+**Résultat.** Les exposés passent de $64$ à $67{,}8$, et les prudents de $8{,}916$ à $8{,}923$. **Tout le monde** y gagne, et l'assureur ne perd rien.
+
+D'où vient ce miracle ? De la serrure. Chaque dinar donné aux exposés les rend moins envieux. On peut alors couvrir un peu mieux les prudents, sans attirer personne. Si les exposés sont peu nombreux, cette aide coûte moins qu'elle ne rapporte à ceux qui la paient.
+
+::: {#def-tr-mieux}
+## Mieux, sans en savoir plus
+
+Une paire réalisable $F$ **améliore** une paire $E$ si elle convient au moins aussi bien aux deux sortes de clients, et mieux à l'une d'elles. Une paire réalisable est **efficace dans l'ignorance** si aucune paire réalisable ne l'améliore.
+:::
+
+::: {#thm-tr-efficace}
+## La meilleure paire (d'après Miyazaki, Wilson et Spence)
+
+Parmi les paires réalisables qui laissent aux exposés au moins $u(m_q)$, il y en a une, et une seule, qui est la meilleure pour les prudents. Elle est efficace dans l'ignorance.
+:::
+
+::: {.proof}
+Décrivons une paire par ses quatre utilités $u(a_q)$, $u(b_q)$, $u(a_p)$, $u(b_p)$. Les conditions 1 et 2, la condition « au moins $u(m_q)$ » et l'objectif sont alors **linéaires**. Le coût d'une utilité $y$ est $u^{-1}(y)$, fonction strictement convexe : la condition 3 définit un ensemble convexe. Le maximum est atteint, car on maximise une fonction continue sur un ensemble fermé et borné, non vide (il contient le tri).
+
+*Un seul maximum.* Supposons deux paires différentes, toutes deux les meilleures. La moyenne de leurs utilités respecte les conditions 1 et 2, donne la même chose aux prudents, et coûte strictement moins. Avec ce qui reste, on ajoute une même petite quantité aux **quatre** utilités : personne n'envie davantage qu'avant, et les prudents y gagnent. C'est contradictoire.
+
+*Efficacité.* Soit $E$ cette paire, et $F$ une paire réalisable qui l'améliorerait. Les exposés y ont au moins autant qu'avec $E$, donc au moins $u(m_q)$. Les prudents aussi. Comme $E$ est la meilleure pour eux, ils ont exactement la même chose. $F$ est donc une autre meilleure paire : par unicité, $F = E$. Elle n'améliore rien.
+:::
+
+L'idée d'ajouter la même utilité à tous mérite d'être retenue. Elle distribue un gain **sans toucher aux envies**.
+
+::: {#prp-tr-aide}
+## Quand faut-il aider ?
+
+Dans l'exemple principal, soit $k = \frac h{1 - h}$ le nombre d'exposés par prudent, et $k^{**} = \frac{3\,(\sqrt{34} - 4)}{16} \approx 0{,}343$, soit $h^{**} \approx 25{,}6\,\%$.
+
+1. Si $h \ge h^{**}$, la meilleure paire est le tri.
+2. Si $h < h^{**}$, elle couvre complètement les exposés, à un niveau $x^2 > 64$, et donne aux prudents $\sqrt a = x + t$, $\sqrt b = x - t$, avec
+$$t = \frac{2k}3\,x, \qquad x^2 = \frac{82 + 64\,k}{1 + \frac{5k}3 + \frac{4k^2}9}.$$
+:::
+
+::: {.proof}
+*Forme de la paire.* On laisse de côté la condition 2, que l'on vérifiera à la fin. À utilité égale pour les exposés, la couverture complète est la moins chère : on peut donc prendre $C_q = (x^2, x^2)$, avec $x \ge 8$. Écrivons le contrat des prudents $\sqrt a = y + t$, $\sqrt b = y - t$. Les exposés ne l'envient pas si $y \le x$. Si $x > 8$ et $y < x$, on économise en diminuant $x$ ; donc $y = x$. Si $x = 8$, la @prp-tr-meilleur donne le tri, où $y = 8 = x$ aussi. L'utilité des prudents est $U = x + \frac t2$, et le compte s'écrit
+$$\underbrace{x^2 + x\,t + t^2}_{\text{un prudent}} + k\,(x^2 - 64) = 82, \qquad\text{ou}\qquad U^2 + \tfrac34\,t^2 + k\left(\left(U - \tfrac t2\right)^2 - 64\right) = 82.$$
+
+*Le meilleur $t$.* Dans la seconde écriture, le membre de gauche augmente avec $U$. Le plus grand $U$ possible s'obtient donc quand ce membre est, à $U$ donné, le plus petit possible en $t$. C'est une fonction convexe de $t$, minimale quand $\frac32\,t = k\left(U - \frac t2\right) = k\,x$. En reportant $t = \frac{2k}3 x$ dans la première écriture, on trouve $x^2$. La condition 2 est vérifiée : les prudents ont $U = x + \frac t2 \ge x$, ce que leur donnerait le contrat des exposés.
+
+*Le seuil.* Cette solution convient si $x \ge 8$, soit $82 + 64\,k \ge 64\left(1 + \frac{5k}3 + \frac{4k^2}9\right)$. Il y a égalité quand $x = 8$ et $t = \frac{16\,k}3$ ; alors $64 + 8\,t + t^2 = 82$, l'équation du tri, qui donne $t = \sqrt{34} - 4$ et $k = k^{**}$. Au-delà de $k^{**}$, la solution trouvée donnerait $x < 8$, ce qui n'est pas permis. Les points $(U, t)$ qui respectent le compte forment un ensemble convexe : en allant de cette solution vers un point où $x > 8$, $U$ diminue, et l'on rencontre d'abord un point où $x = 8$, meilleur. Le maximum est donc atteint en $x = 8$ : c'est le tri.
+:::
+
+::: {#exm-tr-soulage}
+## Un exposé sur dix : la serrure s'allège
+
+Avec $10\,\%$ d'exposés, la meilleure paire est $(74{,}8\,;\ 74{,}8)$ et $(86{,}3\,;\ 64{,}2)$. Quelle part de leur accident les prudents gardent-ils ? Que leur coûte l'aide ?
+:::
+
+**Résolution.** Ils gardent $86{,}3 - 64{,}2 = 22{,}1$ sur $72$ : ils sont couverts à $69\,\%$, au lieu de $19\,\%$. Chaque exposé reçoit $74{,}8 - 64 = 10{,}8$, et chaque prudent verse $\frac{10{,}8}9 = 1{,}2$.
+
+**Résultat.** Pour $1{,}2$, chaque prudent achète le droit d'être vraiment assuré. Son utilité passe de $8{,}916$ à $8{,}972$. À $10\,\%$ d'exposés, le tri n'était même pas un équilibre ; la paire, elle, convient à tout le monde.
+
+La @fig-tr-paire compare les trois solutions. Entre $18{,}4\,\%$ et $25{,}6\,\%$, le tri est un équilibre, et l'on peut pourtant faire mieux **sans rien savoir de plus**. Rien de tel n'arrivait au chapitre 4.
+
+::: {#fig-tr-paire}
+
+```{=latex}
+\begin{tikzpicture}[x=26cm, y=42cm]
+  \draw[axe] (0,8.88) -- (0.36,8.88) node[right, etiq] {$h$}; \draw[axe] (0,8.88) -- (0,9.07) node[above, etiq] {utilité des prudents};
+  \draw[draw=bleuA, line width=1.6pt] (0,8.9155) -- (0.345,8.9155);
+  \draw[draw=orangeA, line width=1.5pt, dashed, domain=0:0.25, samples=50] plot (\x,{sqrt((100-18*(1+\x))*(9/(16-4*(1+\x))+1/(4*(1+\x))))});
+  \draw[draw=vertA, line width=2pt, domain=0:0.2556, samples=60] plot (\x,{(1+\x/(3*(1-\x)))*sqrt((82+64*\x/(1-\x))/(1+5*\x/(3*(1-\x))+4*(\x/(1-\x))^2/9))});
+  \foreach \x/\t in {0.1841/{18{,}4\,\%},0.2556/{25{,}6\,\%}} {\draw[repere] (\x,8.88) -- (\x,8.9155); \node[etiq, anchor=north] at (\x,8.878) {$\t$};} \node[pt=rougeA, inner sep=2.2pt] at (0.1841,8.9155) {}; \node[pt=vertA, inner sep=2.2pt] at (0.2556,8.9155) {};
+  \foreach \y/\t in {8.9155/{8{,}916},9.0554/{9{,}055}} \node[etiq, anchor=east] at (-0.003,\y) {$\t$};
+  \node[etiq, text=vertA, anchor=west] at (0.1,8.985) {la meilleure paire}; \node[etiq, text=orangeA, anchor=east] at (0.176,8.9) {contrat commun}; \node[etiq, text=bleuA, anchor=south] at (0.31,8.9165) {le tri};
+\end{tikzpicture}
+```
+
+Ce que chaque solution donne aux prudents. La paire est toujours au moins aussi bonne que les deux autres.
+
+:::
+
+::: {#prp-tr-deux}
+## Si un assureur peut proposer deux contrats
+
+Dans l'exemple principal, supposons qu'un nouveau venu puisse proposer une **paire**. Le tri résiste si $h \ge h^{**}$. Si $h < h^{**}$, il ne résiste pas.
+:::
+
+::: {.proof}
+*Si $h < h^{**}$*, la meilleure paire donne strictement plus que le tri aux deux sortes. En diminuant très peu ses quatre montants, le nouveau venu attire tout le monde et gagne.
+
+*Si $h \ge h^{**}$*, supposons qu'un nouveau venu gagne quelque chose. Regardons le contrat que prend finalement chaque sorte, chez lui ou chez les autres. Chacun choisit librement : personne n'envie. Les contrats du tri ne rapportent rien et ne perdent rien : ensemble, les deux contrats choisis **rapportent**. C'est une paire réalisable, où les deux sortes ont au moins ce que leur donnait le tri. Il reste de l'argent : en l'ajoutant également aux quatre utilités, on ferait mieux que le tri pour les prudents. Or le tri est la meilleure paire. C'est impossible.
+:::
+
+L'absence d'équilibre est donc plus fréquente encore que ne le disait le @thm-tr-seuil. Rothschild et Stiglitz l'avaient noté : une paire peut briser ce qui résistait à tout contrat isolé.
+
+::: {#exm-tr-wilson}
+## Et si les autres réagissaient ? (d'après Wilson)
+
+Reprenons le rival de l'@exm-tr-rival, avec un exposé sur deux. Il a retiré les prudents du contrat commun. Celui-ci perd, et son assureur le retire. Où vont les exposés ? Que devient le rival ?
+:::
+
+**Résolution.** Les exposés n'ont plus que $(93, 46)$, bien meilleur pour eux que l'absence d'assurance. Ils y vont. Le rival gagne $0{,}75$ sur un prudent, et perd $69{,}5 - 64 = 5{,}5$ sur un exposé. En moyenne : $\frac{0{,}75 - 5{,}5}2 \approx -2{,}4$.
+
+**Résultat.** S'il avait prévu la suite, il ne serait pas venu. Wilson propose de ne craindre que les rivaux qui gagnent encore **après** le retrait des contrats devenus perdants. Des contrats communs peuvent alors tenir. La réponse à « y a-t-il un équilibre ? » dépend donc de ce que chacun croit que les autres feront.
+
+::: {.portrait nom="Joseph Stiglitz" dates="né en 1943" lieux="Gary, Amherst, Cambridge (Massachusetts), Nairobi, New York" initiales="JS" image="images/portraits/stiglitz.jpg" index="Stiglitz, Joseph"}
+**Le fils de l'assureur.** Il naît à Gary, ville d'aciéries de l'Indiana. Son père y est agent d'assurances indépendant. À Amherst, il commence par la physique, puis passe à l'économie. Il fait sa thèse au MIT, après un séjour à Cambridge, en Angleterre. À l'été 1969, il travaille à l'université de Nairobi ; il dira que ce séjour a été décisif pour ses idées sur l'information et sur le développement. Il préside plus tard les conseillers économiques du président Clinton, puis devient économiste en chef de la Banque mondiale. Il partage le prix Nobel de 2001 avec George Akerlof et Michael Spence.
+
+**Lien avec le chapitre.** Akerlof avait étudié ce que fait le marché quand l'un sait et que l'autre ignore. Spence, ce que peut faire celui qui **sait**. Le comité Nobel retient de Stiglitz l'autre question : que peut faire celui qui **ignore** ? Proposer un choix, et regarder.
+
+::: {.plusloin}
+@RothschildStiglitz1976 ; son récit pour la fondation Nobel [@NobelStiglitz].
+:::
+:::
+
+## Trier sur ce que l'on voit {#sec-tr-critere}
+
+Un assureur ne voit pas le risque. Mais il voit un âge, une ville, un métier, un nombre d'années sans accident.
+
+::: {#def-tr-critere}
+## Critère visible
+
+Un **critère** partage les clients en groupes que l'assureur distingue. Il est **parfait** si chaque groupe ne contient qu'une sorte de clients, et **imparfait** si chaque groupe contient des prudents et des exposés, en proportions différentes. Quand il est permis, la concurrence se joue séparément dans chaque groupe.
+:::
+
+::: {#prp-tr-critere}
+## Un indice ne sert à rien, une certitude change tout
+
+Supposons que le tri soit l'équilibre avant et après l'usage d'un critère, dans chaque groupe, si celui-ci est imparfait.
+
+1. Un critère imparfait ne change rien pour personne.
+2. Un critère parfait donne aux prudents la couverture complète, et ne change rien pour les exposés : il améliore la situation.
+:::
+
+::: {.proof}
+*1.* Dans chaque groupe, les exposés ont $(m_q, m_q)$, et les prudents ont $T$, qui ne dépend pas de leur proportion (@prp-tr-cout). *2.* Le risque de chacun est connu : on applique la @prp-tr-visible. Les exposés gardent $(m_q, m_q)$, et les prudents passent de $T$ à $(m_p, m_p)$.
+:::
+
+Un seul exposé dans un groupe suffit à maintenir la serrure. Tout change s'il existe, à la place du tri, une forme de partage entre prudents et exposés.
+
+::: {#exm-tr-villes}
+## Deux villes
+
+Une mutuelle obligatoire couvre complètement tout le monde, au même prix. Dans la ville A, un habitant sur dix est exposé ; dans la ville B, un sur deux. Elles sont de même taille. On permet un prix par ville. Qui y gagne ?
+:::
+
+**Résolution.** *Un seul prix* : $30\,\%$ d'exposés, un risque moyen de $0{,}325$, et chacun garde $76{,}6$. *Un prix par ville* : $80{,}2$ dans la ville A, $73$ dans la ville B.
+
+**Résultat.** La ville A gagne $3{,}6$, la ville B perd $3{,}6$ (@fig-tr-villes). Le critère n'a rien créé : il a **défait un partage**. Et il est aveugle : le prudent de la ville B paie pour ses voisins, et l'exposé de la ville A profite des siens.
+
+::: {#fig-tr-villes}
+
+```{=latex}
+\begin{tikzpicture}[x=0.47cm, y=0.95cm]
+  \begin{scope}[shift={(-64,0)}]
+    \draw[axe] (63,-0.35) -- (84,-0.35) node[right, etiq] {ce qu'il reste}; \foreach \x/\t in {64/64,73/73,76.6/{76{,}6},80.2/{80{,}2},82/82} {\draw (\x,-0.42) -- (\x,-0.28); \node[etiq, anchor=north] at (\x,-0.45) {$\t$};}
+    \foreach \y/\t in {0.2/{chacun à son risque},1.1/{un prix par ville},2/{un seul prix}} \node[etiq, anchor=east] at (62.6,\y) {\t};
+    \draw[repere] (76.6,-0.35) -- (76.6,2);
+    \node[pt=grisA, inner sep=3pt] at (76.6,2) {}; \node[pt=bleuA, inner sep=3pt] at (80.2,1.1) {}; \node[pt=orangeA, inner sep=3pt] at (73,1.1) {}; \node[pt=vertA, inner sep=3pt] at (82,0.2) {}; \node[pt=rougeA, inner sep=3pt] at (64,0.2) {};
+    \draw[draw=grisA, ->] (76.8,1.9) -- (79.9,1.25); \draw[draw=grisA, ->] (76.4,1.9) -- (73.3,1.25);
+    \node[etiq, text=bleuA, anchor=west] at (80.6,1.1) {ville A}; \node[etiq, text=orangeA, anchor=east] at (72.6,1.1) {ville B}; \node[etiq, text=vertA, anchor=west] at (82.4,0.2) {prudents}; \node[etiq, text=rougeA, anchor=west] at (64.4,0.2) {exposés};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Avec une couverture complète pour tous, chaque critère de plus écarte les destins.
+
+:::
+
+::: {#exm-tr-interdire}
+## Interdire un critère
+
+Un critère révèle parfaitement le risque. Au nom de la solidarité, une loi interdit aux assureurs de s'en servir. Il y a $30\,\%$ d'exposés, et rien d'autre ne change. Qu'y gagnent les exposés ?
+:::
+
+**Résolution.** *Avec le critère* : $82$ et $64$, couverture complète pour tous. *Sans lui*, la concurrence revient au tri : $(64, 64)$ pour les exposés, $T$ pour les prudents.
+
+**Résultat.** Les exposés n'y gagnent **rien**. Les prudents perdent l'équivalent de $2{,}5$ chacun. Interdire de regarder ne crée pas la solidarité : les assureurs trient autrement, et plus mal. Il faudrait aussi empêcher la fuite des prudents, donc rendre l'assurance **obligatoire**. C'est le sujet du chapitre 7.
+
+::: {#fig-tr-orgcritere}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {On veut interdire aux assureurs\\ de se servir d'un critère};
+  \node[decision, below=of a] (b) {Les prudents\\ peuvent-ils partir ?};
+  \node[decision, below=of b] (c) {Le critère est-il\\ parfait ?};
+  \node[boite=orangeA, text width=66mm, below=of c] (d) {\textbf{Presque rien ne change}\\ si le tri est déjà l'équilibre partout};
+  \node[boite=vertA, text width=42mm, right=of b] (r1) {\textbf{L'interdiction partage}\\ les pertes. Elle prend\\ aux uns, donne aux autres};
+  \node[boite=rougeA, text width=42mm, right=of c] (r2) {\textbf{Tout le monde perd,}\\ ou ne gagne rien};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2);
+\end{tikzpicture}
+```
+
+Organigramme : que fait l'interdiction d'un critère ?
+
+:::
+
+La @fig-tr-orgcritere résume la section. Il reste à voir ce que devient le tri quand il y a plus de deux risques.
+
+::: {#exm-tr-trois}
+## Trois risques
+
+Aux deux sortes de l'exemple principal s'ajoutent des clients dont l'accident arrive trois fois sur quatre. Construire le tri, de proche en proche : chaque sorte reçoit le meilleur contrat à son juste prix que la sorte **juste au-dessus** n'envie pas.
+:::
+
+**Résolution.** *Trois sur quatre* : couverture complète, il reste $100 - 54 = 46$, et une utilité de $\sqrt{46} \approx 6{,}782$. *Un sur deux* : on cherche $\alpha = \sqrt a$ et $\beta = \sqrt b$ tels que $\frac14\alpha + \frac34\beta = 6{,}782$ et $\frac12\alpha^2 + \frac12\beta^2 = 64$. On trouve $\alpha \approx 9{,}71$ et $\beta \approx 5{,}81$, soit $(94{,}3\,;\ 33{,}7)$ et une utilité de $7{,}76$. *Un sur quatre* : $\frac12\alpha + \frac12\beta = 7{,}76$ et $\frac34\alpha^2 + \frac14\beta^2 = 82$, d'où $(99{,}0\,;\ 31{,}0)$.
+
+**Résultat.** Les plus exposés sont couverts à $100\,\%$, les suivants à $16\,\%$, les plus prudents à moins de $6\,\%$. Chaque sorte paie une serrure pour celle qui la précède, et ces serrures **s'ajoutent**. L'arrivée de très mauvais risques, tout au bout de l'échelle, retire presque toute assurance aux meilleurs.
+
+## Regards et données {#sec-tr-regards}
+
+::: {.donnees titre="Chercher une corrélation"}
+Si les clients se trient, les mieux couverts doivent avoir **plus d'accidents** que les autres. C'est une prédiction simple, à condition de comparer des gens que l'assureur voit de la même façon.
+
+**L'automobile en France.** Chiappori et Salanié étudient des conducteurs jeunes, dont le permis date de trois ans au plus [@ChiapporiSalanie2000]. Une fois pris en compte ce que voit l'assureur, ils ne trouvent aucun signe d'une information cachée : ceux qui ont choisi la meilleure couverture n'ont pas nettement plus d'accidents.
+
+**La dépendance aux États-Unis.** Finkelstein et McGarry ont, en plus, ce que les gens **croient** de leur propre avenir [@FinkelsteinMcGarry2006]. Ceux qui pensent aller un jour en maison de soins s'assurent davantage, et ils y vont plus souvent. C'est ce que dit la théorie. Mais les personnes précautionneuses, qui bouclent leur ceinture ou se font vacciner contre la grippe, s'assurent aussi davantage, et elles y vont **moins**. Les deux effets se compensent. Au total, les assurés ne sont pas plus exposés que les autres.
+
+**Lecture.** Dans le second cas, chercher seulement la corrélation aurait conduit à conclure qu'il n'y a pas d'information cachée. Il y en avait **deux**, de sens contraire. C'est Karima (@exm-tr-craintif). Une absence de corrélation ne prouve donc pas, à elle seule, une absence de secret.
+:::
+
+::: {.donnees titre="Quand Harvard a laissé choisir"}
+Au milieu des années 1990, l'université Harvard change la façon dont elle paie l'assurance maladie de ses employés [@CutlerReber1998]. Jusque-là, elle aidait davantage ceux qui prenaient un contrat cher. Désormais, elle verse la même somme pour tous, et chacun paie la différence.
+
+**Ce que trouvent David Cutler et Sarah Reber.** Beaucoup d'employés changent de contrat, et ce ne sont pas les mêmes qui partent et qui restent. Le tri qui en résulte coûte, selon eux, de $2$ à $4\,\%$ des dépenses de départ. La concurrence, elle, fait baisser de $5$ à $8\,\%$ les primes que paie l'université. Cette baisse est prise sur les profits des assureurs. Pour l'université, le bilan est donc positif. Pour la société, il ne reste que le coût du tri.
+
+**Lecture.** Le même événement est un succès ou une perte, selon les frontières que l'on donne au compte. Les auteurs ajoutent un remède : verser une somme qui dépend du risque de chacun, pour que choisir un contrat ne soit plus choisir ses voisins.
+:::
+
+::: {.critique titre="Que veut dire « il n'y a pas d'équilibre » ?"}
+**Ce que cela ne veut pas dire.** Ni que le marché disparaît, ni qu'il est en désordre. Seulement que **ce modèle** ne dit pas ce qui arrive. Rothschild et Stiglitz eux-mêmes comptent cette absence parmi leurs résultats les plus troublants.
+
+**Ce que l'on peut en faire.** On peut changer la règle du jeu, comme Wilson. On peut aussi y lire un avertissement : la concurrence ne conduit pas d'elle-même à une position stable quand choisir un produit, c'est aussi choisir **avec qui** on le partage.
+
+**Ce que le modèle oublie.** Un client peut acheter deux contrats chez deux assureurs, et la serrure ne ferme plus. Un assureur apprend, d'année en année, qui a des accidents. Et une personne assurée peut devenir moins attentive : ce sera le chapitre 8.
+:::
+
+## Sur ordinateur {#sec-tr-numerique}
+
+### Le contrat du tri, pour toute utilité
+
+À la main, l'utilité $\sqrt x$ menait à une équation du second degré. Pour une autre utilité, on cherche numériquement, sur la droite du juste prix, le point que les exposés jugent équivalent à leur contrat. La même fonction, appliquée de proche en proche, traite plusieurs risques.
+
+```{r}
+#| label: tr-tri-r
+W <- 100; D <- 72
+V <- function(r, a, b, u) (1 - r) * u(a) + r * u(b)
+
+# meilleur contrat au juste prix de r, sans envie des plus exposés (R),
+# qui ont déjà l'utilité "niveau"
+tri <- function(r, R, niveau, u) {
+  m <- W - r * D
+  b <- function(a) (m - (1 - r) * a) / r
+  a <- uniroot(function(a) V(R, a, b(a), u) - niveau, c(m, W),
+               tol = 1e-10)$root
+  c(a, b(a))
+}
+x <- tri(1/4, 1/2, sqrt(64), sqrt)
+round(c(x, V(1/4, x[1], x[2], sqrt)), 2)
+# attendu : 96.65 38.06 8.92
+
+# de proche en proche, du plus exposé au plus prudent
+echelle <- function(risques, u) {
+  niveau <- u(W - risques[1] * D); part <- 1
+  for (i in 2:length(risques)) {
+    x <- tri(risques[i], risques[i - 1], niveau, u)
+    niveau <- V(risques[i], x[1], x[2], u)
+    part <- c(part, (D - x[1] + x[2]) / D)
+  }
+  round(100 * part, 1)                 # part couverte, en %
+}
+echelle(c(1/2, 1/4), sqrt); echelle(c(3/4, 1/2, 1/4), sqrt)
+# attendu : 100 18.6
+# attendu : 100 15.9 5.5
+echelle(c(1/2, 1/4), log)              # des clients plus craintifs
+# attendu : 100 28
+
+# seuil h* : le meilleur contrat commun vaut le tri
+commun <- function(h) {
+  r <- (1 + h) / 4; m <- W - r * D
+  optimize(function(a) V(1/4, a, (m - (1 - r) * a) / r, sqrt),
+           c(m, W), maximum = TRUE, tol = 1e-10)$objective
+}
+niveau <- V(1/4, x[1], x[2], sqrt)
+round(100 * uniroot(function(h) commun(h) - niveau, c(0.01, 0.9),
+                    tol = 1e-10)$root, 1)
+# attendu : 18.4
+```
+
+### Laisser faire les assureurs
+
+Aucune équation, maintenant. On dresse la liste de **tous** les contrats possibles, au demi-dinar près. À chaque tour, un nouveau venu propose celui qui lui rapporte le plus, compte tenu des contrats présents. Puis les contrats qui perdent, ou que personne ne prend, disparaissent. On s'arrête si plus aucun nouveau venu ne peut gagner.
+
+```{python}
+#| label: tr-marche-python
+import numpy as np
+W, D, risque = 100.0, 72.0, np.array([0.25, 0.5])
+A, B = np.meshgrid(np.arange(50, 100.01, 0.5), np.arange(28, 90.01, 0.5))
+A, B = A[B <= A], B[B <= A]            # tous les contrats possibles
+r = risque[:, None]                    # prudents, exposés
+
+def u(a, b): return (1 - r) * np.sqrt(a) + r * np.sqrt(b)
+def gain(a, b): return W - r * D - (1 - r) * a - r * b
+
+def nouveau(offres, h):                # le contrat qui rapporte le plus
+    a, b = np.array([(W, W - D)] + offres).T
+    vient = u(A, B) > u(a, b).max(axis=1, keepdims=True) + 1e-9
+    g = (np.array([[1 - h], [h]]) * vient * gain(A, B)).sum(axis=0)
+    i = g.argmax()
+    return float(A[i]), float(B[i]), float(g[i])
+
+def nettoyer(offres, h):               # retirer ceux qui perdent
+    while True:
+        a, b = np.array([(W, W - D)] + offres).T
+        c = u(a, b).argmax(axis=1)     # choix de chaque sorte
+        g = np.array([1 - h, h]) * gain(a, b)[[0, 1], c]
+        bons = [offres[i - 1] for i in sorted(set(c)) if i > 0
+                and g[c == i].sum() >= -1e-9]
+        if len(bons) == len(offres): return bons
+        offres = bons
+
+def marche(h, tours=1000):
+    offres = []
+    for n in range(tours):
+        a, b, g = nouveau(offres, h)
+        if g <= 0.02: return "arrêt", offres
+        offres = nettoyer(offres + [(a, b)], h)
+    return "toujours en mouvement", len(offres)
+
+print(marche(0.4))
+# attendu : 96.5 37.5 64 63.5
+print(marche(0.1)[0])
+a, b, g = nouveau([(64.0, 64.0), (96.65, 38.06)], 0.1)
+print(a, b, round(g, 2))               # ce qui détruit le tri
+# attendu : 86 61.5 0.94
+```
+
+**Ce que montrent les nombres.** Avec quatre exposés sur dix, le marché trouve seul, au demi-dinar près, le tri calculé à la main, et n'en bouge plus. Avec un sur dix, après mille tours, il cherche encore.
+
+## Synthèse {#sec-tr-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Un contrat est un point** : ce qu'il reste sans accident, ce qu'il reste avec. Un prudent accepte plus volontiers une franchise.
+- **Pas de contrat commun** : dès qu'il assure, les prudents y paient pour les exposés, et un rival les en délivre.
+- **Le tri** est le seul équilibre possible. Les exposés sont bien couverts, à leur prix ; les prudents sont mal couverts, pour ne pas faire envie.
+- **Ce coût ne profite à personne**, et ne dépend pas du nombre des exposés.
+- **Si les exposés sont rares**, un contrat commun séduit tout le monde, détruit le tri, puis tombe à son tour : pas d'équilibre.
+- **Faire mieux sans en savoir plus** est possible quand les exposés sont peu nombreux : les prudents gagnent à les aider.
+- **Interdire un critère** ne crée pas de solidarité si les prudents peuvent partir.
+:::
+
+La @fig-tr-demonstrations montre l'ordre des démonstrations, et le @tbl-tr-methodes rassemble les méthodes.
+
+::: {#fig-tr-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Un seul}\\ croisement};
+  \node[boite=rougeA, text width=37mm, right=of a1] (b1) {\textbf{Pas de contrat}\\ commun};
+  \node[boite=grisA, text width=37mm, right=of b1] (c1) {\textbf{Si les risques}\\ se voyaient};
+  \node[boite=bleuA, text width=37mm, below=of a1] (a2) {\textbf{Le meilleur contrat}\\ non envié};
+  \node[boite=bleuA, text width=37mm, below=of b1] (b2) {\textbf{Le seul équilibre}\\ possible};
+  \node[boite=bleuA, text width=37mm, below=of c1] (c2) {\textbf{Un dommage}\\ sans bénéficiaire};
+  \node[boite=vertA, text width=37mm, below=of a2] (a3) {\textbf{Quand}\\ faut-il aider ?};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {\textbf{Le seuil}\\ d'existence};
+  \node[boite=violetA, text width=37mm, below=of c2] (c3) {\textbf{Le critère}\\ visible};
+  \node[boite=vertA, text width=37mm, below=of a3] (a4) {\textbf{Deux contrats}\\ pour un assureur};
+  \node[boite=orangeA, text width=37mm, below=of b3] (b4) {\textbf{Le seuil}\\ de l'exemple};
+  \node[boite=vertA, text width=37mm, below=of c3] (c4) {\textbf{La meilleure paire}\\ (directement)};
+  \draw[fleche] (a1) -- (a2); \draw[fleche] (b1) -- (b2); \draw[fleche] (c1) -- (c2); \draw[fleche] (a2) -- (b2); \draw[fleche] (c1.south west) -- (b2.north east); \draw[fleche] (b2) -- (b3); \draw[fleche] (a2) -- (a3); \draw[fleche] (a2.south east) -- (b3.north west); \draw[fleche] (a3) -- (a4); \draw[fleche] (b3) -- (b4); \draw[fleche] (c2) -- (c3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Que vaut ce contrat, et pour qui ? | Le point $(a, b)$, puis $V_p$, $V_q$, $G_p$, $G_q$ (@exm-tr-point) | `V()`, `gain()` |
+| Un rival peut-il venir ? | Chercher $V_q$ plus bas, $V_p$ plus haut (@exm-tr-rival) | `nouveau()` |
+| Quel contrat pour les prudents ? | $\sqrt a = x + t$, $\sqrt b = x - t$ (@exm-tr-calcul) | `tri()` |
+| Le tri tient-il ? | Comparer $B(h)$ à $V_p(T)$ (@exm-tr-moitie) | `commun()`, `marche()` |
+| Faut-il aider les exposés ? | Comparer $k$ à $k^{**}$ (@prp-tr-aide) | — |
+
+: Méthodes du chapitre {#tbl-tr-methodes}
+
+::: {.passerelles}
+- ***Microéconomie avancée*, chapitre 11.** Un vendeur seul, et son menu : lui aussi abîme l'offre faite aux uns pour qu'elle ne tente pas les autres.
+- ***Théorie des jeux*, chapitre 10.** Le diplôme : la même question, quand celui qui sait agit le premier.
+- **Chapitre 4.** L'assurance à prix unique, et ce qu'une autorité ignorante ne peut pas faire.
+- **Chapitre 5.** Quand celui qui sait peut prouver : l'aveu qui supprimerait la serrure.
+- **Chapitre 7.** Obliger : empêcher la fuite des prudents.
+- **Chapitre 8.** Laisser une part : la même franchise, pour une tout autre raison.
+- **Chapitre 9.** Prêter : la garantie que l'on demande à l'emprunteur peut servir de serrure.
+:::
+
+**Retour au problème.** *Des assureurs en concurrence peuvent-ils trier leurs clients ?* Oui, sans poser une question, en laissant chacun choisir. Mais ce tri coûte à ceux que l'on voulait reconnaître, et ne donne rien aux autres. Il ne tient que si les exposés sont assez nombreux. Sinon, chacun préfère le partage, et la concurrence le défait. L'employée avait raison de regarder quelle feuille prenait le jeune homme. S'il a pris la seconde, il a prouvé qu'il était prudent. Il l'a prouvé en acceptant de ne presque pas être assuré.
+
+## Questions de compréhension {#sec-tr-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Un rival ne peut attirer des clients qu'en leur proposant une meilleure couverture. »
+
+*Réponse.* Faux. Celui de l'@exm-tr-rival couvre moins, et n'attire que les prudents.
+
+**Question 2.** « Si les prudents sont mal couverts, c'est que les assureurs s'entendent. »
+
+*Réponse.* Faux. C'est l'effet de la concurrence. Une meilleure couverture à leur prix attirerait les exposés (@exm-tr-genereux).
+
+**Question 3.** « Les exposés profitent de la présence des prudents. »
+
+*Réponse.* Faux dans le tri : ils ont exactement ce qu'ils auraient s'ils étaient seuls (@prp-tr-cout).
+
+**Question 4.** « Moins il y a d'exposés, plus l'équilibre est solide. »
+
+*Réponse.* Faux. C'est quand ils sont rares que l'équilibre disparaît (@thm-tr-seuil).
+
+**Question 5.** « Aider les exposés est de la générosité. »
+
+*Réponse.* Pas toujours. S'ils sont peu nombreux, les prudents ont intérêt à le faire (@exm-tr-paire).
+
+**Question 6.** « Si les mieux assurés n'ont pas plus d'accidents que les autres, l'assureur sait tout. »
+
+*Réponse.* Faux. Deux secrets de sens contraire peuvent se compenser (@sec-tr-regards).
+
+## Exercices corrigés {#sec-tr-exercices}
+
+Tous les nombres sont fictifs. Sauf mention contraire, on garde l'exemple principal : $W = 100$, $D = 72$, $p = \frac14$, $q = \frac12$, $u(x) = \sqrt x$. Le contrat du tri est $T \approx (96{,}7\,;\ 38{,}1)$, et vaut $8{,}916$ pour un prudent. « L'équivalent » d'une utilité $U$ est la somme sûre $U^2$. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Des contrats
+
+::: {#exr-tr-01}
+## Douze contre quarante
+
+Un contrat demande $12$ et verse $40$ après un accident. Quel point est-ce ? Qui l'achète ? Que rapporte chaque sorte de client ?
+:::
+
+**Solution.** $a = 88$, $b = 88 - 72 + 40 = 56$. *Prudents* : $\frac34\sqrt{88} + \frac14\sqrt{56} \approx 8{,}91 > 8{,}82$. *Exposés* : $8{,}43 > 7{,}65$. Tous l'achètent. Il rapporte $12 - 10 = 2$ sur un prudent, et perd $20 - 12 = 8$ sur un exposé.
+
+::: {#exr-tr-02}
+## Jusqu'à quel prix ?
+
+Combien, au plus, un prudent paierait-il une couverture complète ? et un exposé ? Combien l'échange crée-t-il dans chaque cas, au-delà du juste prix ?
+:::
+
+**Solution.** Sans assurance, l'équivalent est $8{,}823^2 \approx 77{,}8$ pour un prudent, et $7{,}646^2 \approx 58{,}5$ pour un exposé. Ils paieraient donc jusqu'à $22{,}2$ et $41{,}5$. Au-delà du juste prix ($18$ et $36$), l'échange crée $4{,}2$ et $5{,}5$. Dans le tri, un prudent garde l'équivalent de $79{,}5$ : il ne reçoit que $1{,}7$ des $4{,}2$ possibles.
+
+::: {#exr-tr-03}
+## Deux feuilles de plus
+
+Comparer $(92, 52)$ et $(88, 60)$ pour chaque sorte. Le résultat est-il conforme à la @prp-tr-crois ?
+:::
+
+**Solution.** *Prudents* : $8{,}997$ et $8{,}972$ : le premier. *Exposés* : $8{,}40$ et $8{,}56$ : le second. Le premier couvre moins, et ce sont les prudents qui le préfèrent : conforme.
+
+::: {#exr-tr-04}
+## Dans l'autre sens
+
+Montrer que si un prudent préfère, au sens large, le contrat le **mieux** couvert de deux contrats, un exposé le préfère strictement. (On suppose que l'un donne plus sans accident, et l'autre plus avec.)
+:::
+
+**Solution.** Avec les notations de la @prp-tr-crois, l'hypothèse est $V_p(a', b') - V_p(a, b) \le 0$. Cette différence décroît strictement quand le risque augmente : elle est strictement négative pour $q$.
+
+### Le contrat commun
+
+::: {#exr-tr-05}
+## Un rival, avec un exposé sur dix
+
+Tous sont couverts complètement, et gardent $80{,}2$. Vérifier que $(91{,}5\,;\ 51{,}5)$ attire les prudents seuls. Que rapporte-t-il ?
+:::
+
+**Solution.** *Prudents* : $\frac34\sqrt{91{,}5} + \frac14\sqrt{51{,}5} \approx 8{,}968 > \sqrt{80{,}2} \approx 8{,}955$. *Exposés* : $8{,}37 < 8{,}955$. Gain : $82 - 68{,}625 - 12{,}875 = 0{,}5$ par prudent.
+
+::: {#exr-tr-06}
+## Ce qui reste
+
+Après le départ des prudents, que perd l'assureur de l'@exr-tr-05 sur chaque exposé ? À quel prix devrait-il monter ? Comparer avec la descente du chapitre 4.
+:::
+
+**Solution.** $80{,}2 - 64 = 16{,}2$. Il doit passer de $19{,}8$ à $36$. Au chapitre 4 (@exm-sr-descente), les meilleurs partaient peu à peu, à chaque baisse du prix, sans que personne ne les attire. Ici, un rival les emmène tous, d'un coup.
+
+::: {#exr-tr-07}
+## Attirer tout le monde
+
+La moitié des clients sont exposés, et gardent tous $73$. Un rival leur laisse $73{,}5$, avec une couverture complète. Que gagne-t-il ? Pourquoi le rival de l'@exm-tr-rival fait-il mieux, alors qu'il sert deux fois moins de monde ?
+:::
+
+**Solution.** Tous viennent, et il perd $0{,}5$ sur chacun. L'autre rival gagne parce qu'il **choisit** ses clients. En concurrence, le bon contrat n'est pas celui qui plaît le plus. C'est celui qui plaît aux bons.
+
+### Le tri
+
+::: {#exr-tr-08}
+## Un accident plus grave
+
+L'accident coûte $96$. Trouver le contrat du tri, et la part couverte.
+:::
+
+**Solution.** $m_q = 52$ et $m_p = 76$. Soit $s = \sqrt{52} \approx 7{,}211$. Avec $\sqrt a = s + t$ et $\sqrt b = s - t$, le juste prix donne $s^2 + s\,t + t^2 = 76$, soit $t^2 + 7{,}211\,t - 24 = 0$ et $t \approx 2{,}477$. Donc $a \approx 93{,}9$ et $b \approx 22{,}4$. L'indemnité est $96 - 71{,}5 = 24{,}5$, soit $26\,\%$.
+
+::: {#exr-tr-09}
+## Prudents, très ou peu
+
+On garde $q = \frac12$. Montrer que, pour $p$ quelconque, $t^2 + 16\,(1 - 2p)\,t = 72\left(\frac12 - p\right)$. En déduire la part couverte pour $p = 0{,}1$ et $p = 0{,}4$. Dans quel cas les prudents perdent-ils le plus au tri ?
+:::
+
+**Solution.** Le juste prix : $(1 - p)(8 + t)^2 + p\,(8 - t)^2 = 64 + 16\,(1 - 2p)\,t + t^2 = 100 - 72\,p$. On retranche $64$. *$p = 0{,}1$* : $t^2 + 12{,}8\,t - 28{,}8 = 0$, $t \approx 1{,}952$ ; $(99{,}0\,;\ 36{,}6)$, couverture $13\,\%$. *$p = 0{,}4$* : $t^2 + 3{,}2\,t - 7{,}2 = 0$, $t \approx 1{,}524$ ; $(90{,}7\,;\ 41{,}9)$, couverture $32\,\%$. L'utilité est $8 + (1 - 2p)\,t$. Les pertes, par rapport à $m_p$ : $92{,}8 - 91{,}4 = 1{,}4$ et $71{,}2 - 69{,}0 = 2{,}2$ ; pour $p = \frac14$, $2{,}5$. Le tri coûte le plus aux prudents **moyens**. Les très prudents n'ont guère besoin d'assurance ; ceux qui ressemblent aux exposés ont peu à craindre d'eux.
+
+::: {#exr-tr-10}
+## Cent départs
+
+Dans une ville de mille habitants, trois cents sont exposés. Cent d'entre eux déménagent. Que change leur départ pour les prudents ? Et si les trois cents partent ?
+:::
+
+**Solution.** Il reste $200$ exposés sur $900$, soit $22\,\%$ : le tri est toujours un équilibre, et $T$ est le même. **Rien** ne change. Quand le dernier part, les prudents retrouvent la couverture complète, et gagnent $2{,}5$ chacun d'un coup. (Entre-temps, sous $18{,}4\,\%$, l'équilibre aura disparu.)
+
+::: {#exr-tr-11}
+## Avouer
+
+Un exposé peut prouver son risque, sans frais. Y perd-il ? Y gagne-t-il ? Que propose-t-on pour qu'il ait une raison de le faire ?
+:::
+
+**Solution.** Il aurait $(64, 64)$ dans les deux cas : il n'y perd ni n'y gagne. Mais s'ils avouaient tous, chaque prudent gagnerait $2{,}5$. Les prudents pourraient donc leur verser une partie de cette somme, et tout le monde y gagnerait. L'obstacle : un prudent dirait alors, lui aussi, qu'il est exposé, si l'aveu n'est pas **vérifiable**. Le chapitre 5 a montré l'autre moitié : si les prudents pouvaient prouver leur prudence, ceux qui se taisent seraient reconnus.
+
+### Un équilibre, ou non
+
+::: {#exr-tr-12}
+## Quinze pour cent, vingt pour cent
+
+Calculer $B(h)$ pour $h = 0{,}15$ et $h = 0{,}2$. Conclure.
+:::
+
+**Solution.** *$h = 0{,}15$* : $r = 0{,}2875$, $B^2 = 79{,}3 \times \left(\frac{0{,}5625}{0{,}7125} + \frac{0{,}0625}{0{,}2875}\right) \approx 79{,}84$, $B \approx 8{,}936 > 8{,}916$ : pas d'équilibre. *$h = 0{,}2$* : $r = 0{,}3$, $B^2 = 78{,}4 \times 1{,}0119 \approx 79{,}33$, $B \approx 8{,}907$ : le tri est un équilibre.
+
+::: {#exr-tr-13}
+## La part juste suffisante
+
+Un nouveau venu ne sait proposer que la couverture complète. Au-dessous de quelle part d'exposés détruit-il le tri ? Pourquoi ce nombre est-il plus petit que $h^*$ ?
+:::
+
+**Solution.** Il laisse $100 - 72\,r = 82 - 18\,h$ à chacun. C'est plus que $79{,}49$ si $h < \frac{2{,}51}{18} \approx 14\,\%$. Le meilleur contrat commun pour les prudents n'est pas la couverture complète : elle leur est vendue trop cher, puisqu'ils y paient pour les exposés. Ils en préfèrent un peu moins. Avec cet outil plus fin, on détruit le tri jusqu'à $18{,}4\,\%$.
+
+::: {#exr-tr-14}
+## Des risques voisins
+
+Avec $p = 0{,}4$, le seuil est $h^* \approx 36\,\%$ ; avec $p = 0{,}1$, il est de $7\,\%$. Expliquer pourquoi des risques **proches** rendent l'équilibre plus fragile.
+:::
+
+**Solution.** Payer pour des exposés qui nous ressemblent coûte peu : un contrat commun est presque au juste prix pour tous. La serrure, elle, coûte encore $2{,}2$ (@exr-tr-09). Le partage séduit donc même quand les exposés sont nombreux. Avec $p = 0{,}1$, c'est l'inverse : partager avec des gens cinq fois plus exposés coûte cher, dès qu'il y en a un peu.
+
+::: {#exr-tr-15}
+## Où le préavis change tout
+
+Dans l'@exm-tr-wilson, le contrat du rival est $(93, 46)$. Pour quelles parts $h$ d'exposés gagnerait-il encore après le retrait du contrat commun ? Est-ce un argument en faveur du contrat commun ?
+:::
+
+**Solution.** Il gagne $0{,}75\,(1 - h) - 5{,}5\,h > 0$ si $h < \frac{0{,}75}{6{,}25} = 12\,\%$. Quand les exposés sont plus nombreux, ce rival-là ne viendrait pas s'il prévoyait la suite. Cela protège le contrat commun contre lui, non contre tous les rivaux : un autre contrat, plus favorable aux prudents et encore rentable avec tout le monde, pourrait exister. C'est pourquoi Wilson retient le contrat commun **préféré des prudents**.
+
+### Aider
+
+::: {#exr-tr-16}
+## Un exposé sur dix, encore
+
+Calculer la meilleure paire pour $h = 0{,}1$. Que gagne chaque sorte, par rapport au tri ?
+:::
+
+**Solution.** $k = \frac19$. $x^2 = \frac{82 + 7{,}11}{1 + 0{,}1852 + 0{,}0055} \approx 74{,}8$, $x \approx 8{,}65$, $t = \frac2{27}\,x \approx 0{,}64$. Exposés : $74{,}8$ au lieu de $64$. Prudents : $(86{,}3\,;\ 64{,}2)$, soit $8{,}97$ au lieu de $8{,}916$. Leur couverture passe de $19\,\%$ à $69\,\%$.
+
+::: {#exr-tr-17}
+## Vingt pour cent, pas à pas
+
+Retrouver, par la formule de la @prp-tr-aide, les deux contrats de l'@exm-tr-paire.
+:::
+
+**Solution.** $k = \frac14$. $x^2 = \frac{82 + 16}{1 + \frac5{12} + \frac1{36}} = \frac{98}{52/36} \approx 67{,}85$, $x \approx 8{,}237$, $t = \frac x6 \approx 1{,}373$. Donc $a = (9{,}610)^2 \approx 92{,}3$ et $b = (6{,}864)^2 \approx 47{,}1$.
+
+::: {#exr-tr-18}
+## Le premier dinar
+
+Partons du tri, et augmentons un peu l'utilité $x$ des exposés, à partir de $8$. En gardant le compte en équilibre, montrer que l'utilité des prudents augmente si et seulement si $k < \frac{3\,t}{16}$. Retrouver $k^{**}$. Que vaut l'aide reçue par les exposés selon $h$ (@fig-tr-aide) ?
+:::
+
+**Solution.** Le compte est $x^2 + x\,t + t^2 + k\,(x^2 - 64) = 82$. Pour de petits changements : $(2x + t + 2k\,x)\,dx + (x + 2t)\,dt = 0$. L'utilité $x + \frac t2$ varie de
+$$dx + \tfrac12\,dt = \frac{2\,(x + 2t) - (2x + t + 2k\,x)}{2\,(x + 2t)}\,dx = \frac{3\,t - 2k\,x}{2\,(x + 2t)}\,dx,$$
+positif si $k < \frac{3t}{2x} = \frac{3t}{16}$. Avec $t = \sqrt{34} - 4$, c'est $k^{**}$. Plus la serrure est lourde ($t$ grand), plus il est rentable de l'alléger.
+
+::: {#fig-tr-aide}
+
+```{=latex}
+\begin{tikzpicture}[x=22cm, y=0.2cm]
+  \draw[axe] (0,60) -- (0.4,60) node[right, etiq] {$h$}; \draw[axe] (0,60) -- (0,85) node[above, etiq] {ce que gardent les exposés};
+  \foreach \y in {64,82} {\draw (-0.003,\y) -- (0.003,\y); \node[etiq, anchor=east] at (-0.006,\y) {$\y$};} \foreach \x/\t in {0.1/{10\,\%},0.2/{20\,\%},0.2556/{25{,}6\,\%}} \node[etiq, anchor=north] at (\x,59.7) {$\t$};
+  \fill[vertA!14] (0,64) -- plot[domain=0:0.2556, samples=60] (\x,{(82+64*\x/(1-\x))/(1+5*\x/(3*(1-\x))+4*(\x/(1-\x))^2/9)}) -- cycle;
+  \draw[draw=vertA, line width=1.9pt, domain=0:0.2556, samples=60] plot (\x,{(82+64*\x/(1-\x))/(1+5*\x/(3*(1-\x))+4*(\x/(1-\x))^2/9)}); \draw[draw=vertA, line width=1.9pt] (0.2556,64) -- (0.38,64);
+  \draw[draw=grisA, dashed, line width=1pt] (0,64) -- (0.2556,64); \foreach \x/\y/\t in {0.1/74.84/{74{,}8},0.2/67.85/{67{,}8}} {\draw[repere] (\x,60) -- (\x,\y); \node[pt=rougeA, inner sep=2.1pt] at (\x,\y) {}; \node[etiq, anchor=south west] at (\x,\y+0.2) {$\t$};}
+  \node[etiq] at (0.055,68.5) {l'aide}; \node[etiq, anchor=south] at (0.325,64.4) {le tri};
+\end{tikzpicture}
+```
+
+Dans la meilleure paire, les exposés sont d'autant plus aidés qu'ils sont rares.
+
+:::
+
+### Des critères
+
+::: {#exr-tr-19}
+## Un critère et une paire
+
+On propose toujours la meilleure paire. Il y a $30\,\%$ d'exposés en tout, dont $10\,\%$ dans la ville A et $50\,\%$ dans la ville B. Un prix par ville est-il une amélioration ? Comparer avec l'@exm-tr-villes.
+:::
+
+**Solution.** *Sans distinguer les villes* : $30\,\% > 25{,}6\,\%$, la meilleure paire est le tri. *En les distinguant* : dans la ville B, c'est encore le tri. Dans la ville A, c'est la paire de l'@exr-tr-16 : tous y gagnent. **Personne** n'y perd. Avec la mutuelle obligatoire, le même critère prenait à B pour donner à A. Un critère n'est donc ni bon ni mauvais en soi : cela dépend de ce qu'il remplace.
+
+::: {#exr-tr-20}
+## Interdire, avec un exposé sur cinq
+
+Un critère parfait est interdit. Il y a $20\,\%$ d'exposés, et l'on propose la meilleure paire. Qui gagne, qui perd ? Comparer avec l'@exm-tr-interdire.
+:::
+
+**Solution.** *Avec le critère* : $82$ et $64$. *Sans lui* : les exposés ont $67{,}8$ ($+3{,}8$) ; les prudents ont $8{,}923$, l'équivalent de $79{,}6$ ($-2{,}4$). L'interdiction aide maintenant les exposés. Mais, pour un exposé, quatre prudents perdent $4 \times 2{,}4 = 9{,}6$ en tout : elle retire deux fois et demie ce qu'elle donne.
+
+::: {#exr-tr-21}
+## Vérifier le tri à trois
+
+Dans l'@exm-tr-trois, vérifier que les clients les plus exposés n'envient pas non plus le contrat des **plus prudents**. Était-il nécessaire de le vérifier (@fig-tr-trois) ?
+:::
+
+**Solution.** Pour eux, $(99{,}0\,;\ 31{,}0)$ vaut $\frac14 \times 9{,}950 + \frac34 \times 5{,}566 \approx 6{,}66 < 6{,}782$. Ce n'était pas nécessaire. La sorte du milieu est indifférente entre son contrat et celui, moins couvert, des plus prudents. Une sorte plus exposée préfère donc strictement celui du milieu (@prp-tr-crois), qu'elle ne préfère déjà pas au sien. Seuls les **voisins** comptent, comme dans *Microéconomie avancée* (chapitre 11).
+
+::: {#fig-tr-trois}
+
+```{=latex}
+\begin{tikzpicture}[x=0.09cm, y=1cm]
+  \foreach \y/\t in {2.2/{trois fois sur quatre},1.1/{une fois sur deux},0/{une fois sur quatre}} \node[etiq, anchor=east] at (-2,\y+0.3) {\t};
+  \fill[rougeA!55] (0,2.2) rectangle (100,2.8); \fill[orangeA!60] (0,1.1) rectangle (15.9,1.7); \fill[bleuA!60] (0,0) rectangle (5.5,0.6);
+  \foreach \y in {0,1.1,2.2} \draw[draw=grisA] (0,\y) rectangle (100,\y+0.6);
+  \draw[draw=grisA, line width=1pt, dashed] (18.6,-0.12) -- (18.6,0.72); \node[etiq, anchor=west] at (20,0.3) {$18{,}6\,\%$ s'il n'y avait que deux risques};
+  \node[etiq, anchor=west] at (17,1.4) {$15{,}9\,\%$}; \node[etiq, anchor=north] at (5.5,-0.12) {$5{,}5\,\%$}; \node[etiq, text=white] at (50,2.5) {$100\,\%$};
+\end{tikzpicture}
+```
+
+Part couverte pour chaque sorte, avec trois risques.
+
+:::
+
+::: {#exr-tr-22}
+## Deux contrats en poche
+
+Dans le tri, un exposé achète en secret le contrat des prudents chez **deux** assureurs. Que lui reste-t-il, sans et avec accident ? Y gagne-t-il ? Quelle clause l'assureur doit-il écrire ?
+:::
+
+**Solution.** Deux primes de $3{,}35$ et deux indemnités de $13{,}41$ : il garde $93{,}3$ sans accident, et $100 - 6{,}7 - 72 + 26{,}8 \approx 48{,}1$ avec. Utilité : $\frac{\sqrt{93{,}3} + \sqrt{48{,}1}}2 \approx 8{,}30 > 8$. Il y gagne, et chaque assureur perd sur lui. La serrure ne porte pas sur le **prix** de l'indemnité, mais sur sa **quantité**. Il faut une clause d'exclusivité, et un moyen de la vérifier.
+
+::: {#exr-tr-23}
+## Rembourser ou non
+
+L'assureur propose aux prudents : « prime $18$, couverture complète ; mais si vous avez un accident, la prime de l'an prochain doublera. » En quoi cette clause ressemble-t-elle à une franchise ? Peut-elle servir de serrure ?
+:::
+
+**Solution.** Avoir un accident coûte alors une somme, payée plus tard : c'est une franchise différée. Elle pèse davantage sur qui s'attend à un accident. Un exposé la paiera une fois sur deux, un prudent une fois sur quatre : elle le dissuade davantage. C'est donc une serrure possible. Elle a un avantage : elle s'appuie sur ce que l'on **observe** peu à peu. Elle a une condition : que le client ne puisse pas changer d'assureur en cachant son accident.
+
+::: {#exr-tr-24}
+## Synthèse : la mutuelle des taxis
+
+Mille chauffeurs possèdent chacun $100$. Un accident coûte $64$. Il arrive une fois sur quatre aux prudents, une fois sur deux aux exposés, qui sont un **tiers** des chauffeurs. L'utilité est $\sqrt x$.
+
+1. Si l'on reconnaissait chacun, que paierait chaque sorte ?
+2. Une mutuelle couvre complètement tout le monde au même prix. Combien garde chaque chauffeur ?
+3. Un assureur privé arrive avec $(95, 50)$. Qui le suit ? Que gagne-t-il ? Que devient la mutuelle ?
+4. Trouver le contrat du tri. Quelle est la part couverte pour les prudents ?
+5. La mutuelle pourrait-elle faire mieux que le tri, pour tous, avec deux contrats ?
+6. Une boîte noire, dans chaque taxi, révélerait le risque. Combien les prudents paieraient-ils pour qu'on l'installe ? Et si l'adhésion à la mutuelle devenait obligatoire, qui y gagnerait, par rapport au tri ?
+:::
+
+**Solution.** *1.* $16$ et $32$ ; il reste $84$ et $68$ (@prp-tr-visible).
+
+*2.* Le risque moyen est $\frac23 \times \frac14 + \frac13 \times \frac12 = \frac13$. Il reste $100 - 21{,}3 = 78{,}7$, une utilité de $8{,}87$.
+
+*3.* Prudents : $\frac34\sqrt{95} + \frac14\sqrt{50} \approx 9{,}08$ : ils partent. Exposés : $8{,}41$ : ils restent. L'assureur gagne $84 - 71{,}25 - 12{,}5 = 0{,}25$ par client. La mutuelle n'a plus que des exposés, et perd $78{,}7 - 68 = 10{,}7$ sur chacun (@thm-tr-commun).
+
+*4.* $s = \sqrt{68} \approx 8{,}246$, et $t^2 + s\,t = 16$ : $t \approx 1{,}621$. $T \approx (97{,}4\,;\ 43{,}9)$. L'indemnité est $64 - 53{,}5 = 10{,}5$, soit $16\,\%$. L'utilité est $s + \frac t2 \approx 9{,}057$, l'équivalent de $82{,}0$.
+
+*5.* Le raisonnement de l'@exr-tr-18 donne le seuil $k = \frac{3t}{2s} \approx 0{,}295$. Ici, $k = \frac{1/3}{2/3} = 0{,}5$. Les exposés sont trop nombreux : aider ne profite pas aux prudents, et le tri est la meilleure paire.
+
+*6.* Avec la boîte noire, les prudents passeraient de $82{,}0$ à $84$ : ils paieraient jusqu'à $2$ chacun. Les exposés n'y perdraient rien. Avec l'obligation, chacun garde $78{,}7$ : les exposés gagnent $10{,}7$, et les prudents perdent $3{,}3$. En moyenne : $\frac13 \times 10{,}7 - \frac23 \times 3{,}3 \approx 1{,}3$ de plus. La boîte noire améliore le sort des uns sans nuire aux autres, l'obligation partage. Ce ne sont pas deux réponses à la même question.
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-tr-c1}
+## Un petit contrat
+
+Prime $5$, indemnité $22$. Quel point ?
+:::
+
+*Réponse.* $(95, 45)$.
+
+::: {#exr-tr-c2}
+## Le même prix pour tous
+
+Un cinquième des clients sont exposés. Prix de la couverture complète commune ?
+:::
+
+*Réponse.* $21{,}6$.
+
+::: {#exr-tr-c3}
+## Le rival, chez les exposés
+
+Que rapporte $(93, 46)$ sur un exposé ?
+:::
+
+*Réponse.* $-5{,}5$.
+
+::: {#exr-tr-c4}
+## Un accident à soixante-quatre
+
+Un quart de prudents seulement. Le contrat du tri de l'@exr-tr-24 change-t-il ?
+:::
+
+*Réponse.* Non.
+
+::: {#exr-tr-c5}
+## Un sur vingt
+
+Meilleure paire pour $h = 5\,\%$ : que gardent les exposés ?
+:::
+
+*Réponse.* $78{,}4$.
+
+::: {#exr-tr-c6}
+## La couverture complète suffit-elle ?
+
+À $h = 12\,\%$, la couverture complète commune détruit-elle le tri ? et à $16\,\%$ ?
+:::
+
+*Réponse.* Oui ; non, mais un autre contrat commun le détruit.
+
+::: {#exr-tr-c7}
+## Trois exposés pour sept prudents
+
+Que vaut $k$ ? Faut-il aider ?
+:::
+
+*Réponse.* $0{,}43$ ; non.
+
+::: {#exr-tr-c8}
+## Ce que coûte la serrure
+
+Mille clients, dont $40\,\%$ d'exposés. Combien le tri coûte-t-il en tout, par rapport à la situation où les risques se voient ?
+:::
+
+*Réponse.* Environ $1\,500$.
