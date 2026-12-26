@@ -1,0 +1,1325 @@
+# Laisser une part {#sec-lp}
+
+```{r}
+#| label: lp-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require("numpy")
+```
+
+Un homme assure son camion contre le vol. Le contrat dit : « en cas de vol, vous garderez une partie de la perte à votre charge ». Il proteste. « J'ai payé. Pourquoi ne pas tout rembourser ? » L'assureur répond : « Fermez-vous votre camion à clé, le soir ? — Toujours. — Et vous le fermerez encore, le jour où l'on vous remboursera tout ? »
+
+L'homme hésite. Il n'est pas malhonnête. Mais il est vrai qu'il se lève parfois la nuit pour vérifier la serrure, et que ce serait bien agréable de rester couché.
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi une assurance laisse-t-elle si souvent une part de la perte à celui qu'elle protège ?
+:::
+
+Dans les quatre chapitres précédents, on cachait ce que l'on **est** : prudent ou exposé, bon ou mauvais vendeur. Ici, tout le monde est pareil. On cache ce que l'on **fait**. Personne ne sait si le camion est fermé. Et l'assurance change la réponse.
+
+Trois résultats dominent le chapitre. **En concurrence, la part laissée est juste assez grande pour que l'on fasse attention**, et tout le monde préfère ce contrat à une couverture complète. **Mais elle ne tient que si l'on ne peut pas la racheter ailleurs** : un second assureur suffit à la défaire. Enfin, **la même franchise peut avoir trois raisons**, et les accidents observés ne disent pas toujours laquelle. La @fig-lp-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition ou théorème est démontré, pour une utilité quelconque, sauf mention contraire. Deux conduites seulement sont possibles. Les données viennent d'études publiées.
+
+**Outils mathématiques.** L'inégalité de Jensen, comme au chapitre 7. La dérivée d'une fonction composée, pour la section [-@sec-lp-soins].
+
+**Ce que l'on ne refait pas.** *Microéconomie avancée*, chapitre 12, étudie **une** entreprise face à **une** personne dont elle ne voit pas l'effort. On y trouve la théorie générale du contrat, l'usage d'un indice, et une première franchise calculée. Ici, il y a **plusieurs** assureurs, et le même client peut s'adresser à tous.
+
+::: {#fig-lp-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-lp-conduite} Ce que}\\ l'assurance\\ fait faire};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-lp-concurrence}, \ref*{sec-lp-renoncer} La}\\ \textbf{franchise} de la\\ concurrence ;\\ y renoncer};
+  \node[boite=rougeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-lp-plusieurs} Un client,}\\ plusieurs assureurs};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-lp-soins} Après l'accident :}\\ trop de soins ?};
+  \node[boite=bleuA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-lp-arrow} Franchise}\\ ou pourcentage ?};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-lp-trois} Trois raisons}\\ pour une clause};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1963" lieu="Stanford"}
+Kenneth Arrow écrit que, si l'assureur ajoute ses frais au prix, la meilleure assurance comporte une franchise [@Arrow1963].
+:::
+
+::: {.jalon an="1968" lieu="Evanston"}
+Mark Pauly lui répond : si l'assurance change ce que les gens dépensent, tout assurer n'est plus forcément un progrès [@Pauly1968].
+:::
+
+::: {.jalon an="1970" lieu="Harvard"}
+Richard Zeckhauser met les deux idées en balance : partager le risque, et garder de bonnes incitations [@Zeckhauser1970].
+:::
+
+::: {.jalon an="1974--1981" lieu="six villes et régions des États-Unis"}
+L'expérience RAND attribue au hasard, à environ deux mille familles, des assurances différentes [@ManningNewhouse1987].
+:::
+
+::: {.jalon an="1979" lieu="au Quarterly Journal of Economics"}
+Steven Shavell étudie le soin que l'on prend, selon que l'assureur le voit ou non [@Shavell1979QJE].
+:::
+
+::: {.jalon an="1991" lieu="Boston, Stanford"}
+Richard Arnott et Joseph Stiglitz examinent ce que devient la concurrence entre assureurs, quand la conduite est cachée [@ArnottStiglitz1991].
+:::
+
+::: {.jalon an="2004" lieu="New York, Barcelone"}
+Alberto Bisin et Danilo Guaitoli analysent le cas où rien n'oblige le client à n'avoir qu'un contrat [@BisinGuaitoli2004].
+:::
+
+::: {.sources}
+Les chiffres de l'expérience RAND viennent d'un réexamen de 2013, consulté en ligne. Les articles théoriques sont cités d'après leur résumé, leur notice ou des extraits. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Ce que l'assurance fait faire {#sec-lp-conduite}
+
+Chacun possède $W$. Un accident coûte $D$. Comme au chapitre 6, un contrat $(a, b)$ dit ce qu'il reste au client : $a$ sans accident, $b$ après un accident. L'utilité $u$ est croissante et strictement concave.
+
+::: {#def-lp-soin}
+## Faire attention
+
+Une personne a le choix entre deux **conduites**. Si elle **fait attention**, l'accident a la probabilité $p$, et cette peine lui coûte $e > 0$ en utilité. Si elle **néglige**, il a la probabilité $q > p$, et elle ne supporte aucune peine. L'assureur ne voit pas la conduite. Il voit seulement l'accident.
+:::
+
+Avec le contrat $(a, b)$, l'utilité est donc $(1 - p)\,u(a) + p\,u(b) - e$ si l'on fait attention, et $(1 - q)\,u(a) + q\,u(b)$ si l'on néglige.
+
+::: {#def-lp-franchise}
+## Franchise, couverture complète
+
+La **franchise** du contrat $(a, b)$ est $a - b$ : ce que l'accident coûte encore à l'assuré. La couverture est **complète** si la franchise est nulle.
+:::
+
+La prime est $W - a$, et l'indemnité versée est $D - (a - b)$.
+
+**L'exemple principal** reprend les nombres du chapitre 6 : $W = 100$, $D = 72$, $p = \frac14$, $q = \frac12$, et $u(x) = \sqrt x$. Mais ce ne sont plus deux sortes de gens. Ce sont deux conduites, ouvertes à chacun. La peine est $e = 0{,}5$.
+
+::: {#exm-lp-complet}
+## Le camion ouvert
+
+Sans assurance, l'homme au camion fait-il attention ? Un assureur le constate, et lui vend une couverture complète au juste prix de ceux qui font attention. Que se passe-t-il ?
+:::
+
+**Résolution.** *Sans assurance.* S'il fait attention : $\frac34\sqrt{100} + \frac14\sqrt{28} - 0{,}5 \approx 8{,}32$. S'il néglige : $\frac12\sqrt{100} + \frac12\sqrt{28} \approx 7{,}65$. Il fait attention. *Avec l'assurance.* La prime est $\frac14 \times 72 = 18$. Il garde $82$, avec ou sans accident : $\sqrt{82} \approx 9{,}06$ s'il néglige, $8{,}56$ s'il fait attention. Il néglige.
+
+**Résultat.** L'accident arrive maintenant une fois sur deux. L'assureur verse $36$ en moyenne, et a reçu $18$ : il perd $18$ par client. Il a pourtant bien observé. Mais son contrat a **changé** ce qu'il avait observé. On appelle ce phénomène l'**aléa moral**. Le mot est trompeur : l'homme ne triche pas, et n'a rien promis.
+
+::: {#prp-lp-quand}
+## Quand fait-on attention ?
+
+Avec le contrat $(a, b)$, une personne fait attention si et seulement si
+$$u(a) - u(b) \ \ge\ g, \qquad\text{où}\quad g = \frac e{q - p} .$$
+(À égalité, on suppose qu'elle fait attention.)
+:::
+
+::: {.proof}
+Faire attention plutôt que négliger rapporte $\big[(1 - p) - (1 - q)\big]\,u(a) + (p - q)\,u(b) - e = (q - p)\,\big(u(a) - u(b)\big) - e$. C'est positif ou nul exactement si $u(a) - u(b) \ge g$.
+:::
+
+Le nombre $g$ est l'**écart nécessaire** : l'accident doit faire assez mal. Il est grand si le soin est pénible, et aussi si le soin est peu **utile**, c'est-à-dire si $q - p$ est petit. Dans l'exemple principal, $g = \frac{0{,}5}{0{,}25} = 2$.
+
+::: {#exm-lp-petite}
+## Une franchise pour la forme
+
+Un assureur prudent garde une franchise de $10$ : il propose le contrat $(86\,;\ 76)$. Est-ce suffisant ?
+:::
+
+**Résolution.** $\sqrt{86} - \sqrt{76} \approx 9{,}27 - 8{,}72 = 0{,}56$. Il faudrait $2$.
+
+**Résultat.** Non. Cette franchise gêne le client, et ne change pas sa conduite. Une franchise n'est utile que si elle dépasse un certain niveau. En dessous, elle n'est qu'un désagrément.
+
+::: {#fig-lp-croise}
+
+```{=latex}
+\begin{tikzpicture}[x=0.118cm, y=2.9cm]
+  \draw[axe] (0,7.55) -- (78,7.55) node[right, etiq] {franchise}; \draw[axe] (0,7.55) -- (0,9.25) node[above, etiq] {utilité, à la prime de ceux qui font attention};
+  \fill[rougeA!12] (0,7.55) rectangle (34.06,9.12);
+  \draw[draw=bleuA, line width=1.8pt, domain=0:72, samples=60] plot (\x,{0.75*sqrt(82+\x/4)+0.25*sqrt(82-0.75*\x)-0.5}); \draw[draw=rougeA, line width=1.8pt, domain=0:72, samples=60] plot (\x,{0.5*sqrt(82+\x/4)+0.5*sqrt(82-0.75*\x)});
+  \draw[repere] (34.06,7.55) -- (34.06,8.5139) -- (0,8.5139); \node[pt=vertA, inner sep=2.6pt] at (34.06,8.5139) {};
+  \foreach \y/\t in {8.5139/{8{,}51},9.0554/{9{,}06},8/8} \node[etiq, anchor=east] at (-1,\y) {$\t$}; \foreach \x/\t in {34.06/34,72/72} \node[etiq, anchor=north] at (\x,7.53) {$\t$};
+  \node[etiq, text=bleuA, anchor=south] at (58,8.47) {on fait attention}; \node[etiq, text=rougeA, anchor=east] at (56,7.93) {on néglige}; \node[etiq] at (15,7.75) {l'assureur perd};
+\end{tikzpicture}
+```
+
+Chaque contrat est vendu au juste prix de ceux qui font attention. À gauche de $34$, le client préfère négliger, et ce prix devient trop bas.
+
+:::
+
+## La franchise de la concurrence {#sec-lp-concurrence}
+
+Des assureurs nombreux se disputent les clients. Chacun peut fixer une prime **et** une franchise.
+
+::: {#def-lp-exclusif}
+## Équilibre avec exclusivité
+
+Chaque client n'a qu'**un** contrat, et les assureurs peuvent s'en assurer. Un contrat est un **équilibre** si, compte tenu de la conduite qu'il entraîne, il ne fait pas perdre l'assureur, et si aucun autre contrat ne peut à la fois attirer les clients et rapporter un gain strictement positif.
+:::
+
+On note, comme au chapitre 6, $m_p = W - pD$ et $m_q = W - qD$ : la richesse moyenne de quelqu'un qui paie ce qu'il coûte, selon sa conduite. Un contrat pris par quelqu'un qui fait attention ne fait pas perdre l'assureur si $(1 - p)\,a + p\,b \le m_p$.
+
+::: {#prp-lp-meilleur}
+## Le meilleur contrat avec soin
+
+Parmi les contrats qui ne font pas perdre l'assureur, et avec lesquels on fait attention, un seul est le meilleur pour le client. Il vérifie
+$$u(a) - u(b) = g \qquad\text{et}\qquad (1 - p)\,a + p\,b = m_p .$$
+On le note $S$, et on l'appelle le **contrat de soin** ; $U_S$ est l'utilité qu'il procure, peine déduite.
+:::
+
+::: {.proof}
+Décrivons un contrat par son utilité moyenne $M$ et par l'écart $d = u(a) - u(b)$ : alors $u(a) = M + p\,d$ et $u(b) = M - (1 - p)\,d$. Soit $\varphi$ la réciproque de $u$, croissante et strictement convexe. Le contrat laisse en moyenne au client
+$$K(M, d) \ =\ (1 - p)\,\varphi(M + p\,d) + p\,\varphi\big(M - (1 - p)\,d\big) .$$
+$K$ augmente avec $M$. Elle augmente aussi avec $d$ quand $d \ge 0$ : sa dérivée est $p\,(1 - p)\,\big[\varphi'(u(a)) - \varphi'(u(b))\big]$, positive si $a > b$. Le client veut le plus grand $M$, sous les conditions $K(M, d) \le m_p$ et $d \ge g$ (@prp-lp-quand). Il faut donc le plus petit écart permis, $d = g$, puis le plus grand $M$, c'est-à-dire $K = m_p$. Tout autre choix donne un $M$ plus petit.
+:::
+
+En clair : la franchise expose le client, et il n'aime pas cela. On lui en laisse donc **le moins possible**, juste assez pour qu'il se lève la nuit.
+
+Avec $u(x) = \sqrt x$, on a $\varphi(y) = y^2$, et $K = M^2 + p\,(1 - p)\,d^2$. D'où une formule commode :
+$$M = \sqrt{m_p - p\,(1 - p)\,g^2}, \qquad a = (M + p\,g)^2, \qquad b = \big(M - (1 - p)\,g\big)^2 .$$
+
+::: {#exm-lp-franchise}
+## Trente-quatre sur soixante-douze
+
+Calculer le contrat de soin de l'exemple principal.
+:::
+
+**Résolution.** $m_p = 82$ et $g = 2$. $M = \sqrt{82 - \frac3{16} \times 4} = \sqrt{81{,}25} \approx 9{,}014$. Donc $a = (9{,}514)^2 \approx 90{,}5$ et $b = (7{,}514)^2 \approx 56{,}5$.
+
+*Contrôle* : $\frac34 \times 90{,}5 + \frac14 \times 56{,}5 = 82$, et $\sqrt{90{,}5} - \sqrt{56{,}5} = 2$.
+
+**Résultat.** La prime est $9{,}5$, l'indemnité $37{,}9$, et la franchise $a - b \approx 34{,}1$ : près de la moitié de la perte. L'utilité est $U_S = 9{,}014 - 0{,}5 = 8{,}514$.
+
+::: {#thm-lp-exclusif}
+## L'équilibre avec exclusivité (d'après Shavell)
+
+1. Si $U_S > u(m_q)$, le contrat de soin $S$ est un équilibre, et c'est le seul.
+2. Si $U_S < u(m_q)$, l'équilibre est la couverture complète, au juste prix de ceux qui négligent : chacun garde $m_q$. C'est le seul.
+
+Dans les deux cas, aucun contrat qui ne fait pas perdre l'assureur ne serait préféré par les clients.
+:::
+
+::: {.proof}
+*La dernière phrase d'abord.* Prenons un contrat qui ne fait pas perdre. S'il conduit à faire attention, il donne au plus $U_S$ (@prp-lp-meilleur). S'il conduit à négliger, le client garde en moyenne au plus $m_q$, donc une utilité au plus $u(m_q)$ d'après l'inégalité de Jensen, avec égalité seulement si la couverture est complète. L'utilité ne dépasse donc jamais $U^* = \max\big(U_S, u(m_q)\big)$, et un seul contrat l'atteint.
+
+*C'est un équilibre.* Supposons qu'un autre contrat attire les clients, et rapporte un gain strict. On pourrait ajouter une même petite quantité à $u(a)$ et à $u(b)$. La conduite ne changerait pas, le contrat ne ferait toujours pas perdre, et le client aurait plus que $U^*$ : impossible.
+
+*C'est le seul.* Tout autre contrat qui ne perd pas donne moins que $U^*$. Un concurrent propose alors le meilleur contrat, avec un peu moins d'utilité dans les deux cas. Il attire les clients, et gagne.
+:::
+
+::: {#exm-lp-comparer}
+## Quatre situations
+
+Dans l'exemple principal, comparer pour le client : aucune assurance, une couverture complète, le contrat de soin, et ce que l'on ferait si l'assureur **voyait** la conduite.
+:::
+
+**Résolution.** L'équivalent sûr est le carré de l'utilité.
+
+| | franchise | accidents | utilité | équivalent sûr |
+|:-----------------------------|:-----:|:-----:|:------:|:------:|
+| couverture complète | $0$ | $50\,\%$ | $8$ | $64$ |
+| aucune assurance | $72$ | $25\,\%$ | $8{,}323$ | $69{,}3$ |
+| contrat de soin | $34$ | $25\,\%$ | $8{,}514$ | $72{,}5$ |
+| conduite visible | $0$ | $25\,\%$ | $8{,}555$ | $73{,}2$ |
+
+**Résultat.** La couverture complète est la **pire** des quatre : on la paie $36$, le prix de sa propre négligence. Et le secret ne coûte que $73{,}2 - 72{,}5 = 0{,}7$ dinar (@fig-lp-quatre). Une franchise bien calculée récupère presque tout.
+
+::: {#fig-lp-quatre}
+
+```{=latex}
+\begin{tikzpicture}[x=0.92cm, y=0.78cm]
+  \foreach \x in {64,66,68,70,72,74} {\draw[draw=grisA!25] ({\x-62},0.4) -- ({\x-62},4.6); \node[etiq, anchor=north] at ({\x-62},0.3) {$\x$};}
+  \foreach \y/\n/\v/\t/\k in {4/{conduite visible}/73.19/{73{,}2}/grisA,3/{contrat de soin}/72.49/{72{,}5}/vertA,2/{aucune assurance}/69.27/{69{,}3}/orangeA,1/{couverture complète}/64/{64}/rougeA} {\draw[draw=\k!80, line width=3pt] (0,\y) -- ({\v-62},\y); \fill[\k] ({\v-62},\y) circle (3pt); \node[etiq, anchor=east] at (-0.15,\y) {\n}; \node[etiq, anchor=west, fill=white, inner sep=1.5pt] at ({\v-62+0.18},\y) {$\t$};}
+  \draw[axe] (0,0.4) -- (13,0.4) node[above, etiq, xshift=-5mm] {équivalent sûr};
+\end{tikzpicture}
+```
+
+Ce que vaut chaque situation pour le client. L'axe commence à $62$.
+
+:::
+
+::: {#prp-lp-secret}
+## Ce que coûte le secret
+
+1. Si la conduite était visible, et si faire attention valait la peine, chacun aurait une couverture complète, et l'utilité $u(m_p) - e$. Le secret fait donc perdre $u(m_p) - M$, où $M = U_S + e$ est l'utilité moyenne avec le contrat de soin, avant la peine.
+2. Quand la peine $e$ augmente, la prime **baisse**, la franchise **augmente**, et le secret coûte davantage.
+:::
+
+::: {.proof}
+*1.* L'assureur exigerait le soin, et couvrirait tout au prix $pD$ : c'est le mieux, d'après l'inégalité de Jensen. *2.* Quand $e$ augmente, l'écart $g$ augmente. Comme $K(M, g) = m_p$ et que $K$ augmente avec ses deux variables, $M$ diminue. Alors $u(b) = M - (1 - p)\,g$ diminue, donc $b$ aussi. La moyenne $(1 - p)\,a + p\,b$ reste égale à $m_p$ : $a$ augmente. La prime $W - a$ baisse, et la franchise $a - b$ augmente.
+:::
+
+La prime baisse, et c'est souvent ce que l'on voit d'abord : « elle est moins chère, mais elle rembourse mal ». Les deux vont ensemble.
+
+::: {#exm-lp-interdire}
+## Interdire la franchise
+
+Une loi interdit les franchises : « l'assuré a payé, il doit être remboursé ». Que devient l'homme au camion ?
+:::
+
+**Résolution.** Seule la couverture complète est permise. On néglige, et la prime monte à $36$. Il garde $64$, au lieu d'un équivalent de $72{,}5$.
+
+**Résultat.** Il perd l'équivalent de $8{,}5$ dinars, et il y a deux fois plus d'accidents. La loi voulait le protéger. Elle ignore que c'est lui qui paie la prime. Attention cependant : le calcul suppose que la franchise est **connue** au moment de signer. Une franchise découverte après l'accident est une autre affaire.
+
+## Quand il vaut mieux renoncer {#sec-lp-renoncer}
+
+Faut-il toujours obtenir que l'on fasse attention ? Le @thm-lp-exclusif a prévu l'autre cas.
+
+::: {#prp-lp-seuil}
+## Le seuil, et la serrure retrouvée
+
+1. Il existe une peine $e^* > 0$, et une seule, pour laquelle $U_S = u(m_q)$. Si $e < e^*$, l'équilibre est le contrat de soin ; si $e > e^*$, c'est la couverture complète, et tout le monde néglige.
+2. Pour $e \le e^*$, la franchise est strictement inférieure à $D$.
+3. Pour $e = e^*$, le contrat de soin est exactement le contrat $T$ que les prudents reçoivent dans le tri du chapitre 6.
+:::
+
+::: {.proof}
+*1.* $U_S = M - e$ est continue et strictement décroissante en $e$ (@prp-lp-secret). Pour $e = 0$, elle vaut $u(m_p) > u(m_q)$. Soit $e_1$ la peine pour laquelle l'écart nécessaire est $g = u(W) - u(W - D)$. L'absence d'assurance vérifie alors les deux conditions de la @prp-lp-meilleur : c'est $S$. À cet écart, on est indifférent entre les deux conduites. Donc $U_S$ est aussi l'utilité de quelqu'un qui néglige sans assurance, inférieure à $u(m_q)$ d'après Jensen. La courbe $U_S$ passe donc par $u(m_q)$ une seule fois, avant $e_1$. *2.* Comme $e^* < e_1$, la franchise est inférieure à celle de $e_1$, qui est $D$.
+
+*3.* Avec $S$, on est indifférent entre les deux conduites. Donc quelqu'un qui néglige a exactement $U_S$, soit $u(m_q)$ quand $e = e^*$. Et la richesse moyenne de quelqu'un qui fait attention est $m_p$. Ce sont les deux conditions qui définissent $T$ : au juste prix des prudents, et juste assez pour ne pas tenter un exposé couvert complètement (@prp-tr-meilleur).
+:::
+
+Pour $u(x) = \sqrt x$ et nos nombres, le contrat de soin donne $\sqrt{82 - 3e^2} - e$. En l'égalant à $8$, on trouve $4e^2 + 16e - 18 = 0$, donc
+$$e^* = \frac{\sqrt{34}}2 - 2 \approx 0{,}915 .$$
+
+::: {#exm-lp-renoncer}
+## Trop pénible
+
+Le parking est loin, et la peine passe à $e = 1$. Quel est l'équilibre ? Que se passerait-il si un assureur s'obstinait à obtenir le soin ?
+:::
+
+**Résolution.** $g = 4$ et $M = \sqrt{82 - 3} \approx 8{,}888$. Contrat de soin : $a = (9{,}888)^2 \approx 97{,}8$ et $b = (5{,}888)^2 \approx 34{,}7$, une franchise de $63{,}1$. Utilité : $7{,}888 < 8$.
+
+**Résultat.** L'équilibre est la couverture complète, à $36$. On accepte un accident sur deux. L'assureur obstiné perdrait ses clients. Ce n'est pas du laisser-aller : le soin coûte plus qu'il ne rapporte, une fois compté le risque qu'il faut faire porter pour l'obtenir.
+
+::: {#fig-lp-saut}
+
+```{=latex}
+\begin{tikzpicture}[x=7.2cm, y=0.068cm]
+  \draw[axe] (0,0) -- (1.42,0) node[right, etiq] {peine $e$}; \draw[axe] (0,0) -- (0,76) node[above, etiq] {franchise à l'équilibre};
+  \draw[draw=vertA, line width=2pt, domain=0:0.9155, samples=60] plot (\x,{8*\x*(sqrt(82-3*\x*\x)-\x)}); \draw[draw=grisA, line width=1pt, dashed, domain=0.9155:1.177, samples=30] plot (\x,{8*\x*(sqrt(82-3*\x*\x)-\x)}); \draw[draw=rougeA, line width=2pt] (0.9155,0) -- (1.35,0);
+  \draw[repere] (0.9155,0) -- (0.9155,58.6) -- (0,58.6); \draw[repere] (0.5,0) -- (0.5,34.06) -- (0,34.06); \draw[repere] (0,72) -- (1.177,72) -- (1.177,0); \node[pt=vertA, inner sep=2.4pt] at (0.5,34.06) {}; \node[pt=violetA, inner sep=2.4pt] at (0.9155,58.6) {};
+  \foreach \y/\t in {34.06/34,58.6/59,72/72} \node[etiq, anchor=east] at (-0.015,\y) {$\t$}; \foreach \x/\t in {0.5/{0{,}5},0.9155/{0{,}915}} \node[etiq, anchor=north] at (\x,-1.5) {$\t$};
+  \node[etiq, text=violetA, anchor=east] at (0.89,65) {le contrat du tri (chapitre 6)}; \node[etiq, text=rougeA, anchor=west] at (1.2,7) {tout est couvert}; \node[etiq, text=vertA, anchor=west] at (0.53,30) {exemple principal};
+\end{tikzpicture}
+```
+
+La franchise monte avec la peine, puis disparaît d'un coup. En pointillé, le contrat de soin, dont plus personne ne veut.
+
+:::
+
+Une petite différence peut donc faire basculer un contrat (@fig-lp-saut). Deux métiers voisins, l'un un peu au-dessous du seuil et l'autre un peu au-dessus, n'auront pas des contrats voisins. L'un aura une grande franchise, l'autre aucune.
+
+::: {#exm-lp-serrure}
+## Une meilleure serrure
+
+Avec $e = 1$, un fabricant propose un verrou automatique, qui ramène la peine à $0{,}5$. Jusqu'à quel prix $k$ le client l'achète-t-il ?
+:::
+
+**Résolution.** S'il l'achète, sa richesse baisse de $k$ : $m_p = 82 - k$. Le contrat de soin donne $\sqrt{82 - k - 0{,}75} - 0{,}5$. Il le préfère à $8$ si $81{,}25 - k \ge 8{,}5^2 = 72{,}25$.
+
+**Résultat.** Jusqu'à $k = 9$. Le verrou réduit la perte moyenne de $18$. Mais il n'est pas gratuit de s'en servir : il reste la peine de $0{,}5$, et une franchise. L'assureur a intérêt à le recommander. Beaucoup d'« exigences » d'un contrat se lisent ainsi : non une méfiance, mais un moyen de baisser la franchise.
+
+::: {#fig-lp-orgcouvrir}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Quelle part de la perte laisser à l'assuré ?};
+  \node[decision, below=of a] (b) {Sa conduite\\ change-t-elle\\ le risque ?};
+  \node[decision, below=of b] (c) {L'assureur la voit-il ?};
+  \node[decision, below=of c] (d) {La peine dépasse-t-elle\\ le seuil $e^*$ ?};
+  \node[boite=orangeA, text width=66mm, below=of d] (e) {\textbf{Une franchise, la plus petite possible :}\\ $u(a) - u(b) = \frac e{q - p}$};
+  \node[boite=vertA, text width=43mm, right=of b] (r1) {\textbf{Tout couvrir}\\ (s'il n'y a ni frais,\\ ni tri)};
+  \node[boite=vertA, text width=43mm, right=of c] (r2) {\textbf{Tout couvrir,}\\ et exiger le soin\\ s'il en vaut la peine};
+  \node[boite=rougeA, text width=43mm, right=of d] (r3) {\textbf{Tout couvrir,}\\ au prix de la négligence};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2); \draw[fleche] (d) -- node[etiq, above] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : quelle couverture proposer, quand chaque client n'a qu'un contrat ?
+
+:::
+
+::: {.portrait nom="Richard Zeckhauser" dates="né en 1940" lieux="Harvard" initiales="RZ" image="images/portraits/zeckhauser.jpg" index="Zeckhauser, Richard"}
+**Décider sans savoir.** Il fait ses études à Harvard, y enseigne à partir de 1968, puis rejoint l'école de politiques publiques de l'université. Ses travaux portent sur les décisions que l'on prend dans l'incertitude, qu'il s'agisse de santé, de placements ou de politique. En 2014, l'association américaine d'économie le nomme membre d'honneur. Il est aussi un joueur de bridge de haut niveau, plusieurs fois champion des États-Unis : un jeu où l'on devine les cartes des autres à leurs annonces.
+
+**Lien avec le chapitre.** Le sous-titre de son article de 1970 dit tout le problème : partager le risque, ou garder de bonnes incitations. Il y prend l'assurance maladie pour cas d'étude.
+
+::: {.plusloin}
+@Zeckhauser1970 ; sa notice à Harvard [@HKSZeckhauser] ; l'hommage de l'association américaine d'économie [@AEAZeckhauser].
+:::
+:::
+
+## Un client, plusieurs assureurs {#sec-lp-plusieurs}
+
+Jusqu'ici, chaque client avait un seul contrat. Mais rien n'empêche l'homme au camion d'aller voir un second assureur, et de lui dire : « couvrez-moi ce que le premier me laisse ».
+
+::: {#exm-lp-rachat}
+## Racheter sa franchise
+
+L'homme a le contrat de soin, $(90{,}5\,;\ 56{,}5)$. Un second assureur lui propose de verser $34{,}06$ en cas d'accident, toute la franchise, au prix de $0{,}51$ dinar par dinar promis. Accepte-t-il ? Que gagnent les deux assureurs ?
+:::
+
+**Résolution.** *Le client.* Il paie $0{,}51 \times 34{,}06 \approx 17{,}4$ de plus, et garde $73{,}1$ dans tous les cas. Il ne fait plus attention, et son utilité est $\sqrt{73{,}1} \approx 8{,}553$, au lieu de $8{,}514$. Il accepte.
+
+*Le second assureur* sait qu'il négligera. Il gagne $(0{,}51 - 0{,}5) \times 34{,}06 \approx 0{,}34$.
+
+*Le premier* a reçu $9{,}5$. Il verse $37{,}9$ une fois sur deux, soit $19{,}0$ en moyenne. Il perd $9{,}5$.
+
+**Résultat.** Deux personnes ont conclu une affaire honnête, avantageuse pour toutes deux. Et c'est une troisième, absente, qui la paie. Le premier assureur avait vendu une petite couverture **à quelqu'un qui aurait peur de l'accident**. Le second a vendu la fin de cette peur (@fig-lp-rachat).
+
+::: {#fig-lp-rachat}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.95cm]
+  \draw[axe] (50,-0.3) -- (98,-0.3) node[right, etiq] {ce qu'il garde}; \foreach \x in {50,60,70,80,90} {\draw (\x,-0.38) -- (\x,-0.22); \node[etiq, anchor=north] at (\x,-0.42) {$\x$};}
+  \node[etiq, anchor=east] at (49,2) {un contrat}; \node[etiq, anchor=east] at (49,0.7) {deux contrats};
+  \draw[draw=vertA, line width=2pt] (56.46,2) -- (90.51,2); \node[pt=orangeA, inner sep=3pt] at (56.46,2) {}; \node[pt=bleuA, inner sep=3pt] at (90.51,2) {}; \node[pt=rougeA, inner sep=3.4pt] at (73.15,0.7) {};
+  \node[etiq, anchor=south] at (56.46,2.15) {avec accident : $56{,}5$}; \node[etiq, anchor=south] at (90.51,2.15) {sans : $90{,}5$}; \node[etiq, text=vertA, anchor=south] at (73.5,2.08) {franchise : $34$};
+  \draw[repere, ->] (57.8,1.82) -- (72,0.86); \draw[repere, ->] (89.2,1.82) -- (74.4,0.86); \node[etiq, text=rougeA, anchor=west] at (75,0.62) {$73{,}1$ dans tous les cas : plus rien à craindre};
+\end{tikzpicture}
+```
+
+Le second contrat efface la franchise, et le soin avec elle.
+
+:::
+
+::: {#thm-lp-rachat}
+## La franchise ne tient pas (dans l'esprit de Pauly, et d'Arnott et Stiglitz)
+
+Supposons $U_S > u(m_q)$, et que les clients puissent acheter un second contrat à l'insu du premier assureur. Pour **tout** contrat de soin $S$, il existe un second contrat, vendu un peu plus cher que son juste prix, que le client préfère ajouter. Il néglige alors, le second assureur gagne, et le premier perd $(q - p)$ par dinar d'indemnité promise.
+:::
+
+::: {.proof}
+Avec $S = (a, b)$, le client est indifférent entre les deux conduites (@prp-lp-quand). Donc $U_S = (1 - q)\,u(a) + q\,u(b)$. Un second assureur couvre la franchise $a - b$ au prix $q$ par dinar. Le client garde alors, à coup sûr, $a - q\,(a - b) = (1 - q)\,a + q\,b$. D'après l'inégalité de Jensen,
+$$u\big((1 - q)\,a + q\,b\big) \ >\ (1 - q)\,u(a) + q\,u(b) \ =\ U_S .$$
+L'inégalité est stricte. Elle reste vraie si le prix dépasse un peu $q$, et le second assureur gagne alors. Le premier avait reçu $p$ par dinar promis, et verse maintenant $q$. Il a bien promis quelque chose, puisque la franchise est inférieure à $D$ (@prp-lp-seuil).
+:::
+
+Le point important est l'**indifférence**. Le contrat de soin laisse le moins de peur possible. Il est donc au bord : la plus petite affaire supplémentaire le fait tomber.
+
+Que devient alors le marché ? Prenons le cas extrême, où rien n'est surveillé.
+
+::: {#def-lp-dinar}
+## Marché au dinar
+
+L'indemnité se vend **au dinar**, à un prix unique $\pi$. Chaque client en achète la quantité $I$ qu'il veut, de $0$ à $D$, chez un ou plusieurs assureurs. Il garde $W - \pi I$ sans accident, et $W - D + (1 - \pi)\,I$ avec. Le marché est en **équilibre** si chacun choisit au mieux sa quantité et sa conduite, et si les assureurs ne perdent ni ne gagnent en moyenne.
+:::
+
+::: {#thm-lp-dinar}
+## Tout le monde y perd
+
+On suppose $U_S > u(m_q)$.
+
+1. Au prix $\pi = p$, chacun se couvre complètement et néglige. Ce prix ne peut donc pas être un équilibre.
+2. Dans **tout** équilibre du marché au dinar, chaque client a strictement moins que $U_S$.
+:::
+
+::: {.proof}
+*1.* Au prix $p$, celui qui fait attention garde en moyenne $m_p$, quelle que soit la quantité : son utilité est au plus $u(m_p) - e$. Celui qui néglige et se couvre complètement a $u(m_p)$, à coup sûr. S'il négligeait en se couvrant moins, il garderait moins en moyenne, avec du risque. Tous négligent donc, couverts complètement, et les assureurs perdent $q - p$ par dinar.
+
+*2.* Les clients étant pareils, ils ont tous la même utilité. Un prix inférieur à $p$ ferait perdre les assureurs, et $\pi = p$ est exclu par le point 1. Donc $\pi > p$, si l'on vend quelque chose. *Si certains font attention*, leur contrat fait gagner l'assureur, ou bien ils n'en ont pas. Dans les deux cas, il ne le fait pas perdre, et ce n'est pas $S$ : car $S$ comporte une indemnité, au prix $p$ exactement. Ils ont donc moins que $U_S$ (@prp-lp-meilleur). *Si tous négligent*, les assureurs ne perdent pas, donc chacun garde en moyenne au plus $m_q$, et a au plus $u(m_q) < U_S$.
+:::
+
+::: {#exm-lp-disparait}
+## Plus d'assurance du tout
+
+Dans l'exemple principal, quel est l'équilibre du marché au dinar ?
+:::
+
+**Résolution.** *Celui qui néglige* se couvre complètement tant que $\pi \le \frac12$, et a $\sqrt{100 - 72\,\pi}$. *Celui qui fait attention* achète moins. Au prix $0{,}35$, le calcul donne $I \approx 13{,}2$ et une utilité de $8{,}337$ ; à partir de $0{,}386$, il n'achète plus rien, et a $8{,}323$.
+
+*Prix d'au plus $0{,}35$* : négliger donne au moins $\sqrt{74{,}8} \approx 8{,}65$, et faire attention au plus $\sqrt{82} - 0{,}5 \approx 8{,}56$. Tous négligent, et les assureurs perdent. *De $0{,}35$ à $0{,}427$* : négliger donne plus que $8{,}323$, et même plus que $8{,}337$ tant que le soigneux achète encore. Tous négligent, et les assureurs perdent encore. *Au-delà de $0{,}427$* : $\sqrt{100 - 72\,\pi} < 8{,}323$. On fait attention, et l'on n'achète rien.
+
+**Résultat.** Le seul équilibre est un marché **vide** (@fig-lp-dinar). Chacun a $8{,}323$, au lieu de $8{,}514$. Ce n'est pas l'effondrement du chapitre 4 : ici, tout le monde est pareil, et personne n'a de mauvaise nouvelle à cacher. Le marché disparaît parce que les assureurs ignorent **ce que le client a acheté ailleurs**.
+
+::: {#fig-lp-dinar}
+
+```{=latex}
+\begin{tikzpicture}[x=33cm, y=3.6cm, declare function={rr(\x)=0.25*(1-\x)/(0.75*\x); qq(\x)=(100*rr(\x)*rr(\x)-28)/((1-\x)+rr(\x)*rr(\x)*\x);}]
+  \draw[axe] (0.24,7.85) -- (0.575,7.85) node[below, etiq, xshift=-9mm, yshift=-4mm] {prix $\pi$ d'un dinar d'indemnité}; \draw[axe] (0.24,7.85) -- (0.24,9.22) node[above, etiq] {utilité};
+  \fill[rougeA!12] (0.25,7.85) rectangle (0.4268,9.1);
+  \draw[draw=rougeA, line width=1.8pt, domain=0.25:0.53, samples=50] plot (\x,{sqrt(100-72*\x)}); \draw[draw=bleuA, line width=1.8pt, domain=0.25:0.3865, samples=60] plot (\x,{0.75*sqrt(100-\x*qq(\x))+0.25*sqrt(28+(1-\x)*qq(\x))-0.5}); \draw[draw=bleuA, line width=1.8pt] (0.3865,8.3229) -- (0.55,8.3229);
+  \draw[draw=vertA, line width=1.3pt, dashed] (0.24,8.5139) -- (0.55,8.5139); \node[etiq, text=vertA, anchor=south west] at (0.44,8.52) {avec exclusivité : $8{,}514$};
+  \draw[repere] (0.4268,7.85) -- (0.4268,8.3229); \node[pt=orangeA, inner sep=2.4pt] at (0.4268,8.3229) {}; \draw[repere] (0.5,7.85) -- (0.5,8);
+  \foreach \x/\t in {0.25/{p = 0{,}25},0.35/{0{,}35},0.4268/{0{,}427},0.5/{q = 0{,}5}} \node[etiq, anchor=north] at (\x,7.83) {$\t$}; \foreach \y in {8,9} {\draw (0.2385,\y) -- (0.2415,\y); \node[etiq, anchor=east] at (0.237,\y) {$\y$};}
+  \node[etiq, text=rougeA, anchor=west] at (0.315,8.87) {négliger, tout couvrir}; \node[etiq, text=bleuA, anchor=south west] at (0.443,8.325) {faire attention, sans assurance}; \node[etiq] at (0.335,8) {on néglige : l'assureur perd};
+\end{tikzpicture}
+```
+
+Le marché au dinar. Là où l'on achète, les assureurs perdent. Là où ils ne perdraient pas, on n'achète plus.
+
+:::
+
+Le marché ne se vide pas toujours. Si la peine est petite, il en reste quelque chose.
+
+::: {#exm-lp-melange}
+## Une peine légère
+
+La peine n'est que de $e = 0{,}05$. Au prix de $0{,}2987$, celui qui fait attention achète $37{,}6$ ; celui qui néglige achète $72$. Vérifier que les deux se valent. Quelle part des clients doit faire attention, pour que les assureurs ne perdent rien ? Comparer au contrat de soin.
+:::
+
+**Résolution.** *Négliger* : $\sqrt{100 - 0{,}2987 \times 72} \approx 8{,}860$. *Faire attention* : on garde $88{,}8$ ou $54{,}4$, soit $\frac34 \times 9{,}422 + \frac14 \times 7{,}374 - 0{,}05 \approx 8{,}860$. *Les assureurs* gagnent $(0{,}2987 - 0{,}25) \times 37{,}6 \approx 1{,}83$ sur les premiers, et perdent $(0{,}5 - 0{,}2987) \times 72 \approx 14{,}5$ sur les seconds. Il faut une part $x$ de clients attentifs, avec $1{,}83\,x = 14{,}5\,(1 - x)$ : $x \approx 0{,}89$.
+
+**Résultat.** Des gens pareils se conduisent différemment, et les uns paient pour les autres. Avec exclusivité, tous feraient attention, avec une franchise de $3{,}6$, et auraient $9{,}005$ au lieu de $8{,}860$. Le marché existe encore, mais il fait moins bien.
+
+Que faut-il partager, entre assureurs, pour que la franchise tienne ? Moins qu'on ne le croit.
+
+::: {#prp-lp-apres}
+## Savoir après suffit
+
+Supposons $U_S > u(m_q)$. Le premier assureur vend $S$, avec une **clause de complément** : après un accident, il retire de son indemnité ce que versent les autres assureurs, sans descendre sous zéro. Alors aucun second contrat, qui ne ferait pas perdre celui qui le vend, ne plaît au client.
+:::
+
+::: {.proof}
+Soit $I_S$ l'indemnité de $S$, et supposons que le second assureur verse $k$, contre une prime $\pi' > 0$. *Si $k \le I_S$*, le client reçoit toujours $I_S$ en tout. Il a seulement payé $\pi'$ de plus : il perd dans tous les cas. *Si $k > I_S$*, il reçoit $k$ en tout, et a payé les deux primes. S'il fait attention, $\pi' \ge p\,k$. Il garde en moyenne moins que $m_p$, avec un contrat où l'on fait attention : il a moins que $U_S$ (@prp-lp-meilleur). S'il néglige, $\pi' \ge q\,k$. Il garde en moyenne moins que $m_q$, donc il a moins que $u(m_q) < U_S$.
+:::
+
+Il n'est donc pas nécessaire de surveiller tout ce que les gens signent. Il suffit que les assureurs se parlent **au moment de payer**.
+
+::: {#exm-lp-clause}
+## La clause à l'œuvre
+
+L'homme du camion a signé un contrat avec clause de complément, puis le contrat de l'@exm-lp-rachat. Un accident arrive, et tout est déclaré. Que garde-t-il ? A-t-il bien fait ?
+:::
+
+**Résolution.** Le second verse $34{,}06$, et le premier seulement $37{,}94 - 34{,}06 \approx 3{,}9$. Il garde $56{,}5 - 17{,}4 = 39{,}1$ après l'accident, et $73{,}1$ sans. Utilité : $7{,}40$ s'il néglige, $7{,}48$ s'il fait attention.
+
+**Résultat.** Il aurait mieux fait de s'abstenir : $8{,}514$. Le second contrat ne lui a rien ajouté, sinon une prime. S'il le prévoit, il ne le signe pas, et la franchise tient. Tout repose alors sur la déclaration : la @fig-lp-orgpartage montre où l'arrangement peut céder.
+
+::: {#fig-lp-orgpartage}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Un assureur garde une franchise.\\ Va-t-elle tenir ?};
+  \node[decision, below=of a] (b) {Le client peut-il\\ s'assurer ailleurs ?};
+  \node[decision, below=of b] (c) {Le saura-t-on\\ à la signature ?};
+  \node[decision, below=of c] (d) {Le saura-t-on\\ après l'accident ?};
+  \node[boite=rougeA, text width=66mm, below=of d] (e) {\textbf{Elle ne tient pas}\\ Le marché s'amoindrit, ou se vide};
+  \node[boite=vertA, text width=43mm, right=of b] (r1) {\textbf{Elle tient}};
+  \node[boite=vertA, text width=43mm, right=of c] (r2) {\textbf{Clause d'exclusivité}\\ Elle tient};
+  \node[boite=orangeA, text width=43mm, right=of d] (r3) {\textbf{Clause de complément}\\ Elle tient, si l'on\\ se parle en payant};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2); \draw[fleche] (d) -- node[etiq, above] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : ce que les assureurs doivent savoir les uns des autres.
+
+:::
+
+## Après l'accident : trop de soins ? {#sec-lp-soins}
+
+L'assurance peut aussi changer ce que l'on fait **après**. Une fois malade, on choisit combien se soigner. Et si c'est gratuit ?
+
+Une personne tombe malade avec la probabilité $\rho$. La maladie lui fait perdre $L$. Des soins, en quantité $m$, lui rendent $B(m)$ : la fonction $B$ est croissante au début, et strictement concave. Chaque unité de soins coûte $c$.
+
+::: {#def-lp-participation}
+## Participation
+
+L'assuré paie une **participation** $x$ par unité de soins, entre $0$ et $c$. L'assureur paie le reste, $c - x$. La prime est ce qu'il dépense en moyenne : $P(x) = \rho\,(c - x)\,m(x)$, où $m(x)$ est la quantité que choisit un malade.
+:::
+
+Le malade se soigne tant qu'une unité de plus lui rapporte au moins ce qu'il paie, donc $B'\big(m(x)\big) = x$. Plus $x$ est petit, plus il se soigne.
+
+::: {#def-lp-utiles}
+## Soins qui valent leur coût
+
+Une unité de soins **vaut son coût** si elle rapporte au malade au moins $c$. Avec une participation $x < c$, le malade prend aussi des unités qui ne valent pas leur coût. Leur coût, moins ce qu'elles lui rapportent, est la **dépense perdue**.
+:::
+
+::: {#exm-lp-gratuit}
+## La quatrième séance
+
+On est malade une fois sur deux. La maladie fait perdre $240$. Les séances de soins rapportent $B(m) = 120\,m - 15\,m^2$, et coûtent $30$ l'unité. La richesse est $150$. Combien de séances prend-on si elles sont gratuites ? Combien valent leur coût ?
+:::
+
+**Résolution.** Une séance de plus rapporte $B'(m) = 120 - 30\,m$. *Gratuites* : on continue jusqu'à $m = 4$, et $B(4) = 240$, toute la perte est réparée. *Au plein tarif* : $120 - 30\,m = 30$, donc $m = 3$.
+
+**Résultat.** La quatrième séance rapporte de $30$ à $0$, soit $15$ en tout, et coûte $30$. Il y a $15$ de dépense perdue (@fig-lp-soins). Le malade a raison de la prendre, puisqu'il ne la paie pas. Mais **tous** la paient, dans la prime. Pauly le disait déjà : ce n'est pas un défaut de caractère, c'est la réponse ordinaire à un prix.
+
+::: {#fig-lp-soins}
+
+```{=latex}
+\begin{tikzpicture}[x=2cm, y=0.036cm]
+  \fill[rougeA!35] (3,30) -- (4,30) -- (4,0) -- cycle;
+  \draw[axe] (0,0) -- (4.8,0) node[right, etiq] {séances}; \draw[axe] (0,0) -- (0,134) node[above, etiq] {dinars par séance};
+  \draw[draw=bleuA, line width=1.8pt] (0,120) -- (4,0); \draw[draw=orangeA, line width=1.6pt] (0,30) -- (4.4,30);
+  \draw[repere] (3,0) -- (3,30); \draw[repere] (0,15) -- (3.5,15) -- (3.5,0); \foreach \y in {15,30,120} \node[etiq, anchor=east] at (-0.05,\y) {$\y$}; \foreach \x/\t in {3/3,3.5/{3{,}5},4/4} \node[etiq, anchor=north] at (\x,-2) {$\t$};
+  \node[etiq, text=bleuA, anchor=west] at (1.4,83) {ce que rapporte une séance de plus}; \node[etiq, text=orangeA, anchor=south] at (1,31) {ce qu'elle coûte}; \draw[draw=rougeA, ->] (4.25,60) -- (3.8,20); \node[etiq, text=rougeA, anchor=south] at (4.25,61) {dépense perdue : $15$};
+\end{tikzpicture}
+```
+
+Gratuites, on prend quatre séances. Une participation de $15$ en laisse $3{,}5$.
+
+:::
+
+Faut-il alors faire payer le plein tarif ? Ce serait supprimer l'assurance. On cherche un milieu.
+
+::: {#thm-lp-ticket}
+## Ni zéro, ni tout (d'après Pauly, et Zeckhauser)
+
+On suppose que $m(x)$ est dérivable et strictement décroissante. Soit $U(x)$ l'utilité moyenne avec la participation $x$.
+
+1. Si les soins gratuits réparent toute la perte, $L = B\big(m(0)\big)$, une **petite** participation vaut mieux que la gratuité.
+2. Au plein tarif, si le malade reste plus pauvre qu'en bonne santé, une **petite** assurance vaut mieux que rien.
+
+La meilleure participation est alors strictement comprise entre $0$ et $c$.
+:::
+
+::: {.proof}
+Notons $s = W - P(x)$ ce que l'on garde en bonne santé, et $t = s - L + B(m) - x\,m$ ce que l'on garde malade. Comme $B'(m) = x$, la dérivée de $B(m) - x\,m$ par rapport à $x$ est $-m$. Par ailleurs, $-P'(x) = \rho\,m + \rho\,(c - x)\,|m'(x)|$. Donc
+$$U'(x) \ =\ \big[(1 - \rho)\,u'(s) + \rho\,u'(t)\big]\ \rho\,\big[m + (c - x)\,|m'(x)|\big] \ -\ \rho\,m\,u'(t) .$$
+
+*1.* En $x = 0$, l'hypothèse donne $t = s$. Il reste $U'(0) = \rho\,c\,|m'(0)|\,u'(s) > 0$.
+
+*2.* En $x = c$, il reste $U'(c) = \rho\,m\,\big[(1 - \rho)\,u'(s) + \rho\,u'(t) - u'(t)\big] = \rho\,(1 - \rho)\,m\,\big[u'(s) - u'(t)\big]$. Si $t < s$, $u'(s) < u'(t)$, et c'est négatif : baisser un peu $x$ améliore les choses.
+:::
+
+La première phrase étonne, car une participation expose le malade. Mais quand il est complètement protégé, un **premier** dinar de risque ne lui coûte presque rien. La première dépense évitée, elle, est entièrement perdue : elle rapportait zéro, et coûtait $c$. On gagne plus que l'on ne perd.
+
+::: {#exm-lp-quinze}
+## Quinze sur trente
+
+Dans l'@exm-lp-gratuit, avec l'utilité $\sqrt x$, comparer des participations de $0$, $15$ et $30$.
+:::
+
+**Résolution.** *Zéro.* Quatre séances, prime $\frac12 \times 30 \times 4 = 60$. On garde $90$ dans tous les cas.
+
+*Quinze.* $m = 3{,}5$ et la prime est $\frac12 \times 15 \times 3{,}5 = 26{,}25$. En bonne santé : $123{,}75$. Malade : $123{,}75 - 240 + 236{,}25 - 52{,}5 = 67{,}5$. L'utilité est $\frac{\sqrt{123{,}75} + \sqrt{67{,}5}}2 \approx 9{,}67$, l'équivalent de $93{,}5$.
+
+*Trente.* $m = 3$, pas de prime. En bonne santé $150$, malade $150 - 240 + 225 - 90 = 45$ : l'équivalent de $89{,}8$.
+
+**Résultat.** La gratuité et l'absence d'assurance se valent presque, à $90$. Entre les deux, on fait mieux (@fig-lp-bosse). Un calcul fin donne une participation de $14{,}6$ : la moitié du coût, dans cet exemple.
+
+::: {#fig-lp-bosse}
+
+```{=latex}
+\begin{tikzpicture}[x=0.31cm, y=1.05cm]
+  \draw[axe] (0,89) -- (32.5,89) node[right, etiq] {participation $x$}; \draw[axe] (0,89) -- (0,94.2) node[above, etiq] {équivalent sûr};
+  \draw[draw=vertA, line width=1.9pt, domain=0:30, samples=80] plot (\x,{(0.5*sqrt(150-0.5*(30-\x)*(120-\x)/30)+0.5*sqrt(150-0.5*(30-\x)*(120-\x)/30-240+(120-\x)*(120-\x)/60))^2});
+  \draw[repere] (14.57,89) -- (14.57,93.51) -- (0,93.51); \node[pt=vertA, inner sep=2.5pt] at (14.57,93.51) {}; \node[pt=rougeA, inner sep=2.5pt] at (0,90) {}; \node[pt=orangeA, inner sep=2.5pt] at (30,89.83) {};
+  \foreach \y/\t in {90/90,93.51/{93{,}5}} \node[etiq, anchor=east] at (-0.4,\y) {$\t$}; \foreach \x/\t in {0/0,14.57/{14{,}6},30/30} \node[etiq, anchor=north] at (\x,88.95) {$\t$};
+  \node[etiq, text=rougeA, anchor=west] at (1.2,89.9) {gratuit}; \node[etiq, text=orangeA, anchor=west] at (30.6,89.9) {plein tarif};
+\end{tikzpicture}
+```
+
+Ce que vaut l'assurance selon la participation.
+
+:::
+
+::: {#prp-lp-sensible}
+## Où s'arrêter ?
+
+Sous les hypothèses du @thm-lp-ticket, la meilleure participation $x$ vérifie
+$$\frac{(c - x)\,|m'(x)|}{m(x)} \ =\ \frac{u'(t) - \bar u}{\bar u}, \qquad\text{où}\quad \bar u = (1 - \rho)\,u'(s) + \rho\,u'(t) .$$
+Si les soins gratuits réparent tout et si la quantité ne dépend **pas** de ce que l'on paie, la meilleure participation est nulle.
+:::
+
+::: {.proof}
+C'est $U'(x) = 0$, dans la formule de la démonstration précédente, divisée par $\rho\,m\,\bar u$. Si $m$ est constante, la même formule donne $U'(x) = \rho\,m\,\big[\bar u - u'(t)\big]$, nulle en $x = 0$, et négative dès que $x > 0$, puisque l'on est alors plus pauvre malade.
+:::
+
+À gauche, la **dépense évitée** ; à droite, le **risque ajouté**. Une jambe cassée se soigne de la même façon, quel que soit le prix : il faut la couvrir entièrement. Une séance de confort dépend beaucoup de son prix : il faut en laisser une part.
+
+::: {#exm-lp-sensible}
+## Trois sortes de soins
+
+Les trois donnent trois séances au plein tarif de $30$. Une séance de plus rapporte $120 - 30\,m$, ou $90 - 20\,m$, ou $60 - 10\,m$. Dans chaque cas, les soins gratuits réparent toute la perte, et la richesse est $150$. Combien de séances gratuites ? Quelle est la meilleure participation ?
+:::
+
+**Résolution.** Gratuites : $4$, $4{,}5$ et $6$ séances. En cherchant le maximum, on trouve des participations de $14{,}6$, $16{,}2$ et $16{,}9$.
+
+**Résultat.** Plus le malade réagit au prix, plus on lui en laisse. L'écart reste modéré, car une participation plus forte porte aussi sur plus de séances, et le risque augmente avec elle. Il n'y a donc pas **une** bonne participation pour « la santé » : il y en a une par sorte de soins.
+
+::: {#exm-lp-controle}
+## Le contrôle que l'on saute
+
+Un diabétique devrait passer un contrôle, qui coûte $10$. Il ne le trouve utile que pour $6$. S'il le passe, il a une chance sur dix d'être hospitalisé dans l'année ; sinon, trois sur dix. L'hôpital coûte $100$, payés par l'assurance. Faut-il lui faire payer le contrôle ?
+:::
+
+**Résolution.** *Payant, à $10$.* Il le saute, car $6 < 10$. L'assurance dépense $0{,}3 \times 100 = 30$. *Gratuit.* Il le passe. Elle dépense $10 + 0{,}1 \times 100 = 20$.
+
+**Résultat.** Le faire payer coûte $10$ de **plus** à tous. Le @thm-lp-ticket n'est pas contredit : il suppose que ce qu'une séance rapporte est tout entier dans $B$, et que le malade le connaît. Ici, une partie va à l'assurance, qui paiera l'hôpital. Quand un soin en évite un autre, il peut même être bon de **payer** le malade pour qu'il vienne.
+
+::: {.portrait nom="Joseph Newhouse" dates="né en 1942" lieux="Waterloo (Iowa), Santa Monica, Harvard" initiales="JN" image="images/portraits/newhouse.jpg" index="Newhouse, Joseph"}
+**Tirer au sort pour savoir.** Combien dépense-t-on de plus, quand les soins sont gratuits ? Regarder les clients ordinaires ne suffit pas : ceux qui sont mieux assurés ne sont pas les mêmes que les autres. Il passe les vingt premières années de sa carrière à la RAND, où il conçoit et dirige une expérience de grande taille. Des familles y reçoivent leur assurance au hasard. En 1981, il fonde une revue d'économie de la santé, qu'il dirige trente ans. Revenu à Harvard, il participe, bien plus tard, à l'autre grande expérience du domaine, celle de l'Oregon.
+
+**Lien avec le chapitre.** L'expérience RAND mesure $m(x)$, la quantité de soins selon ce que l'on paie. C'est le nombre dont la @prp-lp-sensible a besoin.
+
+::: {.plusloin}
+@ManningNewhouse1987 ; sa notice à Harvard [@HKSNewhouse], et celle d'une encyclopédie de la santé [@SAGENewhouse].
+:::
+:::
+
+## Franchise ou pourcentage ? {#sec-lp-arrow}
+
+Oublions les secrets. Tout le monde fait ce qu'il doit, et l'assureur le sait. Il reste une chose : l'assureur a des **frais**. Il ouvre un dossier, envoie un expert, paie des bureaux.
+
+La perte est maintenant un nombre $\ell$, qui peut prendre plusieurs valeurs.
+
+::: {#def-lp-reste}
+## Reste à charge
+
+Un contrat dit ce que l'assuré garde à sa charge, $R(\ell)$, avec $0 \le R(\ell) \le \ell$. L'indemnité est $\ell - R(\ell)$. La prime ne dépend que de l'indemnité **moyenne** : elle vaut $(1 + \lambda)$ fois celle-ci, où $\lambda \ge 0$ mesure les frais. Trois formes sont courantes :
+
+- la **franchise** $F$ : $R(\ell) = \min(\ell, F)$ ;
+- le **pourcentage** : $R(\ell) = \alpha\,\ell$ ;
+- le **plafond** $C$ : $R(\ell) = \max(\ell - C, 0)$.
+:::
+
+::: {#exm-lp-formes}
+## Même prime, trois contrats
+
+On possède $100$. La perte est $0$ une fois sur deux, $20$ une fois sur quatre, $80$ une fois sur quatre. Les frais sont de $20\,\%$. Pour une prime de $12$, comparer une franchise, un pourcentage et un plafond (utilité $\sqrt x$).
+:::
+
+**Résolution.** Une prime de $12$ donne une indemnité moyenne de $\frac{12}{1{,}2} = 10$. *Franchise* : $\frac14\,(80 - F) = 10$, donc $F = 40$. *Pourcentage* : la perte moyenne est $25$, on rembourse $\frac{10}{25} = 40\,\%$. *Plafond* : $\frac14 \times 20 + \frac14 \times 20 = 10$, donc $C = 20$.
+
+| ce qu'il reste | perte $0$ | perte $20$ | perte $80$ | utilité | équivalent |
+|:---------------|:----:|:----:|:----:|:-----:|:-----:|
+| franchise de $40$ | $88$ | $68$ | $48$ | $8{,}484$ | $72{,}0$ |
+| $40\,\%$ remboursés | $88$ | $76$ | $40$ | $8{,}451$ | $71{,}4$ |
+| plafond de $20$ | $88$ | $88$ | $28$ | $8{,}358$ | $69{,}9$ |
+
+**Résultat.** La franchise l'emporte. Elle ne donne **rien** pour la petite perte, ce qui irrite. Mais elle garde l'argent pour le jour où il manque vraiment. Le plafond fait l'inverse : il plaît souvent, et abandonne au pire moment.
+
+::: {#prp-lp-arrow}
+## Le théorème d'Arrow
+
+1. Parmi tous les contrats de même prime, la **franchise** est le meilleur, pour toute personne qui craint le risque. C'est le seul.
+2. S'il n'y a pas de frais ($\lambda = 0$), la meilleure franchise est nulle. S'il y en a ($\lambda > 0$), et si l'on peut n'avoir aucune perte, elle est strictement positive.
+:::
+
+::: {.proof}
+*1.* Soit $A$ la richesse moins la prime, $F$ la franchise et $R$ un autre contrat de même prime. Montrons que, pour **chaque** perte $\ell$,
+$$u\big(A - R(\ell)\big) \ \le\ u\big(A - \min(\ell, F)\big) + u'(A - F)\,\big(\min(\ell, F) - R(\ell)\big) . \qquad (*)$$
+Une fonction concave est sous sa tangente : $u(y) \le u(z) + u'(z)\,(y - z)$. On prend $y = A - R(\ell)$ et $z = A - \min(\ell, F)$. Si $\ell \ge F$, alors $z = A - F$, et c'est $(*)$. Si $\ell < F$, alors $z = A - \ell > A - F$, donc $u'(z) \le u'(A - F)$ ; comme $y - z = \ell - R(\ell) \ge 0$, on a encore $(*)$.
+
+Prenons la moyenne. Les deux contrats ont la même indemnité moyenne, donc le même reste moyen : le dernier terme disparaît. L'utilité moyenne de $R$ est au plus celle de la franchise. Et si $R(\ell) \ne \min(\ell, F)$ pour une perte possible, l'inégalité y est stricte.
+
+*2.* Sans frais, tous les contrats laissent la même richesse moyenne, et la couverture complète la laisse sans risque : Jensen. *Avec des frais*, soit $\theta < 1$ la probabilité d'une perte. Partons de la couverture complète, et laissons une petite franchise $F$, inférieure à toutes les pertes. La prime baisse de $(1 + \lambda)\,\theta F$, et l'on paie $F$ avec la probabilité $\theta$. Au départ, l'utilité augmente au rythme $u'\,\big[(1 + \lambda)\,\theta - \theta\big] = u'\,\lambda\,\theta > 0$.
+:::
+
+L'idée de la preuve tient en une phrase : un dinar d'indemnité vaut le plus là où il reste le moins. Il faut donc verser aux pires cas d'abord, et niveler par le bas. C'est la @fig-lp-formes.
+
+::: {#fig-lp-formes}
+
+```{=latex}
+\begin{tikzpicture}[x=0.105cm, y=0.068cm]
+  \draw[axe] (0,0) -- (88,0) node[right, etiq] {perte $\ell$}; \draw[axe] (0,0) -- (0,70) node[above, etiq] {reste à charge $R(\ell)$};
+  \draw[draw=grisA, line width=0.9pt, dashed] (0,0) -- (66,66) node[above, etiq] {rien n'est remboursé};
+  \draw[draw=vertA, line width=2pt] (0,0) -- (40,40) -- (84,40); \draw[draw=orangeA, line width=1.7pt] (0,0) -- (84,50.4); \draw[draw=rougeA, line width=1.7pt] (0,0) -- (20,0) -- (84,64);
+  \draw[repere] (80,0) -- (80,60); \draw[repere] (20,0) -- (20,20); \draw[repere] (0,40) -- (40,40); \foreach \x in {20,80} \node[etiq, anchor=north] at (\x,-1.5) {$\x$}; \node[etiq, anchor=east] at (-1,40) {$40$};
+  \node[etiq, text=vertA, anchor=west] at (85,39) {franchise}; \node[etiq, text=orangeA, anchor=west] at (85,51) {pourcentage}; \node[etiq, text=rougeA, anchor=west] at (85,64) {plafond};
+\end{tikzpicture}
+```
+
+Trois contrats de même prime. Pour la grande perte, la franchise laisse le moins à payer.
+
+:::
+
+Arrow énonce ce résultat en 1963, et l'étend dans un article de 1974 [@Arrow1974]. Christian Gollier et Harris Schlesinger en ont donné une démonstration qui n'utilise que la crainte du risque [@GollierSchlesinger1996]. Celle-ci est dans le même esprit.
+
+Ce résultat ne parle d'aucun secret. Une franchise n'est donc pas la **preuve** qu'un assureur se méfie. Elle évite d'ouvrir un dossier pour une vitre.
+
+## Trois franchises {#sec-lp-trois}
+
+Nous avons maintenant trois raisons pour la même clause. Elles peuvent agir ensemble, mais elles ne disent pas la même chose sur ce qui arriverait si on la supprimait.
+
+| Raison | Où | Pourquoi une part reste |
+|:-----------------------|:-----------------|:--------------------------------------------|
+| la **serrure** | chapitre 6 | elle éloigne ceux qui ont plus d'accidents |
+| la **conduite** | sections [-@sec-lp-concurrence] et [-@sec-lp-soins] | elle rend attentif |
+| les **frais** | section [-@sec-lp-arrow] | elle évite les petits dossiers |
+
+Peut-on les distinguer en regardant les clients ? On pense d'abord à ceci : les mieux couverts ont-ils plus d'accidents ? Le chapitre 6 en faisait un signe du tri.
+
+::: {#def-lp-mondes}
+## Deux mondes
+
+*Le monde du tri.* Une part $h$ des gens sont exposés, de risque $q$ ; les autres sont prudents, de risque $p$. Personne ne change de conduite. Les exposés prennent la couverture complète, à la prime $qD$, et les prudents le contrat $T$.
+
+*Le monde de la conduite.* Tous les gens sont pareils. La peine est exactement $e^*$. Une part $h$ prend la couverture complète, à la prime $qD$, et néglige ; les autres prennent le contrat de soin, et font attention.
+:::
+
+::: {#prp-lp-mondes}
+## Les mêmes données, puis un tirage au sort
+
+1. Les deux mondes sont chacun stables, et donnent **exactement** les mêmes observations : mêmes contrats, mêmes primes, mêmes parts de clients, mêmes accidents dans chaque groupe.
+2. On attribue maintenant les deux contrats **au hasard**. Dans le monde du tri, les deux groupes ont le même taux d'accidents, $(1 - h)\,p + h\,q$. Dans le monde de la conduite, l'écart reste entier : $q$ contre $p$.
+:::
+
+::: {.proof}
+*1.* Quand $e = e^*$, le contrat de soin **est** $T$ (@prp-lp-seuil), et il vaut autant que la couverture complète, $u(m_q)$ : chacun peut prendre l'un ou l'autre, et personne n'a mieux à faire (@thm-lp-exclusif). Dans le monde du tri, chaque sorte préfère, ou accepte, le contrat prévu pour elle. Les taux d'accidents sont $q$ et $p$ dans les deux mondes.
+
+*2.* Dans le monde du tri, le hasard mélange les sortes : chaque groupe contient une part $h$ d'exposés, et leur contrat ne change pas leur risque. Dans l'autre, le contrat commande la conduite : tous ceux qui sont couverts complètement négligent, tous ceux qui ont $T$ font attention.
+:::
+
+::: {#exm-lp-tirage}
+## Un sur cinq
+
+Avec $p = \frac14$, $q = \frac12$ et $h = \frac15$, quels taux d'accidents observe-t-on, quand les gens choisissent, puis quand on tire au sort ?
+:::
+
+**Résolution.** Un groupe tiré au sort contient un exposé sur cinq. Son taux, dans le monde du tri, est $0{,}8 \times 0{,}25 + 0{,}2 \times 0{,}5 = 0{,}3$.
+
+| | couverture complète | franchise de $59$ |
+|:--------------------------------------|:------:|:------:|
+| les gens choisissent (les deux mondes) | $50\,\%$ | $25\,\%$ |
+| tirage au sort, monde du tri | $30\,\%$ | $30\,\%$ |
+| tirage au sort, monde de la conduite | $50\,\%$ | $25\,\%$ |
+
+**Résultat.** La première ligne ne permet pas de savoir où l'on est (@fig-lp-mondes). Pourtant, la différence compte. Si l'on supprime la franchise, il n'y aura pas un accident de plus dans le premier monde, et deux fois plus dans le second. Voilà pourquoi des chercheurs ont fait tirer des assurances au sort.
+
+::: {#fig-lp-mondes}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.062cm]
+  \draw[axe] (0,0) -- (12.4,0); \draw[axe] (0,0) -- (0,58) node[above, etiq] {accidents, en \%}; \foreach \y in {25,30,50} {\draw[draw=grisA!30] (0,\y) -- (12.2,\y); \node[etiq, anchor=east] at (-0.1,\y) {$\y$};}
+  \foreach \x/\a/\b in {1/50/25,5/30/30,9/50/25} {\fill[rougeA!65] (\x,0) rectangle ({\x+0.9},\a); \fill[vertA!65] ({\x+1.1},0) rectangle ({\x+2},\b);}
+  \foreach \x/\t in {2/{on choisit\\ (les deux mondes)},6/{tirage au sort,\\ monde du tri},10/{tirage au sort,\\ monde de la conduite}} \node[etiq, anchor=north, align=center] at (\x,-1.5) {\t};
+  \fill[rougeA!65] (4.3,60) rectangle (4.7,65); \node[etiq, anchor=west] at (4.8,62.5) {couverture complète}; \fill[vertA!65] (8.3,60) rectangle (8.7,65); \node[etiq, anchor=west] at (8.8,62.5) {franchise};
+\end{tikzpicture}
+```
+
+Les gens choisissent : on ne peut pas conclure. On tire au sort : les deux mondes se séparent.
+
+:::
+
+::: {#fig-lp-orgraisons}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Un contrat comporte une franchise. Pourquoi ?\\ On attribue les contrats au hasard};
+  \node[decision, below=of a] (b) {Les mieux couverts\\ ont-ils plus\\ d'accidents ?};
+  \node[decision, below=of b] (c) {Et quand les gens\\ choisissent ?};
+  \node[boite=bleuA, text width=66mm, below=of c] (d) {\textbf{Ni conduite, ni tri visible}\\ Regarder les frais, et les petits dossiers};
+  \node[boite=orangeA, text width=43mm, right=of b] (r1) {\textbf{La conduite}\\ (il peut y avoir\\ aussi du tri)};
+  \node[boite=violetA, text width=43mm, right=of c] (r2) {\textbf{La serrure :}\\ le contrat trie};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2);
+\end{tikzpicture}
+```
+
+Organigramme : reconnaître la raison d'une franchise.
+
+:::
+
+## Regards et données {#sec-lp-regards}
+
+::: {.donnees titre="Des familles tirées au sort"}
+De 1974 à 1981, l'expérience RAND assure environ deux mille familles, dans six endroits des États-Unis. Le hasard décide de la part qu'elles paieront, jusqu'à un plafond annuel qui dépend de leur revenu. Aron-Dine, Einav et Finkelstein ont repris ces données [@AronDineEinavFinkelstein2013]. Voici trois des six régimes, en dollars de 2011.
+
+| part payée par la famille | personnes ayant dépensé quelque chose | dépense annuelle par personne |
+|:---------------------------|:-------------------------:|:----------------------:|
+| rien | $93\,\%$ | $2\,170$ |
+| $25\,\%$ | $85\,\%$ | $1\,522$ |
+| $95\,\%$ | $76\,\%$ | $1\,325$ |
+
+**Ce que l'on voit.** Payer change la dépense, et l'essentiel de l'écart apparaît dès les $25\,\%$. Le rapport final de l'équipe, avec d'autres ajustements, disait que la dépense gratuite dépasse de $45\,\%$ celle du régime à $95\,\%$ [@ManningEtAl1988].
+
+**Lecture.** C'est la fonction $m(x)$ de la section [-@sec-lp-soins], et la troisième ligne de l'@exm-lp-tirage : comme on a tiré au sort, l'écart vient de la conduite, non du tri.
+:::
+
+::: {.donnees titre="Relire une expérience célèbre"}
+On résume souvent l'expérience RAND par un nombre, une élasticité de $-0{,}2$ : si le prix double, on dépense un peu moins. Le réexamen de 2013 garde l'essentiel, et invite à deux prudences.
+
+**Tous n'ont pas accepté.** Avec les soins gratuits, $88\,\%$ des familles sollicitées sont allées au bout de l'expérience ; avec le régime à $95\,\%$, $63\,\%$ seulement. Le hasard du départ a donc été en partie défait par des départs choisis : c'est le **chapitre 4**, à l'intérieur d'une expérience. Les auteurs corrigent de plusieurs façons. L'effet sur la dépense totale diminue, et reste net ; pour l'hôpital seul, on ne peut plus conclure. Dans le cas le plus défavorable imaginable, on ne pourrait plus rien exclure.
+
+**Quel prix ?** Avec un plafond, le prix d'une consultation change en cours d'année : il tombe à zéro quand le plafond est atteint. Selon le prix que l'on retient, le même nombre $-0{,}2$ prédit des baisses de dépense qui vont du simple au double.
+:::
+
+::: {.donnees titre="L'Oregon, 2008"}
+L'État attribue par tirage au sort des places dans une assurance publique, à des adultes pauvres et non assurés. Être couvert augmente les soins, y compris les passages aux urgences : $0{,}41$ de plus par personne en dix-huit mois environ, pour une moyenne de $1{,}02$, soit $40\,\%$ [@TaubmanEtAl2014]. On avait souvent espéré l'inverse.
+
+La première année, les personnes tirées au sort paient aussi moins de leur poche, ont moins de dettes médicales, et se disent en meilleure santé que les autres [@FinkelsteinEtAl2012].
+
+**Lecture.** Les deux résultats vont ensemble. L'assurance change la conduite, et elle protège. Le premier ne suffit pas à la condamner, ni le second à la justifier. C'est le @thm-lp-ticket : il faut **peser**.
+:::
+
+::: {.critique titre="« Trop » de soins, pour qui ?"}
+**La valeur, ou les moyens.** On a compté comme perdu un soin qui « vaut moins que son coût » pour le malade. Mais ce que l'on est prêt à payer dépend de ce que l'on a. Quand une personne pauvre se soigne enfin, est-ce du gaspillage, ou une protection qui fonctionne ? Dans les deux cas, la dépense augmente. Le chiffre seul ne le dit pas.
+
+**Savoir ce qui est utile.** Le modèle suppose que le malade renonce d'abord aux soins les moins utiles. Il n'est pas médecin. L'@exm-lp-controle montre ce qui arrive quand il se trompe de bonne foi.
+
+**Le mot.** « Aléa moral » vient du vocabulaire des assureurs, et sonne comme un reproche. Il s'agit pourtant d'une réponse à un prix. Employer ce mot dans un débat public demande de l'expliquer.
+
+**La peine n'est pas la même pour tous.** Une franchise de $34$ rend attentif quelqu'un qui possède $100$. Pour qui possède $40$, elle peut signifier que l'on ne se soigne pas, ou que l'on ne s'assure pas.
+:::
+
+## Sur ordinateur {#sec-lp-numerique}
+
+### La franchise, puis le théorème d'Arrow
+
+On calcule d'abord le contrat de soin pour deux utilités différentes. On compare ensuite la franchise à vingt mille autres contrats de même prime, tirés au hasard.
+
+```{r}
+#| label: lp-franchise-r
+W <- 100; D <- 72; p <- 0.25; q <- 0.5; mp <- W - p * D
+
+soin <- function(e, phi) {                # phi : réciproque de l'utilité
+  g <- e / (q - p)                        # écart nécessaire
+  K <- function(M) (1 - p) * phi(M + p * g) + p * phi(M - (1 - p) * g)
+  M <- uniroot(function(M) K(M) - mp, c(3, 9.1), tol = 1e-12)$root
+  a <- phi(M + p * g); b <- phi(M - (1 - p) * g)
+  c(a = a, b = b, franchise = a - b, U = M - e)
+}
+carre <- function(y) y^2                  # utilité racine
+round(rbind(soin(0.25, carre), soin(0.5, carre), soin(0.75, carre)), 2)
+# attendu : 86.40 68.81 17.59 8.80 90.51 56.46 34.06 8.51 94.32 45.05 49.27 8.21
+round(soin(0.1, exp), 2)                  # utilité logarithme
+# attendu : 89.37 59.90 29.46 4.29
+seuil <- uniroot(function(e) soin(e, carre)["U"] - 8, c(0.5, 1), tol = 1e-10)$root
+round(c(seuil, soin(seuil, carre)), 3)    # le contrat du tri
+# attendu : 0.915 96.648 38.057 58.590 8
+
+perte <- c(0, 20, 80); proba <- c(0.5, 0.25, 0.25); A <- 100 - 12
+U <- function(reste) sum(proba * sqrt(A - reste))
+set.seed(8); meilleur <- 0
+for (i in 1:20000) {
+  r2 <- runif(1, 0, 20)                   # reste pour la perte 20
+  r3 <- 60 - r2                           # même prime : reste moyen de 15
+  if (r3 <= 80) meilleur <- max(meilleur, U(c(0, r2, r3)))
+}
+round(c(franchise = U(pmin(perte, 40)), pourcentage = U(0.6 * perte), hasard = meilleur), 3)
+# attendu : 8.484 8.451 8.484
+```
+
+Aucun contrat tiré au hasard ne dépasse la franchise ; les meilleurs s'en approchent.
+
+### Le marché au dinar, et la participation
+
+Le premier calcul cherche, pour chaque peine, le prix où les deux conduites se valent. Le second cherche la meilleure participation.
+
+```{python}
+#| label: lp-marche-python
+import numpy as np
+W, D, p, q = 100.0, 72.0, 0.25, 0.5
+
+def attentif(prix):                    # meilleure quantité, si l'on fait attention
+    I = np.linspace(0, D, 72001)
+    u = (1 - p) * np.sqrt(W - prix * I) + p * np.sqrt(W - D + (1 - prix) * I)
+    i = int(u.argmax()); return I[i], u[i]
+
+def equilibre(e):                      # prix où les deux conduites se valent
+    bas, haut = p, q
+    for _ in range(40):
+        m = (bas + haut) / 2
+        if attentif(m)[1] - e > np.sqrt(W - m * D): haut = m
+        else: bas = m
+    I, u = attentif(bas); return bas, I, u - e
+
+for e in (0.05, 0.2, 0.5):
+    prix, I, u = equilibre(e); S = np.sqrt(82 - 3 * e**2) - e
+    print([float(round(z, 3)) for z in (e, prix, u, S)], round(float(I), 1))
+# attendu : 0.05 0.299 8.860 9.005 37.6 0.2 0.353 8.634 8.849 11.8 0.5 0.427 8.323 8.514 0
+
+def valeur(x, A, B, c=30.0, W=150.0):  # une séance de plus rapporte A - B m
+    m = (A - x) / B; s = W - 0.5 * (c - x) * m
+    t = s - A**2 / (2 * B) + (A - x)**2 / (2 * B)
+    return ((np.sqrt(s) + np.sqrt(t)) / 2)**2
+x = np.linspace(0, 30, 3001)
+for A, B in ((120, 30), (90, 20), (60, 10)):
+    v = valeur(x, A, B); i = int(v.argmax())
+    print([float(round(z, 1)) for z in (x[i], v[0], v[i], v[-1])])
+# attendu : 14.6 90 93.5 89.8 16.2 82.5 88.3 84.4 16.9 60 71.6 65
+```
+
+**Ce que montrent les nombres.** Plus la peine est grande, plus le marché au dinar se réduit, jusqu'à disparaître. L'exclusivité fait toujours mieux. Et la gratuité est toujours battue par une participation.
+
+## Synthèse {#sec-lp-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Être couvert change la conduite.** On fait attention seulement si l'accident fait encore assez mal : $u(a) - u(b) \ge \frac e{q - p}$.
+- **En concurrence**, avec un seul contrat par client, la franchise est la plus petite qui obtient le soin. Tout le monde la préfère à une couverture complète.
+- **Si le soin est trop pénible**, on y renonce d'un coup : tout est couvert, au prix de la négligence.
+- **Plusieurs assureurs** : le client rachète sa franchise, et le premier assureur perd. Le marché s'amoindrit, ou se vide.
+- **Le remède** n'est pas de tout surveiller. Il suffit que les assureurs se parlent au moment de payer.
+- **Après l'accident**, la gratuité pousse à des soins qui ne valent pas leur coût. Une participation bat à la fois la gratuité et le plein tarif, sauf si le malade ne réagit pas au prix, ou si le soin en évite un autre.
+- **Les frais** suffisent à justifier une franchise, sans aucun secret (Arrow).
+- **Tri ou conduite ?** Les données ordinaires peuvent être identiques. Le tirage au sort les sépare.
+:::
+
+La @fig-lp-demonstrations montre l'ordre des démonstrations, et le @tbl-lp-methodes rassemble les méthodes.
+
+::: {#fig-lp-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Quand fait-on}\\ attention ?};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Le meilleur contrat}\\ avec soin};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Équilibre}\\ avec exclusivité};
+  \node[boite=rougeA, text width=37mm, below=of a1] (a2) {\textbf{La franchise}\\ ne tient pas};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Le seuil,}\\ le contrat du tri};
+  \node[boite=rougeA, text width=37mm, below=of c1] (c2) {\textbf{Marché au dinar ;}\\ savoir après suffit};
+  \node[boite=violetA, text width=37mm, below=of b2] (b3) {\textbf{Deux mondes,}\\ mêmes données};
+  \node[boite=orangeA, text width=37mm, below=of a2] (a3) {\textbf{Ni zéro, ni tout ;}\\ où s'arrêter};
+  \node[boite=bleuA, text width=37mm, below=of c2] (c3) {\textbf{Le théorème}\\ d'Arrow};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a1) -- (a2); \draw[fleche] (b1) -- (b2); \draw[fleche] (b1.south east) -- (c2.north west); \draw[fleche] (b2) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les deux derniers résultats, en bas à gauche et à droite, se démontrent directement.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Quelle franchise ? | $g = \frac e{q-p}$, puis $M$, $a$, $b$ (@exm-lp-franchise) | `soin()` |
+| Faut-il obtenir le soin ? | Comparer $U_S$ à $u(m_q)$ (@exm-lp-renoncer) | `seuil` |
+| La franchise tient-elle ? | Racheter $a - b$ au prix $q$ (@exm-lp-rachat) | `equilibre()` |
+| Quelle participation ? | $B'(m) = x$, puis $s$ et $t$ (@exm-lp-quinze) | `valeur()` |
+| Franchise ou pourcentage ? | Même indemnité moyenne (@exm-lp-formes) | `U()` |
+
+: Méthodes du chapitre {#tbl-lp-methodes}
+
+::: {.passerelles}
+- ***Microéconomie avancée*, chapitre 12.** L'effort caché entre deux personnes, l'indice qui aide à le deviner, les contrats linéaires.
+- **Chapitre 4.** Un marché qui se vide parce que les gens diffèrent. Ici, il se vide alors qu'ils sont pareils.
+- **Chapitre 6.** La franchise comme serrure ; la clause d'exclusivité.
+- **Chapitre 7.** Une assurance obligatoire règle le départ des prudents, non la conduite : elle garde une participation.
+- **Chapitre 9.** Prêter : celui qui emprunte choisit aussi ce qu'il fait de l'argent, et le taux change son choix.
+:::
+
+**Retour au problème.** *Pourquoi une assurance laisse-t-elle si souvent une part de la perte ?* Parce que l'homme au camion se lève la nuit quand il a quelque chose à perdre, et que c'est lui qui, par sa prime, paie les nuits où il ne se lève pas. Mais aussi, peut-être, parce que la franchise éloigne les imprudents, ou parce qu'un dossier coûte cher à ouvrir. Il a le droit de demander laquelle de ces raisons est la bonne. S'il a raison de se méfier, c'est d'une franchise qu'on ne lui aurait pas montrée, non d'une franchise en elle-même.
+
+## Questions de compréhension {#sec-lp-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Les gens bien assurés qui font moins attention sont malhonnêtes. »
+
+*Réponse.* Non. Ils comparent une peine et ce qu'elle rapporte (@prp-lp-quand). Ils n'ont rien promis, ni rien caché de ce qu'on leur demandait.
+
+**Question 2.** « Une petite franchise vaut toujours mieux qu'aucune. »
+
+*Réponse.* Faux avant l'accident : au-dessous de l'écart nécessaire, elle gêne sans rien changer (@exm-lp-petite). Vrai pour la participation aux soins, sous les hypothèses du @thm-lp-ticket. La différence vient de ce que la quantité de soins varie peu à peu, alors qu'ici on fait attention ou non.
+
+**Question 3.** « Plus la concurrence est forte, plus la franchise est petite. »
+
+*Réponse.* Non. En concurrence, elle est fixée par la conduite (@thm-lp-exclusif). Une franchise plus petite ferait perdre l'assureur.
+
+**Question 4.** « Si un client prend deux assurances, cela ne regarde que lui. »
+
+*Réponse.* Faux. Le second contrat change sa conduite, et c'est le premier assureur qui paie (@thm-lp-rachat). À terme, tous les clients y perdent.
+
+**Question 5.** « Une franchise prouve que l'assureur se méfie. »
+
+*Réponse.* Non. De simples frais suffisent (@prp-lp-arrow).
+
+**Question 6.** « Les mieux couverts ont plus d'accidents : c'est qu'ils se savaient exposés. »
+
+*Réponse.* Pas forcément. Le monde de la conduite donne les mêmes chiffres (@prp-lp-mondes).
+
+## Exercices corrigés {#sec-lp-exercices}
+
+Tous les nombres sont fictifs. L'utilité est $\sqrt x$, sauf mention contraire. « L'exemple principal » est $W = 100$, $D = 72$, $p = \frac14$, $q = \frac12$, $e = 0{,}5$. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Faire attention
+
+::: {#exr-lp-01}
+## Sans assurance, avec une grande peine
+
+Dans l'exemple principal, $e = 1$. Une personne sans assurance fait-elle attention ? Quelle est son utilité ?
+:::
+
+**Solution.** L'écart nécessaire est $g = 4$. Sans assurance, l'écart est $\sqrt{100} - \sqrt{28} \approx 4{,}71$ : elle fait attention, et a $\frac34 \times 10 + \frac14 \times 5{,}29 - 1 \approx 7{,}82$. Assurée complètement au prix de la négligence, elle aurait $8$ : s'assurer lui permet de renoncer à une peine excessive.
+
+::: {#exr-lp-02}
+## Un autre risque
+
+$W = 100$, $D = 64$, $p = 0{,}1$, $q = 0{,}3$, $e = 0{,}4$. Quel est l'écart nécessaire ? Fait-on attention avec une franchise de $20$, au juste prix de ceux qui font attention ?
+:::
+
+**Solution.** $g = \frac{0{,}4}{0{,}2} = 2$. Avec une franchise de $20$, l'indemnité est $44$ et la prime $4{,}4$ : on garde $95{,}6$ ou $75{,}6$. L'écart est $9{,}78 - 8{,}69 \approx 1{,}08 < 2$ : non.
+
+::: {#exr-lp-03}
+## Le contrat de soin
+
+Calculer le contrat de soin de l'exercice précédent. Est-ce l'équilibre, avec exclusivité ?
+:::
+
+**Solution.** $m_p = 93{,}6$ et $M = \sqrt{93{,}6 - 0{,}09 \times 4} = \sqrt{93{,}24} \approx 9{,}656$. $a = (9{,}856)^2 \approx 97{,}1$ et $b = (7{,}856)^2 \approx 61{,}7$ : une franchise de $35{,}4$. $U_S \approx 9{,}256$. La couverture complète donne $\sqrt{100 - 19{,}2} = \sqrt{80{,}8} \approx 8{,}989$. Oui, c'est l'équilibre.
+
+::: {#exr-lp-04}
+## Une peine deux fois plus petite
+
+Refaire l'@exm-lp-franchise avec $e = 0{,}25$. La franchise est-elle deux fois plus petite ?
+:::
+
+**Solution.** $g = 1$, $M = \sqrt{82 - \frac3{16}} \approx 9{,}045$. $a \approx 86{,}4$, $b \approx 68{,}8$ : une franchise de $17{,}6$, un peu plus de la moitié de $34{,}1$. $U_S \approx 8{,}795$.
+
+::: {#exr-lp-05}
+## Le prix d'un dinar
+
+Dans le contrat de soin de l'exemple principal, combien coûte chaque dinar d'indemnité ? Est-ce un hasard ?
+:::
+
+**Solution.** $\frac{9{,}49}{37{,}94} = 0{,}25 = p$. Non : l'assureur ne gagne rien, et l'accident a la probabilité $p$. La franchise ne se voit donc pas dans le **prix** du dinar, mais dans la quantité offerte. Le client voudrait en acheter davantage à ce prix, et on le lui refuse. Nous retrouverons un tel refus au chapitre 9.
+
+::: {#exr-lp-06}
+## Une autre utilité
+
+L'utilité est $\ln x$, et $e = 0{,}1$. Calculer le contrat de soin ($W$, $D$, $p$, $q$ comme dans l'exemple principal).
+:::
+
+**Solution.** $g = 0{,}4$ : $\ln a - \ln b = 0{,}4$, donc $a = 1{,}492\,b$. La moyenne donne $b\,(0{,}75 \times 1{,}492 + 0{,}25) = 82$, soit $b \approx 59{,}9$ et $a \approx 89{,}4$. La franchise est $29{,}5$. Avec le logarithme, c'est le **rapport** $\frac ab$ que fixe la conduite.
+
+### Renoncer, ou non
+
+::: {#exr-lp-07}
+## Le seuil d'un autre risque
+
+Dans l'@exr-lp-02, à partir de quelle peine renonce-t-on au soin ?
+:::
+
+**Solution.** $g = 5e$, et $U_S = \sqrt{93{,}6 - 2{,}25\,e^2} - e$. On l'égale à $\sqrt{80{,}8} \approx 8{,}989$ : $3{,}25\,e^2 + 17{,}98\,e - 12{,}8 = 0$, donc $e^* \approx 0{,}638$.
+
+::: {#exr-lp-08}
+## Une franchise plafonnée
+
+Une loi limite la franchise à $20$. Quel est l'équilibre dans l'exemple principal ? Comparer avec l'interdiction complète.
+:::
+
+**Solution.** Pour faire attention, il faut $\sqrt a - \sqrt b \ge 2$. Avec $a - b \le 20$, cela demande $\sqrt a + \sqrt b \le 10$, donc $a \le 36$ : le client y perdrait beaucoup trop. Tout contrat acceptable conduit donc à négliger. Autant couvrir complètement, à $36$ : l'utilité est $8$. Le plafond a **exactement** l'effet d'une interdiction. Une règle qui semble un compromis ne l'est pas toujours.
+
+::: {#exr-lp-09}
+## Deux secrets à la fois
+
+Certains clients ont une peine de $0{,}25$, d'autres de $1$, et l'assureur ne sait pas qui. Il propose à tous le contrat de soin des premiers, $(86{,}4\,;\ 68{,}8)$. Que font les seconds ? Pourquoi est-ce à la fois un problème de tri et de conduite ?
+:::
+
+**Solution.** Pour les seconds, l'écart $1$ est inférieur à $4$ : ils négligent. Leur utilité est la même que celle des premiers, $8{,}795$, car avec ce contrat les deux conduites se valent pour $e = 0{,}25$. C'est mieux que $8$ : ils accourent. L'assureur perd $\frac14 \times 54{,}4 \approx 13{,}6$ sur chacun. On ignore qui ils **sont** (leur peine), et c'est pourquoi l'on se trompe sur ce qu'ils **font**.
+
+::: {#exr-lp-10}
+## Le verrou, bis
+
+Dans l'exemple principal, un verrou à $5$ dinars ramène la peine de $0{,}5$ à $0$. Le client l'achète-t-il ? Quelle franchise garde-t-il ?
+:::
+
+**Solution.** Plus de peine : $g = 0$, couverture complète, et $m_p = 77$. Utilité $\sqrt{77} \approx 8{,}775 > 8{,}514$ : oui. Il n'y a plus de franchise du tout. Il paierait jusqu'à $82 - 72{,}5 = 9{,}5$. L'accident est alors aussi rare qu'avant : le verrou ne réduit pas les vols, il réduit la peine et le risque.
+
+### Plusieurs assureurs
+
+::: {#exr-lp-11}
+## Le prix maximal du rachat
+
+Dans l'@exm-lp-rachat, jusqu'à quel prix par dinar le client accepte-t-il de racheter toute sa franchise ?
+:::
+
+**Solution.** Il garde $90{,}51 - 34{,}06\,\pi$, à comparer à $U_S^2 = 72{,}49$ : $\pi \le 0{,}529$. Entre $0{,}5$ et $0{,}529$, il y a de quoi satisfaire le client et le second assureur.
+
+::: {#exr-lp-12}
+## Une petite franchise tient-elle mieux ?
+
+Refaire le rachat avec $e = 0{,}25$, au prix de $0{,}5$. Combien perd le premier assureur ?
+:::
+
+**Solution.** Le client garde $\frac{86{,}4 + 68{,}8}2 = 77{,}6$, soit $8{,}809 > 8{,}795$ : il accepte aussi. L'indemnité du premier est $72 - 17{,}6 = 54{,}4$ ; il perd $\frac14 \times 54{,}4 = 13{,}6$, **plus** que dans l'exemple. Une petite franchise est plus confortable, et sa chute coûte davantage.
+
+::: {#exr-lp-13}
+## Au prix de trente centimes
+
+Dans l'exemple principal, un marché au dinar affiche $\pi = 0{,}30$. Combien achèterait quelqu'un qui fait attention ? Que choisit-il finalement ?
+:::
+
+**Solution.** S'il fait attention, il égalise ce que lui coûte et lui rapporte un dinar : $\frac{0{,}75 \times 0{,}3}{\sqrt a} = \frac{0{,}25 \times 0{,}7}{\sqrt b}$, donc $\sqrt b = 0{,}778\,\sqrt a$ et $b = 0{,}605\,a$. Avec $a = 100 - 0{,}3\,I$ et $b = 28 + 0{,}7\,I$, on trouve $I \approx 36{,}9$, et une utilité de $8{,}407$. S'il néglige : $\sqrt{100 - 21{,}6} \approx 8{,}854$. Il néglige, et l'assureur perd $14{,}4$.
+
+::: {#exr-lp-14}
+## Une petite chance d'être découvert
+
+Le premier assureur ne sait rien à la signature. Après un accident, il découvre le second contrat avec la probabilité $\delta$, et ne verse alors **rien**. À partir de quelle probabilité le client renonce-t-il au rachat de l'@exm-lp-rachat ?
+:::
+
+**Solution.** S'il n'est pas découvert, il garde $73{,}15$ ; s'il l'est, $73{,}15 - 37{,}94 = 35{,}2$. En négligeant : $8{,}553 - \frac\delta2\,(8{,}553 - 5{,}933) = 8{,}553 - 1{,}31\,\delta$. C'est moins que $8{,}514$ dès que $\delta > 0{,}03$. (S'il fait attention après avoir signé, il a au plus $8{,}553 - 0{,}5$, ce qui est pire.) Une chance sur trente-trois suffit : le gain du rachat est petit, et la sanction grande.
+
+::: {#exr-lp-15}
+## Le second assureur, dans la même situation
+
+Le second assureur de l'@exm-lp-rachat a vendu une couverture de $34{,}06$ à $0{,}51$. Peut-il craindre, à son tour, un troisième contrat ?
+:::
+
+**Solution.** Non. Le client néglige déjà, et le prix en tient compte : un contrat de plus ne changera pas sa conduite. Seul un prix qui suppose le soin peut être trahi. Dans un marché sans exclusivité, les contrats « prudents » sont fragiles, et les contrats « négligents » solides.
+
+### Après l'accident
+
+::: {#exr-lp-16}
+## La dépense perdue
+
+Une séance de plus rapporte $90 - 20\,m$, et coûte $30$. Combien de séances, si elles sont gratuites ? Quelle est la dépense perdue ? Et avec une participation de $10$ ?
+:::
+
+**Solution.** Gratuites : $4{,}5$ ; utiles : $3$. Dépense perdue : un triangle de base $1{,}5$ et de hauteur $30$, soit $22{,}5$. Avec $10$ : $m = 4$, et le triangle a pour base $1$ et pour hauteur $20$ : $10$. Un tiers du plein tarif supprime plus de la moitié de la perte, car les premières séances abandonnées sont les plus inutiles.
+
+::: {#exr-lp-17}
+## Vingt sur trente
+
+Dans l'@exm-lp-gratuit, calculer l'équivalent sûr avec une participation de $20$.
+:::
+
+**Solution.** $m = \frac{10}3$ ; prime $\frac12 \times 10 \times \frac{10}3 \approx 16{,}7$. En bonne santé : $133{,}3$. Malade : $133{,}3 - 240 + 233{,}3 - 66{,}7 = 60$. Équivalent : $\left(\frac{11{,}55 + 7{,}75}2\right)^2 \approx 93{,}1$, un peu moins que les $93{,}5$ obtenus avec $15$.
+
+::: {#exr-lp-18}
+## Le plafond annuel
+
+Même exemple, avec une participation de $15$, mais un malade ne paie jamais plus de $40$ en tout ; au-delà, c'est gratuit. Combien de séances prend-il ? Que vaut ce contrat ?
+:::
+
+**Solution.** S'il s'arrête à $m = 3{,}5$, il aurait payé $52{,}5$ : le plafond est déjà atteint, et la suite est gratuite. Il va donc jusqu'à $4$, et paie $40$. L'assureur dépense $120 - 40 = 80$ ; la prime est $40$. En bonne santé : $110$ ; malade : $110 - 40 = 70$. Équivalent : $88{,}9$. C'est **moins** que la gratuité ($90$) : il paie, et ne se modère pas. Un plafond trop bas garde l'inconvénient de la participation, et en perd l'utilité. Mais il protège si la maladie est très longue, ce que l'exemple ne contient pas.
+
+::: {#exr-lp-19}
+## Payer pour vacciner
+
+Un vaccin coûte $10$. Il évite à l'assurance une dépense moyenne de $20$. Le patient le trouve désagréable : il faudrait lui donner $4$ pour qu'il l'accepte. Que doit faire l'assurance ?
+:::
+
+**Solution.** Vacciner fait gagner $20 - 10 - 4 = 6$. Elle doit l'offrir, **et** verser au moins $4$ au patient, ou baisser sa prime d'autant s'il vient. La bonne participation est ici négative.
+
+### Les frais, et les trois raisons
+
+::: {#exr-lp-20}
+## La même franchise, pour une autre raison
+
+Personne ne néglige : l'accident coûte $72$, avec la probabilité $\frac14$, quoi qu'on fasse. Mais l'assureur a $20\,\%$ de frais : un dinar d'indemnité coûte $0{,}30$. Quelle franchise le client choisit-il ? Comparer avec l'@exm-lp-franchise.
+:::
+
+**Solution.** C'est le calcul de l'@exr-lp-13 : il achète $36{,}9$, et garde une franchise de $35{,}1$. Avec une conduite cachée et sans frais, on avait trouvé $34{,}1$. Deux contrats presque identiques, et aucune raison commune. La différence est ailleurs : ici, le client **choisit** sa franchise. Là-bas, il voudrait la réduire, et on le lui refuse.
+
+::: {#exr-lp-21}
+## Une assurance pour les petites pertes
+
+La perte est $0$ ($70\,\%$), $10$ ($20\,\%$) ou $60$ ($10\,\%$). La richesse est $100$, les frais $20\,\%$, la prime $6$. Comparer une franchise et un pourcentage.
+:::
+
+**Solution.** Indemnité moyenne : $5$. *Franchise* : $0{,}1\,(60 - F) = 5$, donc $F = 10$. On garde $94$, $84$, $84$ : utilité $9{,}536$. *Pourcentage* : la perte moyenne est $8$, on rembourse $62{,}5\,\%$. On garde $94$, $90{,}25$, $71{,}5$ : utilité $9{,}532$. La franchise l'emporte, de peu : le grand risque est rare.
+
+::: {#exr-lp-22}
+## Deux mondes, un sur dix
+
+Avec $h = \frac1{10}$, quels taux d'accidents observe-t-on dans chaque monde, avant et après le tirage au sort ? Que se passe-t-il si l'on interdit la franchise ?
+:::
+
+**Solution.** Avant : $50\,\%$ et $25\,\%$ dans les deux. Après : $27{,}5\,\%$ partout dans le monde du tri ; $50\,\%$ et $25\,\%$ dans l'autre. *Sans franchise* : dans le monde du tri, la moyenne reste $27{,}5\,\%$, et les prudents paient pour les exposés. Dans l'autre, elle passe de $27{,}5\,\%$ à $50\,\%$. Une même mesure partage dans un cas, et détruit dans l'autre.
+
+::: {#exr-lp-23}
+## Un peu des deux
+
+Une compagnie observe $12\,\%$ d'accidents chez ses clients bien couverts, et $8\,\%$ chez les autres. Elle tire au sort les contrats de nouveaux clients : $10{,}5\,\%$ et $9\,\%$. Que conclure ?
+:::
+
+**Solution.** Le tirage laisse un écart de $1{,}5$ point : il vient de la conduite. Sur les $4$ points observés, il en reste $2{,}5$, que l'on attribue au tri. Les deux raisons coexistent. Il faut supposer que les nouveaux clients ressemblent aux anciens, et que tous ont accepté leur tirage : on a vu, avec l'expérience RAND, que ce n'est pas sûr.
+
+::: {#exr-lp-24}
+## Synthèse : assurer la récolte
+
+Un agriculteur possède $100$. Une mauvaise récolte lui coûte $64$. S'il soigne ses champs, elle arrive une année sur cinq ; sinon, une sur deux. Le soin lui coûte $e = 0{,}6$ en utilité. L'assureur ne voit pas ce qu'il fait.
+
+1. Quel est l'écart nécessaire ? L'agriculteur soigne-t-il ses champs sans assurance ? Avec une couverture complète ?
+2. Calculer le contrat de soin. Est-ce l'équilibre, avec exclusivité ?
+3. Une coopérative offre de couvrir la franchise, à $0{,}5$ dinar par dinar. Accepte-t-il ? Que perd l'assureur ?
+4. Les mauvaises récoltes des champs soignés viennent **toutes** de la sécheresse, qui frappe une année sur cinq. Une station météo la mesure. On propose un contrat qui verse $64$ s'il y a sécheresse, quelle que soit la récolte. Quel est son juste prix ? L'agriculteur soigne-t-il ses champs ? Comparer.
+5. Pourquoi ce contrat ne craint-il pas la coopérative de la question 3 ? Quel est son point faible dans la réalité ?
+:::
+
+**Solution.** *1.* $g = \frac{0{,}6}{0{,}3} = 2$. Sans assurance, l'écart est $10 - 6 = 4$ : il soigne, et a $0{,}8 \times 10 + 0{,}2 \times 6 - 0{,}6 = 8{,}6$. Couvert complètement, il néglige : la prime est $32$, et il a $\sqrt{68} \approx 8{,}246$.
+
+*2.* $m_p = 87{,}2$ et $M = \sqrt{87{,}2 - 0{,}16 \times 4} = \sqrt{86{,}56} \approx 9{,}304$. $a = (9{,}704)^2 \approx 94{,}2$, $b = (7{,}704)^2 \approx 59{,}3$. La franchise est $34{,}8$, la prime $5{,}8$, et $U_S \approx 8{,}704$. C'est mieux que $8{,}246$ : oui.
+
+*3.* Il garderait $\frac{94{,}2 + 59{,}3}2 \approx 76{,}8$, soit $8{,}761 > 8{,}704$ : il accepte, et néglige. L'indemnité de l'assureur est $29{,}2$ ; il perd $0{,}3 \times 29{,}2 \approx 8{,}8$.
+
+*4.* Le juste prix est $0{,}2 \times 64 = 12{,}8$. *S'il soigne*, il garde $87{,}2$ toujours : $9{,}338 - 0{,}6 = 8{,}738$. *S'il néglige*, une année sur cinq la sécheresse est couverte ; trois années sur dix, la récolte est mauvaise par sa faute, et rien n'est versé : $0{,}7\,\sqrt{87{,}2} + 0{,}3\,\sqrt{23{,}2} \approx 7{,}98$. Il soigne. Son utilité, $8{,}738$, est celle qu'il aurait si l'on **voyait** sa conduite (@fig-lp-recolte). La franchise a disparu, et le soin est resté.
+
+*5.* Le versement dépend du ciel, et non de lui. Aucun contrat supplémentaire sur la sécheresse ne peut changer la chance qu'elle arrive, donc aucun n'en fausse le prix. (La coopérative pourrait encore couvrir les récoltes perdues par négligence ; elle devrait alors en demander le vrai prix.) *Le point faible* : une station lointaine peut ne pas voir la sécheresse de **ce** champ, et une mauvaise récolte peut avoir d'autres causes, comme la grêle ou un insecte. L'agriculteur paie alors une prime, perd sa récolte, et ne reçoit rien.
+
+::: {#fig-lp-recolte}
+
+```{=latex}
+\begin{tikzpicture}[x=15cm, y=0.8cm]
+  \foreach \x/\t in {8.2/{8{,}2},8.3/{8{,}3},8.4/{8{,}4},8.5/{8{,}5},8.6/{8{,}6},8.7/{8{,}7}} {\draw[draw=grisA!25] ({\x-8.15},0.4) -- ({\x-8.15},4.6); \node[etiq, anchor=north] at ({\x-8.15},0.3) {$\t$};}
+  \foreach \y/\n/\v/\t/\k in {4/{selon la sécheresse}/8.738/{8{,}738}/bleuA,3/{avec franchise}/8.704/{8{,}704}/vertA,2/{aucune assurance}/8.6/{8{,}6}/orangeA,1/{tout est couvert}/8.246/{8{,}246}/rougeA} {\draw[draw=\k!80, line width=3pt] (0,\y) -- ({\v-8.15},\y); \fill[\k] ({\v-8.15},\y) circle (3pt); \node[etiq, anchor=east] at (-0.01,\y) {\n}; \node[etiq, anchor=west, fill=white, inner sep=1.5pt] at ({\v-8.15+0.012},\y) {$\t$};}
+  \draw[axe] (0,0.4) -- (0.68,0.4) node[right, etiq] {utilité};
+\end{tikzpicture}
+```
+
+Quatre contrats pour l'agriculteur. L'axe commence à $8{,}15$.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-lp-c1}
+## Un soin peu utile
+
+$p = 0{,}2$, $q = 0{,}25$, $e = 0{,}1$. Écart nécessaire ?
+:::
+
+*Réponse.* $2$.
+
+::: {#exr-lp-c2}
+## Franchise ou prime
+
+Le contrat laisse $95$ sans accident et $60$ avec ; $W = 100$, $D = 50$. Prime, franchise, indemnité ?
+:::
+
+*Réponse.* $5$, $35$, $15$.
+
+::: {#exr-lp-c3}
+## Trois quarts de peine
+
+Exemple principal, $e = 0{,}75$. Franchise du contrat de soin ?
+:::
+
+*Réponse.* $49{,}3$.
+
+::: {#exr-lp-c4}
+## Un rachat trop cher
+
+Dans l'@exm-lp-rachat, le second assureur demande $0{,}55$ par dinar. Le client accepte-t-il ?
+:::
+
+*Réponse.* Non : il garderait $71{,}8 < 72{,}5$.
+
+::: {#exr-lp-c5}
+## Participation et quantité
+
+Dans l'@exm-lp-gratuit, combien de séances avec une participation de $24$ ?
+:::
+
+*Réponse.* $3{,}2$.
+
+::: {#exr-lp-c6}
+## Même prime
+
+Pertes $0$ ou $50$, une chance sur deux. Quelle franchise équivaut à $60\,\%$ remboursés ?
+:::
+
+*Réponse.* $20$ : avec une seule perte possible, les deux contrats sont le même.
+
+::: {#exr-lp-c7}
+## Sans frais
+
+Dans l'@exm-lp-formes, quelle serait la meilleure franchise, si les frais étaient nuls ?
+:::
+
+*Réponse.* Zéro.
+
+::: {#exr-lp-c8}
+## Tirage au sort
+
+On tire au sort les contrats : $18\,\%$ d'accidents dans les deux groupes. Quand les gens choisissaient : $24\,\%$ et $15\,\%$. Tri ou conduite ?
+:::
+
+*Réponse.* Tri.
