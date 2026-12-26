@@ -1,0 +1,1084 @@
+# Faire savoir {#sec-fs}
+
+```{r}
+#| label: fs-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Un restaurant ouvre dans une petite rue. La cuisine est bonne, les prix aussi. Au bout d'un mois, il est vide : personne ne sait qu'il existe. Le patron distribue mille cartes, et la salle se remplit.
+
+Son voisin s'inquiète, et en distribue deux mille. Le premier répond par trois mille. À la fin de l'année, chacun a retrouvé ses clients du début, et les poubelles du quartier débordent de cartes.
+
+Les premières cartes ont été utiles. Et les dernières ?
+
+::: {.enonce titre="Le problème du chapitre"}
+La publicité informe-t-elle, ou gaspille-t-elle ?
+:::
+
+La question paraît demander un oui ou un non. Elle demande plutôt : **que fait le message ?** S'il apprend à quelqu'un qu'un vendeur existe, il peut créer une vente, et même faire baisser les prix. S'il ne fait que prendre un client au voisin, le message du voisin l'annule.
+
+Ce chapitre construit un modèle pour chaque cas. Dans l'un, la quantité de publicité est **exactement** la bonne. Dans l'autre, la moitié de ce que l'on se dispute part en fumée. La @fig-fs-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition ou théorème est démontré. Dans la section [-@sec-fs-baisser], on décrit un équilibre où les deux vendeurs se ressemblent ; les exemples sont vérifiés en entier, le cas général ne l'est pas.
+
+**Outils mathématiques.** Des dérivées, l'exponentielle et le logarithme, une proportion.
+
+**Lettres.** Ici, $A$ est une dépense de publicité, $b$ le coût d'un message, $\lambda$ (« lambda ») le nombre de messages par client, et $\varphi$ (« phi ») la part des clients qui sont informés.
+
+**Ce que l'on suppose connu.** L'élasticité et la règle de marge (*Microéconomie 2*, chapitre 11), la rue (chapitre 2), le dilemme du prisonnier (*Théorie des jeux*, chapitre 1).
+
+::: {#fig-fs-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-fs-roles}, \ref*{sec-fs-combien}}\\ Trois rôles,\\ une règle de dépense};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-fs-peu}, \ref*{sec-fs-butters} Informer}\\ trop peu,\\ ou juste assez};
+  \node[boite=bleuA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-fs-baisser} Faire baisser}\\ les prix};
+  \node[boite=rougeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-fs-course} La course}};
+  \node[boite=orangeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-fs-bruler} Brûler}\\ de l'argent};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-fs-mesurer} Mesurer}\\ un effet};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1950" lieu="dans la Review of Economic Studies"}
+Nicholas Kaldor examine les effets économiques de la publicité [@Kaldor1950].
+:::
+
+::: {.jalon an="1954" lieu="Berkeley"}
+Robert Dorfman et Peter Steiner cherchent la meilleure dépense de publicité et la meilleure qualité [@DorfmanSteiner1954].
+:::
+
+::: {.jalon an="1972" lieu="Chicago"}
+Lee Benham compare le prix des lunettes, là où la publicité est permise et là où elle est interdite [@Benham1972].
+:::
+
+::: {.jalon an="1974" lieu="dans le Journal of Political Economy"}
+Phillip Nelson soutient que la publicité informe, même quand elle ne dit rien [@Nelson1974].
+:::
+
+::: {.jalon an="1977" lieu="Princeton"}
+Gerard Butters calcule combien de messages un marché envoie, et à quels prix [@Butters1977].
+:::
+
+::: {.jalon an="1984" lieu="Princeton"}
+Gene Grossman et Carl Shapiro font la même chose avec des produits différents [@GrossmanShapiro1984].
+:::
+
+::: {.jalon an="2015" lieu="Californie"}
+Thomas Blake, Chris Nosko et Steven Tadelis coupent les annonces d'eBay, pour voir [@BlakeNoskoTadelis2015].
+:::
+
+::: {.sources}
+L'étude de Benham a été consultée. Les autres textes sont cités d'après leur résumé ou leur notice. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Trois façons de voir une affiche {#sec-fs-roles}
+
+::: {#def-fs-roles}
+## Informer, persuader, accompagner
+
+Un message **informe** s'il apprend au client quelque chose de vrai qu'il ignorait : qu'un vendeur existe, où, à quel prix. Il **persuade** s'il change ce que le client préfère. Il **accompagne** le produit si le client aime consommer l'un avec l'autre, comme on aime porter une marque connue.
+:::
+
+La troisième idée vient de Gary Becker et Kevin Murphy [@BeckerMurphy1993]. Elle évite de dire que les goûts ont changé : le client a les mêmes goûts, mais il achète un produit **et** son image.
+
+::: {#exm-fs-affiches}
+## Trois affiches
+
+*Première* : « Couscous le vendredi, 600 dinars, rue des Oliviers. » *Deuxième* : un visage connu, un flacon, aucun mot. *Troisième* : « Le même médicament, sans marque, existe pour moitié prix. » Que font-elles ?
+:::
+
+**Résolution.** La première informe. La troisième aussi, et elle déplace des clients vers le moins cher. La deuxième n'apprend rien sur le flacon. Elle persuade, ou accompagne.
+
+**Résultat.** Une même campagne fait souvent les trois. Mais le classement aide, car les effets sur le bien-être ne sont pas les mêmes (@fig-fs-que). Et la deuxième affiche apprend peut-être une chose : que le vendeur a pu payer un visage connu. La section [-@sec-fs-bruler] prend cette idée au sérieux.
+
+::: {#fig-fs-que}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 15mm, font=\small]
+  \node[boite=grisA, text width=46mm] (a) {Un message de plus};
+  \node[decision, below=of a] (b) {Le client connaissait-il\\ déjà ce vendeur ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Il informe :}\\ vente nouvelle,\\ ou prix plus bas};
+  \node[decision, below=of b] (c) {Aurait-il acheté\\ chez un autre ?};
+  \node[boite=rougeA, text width=46mm, right=of c] (c1) {\textbf{Il déplace :}\\ un gain pour l'un,\\ une perte pour l'autre};
+  \node[boite=orangeA, text width=46mm, below=of c] (d) {\textbf{Il fait acheter plus :}\\ bien, ou mal, selon\\ ce que vaut l'achat};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[left, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : que fait un message de plus ?
+
+:::
+
+## Combien dépenser ? {#sec-fs-combien}
+
+Regardons d'abord la question avec les yeux du vendeur. Pour lui, peu importe **pourquoi** le message fait vendre.
+
+Il vend $Q(p, A)$ unités, au prix $p$, quand il dépense $A$ en publicité. Notons $\varepsilon_p$ l'élasticité de la demande au prix (comptée positivement), et $\varepsilon_A$ son élasticité à la publicité : de combien de pour cent les ventes augmentent-elles si la dépense augmente de $1\,\%$ ?
+
+::: {#thm-fs-regle}
+## La règle de dépense (Dorfman et Steiner)
+
+Un vendeur de coût unitaire $c$ choisit son prix et sa dépense $A > 0$ pour rendre maximal $(p - c)\,Q(p, A) - A$. À son meilleur choix, la part des ventes qu'il consacre à la publicité est
+$$\frac{A}{p\,Q} \ =\ \frac{\varepsilon_A}{\varepsilon_p}.$$
+:::
+
+::: {.proof}
+*Le prix.* La dérivée par rapport à $p$ est nulle : c'est la règle de marge habituelle, $\frac{p - c}p = \frac1{\varepsilon_p}$.
+
+*La dépense.* La dérivée par rapport à $A$ est nulle : $(p - c)\,\frac{\partial Q}{\partial A} = 1$. Le dernier dinar de publicité rapporte un dinar de marge. Comme $\varepsilon_A = \frac AQ\,\frac{\partial Q}{\partial A}$, on a $\varepsilon_A = \frac{A}{(p - c)\,Q}$.
+
+*Ensemble.* $\frac A{p\,Q} = \varepsilon_A \times \frac{p - c}p = \frac{\varepsilon_A}{\varepsilon_p}$.
+:::
+
+::: {#exm-fs-cinq}
+## Cinq pour cent
+
+Un vendeur a un coût de $30$, et une demande $Q = 100\,000\,p^{-2}\,A^{0{,}1}$. Quel prix ? Quelle dépense ?
+:::
+
+**Résolution.** Les élasticités sont $2$ et $0{,}1$. La marge est la moitié du prix : $p = 60$. La publicité est $\frac{0{,}1}2 = 5\,\%$ des ventes. Pour trouver $A$, on écrit que le dernier dinar rapporte un dinar : $30 \times \frac{100\,000}{3\,600} \times 0{,}1\,A^{-0{,}9} = 1$, soit $A^{0{,}9} = 83{,}3$ et $A = 136$.
+
+**Résultat.** Il vend $45{,}4$ unités, pour $2\,724$, et en consacre $136$ à se faire connaître. Si la publicité augmentait de $1\,\%$, les ventes n'augmenteraient que de $0{,}1\,\%$. Cela suffit à justifier une dépense, parce que la marge est grande.
+
+::: {#exm-fs-fois}
+## Une ville quatre fois plus grande
+
+La demande est multipliée par quatre. Quelle dépense ? Quelle part des ventes ?
+:::
+
+**Résolution.** Le prix ne change pas. $A^{0{,}9}$ est multiplié par quatre, donc $A$ par $4^{1/0{,}9} = 4{,}67$. $A = 636$, et les ventes sont de $12\,712$.
+
+**Résultat.** Toujours $5\,\%$. La dépense suit le marché, comme au chapitre 3. Un budget de publicité « énorme » n'apprend rien, tant qu'on ne le compare pas aux ventes.
+
+::: {.attention titre="La marge fait la publicité, ou l'inverse ?"}
+Les secteurs où l'on fait beaucoup de publicité ont souvent de fortes marges. On en conclut que la publicité crée la marge. Le @thm-fs-regle montre un chemin contraire : là où la marge est forte, chaque vente de plus rapporte davantage, et il vaut la peine d'aller la chercher. L'observation est la même. La cause peut être inverse. Une corrélation entre secteurs ne peut pas trancher.
+:::
+
+::: {.portrait nom="Robert Dorfman" dates="1916 – 2002" lieux="New York, Berkeley, Harvard" initiales="RD" image="images/portraits/dorfman.jpg" index="Dorfman, Robert"}
+**Le poète qui comptait.** Né à New York, il se voyait poète. Il conclut à l'université qu'il n'avait pas d'avenir dans ce métier, et passe aux mathématiques. Statisticien pour l'État fédéral, il propose en 1943 d'analyser ensemble le sang de plusieurs personnes, et de ne refaire l'examen que si le mélange est positif. Il soutient sa thèse à Berkeley en 1950, y enseigne, puis rejoint Harvard en 1955, pour trente-deux ans. Avec Paul Samuelson et Robert Solow, il écrit en 1958 un livre célèbre sur la programmation linéaire.
+
+**Lien avec le chapitre.** Son article de 1954, avec Peter Steiner, traite la publicité et la qualité comme deux réglages de plus, à côté du prix. La règle tient en une ligne. C'est sa manière : une question pratique, et la formule la plus courte possible.
+
+::: {.plusloin}
+@DorfmanSteiner1954 ; l'hommage de Harvard [@HarvardDorfman] ; la notice d'une société savante de recherche opérationnelle [@InformsDorfman].
+:::
+:::
+
+## Un vendeur seul informe trop peu {#sec-fs-peu}
+
+Passons maintenant du côté de tout le monde. Un client qui ignore le vendeur n'achète pas. Pour l'informer, on glisse des cartes dans les boîtes aux lettres, **au hasard**.
+
+::: {#def-fs-hasard}
+## Des messages au hasard
+
+Il y a $N$ clients. Un vendeur envoie des messages ; chacun coûte $b$, et tombe sur un client tiré au sort, sans tenir compte des autres messages. Le nombre moyen de messages par client se note $\lambda$.
+:::
+
+::: {#prp-fs-touche}
+## Certains en reçoivent trois, d'autres aucun
+
+Quand $N$ est très grand, la part des clients qui ne reçoivent **aucun** message est $e^{-\lambda}$.
+:::
+
+::: {.proof}
+Un message donné manque un client donné avec la probabilité $1 - \frac1N$. Les $\lambda N$ messages le manquent tous avec la probabilité $\big(1 - \frac1N\big)^{\lambda N}$. Son logarithme est $\lambda N \ln\big(1 - \frac1N\big)$, qui tend vers $-\lambda$, puisque $\ln(1 - h) \approx -h$ quand $h$ est petit.
+:::
+
+::: {#exm-fs-dix}
+## Dix cartes pour dix boîtes
+
+On glisse dix cartes au hasard dans dix boîtes. Combien de boîtes restent vides, en moyenne ? Et avec vingt cartes ?
+:::
+
+**Résolution.** $0{,}9^{10} = 0{,}349$ : $3{,}5$ boîtes. Avec vingt cartes, $0{,}9^{20} = 0{,}122$ : $1{,}2$ boîte. Pour une grande ville, la formule donne $e^{-1} = 0{,}368$ et $e^{-2} = 0{,}135$.
+
+**Résultat.** Une carte **par client** en manque plus d'un tiers. Chaque série de cartes touche moins de monde que la précédente, parce qu'elle tombe surtout sur des gens déjà prévenus.
+
+::: {#prp-fs-peu}
+## Le monopole s'arrête trop tôt
+
+Un vendeur seul gagne $\pi$ sur chaque client informé, et ce client y gagne $\sigma > 0$ de son côté. Si $b < \pi$, le vendeur informe la part $1 - \frac b\pi$ des clients. Pour l'ensemble, il faudrait en informer la part $1 - \frac b{\pi + \sigma}$, qui est plus grande.
+:::
+
+::: {.proof}
+Par client, le vendeur gagne $\pi\,(1 - e^{-\lambda}) - b\,\lambda$. La dérivée $\pi e^{-\lambda} - b$ s'annule quand $e^{-\lambda} = \frac b\pi$, et passe du positif au négatif. Pour l'ensemble, on remplace $\pi$ par $\pi + \sigma$.
+:::
+
+::: {#exm-fs-peu}
+## Le théâtre et ses affiches
+
+Ce que chacun paierait pour une pièce est réparti également entre $0$ et $60$. Une place de plus ne coûte rien au théâtre. Un message coûte $5$. Quelle part de la ville le théâtre informe-t-il ? Combien faudrait-il ?
+:::
+
+**Résolution.** Le théâtre vend à $30$, et une personne informée sur deux achète : $\pi = 15$. Le gain moyen d'une personne informée est $\sigma = \frac12 \times \frac{30}2 = 7{,}5$. Le théâtre informe $1 - \frac5{15} = 67\,\%$ de la ville. Il en faudrait $1 - \frac5{22{,}5} = 78\,\%$.
+
+**Résultat.** Il manque des affiches (@fig-fs-touche). C'est le raisonnement du village sans épicerie, au chapitre 2 : le vendeur paie seul un message qui profite aussi à ceux qui le reçoivent.
+
+::: {#fig-fs-touche}
+
+```{=latex}
+\begin{tikzpicture}[x=3.2cm, y=4.6cm]
+  \draw[axe] (0,0) -- (3.2,0) node[right, etiq] {messages par client}; \draw[axe] (0,0) -- (0,1.12) node[above, etiq] {part informée};
+  \draw[draw=bleuA, line width=2pt, domain=0:3, samples=70] plot (\x,{1-exp(-\x)}); \draw[grisA!50, line width=0.6pt] (0,1) -- (3.05,1);
+  \draw[repere] (1.0986,0) -- (1.0986,0.6667) -- (0,0.6667); \draw[repere] (1.5041,0) -- (1.5041,0.7778) -- (0,0.7778);
+  \node[pt=rougeA, inner sep=2.6pt] at (1.0986,0.6667) {}; \node[pt=vertA, inner sep=2.6pt] at (1.5041,0.7778) {};
+  \node[etiq, anchor=east] at (-0.03,0.655) {$67\,\%$}; \node[etiq, anchor=east] at (-0.03,0.79) {$78\,\%$}; \node[etiq, anchor=east] at (-0.03,1) {$100\,\%$}; \node[etiq, anchor=north] at (1.0986,-0.015) {$1{,}10$}; \node[etiq, anchor=north] at (1.5041,-0.015) {$1{,}50$};
+  \node[etiq, text=rougeA, anchor=north west] at (1.6,0.64) {le vendeur s'arrête ici : $67\,\%$}; \node[etiq, text=vertA, anchor=north west] at (1.6,0.79) {il faudrait aller jusque là};
+\end{tikzpicture}
+```
+
+Plus on envoie de messages, moins chacun est utile.
+
+:::
+
+## Beaucoup de vendeurs, et le compte est bon {#sec-fs-butters}
+
+On attendrait un gaspillage plus grand avec beaucoup de vendeurs : ils envoient des messages aux mêmes clients, et se volent des ventes. Butters a montré quelque chose de surprenant.
+
+Voici son marché, réduit à l'essentiel. Le bien vaut $V$ pour chaque client, et coûte $c$ à produire. De très nombreux petits vendeurs envoient des messages au hasard, à $b$ l'un, avec $b < V - c$. Chaque message porte un **prix**. Le client n'achète que s'il a reçu un message, et choisit le plus bas prix reçu. À l'équilibre, aucun message ne rapporte plus qu'il ne coûte, et ceux que l'on envoie remboursent juste leur coût.
+
+::: {#thm-fs-butters}
+## Ni trop, ni trop peu (d'après Butters)
+
+Ce marché a un équilibre et un seul.
+
+*a.* Les prix vont de $c + b$ à $V$. Le nombre de messages par client qui portent un prix inférieur à $p$ est $\ln \dfrac{p - c}b$.
+
+*b.* La part des clients sans message est $e^{-\lambda} = \dfrac b{V - c}$. C'est **exactement** celle qui rend maximal le gain total.
+:::
+
+::: {.proof}
+Notons $G(p)$ le nombre de messages par client dont le prix est inférieur à $p$. Un message au prix $p$ fait une vente si son client n'en a pas reçu de moins cher : la probabilité est $e^{-G(p)}$ (@prp-fs-touche).
+
+*Pas de prix répété.* Si une part des messages portait le même prix $p > c$, il suffirait de demander un rien de moins pour gagner tous les clients qui en ont reçu deux. Les prix sont donc étalés.
+
+*Le prix le plus haut est $V$.* Le message le plus cher ne vend qu'à ceux qui n'ont rien reçu d'autre. S'il portait un prix inférieur à $V$, un message à $V$ vendrait aussi souvent, et rapporterait plus que son coût.
+
+*Il n'y a pas de trou.* Si aucun message ne portait un prix entre $p$ et $p'$, un message à $p'$ vendrait aussi souvent qu'un message à $p$, et rapporterait davantage.
+
+*Le calcul.* Tous les messages envoyés remboursent juste leur coût : $(p - c)\,e^{-G(p)} = b$, soit $G(p) = \ln\frac{p - c}b$. Il s'annule en $p = c + b$, le prix le plus bas. En $p = V$, c'est le total : $\lambda = \ln\frac{V - c}b$. Réciproquement, avec cette répartition, un message sous $c + b$ perd de l'argent, et tous les autres remboursent leur coût : c'est un équilibre.
+
+*Le meilleur nombre.* Un client informé crée un gain de $V - c$, quel que soit le prix. Par client, le gain total est $(V - c)(1 - e^{-\lambda}) - b\,\lambda$, maximal quand $(V - c)\,e^{-\lambda} = b$. C'est la même égalité.
+:::
+
+Pourquoi le compte tombe-t-il juste ? Regardons le message **le plus cher**. Il ne prend de client à personne : il ne vend qu'à ceux que nul n'a prévenus. Et il leur vend à $V$ : il recueille toute la valeur qu'il crée. Son intérêt est donc celui de tous. Les autres messages rapportent la même chose que lui. Les deux défauts du chapitre 2, prendre des clients et ne pas recueillir toute la valeur, se compensent exactement.
+
+::: {#exm-fs-butters}
+## Le même produit, de trente à cent
+
+Un bien vaut $100$ et coûte $20$ ; un message coûte $10$. Combien de messages par client ? Quels prix ? Qui n'est pas informé ?
+:::
+
+**Résolution.** $e^{-\lambda} = \frac{10}{80} = \frac18$ : $\lambda = \ln 8 = 2{,}08$ messages par client, et $87{,}5\,\%$ d'entre eux sont informés. Les prix vont de $30$ à $100$. À $30$, un message vend à coup sûr, et gagne $10$. À $60$, il vend une fois sur quatre, et gagne $40$. À $100$, une fois sur huit, et gagne $80$.
+
+**Résultat.** Le même produit, vendu par des gens tous pareils, a des prix qui vont du simple au triple (@fig-fs-prix). Le vendeur cher n'est pas un voleur, ni le bon marché un bienfaiteur : ils gagnent tous zéro.
+
+::: {#fig-fs-prix}
+
+```{=latex}
+\begin{tikzpicture}[x=0.092cm, y=4.3cm]
+  \draw[axe] (20,0) -- (107,0) node[right, etiq] {prix du message}; \draw[axe] (20,0) -- (20,1.13) node[above, etiq] {probabilité de vendre};
+  \draw[draw=bleuA, line width=2pt, domain=30:100, samples=80] plot (\x,{10/(\x-20)}); \draw[repere] (30,0) -- (30,1) -- (20,1); \draw[repere] (60,0) -- (60,0.25) -- (20,0.25); \draw[repere] (100,0) -- (100,0.125) -- (20,0.125);
+  \foreach \x/\y in {30/1,60/0.25,100/0.125} \node[pt=bleuA, inner sep=2.5pt] at (\x,\y) {};
+  \foreach \x in {30,60,100} \node[etiq, anchor=north] at (\x,-0.02) {$\x$}; \node[etiq, anchor=east] at (19,1) {$1$}; \node[etiq, anchor=east] at (19,0.265) {$\frac14$}; \node[etiq, anchor=east] at (19,0.115) {$\frac18$};
+  \node[etiq, text=bleuA, anchor=west] at (33,0.86) {marge $\times$ probabilité $= 10$, partout};
+\end{tikzpicture}
+```
+
+Un message cher vend rarement, et gagne beaucoup quand il vend. Tous remboursent juste leur coût.
+
+:::
+
+::: {#prp-fs-paye}
+## Ce que paient les clients
+
+Dans ce marché, les clients informés paient en moyenne $c + \dfrac{b\,\lambda}{1 - e^{-\lambda}}$, et le gain total leur revient tout entier.
+:::
+
+::: {.proof}
+Les vendeurs ne gagnent rien. Leurs recettes couvrent donc juste leurs coûts : par client, $c\,(1 - e^{-\lambda})$ de production et $b\,\lambda$ de messages. On divise par la part des clients qui achètent.
+:::
+
+::: {#exm-fs-paye}
+## Affiché, payé
+
+Dans l'@exm-fs-butters, quel est le prix payé moyen ? Et le prix **affiché** moyen ? Que gagnent les clients ?
+:::
+
+**Résolution.** *Payé* : $20 + \frac{10 \times 2{,}08}{0{,}875} = 43{,}8$. *Affiché* : d'après le théorème, les prix sont tels que $\ln\frac{p - c}b$ est réparti également entre $0$ et $\lambda$ ; la moyenne est $20 + \frac{80 - 10}{2{,}08} = 53{,}7$. *Gain* : $80 \times 0{,}875 - 20{,}8 = 49{,}2$ par client.
+
+**Résultat.** On paie dix dinars de moins que la moyenne des affiches, parce que l'on choisit la moins chère de celles que l'on a vues. Une statistique qui relève les prix affichés surestime ce que les gens paient.
+
+## Quand la publicité fait baisser les prix {#sec-fs-baisser}
+
+Dans le modèle de Butters, les produits sont identiques. Revenons à la rue du chapitre 2 : deux vendeurs sont aux deux bouts, et le trajet coûte $t\,d$. Mais, cette fois, un client ne va que chez un vendeur dont il a **entendu parler**.
+
+Chaque vendeur informe la part $\varphi$ des clients, au hasard. Certains connaissent les deux, d'autres un seul, d'autres aucun. Ceux qui n'en connaissent qu'un sont **captifs**.
+
+::: {#prp-fs-marge}
+## Plus on sait, moins on paie
+
+Chaque vendeur informe la part $\varphi$ des clients, et le coût unitaire est $c$. À un équilibre où les deux prix sont égaux, et où tout client informé achète,
+$$p = c + t\,\frac{2 - \varphi}\varphi .$$
+La marge diminue quand $\varphi$ augmente. Elle vaut $t$ quand tout le monde est informé.
+:::
+
+::: {.proof}
+Un client informé par le premier vendeur ignore le second avec la probabilité $1 - \varphi$ : il est captif. Sinon, il compare, et va chez le premier avec la probabilité $\frac12 + \frac{p_2 - p_1}{2t}$. Par client, le premier gagne
+$$\varphi\,(p_1 - c)\,\Big[(1 - \varphi) + \varphi\,\Big(\frac12 + \frac{p_2 - p_1}{2t}\Big)\Big].$$
+La dérivée par rapport à $p_1$, prise en $p_1 = p_2 = p$, est nulle si $(1 - \varphi) + \frac\varphi2 = (p - c)\,\frac\varphi{2t}$. On en tire la marge, qui s'écrit $t\,\big(\frac2\varphi - 1\big)$.
+:::
+
+L'énoncé est prudent : « à un équilibre où… ». Si le bien valait énormément pour tous, chacun préférerait ne vendre qu'à ses captifs, très cher, et cet équilibre n'existerait plus.
+
+::: {#exm-fs-marge}
+## De la moitié à tous
+
+Le trajet coûte $20\,d$. Calculer la marge si chaque vendeur informe la moitié des clients, puis $80\,\%$, puis tous.
+:::
+
+**Résolution.** $20 \times \frac{1{,}5}{0{,}5} = 60$ ; $20 \times \frac{1{,}2}{0{,}8} = 30$ ; $20 \times 1 = 20$.
+
+**Résultat.** La marge est divisée par trois (@fig-fs-marge). Avec peu de publicité, chacun vend à des clients qui ne savent pas qu'on peut aller ailleurs. Un message utile au client ne lui dit pas seulement où acheter : il oblige l'autre vendeur à baisser son prix, **même pour ceux qui n'ont pas reçu le message**.
+
+::: {#fig-fs-marge}
+
+```{=latex}
+\begin{tikzpicture}[x=9.2cm, y=0.052cm]
+  \draw[axe] (0.3,0) -- (1.07,0) node[right, etiq] {part informée}; \draw[axe] (0.3,0) -- (0.3,103) node[above, etiq] {marge};
+  \draw[draw=bleuA, line width=2pt, domain=0.345:1, samples=70] plot (\x,{40/\x-20}); \foreach \x/\y in {0.5/60,0.8/30,1/20} {\draw[repere] (\x,0) -- (\x,\y) -- (0.3,\y); \node[pt=bleuA, inner sep=2.6pt] at (\x,\y) {}; \node[etiq, anchor=east] at (0.293,\y) {$\y$};}
+  \node[etiq, anchor=north] at (0.5,-1.5) {$50\,\%$}; \node[etiq, anchor=north] at (0.8,-1.5) {$80\,\%$}; \node[etiq, anchor=north] at (1,-1.5) {$100\,\%$};
+  \node[etiq, text=bleuA, anchor=west] at (0.52,68) {beaucoup de clients captifs}; \node[etiq, text=bleuA, anchor=south] at (0.92,34) {tous comparent};
+\end{tikzpicture}
+```
+
+La marge des vendeurs, selon la part des clients que chacun informe.
+
+:::
+
+Et si les vendeurs choisissent eux-mêmes combien de monde informer ? Informer la part $\varphi$ coûte $\frac{a\,\varphi^2}2$ par client de la ville : les derniers clients sont les plus difficiles à toucher.
+
+::: {#prp-fs-cher}
+## Des messages plus chers enrichissent les vendeurs (d'après Grossman et Shapiro)
+
+On suppose $2a \ge t$, et l'on pose $r = \sqrt{\dfrac{2a}t}$. À un équilibre où les deux vendeurs font les mêmes choix, et où tout client informé achète,
+$$\varphi = \frac2{1 + r}, \qquad p - c = t\,r, \qquad \text{et le profit par client est } \ t\,\Big(\frac r{1 + r}\Big)^2 .$$
+Si le coût $a$ des messages augmente, moins de clients sont informés, le prix monte, et le profit de **chaque** vendeur augmente.
+:::
+
+::: {.proof}
+*La dépense.* La dérivée du profit par rapport à la part que l'on informe est nulle : $(p - c)\big(1 - \frac\varphi2\big) = a\,\varphi$. *Le prix.* $p - c = t\,\frac{2 - \varphi}\varphi$ (@prp-fs-marge). En remplaçant : $t\,(2 - \varphi)^2 = 2a\,\varphi^2$, soit $\frac{2 - \varphi}\varphi = r$. D'où $\varphi$ et la marge.
+
+*Le profit.* La recette nette est $\varphi\,(p - c)\big(1 - \frac\varphi2\big) = a\,\varphi^2$. On retire la dépense $\frac{a\varphi^2}2$ : il reste $\frac{a\,\varphi^2}2 = \frac{t\,r^2}4 \times \frac4{(1 + r)^2}$. Et $\frac r{1 + r}$ augmente avec $r$, donc avec $a$.
+:::
+
+::: {#exm-fs-cher}
+## La taxe que l'on espère
+
+$N = 100$, $t = 20$, et chaque client paierait $60$ de plus que le coût. Le coût des messages passe de $a = 22{,}5$ à $a = 40$. Que deviennent la part informée, la marge et les profits ?
+:::
+
+**Résolution.** *Avant* : $r = 1{,}5$ ; chacun informe $80\,\%$ des clients, la marge est $30$, et le profit $100 \times 20 \times 0{,}36 = 720$. *Après* : $r = 2$ ; $67\,\%$, $40$, et $100 \times 20 \times \frac49 = 889$. (On a vérifié par le calcul qu'aucun vendeur ne gagne à changer seul de prix et de dépense, même beaucoup.)
+
+**Résultat.** Leur coût augmente, et ils s'en réjouissent. Chacun, seul, préférerait des messages moins chers. Mais des messages chers pour **tous** laissent plus de clients captifs, et la guerre des prix se calme. Voilà pourquoi une profession demande parfois, au nom de la dignité, que la publicité lui soit interdite (@fig-fs-interdire).
+
+::: {#fig-fs-interdire}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 15mm, font=\small]
+  \node[boite=grisA, text width=46mm] (a) {On propose d'interdire\\ la publicité};
+  \node[decision, below=of a] (b) {Dit-elle des prix\\ et des adresses ?};
+  \node[boite=rougeA, text width=46mm, right=of b] (b1) {\textbf{Les clients y perdent :}\\ ils comparent moins,\\ et les prix montent};
+  \node[decision, below=of b] (c) {Déplace-t-elle surtout\\ des clients ?};
+  \node[boite=orangeA, text width=46mm, right=of c] (c1) {\textbf{Les vendeurs y gagnent :}\\ la course s'arrête\\ (section \ref*{sec-fs-course})};
+  \node[boite=vertA, text width=46mm, below=of c] (d) {\textbf{On vendra moins :}\\ c'est utile si le produit\\ est nuisible};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[left, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : que fait une interdiction ?
+
+:::
+
+## Une course {#sec-fs-course}
+
+Le chapitre s'ouvrait sur deux restaurants et leurs cartes. Tout le quartier les connaît déjà. Que font les cartes suivantes ?
+
+::: {#def-fs-course}
+## La course
+
+$n \ge 2$ vendeurs se disputent une somme $M$, la marge que laissent des clients dont le nombre est fixé. Chacun dépense $a_i$, et reçoit la part $\dfrac{a_i}{a_1 + \dots + a_n}$ de cette somme. (Si personne ne dépense rien, ils partagent également.)
+:::
+
+::: {#thm-fs-course}
+## Ce que brûle une course
+
+La course a un seul équilibre. Chacun dépense $\dfrac{n - 1}{n^2}\,M$, et il lui reste $\dfrac M{n^2}$. Ensemble, les vendeurs dépensent la fraction $\dfrac{n - 1}n$ de ce qu'ils se disputent.
+:::
+
+::: {.proof}
+Notons $\Sigma$ la dépense totale. Le vendeur $i$ gagne $\frac{a_i}\Sigma\,M - a_i$, une fonction concave de $a_i$, de dérivée $\frac{\Sigma - a_i}{\Sigma^2}\,M - 1$.
+
+*Personne ne reste à l'écart.* Si tous dépensent $0$, un dinar suffit pour tout prendre. Sinon, chaque vendeur actif vérifie $\Sigma - a_i = \frac{\Sigma^2}M$, donc $\Sigma^2 < \Sigma M$ et $\Sigma < M$. Un vendeur à $0$ aurait une dérivée $\frac M\Sigma - 1 > 0$ : il entrerait dans la course.
+
+*Tous dépensent autant.* $a_i = \Sigma - \frac{\Sigma^2}M$ ne dépend pas de $i$. En additionnant : $\Sigma = n\,\Sigma - \frac{n\,\Sigma^2}M$, soit $\Sigma = \frac{n - 1}n\,M$. D'où la dépense de chacun. Il reste $\frac Mn - \frac{n - 1}{n^2}M = \frac M{n^2}$.
+:::
+
+::: {#exm-fs-course}
+## Mille à partager
+
+$M = 1\,000$. Combien dépensent deux vendeurs ? cinq ?
+:::
+
+**Résolution.** *Deux* : $\frac14 \times 1\,000 = 250$ chacun, donc $500$ en tout. *Cinq* : $\frac4{25} \times 1\,000 = 160$ chacun, donc $800$.
+
+**Résultat.** À deux, la moitié est brûlée ; à cinq, $80\,\%$ (@fig-fs-course). Et le partage est celui que l'on aurait eu sans rien dépenser.
+
+::: {#fig-fs-course}
+
+```{=latex}
+\begin{tikzpicture}[x=1.75cm, y=0.0043cm]
+  \draw[axe] (0.3,0) -- (6.9,0) node[right, etiq] {vendeurs}; \draw[axe] (0.3,0) -- (0.3,1120) node[above, etiq] {somme disputée};
+  \foreach \n/\b in {1/0,2/500,3/667,4/750,5/800,6/833} {\fill[rougeA!50] (\n-0.3,0) rectangle (\n+0.3,\b); \fill[vertA!50] (\n-0.3,\b) rectangle (\n+0.3,1000); \draw (\n-0.3,0) rectangle (\n+0.3,1000); \node[etiq, anchor=north] at (\n,-12) {$\n$};}
+  \foreach \n/\b/\t in {2/500/500,3/667/667,4/750/750,5/800/800,6/833/833} \node[etiq] at (\n,\b/2) {$\t$};
+  \node[etiq] at (1,500) {gardé}; \node[etiq] at (2,750) {gardé}; \node[etiq, anchor=east] at (0.25,1000) {$1\,000$}; \node[etiq, text=rougeA] at (5,130) {brûlé}; \node[etiq, text=rougeA] at (3,130) {brûlé};
+\end{tikzpicture}
+```
+
+Ce que la course brûle (en rouge), selon le nombre de vendeurs.
+
+:::
+
+::: {#exm-fs-treve}
+## Une trêve
+
+Les deux vendeurs signent un accord : plus aucune carte. Que gagnent-ils ? L'accord tient-il ? Et si la mairie interdit les cartes ?
+:::
+
+**Résolution.** Sans dépense, chacun garde $500$, au lieu de $250$. Mais si l'autre ne dépense rien, une carte à un dinar rapporte presque $500$ de plus. L'accord ne tient pas tout seul.
+
+**Résultat.** C'est le dilemme du prisonnier. L'interdiction, elle, tient. Les vendeurs devraient l'applaudir, et les clients n'y perdent rien : dans ce modèle, les cartes ne leur apprenaient rien. On comprend pourquoi la **même** interdiction est bonne ici, et mauvaise à la section [-@sec-fs-baisser]. Il faut d'abord savoir ce que disent les cartes.
+
+## Brûler de l'argent pour être cru {#sec-fs-bruler}
+
+Reste le visage connu, à côté du flacon. Il n'informe pas. Pourquoi le payer si cher ? Nelson a proposé une réponse : justement **parce que** c'est cher, et que cela se voit.
+
+::: {#prp-fs-bruler}
+## Une dépense qui parle (d'après Nelson, Milgrom et Roberts)
+
+Un vendeur connaît la qualité de son produit ; le client ne la connaît qu'après l'avoir essayé. La première vente rapporte $\pi_b$ à un bon vendeur, et $\pi_m$ à un mauvais. Les clients satisfaits reviennent : cela rapporte encore $\rho$ au bon, et rien au mauvais. Soit $D$ une dépense visible telle que
+$$\pi_m \ \le\ D \ \le\ \pi_b + \rho .$$
+Il y a alors un équilibre où les bons vendeurs dépensent $D$, où les mauvais ne dépensent rien, et où les clients n'achètent qu'à ceux qui ont dépensé au moins $D$.
+:::
+
+::: {.proof}
+*Le bon vendeur.* En dépensant $D$, il gagne $\pi_b + \rho - D \ge 0$. Moins, il ne vend rien ; plus, il paie pour rien. *Le mauvais.* En dépensant $D$, il gagnerait $\pi_m - D \le 0$. Il préfère ne rien faire. *Le client.* Il a raison de croire que celui qui dépense est bon, puisque seuls les bons dépensent.
+:::
+
+::: {#exm-fs-bruler}
+## Le feu d'artifice
+
+Une première vente rapporte $100$, à un bon comme à un mauvais restaurant. Les clients satisfaits rapportent $300$ de plus. Quelle dépense suffit à convaincre ? Le contenu du message compte-t-il ?
+:::
+
+**Résolution.** Il faut $100 \le D \le 400$. Un feu d'artifice à $100$ suffit : le mauvais restaurant ne le rembourserait pas, et le bon garde $300$.
+
+**Résultat.** Le feu d'artifice ne dit rien du menu. Il dit : « Je compte vous revoir. » C'est la logique du diplôme, dans *Économie de l'information* : ce qui coûte plus à l'un qu'à l'autre permet de les distinguer. Ici, la dépense est la même pour tous ; c'est la **récompense** qui diffère.
+
+L'idée a deux limites. Il faut que le client **voie** que c'est cher, et qu'il puisse **revenir**. Un vendeur que l'on ne rencontre qu'une fois n'a rien à prouver ainsi. Et l'argent est vraiment brûlé : un essai gratuit, un remboursement ou un label diraient la même chose, parfois pour moins cher.
+
+## A-t-elle servi à quelque chose ? {#sec-fs-mesurer}
+
+Tous ces modèles supposent que la publicité a un effet. Comment le savoir ? La réponse évidente est de comparer ceux qui ont vu l'annonce et ceux qui ne l'ont pas vue. Elle est souvent fausse.
+
+::: {#def-fs-effet}
+## L'effet d'un message
+
+L'**effet** d'un message sur un groupe de clients est la différence entre la part d'entre eux qui achètent quand ils l'ont vu, et la part qui auraient acheté **sans** l'avoir vu.
+:::
+
+La seconde quantité ne s'observe jamais. On la remplace par ce qu'on a : les achats de ceux qui n'ont pas vu le message.
+
+::: {#prp-fs-biais}
+## Comparer ce qui n'est pas comparable
+
+Soit $E$ l'effet du message sur ceux qui l'ont vu. La différence entre la part des acheteurs chez ceux qui l'ont vu et chez ceux qui ne l'ont pas vu est
+$$E \ +\ \big(\text{achats sans message, chez ceux qui l'ont vu} \ -\ \text{achats sans message, chez les autres}\big).$$
+Si l'on tire au sort ceux qui voient le message, le terme entre parenthèses est nul en moyenne.
+:::
+
+::: {.proof}
+On ajoute et l'on retranche la part de ceux qui l'ont vu et qui auraient acheté de toute façon. Le premier morceau est $E$, le second est la parenthèse. Si le sort décide, les deux groupes ont la même composition en moyenne, et auraient donc acheté autant, sans message.
+:::
+
+::: {#exm-fs-fideles}
+## On montre l'affiche aux habitués
+
+Un site a $1\,000$ clients. $200$ habitués achètent $90$ fois sur $100$, avec ou sans annonce. Les $800$ autres achètent $5$ fois sur $100$, et $7$ avec une annonce. Le site la montre à ses $200$ habitués et à $200$ autres. Que trouve la comparaison ? Quel est l'effet ?
+:::
+
+**Résolution.** *Ceux qui ont vu l'annonce* : $180 + 14 = 194$ achats sur $400$, soit $48{,}5\,\%$. *Les autres* : $5\,\%$. Différence : $43{,}5$ points. *L'effet* : quatre achats de plus, sur $400$ personnes, soit **un** point. La parenthèse vaut $47{,}5 - 5 = 42{,}5$.
+
+**Résultat.** L'annonce paraît quarante fois plus efficace qu'elle ne l'est (@fig-fs-biais). Rien n'est faux dans les chiffres. Mais on a montré l'annonce à des gens qui allaient acheter, et on lui a attribué leurs achats.
+
+::: {#fig-fs-biais}
+
+```{=latex}
+\begin{tikzpicture}[x=0.155cm, y=1cm]
+  \draw[axe] (0,-0.55) -- (56,-0.55) node[right, etiq] {acheteurs sur $100$};
+  \foreach \x in {0,10,20,30,40,50} {\draw (\x,-0.55) -- (\x,-0.62); \node[etiq, anchor=north] at (\x,-0.64) {$\x$};}
+  \fill[grisA!45] (0,0.75) rectangle (47.5,1.25); \fill[vertA!85] (47.5,0.75) rectangle (48.5,1.25); \draw (0,0.75) rectangle (48.5,1.25); \fill[grisA!45] (0,-0.25) rectangle (5,0.25); \draw (0,-0.25) rectangle (5,0.25);
+  \node[etiq, anchor=east] at (-1,1) {ont vu l'annonce}; \node[etiq, anchor=east] at (-1,0) {ne l'ont pas vue}; \node[etiq] at (24,1) {auraient acheté sans elle : $47{,}5$};
+  \draw[vertA, line width=0.6pt] (48,1.27) -- (48,1.55); \node[etiq, text=vertA, anchor=south] at (47,1.52) {l'effet : $1$};
+  \draw[<->, rougeA, line width=0.9pt] (5,0.05) -- (48.5,0.05); \node[etiq, text=rougeA, anchor=north] at (27,0) {ce que l'on croit mesurer : $43{,}5$};
+\end{tikzpicture}
+```
+
+La comparaison attribue à l'annonce des achats qui auraient eu lieu sans elle.
+
+:::
+
+::: {#exm-fs-sort}
+## Pile ou face
+
+Le même site montre l'annonce à $500$ clients tirés au sort. Que trouve-t-il, en moyenne ? Peut-on le voir, avec mille clients ?
+:::
+
+**Résolution.** Chaque groupe a un cinquième d'habitués. *Avec* : $0{,}2 \times 90 + 0{,}8 \times 7 = 23{,}6\,\%$. *Sans* : $22\,\%$. L'écart est de $1{,}6$ point. Mais le hasard fait varier cet écart d'environ $\sqrt{\frac{2 \times 0{,}228 \times 0{,}772}{500}} = 2{,}7$ points.
+
+**Résultat.** Le tirage au sort donne la bonne réponse **en moyenne**, et mille clients n'y suffisent pas. Pour que le hasard pèse deux fois moins que l'effet, il en faudrait $11\,000$. Un effet petit peut être rentable, et presque impossible à voir. C'est une difficulté honnête ; celle de l'@exm-fs-fideles était un piège.
+
+::: {#fig-fs-mesure}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 15mm, font=\small]
+  \node[boite=grisA, text width=48mm] (a) {« Ceux qui ont vu l'annonce\\ achètent davantage »};
+  \node[decision, below=of a] (b) {Qui a décidé\\ qui la verrait ?};
+  \node[boite=rougeA, text width=46mm, right=of b] (b1) {\textbf{Le vendeur, ou le client :}\\ on ne peut rien conclure};
+  \node[decision, below=of b] (c) {L'écart dépasse-t-il\\ deux fois le hasard ?};
+  \node[boite=orangeA, text width=46mm, right=of c] (c1) {\textbf{Non :} on ne sait pas.\\ Ce n'est pas la preuve\\ d'un effet nul};
+  \node[boite=vertA, text width=48mm, below=of c] (d) {\textbf{Oui :} comparer la marge\\ gagnée au coût des messages};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (b1); \draw[fleche] (b) -- node[left, etiq] {le sort} (c); \draw[fleche] (c) -- (c1); \draw[fleche] (c) -- (d);
+\end{tikzpicture}
+```
+
+Organigramme : cette campagne a-t-elle servi ?
+
+:::
+
+## Regards et données {#sec-fs-regards}
+
+::: {.donnees titre="Les lunettes, avec et sans réclame"}
+En 1963, certains États américains interdisaient aux opticiens toute publicité ; d'autres la permettaient. Lee Benham compare le prix des lunettes [@Benham1972]. Il était de $33{,}04$ dollars en moyenne là où tout était interdit, et de $26{,}34$ là où tout était permis : un quart de plus.
+
+**Lecture.** C'est la @prp-fs-marge : là où les vendeurs se font moins connaître, la marge est plus forte. **Prudence.** L'écart repose sur $177$ personnes, et l'auteur le donne comme un ordre de grandeur. L'écart entre les prix médians est plus petit, environ $4$ dollars. Là où seule la publicité **des prix** était interdite, il ne trouve qu'un petit écart, que le hasard peut expliquer. Enfin, les États n'ont pas été tirés au sort : une interdiction peut aller avec d'autres règles. Nous avons consulté l'article.
+:::
+
+::: {.donnees titre="Une interdiction qui tombe"}
+Le Rhode Island interdisait d'annoncer le prix de l'alcool. La Cour suprême annule cette règle. Jeffrey Milyo et Joel Waldfogel suivent les magasins, et les comparent à ceux d'un État voisin [@MilyoWaldfogel1999].
+
+**Ce qu'ils trouvent.** Les magasins qui font de la publicité baissent nettement les prix des produits **qu'ils annoncent**. Les autres prix ne bougent pas, et les prix restent aussi dispersés qu'avant.
+
+**Lecture.** Le sens est celui du modèle, l'ampleur bien moindre. Un message sur un produit fait comparer ce produit, et non tout le magasin. Nous avons lu le résumé.
+:::
+
+::: {.donnees titre="eBay éteint ses annonces"}
+Une grande entreprise de vente en ligne paie pour apparaître en tête quand on cherche son propre nom. Elle cesse, pour voir. Presque tous les clics perdus, $99{,}5\,\%$, reviennent par le lien gratuit, juste en dessous [@BlakeNoskoTadelis2015].
+
+**Et pour les autres mots ?** Les auteurs arrêtent les annonces dans des régions tirées au sort. Les annonces attirent des clients nouveaux ou rares. Mais elles sont surtout montrées à des habitués, qui seraient venus. D'après la version de travail de l'article [@BlakeNoskoTadelis2014], chaque dollar dépensé en rapporte moins de quarante cents, là où la comparaison simple en promettait plus de quinze.
+
+**Lecture.** C'est l'@exm-fs-fideles, en vrai. **Prudence.** eBay est très connue. Un vendeur que personne ne connaît est dans la situation du restaurant du début. À la télévision, une étude de $288$ marques trouve aussi que, pour plus de $80\,\%$ d'entre elles, le dernier dollar n'est pas remboursé [@ShapiroHitschTuchman2021].
+:::
+
+::: {.donnees titre="Le tabac en Algérie"}
+La loi du 2 juillet 2018 relative à la santé interdit toute forme de promotion, de parrainage et de publicité pour les produits du tabac. C'est son article 51 [@LoiSante2018].
+
+**Lecture.** Le but est la santé : un message qui fait fumer davantage est nuisible, et l'on en veut moins. Le chapitre ajoute une remarque. Si la publicité servait surtout à **déplacer** des fumeurs d'une marque à l'autre, l'interdiction arrête aussi la course du @thm-fs-course, et augmente le profit des fabricants déjà installés. Aux États-Unis, une étude conclut que l'interdiction du tabac à la télévision a réduit la concurrence entre fabricants [@Eckard1991].
+
+**Prudence.** Cet effet n'a pas été mesuré en Algérie, à notre connaissance. Il ne dit rien contre la loi. Il suggère qu'une taxe peut reprendre ce que l'interdiction donne. Et un nouveau venu, lui, ne peut plus se faire connaître.
+:::
+
+::: {.critique titre="Avec quels goûts juger ?"}
+**Une question sans réponse simple.** Si une publicité change les goûts, faut-il compter ce que gagne le client avec ses goûts d'avant, ou d'après ? Avinash Dixit et Victor Norman ont proposé de faire le calcul des deux façons [@DixitNorman1978]. Quand les deux réponses vont dans le même sens, on peut conclure. Sinon, l'économie n'a pas de quoi trancher.
+
+**Le message au hasard.** Les annonces en ligne sont choisies pour chacun. Moins de messages sont perdus. Mais un vendeur qui sait à qui il parle peut aussi savoir quel prix lui demander.
+
+**Qui paie les journaux ?** La publicité finance des radios, des journaux, des sites. Un message inutile à celui qui le reçoit peut payer un article qui lui est utile. Notre calcul du gaspillage l'oublie.
+
+**Des valeurs égales.** Le @thm-fs-butters suppose que le bien vaut $V$ pour tous. Avec des clients différents, l'égalité n'est plus exacte.
+:::
+
+## Sur ordinateur {#sec-fs-numerique}
+
+### Cent mille clients, et des messages au hasard
+
+On envoie les messages un par un, au hasard, avec les prix du @thm-fs-butters. Puis on regarde ce que reçoit chaque client.
+
+```{r}
+#| label: fs-butters
+set.seed(4)
+N <- 100000; V <- 100; cout <- 20; b <- 10
+m <- round(N * log((V - cout) / b))            # nombre de messages
+qui <- sample.int(N, m, replace = TRUE)        # client touche par chacun
+prix <- cout + b * ((V - cout) / b)^runif(m)   # prix ecrit sur chacun
+bas <- rep(Inf, N)                             # plus bas prix recu
+o <- order(prix, decreasing = TRUE)
+bas[qui[o]] <- prix[o]
+informe <- is.finite(bas)
+round(c(informes = 100 * mean(informe), affiche = mean(prix),
+        paye = mean(bas[informe])), 1)
+# attendu : 87.7 53.6 43.8
+
+# un message de plus, a differents prix : que rapporte-t-il, avant son cout ?
+essai <- c(30, 45, 60, 80, 100)
+round(sapply(essai, function(p) (p - cout) * mean(bas >= p)), 1)
+# attendu : 10 10 10 9.9 9.9
+```
+
+### La course, puis une campagne tirée au sort
+
+```{python}
+#| label: fs-course
+import numpy as np
+
+def course(n, M=1000.0):
+    a = np.ones(n)
+    for tour in range(500):
+        for i in range(n):                     # meilleure reponse, amortie
+            autres = a.sum() - a[i]
+            a[i] = .5 * a[i] + .5 * max(0, (M * autres)**.5 - autres)
+    return round(float(a[0])), round(float(a.sum()))
+
+print([course(n) for n in (2, 3, 5)])
+# attendu : 250 500 ; 222 667 ; 160 800
+
+rng = np.random.default_rng(4)
+n = 1_000_000
+habitue = rng.random(n) < .2
+sans = rng.random(n) < np.where(habitue, .90, .05)       # achats sans annonce
+avec = sans | (~habitue & (rng.random(n) < .02 / .95))   # et avec elle
+
+def ecart(vu):
+    achat = np.where(vu, avec, sans)
+    return round(float(100 * (achat[vu].mean() - achat[~vu].mean())), 1)
+
+cible = habitue | (rng.random(n) < .25)  # habitues, et un quart des autres
+print(ecart(cible), ecart(rng.random(n) < .5))
+# attendu : 43.5 1.7
+```
+
+**Ce que montrent les nombres.** Les messages envoyés un par un retrouvent les moyennes calculées à la main, et chacun rapporte environ $10$, son coût, quel que soit son prix. Pour la campagne, la même annonce, sur les mêmes clients, paraît valoir plus de quarante points quand le vendeur choisit qui la voit, et moins de deux points quand c'est le sort.
+
+## Synthèse {#sec-fs-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Trois rôles** : informer, persuader, accompagner. Avant de juger, demander ce que fait le message.
+- **La règle de dépense** : la part des ventes est $\frac{\varepsilon_A}{\varepsilon_p}$. Une forte marge appelle la publicité.
+- **Au hasard** : une part $e^{-\lambda}$ des clients ne reçoit rien.
+- **Un vendeur seul** informe trop peu : il ne compte pas ce que gagnent ses clients.
+- **Beaucoup de vendeurs** (Butters) : des prix dispersés, aucun profit, et exactement le bon nombre de messages.
+- **Plus on sait, moins on paie** : la marge est $t\,\frac{2 - \varphi}\varphi$. Des messages plus chers enrichissent les vendeurs.
+- **La course** : quand on se dispute des clients déjà informés, on en brûle la fraction $\frac{n - 1}n$.
+- **Une dépense visible** peut prouver que l'on compte revoir le client.
+- **Mesurer** : seul un tirage au sort sépare l'effet du message et le choix de ceux qui le voient.
+:::
+
+La @fig-fs-demonstrations montre l'ordre des démonstrations, et le @tbl-fs-methodes rassemble les méthodes.
+
+::: {#fig-fs-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Au hasard},\\ certains n'ont rien};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Ni trop,}\\ ni trop peu};
+  \node[boite=bleuA, text width=37mm, right=of b1] (c1) {\textbf{Ce que paient}\\ les clients};
+  \node[boite=orangeA, text width=37mm, below=of a1] (a2) {\textbf{Le monopole}\\ informe trop peu};
+  \node[boite=bleuA, text width=37mm, below=of b1] (b2) {\textbf{Plus on sait,}\\ moins on paie};
+  \node[boite=violetA, text width=37mm, below=of c1] (c2) {\textbf{Des messages}\\ plus chers};
+  \node[boite=vertA, text width=37mm, below=of a2] (a3) {\textbf{La règle}\\ de dépense};
+  \node[boite=rougeA, text width=37mm, below=of b2] (b3) {\textbf{La course}};
+  \node[boite=orangeA, text width=37mm, below=of c2] (c3) {\textbf{La dépense qui parle ;}\\ la comparaison};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a1) -- (a2); \draw[fleche] (b2) -- (c2);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les résultats sans flèche se démontrent directement.
+
+:::
+
+```{=latex}
+\needspace{14\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Combien dépenser ? | Diviser deux élasticités (@exm-fs-cinq) | une division |
+| Combien de clients touchés ? | $1 - e^{-\lambda}$ (@exm-fs-dix) | `mean(informe)` |
+| Quels prix affichés ? | Marge fois probabilité $= b$ (@exm-fs-butters) | `sapply()` |
+| Quelle marge, si tous ne savent pas ? | $t\,\frac{2-\varphi}\varphi$ (@exm-fs-marge) | une division |
+| Combien brûle une course ? | $\frac{n-1}n$ (@exm-fs-course) | `course()` |
+| Une dépense est-elle crédible ? | Entre $\pi_m$ et $\pi_b + \rho$ (@exm-fs-bruler) | deux comparaisons |
+| L'annonce a-t-elle servi ? | Tirer au sort (@exm-fs-sort) | `ecart()` |
+
+: Méthodes du chapitre {#tbl-fs-methodes}
+
+::: {.passerelles}
+- **Chapitre 2.** La rue, et le vendeur qui ne recueille pas toute la valeur.
+- **Chapitre 3.** Une dépense qui suit la taille du marché.
+- ***Économie de l'information*, chapitre 2.** Chercher : quand c'est l'acheteur qui paie pour comparer.
+- ***Économie de l'information*, chapitre 5.** Montrer : quand une preuve coûte.
+- ***Théorie des jeux*, chapitre 1.** Le dilemme du prisonnier.
+- **Chapitre 6.** Barrer la route : une marque connue peut décourager un nouveau venu.
+- **Chapitre 9.** S'entendre : pourquoi une trêve ne tient pas toute seule.
+:::
+
+**Retour au problème.** *La publicité informe-t-elle, ou gaspille-t-elle ?* Les premières cartes du restaurant ont informé. Elles ont rempli une salle, et obligé le voisin à soigner ses prix. Les dernières ont couru après des clients qui savaient déjà tout. Le papier était le même, et le texte aussi. Seul le lecteur avait changé.
+
+## Questions de compréhension {#sec-fs-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une entreprise qui dépense des milliards en publicité en fait trop. »
+
+*Réponse.* On ne peut pas le dire. Il faut comparer la dépense aux ventes, et ce rapport au quotient de deux élasticités (@thm-fs-regle).
+
+**Question 2.** « Si l'on envoie autant de messages qu'il y a de clients, presque tous sont informés. »
+
+*Réponse.* Faux. Plus d'un tiers ne reçoit rien (@prp-fs-touche).
+
+**Question 3.** « Un même produit vendu à des prix très différents prouve que des vendeurs trompent leurs clients. »
+
+*Réponse.* Faux. Dans le modèle de Butters, tous les vendeurs sont honnêtes, et gagnent zéro (@thm-fs-butters).
+
+**Question 4.** « Une profession qui demande l'interdiction de sa publicité pense d'abord aux clients. »
+
+*Réponse.* Pas forcément. L'interdiction peut augmenter ses profits, en laissant plus de clients captifs ou en arrêtant une course (@prp-fs-cher, @thm-fs-course).
+
+**Question 5.** « Une publicité qui n'apprend rien sur le produit n'apprend rien du tout. »
+
+*Réponse.* Faux. Elle peut montrer que le vendeur compte sur des clients qui reviennent (@prp-fs-bruler).
+
+**Question 6.** « Ceux qui ont vu notre annonce achètent dix fois plus : elle est donc rentable. »
+
+*Réponse.* Faux. On l'a peut-être montrée à ceux qui allaient acheter (@prp-fs-biais).
+
+## Exercices corrigés {#sec-fs-exercices}
+
+Tous les nombres sont fictifs, sauf mention d'une source. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Rôles et dépenses
+
+::: {#exr-fs-01}
+## Que fait ce message ?
+
+Classer : *a.* « Ouvert le vendredi » ; *b.* une chanson que tout le monde fredonne ; *c.* « Nos prix sont à l'intérieur de ce journal » ; *d.* le logo d'une marque sur le maillot d'une équipe ; *e.* « Rappel : ce lot est dangereux, rapportez-le ».
+:::
+
+**Solution.** *a*, *c* et *e* informent. *b* persuade, ou accompagne. *d* accompagne : le supporter aime porter le logo. Mais *b* et *d* montrent aussi que l'entreprise a les moyens de payer.
+
+::: {#exr-fs-02}
+## Une autre règle
+
+Un vendeur a un coût de $40$ et des élasticités constantes : $3$ pour le prix, $0{,}15$ pour la publicité. Quel prix ? Quelle part des ventes en publicité ?
+:::
+
+**Solution.** $\frac{p - 40}p = \frac13$, donc $p = 60$. La part est $\frac{0{,}15}3 = 5\,\%$.
+
+::: {#exr-fs-03}
+## Le conseil du comptable
+
+Une entreprise vend pour $2\,000\,000$, avec une marge de $40\,\%$ du prix. Un essai montre que $10\,\%$ de publicité en plus augmente les ventes de $2\,\%$. Elle dépense $100\,000$. Est-ce trop ?
+:::
+
+**Solution.** $\varepsilon_A = 0{,}2$. La règle donne $0{,}2 \times 0{,}4 = 8\,\%$ des ventes, soit $160\,000$. Elle ne dépense pas assez. Vérifions : $1\,000$ dinars de plus, soit $1\,\%$, augmentent les ventes de $0{,}2\,\%$, soit $4\,000$, et la marge de $1\,600$.
+
+::: {#exr-fs-04}
+## Parfum et sucre
+
+Dans deux secteurs, l'élasticité à la publicité est la même, $0{,}2$. La marge est de $75\,\%$ du prix pour le parfum, et de $10\,\%$ pour le sucre. Quelle part des ventes chacun dépense-t-il en publicité ? Un journaliste écrit : « La publicité gonfle les marges du parfum. » Que répondre ?
+:::
+
+**Solution.** $15\,\%$ et $2\,\%$. Ici, les marges viennent d'ailleurs, et la publicité les **suit**. Le journaliste a peut-être raison, mais cette comparaison ne le montre pas : les deux explications donnent les mêmes chiffres.
+
+::: {#exr-fs-05}
+## Une taxe sur la publicité
+
+L'État taxe la publicité à $25\,\%$. Montrer que, avec des élasticités constantes, la part des ventes consacrée à la publicité, **taxe comprise**, ne change pas. Que devient la part hors taxe, dans l'@exm-fs-cinq ?
+:::
+
+**Solution.** Le profit est $(p - c)\,Q - 1{,}25\,A$. La dérivée par rapport à $A$ donne $(p - c)\,\frac{\partial Q}{\partial A} = 1{,}25$, d'où $\frac{1{,}25\,A}{p\,Q} = \frac{\varepsilon_A}{\varepsilon_p} = 5\,\%$. Hors taxe, la part tombe à $4\,\%$. L'État prend un cinquième du budget, et le prix de vente ne bouge pas.
+
+### Des messages au hasard
+
+::: {#exr-fs-06}
+## Zéro, une ou plusieurs
+
+On envoie $2\,000$ messages au hasard à $1\,000$ clients. Combien n'en reçoivent aucun ? Exactement un ? (La probabilité d'en recevoir exactement un est $\lambda\,e^{-\lambda}$.)
+:::
+
+**Solution.** $\lambda = 2$. Aucun : $e^{-2} = 13{,}5\,\%$, soit $135$ clients. Exactement un : $2\,e^{-2} = 27{,}1\,\%$, soit $271$. Les $594$ autres en reçoivent plusieurs, alors que le premier suffisait.
+
+::: {#exr-fs-07}
+## Les derniers pour cent
+
+Combien de messages par client faut-il pour en informer $90\,\%$ ? $99\,\%$ ?
+:::
+
+**Solution.** $\ln 10 = 2{,}3$ et $\ln 100 = 4{,}6$. Informer les neuf derniers pour cent coûte autant qu'informer les quatre-vingt-dix premiers.
+
+::: {#exr-fs-08}
+## Une école de musique
+
+Une école est seule. Elle gagne $20$ par personne informée, qui y gagne $10$ en moyenne. Un message coûte $4$. Quelle part de la ville informe-t-elle ? Quelle serait la bonne ?
+:::
+
+**Solution.** $1 - \frac4{20} = 80\,\%$, avec $\ln 5 = 1{,}61$ message par personne. Il faudrait $1 - \frac4{30} = 86{,}7\,\%$, avec $\ln 7{,}5 = 2{,}01$ messages.
+
+::: {#exr-fs-09}
+## Aider les affiches
+
+Quelle subvention par message amènerait l'école de l'@exr-fs-08 à en envoyer le bon nombre ? Pourquoi une mairie prête-t-elle des panneaux gratuits ?
+:::
+
+**Solution.** Il faut que l'école paie $b'$ avec $\frac{b'}{20} = \frac4{30}$ : $b' = 2{,}67$, soit une subvention de $1{,}33$. C'est le tiers du coût, et le tiers du gain total revient aux élèves. Un panneau gratuit est une subvention de ce genre, réservée à ceux qui informent.
+
+::: {#exr-fs-10}
+## Un marché de Butters
+
+Un bien vaut $60$ et coûte $20$ ; un message coûte $5$. Calculer la part des clients informés, les prix extrêmes, le prix affiché moyen et le prix payé moyen.
+:::
+
+**Solution.** $e^{-\lambda} = \frac5{40} = \frac18$ : $87{,}5\,\%$. Les prix vont de $25$ à $60$. Affiché : $20 + \frac{35}{2{,}08} = 36{,}8$. Payé : $20 + \frac{5 \times 2{,}08}{0{,}875} = 31{,}9$.
+
+::: {#exr-fs-11}
+## Des messages presque gratuits
+
+Dans l'@exm-fs-butters, un message ne coûte plus que $1$. Que deviennent la part informée, la dépense par client et le prix payé moyen ? Que gagnent les clients ?
+:::
+
+**Solution.** $e^{-\lambda} = \frac1{80}$, donc $\lambda = 4{,}38$, et $98{,}75\,\%$ des clients sont informés. On envoie deux fois plus de messages, mais on dépense $4{,}38$ par client au lieu de $20{,}8$. Le prix payé tombe à $20 + \frac{4{,}38}{0{,}9875} = 24{,}4$. Les clients gagnent $79 - 4{,}38 = 74{,}6$, au lieu de $49{,}2$. Ils reçoivent aussi deux fois plus de courrier, ce que le modèle ne compte pas.
+
+::: {#exr-fs-12}
+## Lire la répartition
+
+Dans l'@exm-fs-butters, quelle part des messages porte un prix inférieur à $40$ ? Avec quelle probabilité un message à $40$ fait-il une vente ?
+:::
+
+**Solution.** $\frac{\ln 2}{\ln 8} = \frac13$. Et $\frac{10}{20} = \frac12$ : il gagne $20$ une fois sur deux.
+
+### Informer et concurrencer
+
+::: {#exr-fs-13}
+## Interdire d'écrire le prix
+
+Dans l'@exm-fs-butters, une loi permet les messages, mais interdit d'y écrire le prix. Le client choisit un vendeur au hasard parmi ceux qui lui ont écrit, et découvre le prix sur place ; en visiter un autre est trop coûteux. Quel prix chacun demande-t-il ? À qui va le gain ?
+:::
+
+**Solution.** Baisser son prix n'attire plus personne : chacun demande $100$. Les clients ne gagnent plus rien. Les vendeurs gagnent $80$ par vente, et de nouveaux messages arrivent jusqu'à ce que tout soit dépensé. Le gain total, qui était de $49{,}2$ par client, disparaît. C'est l'information sur le **prix**, et non l'existence du message, qui rendait le marché bon.
+
+::: {#exr-fs-14}
+## Des clients mal informés
+
+Deux vendeurs sont aux bouts d'une rue ; le trajet coûte $12\,d$. Chacun informe $60\,\%$ des clients. Quelle est la marge ? Quelle part des clients est captive, quelle part ne connaît personne ? Et si tous étaient informés ?
+:::
+
+**Solution.** Marge : $12 \times \frac{1{,}4}{0{,}6} = 28$. Captifs : $2 \times 0{,}6 \times 0{,}4 = 48\,\%$. Aucun : $16\,\%$. Si tous sont informés, la marge est $12$.
+
+::: {#exr-fs-15}
+## Des affiches plus chères
+
+$N = 100$, $t = 10$. Le coût $a$ des messages passe de $20$ à $45$. Calculer la part informée, la marge et le profit, avant et après.
+:::
+
+**Solution.** *Avant* : $r = 2$, $67\,\%$, marge $20$, profit $1\,000 \times \frac49 = 444$. *Après* : $r = 3$, $50\,\%$, marge $30$, profit $1\,000 \times \frac9{16} = 562{,}5$.
+
+::: {#exr-fs-16}
+## Qui paie la taxe ?
+
+Dans l'@exm-fs-cher, la hausse de $a$ vient d'une **taxe** de $17{,}5$. Combien rapporte-t-elle ? Qui la paie ?
+:::
+
+**Solution.** Chaque vendeur verse $17{,}5 \times \frac{\varphi^2}2$ par client, avec $\varphi = \frac23$ : $3{,}89$. Pour deux vendeurs et cent clients, $778$. Les vendeurs gagnent $169$ de plus chacun, après la taxe. Ce sont donc les clients qui paient tout, et davantage : la marge monte de $30$ à $40$, et la part de ceux qui ne connaissent personne passe de $4\,\%$ à $11\,\%$.
+
+### La course et le signal
+
+::: {#exr-fs-17}
+## Trois écoles privées
+
+Trois écoles se disputent $900$. Combien chacune dépense-t-elle ? Que lui reste-t-il ? Combien une interdiction lui rapporterait-elle ?
+:::
+
+**Solution.** $\frac29 \times 900 = 200$ ; il lui reste $100$. Sans publicité, elle garderait $300$ : l'interdiction vaut $200$ pour chacune.
+
+::: {#exr-fs-18}
+## Combien entrent dans la course ?
+
+La somme disputée est de $1\,000$, et chaque vendeur a un coût fixe de $40$. L'entrée est libre. Combien de vendeurs ? Que reste-t-il des $1\,000$ ?
+:::
+
+**Solution.** $\frac{1\,000}{n^2} = 40$ donne $n = 5$. Ils dépensent $800$ en publicité et $200$ en coûts fixes : il ne reste rien. L'entrée libre brûle ce que la course avait laissé.
+
+::: {#exr-fs-19}
+## Un plafond
+
+Deux partis se disputent $1\,000$, comme dans l'@exm-fs-course. La loi limite la dépense de chacun à $100$. Que se passe-t-il ?
+:::
+
+**Solution.** Si l'autre dépense $100$, la dérivée en $100$ est $\frac{100}{200^2} \times 1\,000 - 1 = 1{,}5 > 0$ : chacun va au plafond. Le partage est le même, et il reste $400$ à chacun, au lieu de $250$. Un plafond égal ne change pas le gagnant. Mais un candidat inconnu en aurait eu davantage besoin.
+
+::: {#exr-fs-20}
+## Une course inégale
+
+La somme disputée vaut $1\,000$ pour le premier et $500$ pour le second. Trouver les dépenses et les parts.
+:::
+
+**Solution.** Les conditions sont $\frac{a_2}{\Sigma^2} \times 1\,000 = 1$ et $\frac{a_1}{\Sigma^2} \times 500 = 1$, donc $a_1 = 2\,a_2$. Alors $9\,a_2^2 = 1\,000\,a_2$ : $a_2 = 111$ et $a_1 = 222$. Le premier reçoit les deux tiers. Celui pour qui l'enjeu est double dépense le double.
+
+::: {#exr-fs-21}
+## Quand le feu d'artifice ment
+
+Une première vente rapporte $150$ à un mauvais restaurant, qui achète moins cher, et $100$ à un bon. Les clients satisfaits rapportent $200$ de plus au bon. Quelles dépenses sont crédibles ? Et s'ils n'en rapportent que $40$ ?
+:::
+
+**Solution.** $150 \le D \le 300$ : c'est possible, et la dépense la moins chère laisse $150$ au bon. Avec $40$ : il faudrait $150 \le D \le 140$. Aucune dépense ne distingue les deux. Quand tricher rapporte plus que durer, brûler de l'argent ne prouve rien.
+
+### Mesurer
+
+::: {#exr-fs-22}
+## Démonter une comparaison
+
+Un magasin a $300$ habitués, qui achètent $80$ fois sur $100$, et $600$ autres clients, $10$ fois sur $100$. Il envoie un catalogue à $100$ habitués et $100$ autres. Le catalogue n'a d'effet que sur les autres : $15$ au lieu de $10$. Calculer l'écart observé, l'effet, et l'erreur.
+:::
+
+**Solution.** *Avec* : $\frac{80 + 15}{200} = 47{,}5\,\%$. *Sans* : $\frac{160 + 50}{700} = 30\,\%$. Écart : $17{,}5$ points. *Effet* : $\frac5{200} = 2{,}5$ points. *Erreur* : $\frac{80 + 10}{200} - 30\,\% = 15$ points. La somme est juste.
+
+::: {#exr-fs-23}
+## Rentable, ou non ?
+
+Dans l'@exm-fs-fideles, un achat rapporte $50$, et montrer l'annonce à une personne coûte $0{,}6$. La campagne vers les $400$ personnes choisies est-elle rentable ? Et si l'on montrait l'annonce à tout le monde ? À qui faudrait-il la montrer ?
+:::
+
+**Solution.** *Aux $400$* : $4 \times 50 = 200$, pour $240$. Non. *À tous* : $16 \times 50 = 800$, pour $600$. Oui. *Aux $800$ autres seulement* : $800$ pour $480$. Le site avait choisi ses **meilleurs** clients. Il fallait choisir ceux que l'annonce fait changer d'avis.
+
+::: {#exr-fs-24}
+## Synthèse : l'ordre des opticiens
+
+Dans une ville de $1\,000$ clients, deux opticiens sont aux deux bouts d'une rue, et le trajet coûte $20\,d$. Une paire de lunettes coûte $40$ à l'opticien, et vaut $130$ pour chaque client. Aujourd'hui, chacun fait connaître son magasin à $80\,\%$ des clients, pour une dépense de $7\,200$. L'ordre des opticiens demande d'interdire la publicité. Le bouche à oreille informerait alors la moitié des clients, sans dépense. Tous les nombres sont fictifs.
+
+1. Calculer la marge, le nombre de ventes et le profit d'un opticien, avec la publicité.
+2. Même question après l'interdiction.
+3. Combien de clients n'ont pas de lunettes, avant et après ?
+4. Un client qui compare fait en moyenne $\frac14$ de rue ; un client captif, $\frac12$. Que gagnent les clients, avant et après ?
+5. L'ordre écrit : « La publicité coûte $14\,400$ à la profession ; sans elle, les lunettes seraient moins chères. » Où est l'erreur ?
+6. Rédiger, en trois phrases, un avis pour le ministre.
+:::
+
+**Solution.** *1.* Marge $20 \times \frac{1{,}2}{0{,}8} = 30$, donc un prix de $70$. Ventes : $1\,000 \times 0{,}8 \times 0{,}6 = 480$. Profit : $14\,400 - 7\,200 = 7\,200$.
+
+*2.* Marge $20 \times \frac{1{,}5}{0{,}5} = 60$, donc un prix de $100$. Ventes : $1\,000 \times 0{,}5 \times 0{,}75 = 375$. Profit : $22\,500$, trois fois plus.
+
+*3.* Avant : $0{,}2^2 = 4\,\%$, soit $40$ clients. Après : $0{,}5^2 = 25\,\%$, soit $250$.
+
+*4.* Avant : $640$ clients comparent, et gagnent $130 - 70 - 5 = 55$ ; $320$ sont captifs, et gagnent $50$. En tout, $51\,200$. Après : $250$ comparent, et gagnent $25$ ; $500$ sont captifs, et gagnent $20$. En tout, $16\,250$.
+
+*5.* L'ordre raisonne comme si le prix couvrait les coûts. Le prix dépend de ce que les clients peuvent faire d'autre. Moins de publicité, c'est moins de dépenses, **et** plus de clients captifs. Le second effet l'emporte : le prix passe de $70$ à $100$.
+
+*6.* « L'interdiction ferait perdre $34\,950$ aux clients, et gagner $30\,600$ aux opticiens. Elle laisserait deux cent dix personnes de plus sans lunettes. Si la profession trouve certaines publicités trompeuses, interdisons celles qui trompent, et rendons obligatoire l'affichage des prix. »
+
+::: {#fig-fs-opticiens}
+
+```{=latex}
+\begin{tikzpicture}[x=0.15cm, y=1cm]
+  \foreach \v/\l in {0/0,2/{20\,000},4/{40\,000},6/{60\,000}} {\draw[grisA!30, line width=0.4pt] (\v*10,-0.45) -- (\v*10,1.45); \node[etiq, anchor=north] at (\v*10,-0.48) {$\l$};}
+  \fill[vertA!50] (0,0.75) rectangle (51.2,1.25); \fill[bleuA!50] (51.2,0.75) rectangle (65.6,1.25); \draw (0,0.75) rectangle (65.6,1.25);
+  \fill[vertA!50] (0,-0.25) rectangle (16.25,0.25); \fill[bleuA!50] (16.25,-0.25) rectangle (61.25,0.25); \draw (0,-0.25) rectangle (61.25,0.25);
+  \node[etiq, anchor=east] at (-0.9,1) {avec la publicité}; \node[etiq, anchor=east] at (-0.9,0) {après l'interdiction};
+  \node[etiq] at (25.6,1) {clients : $51\,200$}; \node[etiq] at (58.4,1) {$14\,400$}; \node[etiq] at (8.125,0) {$16\,250$}; \node[etiq] at (38.75,0) {opticiens : $45\,000$};
+\end{tikzpicture}
+```
+
+Qui gagne à l'interdiction. En vert, les clients ; en bleu, les deux opticiens. Les nombres sont fictifs.
+
+:::
+
+**Interprétation.** Le total baisse peu : $4\,350$ (@fig-fs-opticiens). Un calcul du seul gaspillage conclurait que l'interdiction ne change presque rien. Elle déplace pourtant $30\,600$ des clients vers les vendeurs. Quand une réforme divise l'opinion alors que son coût total paraît faible, il faut regarder **qui** gagne.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-fs-25}
+## Une règle de plus
+
+Élasticités : $4$ au prix, $0{,}2$ à la publicité. Quelle part des ventes ?
+:::
+
+*Réponse.* $5\,\%$.
+
+::: {#exr-fs-26}
+## Trois messages par client
+
+Quelle part des clients ne reçoit rien ?
+:::
+
+*Réponse.* $5\,\%$.
+
+::: {#exr-fs-27}
+## Un petit marché
+
+Un bien vaut $90$ et coûte $10$ ; un message coûte $20$. Dans le modèle de Butters, quelle part des clients est informée ?
+:::
+
+*Réponse.* $75\,\%$.
+
+::: {#exr-fs-28}
+## La moitié des clients
+
+Rue, trajet $10\,d$, chaque vendeur informe la moitié des clients. Quelle marge ?
+:::
+
+*Réponse.* $30$.
+
+::: {#exr-fs-29}
+## À quatre
+
+Quatre vendeurs se disputent $1\,600$. Dépense de chacun, dépense totale ?
+:::
+
+*Réponse.* $300$ et $1\,200$.
+
+::: {#exr-fs-30}
+## Une dépense crédible
+
+Première vente : $80$ pour tous ; rachats : $120$ pour le bon. Quelles dépenses convainquent ?
+:::
+
+*Réponse.* De $80$ à $200$.
+
+::: {#exr-fs-31}
+## Voit-on l'effet ?
+
+Deux groupes de $5\,000$ clients tirés au sort : $12\,\%$ d'acheteurs avec l'annonce, $10\,\%$ sans. Le hasard peut-il l'expliquer ?
+:::
+
+*Réponse.* Difficilement : l'écart est de $2$ points, et le hasard le fait varier d'environ $0{,}6$ point.
+
+::: {#exr-fs-32}
+## Programmer des cartes
+
+Modifier le programme en R pour envoyer un message par client. Quelle part est informée ?
+:::
+
+*Réponse.* Environ $63\,\%$.
