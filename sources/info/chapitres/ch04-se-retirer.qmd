@@ -1,0 +1,1226 @@
+# Se retirer {#sec-sr}
+
+```{r}
+#| label: sr-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Un homme vend sa voiture. Elle est propre, elle démarre, et il en demande un prix raisonnable. L'acheteur tourne autour, ouvre le capot, le referme. Puis il pose une question à laquelle il n'y a pas de bonne réponse : « Si elle est si bien, pourquoi la vendez-vous ? »
+
+L'homme a peut-être une excellente raison. Mais ceux dont la voiture cache un défaut donneraient la même. L'acheteur propose donc moins. À ce prix, le propriétaire d'une très bonne voiture préfère la garder. Il s'en va. Et l'acheteur, qui le devine, propose encore un peu moins au suivant.
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi un marché peut-il se vider, alors que chaque échange profiterait aux deux ?
+:::
+
+Dans la première partie, on cherchait l'information, ou quelqu'un choisissait de la montrer. Ici, l'un sait, l'autre non, et **le premier ne dit rien**. Mais il fait quelque chose : il vend, ou il se retire. Un prix ne choisit donc pas seulement **combien** on vend. Il choisit **quoi**.
+
+Deux résultats encadrent le chapitre. **Un marché est à l'équilibre quand son prix est juste la valeur moyenne de ce qu'il attire**, et il peut n'attirer que le moins bon. Et **une autorité qui n'en sait pas plus que les acheteurs, et qui n'apporte pas d'argent, ne peut pas améliorer le sort des uns sans nuire à d'autres**, si le marché est à son meilleur équilibre. La @fig-sr-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition ou théorème est démontré. Les théorèmes valent pour une répartition **quelconque** des qualités. Les formules des sections [-@sec-sr-savoir] à [-@sec-sr-intervenir] sont démontrées dans le cas de l'exemple principal, ce que leur énoncé précise.
+
+**Outils mathématiques.** Des moyennes, dont celle d'une partie seulement des cas : si les qualités vont de $0$ à $100$ à chances égales, celles qui sont sous $p$ ont pour moyenne $\frac p2$.
+
+**Ce que l'on suppose connu.** *Microéconomie 1* (chapitre 12) a traité deux qualités de voitures (théorème 12.5), et un marché qui disparaît (proposition 12.9). Nous partons de là.
+
+::: {#fig-sr-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-sr-qui} Qui vend}\\ encore à ce prix ?};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-sr-vide}, \ref*{sec-sr-plusieurs} L'équilibre}\\ vide, ou non ;\\ un, ou plusieurs};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-sr-savoir} Savoir moins,}\\ échanger plus};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-sr-attendre} Attendre}\\ pour prouver};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-sr-intervenir} Intervenir}\\ sans en savoir plus};
+  \node[boite=rougeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-sr-assurance} Retourner :}\\ l'acheteur sait,\\ l'assureur ignore};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1970" lieu="Berkeley"}
+George Akerlof montre comment l'ignorance des acheteurs chasse les bons produits, et peut faire disparaître le marché [@Akerlof1970].
+:::
+
+::: {.jalon an="1980" lieu="dans le Bell Journal"}
+Charles Wilson remarque que le résultat dépend de qui annonce le prix [@Wilson1980].
+:::
+
+::: {.jalon an="1993" lieu="Cambridge (Massachusetts)"}
+David Genesove cherche le phénomène dans des enchères de voitures d'occasion [@Genesove1993].
+:::
+
+::: {.jalon an="2001" lieu="Stanford"}
+Jonathan Levin demande si mieux informer le vendeur réduit toujours l'échange [@Levin2001].
+:::
+
+::: {.jalon an="2002" lieu="Rotterdam et Miami"}
+Maarten Janssen et Santanu Roy laissent passer le temps : les bonnes qualités se vendent, mais plus tard [@JanssenRoy2002].
+:::
+
+::: {.jalon an="2012" lieu="Toulouse"}
+Jean Tirole étudie comment une autorité peut faire repartir un marché gelé [@Tirole2012].
+:::
+
+::: {.jalon an="2013" lieu="Harvard"}
+Nathaniel Hendren explique par là que des assureurs refusent des clients, à tout prix [@Hendren2013].
+:::
+
+::: {.sources}
+L'article de Genesove a été consulté ; les autres sont cités d'après leur résumé ou des extraits. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Qui vend encore à ce prix ? {#sec-sr-qui}
+
+::: {#def-sr-marche}
+## Un marché où le vendeur en sait plus
+
+Chaque vendeur possède un objet. Sa **qualité** $\theta$ est ce qu'il vaut pour lui ; il la connaît. Le même objet vaut $v(\theta)$ pour un acheteur, où $v$ est une fonction croissante et $v(\theta) \ge \theta$. Les qualités vont de $\theta_{\min}$ à $\theta_{\max}$, et $F(p)$ est la part des vendeurs dont la qualité est inférieure ou égale à $p$.
+
+Un acheteur connaît $F$ et $v$, mais non la qualité de l'objet qu'on lui propose. Les acheteurs sont nombreux, et ne craignent pas le risque.
+:::
+
+Chaque échange crée $v(\theta) - \theta \ge 0$. Si tout le monde connaissait les qualités, tout se vendrait, chaque objet à son prix. Mais ici, deux objets différents ont **le même prix**, puisque personne d'autre que le vendeur ne les distingue.
+
+::: {#def-sr-moyenne}
+## Ce qui est offert, ce que cela vaut
+
+Au prix $p$, un vendeur vend si $\theta \le p$. La part offerte est $F(p)$. Si elle n'est pas nulle, la **valeur moyenne de ce qui est offert**, pour un acheteur, est
+$$A(p) \ =\ \mathrm{E}\big[v(\theta) \mid \theta \le p\big].$$
+:::
+
+::: {#exm-sr-soixante}
+## Une voiture à soixante
+
+Des voitures valent de $0$ à $100$ pour leur vendeur, à chances égales, et toujours $20$ **de plus** pour un acheteur. On en propose une à $60$. Faut-il l'acheter ?
+:::
+
+**Résolution.** Une voiture prise au hasard dans la rue vaut en moyenne $50 + 20 = 70$ pour un acheteur : $60$ semble une affaire. Mais celle-ci est **à vendre** à $60$. Elle vaut donc au plus $60$ pour son vendeur. Parmi celles-là, la moyenne est $30$, et l'acheteur y ajoute $20$ : $A(60) = 50$.
+
+**Résultat.** Non. On paierait $60$ ce qui vaut $50$ en moyenne. Le fait même qu'on nous la propose est une **information**, et elle est mauvaise.
+
+::: {#prp-sr-croissante}
+## Le prix fait la qualité
+
+La valeur moyenne $A(p)$ est une fonction croissante du prix (au sens large) : quand le prix baisse, la qualité moyenne de ce qui est offert ne peut que baisser.
+:::
+
+::: {.proof}
+Soit $p < p'$. Ce qui est offert à $p'$ se compose de ce qui l'était à $p$, et d'objets dont la qualité est entre $p$ et $p'$. Ces derniers valent chacun au moins $v(p)$ pour un acheteur, et les premiers au plus $v(p)$. En les ajoutant, on ne fait pas baisser la moyenne.
+:::
+
+Sur un marché ordinaire, un prix qui baisse attire des acheteurs, et les invendus disparaissent. Ici, il fait fuir les meilleurs vendeurs, et rend les acheteurs plus méfiants encore. Le remède habituel aggrave le mal.
+
+## Le marché qui se vide {#sec-sr-vide}
+
+Les acheteurs sont nombreux. Si ce qui est offert valait plus que son prix, ils se le disputeraient, et le prix monterait. S'il valait moins, personne n'achèterait.
+
+::: {#def-sr-equilibre}
+## Équilibre, marché vide
+
+Un prix $p$, avec $F(p) > 0$, est un **équilibre** si $A(p) = p$ : on paie ce que l'on reçoit en moyenne. Le marché est **vide** si, à tout prix où quelque chose est offert, $A(p) < p$.
+:::
+
+::: {#exm-sr-quarante}
+## Six voitures sur dix restent invendues
+
+Trouver l'équilibre dans l'@exm-sr-soixante. Que gagne-t-on à l'échange, par voiture, et que gagnerait-on si les qualités étaient connues ?
+:::
+
+**Résolution.** Pour $p \le 100$, $A(p) = \frac p2 + 20$. L'équation $\frac p2 + 20 = p$ donne $p = 40$. Au-delà de $100$, tout est offert, et $A(p) = 70 < p$.
+
+**Résultat.** Le prix est $40$, et quatre voitures sur dix se vendent (@fig-sr-equilibre). Chaque vente crée $20$ : $8$ par voiture en moyenne, au lieu de $20$. Six voitures sur dix restent à quelqu'un qui les apprécie moins qu'un autre, et chacun le sait.
+
+::: {#fig-sr-equilibre}
+
+```{=latex}
+\begin{tikzpicture}[x=0.078cm, y=0.056cm]
+  \draw[axe] (0,0) -- (124,0) node[right, etiq] {prix $p$}; \draw[axe] (0,0) -- (0,124) node[above, etiq] {valeur};
+  \foreach \y in {20,40,70,100} {\draw (-0.8,\y) -- (0.8,\y); \node[etiq, anchor=east] at (-1.5,\y) {$\y$};} \foreach \x in {40,70,100} {\node[etiq, anchor=north] at (\x,-1) {$\x$};}
+  \draw[draw=grisA, line width=1.1pt, dashed] (0,0) -- (116,116); \draw[draw=bleuA, line width=1.8pt] (0,20) -- (100,70) -- (118,70);
+  \draw[draw=orangeA, line width=1pt, ->] (70,70) -- (70,55); \draw[draw=orangeA, line width=1pt, ->] (70,55) -- (55,55); \draw[draw=orangeA, line width=1pt, ->] (55,55) -- (55,47.5); \draw[draw=orangeA, line width=1pt, ->] (55,47.5) -- (47.5,47.5); \draw[draw=orangeA, line width=1pt] (47.5,47.5) -- (47.5,43.75) -- (43.75,43.75) -- (43.75,41.9);
+  \draw[repere] (40,0) -- (40,40) -- (0,40); \node[pt=rougeA, inner sep=2.4pt] at (40,40) {}; \draw[repere] (70,0) -- (70,55);
+  \node[etiq, text=bleuA, anchor=west] at (84,56) {$A(p)$ : ce que cela vaut}; \node[etiq, anchor=east] at (92,101) {ce que cela coûte}; \node[etiq, text=rougeA, anchor=south east] at (38,42) {équilibre};
+\end{tikzpicture}
+```
+
+Le prix et la valeur moyenne de ce qu'il attire. En orange, la descente de l'@exm-sr-descente.
+
+:::
+
+::: {#exm-sr-descente}
+## La descente
+
+Les acheteurs, naïfs, commencent par offrir $70$, la valeur moyenne de toutes les voitures. Que voient-ils arriver ? Que se passe-t-il ensuite ?
+:::
+
+**Résolution.** À $70$, les voitures qui valent plus de $70$ ne viennent pas. Les autres valent $35 + 20 = 55$ en moyenne. Déçus, les acheteurs offrent $55$. Il n'en vient plus que jusqu'à $55$, qui valent $47{,}5$. On offre $47{,}5$ ; puis $43{,}75$ ; puis $41{,}9$…
+
+**Résultat.** Le prix descend, de moins en moins vite, jusqu'à $40$. À chaque marche, ce sont les **meilleures** voitures restantes qui s'en vont. L'offre des acheteurs était juste pour les voitures d'hier, et fausse pour celles qu'elle fait venir.
+
+Existe-t-il toujours un équilibre ? Oui, ou bien le marché est vide.
+
+::: {#thm-sr-existence}
+## Un équilibre, ou rien
+
+1. S'il existe un prix $p$ où quelque chose est offert et où $A(p) \ge p$, alors il existe un équilibre. Le plus élevé de ces prix, $p^*$, est un équilibre, et c'est le plus élevé des équilibres.
+2. Sinon, le marché est vide : à tout prix, les acheteurs perdraient à acheter ce qui est offert.
+:::
+
+::: {.proof}
+*1.* Soit $E$ l'ensemble des prix $p$ avec $F(p) > 0$ et $A(p) \ge p$. Il est majoré par $v(\theta_{\max})$, car une moyenne de valeurs ne dépasse pas la plus grande. Soit $p^*$ sa borne supérieure. Pour tout $p$ de $E$, $p \le p^*$, donc $A(p^*) \ge A(p) \ge p$ (@prp-sr-croissante). En prenant $p$ aussi proche que l'on veut de $p^*$, on obtient $A(p^*) \ge p^*$.
+
+Posons $p' = A(p^*) \ge p^*$. Par croissance encore, $A(p') \ge A(p^*) = p'$ : $p'$ est dans $E$. Donc $p' \le p^*$, et $p' = p^*$. C'est un équilibre. Tout équilibre est dans $E$ : aucun n'est plus élevé.
+
+*2.* C'est la définition d'un marché vide.
+:::
+
+La preuve n'utilise que la croissance de $A$. Peu importe la répartition des qualités : à deux valeurs, à mille, ou continue.
+
+::: {#prp-sr-pire}
+## Le plus mauvais se vend toujours
+
+Si $v(\theta_{\min}) > \theta_{\min}$, le marché n'est pas vide.
+:::
+
+::: {.proof}
+Prenons un prix $p$ un peu supérieur à $\theta_{\min}$, mais inférieur à $v(\theta_{\min})$. Quelque chose est offert, car $\theta_{\min}$ est la plus petite qualité. Tout ce qui est offert vaut au moins $v(\theta_{\min}) > p$ pour un acheteur : $A(p) > p$. On applique le @thm-sr-existence.
+:::
+
+Un marché ne se vide donc **entièrement** que si le plus mauvais objet n'a d'intérêt pour personne. C'est le cas de la proposition 12.9 de *Microéconomie 1*, où une qualité nulle ne vaut rien ni pour l'un, ni pour l'autre. Le plus souvent, il ne se vide pas : il **se réduit au moins bon**.
+
+::: {#exm-sr-repartition}
+## Vide, ou non
+
+Un acheteur estime chaque voiture $1{,}6$ fois ce qu'elle vaut pour son vendeur : $v(\theta) = 1{,}6\,\theta$. Le marché est-il vide si les qualités vont de $0$ à $100$ à chances égales ? Et si les bonnes voitures sont plus nombreuses, avec $F(p) = \left(\frac p{100}\right)^2$ ?
+:::
+
+**Résolution.** *Chances égales* : $A(p) = 1{,}6 \times \frac p2 = 0{,}8\,p < p$. *Seconde répartition* : la moyenne des qualités sous $p$ est $\frac23\,p$. Donc $A(p) = \frac{3{,}2}3\,p \approx 1{,}07\,p > p$ pour $p \le 100$. À $p = 100$, tout est offert, et vaut $106{,}7$.
+
+**Résultat.** Dans le premier cas, il ne se vend **rien**. Dans le second, **tout** se vend, à $106{,}7$. L'écart entre ce que chacun gagnerait à l'échange est pourtant le même. Ce qui a changé, c'est ce que l'on soupçonne quand on voit une voiture à vendre.
+
+::: {#exm-sr-plancher}
+## Quand on ne craint pas le pire
+
+Un contrôle retire de la route toutes les voitures qui valent moins de $50$. Les autres vont de $50$ à $100$, à chances égales, et valent $20$ de plus pour un acheteur. Que devient l'équilibre ?
+:::
+
+**Résolution.** $A(p) = \frac{50 + p}2 + 20 = p$ donne $p = 90$.
+
+**Résultat.** Huit voitures sur dix se vendent, à $90$, au lieu de quatre à $40$. Retirer les plus mauvaises voitures ne protège pas seulement ceux qui les auraient achetées. Cela **ramène** les bonnes.
+
+::: {#fig-sr-orgvide}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 13mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Un objet dont le vendeur sait plus que moi.\\ Calculer $A(p)$, ce que vaut en moyenne\\ ce que le prix $p$ attire};
+  \node[decision, below=of a] (b) {Vendrait-il même\\ les meilleurs, à $A(\theta_{\max})$ ?};
+  \node[decision, below=of b] (c) {Y a-t-il un prix\\ où $A(p) \ge p$ ?};
+  \node[boite=orangeA, text width=66mm, below=of c] (d) {\textbf{Marché réduit}\\ Le prix est le plus grand $p$ où $A(p) = p$.\\ Les meilleurs restent dehors};
+  \node[boite=vertA, text width=38mm, right=of b] (r1) {\textbf{Tout se vend}\\ (l'ignorance ne coûte rien)};
+  \node[boite=rougeA, text width=38mm, right=of c] (r2) {\textbf{Marché vide}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- node[etiq, left] {oui} (d);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (c) -- node[etiq, above] {non} (r2);
+\end{tikzpicture}
+```
+
+Organigramme : ce marché va-t-il se vider ?
+
+:::
+
+La @fig-sr-orgvide résume la marche à suivre.
+
+::: {.portrait nom="George Akerlof" dates="né en 1940" lieux="New Haven, Yale, Berkeley, New Delhi, Londres" initiales="GA" image="images/portraits/akerlof.jpg" index="Akerlof, George"}
+**Trop banal, puis faux.** Né à New Haven, il étudie à Yale, puis au MIT, où il soutient sa thèse en 1966 sous la direction de Robert Solow. Il écrit son article pendant sa première année à Berkeley, et le soumet en juin 1967, avant de partir pour un an en Inde. Il a raconté la suite. Une première revue refuse : elle ne publie pas sur des sujets aussi banals. Une deuxième refuse, pour la même raison. Une troisième le trouve faux : si l'auteur avait raison, l'économie serait différente. La quatrième accepte. L'article paraît en 1970. Il partage le prix Nobel de 2001 avec Michael Spence et Joseph Stiglitz.
+
+**Lien avec le chapitre.** Il s'interrogeait d'abord sur les salaires : l'école rend-elle plus productif, ou ne fait-elle que trier les gens, comme on trie des œufs ? Puis il a pensé aux voitures d'occasion. La question du marchand de chevaux, « s'il veut me le vendre, ai-je envie de l'acheter ? », est le début de ce chapitre.
+
+::: {.plusloin}
+@Akerlof1970 ; son récit pour la fondation Nobel [@NobelAkerlof].
+:::
+:::
+
+## Plusieurs équilibres {#sec-sr-plusieurs}
+
+::: {#exm-sr-trois}
+## Trois qualités
+
+Trois qualités sont également fréquentes. Elles valent $20$, $50$ et $90$ pour leur vendeur ; $40$, $80$ et $110$ pour un acheteur. Trouver les équilibres.
+:::
+
+**Résolution.** *Prix de $20$ à moins de $50$* : seule la première est offerte, et vaut $40$. Donc $p = 40$ est un équilibre. *De $50$ à moins de $90$* : les deux premières sont offertes, et valent $\frac{40 + 80}2 = 60$. Donc $p = 60$ en est un autre. *À partir de $90$* : les trois valent $\frac{230}3 \approx 76{,}7 < 90$.
+
+**Résultat.** Deux équilibres (@fig-sr-marches). À $40$, on crée $\frac{20}3 = 6{,}7$ par objet ; à $60$, $\frac{20 + 30}3 = 16{,}7$. Dans le premier, les acheteurs pensent que l'on ne vend que du mauvais ; à ce prix, ils ont **raison**.
+
+::: {#fig-sr-marches}
+
+```{=latex}
+\begin{tikzpicture}[x=0.078cm, y=0.056cm]
+  \draw[axe] (0,0) -- (124,0) node[right, etiq] {prix $p$}; \draw[axe] (0,0) -- (0,118) node[above, etiq] {valeur};
+  \foreach \y/\t in {40/40,60/60,76.7/{76{,}7}} {\draw (-0.8,\y) -- (0.8,\y); \node[etiq, anchor=east] at (-1.5,\y) {$\t$};} \foreach \x in {20,40,50,60,90} {\node[etiq, anchor=north] at (\x,-1) {$\x$};}
+  \draw[draw=grisA, line width=1.1pt, dashed] (0,0) -- (112,112);
+  \draw[draw=bleuA, line width=2pt] (20,40) -- (50,40); \draw[draw=bleuA, line width=2pt] (50,60) -- (90,60); \draw[draw=bleuA, line width=2pt] (90,76.7) -- (118,76.7);
+  \draw[repere] (20,0) -- (20,40); \draw[repere] (50,0) -- (50,60); \draw[repere] (90,0) -- (90,76.7); \draw[repere] (40,0) -- (40,40); \draw[repere] (60,0) -- (60,60);
+  \node[pt=orangeA, inner sep=2.4pt] at (40,40) {}; \node[pt=vertA, inner sep=2.4pt] at (60,60) {};
+  \node[etiq, anchor=south east] at (39,42) {une qualité}; \node[etiq, anchor=north] at (76,59) {deux qualités}; \node[etiq, anchor=south] at (107,77.5) {trois};
+\end{tikzpicture}
+```
+
+Une valeur moyenne en escalier, qui coupe la droite deux fois. La troisième marche passe au-dessous.
+
+:::
+
+Lequel est le meilleur ? Pour une fois, la réponse ne divise personne.
+
+::: {#thm-sr-meilleur}
+## Le prix le plus élevé est le meilleur pour tous
+
+De deux équilibres, celui dont le prix est le plus élevé convient au moins aussi bien à **chacun** : aucun vendeur et aucun acheteur n'y perd, et tout vendeur qui vendait au prix le plus bas y gagne.
+:::
+
+::: {.proof}
+Soit $p < p'$ deux équilibres. *Les acheteurs* paient dans les deux cas ce qu'ils reçoivent en moyenne : ils gagnent $0$. *Un vendeur* de qualité $\theta$ gagne $\max(0,\ p - \theta)$, puis $\max(0,\ p' - \theta)$, qui est au moins aussi grand, et strictement plus grand si $\theta \le p$.
+:::
+
+Les acheteurs ne regrettent donc pas de payer plus cher : ils achètent mieux. Mais qui fera monter le prix ?
+
+::: {#def-sr-annoncent}
+## Les acheteurs annoncent les prix
+
+Deux acheteurs ou plus annoncent chacun un prix, et s'engagent à acheter tout ce qu'on leur apporte à ce prix. Chaque vendeur va chez celui qui annonce le plus, si ce prix est au moins égal à $\theta$ ; à prix égaux, les vendeurs se répartissent. Un **équilibre** est une liste de prix où aucun acheteur ne gagne à changer le sien.
+:::
+
+::: {#prp-sr-annoncent}
+## La concurrence choisit le meilleur
+
+Supposons que, pour tout équilibre $p < p^*$ de la @def-sr-equilibre, il existe un prix $p'$ entre $p$ et $p^*$ avec $A(p') > p'$. Alors, quand les acheteurs annoncent les prix, le seul prix auquel des objets peuvent s'échanger à l'équilibre est $p^*$, le plus élevé.
+:::
+
+::: {.proof}
+Soit $p$ le prix le plus élevé annoncé, et supposons que des objets y soient vendus. Aucun acheteur ne perd, puisqu'il pourrait annoncer un prix trop bas et ne rien acheter : $A(p) \ge p$. Si $A(p) > p$, ils gagnent ensemble $F(p)\,(A(p) - p) > 0$. L'un d'eux au moins n'en reçoit pas tout. En annonçant un rien de plus, il attirerait tous les vendeurs, avec une valeur moyenne au moins égale à $A(p)$ : il gagnerait presque tout. Donc $A(p) = p$, et chacun gagne $0$. Si $p < p^*$, un acheteur qui annoncerait $p'$ attirerait tout le monde et gagnerait $F(p')\,(A(p') - p') > 0$. Donc $p = p^*$.
+
+Et si tous annoncent $p^*$, personne ne gagne à changer : au-dessous, on n'achète rien ; au-dessus, $A(p) < p$, et l'on perd.
+:::
+
+::: {#exm-sr-relever}
+## Celui qui offre davantage
+
+Dans l'@exm-sr-trois, le marché est à $40$. Un acheteur annonce $51$. Que gagne-t-il ?
+:::
+
+**Résolution.** Il attire les deux premières qualités, qui valent $60$ en moyenne. Il gagne $9$ par objet. Les autres acheteurs, à $40$, ne voient plus personne. Ils montent à leur tour, jusqu'à $60$.
+
+**Résultat.** Le mauvais équilibre ne résiste pas à un acheteur qui a compris qu'un prix plus élevé fait venir **autre chose**. Mais si c'est un crieur qui propose un prix, puis attend que l'offre et la demande soient égales, il peut s'arrêter à $40$ : à ce prix, tout ce qui est à vendre trouve preneur. C'est l'observation de Wilson : ici, la réponse dépend de la façon dont les prix se forment.
+
+## Savoir moins, échanger plus {#sec-sr-savoir}
+
+On dit souvent que ces marchés vont mal parce que l'acheteur « ne sait pas ». Regardons de plus près.
+
+::: {#def-sr-savoir}
+## Ce que sait le vendeur
+
+Le vendeur ne connaît plus la qualité, mais seulement à quelle **catégorie** elle appartient. Il garde l'objet si le prix est inférieur à la qualité moyenne de sa catégorie. L'acheteur sait ce que le vendeur peut savoir, mais ne connaît pas la catégorie de l'objet. Si la catégorie est affichée, elle est **publique**, et chacune forme un marché séparé.
+:::
+
+::: {#prp-sr-personne}
+## Quand personne ne sait
+
+Si le vendeur n'en sait pas plus que l'acheteur, tout se vend, et l'échange rapporte autant que si les qualités étaient connues de tous.
+:::
+
+::: {.proof}
+Le vendeur garde l'objet si le prix est inférieur à $\mathrm{E}[\theta]$. Au prix $\mathrm{E}[v(\theta)] \ge \mathrm{E}[\theta]$, tous vendent, et les acheteurs reçoivent ce qu'ils paient. Tous les échanges ont lieu : ils créent $\mathrm{E}[v(\theta) - \theta]$, le maximum possible.
+:::
+
+::: {#exm-sr-heritage}
+## Un garage hérité
+
+Un homme hérite des voitures de l'@exm-sr-soixante, et n'y connaît rien. À quel prix les vend-il ? Un ami mécanicien lui propose de les examiner avant la vente, et tout le monde l'apprend. Doit-il accepter ?
+:::
+
+**Résolution.** *Sans examen* : tout se vend à $70$. Il gagne en moyenne $70 - 50 = 20$ par voiture. *Avec* : c'est l'@exm-sr-quarante. Le prix est $40$, et il gagne $8$ par voiture en moyenne.
+
+**Résultat.** Il doit refuser, et le faire savoir. Ce n'est pas l'ignorance de l'acheteur qui détruit l'échange. C'est l'**écart** entre ce que savent les deux.
+
+::: {#exm-sr-un-peu}
+## En savoir un peu
+
+Le vendeur sait seulement si sa voiture est au-dessus ou au-dessous de $60$. Que se vend-il ? Même question si le seuil est $40$.
+:::
+
+**Résolution.** *Seuil $60$.* Au-dessus, la qualité moyenne est $80$ ; il faudrait un prix d'au moins $80$. Mais l'ensemble ne vaut que $70$. Il ne vient que les autres, qui valent $30 + 20 = 50$. *Seuil $40$.* Au-dessus, la moyenne est $70$. À $70$, tous acceptent.
+
+**Résultat.** Avec le seuil $60$, six voitures sur dix se vendent, à $50$ : le gain est $12$. Avec le seuil $40$, **tout** se vend, comme si personne ne savait rien. Un petit avantage d'information peut ne faire aucun dégât, et un avantage à peine plus grand en faire beaucoup (@fig-sr-savoir). Levin a montré que la relation n'a rien de régulier : mieux informer le vendeur peut réduire l'échange, ou l'augmenter.
+
+::: {#fig-sr-savoir}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.17cm]
+  \draw[axe] (0,0) -- (0,24) node[above, etiq] {gain par voiture}; \draw[draw=grisA, line width=0.6pt] (0,0) -- (12.6,0);
+  \foreach \y in {10,20} {\draw[draw=grisA!20] (0,\y) -- (12.5,\y); \node[etiq, anchor=east] at (-0.1,\y) {$\y$};}
+  \foreach \x/\h/\c/\t in {0.4/20/vertA/{personne\\ ne sait},2.8/20/vertA/{le vendeur sait\\ si c'est $> 40$},5.2/12/orangeA/{le vendeur sait\\ si c'est $> 60$},7.6/8/rougeA/{le vendeur\\ sait tout},10/20/vertA/{tous deux\\ savent tout}} {\fill[\c!65] (\x,0) rectangle (\x+1.7,\h); \node[etiq, anchor=south] at (\x+0.85,\h) {$\h$}; \node[etiq, anchor=north, align=center] at (\x+0.85,-0.6) {\t};}
+\end{tikzpicture}
+```
+
+Ce que l'échange rapporte, selon ce que chacun sait. Le pire est au milieu.
+
+:::
+
+On ne peut pas désapprendre. Mais on peut réduire l'écart par l'autre bout : informer **l'acheteur**, même grossièrement.
+
+::: {#prp-sr-categories}
+## Des catégories assez fines
+
+Les qualités d'une catégorie publique sont réparties à chances égales entre $m$ et $M$, et $v(\theta) = \theta + a$, avec $a > 0$. Si $M - m \le 2a$, toute la catégorie se vend. Sinon, le prix le plus élevé est $m + 2a$, et il ne se vend que les objets de qualité inférieure à ce prix.
+:::
+
+::: {.proof}
+Pour $p$ entre $m$ et $M$, $A(p) = \frac{m + p}2 + a$, et $A(p) \ge p$ équivaut à $p \le m + 2a$. Si $M \le m + 2a$, c'est vrai jusqu'en $M$ : au prix $A(M) \ge M$, tout se vend. Sinon, le plus grand prix qui convient est $m + 2a$.
+:::
+
+::: {#exm-sr-controle}
+## Trois étoiles suffisent
+
+Dans l'@exm-sr-soixante, un contrôle technique affiche si la voiture vaut plus ou moins de $40$. Que se vend-il ? Combien de catégories faut-il pour que tout se vende ?
+:::
+
+**Résolution.** *De $0$ à $40$* : largeur $40 = 2 \times 20$ : tout se vend, à $40$. *De $40$ à $100$* : le prix est $40 + 40 = 80$ ; les voitures de $40$ à $80$ se vendent. En tout, $80\,\%$. *Catégories* : de largeur $40$ au plus, il en faut au moins $\frac{100}{40} = 2{,}5$, donc trois.
+
+**Résultat.** Un seul seuil double les ventes. Trois catégories suffisent pour tout vendre : par exemple $0$–$40$, $40$–$80$ et $80$–$100$ (@fig-sr-categories). L'acheteur ignore toujours la qualité exacte. Il en sait **assez** pour que personne n'ait intérêt à partir.
+
+::: {#fig-sr-categories}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=1cm]
+  \foreach \y/\t in {2.4/{sans contrôle},1.2/{un seuil, $40$},0/{deux seuils}} \node[etiq, anchor=east] at (-2,\y+0.3) {\t};
+  \fill[vertA!65] (0,2.4) rectangle (40,3); \fill[grisA!18] (40,2.4) rectangle (100,3);
+  \fill[vertA!65] (0,1.2) rectangle (40,1.8); \fill[bleuA!55] (40,1.2) rectangle (80,1.8); \fill[grisA!18] (80,1.2) rectangle (100,1.8);
+  \fill[vertA!65] (0,0) rectangle (40,0.6); \fill[bleuA!55] (40,0) rectangle (80,0.6); \fill[orangeA!65] (80,0) rectangle (100,0.6);
+  \foreach \y in {0,1.2,2.4} \draw[draw=grisA] (0,\y) rectangle (100,\y+0.6); \draw[draw=grisA, line width=1.2pt] (40,1.1) -- (40,1.9); \draw[draw=grisA, line width=1.2pt] (40,-0.1) -- (40,0.7); \draw[draw=grisA, line width=1.2pt] (80,-0.1) -- (80,0.7);
+  \node[etiq, text=white] at (20,2.7) {vendues à $40$}; \node[etiq] at (70,2.7) {gardées}; \node[etiq, text=white] at (20,1.5) {$40$}; \node[etiq, text=white] at (60,1.5) {$80$}; \node[etiq] at (90,1.5) {gardées}; \node[etiq, text=white] at (20,0.3) {$40$}; \node[etiq, text=white] at (60,0.3) {$80$}; \node[etiq, text=white] at (90,0.3) {$110$};
+  \foreach \x in {0,20,...,100} \node[etiq, anchor=north] at (\x,-0.15) {$\x$}; \node[etiq, anchor=west] at (102,2.7) {$40\,\%$}; \node[etiq, anchor=west] at (102,1.5) {$80\,\%$}; \node[etiq, anchor=west] at (102,0.3) {$100\,\%$};
+\end{tikzpicture}
+```
+
+Chaque catégorie est un petit marché. Les nombres dans les barres sont les prix.
+
+:::
+
+## Attendre {#sec-sr-attendre}
+
+Celui qui a une très bonne voiture ne peut pas le prouver. Mais il peut **ne pas être pressé**. Il a moins à perdre à la garder un peu.
+
+::: {#def-sr-dates}
+## Deux dates
+
+Le marché ouvre deux fois, aux dates $1$ et $2$. Un gain reçu à la date $2$ compte $\delta$ fois moins, avec $0 \le \delta < 1$. À chaque date, le prix est la valeur moyenne, pour un acheteur, de ce qui est vendu à cette date. Chaque vendeur choisit la date qui lui rapporte le plus, ou garde son objet.
+:::
+
+::: {#prp-sr-temps}
+## Les moins bons d'abord
+
+Si l'on vend aux deux dates, tout ce qui est vendu à la date $1$ est de qualité inférieure ou égale à ce qui est vendu à la date $2$, et le prix monte d'une date à l'autre.
+:::
+
+::: {.proof}
+Un vendeur préfère la date $1$ si $p_1 - \theta \ge \delta\,(p_2 - \theta)$, soit $(1 - \delta)\,\theta \le p_1 - \delta\,p_2$ : c'est vrai pour les qualités inférieures à un certain seuil. Et si l'on avait $p_1 \ge p_2$, tout vendeur qui gagne quelque chose à vendre à la date $2$ gagnerait davantage à la date $1$ : il ne vendrait pas à la date $2$.
+:::
+
+Attendre est donc une façon de **parler**. Celui qui attend dit : « Je peux me permettre de la garder. » Celui dont la voiture ne vaut rien ne le peut pas.
+
+::: {#exm-sr-attendre}
+## Plus de ventes, moins de gain
+
+Dans l'@exm-sr-soixante, on ajoute une seconde date, avec $\delta = 0{,}25$. Qui vend, quand, et à quel prix ? Comparer le gain de l'échange à celui d'une seule date.
+:::
+
+**Résolution.** Soit $x$ la qualité qui hésite entre les deux dates. *Date $1$* : il se vend de $0$ à $x$, donc $p_1 = \frac x2 + 20$. *Date $2$* : de $x$ jusqu'à $p_2$, donc $p_2 = \frac{x + p_2}2 + 20$, soit $p_2 = x + 40$. *Hésitation* : $p_1 - x = \delta\,(p_2 - x)$, soit $20 - \frac x2 = 0{,}25 \times 40 = 10$. Donc $x = 20$, $p_1 = 30$ et $p_2 = 60$.
+
+*Gain.* $0{,}2 \times 20 + 0{,}25 \times 0{,}4 \times 20 = 4 + 2 = 6$.
+
+**Résultat.** Soixante voitures sur cent se vendent, au lieu de quarante. Et pourtant, le gain **baisse**, de $8$ à $6$ (@fig-sr-dates). Des voitures de qualité $20$ à $40$, que l'on vendait tout de suite, attendent maintenant, pour ne pas être prises pour les pires. Leur attente est une perte sèche. Le nombre des ventes est un mauvais juge de la santé d'un marché.
+
+::: {#fig-sr-dates}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=1cm]
+  \foreach \y/\t in {1.3/{une date},0/{deux dates}} \node[etiq, anchor=east] at (-2,\y+0.35) {\t};
+  \fill[vertA!70] (0,1.3) rectangle (40,2); \fill[grisA!18] (40,1.3) rectangle (100,2); \fill[vertA!70] (0,0) rectangle (20,0.7); \fill[orangeA!60] (20,0) rectangle (60,0.7); \fill[grisA!18] (60,0) rectangle (100,0.7);
+  \foreach \y in {0,1.3} \draw[draw=grisA] (0,\y) rectangle (100,\y+0.7);
+  \node[etiq, text=white] at (20,1.65) {tout de suite, à $40$}; \node[etiq] at (70,1.65) {gardées}; \node[etiq, text=white] at (10,0.35) {à $30$}; \node[etiq, text=white] at (40,0.35) {plus tard, à $60$}; \node[etiq] at (80,0.35) {gardées};
+  \foreach \x in {0,20,40,60,80,100} \node[etiq, anchor=north] at (\x,-0.05) {$\x$}; \node[etiq, anchor=west] at (102,1.65) {gain : $8$}; \node[etiq, anchor=west] at (102,0.35) {gain : $4 + 2$};
+\end{tikzpicture}
+```
+
+Avec une seconde date, on vend jusqu'à $60$, mais les qualités de $20$ à $60$ attendent.
+
+:::
+
+::: {#prp-sr-attente-coute}
+## Une seconde date ne rattrape rien
+
+Dans l'@exm-sr-attendre, avec un $\delta$ quelconque, le gain de l'échange est $8\,(1 - \delta)$ si $\delta \le \frac12$, et $8\,\delta$ si $\delta \ge \frac12$. Il est toujours au plus égal à $8$, ce que donne une seule date.
+:::
+
+::: {.proof}
+*$\delta \le \frac12$.* L'hésitation donne $20 - \frac x2 = 40\,\delta$, donc $x = 40 - 80\,\delta \ge 0$. Le gain est $\frac{20}{100}\,\big(x + \delta \times 40\big) = 0{,}2\,(40 - 40\,\delta) = 8\,(1 - \delta)$.
+
+*$\delta \ge \frac12$.* Plus personne ne vend à la date $1$. Une voiture offerte à cette date serait prise pour la pire, et payée $20$ au plus ; or, même une voiture sans valeur rapporte davantage à la date $2$, puisque $40\,\delta \ge 20$. La date $2$ est alors le marché de l'@exm-sr-quarante, et son gain compte $\delta$ fois : $8\,\delta$.
+:::
+
+::: {#exm-sr-patients}
+## Des vendeurs presque patients
+
+Que se passe-t-il si $\delta = 0{,}9$ ? Un maire propose d'interdire la revente après la première date. Est-ce une bonne idée ?
+:::
+
+**Résolution.** Rien ne se vend à la date $1$ ; quarante voitures sur cent, à la date $2$. Gain : $7{,}2$. Avec l'interdiction : $8$.
+
+**Résultat.** Ici, l'interdiction rapporte. Mais elle demande que l'on y croie : une fois la date $1$ passée, il reste de bonnes voitures, et tout le monde a envie de rouvrir le marché. Janssen et Roy ont étudié un marché qui ouvre autant de fois que l'on veut : toutes les qualités finissent par se vendre, et le dommage est **tout entier** dans l'attente.
+
+## Intervenir sans en savoir plus {#sec-sr-intervenir}
+
+Le marché laisse perdre des échanges utiles. Une autorité peut-elle faire mieux ? Tout dépend de ce qu'elle sait. Si elle connaît les qualités, c'est facile : elle les affiche. Mais si elle les connaissait, les acheteurs pourraient les connaître aussi. Supposons donc qu'elle n'en sache **pas plus qu'eux**.
+
+::: {#def-sr-intervention}
+## Une intervention
+
+L'autorité ne connaît pas les qualités. Elle annonce deux sommes : $s$, versée à qui lui cède son objet, et $b$, versée à qui le garde. Chaque vendeur choisit. Elle revend les objets aux acheteurs, au plus à leur valeur moyenne. Elle n'apporte **pas d'argent** si ses recettes couvrent ses dépenses. C'est une **amélioration** par rapport au marché si aucun vendeur ni aucun acheteur n'y perd, et si l'un au moins y gagne.
+:::
+
+Pourquoi deux sommes seulement ? Parce que deux vendeurs qui cèdent tous deux leur objet doivent recevoir la même chose : sinon, celui qui reçoit moins se ferait passer pour l'autre. (On ne considère pas de tirage au sort entre les vendeurs.)
+
+::: {#thm-sr-intervention}
+## Ce que l'on ne peut pas promettre
+
+Si le marché est à son équilibre le plus élevé $p^*$, ou s'il est vide, aucune intervention sans apport d'argent n'est une amélioration.
+:::
+
+::: {.proof}
+Supposons qu'aucun vendeur ni aucun acheteur ne perde. Posons $r = s - b$ : un vendeur cède son objet si $s - \theta \ge b$, soit $\theta \le r$. Les recettes sont au plus $F(r)\,A(r)$ ; les dépenses, $F(r)\,s + (1 - F(r))\,b = F(r)\,r + b$. Il faut donc
+$$F(r)\,\big(A(r) - r\big) \ \ge\ b. \qquad (\star)$$
+
+*Marché non vide.* Au marché, un vendeur de qualité $\theta$ gagne $\max(0,\ p^* - \theta)$, et les acheteurs $0$.
+
+Si personne ne cède son objet, $(\star)$ donne $b \le 0$. Comme aucun vendeur ne perd, $b = 0$, et personne ne gagne rien : ce n'est pas une amélioration. Sinon, un vendeur au moins cède son objet. Prenons-en un dont la qualité est au plus $r$ et au plus $p^*$. Il gagne $s - \theta$, et gagnait $p^* - \theta$ : donc $s \ge p^*$, soit $b \ge p^* - r$.
+
+- *Si $r = p^*$* : $A(r) = r$, et $(\star)$ donne $b \le 0$. Donc $b = 0$ et $s = p^*$ : c'est le marché.
+- *Si $r < p^*$* : $A(r) \le A(p^*) = p^*$, et $(\star)$ donne $b \le F(r)\,(p^* - r)$. Comme $b \ge p^* - r > 0$, il faut $F(r) = 1$ : tous cèdent leur objet, pour $s \le A(r) \le p^*$. Donc $s = p^*$ : chacun reçoit ce que donnait le marché.
+- *Si $r > p^*$* : $A(r) < r$ d'après le @thm-sr-existence, et $(\star)$ donne $b < 0$. Un vendeur qui garderait son objet y perdrait : tous le cèdent donc, même le meilleur, et $s \ge \theta_{\max}$. Au prix $s$, tout est offert, et les recettes doivent suffire : $A(s) \ge s$. Donc $s \le p^*$, et $s = p^*$ : là encore, c'est le marché.
+
+Dans les trois cas, les acheteurs paient ce qu'ils reçoivent : eux non plus n'ont rien gagné.
+
+*Marché vide.* Tous les vendeurs gardaient leur objet. Si quelqu'un le cède, $A(r) < r$, donc $b < 0$ : comme plus haut, tous le cèdent, avec $s \ge \theta_{\max}$ et $A(s) \ge s$. Le marché n'était donc pas vide. C'est exclu : personne ne cède rien, $b = 0$, et rien n'a changé.
+:::
+
+Le théorème ne dit pas que le marché va bien. Il dit que l'on ne corrigera pas **ce** défaut par une simple règle de prix, sans que quelqu'un paie, ou sans que quelqu'un apprenne quelque chose. Comparer le marché à un monde où tout serait connu ne prouve rien contre lui : ce monde-là n'est pas à notre disposition.
+
+::: {#exm-sr-coordonner}
+## Quand une simple annonce suffit
+
+Le marché de l'@exm-sr-trois est à son équilibre le plus **bas**, $40$. Une autorité qui ne connaît pas les qualités peut-elle améliorer le sort de tous ?
+:::
+
+**Résolution.** Elle annonce qu'elle achète à $60$ tout ce qu'on lui apporte, et le revend à $60$. Les deux premières qualités viennent, et valent $60$ en moyenne. Elle ne perd rien.
+
+**Résultat.** Oui, et tous les vendeurs des deux premières qualités y gagnent. Le théorème ne s'applique pas : le marché n'était pas à son meilleur équilibre. L'autorité n'a pas eu besoin d'en savoir plus. Il lui a suffi de faire **croire** à un prix plus élevé, et il est devenu juste.
+
+::: {#exm-sr-tout}
+## Vendre aussi les meilleures
+
+Dans le même marché, à $60$, la troisième qualité reste invendue, alors qu'elle vaudrait $20$ de plus à un acheteur. Que coûterait de la faire venir ?
+:::
+
+**Résolution.** Il faut un prix d'au moins $90$ pour tous. L'ensemble vaut $76{,}7$ : on perd $13{,}3$ par objet. On gagne $20$ sur un objet sur trois, soit $6{,}7$ par objet.
+
+**Résultat.** L'autorité doit apporter $13{,}3$ pour créer $6{,}7$. Le reste n'est pas perdu : il va aux vendeurs, surtout à ceux des **moins bons** objets, qui passent de $60$ à $90$. On ne peut pas payer les bons sans payer aussi les autres.
+
+Il arrive que l'on accepte de payer. En 2008, des marchés de titres financiers se sont arrêtés, et des États ont cherché à les faire repartir. Tirole a étudié la meilleure façon de s'y prendre. Il faut retirer du marché ce qu'il a de **pire**, en le payant trop cher, et laisser le reste se vendre seul.
+
+::: {#prp-sr-rachat}
+## Racheter les moins bons
+
+Les qualités vont de $0$ à $h$, à chances égales, et $v(\theta) = \theta + a$. L'autorité rachète les objets de qualité $0$ à $t$, avec $t + 2a \le h$, et les revend à leur valeur moyenne. Le prix du marché passe de $2a$ à $t + 2a$, et c'est aussi ce qu'elle doit payer. L'échange crée $\frac{a\,t}h$ de plus ; l'autorité perd $\frac{t\,(t/2 + a)}h$, toujours davantage ; les vendeurs gagnent la somme des deux.
+:::
+
+::: {.proof}
+*Prix.* Sur le marché, il reste les qualités à partir de $t$ : d'après la @prp-sr-categories, avec $m = t$, le prix est $t + 2a$. Un vendeur n'ira chez l'autorité que si elle paie autant. *Échange.* On vend jusqu'à $t + 2a$ au lieu de $2a$ : $\frac th$ objets de plus, qui créent $a$ chacun. *Perte de l'autorité.* Elle paie $t + 2a$ ce qui vaut $\frac t2 + a$, pour $\frac th$ objets : $\frac th\,\big(\frac t2 + a\big)$, qui dépasse $\frac{at}h$. *Vendeurs.* Les acheteurs gagnent toujours $0$ : ce que l'échange crée et ce que l'autorité perd va aux vendeurs.
+:::
+
+(À prix égal, pourquoi les moins bons iraient-ils chez l'autorité ? Il suffit que la vente y soit un peu plus sûre. Un vendeur gagne $p - \theta$ : ce sont les moins bons qui perdraient le plus à manquer une vente.)
+
+::: {#exm-sr-rachat}
+## Vingt voitures achetées trop cher
+
+Dans l'@exm-sr-soixante, l'État rachète les vingt pour cent de voitures les moins bonnes. À quel prix ? Que se passe-t-il ?
+:::
+
+**Résolution.** Avec $t = 20$, $a = 20$, $h = 100$ : le prix est $60$. Ces voitures valent $30$ pour un acheteur : l'État perd $30$ sur chacune, soit $6$ par voiture du marché. Les voitures de $20$ à $60$ se vendent maintenant entre particuliers.
+
+**Résultat.** L'échange crée $12$ au lieu de $8$ : $+4$. L'État perd $6$, et les vendeurs gagnent $10$ (@fig-sr-rachat). Pour quelqu'un qui compte tout ensemble, c'est un progrès. Mais l'argent est allé pour une bonne part à ceux qui vendaient le pire. Ce n'est pas une erreur de conception : c'est le **prix** de l'information que l'on n'a pas.
+
+::: {#fig-sr-rachat}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=1cm]
+  \foreach \y/\t in {1.3/{sans l'État},0/{avec l'État}} \node[etiq, anchor=east] at (-2,\y+0.35) {\t};
+  \fill[vertA!70] (0,1.3) rectangle (40,2); \fill[grisA!18] (40,1.3) rectangle (100,2); \fill[violetA!60] (0,0) rectangle (20,0.7); \fill[vertA!70] (20,0) rectangle (60,0.7); \fill[grisA!18] (60,0) rectangle (100,0.7);
+  \foreach \y in {0,1.3} \draw[draw=grisA] (0,\y) rectangle (100,\y+0.7);
+  \node[etiq, text=white] at (20,1.65) {marché, à $40$}; \node[etiq] at (70,1.65) {gardées}; \node[etiq, text=white] at (10,0.35) {État, à $60$}; \node[etiq, text=white] at (40,0.35) {marché, à $60$}; \node[etiq] at (80,0.35) {gardées};
+  \foreach \x in {0,20,40,60,80,100} \node[etiq, anchor=north] at (\x,-0.05) {$\x$}; \node[etiq, anchor=west] at (102,1.65) {gain : $8$}; \node[etiq, anchor=west, align=left] at (102,0.35) {gain : $12$\\ perte de l'État : $6$};
+\end{tikzpicture}
+```
+
+En rachetant les moins bonnes, on rend confiance dans les autres.
+
+:::
+
+::: {#fig-sr-orgintervenir}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=60mm] (a) {Des échanges utiles n'ont pas lieu};
+  \node[decision, below=of a] (b) {Peut-on informer\\ les acheteurs ?};
+  \node[decision, below=of b] (c) {Le marché est-il à\\ son équilibre le plus haut ?};
+  \node[decision, below=of c] (d) {Quelqu'un est-il\\ prêt à payer ?};
+  \node[boite=rougeA, text width=60mm, below=of d] (e) {\textbf{S'abstenir}, et le dire :\\ on ne peut aider les uns sans nuire à d'autres};
+  \node[boite=vertA, text width=44mm, right=of b] (r1) {\textbf{Contrôler, afficher} :\\ quelques catégories suffisent};
+  \node[boite=vertA, text width=44mm, right=of c] (r2) {\textbf{Annoncer} un prix\\ plus élevé, et s'y tenir};
+  \node[boite=orangeA, text width=44mm, right=of d] (r3) {\textbf{Retirer les pires},\\ ou subventionner ;\\ compter ce que cela coûte};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- node[etiq, left] {oui} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (c) -- node[etiq, above] {non} (r2); \draw[fleche] (d) -- node[etiq, above] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : faut-il intervenir ?
+
+:::
+
+La @fig-sr-orgintervenir range ces cas.
+
+::: {.portrait nom="Jean Tirole" dates="né en 1953" lieux="Troyes, Paris, Cambridge (Massachusetts), Toulouse" initiales="JT" image="images/portraits/tirole.jpg" index="Tirole, Jean"}
+**L'ingénieur des marchés.** Né à Troyes, il entre à l'École polytechnique en 1973, puis à l'École des ponts et chaussées. Il suit son premier cours d'économie à vingt et un ans, et y voit de quoi réunir la rigueur et l'étude des sociétés. Il soutient sa thèse au MIT en 1981, y enseigne de 1984 à 1991, puis rejoint Toulouse. Il reçoit seul le prix Nobel d'économie en 2014, pour son analyse du pouvoir de marché et de la façon de le réguler.
+
+**Lien avec le chapitre.** Son étude de 2012 vient après la crise financière. Elle demande comment dépenser le moins possible pour qu'un marché gelé reparte, quand celui qui paie n'en sait pas plus que les autres. La réponse est de ne pas tout racheter : seulement assez pour que la confiance revienne.
+
+::: {.plusloin}
+@Tirole2012 ; son récit pour la fondation Nobel [@NobelTirole].
+:::
+:::
+
+## Quand c'est l'acheteur qui sait {#sec-sr-assurance}
+
+Retournons tout. C'est maintenant l'**acheteur** qui en sait plus, et le vendeur qui ignore ce que lui coûtera la vente.
+
+::: {#def-sr-assurance}
+## Un marché d'assurance
+
+Chaque client a un risque $x$ de perdre $100$, qu'il connaît. L'assurer coûte $100\,x$ en moyenne à l'assureur, qui ne connaît que la répartition des risques. Le client est prêt à payer $w(x) \ge 100\,x$ pour être assuré, où $w$ est une fonction strictement croissante. Au prix $P$, il s'assure si $w(x) \ge P$. On note $C(P)$ le coût moyen de ceux qui s'assurent. Un prix est un **équilibre** si $C(P) = P$ ; le marché est **vide** si $C(P) > P$ à tout prix où quelqu'un s'assure.
+:::
+
+::: {#prp-sr-assurance}
+## Le même marché, dans un miroir
+
+1. $C(P)$ augmente avec $P$ (au sens large) : quand l'assurance devient plus chère, ce sont les **moins** risqués qui partent.
+2. S'il existe un prix où quelqu'un s'assure et où $C(P) \le P$, le plus bas de ces prix est un équilibre, et c'est le meilleur pour tous. Sinon, le marché est vide.
+:::
+
+::: {.proof}
+*1.* Quand $P$ augmente, ceux qui partent ont une disposition à payer plus faible, donc un risque plus faible, que ceux qui restent. Retirer les moins risqués ne fait pas baisser la moyenne.
+
+*2.* C'est la preuve du @thm-sr-existence, en renversant les inégalités : la borne inférieure $P^*$ des prix où $C(P) \le P$ est encore atteinte, et si l'on avait $C(P^*) < P^*$, le prix $P' = C(P^*)$, plus bas, conviendrait aussi. (Au prix $P'$, il s'assure au moins autant de monde qu'à $P^*$.) Un client préfère toujours payer moins, et l'assureur gagne $0$ à tout équilibre.
+:::
+
+Pour les voitures, le bon équilibre est le plus cher. Pour l'assurance, c'est le moins cher. Dans les deux cas, c'est celui où il y a **le plus de monde**.
+
+::: {#exm-sr-moitie}
+## La moitié prudente s'en va
+
+Les risques vont de $0$ à $1$, à chances égales. Chacun paierait une fois et demie sa perte moyenne : $w(x) = 150\,x$. Trouver l'équilibre. Qui s'assure ?
+:::
+
+**Résolution.** Au prix $P$, s'assurent ceux dont le risque est au moins $\frac P{150}$. Leur risque moyen est $\frac12\left(1 + \frac P{150}\right)$, et leur coût $C(P) = 50 + \frac P3$. L'équation $C(P) = P$ donne $P = 75$.
+
+**Résultat.** Seule la moitié la **plus** risquée est assurée (@fig-sr-assurance). Au prix moyen de $50$, qui suffirait si tous restaient, les moins risqués s'en vont déjà, et l'assureur perd. Il monte son prix ; d'autres s'en vont. C'est la descente de l'@exm-sr-descente, en montant.
+
+::: {#fig-sr-assurance}
+
+```{=latex}
+\begin{tikzpicture}[x=0.066cm, y=0.047cm]
+  \draw[axe] (0,0) -- (160,0) node[right, etiq] {prix $P$}; \draw[axe] (0,0) -- (0,122) node[above, etiq] {coût moyen};
+  \foreach \y in {50,75,100} {\draw (-1,\y) -- (1,\y); \node[etiq, anchor=east] at (-2,\y) {$\y$};} \foreach \x in {50,75,150} {\node[etiq, anchor=north] at (\x,-1) {$\x$};}
+  \draw[draw=grisA, line width=1.1pt, dashed] (0,0) -- (116,116); \draw[draw=violetA, line width=1.8pt] (0,50) -- (150,100);
+  \draw[draw=orangeA, line width=1pt, ->] (50,50) -- (50,66.7); \draw[draw=orangeA, line width=1pt, ->] (50,66.7) -- (66.7,66.7); \draw[draw=orangeA, line width=1pt] (66.7,66.7) -- (66.7,72.2) -- (72.2,72.2);
+  \draw[repere] (75,0) -- (75,75) -- (0,75); \draw[repere] (50,0) -- (50,50) -- (0,50); \node[pt=rougeA, inner sep=2.4pt] at (75,75) {};
+  \node[etiq, text=violetA, anchor=west] at (112,80) {$C(P)$}; \node[etiq, anchor=east] at (103,107) {prix}; \node[etiq, text=rougeA, anchor=north west] at (77,73) {équilibre : la moitié assurée};
+\end{tikzpicture}
+```
+
+Le coût moyen de ceux qui s'assurent monte avec le prix.
+
+:::
+
+::: {#exm-sr-petite}
+## Peu d'aversion, presque plus d'assurance
+
+Chacun paierait seulement $10$ de plus que sa perte moyenne : $w(x) = 100\,x + 10$. Que devient le marché ?
+:::
+
+**Résolution.** S'assurent ceux dont le risque est au moins $\frac{P - 10}{100}$. $C(P) = 50\left(1 + \frac{P - 10}{100}\right) = 45 + \frac P2 = P$ donne $P = 90$.
+
+**Résultat.** Le prix est $90$, pour une perte de $100$ ; seuls les vingt pour cent les plus risqués s'assurent. Quelqu'un dont le risque est de $0{,}5$ paierait $60$, coûterait $50$, et ne trouve rien. L'assureur n'a pas tort de refuser de baisser son prix : à $60$, il perdrait de l'argent.
+
+Hendren a étudié une condition de ce type, plus générale, pour des contrats de toutes sortes. Quand elle n'est remplie pour aucun, l'assureur ne monte pas son prix : il **refuse** le client. Les chapitres 6 et 7 partiront de là : que peut-on faire de mieux que d'afficher un prix ?
+
+## Regards et données {#sec-sr-regards}
+
+::: {.donnees titre="Deux vendeurs, deux raisons de vendre"}
+David Genesove a eu une idée simple pour chercher le phénomène [@Genesove1993]. Aux États-Unis, deux sortes de concessionnaires revendent des voitures aux enchères. Ceux qui vendent aussi du **neuf** se débarrassent d'une grande partie des voitures reprises, bonnes ou mauvaises. Ceux qui ne vendent que de l'**occasion** gardent plutôt les bonnes pour leurs clients. À l'enchère, un acheteur devrait donc payer plus cher une voiture qui vient d'un vendeur de neuf.
+
+Il a relevé les prix de $893$ voitures vendues aux enchères pendant l'été 1989.
+
+| année de la voiture | écart de prix en faveur des vendeurs de neuf |
+|:------------------------|:-------------------------------------------------|
+| $1984$ | $+17\,\%$, significatif |
+| $1985$ | positif, non significatif |
+| $1986$ | légèrement négatif, non significatif |
+| $1987$ | $-8\,\%$, non significatif |
+| $1988$ | $+10\,\%$, non significatif ($34$ voitures) |
+| ensemble | $+3\,\%$, non significatif |
+
+**Lecture.** L'auteur parle d'indices **faibles**. L'effet n'apparaît nettement que pour les voitures les plus anciennes. Il rappelle que des travaux antérieurs, dont ceux d'Eric Bond sur des camionnettes, n'avaient trouvé, eux aussi, un effet que pour les véhicules âgés [@Bond1982].
+:::
+
+::: {.donnees titre="Des clients que l'on refuse"}
+Aux États-Unis, des assureurs refusent des clients au vu de caractéristiques visibles, souvent signes d'un risque élevé. Pourquoi ne pas leur proposer un prix plus élevé ? Nathaniel Hendren a cherché la réponse sur trois marchés : l'assurance dépendance, l'invalidité et l'assurance-vie [@Hendren2013]. Il compare ce que les gens disent eux-mêmes de leur risque à ce que l'assureur peut observer.
+
+**Ce qu'il trouve.** Ceux que l'on refuserait savent sur leur propre risque beaucoup de choses que l'assureur ignore. Et ils en savent **assez** pour qu'aucun contrat ne soit rentable.
+
+**Lecture.** C'est le second cas de la @prp-sr-assurance. Il est plus parlant que les voitures : on n'y mesure pas des prix, mais une **absence**.
+:::
+
+::: {.critique titre="Où sont les marchés vides ?"}
+**Un remède déjà en place.** Si les voitures d'occasion se vendent, c'est peut-être que la théorie est fausse. C'est peut-être aussi que tout, autour d'elles, a été construit pour y répondre : garanties, contrôles, concessionnaires qui tiennent à leur nom. Genesove lit d'ailleurs ainsi son propre résultat : il teste si ces institutions **suffisent**. On ne juge pas un parapluie en constatant que les gens sont secs.
+
+**Un biais de regard.** Un marché qui a disparu ne figure dans aucune base de données. On étudie ceux qui ont survécu. L'étude de Hendren est rare en ce qu'elle interroge ceux qui n'ont **pas** pu échanger.
+
+**Et la bonne foi ?** Dans le modèle, le vendeur se tait. Un vendeur réel peut dire ce qui ne va pas, par honnêteté, ou parce que la loi l'y oblige. Le chapitre 5 commence là : que se passe-t-il quand celui qui sait peut **montrer** ?
+:::
+
+## Sur ordinateur {#sec-sr-numerique}
+
+### Le prix le plus élevé
+
+La preuve du @thm-sr-existence donne une méthode. On part d'un prix trop élevé, et l'on remplace sans cesse le prix par la valeur moyenne de ce qu'il attire. On s'arrête au premier équilibre rencontré : le plus haut. En partant du bas, on trouve le plus bas.
+
+```{r}
+#| label: sr-equilibre-r
+# theta : qualités pour les vendeurs ; v : valeurs pour l'acheteur
+A <- function(p, theta, v) if (any(theta <= p)) mean(v[theta <= p]) else 0
+descendre <- function(p, theta, v) {
+  repeat { q <- A(p, theta, v); if (abs(q - p) < 1e-6) return(q); p <- q }
+}
+voitures <- (1:1e5 - 0.5) / 1000       # de 0 à 100, à chances égales
+round(Reduce(function(p, i) A(p, voitures, voitures + 20), 1:5, 70,
+             accumulate = TRUE), 1)
+# attendu : 70 55 47.5 43.8 41.9 40.9
+round(descendre(120, voitures, voitures + 20), 1)
+# attendu : 40
+
+# trois qualités : en partant du haut, puis du bas
+trois <- c(20, 50, 90); val <- c(40, 80, 110)
+c(descendre(110, trois, val), descendre(20, trois, val))
+# attendu : 60 40
+
+# une valeur de 1,6 theta, et deux répartitions
+rares <- voitures; frequentes <- 100 * sqrt(voitures / 100)
+round(c(descendre(160, rares, 1.6 * rares),
+        descendre(160, frequentes, 1.6 * frequentes)), 1)
+# attendu : 0 106.7
+
+# catégories publiques : part vendue
+part <- function(coupes) {
+  k <- cut(voitures, c(0, coupes, 100))
+  mean(unlist(tapply(voitures, k, function(t)
+    t <= descendre(120, t, t + 20) + 1e-3)))
+}
+round(c(part(NULL), part(40), part(c(40, 80))), 2)
+# attendu : 0.4 0.8 1
+```
+
+### Attendre, racheter, s'assurer
+
+Pour les deux dates, on ne se sert pas de la formule : chaque vendeur choisit sa date, on recalcule les prix, et l'on recommence jusqu'à ce que plus personne ne change d'avis.
+
+```{python}
+#| label: sr-dates-python
+import numpy as np
+t = (np.arange(200000) + 0.5) / 2000   # qualités, de 0 à 100
+a = 20
+
+def dates(d, tours=4000):              # deux dates, patience d
+    p1, p2 = 40.0, 60.0
+    for _ in range(tours):
+        g1, g2 = p1 - t, d * (p2 - t)
+        un = (g1 >= g2) & (g1 >= 0); deux = ~un & (g2 >= 0)
+        # si personne ne vient : on croit voir la pire de celles qui restent
+        q1 = t[un].mean() + a if un.any() else a
+        q2 = t[deux].mean() + a if deux.any() else a
+        p1, p2 = p1 + 0.05 * (q1 - p1), p2 + 0.05 * (q2 - p2)
+    gain = a * (un.mean() + d * deux.mean())
+    return [float(round(x, 1)) for x in
+            (p1, p2, 100 * (un | deux).mean(), gain)]
+
+print(dates(0.25))                     # attendu : 30 60 60 6
+print(dates(0.4), dates(0.9)[2:])      # attendu : 24 48 48 4.8 40 7.2
+
+def rachat(x):                         # l'autorité prend les qualités sous x
+    reste = t[t >= x]; p = 150.0
+    for _ in range(200): p = reste[reste <= p].mean() + a
+    perte = np.sum(p - (t[t < x] + a)) / len(t)
+    return [float(round(z, 1)) for z in (p, a * (t <= p).mean(), perte)]
+
+print(rachat(0), rachat(20), rachat(40))
+# attendu : 40 8 0 60 12 6 80 16 16
+
+x = t / 100                            # risques, de 0 à 1
+def assurance(w, P=1.0):               # on part d'un prix très bas
+    for _ in range(500): P = 100 * x[w >= P].mean()
+    return round(float(P), 1), round(float((w >= P).mean()), 2)
+print(assurance(150 * x), assurance(100 * x + 10))
+# attendu : 75 0.5 90 0.2
+```
+
+**Ce que montrent les nombres.** Sans connaître aucune formule, des vendeurs qui choisissent chacun de leur côté retombent sur les prix calculés à la main.
+
+## Synthèse {#sec-sr-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Un prix choisit ce qu'il attire** : $A(p) = \mathrm{E}[v(\theta) \mid \theta \le p]$ augmente avec $p$.
+- **Équilibre** : $A(p) = p$. Il en existe toujours un, sauf si le marché est vide, ce qui demande que le pire objet n'intéresse personne.
+- **Plusieurs équilibres** : le prix le plus élevé est le meilleur pour tous. La concurrence entre acheteurs y conduit.
+- **L'écart, non l'ignorance** : si personne ne sait, tout se vend. Quelques catégories publiques suffisent souvent.
+- **Attendre** prouve quelque chose, et coûte plus qu'il ne rapporte.
+- **Intervenir** sans rien savoir de plus et sans payer : impossible sans nuire à quelqu'un, si le marché est à son meilleur équilibre.
+- **L'assurance** est le même marché dans un miroir : ce sont les prudents qui s'en vont.
+:::
+
+La @fig-sr-demonstrations montre l'ordre des démonstrations, et le @tbl-sr-methodes rassemble les méthodes.
+
+::: {#fig-sr-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=bleuA, text width=37mm] (a1) {\textbf{Le prix fait}\\ la qualité};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Un équilibre},\\ ou rien};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Le pire}\\ se vend toujours};
+  \node[boite=bleuA, text width=37mm, below=of a1] (a2) {\textbf{Le meilleur}\\ pour tous};
+  \node[boite=violetA, text width=37mm, below=of b1] (b2) {\textbf{Ce que l'on ne peut}\\ pas promettre};
+  \node[boite=rougeA, text width=37mm, below=of c1] (c2) {\textbf{L'assurance}\\ (même preuve)};
+  \node[boite=orangeA, text width=37mm, below=of a2] (a3) {\textbf{Des catégories}\\ assez fines};
+  \node[boite=violetA, text width=37mm, below=of b2] (b3) {\textbf{Racheter}\\ les moins bons};
+  \node[boite=bleuA, text width=37mm, below=of c2] (c3) {\textbf{La concurrence}\\ choisit};
+  \node[boite=orangeA, text width=37mm, below=of a3] (a4) {\textbf{Les moins bons}\\ d'abord};
+  \node[boite=orangeA, text width=37mm, below=of b3] (b4) {\textbf{Une seconde date}\\ ne rattrape rien};
+  \node[boite=orangeA, text width=37mm, below=of c3] (c4) {\textbf{Personne ne sait}};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (b1) -- (b2); \draw[fleche] (a3) -- (b3); \draw[fleche] (a4) -- (b4); \draw[fleche] (b1) -- (c2);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les trois résultats sans flèche se démontrent directement.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Que vaut ce que l'on me propose ? | La moyenne sous $p$ (@exm-sr-soixante) | `A()` |
+| Quel prix ? | Résoudre $A(p) = p$, garder le plus grand (@exm-sr-quarante) | `descendre()` |
+| Combien de catégories ? | Des largeurs d'au plus $2a$ (@exm-sr-controle) | `part()` |
+| Qui attend, et que perd-on ? | Chercher celui qui hésite (@exm-sr-attendre) | `dates()` |
+| Que coûte un rachat ? | Le prix, puis la perte (@exm-sr-rachat) | `rachat()` |
+
+: Méthodes du chapitre {#tbl-sr-methodes}
+
+::: {.passerelles}
+- ***Microéconomie 1*, chapitre 12.** Deux qualités, et la garantie du vendeur.
+- ***Théorie des jeux*, chapitre 10.** Le diplôme : quand celui qui sait peut se signaler, à ses frais.
+- ***Microéconomie avancée*, chapitre 11.** Vendre à des inconnus : la même ignorance, avec un seul vendeur qui choisit ses règles.
+- **Chapitre 2.** Plusieurs équilibres : ce que je gagne à comparer dépend de ceux qui comparent.
+- **Chapitre 5.** Montrer : que prouve celui qui se tait, quand il aurait pu montrer ?
+- **Chapitres 6 et 7.** Trier les assurés, ou les obliger tous.
+- **Chapitre 9.** Prêter : quand un taux plus élevé attire les plus risqués.
+:::
+
+**Retour au problème.** *Pourquoi un marché peut-il se vider ?* Parce qu'un prix est aussi un tri. Celui qui baisse son offre pour se protéger des mauvais objets fait partir les bons, et rend sa méfiance juste. Il se vide rarement en entier : il se réduit au moins bon. Et la solution n'est pas toujours d'en savoir plus. Ce qui compte est l'**écart**. Un vendeur ignorant, un contrôle grossier, un prix annoncé avec assez de force peuvent suffire. Quand rien de cela n'est possible, il reste à payer, ou à reconnaître que l'on ne peut pas faire mieux.
+
+## Questions de compréhension {#sec-sr-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si une voiture sur le marché vaut $70$ en moyenne pour un acheteur, on ne risque rien à en offrir $60$. »
+
+*Réponse.* Faux. La moyenne de **toutes** les voitures n'est pas celle des voitures **à vendre** à $60$ (@exm-sr-soixante).
+
+**Question 2.** « Quand un bien ne se vend pas, il suffit d'en baisser le prix. »
+
+*Réponse.* Pas ici : un prix plus bas fait partir les meilleurs vendeurs, et ce qui reste vaut encore moins (@prp-sr-croissante).
+
+**Question 3.** « Les acheteurs préfèrent toujours l'équilibre où le prix est le plus bas. »
+
+*Réponse.* Faux. Ils paient chaque fois ce qu'ils reçoivent : tout leur est égal. Et les vendeurs préfèrent le plus élevé (@thm-sr-meilleur).
+
+**Question 4.** « Un vendeur mieux informé vend mieux. »
+
+*Réponse.* Faux, s'il est connu pour l'être (@exm-sr-heritage).
+
+**Question 5.** « Ce marché est en échec ; l'État doit donc pouvoir faire mieux. »
+
+*Réponse.* Cela ne suit pas. S'il n'en sait pas plus et n'apporte rien, il ne peut aider les uns sans nuire à d'autres (@thm-sr-intervention).
+
+**Question 6.** « Plus un marché fait de ventes, mieux il fonctionne. »
+
+*Réponse.* Faux : dans l'@exm-sr-attendre, on vend plus de voitures, et l'on y gagne moins.
+
+## Exercices corrigés {#sec-sr-exercices}
+
+Tous les nombres sont fictifs. « De $m$ à $M$ » veut dire : à chances égales entre $m$ et $M$. Un « bonus » $a$ veut dire $v(\theta) = \theta + a$. « L'équilibre », sans autre précision, est celui dont le prix est le plus élevé. Le gain de l'échange est compté par objet existant, vendu ou non. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Prix et qualité
+
+::: {#exr-sr-01}
+## Un bonus plus petit
+
+Qualités de $0$ à $100$, bonus $10$. Équilibre, part vendue, gain de l'échange ?
+:::
+
+**Solution.** $\frac p2 + 10 = p$ : $p = 20$. On vend $20\,\%$. Gain : $0{,}2 \times 10 = 2$, au lieu de $10$. En divisant le bonus par deux, on divise le gain par quatre : chaque vente rapporte moins, et il y en a moins.
+
+::: {#exr-sr-02}
+## Payer trop
+
+Dans l'@exm-sr-soixante, un acheteur s'entête à offrir $80$. Combien perd-il par voiture achetée ? Quelle part des vendeurs vient le voir ?
+:::
+
+**Solution.** $80\,\%$ des vendeurs viennent. $A(80) = 40 + 20 = 60$ : il perd $20$ par voiture.
+
+::: {#exr-sr-03}
+## Beaucoup de bonnes voitures
+
+Les qualités vont de $0$ à $100$, avec $F(p) = \left(\frac p{100}\right)^2$, et un bonus de $20$. Équilibre, part vendue, gain ? Comparer avec l'@exm-sr-quarante.
+:::
+
+**Solution.** La moyenne des qualités sous $p$ est $\frac23\,p$. $\frac23\,p + 20 = p$ donne $p = 60$. On vend $0{,}6^2 = 36\,\%$, pour un gain de $7{,}2$. Le prix est plus élevé qu'avant ($60$ contre $40$), mais il se vend un peu moins de voitures : il y en a peu qui valent moins de $60$. Un prix élevé n'est pas toujours signe d'un marché actif.
+
+::: {#exr-sr-04}
+## Rien au-dessous de quarante
+
+Qualités de $40$ à $100$, bonus $20$. Équilibre et part vendue ?
+:::
+
+**Solution.** $\frac{40 + p}2 + 20 = p$ : $p = 80$. On vend $\frac{40}{60} \approx 67\,\%$ des voitures.
+
+### L'équilibre
+
+::: {#exr-sr-05}
+## Le bonus qu'il faut
+
+Qualités de $0$ à $100$. À partir de quel bonus toutes les voitures se vendent-elles ?
+:::
+
+**Solution.** Il faut que l'ensemble vaille au moins ce que la meilleure voiture vaut pour son vendeur : $50 + a \ge 100$, soit $a \ge 50$. C'est beaucoup : l'acheteur doit estimer une voiture moyenne au double de ce qu'elle vaut pour son vendeur.
+
+::: {#exr-sr-06}
+## Un peu des deux
+
+$v(\theta) = 1{,}2\,\theta + 15$, qualités de $0$ à $100$. Équilibre ? Quelle part du gain possible réalise-t-on ?
+:::
+
+**Solution.** $A(p) = 0{,}6\,p + 15 = p$ : $p = 37{,}5$. L'échange d'une voiture crée $0{,}2\,\theta + 15$. *Au marché* : la qualité moyenne vendue est $18{,}75$, donc $0{,}375 \times (3{,}75 + 15) \approx 7{,}0$. *Possible* : $0{,}2 \times 50 + 15 = 25$. On en réalise $28\,\%$. Les échanges les plus utiles, ceux des meilleures voitures, sont ceux qui manquent.
+
+::: {#exr-sr-07}
+## Quatre qualités
+
+Quatre qualités également fréquentes valent $10$, $30$, $50$ et $70$ pour leur vendeur. Le bonus est $15$. Trouver tous les équilibres.
+:::
+
+**Solution.** Avec une, deux, trois ou quatre qualités, la valeur moyenne est $25$, $35$, $45$ ou $55$. *$p = 25$* : seule la première est offerte, et vaut $25$ : équilibre. *$p = 35$* : deux sont offertes ($10$ et $30$), et valent $35$ : équilibre. *$p = 45$* : il n'en vient toujours que deux, qui valent $35$ : non. *$p = 55$* : trois, qui valent $45$ : non. Deux équilibres, $25$ et $35$.
+
+::: {#exr-sr-08}
+## Un prix plancher
+
+Pour « protéger la qualité », un maire interdit de vendre une voiture moins de $50$, dans l'@exm-sr-soixante. Que se passe-t-il ?
+:::
+
+**Solution.** À $50$, il vient des voitures qui valent $25 + 20 = 45$ en moyenne. Personne n'en veut. À tout prix plus élevé, c'est pire. Le marché ferme : gain nul, au lieu de $8$. Un prix plus élevé améliore bien la qualité moyenne, mais pas assez pour se justifier.
+
+### Plusieurs équilibres
+
+::: {#exr-sr-09}
+## La troisième revient
+
+Dans l'@exm-sr-trois, la troisième qualité vaut maintenant $70$ pour son vendeur, et $90$ pour un acheteur. Trouver les équilibres et leurs gains.
+:::
+
+**Solution.** Les deux premiers, $40$ et $60$, sont toujours là : à ces prix, la troisième n'est pas offerte. À $70$, les trois le sont, et valent $\frac{40 + 80 + 90}3 = 70$ : troisième équilibre, où **tout** se vend. Gains : $6{,}7$ ; $16{,}7$ ; $\frac{20 + 30 + 20}3 = 23{,}3$, le maximum. Trois marchés possibles pour les mêmes gens et les mêmes objets.
+
+::: {#exr-sr-10}
+## Jusqu'où surenchérir ?
+
+Dans l'@exm-sr-relever, tous les autres acheteurs restent à $40$. Quel prix rapporte le plus à celui qui surenchérit ? Que gagne-t-il par objet acheté ?
+:::
+
+**Solution.** Il lui faut attirer les deux premières qualités : $50$ suffit, si l'on vend à prix égal. Il gagne $60 - 50 = 10$ par objet. Au-dessus, il paie plus pour les mêmes objets. À $90$, il les aurait tous, et perdrait $13{,}3$.
+
+::: {#exr-sr-11}
+## Une condition suffisante
+
+Montrer que si la valeur moyenne de **tous** les objets, pour un acheteur, est au moins $\theta_{\max}$, tout se vend à l'équilibre. La condition est-elle nécessaire ?
+:::
+
+**Solution.** Soit $p = \mathrm{E}[v(\theta)] \ge \theta_{\max}$. Tout est offert à ce prix, donc $A(p) = p$ : c'est un équilibre, et aucun n'est plus élevé, puisque $A$ ne dépasse pas cette moyenne. *Nécessaire* : oui aussi. Si tout se vend au prix $p$, on a $p \ge \theta_{\max}$, et $p = A(p) = \mathrm{E}[v(\theta)]$.
+
+### Ce que chacun sait
+
+::: {#exr-sr-12}
+## Au-dessus de cinquante
+
+Dans l'@exm-sr-soixante, le vendeur sait seulement si sa voiture est au-dessus ou au-dessous de $50$. Que se vend-il ? Quel est le gain ?
+:::
+
+**Solution.** Au-dessus, la qualité moyenne est $75 > 70$ : ils ne vendent pas. Au-dessous : valeur $25 + 20 = 45$. On vend la moitié des voitures, à $45$, pour un gain de $10$.
+
+::: {#exr-sr-13}
+## Un savoir sans dommage
+
+Toujours avec un seuil $x$ connu du vendeur seul, pour quels $x$ tout se vend-il ? Et avec un bonus de $40$ ?
+:::
+
+**Solution.** Il faut que ceux qui sont au-dessus acceptent le prix de l'ensemble : $\frac{x + 100}2 \le 50 + a$, soit $x \le 2a$. Avec $a = 20$ : $x \le 40$. Avec $a = 40$ : $x \le 80$. Plus il y a à gagner à l'échange, plus on peut supporter d'écart.
+
+::: {#exr-sr-14}
+## Combien d'étoiles ?
+
+Qualités de $0$ à $100$, bonus $10$. Combien de catégories publiques faut-il, au moins, pour que tout se vende ? Et avec un bonus $a$ quelconque ?
+:::
+
+**Solution.** Des largeurs de $20$ au plus : cinq catégories. En général, le plus petit entier au moins égal à $\frac{100}{2a} = \frac{50}a$. (Il en faut une seule dès que $a \ge 50$ : c'est l'@exr-sr-05.)
+
+::: {#exr-sr-15}
+## Où couper ?
+
+Avec un bonus de $20$, un contrôle affiche si la voiture vaut plus ou moins de $50$. Quelle part se vend ? Comparer avec le seuil $40$ de l'@exm-sr-controle.
+:::
+
+**Solution.** *De $0$ à $50$* : le prix est $40$, et $40$ voitures sur cent se vendent. *De $50$ à $100$* : le prix est $90$ ; on vend de $50$ à $90$, encore $40$. En tout $80\,\%$, comme avec le seuil $40$ (@fig-sr-seuils). Mais ce ne sont pas les mêmes voitures : ici, on garde celles de $40$ à $50$ et les meilleures ; là, seulement les meilleures. Avec un bonus constant, le gain est le même.
+
+::: {#fig-sr-seuils}
+
+```{=latex}
+\begin{tikzpicture}[x=0.1cm, y=1cm]
+  \foreach \y/\t in {1.2/{seuil $40$},0/{seuil $50$}} \node[etiq, anchor=east] at (-2,\y+0.3) {\t};
+  \fill[vertA!65] (0,1.2) rectangle (40,1.8); \fill[bleuA!55] (40,1.2) rectangle (80,1.8); \fill[grisA!18] (80,1.2) rectangle (100,1.8);
+  \fill[vertA!65] (0,0) rectangle (40,0.6); \fill[grisA!18] (40,0) rectangle (50,0.6); \fill[bleuA!55] (50,0) rectangle (90,0.6); \fill[grisA!18] (90,0) rectangle (100,0.6);
+  \foreach \y in {0,1.2} \draw[draw=grisA] (0,\y) rectangle (100,\y+0.6); \draw[draw=grisA, line width=1.2pt] (40,1.1) -- (40,1.9); \draw[draw=grisA, line width=1.2pt] (50,-0.1) -- (50,0.7);
+  \node[etiq, text=white] at (20,1.5) {à $40$}; \node[etiq, text=white] at (60,1.5) {à $80$}; \node[etiq, text=white] at (20,0.3) {à $40$}; \node[etiq, text=white] at (70,0.3) {à $90$};
+  \foreach \x in {0,40,50,80,90,100} \node[etiq, anchor=north] at (\x,-0.15) {$\x$};
+\end{tikzpicture}
+```
+
+Deux contrôles, autant de ventes. En gris, les voitures que l'on garde.
+
+:::
+
+### Attendre
+
+::: {#exr-sr-16}
+## Un peu plus de patience
+
+Dans l'@exm-sr-attendre, prendre $\delta = 0{,}4$. Prix, part vendue, gain ?
+:::
+
+**Solution.** $20 - \frac x2 = 16$ : $x = 8$. $p_1 = 24$, $p_2 = 48$. On vend $48\,\%$ des voitures. Gain : $0{,}08 \times 20 + 0{,}4 \times 0{,}4 \times 20 = 1{,}6 + 3{,}2 = 4{,}8$, ce que donne aussi $8\,(1 - 0{,}4)$.
+
+::: {#exr-sr-17}
+## Aucune patience
+
+Que devient l'équilibre quand $\delta$ tend vers $0$ ? Combien de voitures se vendent ? Expliquer pourquoi le gain tend vers $8$, et non vers $16$.
+:::
+
+**Solution.** $x$ tend vers $40$ : la date $1$ est le marché ordinaire. À la date $2$, il reste les voitures de $40$ à $100$ ; $p_2$ tend vers $80$, et celles de $40$ à $80$ se vendent. En tout $80\,\%$. Mais les secondes ventes ont lieu si tard qu'elles ne valent presque plus rien aujourd'hui : elles ajoutent $\delta \times 8$, qui tend vers $0$.
+
+::: {#exr-sr-18}
+## Qui veut fermer le marché ?
+
+Avec $\delta = 0{,}25$, on interdit la seconde date. Qui y gagne, qui y perd ? Est-ce une amélioration pour tous ?
+:::
+
+**Solution.** *Avec deux dates*, un vendeur de qualité $\theta$ gagne $30 - \theta$ s'il est sous $20$, et $0{,}25\,(60 - \theta)$ entre $20$ et $60$. *Avec une seule* : $40 - \theta$ sous $40$, $0$ au-delà. Sous $20$, on gagne $10$ de plus. À $\theta = 30$ : $10$ au lieu de $7{,}5$. À $\theta = 50$ : $0$ au lieu de $2{,}5$. On compare $40 - \theta$ et $15 - \frac\theta4$ : égaux en $\theta = \frac{100}3$. Ceux qui sont au-delà, jusqu'à $60$, y perdent. Le gain total monte, mais ce n'est pas une amélioration pour **tous**.
+
+### Intervenir
+
+::: {#exr-sr-19}
+## Un petit rachat
+
+Dans l'@exm-sr-rachat, l'État ne rachète que les dix pour cent les moins bonnes. Prix, gain de l'échange, perte de l'État, gain des vendeurs ?
+:::
+
+**Solution.** Prix : $10 + 40 = 50$. L'échange crée $10$ au lieu de $8$ : $+2$. L'État perd $0{,}1 \times (5 + 20) = 2{,}5$. Les vendeurs gagnent $4{,}5$.
+
+::: {#exr-sr-20}
+## Quand l'argent public coûte
+
+Pour chaque dinar que l'État dépense, l'impôt en fait perdre $0{,}5$ de plus à l'économie. Combien de voitures doit-il racheter ? Que gagne-t-on en tout ?
+:::
+
+**Solution.** On compte le gain de l'échange, moins ce que coûte l'impôt : $\frac{20\,t}{100} - 0{,}5 \times \frac{t\,(t/2 + 20)}{100} = \frac{10\,t - t^2/4}{100}$. (Ce que l'État perd et que les vendeurs reçoivent s'annule.) Le maximum est en $t = 20$ : c'est l'@exm-sr-rachat. On gagne $1$. Au-delà, chaque voiture de plus coûte en impôt davantage qu'elle ne rapporte.
+
+::: {#exr-sr-21}
+## Ou une prime à l'achat ?
+
+Au lieu de racheter, l'État verse à l'acheteur une prime $c$ par voiture achetée. Quel est l'équilibre ? Quelle prime donne le même marché que le rachat de $20\,\%$ ? Comparer les dépenses.
+:::
+
+**Solution.** La voiture vaut $c$ de plus pour l'acheteur : $\frac p2 + 20 + c = p$, donc $p = 40 + 2c$. Pour $60$ : $c = 10$. On vend $60\,\%$ des voitures, et la prime coûte $0{,}6 \times 10 = 6$ : **exactement** la perte de l'État dans le rachat. C'est général ici : avec $c = \frac t2$, on dépense $\frac{(40 + t)\,t/2}{100} = \frac{t\,(20 + t/2)}{100}$. Payer un peu pour toutes, ou beaucoup pour les pires, revient au même.
+
+### L'assurance
+
+::: {#exr-sr-22}
+## Des clients plus prudents
+
+Dans l'@exm-sr-moitie, chacun paierait **deux** fois sa perte moyenne. Prix et part assurée ? À partir de quel multiple tout le monde s'assure-t-il ?
+:::
+
+**Solution.** S'assurent les risques d'au moins $\frac P{200}$ ; $C(P) = 50 + \frac P4 = P$ : $P = 66{,}7$. Un tiers s'en va, deux tiers restent. Avec un multiple $k$ : $C(P) = 50 + \frac P{2k}$, donc $P = \frac{100\,k}{2k - 1}$, et le risque le plus faible assuré est $\frac P{100\,k} = \frac1{2k - 1}$. Il n'est jamais nul : quelqu'un dont le risque est presque nul ne paiera jamais le prix commun.
+
+::: {#exr-sr-23}
+## Et si l'on obligeait ?
+
+Dans l'@exm-sr-moitie, on oblige tout le monde à s'assurer, au prix de $50$. Que devient le gain total ? Qui y perd ?
+:::
+
+**Solution.** Assurer un risque $x$ crée $150\,x - 100\,x = 50\,x$. *Au marché* : $\int_{0{,}5}^1 50\,x\,dx = 18{,}75$. *Avec l'obligation* : $\int_0^1 50\,x\,dx = 25$, le maximum. Mais ceux dont le risque est inférieur à $\frac13$ paieraient au plus $150\,x < 50$ : un tiers des gens y perdent. Le chapitre 7 pèsera les deux.
+
+::: {#exr-sr-24}
+## Synthèse : la bourse aux vélos
+
+Dans une université, des étudiants revendent leur vélo. Les qualités vont de $0$ à $100$, et un vélo vaut $30$ de plus pour un acheteur que pour son vendeur. Un étudiant tient la bourse.
+
+1. Sans rien faire, quel est le prix ? Quelle part des vélos se vend ? Quel est le gain de l'échange, par vélo ?
+2. Le responsable peut faire vérifier chaque vélo, et coller une étiquette verte s'il vaut plus de $50$. Que se vend-il ?
+3. Entre quelles valeurs peut-il placer ce seuil pour que tout se vende encore ? Jusqu'à combien peut coûter la vérification d'un vélo ?
+4. Sans étiquettes, il prend une commission $c$ par vélo vendu, payée par l'acheteur. Quelle commission lui rapporte le plus ?
+5. Même question avec les étiquettes, et le seuil de $50$. Tout se vend-il encore ?
+6. Que doit lui demander l'université ?
+:::
+
+**Solution.** *1.* $\frac p2 + 30 = p$ : $p = 60$. On vend $60\,\%$ des vélos. Gain : $18$, au lieu de $30$.
+
+*2.* Chaque catégorie a une largeur de $50 \le 60$ : **tout** se vend (@prp-sr-categories), à $25 + 30 = 55$ sans étiquette, à $75 + 30 = 105$ avec.
+
+*3.* Il faut deux largeurs d'au plus $60$ : un seuil entre $40$ et $60$. On gagne $30 - 18 = 12$ par vélo : la vérification est utile si elle coûte moins de $12$.
+
+*4.* Pour l'acheteur, le bonus n'est plus que $30 - c$ : le prix payé au vendeur est $2\,(30 - c)$, et c'est aussi la part vendue, en pour-cent. La commission rapporte $c \times \frac{60 - 2c}{100}$ par vélo, le plus pour $c = 15$ : $30\,\%$ de ventes, et $4{,}5$ par vélo.
+
+*5.* Dans chaque catégorie, on vend au plus $2\,(30 - c)$ vélos sur cent. *Jusqu'à $c = 5$*, tout se vend : il reçoit au plus $5$. *Au-delà*, il reçoit $c \times \frac{4\,(30 - c)}{100}$, le plus pour $c = 15$ encore : $60\,\%$ de ventes, et $9$ par vélo (@fig-sr-velos). Il choisit $15$, et quatre vélos sur dix restent invendus.
+
+*6.* De vérifier, et de limiter sa commission à $5$. Seul, il vérifiera sans doute, car cela double sa recette ; mais il ne partagera pas le gain. À $c = 15$, on ne vend pas plus de vélos que sans lui.
+
+**Interprétation.** Celui qui informe un marché y gagne, et c'est heureux : sans cela, personne ne le ferait. Mais il gagne le plus en laissant une partie des échanges de côté. Le défaut d'information était corrigé ; un autre l'a remplacé, celui du **monopole**.
+
+::: {#fig-sr-velos}
+
+```{=latex}
+\begin{tikzpicture}[x=0.33cm, y=0.46cm]
+  \draw[axe] (0,0) -- (32.5,0) node[right, etiq] {commission $c$}; \draw[axe] (0,0) -- (0,10.6) node[above, etiq] {recette par vélo};
+  \foreach \y/\t in {4.5/{4{,}5},5/5,9/9} {\draw (-0.2,\y) -- (0.2,\y);} \node[etiq, anchor=east] at (-0.3,4.3) {$4{,}5$}; \node[etiq, anchor=east] at (-0.3,5.2) {$5$}; \node[etiq, anchor=east] at (-0.3,9) {$9$};
+  \foreach \x in {5,15,30} {\node[etiq, anchor=north] at (\x,-0.1) {$\x$};}
+  \draw[draw=bleuA, line width=1.6pt, domain=0:30, samples=60] plot (\x,{\x*(60-2*\x)/100}); \draw[draw=vertA, line width=1.8pt] (0,0) -- (5,5); \draw[draw=vertA, line width=1.8pt, domain=5:30, samples=60] plot (\x,{\x*4*(30-\x)/100});
+  \draw[repere] (15,0) -- (15,9) -- (0,9); \draw[repere] (0,4.5) -- (15,4.5); \draw[repere] (5,0) -- (5,5) -- (0,5); \node[pt=orangeA, inner sep=2.2pt] at (15,9) {}; \node[pt=bleuA, inner sep=2.2pt] at (15,4.5) {}; \node[pt=vertA, inner sep=2.2pt] at (5,5) {};
+  \node[etiq, text=vertA, anchor=west] at (22.5,7.6) {avec étiquettes}; \node[etiq, text=bleuA, anchor=north east] at (14.7,3.9) {sans étiquettes};
+\end{tikzpicture}
+```
+
+La recette du responsable, selon sa commission. Jusqu'à $5$, avec étiquettes, tout se vend.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-sr-c1}
+## Quinze de plus
+
+Qualités de $0$ à $100$, bonus $15$. Prix et part vendue ?
+:::
+
+*Réponse.* $30$ et $30\,\%$.
+
+::: {#exr-sr-c2}
+## Soixante de plus
+
+Même question avec un bonus de $60$.
+:::
+
+*Réponse.* $110$ ; tout se vend.
+
+::: {#exr-sr-c3}
+## Rien au-dessous de vingt
+
+Qualités de $20$ à $100$, bonus $20$. Prix et part vendue ?
+:::
+
+*Réponse.* $60$ et la moitié.
+
+::: {#exr-sr-c4}
+## Une autre répartition
+
+$F(p) = \left(\frac p{100}\right)^2$ et bonus $30$. Prix et part vendue ?
+:::
+
+*Réponse.* $90$ et $81\,\%$.
+
+::: {#exr-sr-c5}
+## Au-dessus de trente
+
+Bonus $20$, qualités de $0$ à $100$. Le vendeur sait seulement si sa voiture vaut plus de $30$. Que se vend-il ?
+:::
+
+*Réponse.* Tout, à $70$ : au-dessus de $30$, la moyenne est $65$.
+
+::: {#exr-sr-c6}
+## Deux catégories
+
+Qualités de $0$ à $100$. Quel bonus permet de tout vendre avec deux catégories publiques ?
+:::
+
+*Réponse.* Au moins $25$, avec un seuil à $50$.
+
+::: {#exr-sr-c7}
+## Vingt de plus que sa perte
+
+Dans l'@exm-sr-petite, $w(x) = 100\,x + 20$. Prix et part assurée ?
+:::
+
+*Réponse.* $80$ et $40\,\%$.
+
+::: {#exr-sr-c8}
+## Programmer la descente
+
+Avec la fonction `descendre`, retrouver les équilibres de l'@exr-sr-07, en partant de $85$ puis de $10$.
+:::
+
+*Réponse.* $35$ et $25$.
