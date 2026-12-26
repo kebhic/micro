@@ -1,0 +1,1084 @@
+# Chasser {#sec-ch}
+
+```{r}
+#| label: ch-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Un épicier tient la même boutique depuis vingt ans. En face s'ouvre un grand magasin. Un matin, le sucre y est vendu moins cher qu'à l'usine.
+
+Les clients traversent la rue. L'épicier baisse son prix aussi, et perd de l'argent sur chaque paquet. « Ils en perdent autant que moi, se dit-il. Cela ne peut pas durer. »
+
+Cela dure. Un soir, il ouvre le tiroir où il garde ses économies, et compte. Il ne le sait pas, mais, de l'autre côté de la rue, quelqu'un a fait le même compte avant lui.
+
+::: {.enonce titre="Le problème du chapitre"}
+Quand un prix bas est-il une arme ?
+:::
+
+Au chapitre 6, le vendeur installé voulait empêcher une entrée. Ici, l'autre est **déjà là**. Pour le faire partir, il faut perdre de l'argent aujourd'hui, et le reprendre demain. Un tel calcul n'a de sens que si l'autre part vraiment.
+
+La bonne question n'est donc pas « ce prix est-il bas ? », mais « **qui** ne peut pas tenir, et **pourquoi** ? ». La réponse passe par la bourse des vendeurs, puis par leurs banquiers. Elle conduit enfin à des armes plus discrètes que le prix : le lot et le contrat. La @fig-ch-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, théorème ou corollaire est démontré, dans des modèles simples. Les articles d'origine sont plus généraux.
+
+**Outils mathématiques.** Des suites géométriques, un logarithme, une récurrence, des probabilités.
+
+**Lettres.** Ici, $D$ est ce que gagne un vendeur à deux, $M$ ce qu'il gagne seul, $\ell$ ce qu'il perd par an pendant une guerre des prix. $\delta$ est la patience. $\theta$ (« thêta ») est la chance d'un échec, $\beta$ (« bêta ») celle qu'un prêt soit renouvelé.
+
+**Ce que l'on suppose connu.** Le modèle de Cournot (*Microéconomie 2*, chapitre 12), la rue à deux vendeurs (chapitre 2), les menaces creuses (chapitre 6).
+
+::: {#fig-ch-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-ch-perdre} Perdre}\\ pour gagner};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ch-bourse} La plus}\\ grosse bourse};
+  \node[boite=orangeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ch-preteur} Un prêteur}\\ qui voit mal};
+  \node[boite=bleuA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ch-juger} Juger}\\ un prix};
+  \node[boite=vertA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ch-lier} Lier}\\ deux biens};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ch-contrats} Des contrats}\\ qui affament};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1958" lieu="Chicago"}
+John McGee relit le procès de la Standard Oil, et doute qu'elle ait bâti son empire à coups de prix cassés [@McGee1958].
+:::
+
+::: {.jalon an="1966" lieu="dans le Journal of Law and Economics"}
+Lester Telser étudie l'avantage de celui qui a la plus grosse bourse [@Telser1966].
+:::
+
+::: {.jalon an="1975" lieu="dans la Harvard Law Review"}
+Phillip Areeda et Donald Turner proposent aux juges une règle fondée sur les coûts [@AreedaTurner1975].
+:::
+
+::: {.jalon an="1990" lieu="dans l'American Economic Review"}
+Patrick Bolton et David Scharfstein expliquent pourquoi la proie manque d'argent [@BoltonScharfstein1990]. La même année, Michael Whinston montre quand lier deux biens peut chasser un rival [@Whinston1990].
+:::
+
+::: {.jalon an="1991" lieu="deux textes"}
+La Cour de justice européenne tranche l'affaire AKZO [@AKZO1991]. Eric Rasmusen, Mark Ramseyer et John Wiley montrent que des clients peuvent signer contre leur propre intérêt [@RasmusenRamseyerWiley1991].
+:::
+
+::: {.sources}
+Références contrôlées dans des catalogues en ligne ; les articles sont cités d'après leur résumé ou leur notice. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Perdre pour gagner {#sec-ch-perdre}
+
+::: {#def-ch-predation}
+## Prédation
+
+Une baisse de prix est une **prédation** si celui qui la décide y perd de l'argent, par rapport à ce qu'il gagnerait autrement, et ne s'y résout que parce qu'elle peut faire partir un rival. Celui qui la décide est le **chasseur**, l'autre la **proie**.
+:::
+
+Voici l'exemple qui servira jusqu'à la section [-@sec-ch-bourse]. Chaque année, le prix est $120 - Q$. Une unité coûte $30$, et rester ouvert coûte $200$ par an. À deux, avec des quantités à la Cournot, chacun gagne $D = 900 - 200 = 700$. Seul, un vendeur gagne $M = 2\,025 - 200 = 1\,825$. En guerre, le prix tombe à $30$, et chacun perd $\ell = 200$. Une somme reçue un an plus tard compte $\delta = 0{,}8$ fois ce qu'elle vaudrait aujourd'hui.
+
+::: {#prp-ch-duree}
+## Combien de temps peut durer une guerre ?
+
+Une guerre de $T$ années, au bout de laquelle la proie part, rapporte plus au chasseur que la paix si et seulement si
+$$\delta^T \ \ge\ \frac{D + \ell}{M + \ell} .$$
+:::
+
+::: {.proof}
+La guerre coûte $\ell$ pendant $T$ années, puis rapporte $M$ pour toujours : en tout, $\frac{-\ell\,(1 - \delta^T) + \delta^T M}{1 - \delta}$. La paix vaut $\frac D{1 - \delta}$. On compare : $\delta^T(M + \ell) \ge D + \ell$.
+:::
+
+::: {#exm-ch-trois}
+## Trois ans, pas un de plus
+
+Dans l'exemple, combien d'années la guerre peut-elle durer sans être une mauvaise affaire ?
+:::
+
+**Résolution.** $\frac{900}{2\,025} = 0{,}444$. Or $0{,}8^3 = 0{,}512$ et $0{,}8^4 = 0{,}410$.
+
+**Résultat.** Trois ans au plus. Une guerre de trois ans rapporte $684$ de plus que la paix ; une guerre de quatre ans fait perdre $353$ (@fig-ch-duree). Le chasseur doit donc être presque sûr que l'autre partira **vite**.
+
+::: {#fig-ch-duree}
+
+```{=latex}
+\begin{tikzpicture}[x=1.45cm, y=0.95cm]
+  \foreach \t/\g/\l/\c in {1/3.6/{$+3\,600$}/vertA,2/1.98/{$+1\,980$}/vertA,3/0.684/{$+684$}/vertA} {\fill[\c!50] (\t-0.32,0) rectangle (\t+0.32,\g); \draw (\t-0.32,0) rectangle (\t+0.32,\g); \node[etiq, anchor=south] at (\t,\g) {\l};}
+  \foreach \t/\g/\l in {4/-0.353/{$-353$},5/-1.182/{$-1\,182$},6/-1.846/{$-1\,846$}} {\fill[rougeA!50] (\t-0.32,0) rectangle (\t+0.32,\g); \draw (\t-0.32,0) rectangle (\t+0.32,\g); \node[etiq, anchor=north] at (\t,\g) {\l};}
+  \draw[axe] (0.4,0) -- (7.0,0) node[right, etiq, align=left] {années\\ de guerre}; \draw[axe] (0.4,-2.4) -- (0.4,4.2) node[above, etiq] {gain par rapport à la paix};
+  \foreach \t in {1,2,3} \node[etiq, anchor=north] at (\t,-0.04) {$\t$}; \foreach \t in {4,5,6} \node[etiq, anchor=south] at (\t,0.04) {$\t$};
+\end{tikzpicture}
+```
+
+Ce que rapporte une guerre, selon l'année où la proie s'en va.
+
+:::
+
+Encore faut-il se demander s'il n'existe pas un moyen plus simple.
+
+::: {#prp-ch-rachat}
+## Pourquoi se battre, si l'on peut acheter ? (d'après McGee)
+
+Pour toute guerre d'au moins un an, il existe un prix de rachat que le chasseur **et** la proie préfèrent à la guerre.
+:::
+
+::: {.proof}
+Pendant la guerre, les deux perdent. En tout, elle leur laisse $\frac{-2\ell\,(1 - \delta^T) + \delta^T M}{1 - \delta}$, moins que $\frac M{1 - \delta}$, ce que vaut un monopole dès aujourd'hui. Le rachat donne aux deux, ensemble, ce plus grand total. Il suffit de le partager de sorte que chacun ait plus qu'avec la guerre.
+:::
+
+::: {#exm-ch-rachat}
+## Un an de guerre, ou un chèque
+
+Une guerre d'un an suffirait. Que laisse-t-elle à chacun ? Et un rachat à $500$ ?
+:::
+
+**Résolution.** *Guerre* : le chasseur a $-200 + 0{,}8 \times \frac{1\,825}{0{,}2} = 7\,100$, la proie $-200$. *Rachat* : le chasseur a $9\,125 - 500 = 8\,625$, la proie $500$.
+
+**Résultat.** Tous deux préfèrent le rachat. McGee en a tiré une conclusion célèbre : un vendeur sensé n'attaque pas, il achète. Mais regardons le prix. En paix, la boutique de la proie vaut $\frac{700}{0{,}2} = 3\,500$. Si elle accepte $500$, c'est qu'elle **croit** à la guerre. La menace n'a pas disparu : elle est passée dans le prix. Il reste à savoir quand on peut y croire.
+
+## La plus grosse bourse {#sec-ch-bourse}
+
+Personne ne peut perdre de l'argent sans fin. Supposons que la proie n'ait de quoi payer que $n$ années de guerre. Chaque année se déroule ainsi : le chasseur annonce la paix ou la guerre ; puis la proie reste, ou s'en va pour toujours, et n'a plus ni gain ni perte. En paix, chacun gagne $D$, et la proie distribue ce gain. Si elle n'a plus rien, une guerre l'oblige à partir.
+
+::: {#thm-ch-bourse}
+## Partir sans combattre (dans l'esprit de Telser et de Benoit)
+
+Le chasseur peut payer autant d'années de guerre qu'il veut, la proie seulement un nombre fini $n$. En raisonnant depuis la fin, on ne trouve qu'une issue : dès la première année, le chasseur annonce la guerre, et la proie **s'en va aussitôt**. Le nombre $n$ n'y change rien.
+:::
+
+::: {.proof}
+Par récurrence sur $n$. *Si $n = 0$* : une annonce de guerre fait partir la proie. Le chasseur gagne $\frac M{1 - \delta}$, le plus qu'il puisse espérer. Il l'annonce donc.
+
+*De $n - 1$ à $n$.* Le chasseur annonce la guerre. Si la proie reste, elle perd $\ell$, et n'a plus de quoi payer que $n - 1$ années. L'année suivante, par hypothèse, on annonce la guerre, et elle part. Rester lui rapporte donc $-\ell$, partir $0$ : elle part tout de suite. Le chasseur gagne encore $\frac M{1 - \delta}$, le plus possible. Toute autre annonce lui rapporterait moins.
+:::
+
+::: {#exm-ch-reserve}
+## Une réserve de six cents
+
+La proie a $600$ dinars d'économies. Combien d'années peut-elle tenir ? Que fait-elle ?
+:::
+
+**Résolution.** $\frac{600}{200} = 3$ années. À la fin de la troisième, elle partirait, sans un dinar. Elle le sait à la fin de la deuxième, et partirait alors avec $200$. Elle le sait donc à la fin de la première, et ainsi de suite.
+
+**Résultat.** Elle part le premier jour, avec ses $600$ (@fig-ch-recul). Personne n'a vendu à perte. Un juge qui chercherait des prix cassés n'en trouverait aucun.
+
+::: {#fig-ch-recul}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \foreach \i/\r in {0/600,1/400,2/200,3/0} {\node[boite=grisA, text width=21mm, minimum height=12mm] (s\i) at (3.6*\i,0) {il lui reste\\ $\r$}; \node[boite=rougeA, text width=21mm] (p\i) at (3.6*\i,-2.3) {elle part\\ avec $\r$}; \draw[fleche, line width=1.6pt, rougeA] (s\i) -- (p\i);}
+  \foreach \i/\j in {0/1,1/2,2/3} \draw[fleche, dashed] (s\i) -- node[above, etiq] {rester} node[below, etiq] {$-200$} (s\j);
+  \draw[->, line width=1.1pt, bleuA] (10.8,-3.6) -- node[below, etiq, text=bleuA] {le raisonnement remonte depuis la fin} (0,-3.6);
+\end{tikzpicture}
+```
+
+Rester un an de plus coûte $200$, et ne fait que retarder le départ. La proie part donc à la première case.
+
+:::
+
+::: {#cor-ch-paix}
+## Une bourse sans fond ramène la paix
+
+Si la proie peut payer autant d'années de guerre qu'elle veut, et si $\ell \le \frac{\delta D}{1 - \delta}$, alors il existe un équilibre où la paix dure toujours.
+:::
+
+::: {.proof}
+La proie reste toujours, et le chasseur annonce toujours la paix. Une année de guerre ferait passer le chasseur de $D$ à $-\ell$, sans rien changer à la suite : il n'y a pas intérêt. Et si elle avait lieu, la proie, en restant, aurait $-\ell + \frac{\delta D}{1 - \delta} \ge 0$ : elle reste. Un écart d'une année ne rapporte rien ; les gains étant bornés, un écart plus long non plus.
+:::
+
+::: {#exm-ch-fond}
+## Un oncle riche
+
+L'épicier a un oncle qui le soutiendra toujours. Une guerre d'un an est annoncée. Que gagne-t-il à rester ?
+:::
+
+**Résolution.** $-200 + 0{,}8 \times 3\,500 = 2\,600$.
+
+**Résultat.** Il reste, et le magasin d'en face, qui le sait, n'attaque pas. L'oncle n'aura **rien** à payer. Ce qui sauve la proie n'est pas l'argent dépensé, c'est celui que l'on sait disponible.
+
+Voilà qui pose une énigme. La boutique est rentable : elle vaut $3\,500$. N'importe quel banquier devrait jouer le rôle de l'oncle. Pourquoi ne le fait-il pas ?
+
+## Un prêteur qui voit mal {#sec-ch-preteur}
+
+Le banquier a une difficulté : il ne voit pas la caisse. L'emprunteur peut toujours dire que l'année a été mauvaise.
+
+::: {#def-ch-pret}
+## Un prêt que l'on peut couper
+
+Un projet dure deux ans. Chaque année, il demande une somme $I$, et rapporte $\pi$, ou rien, avec la probabilité $\theta$. Le résultat moyen d'une année est $\bar\pi = (1 - \theta)\,\pi$, avec $\bar\pi > I$. L'emprunteur n'a pas d'argent, et **lui seul** voit le résultat. Le contrat dit : à la fin de la première année, l'emprunteur rend $R$, et le prêt est renouvelé avec la probabilité $\beta_H$ ; ou il ne rend rien, et le prêt est renouvelé avec la probabilité $\beta_L$. Après la seconde année, on ne peut plus rien exiger de lui. L'**exemple principal** a $\pi = 1\,000$, $\theta = 0{,}5$ et $I = 100$.
+:::
+
+::: {#thm-ch-preteur}
+## Le crédit coupé fait dire vrai, et attire le chasseur (d'après Bolton et Scharfstein)
+
+Notons $\Delta = \beta_H - \beta_L$ l'**écart** entre les deux traitements.
+
+1. L'emprunteur rend ce qu'il doit, quand il le peut, si et seulement si $R \le \Delta\,\bar\pi$. Sans écart, le prêteur ne récupère rien.
+2. Le contrat qui rapporte le plus au prêteur est le plus **dur** : $\beta_H = 1$, $\beta_L = 0$ et $R = \bar\pi$.
+3. Un rival peut, en dépensant $c$, faire passer de $\theta$ à $\theta'$ la probabilité d'un échec, la première année. Il gagne $G$ si le prêt n'est pas renouvelé. Il attaque si et seulement si $(\theta' - \theta)\,\Delta\,G > c$.
+:::
+
+::: {.proof}
+*1.* L'année a été bonne. S'il paie, il garde $\pi - R$, et espère $\beta_H\,\bar\pi$ ensuite. S'il ment, il garde $\pi$, et espère $\beta_L\,\bar\pi$. Il paie si $R \le (\beta_H - \beta_L)\,\bar\pi$.
+
+*2.* Le prêteur gagne en moyenne $-I + (1 - \theta)(R - \beta_H I) - \theta\,\beta_L I$. Il prend $R$ le plus grand possible, $\Delta\,\bar\pi$, que l'emprunteur peut payer puisque $\bar\pi \le \pi$. Cela fait
+$$-I + (1 - \theta)\,\big[\beta_H(\bar\pi - I) - \beta_L\,\bar\pi\big] - \theta\,\beta_L\,I,$$
+qui augmente avec $\beta_H$ et diminue avec $\beta_L$.
+
+*3.* Le prêt n'est pas renouvelé avec la probabilité $(1 - \theta)(1 - \beta_H) + \theta\,(1 - \beta_L)$. Quand $\theta$ devient $\theta'$, elle augmente de $(\theta' - \theta)(\beta_H - \beta_L)$.
+:::
+
+::: {#exm-ch-dur}
+## Le contrat dur
+
+Calculer, dans l'exemple principal, ce que rend l'emprunteur et ce que gagne le prêteur. Que devient un projet qui échoue la première année ?
+:::
+
+**Résolution.** $\bar\pi = 500$, donc $R = 500$. Le prêteur gagne $-100 + 0{,}5 \times (500 - 100) = 100$.
+
+**Résultat.** Après un échec, on coupe. Le projet valait pourtant $500 - 100 = 400$ de plus. Ce n'est pas de la bêtise : sans cette menace, personne ne rembourserait. L'énigme de la section précédente est résolue. La proie manque d'argent **parce que** le banquier doit pouvoir le lui refuser.
+
+::: {#exm-ch-attaque}
+## Provoquer la mauvaise année
+
+Le rival peut, en baissant ses prix, faire monter la probabilité d'un échec de $0{,}5$ à $0{,}8$. Cela lui coûte $200$. Si l'autre disparaît, il gagne $1\,000$. Attaque-t-il ?
+:::
+
+**Résolution.** Avec le contrat dur, $\Delta = 1$ : $0{,}3 \times 1\,000 = 300 > 200$. Oui, et il gagne $100$.
+
+**Résultat.** Le chasseur ne vise pas la caisse de l'épicier. Il vise son banquier. Plus le contrat punit l'échec, plus il paie quelqu'un pour le provoquer.
+
+::: {#cor-ch-defense}
+## Désarmer le chasseur
+
+Un contrat n'attire pas d'attaque si l'écart $\Delta$ ne dépasse pas $\Delta^* = \dfrac{c}{(\theta' - \theta)\,G}$. Si $\Delta^* < 1$, le contrat dur doit être adouci, et le prêteur gagne moins que sans rival.
+:::
+
+::: {.proof}
+C'est le point 3 du théorème. Et, d'après le point 2, tout contrat autre que le contrat dur rapporte moins au prêteur.
+:::
+
+::: {#exm-ch-defense}
+## Deux façons de réduire l'écart
+
+Dans l'exemple, quel écart désarme le rival ? Comparer deux contrats : renouveler toujours après un succès, et une fois sur trois après un échec ; ou renouveler deux fois sur trois après un succès, et jamais après un échec.
+:::
+
+**Résolution.** $\Delta^* = \frac{200}{300} = \frac23$, et $R = 333$ dans les deux cas. *Premier contrat* : $-100 + 0{,}5 \times 233 - 0{,}5 \times \frac13 \times 100 = 0$. *Second* : $-100 + 0{,}5 \times \big(333 - \frac23 \times 100\big) = 33$.
+
+**Résultat.** Les deux désarment le chasseur (@fig-ch-ecart). Le prêteur préfère le second, qui abandonne parfois un projet **réussi**. Le premier garde plus d'entreprises en vie : deux sur trois, au lieu d'une sur trois. Mais il ne laisse rien au prêteur. La peur d'une attaque abîme le crédit, même quand personne n'attaque.
+
+::: {#fig-ch-ecart}
+
+```{=latex}
+\begin{tikzpicture}[x=8.6cm, y=0.0125cm]
+  \fill[vertA!12] (0,-215) rectangle (0.6667,130); \fill[rougeA!12] (0.6667,-215) rectangle (1,130);
+  \draw[axe] (0,0) -- (1.09,0) node[right, etiq] {écart $\Delta$}; \draw[axe] (0,-215) -- (0,155) node[above, etiq] {gain d'une attaque};
+  \draw[bleuA, line width=2pt] (0,-200) -- (1,100); \draw[repere] (1,0) -- (1,100);
+  \node[pt=vertA, inner sep=2.6pt] at (0.6667,0) {}; \node[pt=rougeA, inner sep=2.6pt] at (1,100) {};
+  \node[etiq, anchor=south east] at (0.655,4) {$\frac23$}; \node[etiq, anchor=north] at (1,-6) {$1$}; \node[etiq, anchor=east] at (-0.01,-200) {$-200$}; \node[etiq, anchor=west] at (1.012,100) {contrat dur : $+100$};
+  \node[etiq, text=vertA] at (0.4,75) {il n'attaque pas}; \node[etiq, text=rougeA] at (0.835,-110) {il attaque};
+\end{tikzpicture}
+```
+
+Ce que rapporte une attaque, selon l'écart entre les deux traitements.
+
+:::
+
+::: {.portrait nom="Patrick Bolton" dates="né en 1957" lieux="Dublin, Paris, Cambridge, Londres, New York" initiales="PB" image="images/portraits/bolton.jpg" index="Bolton, Patrick"}
+**Lire les contrats.** Né à Dublin, de nationalité française et américaine, il passe par Sciences Po à Paris, puis étudie l'économie à Cambridge et à la London School of Economics. Sa thèse, achevée en 1986, porte sur le rôle des contrats en économie industrielle. Il enseigne ensuite à Berkeley, Harvard, Londres, Princeton et Columbia. Avec Mathias Dewatripont, il écrit un manuel de théorie des contrats, paru en 2005. Il s'est aussi intéressé au crédit pour les pauvres et au climat.
+
+**Lien avec le chapitre.** Il regarde un marché à travers les papiers que l'on y signe. Un contrat de prêt n'est pas une affaire privée entre un banquier et son client : un rival le lit aussi, et s'en sert. On le retrouvera au chapitre 11, avec un contrat qui barre la route à un nouveau venu.
+
+::: {.plusloin}
+@BoltonScharfstein1990 ; son curriculum vitae [@BoltonCV].
+:::
+:::
+
+## Juger un prix {#sec-ch-juger}
+
+Un juge n'entre pas dans la tête du chasseur. Il voit un prix, et des factures.
+
+::: {#def-ch-regles}
+## Les règles de coût
+
+Le **coût variable moyen** est ce que coûte une unité, sans compter ce que l'on paierait de toute façon. Le **coût total moyen** compte tout. Areeda et Turner proposent de s'inquiéter des prix inférieurs au premier. L'arrêt AKZO distingue trois zones, pour une entreprise qui domine son marché :
+
+- au-dessous du coût variable moyen, le prix est tenu pour abusif ;
+- entre les deux, il l'est s'il fait partie d'un plan pour éliminer un concurrent ;
+- au-dessus du coût total moyen, il ne l'est pas, en principe.
+:::
+
+::: {#prp-ch-efficace}
+## Ce que protège une règle de coût
+
+Une proie a les mêmes coûts que le chasseur, et vend autant que lui, au même prix. Si ce prix couvre le coût moyen de ce que l'on **évite** en fermant, la proie n'a pas intérêt à fermer.
+:::
+
+::: {.proof}
+En restant, elle reçoit $p\,q$, et dépense en plus ce qu'elle éviterait en fermant, $E(q)$. Si $p \ge \frac{E(q)}q$, alors $p\,q - E(q) \ge 0$ : elle ne gagne rien à fermer.
+:::
+
+La règle protège donc un rival **aussi efficace**. Elle a deux défauts, dans les deux sens.
+
+::: {#exm-ch-moins}
+## Un rival un peu moins bon
+
+Dans le marché de la section [-@sec-ch-perdre], la proie a un coût unitaire de $40$, et le chasseur de $30$. Quels sont les prix à deux, puis après le départ de la proie ? Le chasseur peut-il la faire partir sans vendre sous son coût ?
+:::
+
+**Résolution.** *À deux* : les quantités sont $33{,}3$ et $23{,}3$, le prix $63{,}3$. La proie gagne $544 - 200 = 344$. *Seul* : le prix est $75$. *Le chasseur demande $40$* : il gagne $10 \times 80 - 200 = 600$ ; la proie ne couvre plus ses $200$, et ferme.
+
+**Résultat.** Le prix de $40$ est au-dessus de tous les coûts du chasseur, $30 + \frac{200}{80} = 32{,}5$ par unité. Aucune règle de coût ne le condamne. Les clients paieront pourtant $75$ au lieu de $63{,}3$. Un rival imparfait valait mieux que pas de rival.
+
+::: {#exm-ch-trois-prix}
+## Trois prix sous le coût
+
+Un produit coûte $30$. (a) Une imprimante est vendue $18$, et chaque client rapportera ensuite $32$. (b) Une boulangerie qui ouvre vend $25$ pendant un mois ; quatre clients sur dix reviendront, et rapporteront $20$ chacun. (c) Un magasin vend $20$ ; ses clients ne reviendront que si le voisin ferme. Lequel est une arme ?
+:::
+
+**Résolution.** Comptons ce que rapporte un client **si personne ne ferme**. (a) $18 + 32 - 30 = 20$. (b) $25 + 0{,}4 \times 20 - 30 = 3$. (c) $20 - 30 = -10$.
+
+**Résultat.** Les trois prix sont sous le coût. Un seul n'a de sens que si le voisin disparaît. La règle de coût les confond ; la @def-ch-predation les sépare. C'est l'idée de Janusz Ordover et Robert Willig : demander si la décision serait encore rentable, le rival étant toujours là [@OrdoverWillig1981].
+
+::: {#fig-ch-juger}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 15mm, font=\small]
+  \node[boite=grisA, text width=50mm] (a) {Un prix très bas,\\ d'un vendeur puissant};
+  \node[decision, below=of a] (b) {Est-il rentable, même si\\ le rival reste ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Oui :} c'est la concurrence.\\ Prix d'appel, promotion,\\ coût plus bas};
+  \node[decision, below=of b] (c) {Le rival peut-il manquer\\ d'argent, ou de crédit ?};
+  \node[boite=vertA, text width=46mm, right=of c] (c1) {\textbf{Non :} il tiendra.\\ L'attaque serait\\ une pure perte};
+  \node[decision, below=of c] (d) {Un autre viendra-t-il\\ quand le prix remontera ?};
+  \node[boite=vertA, text width=46mm, right=of d] (d1) {\textbf{Oui :} rien à reprendre.\\ Voir quand même si la\\ \emph{réputation} fait peur};
+  \node[boite=rougeA, text width=50mm, below=of d] (e) {\textbf{Non :} attaque probable};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[left, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[left, etiq] {oui} (d); \draw[fleche] (d) -- node[above, etiq] {oui} (d1); \draw[fleche] (d) -- node[left, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : ce prix est-il une arme ?
+
+:::
+
+::: {.attention titre="Punir un prix bas a un coût"}
+Si tout vendeur qui baisse ses prix risque une amende, personne ne les baissera. Un juge qui se trompe dans un sens laisse chasser un concurrent. S'il se trompe dans l'autre, il fait payer plus cher tous les clients, tout de suite. C'est pourquoi beaucoup préfèrent une règle simple, même imparfaite.
+:::
+
+## Lier deux biens {#sec-ch-lier}
+
+Un vendeur est seul à fabriquer des machines à café. Il fait aussi des capsules, comme d'autres. Il décide de ne plus vendre la machine **sans** ses capsules.
+
+::: {#def-ch-lier}
+## Vente liée
+
+Deux biens sont **liés** quand on ne peut pas acheter le premier sans le second. On note $A$ le bien dont le vendeur est seul maître, et $B$ celui qu'il partage avec un rival. Les $N$ clients veulent chacun une unité de chaque bien. $A$ vaut la même chose pour tous, et laisse au vendeur une marge $a$ quand il le vend à cette valeur.
+:::
+
+On soupçonne aussitôt un abus : il se servirait de sa force sur $A$ pour prendre $B$. Dans les années soixante-dix, l'école de Chicago a répondu que c'était impossible, ou inutile. Robert Bork a rendu l'argument célèbre [@Bork1978].
+
+::: {#prp-ch-chicago}
+## Il n'y a qu'un profit à prendre
+
+Si $B$ est vendu ailleurs au prix coûtant $c$, et vaut au moins $c$ pour tous, lier les deux biens ne rapporte jamais plus que de vendre $A$ seul : au plus $N\,a$.
+:::
+
+::: {.proof}
+Notons $v_A$ et $v_B$ les valeurs, $c_A$ le coût de $A$, avec $a = v_A - c_A$. Le client peut toujours acheter $B$ ailleurs, et gagner $v_B - c$. Il ne prend le lot au prix $P$ que si $v_A + v_B - P \ge v_B - c$, donc $P \le v_A + c$. La marge est $P - c_A - c \le v_A - c_A = a$.
+:::
+
+::: {#exm-ch-un}
+## Quatre-vingts, liés ou non
+
+$A$ vaut $100$ et coûte $20$ ; $B$ coûte $30$ partout. Il y a cent clients. Quel est le meilleur prix du lot ?
+:::
+
+**Résolution.** $100 + 30 = 130$. La marge est $130 - 50 = 80$ par client, $8\,000$ en tout.
+
+**Résultat.** Vendre $A$ seul à $100$ rapporte aussi $8\,000$. Tout ce que le vendeur ajoute au prix de $B$, il doit le retirer du prix de $A$. Il n'a rien gagné.
+
+L'argument est juste. Mais il suppose que $B$ est vendu ailleurs au prix **coûtant**. Donnons à $B$ un vrai rival, avec une marge et un coût fixe.
+
+::: {#thm-ch-lier}
+## Lier coûte, sauf si l'autre part (d'après Whinston)
+
+Le bien $B$ est vendu aux deux bouts d'une rue, au coût unitaire $c$ ; le trajet coûte $t\,d$. Le vendeur de $A$ est à un bout, un rival à l'autre. Tous les clients achètent $B$. On suppose $a < 3t$.
+
+- *Sans lien*, le vendeur gagne $N\,a + \dfrac{N\,t}2$, le rival $\dfrac{N\,t}2$, avant son coût fixe.
+- *Avec un lien que l'on ne peut pas défaire*, le vendeur gagne $\dfrac{N}{2t}\Big(t + \dfrac a3\Big)^2$, et le rival $\dfrac N{2t}\Big(t - \dfrac a3\Big)^2$. Les deux gagnent **moins**.
+
+Lier n'a donc d'intérêt que si le rival, qui ne couvre plus son coût fixe, s'en va.
+:::
+
+::: {.proof}
+*Sans lien.* $A$ se vend à sa valeur. Pour $B$, c'est la rue du chapitre 2 : marge $t$, et la moitié des clients.
+
+*Avec le lien.* Le client choisit entre le lot, au prix $P$, et le seul bien $B$ du rival, au prix $p_2$. Il compare $P - v_A$ à $p_2$. Posons $p_1 = P - v_A$ : c'est ce que le lot lui coûte **de plus** que $A$. La marge du vendeur est $P - c_A - c = p_1 - (c - a)$. Tout se passe comme dans la rue, avec un coût $c - a$ pour lui, et $c$ pour l'autre. Les meilleures réponses sont $2p_1 = p_2 + c - a + t$ et $2p_2 = p_1 + c + t$. On en tire $p_1 = c + t - \frac{2a}3$ et $p_2 = c + t - \frac a3$. Les marges sont $t + \frac a3$ et $t - \frac a3$, et les parts de marché $\frac{t + a/3}{2t}$ et $\frac{t - a/3}{2t}$, entre $0$ et $1$ car $a < 3t$.
+
+*Moins.* Pour le rival, c'est clair. Pour le vendeur, $\frac1{2t}\big(t + \frac a3\big)^2 = \frac t2 + \frac a3 + \frac{a^2}{18\,t}$. Comme $a < 3t$, le dernier terme est inférieur à $\frac a6$. Le total est donc inférieur à $\frac t2 + a$.
+:::
+
+::: {#exm-ch-lier}
+## Vingt-huit dinars
+
+Cent clients ; $A$ vaut $50$ et ne coûte rien ; $c = 30$ et $t = 20$. Comparer les gains, avec et sans lien.
+:::
+
+**Résolution.** *Sans* : $5\,000 + 1\,000 = 6\,000$, et $1\,000$ pour le rival. *Avec* : $a = 50$, donc $p_1 = 50 - 33{,}3 = 16{,}7$ ; le lot est vendu $66{,}7$. Le rival demande $33{,}3$, et ne sert que $8\,\%$ des clients. Le vendeur gagne $\frac{100}{40} \times 36{,}7^2 = 3\,361$, le rival $\frac{100}{40} \times 3{,}33^2 = 28$.
+
+**Résultat.** Le lien change le vendeur en adversaire féroce : chaque client perdu pour $B$ est perdu **aussi** pour $A$. Il se fait mal, et réduit l'autre à presque rien. Le chapitre 6 l'annonçait : quand on choisit des prix, devenir agressif est une mauvaise idée s'il faut vivre ensemble, et une bonne arme pour faire partir.
+
+::: {#exm-ch-seul}
+## Neuf mille
+
+Le rival a un coût fixe de $300$ par an, et $B$ vaut $90$ pour tous. Que se passe-t-il ? Que gagne ensuite le vendeur ?
+:::
+
+**Résolution.** $28 < 300$ : le rival ferme. Seul, le vendeur demande pour $B$ le prix de $70$ : le client du bout de la rue paie alors $70 + 20 = 90$, et achète encore. Il gagne $5\,000 + 40 \times 100 = 9\,000$.
+
+**Résultat.** $9\,000$ au lieu de $6\,000$ (@fig-ch-lier). Et il n'a plus besoin du lien. Mais le lien doit **pouvoir** durer : si le vendeur peut le défaire, le rival attend, sachant qu'il reviendrait à $6\,000$ plutôt que de rester à $3\,361$. Un lien inscrit dans la machine chasse. Un lien inscrit dans un tarif, bien moins.
+
+::: {#fig-ch-lier}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.00042cm]
+  \draw[axe] (0,0) -- (11.2,0); \draw[axe] (0,0) -- (0,10300) node[above, etiq] {gain};
+  \foreach \x/\h/\l in {0.7/6000/{$6\,000$},4.3/3361/{$3\,361$},7.9/9000/{$9\,000$}} {\fill[bleuA!50] (\x,0) rectangle (\x+1.1,\h); \draw (\x,0) rectangle (\x+1.1,\h); \node[etiq, anchor=south] at (\x+0.55,\h) {\l};}
+  \foreach \x/\h/\l in {2.0/1000/{$1\,000$},5.6/28/{$28$}} {\fill[orangeA!60] (\x,0) rectangle (\x+1.1,\h); \draw (\x,0) rectangle (\x+1.1,\h); \node[etiq, anchor=south] at (\x+0.55,\h) {\l};}
+  \node[etiq, anchor=south, text=orangeA] at (9.75,0) {parti};
+  \foreach \x/\l in {1.9/{séparés},5.5/{liés, le rival reste},9.1/{le rival est parti}} \node[etiq, anchor=north] at (\x,-120) {\l};
+  \node[etiq, text=bleuA, anchor=west] at (3.4,9300) {vendeur de $A$ et $B$}; \node[etiq, text=orangeA, anchor=west] at (3.4,8300) {rival, avant coût fixe};
+\end{tikzpicture}
+```
+
+Lier est un sacrifice. Il ne paie que par le départ de l'autre.
+
+:::
+
+::: {.portrait nom="Michael Whinston" dates="né en 1959" lieux="New York, Philadelphie, MIT, Harvard, Northwestern" initiales="MW" image="images/portraits/whinston.jpg" index="Whinston, Michael"}
+**Prendre l'adversaire au sérieux.** Né à New York, il étudie l'économie et la gestion à l'école Wharton, puis obtient son doctorat au MIT en 1984. Il enseigne à Harvard, puis à Northwestern, et revient au MIT en 2013. En 1988, il passe quelques mois au ministère américain de la Justice, dans le service chargé de la concurrence. Les étudiants du monde entier connaissent son nom par le manuel de microéconomie écrit avec Andreu Mas-Colell et Jerry Green, paru en 1995.
+
+**Lien avec le chapitre.** L'école de Chicago disait : lier ne sert à rien. Il ne répond pas qu'elle a mal raisonné. Il cherche quelle hypothèse porte tout le résultat, et la change. Il fera de même, avec Ilya Segal, pour les contrats de la section suivante.
+
+::: {.plusloin}
+@Whinston1990 ; @SegalWhinston2000 ; son curriculum vitae [@WhinstonCV].
+:::
+:::
+
+Barry Nalebuff a étudié un cas voisin : un vendeur en place sur **deux** marchés peut, par un lot, barrer la route à qui n'a qu'un des deux biens [@Nalebuff2004]. *Microéconomie 2* (chapitre 11) avait montré l'autre visage du lot : mieux faire payer des clients aux goûts opposés, sans aucun rival. La @fig-ch-lot aide à distinguer.
+
+::: {#fig-ch-lot}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 15mm, font=\small]
+  \node[boite=grisA, text width=50mm] (a) {Un vendeur puissant\\ lie deux biens};
+  \node[decision, below=of a] (b) {Le second bien a-t-il\\ un rival qui compte ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Non :} il cherche à mieux\\ faire payer, ou à simplifier};
+  \node[decision, below=of b] (c) {Le rival perdrait-il\\ de quoi survivre ?};
+  \node[boite=orangeA, text width=46mm, right=of c] (c1) {\textbf{Non :} le lien coûte\\ à celui qui le fait.\\ Chercher une autre raison};
+  \node[decision, below=of c] (d) {Le lien peut-il\\ se défaire ?};
+  \node[boite=orangeA, text width=46mm, right=of d] (d1) {\textbf{Oui :} menace creuse,\\ si le rival le sait};
+  \node[boite=rougeA, text width=50mm, below=of d] (e) {\textbf{Non :} le lien peut chasser};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[left, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[left, etiq] {oui} (d); \draw[fleche] (d) -- node[above, etiq] {oui} (d1); \draw[fleche] (d) -- node[left, etiq] {non} (e);
+\end{tikzpicture}
+```
+
+Organigramme : que penser d'une vente liée ?
+
+:::
+
+## Des contrats qui affament {#sec-ch-contrats}
+
+Pour vivre, un rival a besoin de clients. On peut les lui prendre un par un, et par écrit.
+
+::: {#def-ch-exclusif}
+## Contrat d'exclusivité
+
+Un client signe un **contrat d'exclusivité** s'il s'engage à n'acheter qu'à un seul vendeur. Dans l'exemple, chaque client a pour demande $100 - p$. L'installé a un coût de $40$. Un rival, dont le coût est de $30$, entrerait au coût fixe $F$. S'il entre, les clients libres paient $40$ : le rival descend juste au-dessous du coût de l'installé. Les clients qui ont signé paient le prix de monopole.
+:::
+
+::: {#prp-ch-un-client}
+## Un client seul ne signe pas
+
+Il n'y a qu'un client, et le rival entrerait pour lui. Ce que le client perd en signant est plus grand que ce que l'installé y gagne. Aucun prix ne les met d'accord.
+:::
+
+::: {.proof}
+Notons $c$ le coût de l'installé, $p^m$ son prix de monopole, et $q^m$ la quantité vendue. En signant, le client paie $p^m$ au lieu de $c$. Il perd $(p^m - c)$ sur chacune des $q^m$ unités qu'il achète encore : c'est exactement le profit de l'installé. Et il perd en plus ce que lui auraient rapporté les unités qu'il n'achète plus.
+:::
+
+::: {#exm-ch-un-client}
+## Neuf cents contre mille trois cent cinquante
+
+Calculer, dans l'exemple, ce que gagne l'installé avec un client, et ce que perd le client. Avec la demande $100 - p$, il gagne $\frac{(100 - p)^2}2$.
+:::
+
+**Résolution.** Le prix de monopole est $70$, et le profit $30 \times 30 = 900$. Le client passe de $\frac{60^2}2 = 1\,800$ à $\frac{30^2}2 = 450$ : il perd $1\,350$.
+
+**Résultat.** L'installé ne peut pas payer ce qu'il faudrait. C'est, de nouveau, l'argument de Chicago. Il ne parle que d'**un** client.
+
+::: {#prp-ch-exclusion}
+## Il suffit d'en acheter quelques-uns (d'après Rasmusen, Ramseyer et Wiley ; Segal et Whinston)
+
+Il y a $N$ clients. Le rival n'entre que s'il reste au moins $m$ clients libres, avec $2 \le m \le N$. Notons $\pi$ ce que rapporte un client captif à l'installé, et $x$ ce que perd un client privé du rival.
+
+1. Si l'installé ne paie rien, il existe un équilibre où **tous** signent.
+2. S'il peut faire des offres différentes, et si $(N - m + 1)\,x < N\,\pi$, il peut empêcher l'entrée à coup sûr, et y gagner.
+:::
+
+::: {.proof}
+*1.* Tous les autres signent. Celui qui refuserait serait seul libre, et $1 < m$ : le rival n'entrerait pas. Il paierait le prix de monopole dans tous les cas. Il ne perd rien à signer.
+
+*2.* L'installé offre un peu plus de $x$ à $N - m + 1$ clients. Chacun accepte, quoi que fassent les autres : au pire, il perd $x$. Il reste $m - 1$ clients libres, et le rival n'entre pas. L'installé vend alors à **tous** au prix de monopole, y compris à ceux qui n'ont rien signé : il gagne $N\,\pi$, moins ce qu'il a payé. Sans contrats, le rival entrerait, et il ne gagnerait rien.
+:::
+
+::: {#exm-ch-quatre}
+## Deux signatures sur quatre
+
+Il y a quatre clients, et $F = 1\,700$. De combien de clients libres le rival a-t-il besoin ? Combien l'installé doit-il en acheter ? Qu'y gagne-t-il ?
+:::
+
+**Résolution.** Un client libre rapporte au rival $(40 - 30) \times 60 = 600$. Il en faut trois : $1\,800 > 1\,700$. L'installé en achète donc $4 - 3 + 1 = 2$, pour $2\,700$. Il gagne $4 \times 900 - 2\,700 = 900$.
+
+**Résultat.** Deux clients sont payés, et ne perdent rien. Les deux autres n'ont rien reçu, rien signé, et paient $70$ au lieu de $40$ (@fig-ch-signer). Ce sont eux qui paient, au fond, la prime des premiers.
+
+::: {#fig-ch-signer}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[boite=bleuA, text width=24mm] (i) at (5.1,2.1) {\textbf{L'installé}};
+  \foreach \k/\x/\c/\t in {1/0/vertA/{a signé,\\ reçoit $1\,350$},2/3.4/vertA/{a signé,\\ reçoit $1\,350$},3/6.8/rougeA/{libre,\\ ne reçoit rien},4/10.2/rougeA/{libre,\\ ne reçoit rien}} {\node[boite=\c, text width=25mm] (c\k) at (\x,0) {\textbf{Client \k}\\ \t};}
+  \draw[fleche, line width=1.5pt, vertA] (i) -- (c1); \draw[fleche, line width=1.5pt, vertA] (i) -- (c2);
+  \node[boite=orangeA, text width=60mm] (r) at (5.1,-2.4) {\textbf{Le rival} n'entre pas :\\ deux clients libres, il lui en faut trois};
+  \draw[dashed, line width=1pt, orangeA] (c3) -- (r); \draw[dashed, line width=1pt, orangeA] (c4) -- (r);
+\end{tikzpicture}
+```
+
+Deux contrats suffisent à enfermer quatre clients.
+
+:::
+
+::: {#exm-ch-rien}
+## Signer pour rien
+
+Dans le même exemple, l'installé ne propose que son contrat, sans argent. Que peut-il se passer ?
+:::
+
+**Résolution.** *Si chacun croit que les autres refusent*, il refuse aussi : le rival entre, et chacun gagne $1\,800$. *Si chacun croit que les autres signent*, refuser ne sert à rien : il signe, et chacun reste à $450$.
+
+**Résultat.** Deux équilibres, et une même situation. Tout dépend de ce que chacun croit des autres. Si les clients pouvaient se réunir avant de signer, ils refuseraient. C'est pourquoi un contrat proposé à la hâte, à chacun séparément, avec la phrase « vos collègues ont déjà signé », mérite l'attention.
+
+## Regards et données {#sec-ch-regards}
+
+::: {.donnees titre="Ce que dit le droit algérien"}
+L'ordonnance de 2003 sur la concurrence interdit les « prix de vente aux consommateurs abusivement bas » [@Ordonnance0303, art. 12]. Le prix est comparé aux coûts de production, de transformation et de commercialisation. Il est interdit s'il vise à éliminer une entreprise d'un marché, ou à l'empêcher d'y entrer, ou s'il **peut avoir** cet effet. L'article 7 interdit à une entreprise dominante de lier un contrat à des prestations sans rapport avec lui. Depuis 2008, l'article 10 vise tout contrat qui donne à une entreprise l'exclusivité d'une activité ; l'amende peut aller jusqu'à $12\,\%$ du chiffre d'affaires réalisé en Algérie [@Loi0812].
+
+**Lecture.** Le texte regarde les coûts, comme la règle AKZO, et l'effet, comme la @def-ch-predation. Il ne demande pas si le chasseur pourra remonter ses prix.
+
+**Prudence.** Nous avons consulté ces textes en ligne, et nous les résumons ; seule la version du *Journal officiel* fait foi, et ils ont pu être modifiés depuis. Nous n'avons pas trouvé de décision publiée sur un prix d'attaque.
+:::
+
+::: {.donnees titre="Qui attaque-t-on ? Les cargos britanniques"}
+Entre 1879 et 1929, des compagnies maritimes s'entendaient sur les grandes routes. Quand une nouvelle compagnie arrivait, elles l'admettaient parfois, et l'attaquaient d'autres fois. Fiona Scott Morton a étudié quarante-sept entrées [@ScottMorton1997]. On attaquait surtout les plus **faibles** : peu d'argent, peu d'expérience, petite taille.
+
+**Lecture.** C'est ce qu'annonce la section [-@sec-ch-bourse] : la bourse de la proie décide de tout. L'autrice y voit elle-même un appui à cette théorie. **Prudence.** Quarante-sept cas, c'est peu. Et ces compagnies formaient une entente, non un vendeur seul. Nous avons lu le résumé.
+:::
+
+::: {.donnees titre="Attaquer pour acheter : le sucre et le tabac"}
+Entre 1887 et 1914, deux guerres des prix ont suivi l'arrivée de rivaux dans le sucre américain. David Genesove et Wallace Mullin montrent que les prix étaient alors trop bas pour une simple concurrence [@GenesoveMullin2006]. L'effet le plus clair : le géant du secteur a ensuite racheté ses rivaux **moins cher**. Malcolm Burns trouve le même effet dans le tabac, sur quarante-trois rachats entre 1891 et 1906, y compris chez ceux qui avaient vendu sans se battre [@Burns1986].
+
+**Lecture.** La @prp-ch-rachat avait raison : le rachat vaut mieux que la guerre. Mais la guerre, ou sa réputation, fait le **prix** du rachat. McGee n'opposait que deux moyens ; ils vont ensemble. **Prudence.** Nous avons lu les résumés.
+:::
+
+::: {.donnees titre="Signer contre soi, en laboratoire"}
+Claudia Landeo et Kathryn Spier ont fait jouer le jeu de la section [-@sec-ch-contrats] à des volontaires payés selon leurs résultats [@LandeoSpier2009]. Quand le vendeur doit faire la même offre à tous, laisser les acheteurs **se parler** réduit les exclusions, et améliore les offres. Quand il peut faire des offres différentes, il divise pour régner, et se parler ne suffit plus.
+
+**Lecture.** Les deux parties de la @prp-ch-exclusion se retrouvent. **Prudence.** Nous avons lu le résumé, et les acheteurs d'un laboratoire ne sont pas des entreprises.
+:::
+
+::: {.critique titre="Des chasseurs trop lucides ?"}
+**On connaît la bourse de l'autre.** Le @thm-ch-bourse suppose que chacun sait combien l'autre peut tenir. Les guerres que l'on observe viennent sans doute, en partie, de ce que l'on se trompe. L'@exr-ch-06 en donne une idée.
+
+**L'orgueil.** Un patron peut se battre pour l'honneur, ou refuser de vendre au rabais l'affaire de son père.
+
+**Après la proie, une autre.** Si l'on entre facilement, le prix ne remontera pas, et la guerre n'aura servi à rien. Les barrières du chapitre 6 sont la seconde moitié de toute attaque.
+
+**La réputation.** Celui qui a plusieurs marchés peut perdre dans l'un pour être craint dans les autres. *Théorie des jeux* (chapitre 10) en a fait le calcul, avec vingt villes. Une attaque qui ne se rembourse pas **sur place** peut donc être une bonne affaire.
+:::
+
+## Sur ordinateur {#sec-ch-numerique}
+
+### Une guerre, année après année, puis un prêteur
+
+On additionne les gains et les pertes, sans la formule. Puis on essaie tous les contrats de prêt.
+
+```{r}
+#| label: ch-guerre
+guerre <- function(T, d = .8, D = 700, M = 1825, l = 200) {
+  an <- 0:399                                  # quatre cents annees
+  gain <- ifelse(an < T, -l, M)
+  sum(d^an * gain) - sum(d^an * D)             # par rapport a la paix
+}
+round(sapply(1:6, guerre))
+# attendu : 3600 1980 684 -353 -1182 -1846
+
+b <- seq(0, 1, length.out = 301)
+g <- expand.grid(bon = b, mauvais = b)         # tous les contrats
+R <- (g$bon - g$mauvais) * 500                 # ce que l'on peut exiger
+preteur <- -100 + .5 * (R - 100 * g$bon) - .5 * 100 * g$mauvais
+attaque <- .3 * (g$bon - g$mauvais) * 1000 - 200
+meilleur <- function(qui) {
+  k <- which(qui)[which.max(preteur[qui])]
+  round(c(g$bon[k], g$mauvais[k], preteur[k], attaque[k]), 2)
+}
+meilleur(rep(TRUE, nrow(g)))                   # sans penser au rival
+# attendu : 1 0 100 100
+meilleur(attaque <= 1e-9)                      # sans attirer d'attaque
+# attendu : 0.67 0 33.33 0
+```
+
+### Le lien, puis les signatures
+
+```{python}
+#| label: ch-lien
+import numpy as np
+from itertools import product
+
+def rue(c1, c2, t=20.0):                       # chacun repond a l'autre
+    p = q = 40.0
+    for k in range(300):
+        p, q = (q + c1 + t) / 2, (p + c2 + t) / 2
+    s = .5 + (q - p) / (2 * t)
+    return 100 * (p - c1) * s, 100 * (q - c2) * (1 - s)
+
+for a in (0, 25, 50):                          # la marge sur A
+    lie, rival = rue(30 - a, 30)
+    print(a, 100 * a + 1000, round(lie), round(rival))
+# attendu : 0 1000 1000 1000 ; 25 3500 2007 340 ; 50 6000 3361 28
+
+def gain(s, i, besoin=3):                      # s : qui a signe ?
+    entre = s.count(0) >= besoin
+    return 1800 if (entre and s[i] == 0) else 450
+
+stables = []
+for s in product((0, 1), repeat=4):
+    autre = [s[:i] + (1 - s[i],) + s[i+1:] for i in range(4)]
+    if all(gain(s, i) >= gain(autre[i], i) for i in range(4)):
+        stables.append(sum(s))
+print(stables)                                 # nombre de signatures
+# attendu : 0 3 3 3 3 4
+```
+
+**Ce que montrent les nombres.** La guerre cesse d'être rentable après la troisième année. Le contrat le plus dur est le meilleur tant qu'on oublie le rival ; dès qu'on y pense, il faut réduire l'écart aux deux tiers. Lier fait toujours perdre au vendeur, tant que l'autre reste. Et, pour les signatures, il existe bien un équilibre où personne ne signe, et d'autres où presque tous signent, sans avoir rien reçu.
+
+## Synthèse {#sec-ch-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Prédation** : une perte acceptée parce qu'un rival peut partir. Un prix bas n'en est pas toujours une.
+- **Durée** : une guerre doit être courte. Il faut $\delta^T \ge \frac{D + \ell}{M + \ell}$.
+- **Acheter** vaut mieux que se battre. Mais la peur de la guerre fait baisser le prix d'achat.
+- **La plus grosse bourse** : une proie dont la réserve est finie part tout de suite. Si elle est sans fond, la paix tient.
+- **Le crédit** : couper après un échec fait dire vrai à l'emprunteur, et donne envie à un rival de provoquer l'échec.
+- **Les règles de coût** protègent un rival aussi efficace. Elles laissent passer des attaques, et accusent des innocents.
+- **Lier** coûte au vendeur, sauf si le rival part, et si le lien ne se défait pas.
+- **L'exclusivité** : un client seul refuse. À plusieurs, il suffit d'en payer quelques-uns, ou qu'ils se méfient les uns des autres.
+:::
+
+La @fig-ch-demonstrations montre l'ordre des démonstrations, et le @tbl-ch-methodes rassemble les méthodes.
+
+::: {#fig-ch-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{La durée}\\ d'une guerre};
+  \node[boite=grisA, text width=37mm, right=of a1] (b1) {\textbf{Le rachat}};
+  \node[boite=bleuA, text width=37mm, right=of b1] (c1) {\textbf{Un rival aussi}\\ efficace};
+  \node[boite=rougeA, text width=37mm, below=of a1] (a2) {\textbf{Partir sans}\\ combattre};
+  \node[boite=rougeA, text width=37mm, below=of b1] (b2) {\textbf{La bourse}\\ sans fond};
+  \node[boite=vertA, text width=37mm, below=of c1] (c2) {\textbf{Un seul profit}};
+  \node[boite=orangeA, text width=37mm, below=of a2] (a3) {\textbf{Le crédit coupé}};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {\textbf{Désarmer}\\ le chasseur};
+  \node[boite=vertA, text width=37mm, below=of c2] (c3) {\textbf{Lier coûte},\\ sauf si l'autre part};
+  \node[boite=violetA, text width=37mm, below=of a3] (a4) {\textbf{Un client}\\ ne signe pas};
+  \node[boite=violetA, text width=37mm, below=of b3] (b4) {\textbf{En acheter}\\ quelques-uns};
+  \draw[fleche] (a3) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les résultats sans flèche se démontrent directement.
+
+:::
+
+```{=latex}
+\needspace{14\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Combien de temps se battre ? | Comparer $\delta^T$ et $\frac{D + \ell}{M + \ell}$ (@exm-ch-trois) | `guerre(T)` |
+| La proie part-elle ? | Remonter depuis la fin (@exm-ch-reserve) | une récurrence |
+| Un prêt attire-t-il une attaque ? | Calculer $(\theta' - \theta)\,\Delta\,G - c$ (@exm-ch-attaque) | `meilleur()` |
+| Ce prix est-il une arme ? | Compter ce qu'il rapporte si personne ne ferme (@exm-ch-trois-prix) | une addition |
+| Faut-il lier ? | Calculer $\frac N{2t}\big(t \pm \frac a3\big)^2$ (@exm-ch-lier) | `rue(c - a, c)` |
+| Combien de signatures ? | $N - m + 1$ (@exm-ch-quatre) | `stables` |
+
+: Méthodes du chapitre {#tbl-ch-methodes}
+
+::: {.passerelles}
+- ***Théorie des jeux*, chapitre 5.** Raisonner depuis la fin : la proie le fait, et part.
+- ***Théorie des jeux*, chapitre 10.** Se battre dans une ville pour être craint dans vingt.
+- ***Économie de l'information*, chapitre 9.** Prêter à qui l'on connaît mal.
+- ***Microéconomie 2*, chapitre 11.** Le lot, quand il n'y a pas de rival.
+- **Chapitre 5.** L'imprimante vendue à perte, et pourquoi ce n'est pas une attaque.
+- **Chapitre 6.** Les barrières, sans lesquelles aucune attaque ne se rembourse ; quand il faut être agressif.
+- **Chapitre 11.** Les contrats entre un fournisseur et un magasin, vus du côté utile.
+:::
+
+**Retour au problème.** *Quand un prix bas est-il une arme ?* Quand il n'a de sens que si quelqu'un d'autre s'en va, et quand ce quelqu'un ne peut pas tenir. L'épicier l'a compris trop tard. Il comptait ce que perdait le magasin d'en face ; il aurait dû compter ce que chacun pouvait perdre. Avec un banquier solide, il n'aurait rien eu à dépenser. Mais le banquier avait ses raisons. Et les clients, pendant ces quelques mois, étaient contents : ils n'avaient jamais payé le sucre si peu cher.
+
+## Questions de compréhension {#sec-ch-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Vendre sous son coût est toujours une attaque. »
+
+*Réponse.* Faux. Un prix d'appel ou une promotion peut être rentable sans que personne ne ferme (@exm-ch-trois-prix).
+
+**Question 2.** « Celui qui a des économies pour trois ans tiendra trois ans. »
+
+*Réponse.* Faux. S'il sait qu'il devra partir à la fin, il part tout de suite, et garde ses économies (@thm-ch-bourse).
+
+**Question 3.** « Une boutique rentable trouvera toujours un prêteur pour tenir. »
+
+*Réponse.* Faux. Le prêteur ne voit pas la caisse ; il doit pouvoir couper pour être remboursé (@thm-ch-preteur).
+
+**Question 4.** « Lier deux biens permet de prendre deux profits de monopole. »
+
+*Réponse.* Faux, si le second bien est vendu ailleurs au prix coûtant : il n'y a qu'un profit à prendre (@prp-ch-chicago).
+
+**Question 5.** « Un client ne signe jamais un contrat qui lui nuit. »
+
+*Réponse.* Faux. S'il croit que les autres signeront, refuser ne lui sert à rien (@prp-ch-exclusion).
+
+**Question 6.** « Si les prix n'ont jamais été cassés, personne n'a été chassé. »
+
+*Réponse.* Faux. La menace peut suffire, à une proie dont la réserve est limitée (@exm-ch-reserve).
+
+## Exercices corrigés {#sec-ch-exercices}
+
+Tous les nombres sont fictifs, sauf mention d'une source. « Le marché principal » est celui de la section [-@sec-ch-perdre] : $D = 700$, $M = 1\,825$, $\ell = 200$, $\delta = 0{,}8$. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### La guerre et la bourse
+
+::: {#exr-ch-01}
+## Un chasseur plus patient
+
+Marché principal, mais $\delta = 0{,}9$. Combien d'années la guerre peut-elle durer ?
+:::
+
+**Solution.** $0{,}9^7 = 0{,}478$ et $0{,}9^8 = 0{,}430$ ; il faut dépasser $0{,}444$ : sept ans. Un chasseur patient, ou qui emprunte à bas prix, peut se battre bien plus longtemps.
+
+::: {#exr-ch-02}
+## Quatre neuvièmes
+
+Le prix est $A - Q$, le coût unitaire $c$, le coût fixe annuel $f$. La paix est l'équilibre de Cournot, la guerre se fait au prix $c$. Montrer que $\frac{D + \ell}{M + \ell}$ vaut toujours $\frac49$.
+:::
+
+**Solution.** Posons $a = A - c$. $D = \frac{a^2}9 - f$, $M = \frac{a^2}4 - f$ et $\ell = f$. Le rapport est $\frac{a^2/9}{a^2/4} = \frac49$. La taille du marché et le coût fixe ne comptent pas : seule la patience décide de la durée.
+
+::: {#exr-ch-03}
+## Plus bas que le coût
+
+Marché principal, mais la guerre se fait au prix $20$ ; chacun sert la moitié des clients. Combien perd chaque vendeur ? Combien d'années la guerre peut-elle durer ?
+:::
+
+**Solution.** $Q = 100$, soit $50$ unités chacun, à $10$ de perte, plus $200$ : $\ell = 700$. Le rapport est $\frac{1\,400}{2\,525} = 0{,}554$ : deux ans ($0{,}64$ puis $0{,}512$). Une guerre plus violente doit être plus courte.
+
+::: {#exr-ch-04}
+## Le prix du rachat
+
+Dans l'@exm-ch-rachat, quels prix de rachat les deux préfèrent-ils à la guerre d'un an ? Et quels prix préfèrent-ils à la paix ? Comparer.
+:::
+
+**Solution.** *Guerre* : la proie accepte dès $-200$, le chasseur paie jusqu'à $9\,125 - 7\,100 = 2\,025$. *Paix* : la proie demande au moins $3\,500$, le chasseur paie jusqu'à $9\,125 - 3\,500 = 5\,625$. Les deux intervalles ne se touchent pas. Menacer fait gagner au chasseur au moins $1\,475$ sur le prix.
+
+::: {#exr-ch-05}
+## Combien faut-il d'économies ?
+
+Marché principal. La proie a $1\,000$ dinars. Tient-elle ? Et avec $10\,000$ ? Que lui conseiller ?
+:::
+
+**Solution.** Cinq ans de réserve, ou cinquante : d'après le @thm-ch-bourse, elle part dans les deux cas. Accumuler ne sert à rien, tant que l'on sait où cela s'arrête. Il lui faut une ressource sans fin connue : un associé riche, un autre commerce qui gagne de l'argent, ou une garantie.
+
+::: {#exr-ch-06}
+## Et si l'on se trompait ?
+
+Le chasseur croit que la proie a, avec la probabilité $q$, une bourse sans fond ; elle tiendra alors, et la paix reviendra après un an de guerre. Sinon, elle part à la première annonce. Pour quelles valeurs de $q$ attaque-t-il ?
+:::
+
+**Solution.** S'il attaque : $9\,125$ avec la probabilité $1 - q$, et $-200 + 0{,}8 \times 3\,500 = 2\,600$ sinon. La paix vaut $3\,500$. Il attaque si $9\,125 - 6\,525\,q \ge 3\,500$, soit $q \le 0{,}86$. Voilà des guerres que l'on **voit** : celles où le chasseur s'est trompé de proie.
+
+### Le prêteur
+
+::: {#exr-ch-07}
+## Un autre projet
+
+$\pi = 800$, $\theta = 0{,}4$, $I = 150$. Quel est le contrat le plus dur ? Que gagne le prêteur ?
+:::
+
+**Solution.** $\bar\pi = 480$, donc $R = 480$. Gain : $-150 + 0{,}6 \times (480 - 150) = 48$.
+
+::: {#exr-ch-08}
+## Et son rival
+
+Dans l'@exr-ch-07, un rival peut porter $\theta$ à $0{,}7$ en dépensant $150$, et gagne $600$ si l'autre disparaît. Attaque-t-il ? Quel écart le désarme ? Le prêteur a-t-il encore intérêt à prêter ?
+:::
+
+**Solution.** $0{,}3 \times 600 = 180 > 150$ : oui. $\Delta^* = \frac{150}{180} = \frac56$. *Moins renouveler après un succès* ($\frac56$ et $0$) : $R = 400$, et $-150 + 0{,}6 \times (400 - 125) = 15$. *Renouveler parfois après un échec* ($1$ et $\frac16$) : $-150 + 0{,}6 \times 250 - 0{,}4 \times 25 = -10$. Il prête encore, avec le premier contrat.
+
+::: {#exr-ch-09}
+## Une caisse transparente
+
+Le prêteur peut maintenant voir le résultat, grâce à des paiements électroniques. Faut-il encore couper le crédit après un échec ? Que devient le chasseur ?
+:::
+
+**Solution.** Non. Il voit si l'emprunteur peut payer, et peut l'exiger sans le punir pour un échec. Il renouvelle toujours, car $\bar\pi > I$. L'écart est nul, et une attaque ne rapporte rien. Rendre les comptes lisibles protège aussi de ses concurrents.
+
+::: {#exr-ch-10}
+## Un fonds de garantie
+
+Dans l'exemple principal, un fonds public paie le renouvellement une fois sur trois après un échec ; le prêteur renouvelle toujours après un succès. Que peut exiger le prêteur ? Combien gagne-t-il ? Combien coûte le fonds, en moyenne ?
+:::
+
+**Solution.** L'écart est $\frac23$, donc $R = 333$. Le prêteur gagne $-100 + 0{,}5 \times (333 - 100) = 17$. Le fonds coûte $0{,}5 \times \frac13 \times 100 = 17$. Le rival n'attaque plus, et le prêt reste possible. Un fonds trop généreux ferait l'inverse : avec un renouvellement certain, l'emprunteur ne rendrait plus rien.
+
+### Juger un prix
+
+::: {#exr-ch-11}
+## Trois zones
+
+Une entreprise dominante a un coût variable moyen de $25$ et un coût total moyen de $32$. Dans quelle zone de l'arrêt AKZO sont les prix $22$, $28$ et $35$ ? Que faut-il chercher dans chaque cas ?
+:::
+
+**Solution.** $22$ : tenu pour abusif, sans autre preuve. $28$ : il faut trouver un plan pour éliminer un concurrent, dans des lettres ou des comptes rendus. $35$ : en principe, pas d'abus.
+
+::: {#exr-ch-12}
+## Le panier
+
+Un supermarché vend $90$ une huile qui lui coûte $100$. Chaque client attiré achète d'autres produits, qui laissent $40$ de marge. Est-ce une prédation ?
+:::
+
+**Solution.** Un client attiré rapporte $-10 + 40 = 30$, que le voisin ferme ou non. Selon la @def-ch-predation, non. La règle de coût, appliquée à l'huile seule, dirait le contraire. Il faut regarder le panier, et non le produit.
+
+::: {#exr-ch-13}
+## Protéger un rival moins bon ?
+
+Dans l'@exm-ch-moins, le rival a maintenant un coût de $45$. Calculer le prix à deux. Que gagne le chasseur en demandant $45$, par rapport à la paix ? Faut-il l'interdire ?
+:::
+
+**Solution.** Quantités $35$ et $20$, prix $65$. À $45$, il gagne $15 \times 75 - 200 = 925$, au lieu de $35^2 - 200 = 1\,025$ : il ne sacrifie que $100$, et $1\,825$ l'attend. Le prix final passera de $65$ à $75$. L'interdire aiderait les clients. Mais on ne pourrait plus baisser un prix sans connaître les coûts des autres : une règle ainsi écrite serait inapplicable.
+
+### Lier
+
+::: {#exr-ch-14}
+## Un seul profit
+
+$A$ vaut $60$ et coûte $10$ ; $B$ est vendu partout $25$, son coût. Quel est le prix le plus élevé du lot ? La marge ? Comparer.
+:::
+
+**Solution.** $85$, avec une marge de $85 - 35 = 50$ : la même qu'en vendant $A$ seul à $60$.
+
+::: {#exr-ch-15}
+## Une marge plus faible
+
+Dans l'@exm-ch-lier, $A$ ne laisse que $30$ de marge. Calculer les gains avec le lien. Le rival reste-t-il si son coût fixe est $300$ ? $200$ ?
+:::
+
+**Solution.** Le vendeur gagne $2{,}5 \times 30^2 = 2\,250$, au lieu de $4\,000$ ; le rival $2{,}5 \times 10^2 = 250$. À $300$, il part ; à $200$, il reste, et le lien est une mauvaise affaire.
+
+::: {#exr-ch-16}
+## Assez fort pour chasser
+
+Dans la même rue, le coût fixe du rival est $300$. À partir de quelle marge $a$ le lien le fait-il partir ?
+:::
+
+**Solution.** $2{,}5\,\big(20 - \frac a3\big)^2 < 300$ donne $20 - \frac a3 < 10{,}95$, soit $a > 27{,}1$. Il faut être déjà puissant sur $A$ pour être dangereux sur $B$.
+
+::: {#exr-ch-17}
+## Un lien que l'on peut défaire
+
+Dans l'@exm-ch-seul, le lien n'est qu'un tarif, révisable chaque année. Le rival, prévenu, reste ouvert un an. Que fait ensuite le vendeur ? Le rival a-t-il eu raison ?
+:::
+
+**Solution.** Le rival étant là, le vendeur préfère $6\,000$ à $3\,361$ : il défait le lien. Le rival retrouve $1\,000 - 300 = 700$ par an, contre une seule année à $28 - 300 = -272$. Il a eu raison, s'il a de quoi payer cette année-là. On retrouve la bourse.
+
+::: {#exr-ch-18}
+## Le compte de tous
+
+Dans l'@exm-ch-seul, comparer la situation avant le lien et après le départ du rival : ce que paient les clients, trajets compris, et le total.
+:::
+
+**Solution.** *Avant* : $50 + 50$, et $5$ de trajet en moyenne. *Après* : $50 + 70$, et $10$ de trajet. Les clients perdent $25$ chacun, $2\,500$ en tout. Le vendeur gagne $3\,000$, le rival perd $700$. Au total, on perd $200$ : $500$ de trajets en plus, moins les $300$ de coût fixe économisés.
+
+### Signer
+
+::: {#exr-ch-19}
+## Un client, une autre demande
+
+La demande est $80 - p$, et le coût de l'installé $40$. Que gagne-t-il avec un client captif ? Que perd le client, si le prix pouvait être $40$ ?
+:::
+
+**Solution.** Prix $60$, profit $400$. Le client passe de $800$ à $200$ : il perd $600$. La différence, $200$, est la perte sèche du monopole : c'est elle qui rend l'accord impossible.
+
+::: {#exr-ch-20}
+## Six clients
+
+Mêmes clients que dans l'@exm-ch-quatre, mais ils sont six, et le rival a besoin de quatre clients libres. Combien faut-il en acheter ? Qu'y gagne l'installé ?
+:::
+
+**Solution.** $6 - 4 + 1 = 3$, pour $4\,050$. Il gagne $5\,400 - 4\,050 = 1\,350$.
+
+::: {#exr-ch-21}
+## L'un après l'autre
+
+Dans l'@exm-ch-quatre, l'installé va voir les quatre clients l'un après l'autre. Il fait à chacun une offre, à prendre ou à laisser, connue des suivants. Montrer qu'il n'a presque rien à payer.
+:::
+
+**Solution.** Il lui faut deux signatures. Raisonnons depuis la fin. S'il en manque une et qu'il ne reste qu'un client, il lui paie $1\,350$ : l'enjeu est de $3\,600$. S'il en manque deux et qu'il ne reste que deux clients, il les paie tous deux, car $2\,700 < 3\,600$. L'exclusion aura donc lieu **dans tous les cas**. Le premier client le sait : refuser ne changerait rien. Il signe pour rien. Il manque une signature, et il reste trois clients : le deuxième tient le même raisonnement, et signe aussi. Aller les voir un par un vaut mieux que les réunir.
+
+::: {#exr-ch-22}
+## Une réunion de clients
+
+Dans l'@exm-ch-rien, tous les clients pensent que les autres signeront. Combien doivent se mettre d'accord pour changer la situation ?
+:::
+
+**Solution.** Trois : c'est le nombre dont le rival a besoin. Deux clients qui refuseraient ensemble n'y gagneraient rien. En général, il en faut $m$. Une association de clients n'a pas besoin de réunir tout le monde, mais d'atteindre ce nombre.
+
+### Des données, et un dossier
+
+::: {#exr-ch-23}
+## Fort ou faible ?
+
+Une entente attaque certains nouveaux venus, et en accepte d'autres. Deux explications : (a) elle attaque ceux qui ne tiendront pas ; (b) elle attaque ceux qui sont le plus dangereux. Que devrait-on observer dans chaque cas ? Que trouve Scott Morton ?
+:::
+
+**Solution.** (a) Les attaqués seraient les plus pauvres, les plus petits, les moins expérimentés. (b) Ce seraient les plus grands et les mieux armés. Elle trouve (a) : on accepte dans l'entente ceux que l'on ne peut pas chasser. La même donnée, « qui est attaqué ? », départage deux théories.
+
+::: {#exr-ch-24}
+## Synthèse : l'huile sous son coût
+
+Dans un quartier, deux magasins vendent chaque mois $1\,000$ bouteilles d'huile en tout, tant que le prix ne dépasse pas $150$. Une bouteille coûte $100$. À $120$ chacun, ils se partagent les ventes. Chacun a un coût fixe de $4\,000$ par mois. Le premier appartient à une grande chaîne. Il passe à $90$ ; l'autre suit. Un mois plus tard vaut $\delta = 0{,}98$. L'épicier a $27\,000$ dinars d'économies. Tous les nombres sont fictifs.
+
+1. Que gagne chacun par mois, avant et pendant la guerre ? Que gagnerait la chaîne, seule, au prix de $150$ ?
+2. Combien de mois la chaîne peut-elle se battre sans y perdre ?
+3. Combien de mois l'épicier peut-il tenir ? Que prévoit le @thm-ch-bourse ?
+4. La chaîne répond : « L'huile attire des clients, qui achètent autre chose. » À $90$, elle aurait toutes les ventes si l'épicier restait à $120$. Quelle marge sur les autres achats rendrait ce prix rentable, sans que personne ne ferme ?
+5. Les clients ont-ils gagné à cette guerre, si l'épicier part après trois mois ?
+6. Quels documents demander pour trancher ?
+:::
+
+**Solution.** *1.* Avant : $500 \times 20 - 4\,000 = 6\,000$. Pendant : $-500 \times 10 - 4\,000 = -9\,000$. Seule : $1\,000 \times 50 - 4\,000 = 46\,000$.
+
+*2.* $\frac{6\,000 + 9\,000}{46\,000 + 9\,000} = 0{,}273$. Et $\frac{\ln 0{,}273}{\ln 0{,}98} = 64{,}3$ : soixante-quatre mois.
+
+*3.* $\frac{27\,000}{9\,000} = 3$ mois. Le théorème prévoit qu'il parte tout de suite. S'il reste, c'est qu'il espère un prêt, ou que la chaîne se lassera.
+
+*4.* Notons $m$ cette marge, par bouteille vendue. À $90$ : $1\,000\,(m - 10)$. À $120$ : $500\,(m + 20)$. Le prix de $90$ est meilleur si $m \ge 40$. L'explication est donc possible, et **vérifiable** : il suffit de regarder les tickets de caisse.
+
+*5.* Ils ont économisé $30 \times 1\,000 = 30\,000$ par mois, soit $90\,000$ en trois mois. Ensuite, ils paient $30$ de plus que les $120$ d'avant : $30\,000$ par mois. Trois mois plus tard, l'avantage a disparu. Après, c'est une perte, chaque mois, tant que personne n'ouvre.
+
+*6.* Les tickets de caisse ; le prix de l'huile dans les autres magasins de la chaîne, là où elle n'a pas de voisin ; les échanges internes sur l'ouverture et la fermeture de l'épicier ; ce que coûte l'ouverture d'un nouveau magasin dans le quartier.
+
+::: {#fig-ch-huile}
+
+```{=latex}
+\begin{tikzpicture}[x=0.95cm, y=0.052cm]
+  \fill[vertA!25] (0,0) rectangle (3,-30); \fill[rougeA!20] (3,0) rectangle (9.6,30);
+  \draw[axe] (-1.6,0) -- (10.2,0) node[right, etiq] {mois}; \draw[axe] (-1.6,-42) -- (-1.6,48) node[above, etiq] {prix, écart à $120$};
+  \draw[bleuA, line width=2pt] (-1.6,0) -- (0,0) -- (0,-30) -- (3,-30) -- (3,30) -- (9.6,30);
+  \node[etiq, anchor=east] at (-1.7,0) {$120$}; \node[etiq, anchor=east] at (-1.7,-30) {$90$}; \node[etiq, anchor=east] at (-1.7,30) {$150$}; \draw[repere] (-1.6,-30) -- (0,-30); \draw[repere] (-1.6,30) -- (3,30);
+  \node[etiq, text=vertA] at (1.5,-15) {gagné : $90\,000$}; \node[etiq, text=rougeA] at (6.3,15) {perdu : $30\,000$ par mois}; \draw[repere] (6,0) -- (6,-24); \node[etiq, anchor=north] at (6,-24) {avantage effacé};
+  \node[etiq, anchor=south] at (3,31) {l'épicier part};
+\end{tikzpicture}
+```
+
+Le prix de l'huile, avant, pendant et après la guerre. Les nombres sont fictifs.
+
+:::
+
+**Interprétation.** Aucun de ces éléments, seul, ne suffit. Un prix sous le coût a deux explications possibles. Une proie pauvre rend l'attaque possible, et non certaine. Ce qui accuse, c'est l'ensemble : un prix qui ne serait pas rentable autrement, un voisin qui ne peut pas tenir, et personne pour le remplacer (@fig-ch-huile). Le droit algérien compare le prix aux coûts, et regarde l'effet possible. Il laisse au juge le soin de faire le reste du raisonnement.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ch-25}
+## Très patient
+
+$\delta = 0{,}95$, dans le marché de l'@exr-ch-02. Combien d'années de guerre au plus ?
+:::
+
+*Réponse.* Quinze.
+
+::: {#exr-ch-26}
+## La valeur d'une boutique
+
+En paix, une boutique gagne $500$ par an, et $\delta = 0{,}9$. Que vaut-elle ?
+:::
+
+*Réponse.* $5\,000$.
+
+::: {#exr-ch-27}
+## Le contrat dur
+
+$\pi = 600$, $\theta = 0{,}5$, $I = 50$. Que gagne le prêteur avec le contrat le plus dur ?
+:::
+
+*Réponse.* $75$.
+
+::: {#exr-ch-28}
+## Quel écart ?
+
+Une attaque coûte $100$, augmente la probabilité d'un échec de $0{,}2$, et rapporte $800$ si l'autre disparaît. Quel écart $\Delta$ la rend inutile ?
+:::
+
+*Réponse.* $0{,}625$ au plus.
+
+::: {#exr-ch-29}
+## Un petit lien
+
+Dans la rue de l'@exm-ch-lier, $a = 12$. Que gagne le rival, avant son coût fixe ?
+:::
+
+*Réponse.* $640$.
+
+::: {#exr-ch-30}
+## Encore un client
+
+Demande $60 - p$, coût $20$. Comparer le profit de l'installé et la perte du client.
+:::
+
+*Réponse.* $400$ et $600$.
+
+::: {#exr-ch-31}
+## Cinq clients
+
+Ils sont cinq, et le rival a besoin de trois clients libres. Combien en acheter ?
+:::
+
+*Réponse.* Trois.
+
+::: {#exr-ch-32}
+## Programmer la guerre
+
+Avec la fonction `guerre`, trouver la durée la plus longue pour $\delta = 0{,}97$.
+:::
+
+*Réponse.* Vingt-six ans. (Prendre assez d'années dans la somme.)
