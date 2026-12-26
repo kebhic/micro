@@ -1,0 +1,1258 @@
+# Prêter {#sec-pt}
+
+```{r}
+#| label: pt-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require("numpy")
+```
+
+Une couturière demande un prêt pour acheter deux machines. La banque refuse. « Vos taux sont trop bas pour moi ? dit-elle. Alors prenez-moi plus cher. Je paierai. » L'employé secoue la tête. « Justement, madame. Ceux qui me disent cela sont ceux qui m'inquiètent. »
+
+Elle sort, furieuse. Au marché, celui qui accepte de payer plus cher est toujours servi. Pourquoi pas ici ?
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi une banque refuse-t-elle un prêt à quelqu'un qui accepterait de payer plus cher ?
+:::
+
+Celui qui paie un pain a fini de payer. Celui qui emprunte n'a rien payé : il a **promis**. Un taux d'intérêt n'est donc pas un prix comme les autres. Quand il monte, il change ceux qui promettent. Il change aussi ce qu'ils font de l'argent.
+
+Trois résultats dominent le chapitre. **À partir d'un certain taux, la banque récupère moins en demandant plus** : elle préfère refuser. **Un bon projet peut être refusé parce que son auteur n'a rien** : un apport, une garantie ou un voisin peuvent remplacer ce que le taux ne sait pas faire. Et **le marché du crédit peut aussi prêter trop** : tout dépend de ce que les emprunteurs cachent. La @fig-pt-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition ou théorème est démontré. Les emprunteurs ne craignent pas le risque : ils comptent en moyenne. Leur goût du risque viendra d'ailleurs, et c'est un des points du chapitre. Un résultat sur la taille des banques est seulement illustré.
+
+**Outils mathématiques.** L'inégalité de Jensen. La moyenne d'un nombre tiré au hasard entre $0$ et une borne.
+
+**Ce que l'on ne refait pas.** La responsabilité limitée et la rente qu'elle laisse (*Microéconomie avancée*, chapitre 12) ; le prix du temps (*Microéconomie 2*, chapitre 7).
+
+::: {#fig-pt-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-pt-partage} Rembourser,}\\ si l'on peut};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-pt-partir}, \ref*{sec-pt-refuser} Le taux}\\ \textbf{qui fait partir ;}\\ refuser};
+  \node[boite=orangeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-pt-conduite} Le taux qui}\\ change la conduite ;\\ l'apport};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-pt-garantie}, \ref*{sec-pt-voisin} La garantie,}\\ le voisin};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-pt-trop} Trop}\\ de crédit ?};
+  \node[boite=bleuA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-pt-dette} Une dette,}\\ une banque :\\ pour quoi faire ?};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1979" lieu="Pittsburgh"}
+Robert Townsend étudie des contrats où il faut payer pour vérifier ce que l'autre déclare [@Townsend1979].
+:::
+
+::: {.jalon an="1981" lieu="à l'American Economic Review"}
+Joseph Stiglitz et Andrew Weiss expliquent pourquoi une banque peut refuser, plutôt que d'augmenter son taux [@StiglitzWeiss1981].
+:::
+
+::: {.jalon an="1983" lieu="Bangladesh"}
+Muhammad Yunus fonde la Grameen Bank, qui prête de petites sommes à des groupes de personnes pauvres [@NobelYunus].
+:::
+
+::: {.jalon an="1984" lieu="Chicago"}
+Douglas Diamond voit dans la banque celle qui surveille les emprunteurs à la place des épargnants [@Diamond1984].
+:::
+
+::: {.jalon an="1985" lieu="à l'American Economic Review"}
+Helmut Bester montre que des garanties peuvent trier les emprunteurs, et supprimer le refus [@Bester1985].
+:::
+
+::: {.jalon an="1987" lieu="au Quarterly Journal of Economics"}
+David de Meza et David Webb renversent la conclusion : avec un autre secret, on prête trop [@deMezaWebb1987].
+:::
+
+::: {.jalon an="1990" lieu="Stanford"}
+Stiglitz analyse la surveillance entre voisins qui répondent l'un de l'autre [@Stiglitz1990].
+:::
+
+::: {.jalon an="2009" lieu="Ratisbonne, Los Angeles"}
+Lutz Arnold et John Riley relisent l'article de 1981, et limitent sa portée [@ArnoldRiley2009].
+:::
+
+::: {.sources}
+Les deux expériences de la section [-@sec-pt-regards] ont été consultées pour leurs chiffres. Les articles théoriques sont cités d'après leur résumé, leur notice ou des extraits. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Rembourser, si l'on peut {#sec-pt-partage}
+
+::: {#def-pt-pret}
+## Prêt
+
+Une personne reçoit $K$ pour un projet, et promet de rendre $R$. Le projet rapporte un gain $X \ge 0$, que l'on ne connaît pas d'avance. Elle n'a rien d'autre. Elle rend donc $\min(X, R)$, et garde $\max(X - R, 0)$. Le **taux** est $\frac RK - 1$.
+:::
+
+**L'exemple principal.** On prête $K = 100$. Il existe deux projets.
+
+| projet | gain, s'il réussit | chance de réussir | gain moyen |
+|:-------------|:------:|:------:|:------:|
+| le projet **sûr** | $X_1 = 130$ | $p_1 = 0{,}9$ | $117$ |
+| le projet **hardi** | $X_2 = 150$ | $p_2 = 0{,}5$ | $75$ |
+
+En cas d'échec, il ne reste rien. Le projet hardi ne rapporte pas, en moyenne, l'argent qu'il coûte. Il ne devrait pas être financé.
+
+::: {#exm-pt-deux}
+## Chacun voit une moitié
+
+On promet de rendre $R = 120$. Combien chaque projet rapporte-t-il, en moyenne, à l'emprunteur et à la banque ?
+:::
+
+**Résolution.** *Projet sûr* : l'emprunteur garde $130 - 120 = 10$, neuf fois sur dix, soit $9$ ; la banque reçoit $0{,}9 \times 120 = 108$. *Projet hardi* : l'emprunteur garde $30$, une fois sur deux, soit $15$ ; la banque reçoit $60$.
+
+**Résultat.** Le mauvais projet est le **meilleur** pour l'emprunteur. Il garde ce qui dépasse, et ne perd rien en cas d'échec. La banque voit l'inverse : elle ne profite jamais d'un grand succès, et porte tous les échecs. Personne n'est imprudent par caractère. C'est le contrat qui partage ainsi.
+
+::: {#def-pt-risque}
+## Plus risqué, à moyenne égale
+
+Un gain $Y$ est **plus risqué** que $X$ s'il s'obtient en ajoutant à $X$ un écart qui est nul en moyenne, quelle que soit la valeur de $X$.
+:::
+
+::: {#prp-pt-risque}
+## Qui aime le risque ?
+
+Si $Y$ est plus risqué que $X$, alors, pour tout $R$, l'emprunteur gagne avec $Y$ au moins autant qu'avec $X$, et le prêteur au plus autant.
+:::
+
+::: {.proof}
+La fonction $x \mapsto \max(x - R, 0)$ est convexe. Pour chaque valeur $x$ de $X$, le gain $Y$ vaut $x$ en moyenne ; l'inégalité de Jensen dit que la moyenne de $\max(Y - R, 0)$ est alors au moins $\max(x - R, 0)$. On prend ensuite la moyenne sur $x$. Le prêteur reçoit $\min(Y, R) = Y - \max(Y - R, 0)$ : comme $Y$ et $X$ ont la même moyenne, il reçoit au plus autant.
+:::
+
+::: {#exm-pt-etaler}
+## Un gain certain, ou pile ou face
+
+On promet de rendre $100$. Comparer un gain certain de $100$ et un gain de $50$ ou $150$, une chance sur deux.
+:::
+
+**Résolution.** *Certain* : l'emprunteur garde $0$, le prêteur reçoit $100$. *Pile ou face* : l'emprunteur garde $50$ une fois sur deux, soit $25$. Le prêteur reçoit $50$ ou $100$, soit $75$.
+
+**Résultat.** Le risque a fait passer $25$ de la poche du prêteur à celle de l'emprunteur, sans rien créer (@fig-pt-partage). C'est le contraire du chapitre 6, où l'assuré payait pour éviter le risque.
+
+::: {#fig-pt-partage}
+
+```{=latex}
+\begin{tikzpicture}[x=0.05cm, y=0.034cm]
+  \draw[axe] (0,0) -- (178,0) node[right, etiq] {gain du projet $X$}; \draw[axe] (0,0) -- (0,122) node[above, etiq] {ce que chacun reçoit};
+  \draw[draw=bleuA, line width=2pt] (0,0) -- (100,100) -- (165,100); \draw[draw=orangeA, line width=2pt] (0,0) -- (100,0) -- (165,65);
+  \draw[repere] (100,0) -- (100,100) -- (0,100); \draw[repere] (50,0) -- (50,50); \draw[repere] (150,0) -- (150,100);
+  \foreach \x/\t in {50/50,100/{R = 100},150/150} \node[etiq, anchor=north] at (\x,-3) {$\t$}; \node[etiq, anchor=east] at (-3,100) {$100$};
+  \node[pt=bleuA, inner sep=2pt] at (50,50) {}; \node[pt=bleuA, inner sep=2pt] at (150,100) {}; \node[pt=orangeA, inner sep=2pt] at (50,0) {}; \node[pt=orangeA, inner sep=2pt] at (150,50) {};
+  \node[etiq, text=bleuA, anchor=west] at (168,100) {le prêteur}; \node[etiq, text=orangeA, anchor=west] at (168,66) {l'emprunteur};
+\end{tikzpicture}
+```
+
+Le partage d'un prêt. La courbe du prêteur plafonne ; celle de l'emprunteur a un plancher.
+
+:::
+
+## Le taux qui fait partir {#sec-pt-partir}
+
+Supposons d'abord que chacun ait **son** projet, et n'en change pas. Une part $\sigma = 80\,\%$ des demandeurs ont le projet sûr, les autres le projet hardi. La banque ne peut pas les distinguer. Chacun emprunte tant qu'il peut y gagner, c'est-à-dire tant que $R \le X_i$.
+
+::: {#def-pt-rendement}
+## Ce que la banque récupère
+
+On note $B(R)$ ce que la banque récupère en moyenne par prêt, quand elle demande $R$, compte tenu de **ceux qui viennent** et de **ce qu'ils font** de l'argent.
+:::
+
+::: {#exm-pt-courbe}
+## Un point de taux en trop
+
+Dans l'exemple principal, calculer $B(130)$, $B(131)$ et $B(150)$.
+:::
+
+**Résolution.** *À $130$*, tous viennent. La chance moyenne de réussir est $0{,}8 \times 0{,}9 + 0{,}2 \times 0{,}5 = 0{,}82$, et $B = 0{,}82 \times 130 = 106{,}6$. *À $131$*, les sûrs s'en vont : ils n'y gagneraient plus rien. Il ne reste que les hardis, et $B = 0{,}5 \times 131 = 65{,}5$. *À $150$* : $B = 75$.
+
+**Résultat.** En demandant $1$ de plus, la banque récupère $41$ de **moins** (@fig-pt-scie). Voilà pourquoi l'employé se méfie de ceux qui acceptent tout : à un taux élevé, seuls acceptent ceux qui ne pensent pas rembourser souvent.
+
+::: {#prp-pt-scie}
+## Une courbe en dents de scie
+
+Supposons un nombre fini de projets, de gains $X_i$ et de chances $p_i$, et rien en cas d'échec.
+
+1. Entre deux départs, $B(R)$ augmente avec $R$.
+2. Si les projets les plus rentables en cas de succès sont aussi les moins sûrs, alors, chaque fois que des emprunteurs partent, ce sont les plus sûrs de ceux qui restaient, et $B$ baisse d'un coup.
+
+C'est le cas, en particulier, si tous les projets ont le même gain moyen.
+:::
+
+::: {.proof}
+*1.* Tant que personne ne part, $B(R) = R\,\bar p$, où $\bar p$ est la chance moyenne de ceux qui empruntent, et ne change pas. *2.* Quand $R$ dépasse $X_i$, ceux qui ont ce projet s'en vont. Parmi les présents, ils ont le plus petit gain, donc la plus grande chance. Sans eux, $\bar p$ baisse, et $B$ aussi. Enfin, si $p_i X_i$ est le même pour tous, un gain plus grand va avec une chance plus petite.
+:::
+
+::: {#fig-pt-scie}
+
+```{=latex}
+\begin{tikzpicture}[x=0.155cm, y=0.075cm]
+  \draw[axe] (95,50) -- (158,50) node[right, etiq] {à rendre, $R$}; \draw[axe] (95,50) -- (95,115) node[above, etiq] {récupéré par la banque, $B(R)$};
+  \draw[draw=bleuA, line width=2pt] (100,82) -- (130,106.6); \draw[draw=rougeA, line width=2pt] (130,65) -- (150,75); \draw[repere] (130,50) -- (130,106.6) -- (95,106.6); \draw[repere] (150,50) -- (150,75);
+  \draw[draw=grisA, line width=1pt, dashed] (95,100) -- (154,100); \node[etiq, anchor=west] at (134,102.6) {le prêt : $100$};
+  \node[pt=vertA, inner sep=2.5pt] at (130,106.6) {}; \node[pt=rougeA, inner sep=2.2pt] at (150,75) {}; \draw[draw=rougeA, fill=white] (130,65) circle (2.2pt);
+  \foreach \x in {100,130,150} \node[etiq, anchor=north] at (\x,48.8) {$\x$}; \foreach \y/\t in {106.6/{106{,}6},100/{100}} \node[etiq, anchor=east] at (94.3,\y) {$\t$};
+  \node[etiq, text=bleuA, anchor=west] at (111,85) {tout le monde}; \node[etiq, text=rougeA, anchor=north] at (140,67) {les hardis};
+\end{tikzpicture}
+```
+
+L'exemple principal. Au-delà de $130$, le taux monte, et la recette s'effondre.
+
+:::
+
+C'est le mécanisme du chapitre 4, renversé. Là, un prix qui **baissait** faisait partir les bons vendeurs. Ici, un prix qui **monte** fait partir les bons payeurs.
+
+## Refuser {#sec-pt-refuser}
+
+Les banques prêtent l'argent des épargnants. Plus on leur rend, plus ils en apportent. Supposons que les banques soient en concurrence : elles rendent aux épargnants tout ce qu'elles récupèrent.
+
+::: {#def-pt-rationnement}
+## Rationnement
+
+Il y a **rationnement** si des demandeurs sont refusés, alors que d'autres, qui ne se distinguent pas d'eux, sont servis au même taux.
+:::
+
+::: {#def-pt-equilibre}
+## Équilibre du crédit
+
+À l'**équilibre**, les banques prêtent, et rendent aux épargnants ce qu'elles récupèrent. Aucune banque ne pourrait, en proposant un autre taux aux demandeurs refusés ou servis, rendre **davantage** aux épargnants.
+:::
+
+::: {#thm-pt-refuser}
+## Le refus peut durer (d'après Stiglitz et Weiss)
+
+Soit $R^*$ la somme pour laquelle $B(R)$ est la plus grande, et $B^* = B(R^*)$. À ce taux, $N$ personnes demandent un prêt. Supposons que les épargnants, à qui l'on rend $B^*$ par prêt, n'apportent de quoi financer que $n < N$ prêts. Alors il y a équilibre si toutes les banques demandent $R^*$, servent $n$ personnes choisies au hasard, et refusent les $N - n$ autres. Et tout équilibre à un seul taux est de cette forme.
+:::
+
+::: {.proof}
+*C'est un équilibre.* Ceux qui sont refusés l'ont été au hasard : ils ressemblent à l'ensemble des demandeurs. Une banque qui leur demanderait $R$ récupérerait donc $B(R) \le B^*$, et ne pourrait pas rendre davantage. *Il n'y en a pas d'autre à un seul taux.* Si toutes les banques demandent $R$ avec $B(R) < B^*$, une nouvelle banque demande $R^*$. Elle rend un peu plus aux épargnants que les autres, et attire leur argent.
+:::
+
+On explique souvent un refus par l'avarice, ou par la prudence. Le théorème dit autre chose. La banque a de quoi vouloir monter son taux : il y a une file d'attente devant sa porte. Elle ne le fait pas parce qu'elle y **perdrait**. Aucune loi ne plafonne le taux ; c'est l'ignorance qui le plafonne.
+
+::: {#exm-pt-refus}
+## Soixante sur cent
+
+Cent personnes demandent un prêt, dans l'exemple principal. Si on leur rend $106{,}6$ pour $100$, les épargnants apportent de quoi en faire soixante. Que se passe-t-il ? Un refusé peut-il obtenir un prêt en offrant de rendre $150$ ?
+:::
+
+**Résolution.** $R^* = 130$. Soixante personnes sont servies, quarante refusées : en moyenne, trente-deux sûres et huit hardies. Celui qui offre $150$ se dénonce : seul un hardi peut y gagner quelque chose, ou n'y rien perdre. La banque n'en attendrait que $75$.
+
+**Résultat.** Offrir plus ne sert à rien, et **renseigne** sur soi. Il faut toutefois être honnête sur cet exemple : à $130$, les emprunteurs sûrs gagnaient tout juste zéro. Le refus ne prive que les hardis, dont le projet est mauvais. Un refus qui fait vraiment mal viendra à la section suivante.
+
+Ce théorème est très cité. Sa portée est plus étroite qu'on ne le dit souvent.
+
+::: {#thm-pt-riley}
+## Quand le refus ne peut pas durer (d'après Arnold et Riley)
+
+Supposons que tous les projets aient le **même** gain moyen $m$, qu'ils soient en nombre fini, et ne rapportent rien en cas d'échec. Soit $\bar X$ le plus grand des gains en cas de succès.
+
+1. $B(R) < m$ pour tout $R < \bar X$, et $B(\bar X) = m$ : la banque récupère le plus au taux le plus **élevé**.
+2. Un rationnement à un seul taux, où un refusé gagnerait encore à emprunter plus cher, n'est jamais un équilibre.
+:::
+
+::: {.proof}
+*1.* Un projet rapporte $m$ en tout : la banque en reçoit $m$, moins ce que garde l'emprunteur. Si $R < \bar X$, ceux dont le gain est $\bar X$ empruntent, et gardent quelque chose. Donc $B(R) < m$. Si $R = \bar X$, eux seuls viennent, et ne gardent rien : $B = m$.
+
+*2.* S'il gagnerait à emprunter plus cher, c'est que le taux pratiqué est inférieur à $\bar X$. Les épargnants reçoivent donc moins que $m$. Une banque qui demande $\bar X$ aux refusés récupère $m$, et peut rendre davantage : ce n'était pas un équilibre.
+:::
+
+::: {#exm-pt-moyenne}
+## Trois projets de même valeur
+
+Trois projets rapportent $120$ en moyenne : $120$ à coup sûr ; $150$ avec une chance de $0{,}8$ ; $240$ avec une chance de $0{,}5$. Il y a autant de demandeurs de chaque sorte. Calculer ce que récupère la banque à $120$, $150$ et $240$.
+:::
+
+**Résolution.** *$120$* : tous viennent, et la chance moyenne est $\frac{1 + 0{,}8 + 0{,}5}3 \approx 0{,}767$ ; $B = 92$. *$150$* : $\frac{0{,}8 + 0{,}5}2 = 0{,}65$, et $B = 97{,}5$. *$240$* : $B = 0{,}5 \times 240 = 120$.
+
+**Résultat.** La courbe a bien des dents de scie (@fig-pt-moyenne) ; juste après $120$, elle tombe à $78$. Mais son point le plus haut est tout à droite. S'il y a une file d'attente à $120$, une banque a intérêt à ouvrir un second guichet, bien plus cher. Arnold et Riley montrent que l'on peut alors avoir deux taux, avec une file devant le premier, et personne d'oublié au second. Le refus **définitif** demande autre chose : que les projets des plus hardis soient aussi **mauvais** en moyenne, comme dans l'exemple principal, ou que le taux change ce que font les gens.
+
+::: {#fig-pt-moyenne}
+
+```{=latex}
+\begin{tikzpicture}[x=0.062cm, y=0.075cm]
+  \draw[axe] (90,60) -- (252,60) node[right, etiq] {à rendre, $R$}; \draw[axe] (90,60) -- (90,128) node[above, etiq] {$B(R)$};
+  \draw[draw=bleuA, line width=2pt] (90,69) -- (120,92); \draw[draw=violetA, line width=2pt] (120,78) -- (150,97.5); \draw[draw=rougeA, line width=2pt] (150,75) -- (240,120);
+  \draw[repere] (120,60) -- (120,92); \draw[repere] (150,60) -- (150,97.5); \draw[repere] (240,60) -- (240,120) -- (90,120);
+  \node[pt=bleuA, inner sep=2.2pt] at (120,92) {}; \node[pt=violetA, inner sep=2.2pt] at (150,97.5) {}; \node[pt=vertA, inner sep=2.6pt] at (240,120) {}; \draw[draw=violetA, fill=white] (120,78) circle (2.2pt); \draw[draw=rougeA, fill=white] (150,75) circle (2.2pt);
+  \foreach \x in {120,150,240} \node[etiq, anchor=north] at (\x,58.8) {$\x$}; \node[etiq, anchor=east] at (88.5,120) {$m = 120$};
+  \node[etiq, text=bleuA, anchor=south] at (112,94) {$92$}; \node[etiq, text=violetA, anchor=south] at (148,99) {$97{,}5$}; \node[etiq, text=rougeA, anchor=west] at (200,93) {les plus hardis};
+\end{tikzpicture}
+```
+
+Quand tous les projets se valent en moyenne, la banque récupère le plus au taux le plus élevé.
+
+:::
+
+::: {#fig-pt-orgrefus}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Une banque refuse un prêt. Pourquoi ?};
+  \node[decision, below=of a] (b) {Le projet rapporte-t-il,\\ en moyenne, plus\\ que l'argent ne coûte ?};
+  \node[decision, below=of b] (c) {À un taux plus élevé,\\ récupérerait-elle\\ davantage ?};
+  \node[decision, below=of c] (d) {Le taux change-t-il ceux\\ qui viennent, ou ce\\ qu'ils font ?};
+  \node[boite=orangeA, text width=66mm, below=of d] (e) {\textbf{Une autre raison}\\ Préjugé, peu de concurrence, loi sur les taux};
+  \node[boite=vertA, text width=43mm, right=of b] (r1) {\textbf{Bon refus}\\ On détruirait\\ de l'argent};
+  \node[boite=bleuA, text width=43mm, right=of c] (r2) {\textbf{Il ne durera pas}\\ Un autre guichet\\ prêtera, plus cher};
+  \node[boite=rougeA, text width=43mm, right=of d] (r3) {\textbf{Rationnement}\\ Chercher un apport,\\ un gage, un voisin};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2); \draw[fleche] (d) -- node[etiq, above] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : comprendre un refus.
+
+:::
+
+::: {.portrait nom="Andrew Weiss" dates="né en 1947" lieux="New York, Stanford, Boston" initiales="AW" image="images/portraits/weiss.jpg" index="Weiss, Andrew"}
+**Quand un prix fait deux choses à la fois.** Il soutient sa thèse à Stanford, puis travaille à la fois à l'université Columbia et aux laboratoires Bell. Avec Joseph Stiglitz, il publie en 1981 l'article qui explique le refus de prêter. Il enseigne ensuite à l'université de Boston. Un autre de ses thèmes est le salaire : une entreprise peut refuser d'embaucher quelqu'un qui accepterait moins, pour des raisons très proches. Il a aussi fondé une société de placement, qu'il dirige.
+
+**Lien avec le chapitre.** L'article de 1981 contient les deux effets que nous étudions : le taux trie les emprunteurs, et il change leur conduite.
+
+::: {.plusloin}
+@StiglitzWeiss1981 ; sa notice à Berkeley [@CEGAWeiss], et celle du centre Niskanen [@NiskanenWeiss].
+:::
+:::
+
+## Le taux qui change la conduite {#sec-pt-conduite}
+
+Changeons de monde, comme au chapitre 8. Tout le monde est pareil. **Chacun** peut choisir le projet sûr ou le projet hardi, une fois l'argent reçu. La banque ne voit pas ce choix.
+
+::: {#prp-pt-choix}
+## Jusqu'où peut-on demander ?
+
+L'emprunteur choisit le projet sûr si et seulement si
+$$R \ \le\ \hat R \ =\ \frac{p_1 X_1 - p_2 X_2}{p_1 - p_2} ,$$
+et $\hat R < X_1$. (À égalité, on suppose qu'il choisit le projet sûr.)
+:::
+
+::: {.proof}
+Si $R \le X_1$, il préfère le projet sûr quand $p_1\,(X_1 - R) \ge p_2\,(X_2 - R)$, ce qui se récrit $p_1 X_1 - p_2 X_2 \ge (p_1 - p_2)\,R$. Si $X_1 < R < X_2$, il choisit le projet hardi, qui seul lui laisse quelque chose. Enfin, $\hat R < X_1$ équivaut à $p_1 X_1 - p_2 X_2 < p_1 X_1 - p_2 X_1$, donc à $X_1 < X_2$, ce qui est vrai.
+:::
+
+::: {#exm-pt-conduite}
+## Aucun taux ne convient
+
+Dans l'exemple principal, calculer $\hat R$. L'argent ne coûte rien à la banque, qui veut seulement récupérer $100$. À quel taux prête-t-elle ?
+:::
+
+**Résolution.** $\hat R = \frac{117 - 75}{0{,}4} = 105$. *Jusqu'à $105$*, le projet est sûr, et la banque récupère au plus $0{,}9 \times 105 = 94{,}5$. *Au-delà*, le projet est hardi, et elle récupère au plus $0{,}5 \times 150 = 75$.
+
+**Résultat.** À **aucun** taux elle ne retrouve ses $100$ (@fig-pt-conduite). Un projet qui rapporte $117$ n'est pas financé. La couturière a pourtant raison : elle rembourserait volontiers $115$ avec le projet sûr, et y gagnerait. Mais une fois l'argent en poche, à $115$, elle choisirait l'autre projet. Elle le sait, et la banque aussi. Elle ne peut pas **promettre** d'être prudente.
+
+::: {#fig-pt-conduite}
+
+```{=latex}
+\begin{tikzpicture}[x=0.125cm, y=0.13cm]
+  \draw[axe] (80,0) -- (156,0) node[right, etiq] {à rendre, $R$}; \draw[axe] (80,0) -- (80,49) node[above, etiq] {gain moyen de l'emprunteur};
+  \fill[vertA!14] (80,0) rectangle (105,46);
+  \draw[draw=bleuA, line width=1.9pt] (80,45) -- (130,0); \draw[draw=rougeA, line width=1.9pt] (80,35) -- (150,0);
+  \draw[repere] (105,0) -- (105,22.5) -- (80,22.5); \node[pt=vertA, inner sep=2.5pt] at (105,22.5) {}; \node[etiq, anchor=east] at (79.4,22.5) {$22{,}5$};
+  \foreach \x/\t in {105/{\hat R = 105},130/130,150/150} \node[etiq, anchor=north] at (\x,-0.7) {$\t$};
+  \node[etiq, text=bleuA, anchor=west] at (90,39) {projet sûr}; \node[etiq, text=rougeA, anchor=west] at (124,15) {projet hardi}; \node[etiq] at (92,8) {recette : $0{,}9\,R$};
+\end{tikzpicture}
+```
+
+À gauche de $105$, l'emprunteur préfère le projet sûr. À droite, l'autre.
+
+:::
+
+Comment s'en sortir ? Il faut qu'elle risque quelque chose à elle.
+
+::: {#thm-pt-apport}
+## L'apport
+
+L'argent coûte $\rho$ à la banque : elle doit récupérer $1 + \rho$ par dinar prêté. Supposons $p_1 X_1 > (1 + \rho)\,K > p_2 X_2$. L'emprunteur possède $A$, et l'engage dans le projet ; il ne demande que $K - A$. Des banques en concurrence le financent si et seulement si
+$$A \ \ge\ A^\circ = K - \frac{p_1\,\hat R}{1 + \rho} .$$
+Il rend alors $R = \frac{(1 + \rho)(K - A)}{p_1}$, et garde tout ce que crée le projet : $p_1 X_1 - (1 + \rho)\,K$.
+:::
+
+::: {.proof}
+*Avec le projet hardi*, personne ne peut s'entendre. La banque exige $p_2 R \ge (1 + \rho)(K - A)$. Il resterait à l'emprunteur $p_2 X_2 - p_2 R < (1 + \rho)\,K - (1 + \rho)(K - A) = (1 + \rho)\,A$ : il ferait mieux de placer son argent. *Avec le projet sûr*, il faut $R \le \hat R$ (@prp-pt-choix), et la banque récupère $p_1 R$. C'est possible si $p_1 \hat R \ge (1 + \rho)(K - A)$, c'est-à-dire $A \ge A^\circ$. La concurrence ramène $R$ au juste nécessaire. L'emprunteur garde $p_1 X_1 - (1 + \rho)(K - A)$, soit $p_1 X_1 - (1 + \rho)\,K$ de plus que s'il avait placé $A$.
+:::
+
+Le mot important est « juste ». L'apport ne rassure pas la banque parce qu'il la rembourse : il disparaît avec le projet. Il la rassure parce qu'il fait **baisser la dette**, et donc la tentation.
+
+::: {#exm-pt-apport}
+## Cinq et demi, ou dix
+
+Quel apport faut-il dans l'exemple principal, si l'argent ne coûte rien ? S'il coûte $5\,\%$ ?
+:::
+
+**Résolution.** *$\rho = 0$* : $A^\circ = 100 - 94{,}5 = 5{,}5$. *$\rho = 5\,\%$* : $A^\circ = 100 - \frac{94{,}5}{1{,}05} = 100 - 90 = 10$.
+
+**Résultat.** Quand l'argent devient plus cher, l'apport exigé augmente. Une hausse générale des taux n'écarte donc pas d'abord les mauvais projets. Elle écarte les gens qui ont **peu** (@fig-pt-apport).
+
+::: {#fig-pt-apport}
+
+```{=latex}
+\begin{tikzpicture}[x=0.42cm, y=0.062cm]
+  \draw[axe] (0,60) -- (23.5,60) node[right, etiq] {apport $A$}; \draw[axe] (0,60) -- (0,114) node[above, etiq] {dinars};
+  \draw[draw=bleuA, line width=1.9pt] (0,100) -- (22,78); \draw[draw=orangeA, line width=1.9pt] (0,105) -- (22,81.9); \draw[draw=vertA, line width=1.7pt, dashed] (0,94.5) -- (22,94.5);
+  \draw[repere] (5.5,60) -- (5.5,94.5); \draw[repere] (10,60) -- (10,94.5); \node[pt=bleuA, inner sep=2.4pt] at (5.5,94.5) {}; \node[pt=orangeA, inner sep=2.4pt] at (10,94.5) {};
+  \foreach \x/\t in {5.5/{5{,}5},10/10,20/20} \node[etiq, anchor=north] at (\x,59) {$\t$}; \foreach \y/\t in {94.5/{94{,}5}} \node[etiq, anchor=east] at (-0.2,\y) {$\t$};
+  \node[etiq, text=vertA, anchor=south] at (17.5,95) {ce que la banque peut récupérer}; \node[etiq, text=bleuA, anchor=north east] at (15,82.5) {ce qu'elle doit récupérer, $\rho = 0$}; \node[etiq, text=orangeA, anchor=west] at (2.4,105.5) {ce qu'elle doit récupérer, $\rho = 5\,\%$};
+\end{tikzpicture}
+```
+
+L'apport nécessaire est là où la droite de ce qu'il faut récupérer passe sous celle de ce que l'on peut récupérer.
+
+:::
+
+::: {#exm-pt-freres}
+## Deux sœurs
+
+Deux sœurs ont la même idée, le même talent, et les projets de l'exemple principal. L'une a $10$, l'autre n'a rien. L'argent ne coûte rien. Que deviennent-elles ?
+:::
+
+**Résolution.** *La première* emprunte $90$, et rend $\frac{90}{0{,}9} = 100$. Comme $100 \le 105$, elle choisit le projet sûr. Elle garde en moyenne $0{,}9 \times 30 = 27$, soit $17$ de plus que son apport. *La seconde* n'est pas financée : elle garde $0$.
+
+**Résultat.** Le même projet enrichit l'une, et reste un dessin pour l'autre. On dit parfois que les pauvres « paient plus cher ». Ici, c'est plus brutal : la seconde n'a pas un mauvais taux, elle n'a **pas** de taux. Et l'écart entre elles va grandir avec le temps.
+
+::: {#exm-pt-file}
+## Un refus qui fait mal
+
+L'argent coûte $5\,\%$ à ce prix. Cent personnes ont chacune un apport de $10$, et demandent $90$. À $5\,\%$, les épargnants ne peuvent financer que soixante prêts. Que gagne une personne servie, par rapport à une refusée ? La refusée peut-elle obtenir un prêt en offrant davantage ?
+:::
+
+**Résolution.** On rend $R = \frac{94{,}5}{0{,}9} = 105$, juste $\hat R$. *Servie* : $0{,}9 \times 25 = 22{,}5$. *Refusée* : elle place $10$, et a $10{,}5$. La différence est $12$. Si elle offre $106$, elle choisira le projet hardi, et la banque ne récupérera que $53$ sur $90$ prêtés.
+
+**Résultat.** C'est exactement le @thm-pt-refuser : $B(R)$ est la plus grande à $105$. Mais cette fois, quarante personnes perdent $12$ chacune, avec un bon projet, et toute la bonne volonté du monde. Le refus fait mal parce que le taux doit rester **bas** pour garder les gens prudents.
+
+## La garantie {#sec-pt-garantie}
+
+Celle qui n'a pas d'argent a peut-être une maison.
+
+::: {#def-pt-garantie}
+## Garantie
+
+Une **garantie** est un bien, de valeur $C \le R$, que l'emprunteur possède et que la banque prend s'il ne rend pas $R$. On suppose d'abord qu'il vaut autant pour l'un et pour l'autre.
+:::
+
+::: {#prp-pt-gage}
+## Un dinar de gage, un dinar de prêt
+
+Avec une garantie $C$, et tant que $R \le X_1$, l'emprunteur choisit le projet sûr si et seulement si $R - C \le \hat R$. La banque peut alors récupérer jusqu'à $p_1 \hat R + C$ : **un dinar de plus** par dinar de garantie.
+:::
+
+::: {.proof}
+Avec un projet de chance $p$, il garde en moyenne $p\,(X - R) - (1 - p)\,C = p\,X - p\,(R - C) - C$. Le terme $-C$ est le même pour les deux projets : tout se passe comme si la dette était $R - C$. On applique la @prp-pt-choix. En prenant $R = \hat R + C$, la banque récupère $p_1\,(\hat R + C) + (1 - p_1)\,C = p_1 \hat R + C$.
+:::
+
+::: {#exm-pt-gage}
+## La même somme, sans la verser
+
+Dans l'exemple principal ($\rho = 0$), quelle garantie suffit pour emprunter $100$ sans aucun apport ? Que rend-on ?
+:::
+
+**Résolution.** Il faut $94{,}5 + C \ge 100$, donc $C = 5{,}5$ et $R = 110{,}5$. La banque récupère $0{,}9 \times 110{,}5 + 0{,}1 \times 5{,}5 = 100$.
+
+**Résultat.** La garantie de $5{,}5$ remplace exactement l'apport de $5{,}5$. Elle n'est saisie qu'une fois sur dix. Son travail est fait **avant** : elle rend prudent. Un bien que l'on ne perd presque jamais peut donc changer une vie, s'il est à soi, et si un papier le prouve.
+
+Une garantie fait autre chose encore. Revenons au premier monde, où chacun a **son** projet.
+
+::: {#prp-pt-bester}
+## La garantie trie (d'après Bester)
+
+Une partie des demandeurs ont le projet sûr, les autres le projet hardi, avec $p_1 X_1 > (1 + \rho)\,K > p_2 X_2$. Posons
+$$C = \frac{p_1 X_2 - (1 + \rho)\,K}{\frac{p_1(1 - p_2)}{p_2} - (1 - p_1)}, \qquad R = X_2 - \frac{1 - p_2}{p_2}\,C .$$
+Si les emprunteurs sûrs possèdent un tel bien, et si $C \le R$, le contrat $(R, C)$ n'attire **que** les sûrs. La banque récupère exactement $(1 + \rho)\,K$, et ils gardent tout ce que crée leur projet.
+:::
+
+::: {.proof}
+*Les hardis.* Ils garderaient $p_2\,(X_2 - R) - (1 - p_2)\,C = 0$ d'après le choix de $R$ : ils n'ont rien à y gagner. (Un gage un peu plus fort les écarte strictement.) *La banque.* Elle récupère $p_1 R + (1 - p_1)\,C$, et l'on a choisi $C$ pour que cela fasse $(1 + \rho)\,K$. Le dénominateur est positif : $\frac{1 - p_2}{p_2} > \frac{1 - p_1}{p_1}$, puisque $p_1 > p_2$. Le numérateur aussi, car $p_1 X_2 > p_1 X_1$. *Les sûrs.* Leur projet rapporte $p_1 X_1$, dont la banque prend $(1 + \rho)\,K$. Le reste, positif, est pour eux.
+:::
+
+L'idée est celle de la serrure du chapitre 6. Celui qui pense échouer une fois sur deux n'aime pas mettre sa maison en jeu. Celui qui échoue une fois sur dix l'accepte, contre un taux plus bas.
+
+::: {#exm-pt-tri}
+## Un taux bas, contre un gage
+
+Calculer ce contrat dans l'exemple principal ($\rho = 0$). Que gagne chacun ?
+:::
+
+**Résolution.** $C = \frac{135 - 100}{0{,}9 - 0{,}1} = 43{,}75$, et $R = 150 - 43{,}75 = 106{,}25$. *Un sûr* garde $0{,}9 \times 23{,}75 - 0{,}1 \times 43{,}75 = 21{,}375 - 4{,}375 = 17$. *Un hardi* garderait $0{,}5 \times 43{,}75 - 0{,}5 \times 43{,}75 = 0$.
+
+**Résultat.** Le taux tombe de $30\,\%$ à $6{,}25\,\%$ (@fig-pt-gage). Les bons projets sont tous financés, les mauvais ne le sont plus. Il n'y a plus de file, et plus de refus. C'est la réponse de Bester à Stiglitz et Weiss : une banque dispose de **deux** instruments, et non d'un seul.
+
+::: {#fig-pt-gage}
+
+```{=latex}
+\begin{tikzpicture}[x=0.125cm, y=0.082cm]
+  \fill[rougeA!12] (0,92) -- (0,150) -- (55,95) -- (55,92) -- cycle;
+  \draw[axe] (0,92) -- (62,92) node[right, etiq] {garantie $C$}; \draw[axe] (0,92) -- (0,157) node[above, etiq] {à rendre, $R$};
+  \draw[draw=rougeA, line width=1.8pt] (0,150) -- (55,95); \draw[draw=bleuA, line width=1.8pt] (0,111.11) -- (55,105); \draw[draw=grisA, line width=1.1pt, dashed] (0,130) -- (55,123.89);
+  \draw[repere] (43.75,92) -- (43.75,106.25) -- (0,106.25); \node[pt=vertA, inner sep=2.6pt] at (43.75,106.25) {};
+  \foreach \y/\t in {106.25/{106},111.11/{111},130/{130},150/{150}} \node[etiq, anchor=east] at (-0.8,\y) {$\t$}; \node[etiq, anchor=north] at (43.75,91) {$43{,}75$};
+  \node[etiq, text=rougeA, anchor=west] at (12,140.5) {au-dessus, un hardi ne vient pas}; \node[etiq, text=bleuA, anchor=west] at (56,105) {la banque récupère $100$ des sûrs}; \node[etiq, anchor=west] at (56,124) {au-dessus, un sûr ne vient pas}; \node[etiq] at (13,100) {les hardis viennent};
+\end{tikzpicture}
+```
+
+Le contrat du gage est au croisement des deux droites pleines. Toute la région entre la droite rouge et la droite en pointillé n'attire que les sûrs.
+
+:::
+
+::: {#exm-pt-vente}
+## Une maison vendue à perte
+
+Dans l'exemple précédent, le bien vaut $43{,}75$ pour son propriétaire, mais la banque n'en tirerait que $20$. Que doit-elle demander ? Que perd-on ? Et si un emprunteur sûr n'a rien ?
+:::
+
+**Résolution.** Elle récupère $0{,}9\,R + 0{,}1 \times 20 = 100$, donc $R \approx 108{,}9$. Le hardi ne vient toujours pas, car $108{,}9 + 43{,}75 > 150$. Le sûr garde $0{,}9 \times 21{,}1 - 4{,}375 \approx 14{,}6$, au lieu de $17$.
+
+**Résultat.** On perd $2{,}4$ : une fois sur dix, une maison change de mains et perd plus de la moitié de sa valeur. Quant à l'emprunteur sûr qui n'a rien, le tri se retourne contre lui. S'il arrive sans gage, on le prend pour un hardi. La garantie règle le problème de l'information en s'appuyant sur la **richesse**.
+
+## Le voisin comme garantie {#sec-pt-voisin}
+
+Que mettre en gage quand on n'a rien ? La réputation auprès de ceux qui nous voient travailler.
+
+::: {#def-pt-caution}
+## Caution mutuelle
+
+Deux personnes empruntent chacune $K$. Celle qui réussit rend $R$, **plus** $c$ si l'autre a échoué, avec $R + c \le X_1$. Les deux projets réussissent ou échouent indépendamment.
+:::
+
+::: {#prp-pt-groupe}
+## Se voir, et décider ensemble (d'après Stiglitz)
+
+1. Si les deux emprunteurs voient leurs projets et décident **ensemble**, ils choisissent tous deux le projet sûr si et seulement si
+$$R \ \le\ \hat R + (p_1 + p_2 - 1)\,c .$$
+La banque peut alors récupérer, par personne, jusqu'à $p_1 \hat R + p_1 p_2\,c$ : toujours plus qu'avec un prêt isolé.
+2. Si chacun décide **seul**, sans voir l'autre, la caution n'apporte rien : avec des projets sûrs, la banque récupère au plus $p_1 \hat R$, quelle que soit la valeur de $c$.
+:::
+
+::: {.proof}
+*1.* Une personne de chance $p$, dont la voisine a la chance $p'$, garde $p\,(X - R) - p\,(1 - p')\,c$. Comparons la somme de leurs gains. *Deux sûrs plutôt que deux hardis* : par personne, on gagne $(p_1 - p_2)(\hat R - R) - \big[p_1(1 - p_1) - p_2(1 - p_2)\big]\,c$. Le crochet vaut $(p_1 - p_2)(1 - p_1 - p_2)$. C'est donc positif si $R \le \hat R + (p_1 + p_2 - 1)\,c$. *Deux sûrs plutôt qu'un de chaque* : la différence est $(p_1 - p_2)\,\big[\hat R - R + (2p_1 - 1)\,c\big]$, positive sous une condition plus faible, puisque $p_1 > p_2$. En prenant $R$ au maximum, la banque récupère $p_1 R + p_1(1 - p_1)\,c = p_1 \hat R + p_1\,\big[(p_1 + p_2 - 1) + (1 - p_1)\big]\,c$.
+
+*2.* Si l'autre est sûre, on choisit le projet sûr quand $p_1(X_1 - R) - p_2(X_2 - R) \ge (p_1 - p_2)(1 - p_1)\,c$, soit $R \le \hat R - (1 - p_1)\,c$. La banque récupère au plus $p_1\,\big[\hat R - (1 - p_1)\,c\big] + p_1(1 - p_1)\,c = p_1 \hat R$.
+:::
+
+Le second point mérite l'attention. Pour celui qui décide seul, la caution n'est qu'un impôt sur le succès. Ce n'est pas la **caution** qui rend prudent, c'est le **regard** du voisin, quand il a une raison de regarder.
+
+::: {#exm-pt-groupe}
+## À deux, sans un dinar
+
+Deux voisines n'ont ni apport ni maison. Chacune a le choix entre les deux projets de l'exemple principal, et elles décident ensemble. Combien la banque peut-elle récupérer, au plus, par personne ?
+:::
+
+**Résolution.** $p_1 + p_2 - 1 = 0{,}4$, donc $R \le 105 + 0{,}4\,c$. Il faut aussi $R + c \le 130$. On pousse $c$ jusqu'à $105 + 1{,}4\,c = 130$ : $c \approx 17{,}9$ et $R \approx 112{,}1$. La banque récupère $94{,}5 + 0{,}45 \times 17{,}9 \approx 102{,}5$.
+
+**Résultat.** Seule, chacune valait $94{,}5$, et n'obtenait rien. À deux, elles valent $102{,}5$ : le prêt devient possible (@fig-pt-groupe). Elles n'ont pas apporté d'argent. Elles ont apporté une **information** que la banque n'avait pas.
+
+::: {#fig-pt-groupe}
+
+```{=latex}
+\begin{tikzpicture}[x=0.42cm, y=0.155cm]
+  \fill[vertA!16] (0,92) -- (0,105) -- (17.857,112.14) -- (23,107) -- (23,92) -- cycle; \fill[vertA!55] (12.222,109.89) -- (17.857,112.14) -- (20.99,109.01) -- cycle;
+  \draw[axe] (0,92) -- (25,92) node[right, etiq] {caution $c$}; \draw[axe] (0,92) -- (0,120) node[above, etiq] {à rendre, $R$};
+  \draw[draw=vertA, line width=1.9pt] (0,105) -- (17.857,112.14); \draw[draw=grisA, line width=1.5pt] (12.5,117.5) -- (23,107); \draw[draw=bleuA, line width=1.7pt] (0,111.11) -- (23,108.81); \draw[draw=orangeA, line width=1.4pt, dashed] (0,105) -- (23,102.7);
+  \node[pt=vertA, inner sep=2.5pt] at (17.857,112.14) {}; \draw[repere] (17.857,92) -- (17.857,112.14); \node[etiq, anchor=north] at (17.857,91.4) {$17{,}9$}; \foreach \y in {105,111} \node[etiq, anchor=east] at (-0.2,\y) {$\y$};
+  \node[etiq, anchor=west] at (13.2,118.4) {$R + c = 130$}; \node[etiq, text=bleuA, anchor=west] at (23.3,109.4) {la banque récupère $100$}; \node[etiq, text=orangeA, anchor=west] at (23.3,102.7) {si chacun décide seul}; \node[etiq, text=vertA] at (7,98) {elles choisissent le projet sûr};
+\end{tikzpicture}
+```
+
+Dans la petite région vert foncé, les deux voisines sont prudentes, et la banque récupère au moins $100$.
+
+:::
+
+Le groupe aide aussi dans le premier monde, où l'on ne choisit pas son projet, mais où l'on choisit sa **voisine**. Maitreesh Ghatak en a donné la raison [@Ghatak1999].
+
+::: {#prp-pt-paires}
+## Qui se ressemble s'assemble (d'après Ghatak)
+
+Chacun a son projet, et les gens d'un village se connaissent. Avec une caution $c > 0$, les groupes stables réunissent deux sûrs, ou deux hardis : dans un groupe mêlé, un hardi ne pourrait pas dédommager un sûr de rester avec lui.
+:::
+
+::: {.proof}
+Une personne de chance $p$ garde $p\,(X - R) - p\,(1 - p')\,c$. Remplacer un voisin hardi par un voisin sûr lui rapporte $p\,(p_1 - p_2)\,c$. Pour un sûr, c'est $p_1(p_1 - p_2)\,c$ ; pour un hardi, $p_2(p_1 - p_2)\,c$, moins. Dans deux groupes mêlés, les deux sûrs gagnent donc plus à se réunir que les deux hardis n'y perdent. Aucune somme versée par les hardis ne peut les retenir.
+:::
+
+::: {#exm-pt-paires}
+## Le prix d'une bonne voisine
+
+La caution est $c = 20$. Combien un emprunteur sûr paierait-il pour changer un voisin hardi contre un voisin sûr ? Et un hardi ?
+:::
+
+**Résolution.** *Un sûr* : $0{,}9 \times 0{,}4 \times 20 = 7{,}2$. *Un hardi* : $0{,}5 \times 0{,}4 \times 20 = 4$.
+
+**Résultat.** Les sûrs se retrouvent entre eux. Quand il réussit, un sûr paie alors $R + 0{,}1\,c = R + 2$ en moyenne, et un hardi $R + 0{,}5\,c = R + 10$. La banque fait payer plus cher les hardis, **sans savoir** qui ils sont. Le village l'a fait pour elle.
+
+::: {.portrait nom="Muhammad Yunus" dates="né en 1940" lieux="Chittagong, Dacca, Nashville" initiales="MY" image="images/portraits/yunus.jpg" index="Yunus, Muhammad"}
+**Prêter à qui n'a rien.** Il étudie à Dacca, puis obtient son doctorat d'économie aux États-Unis en 1969. Rentré au Bangladesh, il dirige le département d'économie de l'université de Chittagong. Au milieu des années 1970, il prête de sa poche de petites sommes à des vanniers sans ressources. De cette expérience naît la Grameen Bank, en 1983, dont les clients empruntent en groupe. La banque et lui reçoivent ensemble le prix Nobel de la paix en 2006. Il a plus tard dirigé le gouvernement provisoire de son pays.
+
+**Lien avec le chapitre.** Le prêt en groupe est venu de la pratique ; la théorie l'a étudié ensuite. Stiglitz y voit une surveillance entre pairs, et prend la Grameen Bank pour exemple. La section [-@sec-pt-regards] dira ce que l'on en a mesuré depuis.
+
+::: {.plusloin}
+Sa notice à la fondation Nobel [@NobelYunus] ; pour les années récentes, sa notice dans Wikipédia ; @Stiglitz1990.
+:::
+:::
+
+La @fig-pt-orgremplacer rassemble ce qui peut remplacer un taux.
+
+::: {#fig-pt-orgremplacer}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {Un bon projet est refusé, et monter le taux\\ ferait pire. Que mettre à la place ?};
+  \node[decision, below=of a] (b) {L'emprunteur a-t-il\\ de l'argent ?};
+  \node[decision, below=of b] (c) {A-t-il un bien, et\\ un titre qui le prouve ?};
+  \node[decision, below=of c] (d) {A-t-il des voisins qui\\ voient ce qu'il fait ?};
+  \node[boite=rougeA, text width=66mm, below=of d] (e) {\textbf{Il reste dehors}\\ Commencer petit, le suivre, ou l'aider};
+  \node[boite=vertA, text width=43mm, right=of b] (r1) {\textbf{Un apport}\\ d'au moins $A^\circ$};
+  \node[boite=vertA, text width=43mm, right=of c] (r2) {\textbf{Une garantie :}\\ elle rend prudent,\\ et elle trie};
+  \node[boite=orangeA, text width=43mm, right=of d] (r3) {\textbf{Une caution mutuelle,}\\ s'ils décident ensemble};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {non} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d); \draw[fleche] (d) -- node[etiq, left] {non} (e);
+  \draw[fleche] (b) -- node[etiq, above] {oui} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2); \draw[fleche] (d) -- node[etiq, above] {oui} (r3);
+\end{tikzpicture}
+```
+
+Organigramme : ce qui peut remplacer un taux.
+
+:::
+
+## Trop de crédit ? {#sec-pt-trop}
+
+Jusqu'ici, le crédit était trop rare. Changeons une seule hypothèse. Les projets ne diffèrent plus par leur gain en cas de succès, mais seulement par leur **chance** de réussir.
+
+::: {#prp-pt-trop}
+## Le dernier emprunteur ne devrait pas emprunter (d'après de Meza et Webb)
+
+Tous les projets rapportent $X$ s'ils réussissent, et rien sinon. Chacun connaît sa chance $p$ ; la banque l'ignore. Celui qui n'emprunte pas gagne $z > 0$ ailleurs. L'argent coûte $\rho$. Si les banques ne gagnent ni ne perdent, et si tous ne réussissent pas également, alors :
+
+1. quand le taux monte, ce sont les **moins** sûrs qui partent ;
+2. le projet du dernier emprunteur rapporte moins que ce qu'il coûte : on prête **trop**.
+:::
+
+::: {.proof}
+*1.* On emprunte si $p\,(X - R) \ge z$, donc si $p \ge p^* = \frac z{X - R}$, qui augmente avec $R$. *2.* La chance moyenne $\bar p$ des emprunteurs dépasse $p^*$. La banque récupère $\bar p R = (1 + \rho)\,K$. Donc $p^* R < (1 + \rho)\,K$. Le dernier emprunteur gagne $p^* X = p^* R + z < (1 + \rho)\,K + z$ : moins que l'argent et le travail qu'il utilise.
+:::
+
+Le dernier emprunteur est **aidé** par les autres : il paie le taux moyen, alors qu'il est le moins sûr. C'est le tri à l'envers du chapitre 7.
+
+::: {#exm-pt-trop}
+## Deux sur trois, au lieu de deux sur cinq
+
+Les projets coûtent $100$, et rapportent $150$ s'ils réussissent. Les chances sont réparties également entre $0{,}4$ et $1$. Ailleurs, on gagnerait $z = 15$. L'argent ne coûte rien. Quel est l'équilibre ? Combien de projets faudrait-il financer ?
+:::
+
+**Résolution.** *Essayons $R = 125$.* On emprunte si $p \ge \frac{15}{25} = 0{,}6$. La chance moyenne est alors $0{,}8$, et la banque récupère $0{,}8 \times 125 = 100$ : c'est l'équilibre. *Ce qu'il faudrait* : $150\,p \ge 115$, donc $p \ge 0{,}767$.
+
+**Résultat.** On finance $\frac{0{,}4}{0{,}6} = 67\,\%$ des projets ; il en faudrait $39\,\%$ (@fig-pt-trop). Le dernier rapporte $90$, et coûte $115$. Aider le crédit serait ici une **erreur** : il faudrait le taxer.
+
+::: {#fig-pt-trop}
+
+```{=latex}
+\begin{tikzpicture}[x=13cm, y=0.034cm]
+  \fill[rougeA!30] (0.6,90) -- (0.7667,115) -- (0.6,115) -- cycle; \fill[vertA!18] (0.7667,115) -- (1,150) -- (1,115) -- cycle;
+  \draw[axe] (0.36,45) -- (1.06,45) node[right, etiq] {chance $p$}; \draw[axe] (0.36,45) -- (0.36,158) node[above, etiq] {dinars};
+  \draw[draw=bleuA, line width=1.9pt] (0.4,60) -- (1,150); \draw[draw=grisA, line width=1.6pt] (0.4,115) -- (1.02,115); \draw[repere] (0.6,45) -- (0.6,115); \draw[repere] (0.7667,45) -- (0.7667,115); \draw[repere] (1,45) -- (1,150);
+  \foreach \x/\t in {0.4/{0{,}4},0.6/{0{,}6},0.7667/{0{,}77},1/1} \node[etiq, anchor=north] at (\x,43) {$\t$}; \foreach \y in {115,150} \node[etiq, anchor=east] at (0.353,\y) {$\y$};
+  \node[etiq, text=bleuA, anchor=east] at (0.93,143) {ce que le projet rapporte}; \node[etiq, anchor=south west] at (0.4,116) {ce qu'il coûte}; \node[etiq, text=rougeA, anchor=east] at (0.592,101) {financés à tort}; \draw[draw=grisA, <->] (0.603,55) -- (0.997,55); \node[etiq, anchor=south] at (0.88,56) {ceux qui empruntent};
+\end{tikzpicture}
+```
+
+Entre $0{,}6$ et $0{,}77$, des projets qui coûtent plus qu'ils ne rapportent trouvent un prêt.
+
+:::
+
+On ne peut donc pas passer de « l'information manque » à « il faut aider le crédit ». Il faut d'abord savoir **qui part** quand le taux monte. La @fig-pt-orgaider en fait une marche à suivre.
+
+::: {#fig-pt-orgaider}
+
+```{=latex}
+\begin{tikzpicture}[node distance=4.5mm and 12mm, font=\small]
+  \node[boite=grisA, text width=66mm] (a) {On propose d'aider le crédit.\\ Faut-il le faire ?};
+  \node[decision, below=of a] (b) {Quand le taux monte,\\ ceux qui restent\\ remboursent-ils\\ moins bien ?};
+  \node[decision, below=of b] (c) {Est-ce parce que les\\ meilleurs sont partis ?};
+  \node[boite=orangeA, text width=66mm, below=of c] (d) {\textbf{Les mêmes prennent plus de risques}\\ Alléger la dette : apport, gage, groupe};
+  \node[boite=rougeA, text width=43mm, right=of b] (r1) {\textbf{Peut-être trop de crédit}\\ Ne pas aider ;\\ taxer, au besoin};
+  \node[boite=vertA, text width=43mm, right=of c] (r2) {\textbf{Aider les sûrs à rester :}\\ un taux plus bas,\\ ou un gage qui trie};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[etiq, left] {oui} (c); \draw[fleche] (c) -- node[etiq, left] {non} (d);
+  \draw[fleche] (b) -- node[etiq, above] {non} (r1); \draw[fleche] (c) -- node[etiq, above] {oui} (r2);
+\end{tikzpicture}
+```
+
+Organigramme : faut-il aider le crédit ?
+
+:::
+
+## À quoi sert une dette, à quoi sert une banque ? {#sec-pt-dette}
+
+Tout le chapitre a supposé une dette : une somme fixe, promise d'avance. Pourquoi ne pas demander plutôt une **part** du gain ? On partagerait les bons et les mauvais jours, et la tentation du risque disparaîtrait. La réponse la plus simple tient encore à l'information : le prêteur ne voit pas ce que le projet a rapporté.
+
+::: {#def-pt-verifier}
+## Contrat avec vérification
+
+Le projet rapporte $X$, que l'emprunteur seul voit. Il **déclare** un gain. Le contrat dit quelles déclarations seront **vérifiées**, et ce qu'il rend, $T(x) \le x$, pour chaque gain $x$. Vérifier coûte $v$, et révèle la vérité. Le contrat doit être tel que l'emprunteur n'ait pas intérêt à mentir. La **dette** $D$ est le contrat où l'on rend $\min(x, D)$, et où l'on vérifie seulement si l'on ne rend pas $D$.
+:::
+
+::: {#thm-pt-dette}
+## La dette fait vérifier le moins (d'après Townsend, Gale et Hellwig)
+
+Parmi les contrats sans mensonge qui rapportent en moyenne la même somme au prêteur, une dette est celui qui demande le moins souvent une vérification.
+:::
+
+::: {.proof}
+Prenons un contrat sans mensonge, où certaines déclarations ne sont pas vérifiées. *Pour celles-ci*, on rend toujours la même somme, disons $D$ : sinon, l'emprunteur déclarerait celle qui coûte le moins. Et l'on peut rendre $D$, donc le gain est au moins $D$. Par conséquent, tous les gains inférieurs à $D$ **sont** vérifiés.
+
+*Pour les gains vérifiés*, on ne rend jamais plus que $D$ : sinon, l'emprunteur déclarerait un gain non vérifié, et rendrait $D$. Donc $T(x) \le \min(x, D)$ pour tout $x$. Le prêteur reçoit en moyenne au plus ce que rapporte la dette $D$.
+
+La dette $D'$ qui rapporte la même moyenne vérifie donc $D' \le D$. On n'y vérifie que les gains inférieurs à $D'$, qui l'étaient déjà dans le premier contrat.
+:::
+
+L'idée est de Robert Townsend ; Douglas Gale et Martin Hellwig l'ont précisée pour la dette [@GaleHellwig1985]. La faillite prend ici son sens : c'est le moment où l'on vient compter ce qui reste. La dette est un contrat où, la plupart du temps, personne ne pose de questions.
+
+::: {#exm-pt-dette}
+## Un jour sur deux, ou tous les jours
+
+Un projet rapporte un gain réparti également entre $0$ et $200$. Le prêteur veut recevoir $75$ en moyenne. Comparer une dette, et une part du gain.
+:::
+
+**Résolution.** *La dette* $D$ rapporte $D$ si le gain la dépasse, et la moitié de $D$ en moyenne sinon : $D\left(1 - \frac D{200}\right) + \frac D2 \times \frac D{200} = D - \frac{D^2}{400}$. Pour $75$ : $D = 100$. On vérifie si le gain est inférieur à $100$, une fois sur deux. *Une part* : le gain moyen est $100$, il faut $75\,\%$. Comme ce que l'on rend dépend toujours du gain, il faut **toujours** vérifier.
+
+**Résultat.** La dette économise la moitié des vérifications (@fig-pt-dette). Elle a un prix, que l'on a vu : elle fait aimer le risque. Une part du gain n'a pas ce défaut, et demande que l'on soit dans l'atelier tous les jours. C'est possible entre associés, ou dans une famille. Ça l'est moins au guichet.
+
+::: {#fig-pt-dette}
+
+```{=latex}
+\begin{tikzpicture}[x=0.045cm, y=0.034cm]
+  \fill[orangeA!16] (0,0) rectangle (100,150);
+  \draw[axe] (0,0) -- (212,0) node[right, etiq] {gain $x$}; \draw[axe] (0,0) -- (0,162) node[above, etiq] {ce que l'on rend};
+  \draw[draw=bleuA, line width=2pt] (0,0) -- (100,100) -- (200,100); \draw[draw=violetA, line width=1.7pt] (0,0) -- (200,150);
+  \draw[repere] (100,0) -- (100,150); \draw[repere] (0,100) -- (100,100); \foreach \x in {100,200} \node[etiq, anchor=north] at (\x,-3) {$\x$}; \node[etiq, anchor=east] at (-3,100) {$100$};
+  \node[etiq, text=bleuA, anchor=west] at (203,100) {la dette}; \node[etiq, text=violetA, anchor=west] at (203,150) {une part de $75\,\%$}; \node[etiq] at (50,138) {dette : on vérifie}; \node[etiq, anchor=west] at (108,30) {dette : on ne demande rien};
+\end{tikzpicture}
+```
+
+Deux contrats qui rapportent $75$ en moyenne au prêteur. Avec la part, il faut vérifier partout.
+
+:::
+
+Reste la banque. Pourquoi les épargnants ne prêtent-ils pas eux-mêmes ?
+
+::: {#exm-pt-banque}
+## Cinq épargnants, un emprunteur
+
+Cinq épargnants prêtent chacun $20$ à une personne qui a le projet sûr. Une fois sur dix, elle ne rend pas ce qu'elle doit, et il faut aller vérifier. Cela coûte $2$. Combien dépense-t-on si chacun vérifie pour soi ? Si une banque vérifie pour tous ? Et qui vérifie la banque ?
+:::
+
+**Résolution.** *Chacun pour soi* : $0{,}1 \times 5 \times 2 = 1$ par prêt, en moyenne. *Une banque* : $0{,}1 \times 2 = 0{,}2$. *La banque* reçoit $115$ par prêt remboursé, et a promis $100$ par prêt aux épargnants. Avec **un** seul prêt, elle manque à sa promesse une fois sur dix : les cinq épargnants doivent aller la vérifier, et l'on n'a rien gagné. Avec $n$ prêts indépendants, elle y manque si moins de $87\,\%$ environ sont remboursés. Un calcul de probabilités donne $26\,\%$ de chances pour $10$ prêts, $12\,\%$ pour $100$, et moins de $0{,}1\,\%$ pour $1\,000$.
+
+**Résultat.** Une petite banque est plus fragile qu'un prêt ; une grande ne l'est presque plus. Les défauts se compensent, et la promesse devient presque sûre : on n'a plus besoin de vérifier celle qui vérifie. C'est l'idée de Diamond, que nous illustrons sans la démontrer. Elle suppose que les projets échouent **indépendamment**. Une sécheresse, ou une crise, frappe tout le monde le même jour. La grande banque redevient alors fragile, et tous ses déposants le découvrent ensemble.
+
+## Regards et données {#sec-pt-regards}
+
+::: {.donnees titre="Un taux surprise"}
+Qui part, ou qui change de conduite ? On ne peut pas le savoir en regardant des clients : ceux qui paient un taux élevé sont ceux qui l'ont accepté. En Afrique du Sud, Dean Karlan et Jonathan Zinman ont fait envoyer environ $58\,000$ offres de crédit par un grand prêteur [@KarlanZinman2009]. Le taux proposé était tiré au hasard. Une fois l'offre acceptée, une partie des clients, $41\,\%$, apprenaient que leur taux serait en fait plus **bas**.
+
+On compare alors deux clients qui paient le **même** taux, mais n'avaient pas accepté la même offre : c'est l'effet du tri. Et deux clients qui avaient accepté la **même** offre, mais ne paient pas le même taux : c'est l'effet de la conduite. Certains recevaient aussi une promesse : un taux réduit pour leurs prêts suivants, s'ils remboursaient bien.
+
+| ce que l'on fait varier | effet sur les défauts de paiement |
+|:----------------------------------------|:-------------------------------------------|
+| le taux proposé (le tri) | dans le sens attendu, trop incertain pour conclure |
+| le taux payé (la conduite) | dans le sens attendu, faible |
+| la promesse d'un meilleur prêt suivant | baisse nette, d'environ $13$ à $21\,\%$ selon la mesure |
+
+**Lecture.** C'est le tirage au sort du chapitre 8, appliqué au crédit. Dans ces données, ce qui agit le plus est l'**avenir** : on rembourse mieux quand on a quelque chose à perdre plus tard (@exr-pt-15). Il s'agit d'anciens clients, déjà connus du prêteur : les moins sûrs avaient peut-être été écartés avant.
+:::
+
+::: {.donnees titre="Le groupe est-il nécessaire ?"}
+Aux Philippines, une banque prêtait à des groupes solidaires. Xavier Giné et Dean Karlan ont tiré au sort la moitié de ses $169$ centres : on y a supprimé la caution mutuelle, en gardant les réunions [@GineKarlan2014]. Trois ans plus tard, les défauts n'avaient pas augmenté. Les groupes étaient plus grands, et les centres risquaient moins d'être dissous.
+
+**Lecture.** Le résultat ne contredit pas la @prp-pt-groupe, mais il la limite. Les membres avaient d'abord été choisis sous l'ancienne règle : le tri de la @prp-pt-paires avait déjà joué. Et les réunions continuaient : chacun restait sous le regard des autres. Il se peut donc que l'essentiel soit dans le regard, et non dans la caution. Une seconde expérience, dans des villages nouveaux, n'a pas trouvé non plus de différence de remboursement.
+:::
+
+::: {.critique titre="Ce que le modèle ne dit pas"}
+**Un refus n'est pas toujours une affaire d'information.** Il peut venir d'un préjugé sur un nom, un quartier ou un sexe. Il peut venir du manque de concurrence. Nos théorèmes supposent des banques nombreuses et sans parti pris. Ils montrent que le refus **peut** exister sans cela, non qu'il en soit toujours innocent.
+
+**Ne pas pouvoir, ou ne pas vouloir.** Un défaut de paiement a été traité comme un échec du projet. Une maladie ou un deuil en cause autant. Parler de « mauvais payeurs » juge des gens dont on ne connaît pas l'histoire.
+
+**Le poids du groupe.** Une voisine qui surveille est aussi une voisine qui juge. La caution peut coûter une amitié, ou faire porter à la plus honnête la dette d'une autre. La banque, elle, reporte sur les pauvres un risque qu'elle supporterait mieux.
+
+**Le mot « hardi ».** Le projet hardi est mauvais dans notre exemple, parce que nous l'avons choisi ainsi. Beaucoup d'entreprises utiles ont commencé par un projet qui avait une chance sur deux d'échouer. Une dette leur convient mal ; un associé, mieux.
+:::
+
+## Sur ordinateur {#sec-pt-numerique}
+
+### Ce que récupère la banque
+
+On trace $B(R)$ pour une liste quelconque de projets, dans le premier monde (chacun a le sien), puis dans le second (chacun choisit). On en déduit l'apport et la garantie.
+
+```{r}
+#| label: pt-banque-r
+B <- function(R, X, p, part) {            # chacun a son projet
+  vient <- X >= R
+  if (!any(vient)) return(0)
+  R * sum((part * p)[vient]) / sum(part[vient])
+}
+banque <- function(R, ...) sapply(R, function(r) B(r, ...))
+X <- c(130, 150); p <- c(0.9, 0.5); part <- c(0.8, 0.2)
+banque(c(130, 131, 150), X, p, part)
+# attendu : 106.6 65.5 75
+banque(c(120, 150, 240), c(120, 150, 240), c(1, 0.8, 0.5), rep(1/3, 3))
+# attendu : 92 97.5 120
+
+choisit <- function(R) {                  # chacun choisit son projet
+  gain <- p * pmax(X - R, 0)
+  i <- if (R <= X[1] && gain[1] >= gain[2] - 1e-9) 1 else 2
+  p[i] * R
+}
+R <- seq(80, 150, by = 0.5)
+b <- sapply(R, choisit)
+c(R[which.max(b)], max(b))
+# attendu : 105 94.5
+
+Rchap <- (p[1] * X[1] - p[2] * X[2]) / (p[1] - p[2])
+apport <- function(rho, K = 100) K - p[1] * Rchap / (1 + rho)
+round(sapply(c(0, 0.05, 0.10), apport), 2)
+# attendu : 5.5 10 14.09
+gage <- function(K) {                     # la garantie qui trie
+  C <- (p[1] * X[2] - K) / (p[1] * (1 - p[2]) / p[2] - (1 - p[1]))
+  c(C = C, R = X[2] - (1 - p[2]) / p[2] * C)
+}
+rbind(gage(100), gage(105))
+# attendu : 43.75 106.25 37.5 112.5
+```
+
+### Le village, le dernier emprunteur, la banque
+
+Le premier calcul fait vivre cent mille paires de voisines, avec et sans décision commune. Le deuxième cherche l'équilibre de la section [-@sec-pt-trop]. Le troisième calcule le risque d'une banque selon sa taille.
+
+```{python}
+#| label: pt-village-python
+import numpy as np
+from math import comb
+rng = np.random.default_rng(9)
+X, p = np.array([130.0, 150.0]), np.array([0.9, 0.5])
+
+def gain(i, j, R, c):                  # projet i, voisine avec le projet j
+    return p[i] * (X[i] - R) - p[i] * (1 - p[j]) * c
+
+def ensemble(R, c):                    # la paire choisit au mieux pour les deux
+    choix = [(0, 0), (0, 1), (1, 1)]
+    return max(choix, key=lambda ij: round(gain(*ij, R, c) + gain(*ij[::-1], R, c), 9))
+
+def recette(i, j, R, c, n=100000):     # n paires tirées au hasard
+    a, b = rng.random(n) < p[i], rng.random(n) < p[j]
+    return float((R * a + R * b + c * (a & ~b) + c * (b & ~a)).mean() / 2)
+
+c = 25 / 1.4; R = 105 + 0.4 * c
+print(ensemble(R, 0), round(recette(*ensemble(R, 0), R, 0), 1))
+# attendu : 1 1 56.3
+print(ensemble(R - 0.01, c), round(recette(*ensemble(R - 0.01, c), R - 0.01, c), 1))
+# attendu : 0 0 102.5
+
+bas, haut = 100.0, 134.0               # le dernier emprunteur
+for _ in range(60):
+    R = (bas + haut) / 2; dernier = max(0.4, 15 / (150 - R))
+    if (1 + dernier) / 2 * R < 100: bas = R
+    else: haut = R
+print([float(round(z, 3)) for z in (R, dernier, (1 - dernier) / 0.6, (1 - 115 / 150) / 0.6)])
+# attendu : 125 0.6 0.667 0.389
+
+def defaut(n, R=115, promis=100, s=0.9):   # la banque manque à sa promesse
+    k = int(np.ceil(promis * n / R))       # succès nécessaires
+    return sum(comb(n, i) * s**i * (1 - s)**(n - i) for i in range(k))
+print([round(defaut(n), 4) for n in (1, 2, 10, 100, 1000)])
+# attendu : 0.1 0.19 0.2639 0.1239 0.0010
+```
+
+**Ce que montrent les nombres.** Sans caution, les deux voisines prennent le projet hardi, et la banque récupère $56$. Avec la caution, elles choisissent toutes deux le projet sûr, et elle récupère environ $102{,}5$. Quant aux banques, deux prêts sont plus dangereux qu'un seul : c'est le nombre, non le partage, qui protège.
+
+## Synthèse {#sec-pt-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Un prêt partage mal.** L'emprunteur garde le haut, le prêteur porte le bas : le premier aime le risque, le second le craint.
+- **Monter le taux fait partir les plus sûrs**, si les plus hardis gagnent plus en cas de succès. La banque peut y perdre.
+- **Le refus peut durer** : quand la recette de la banque est la plus grande à un taux moyen, elle préfère une file d'attente. Il **ne** dure **pas** si tous les projets se valent en moyenne.
+- **Monter le taux change la conduite.** Au-delà de $\hat R$, on choisit le projet hardi. Un bon projet peut n'être finançable à aucun taux.
+- **Ce qui remplace le taux** : un apport, un gage, une voisine qui regarde. Chacun suppose que l'on possède quelque chose.
+- **Trop de crédit** est possible aussi, si les moins sûrs sont ceux qui partent. Il faut savoir qui part.
+- **La dette** est le contrat qui demande le moins de vérifications. **La banque** vérifie pour tous, et le nombre de ses prêts la rend sûre, s'ils sont indépendants.
+:::
+
+La @fig-pt-demonstrations montre l'ordre des démonstrations, et le @tbl-pt-methodes rassemble les méthodes.
+
+::: {#fig-pt-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Qui aime}\\ le risque ? (Jensen)};
+  \node[boite=rougeA, text width=37mm, right=of a1] (b1) {\textbf{Dents de scie}};
+  \node[boite=violetA, text width=37mm, right=of b1] (c1) {\textbf{Trop de crédit}};
+  \node[boite=rougeA, text width=37mm, below=of a1] (a2) {\textbf{Le refus}\\ peut durer};
+  \node[boite=rougeA, text width=37mm, below=of b1] (b2) {\textbf{Il ne dure pas}\\ à moyenne égale};
+  \node[boite=bleuA, text width=37mm, below=of c1] (c2) {\textbf{La dette fait}\\ vérifier le moins};
+  \node[boite=orangeA, text width=37mm, below=of a2] (a3) {\textbf{Jusqu'où}\\ peut-on demander ?};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {\textbf{L'apport}};
+  \node[boite=vertA, text width=37mm, below=of c2] (c3) {\textbf{Un dinar de gage,}\\ un dinar de prêt};
+  \node[boite=vertA, text width=37mm, below=of a3] (a4) {\textbf{Se voir,}\\ et décider ensemble};
+  \node[boite=vertA, text width=37mm, below=of b3] (b4) {\textbf{La garantie trie}};
+  \node[boite=vertA, text width=37mm, below=of c3] (c4) {\textbf{Qui se ressemble}\\ s'assemble};
+  \draw[fleche] (a3) -- (b3); \draw[fleche] (a3.south east) .. controls +(1.4,-0.55) and +(-1.6,-0.55) .. (c3.south west); \draw[fleche] (a3) -- (a4);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les autres résultats se démontrent directement.
+
+:::
+
+```{=latex}
+\pagebreak
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:-----------------------------|:-----------------------------------|:------------------------|
+| Que récupère la banque ? | Qui vient ? $R$ fois la chance moyenne (@exm-pt-courbe) | `B()` |
+| Jusqu'où demander ? | $\hat R = \frac{p_1X_1 - p_2X_2}{p_1 - p_2}$ (@exm-pt-conduite) | `choisit()` |
+| Quel apport, quel gage ? | Ce qui manque à $p_1\hat R$ (@exm-pt-apport) | `apport()`, `gage()` |
+| Que vaut un groupe ? | $p_1\hat R + p_1p_2\,c$, avec $R + c \le X_1$ (@exm-pt-groupe) | `ensemble()` |
+| Prête-t-on trop ? | Le dernier emprunteur : $p^*X$ et $K + z$ (@exm-pt-trop) | `dernier` |
+
+: Méthodes du chapitre {#tbl-pt-methodes}
+
+::: {.passerelles}
+- ***Microéconomie avancée*, chapitre 12.** La responsabilité limitée, et la rente de celui qui n'a rien à perdre.
+- **Chapitre 4.** Le prix qui fait partir les meilleurs ; ici, un prix qui monte.
+- **Chapitre 6.** La serrure : le gage en est une.
+- **Chapitre 7.** Le sens du tri, qui décide s'il faut aider ou taxer.
+- **Chapitre 8.** Le client qui voudrait plus d'assurance au même prix, et à qui on la refuse ; le tirage au sort qui sépare tri et conduite.
+- **Chapitre 10.** Employer : un salaire que l'on refuse de baisser, comme un taux que l'on refuse de monter.
+:::
+
+**Retour au problème.** *Pourquoi une banque refuse-t-elle un prêt à quelqu'un qui accepterait de payer plus cher ?* Parce que cette offre ne paie rien. Elle promet. Et la promesse d'un taux élevé attire ceux qui comptent peu la tenir, ou pousse les autres à parier. L'employé n'a donc pas tort. La couturière non plus : son projet est bon, et personne ne le saura. Ce qui lui manque n'est pas un taux. C'est un apport, un titre de propriété, ou une voisine que la banque accepterait d'écouter.
+
+## Questions de compréhension {#sec-pt-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Celui qui choisit un projet risqué aime le risque par caractère. »
+
+*Réponse.* Non. Nos emprunteurs comptent en moyenne. C'est la dette qui leur fait garder le haut sans porter le bas (@prp-pt-risque).
+
+**Question 2.** « S'il y a une file d'attente, le taux va monter. »
+
+*Réponse.* Pas forcément. Si la banque récupère moins à un taux plus élevé, elle garde la file (@thm-pt-refuser).
+
+**Question 3.** « Stiglitz et Weiss ont prouvé que les bons emprunteurs sont toujours rationnés. »
+
+*Réponse.* Faux. Si tous les projets se valent en moyenne, le refus définitif est impossible (@thm-pt-riley).
+
+**Question 4.** « Un apport rassure la banque parce qu'il la rembourse en cas d'échec. »
+
+*Réponse.* Non. L'apport est perdu avec le projet. Il rassure parce qu'il réduit la dette, donc la tentation (@thm-pt-apport).
+
+**Question 5.** « Rendre deux personnes solidaires suffit à les rendre prudentes. »
+
+*Réponse.* Non. Si elles ne se voient pas, la caution n'apporte rien (@prp-pt-groupe).
+
+**Question 6.** « L'information manque, donc il faut aider le crédit. »
+
+*Réponse.* Cela ne suit pas. Si les moins sûrs sont les premiers à partir, on prête déjà trop (@prp-pt-trop).
+
+## Exercices corrigés {#sec-pt-exercices}
+
+Tous les nombres sont fictifs. « L'exemple principal » est le prêt de $K = 100$, avec le projet sûr ($130$, chance $0{,}9$) et le projet hardi ($150$, chance $0{,}5$). L'argent ne coûte rien à la banque ($\rho = 0$), sauf mention contraire. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Partager, trier
+
+::: {#exr-pt-01}
+## À cent dix
+
+On promet $R = 110$. Que gagne en moyenne l'emprunteur avec chaque projet ? Et la banque ? Lequel choisirait-il ?
+:::
+
+**Solution.** *Sûr* : $0{,}9 \times 20 = 18$, et $99$ pour la banque. *Hardi* : $0{,}5 \times 40 = 20$, et $55$. Il choisirait le hardi : $110$ dépasse $\hat R = 105$. Pour gagner $2$, il fait perdre $44$ à la banque.
+
+::: {#exr-pt-02}
+## Étaler encore
+
+Un projet rapporte $120$ à coup sûr ; un autre, $60$ ou $180$, une chance sur deux. On promet $100$. Comparer les gains.
+:::
+
+**Solution.** *Certain* : $20$ pour l'emprunteur, $100$ pour le prêteur. *Étalé* : $0{,}5 \times 80 = 40$, et $\frac{60 + 100}2 = 80$. Les $20$ gagnés par l'un sont perdus par l'autre (@prp-pt-risque).
+
+::: {#exr-pt-03}
+## Répondre sur tous ses biens
+
+Une personne riche emprunte $100$, et rend $R = 120$ **quoi qu'il arrive**, sur sa fortune s'il le faut. Quel projet choisit-elle ?
+:::
+
+**Solution.** Sûr : $117 - 120 = -3$ ; hardi : $75 - 120 = -45$. Elle préfère le sûr (ou aucun). La dette ne fait aimer le risque qu'à celui qui peut **ne pas** la payer.
+
+::: {#exr-pt-04}
+## Le prix d'un bon client
+
+La banque sait que l'emprunteur a le projet sûr, et l'argent lui coûte $5\,\%$. Quel taux demande-t-elle, en concurrence ? Est-ce de l'usure ?
+:::
+
+**Solution.** $0{,}9\,R = 105$, donc $R \approx 116{,}7$ : $16{,}7\,\%$. Elle ne gagne rien. La différence avec $5\,\%$ paie les prêts qui ne reviennent pas. Un taux se juge en regardant aussi les défauts.
+
+::: {#exr-pt-05}
+## Moitié, moitié
+
+Il y a autant de sûrs que de hardis. Que récupère la banque à $130$ et à $150$ ? Prête-t-elle ? À partir de quelle part de sûrs prête-t-elle ?
+:::
+
+**Solution.** À $130$ : $0{,}7 \times 130 = 91$ ; à $150$ : $75$. Elle ne prête à personne. Il faut $(0{,}5 + 0{,}4\,\sigma) \times 130 \ge 100$, soit $\sigma \ge 0{,}67$. C'est l'effondrement du chapitre 4 : les bons projets disparaissent avec les mauvais.
+
+::: {#exr-pt-06}
+## Des hardis plus heureux
+
+Le projet hardi rapporte $220$ en cas de succès. Que récupère la banque à $130$ et à $220$ ? Le rationnement de l'@exm-pt-refus tient-il ?
+:::
+
+**Solution.** À $130$ : toujours $106{,}6$. À $220$ : $110$, davantage. Il ne tient plus : devant une file à $130$, une banque ouvre un guichet à $220$. Le projet hardi rapporte maintenant $110$ en moyenne, plus que ce qu'il coûte, et il est financé. Un rationnement durable demande que les projets des derniers restés soient mauvais.
+
+::: {#exr-pt-07}
+## Juste après
+
+Dans l'@exm-pt-moyenne, que récupère la banque à $121$ ? À quel taux retrouve-t-elle les $92$ de $R = 120$ ?
+:::
+
+**Solution.** À $121$ : $0{,}65 \times 121 \approx 78{,}7$. Il faut $0{,}65\,R = 92$, donc $R \approx 141{,}5$. Entre les deux, elle a intérêt à rester à $120$ : un taux peut ne pas bouger pendant longtemps, puis sauter.
+
+::: {#exr-pt-08}
+## Une loi contre les taux élevés
+
+Dans l'exemple principal, une loi limite le taux à $20\,\%$. Que se passe-t-il ? Et à $25\,\%$ ?
+:::
+
+**Solution.** À $R = 120$, la banque récupère $98{,}4 < 100$ : elle ne prête plus à personne. À $125$ : $102{,}5$, elle prête à tous, et les emprunteurs sûrs gagnent $4{,}5$ au lieu de $0$. La même loi protège ou détruit, selon un écart de quelques points. Il faut calculer avant d'écrire le chiffre.
+
+::: {#exr-pt-09}
+## L'État garantit la moitié
+
+L'État rembourse à la banque la moitié de $R$ en cas d'échec. Que récupère-t-elle dans l'exemple principal, si tous viennent ? À quel taux prête-t-elle, en concurrence ? Que paie l'État ? Que penser de la mesure ?
+:::
+
+**Solution.** $B = 0{,}82\,R + 0{,}18 \times 0{,}5\,R = 0{,}91\,R$ : $R \approx 109{,}9$. L'État paie $0{,}09 \times 109{,}9 \approx 9{,}9$ par prêt. Les sûrs gagnent $18{,}1$ chacun. Mais les hardis aussi sont servis, et la banque a moins de raisons de les chercher. L'argent public finance des projets qui détruisent $25$ chacun.
+
+### Apport et garantie
+
+::: {#exr-pt-10}
+## Une tentation plus faible
+
+Le projet hardi ne rapporte que $140$. Calculer $\hat R$. Faut-il encore un apport ?
+:::
+
+**Solution.** $\hat R = \frac{117 - 70}{0{,}4} = 117{,}5$, et la banque peut récupérer $105{,}75$. Non. L'apport ne dépend pas seulement du bon projet, mais de celui que l'on pourrait lui **préférer** en cachette.
+
+::: {#exr-pt-11}
+## Quand l'argent est cher
+
+Quel apport faut-il si $\rho = 10\,\%$ ? Le projet sûr mérite-t-il encore d'être financé ?
+:::
+
+**Solution.** $A^\circ = 100 - \frac{94{,}5}{1{,}1} \approx 14{,}1$. Le projet rapporte $117$ et coûte $110$ : oui. Celui qui possède $12$ était financé à $5\,\%$, et ne l'est plus, avec un projet toujours bon.
+
+::: {#exr-pt-12}
+## Un apport de vingt
+
+$\rho = 5\,\%$ et $A = 20$. Combien rend-on, à quel taux ? Que gagne l'emprunteur, par rapport à un placement ?
+:::
+
+**Solution.** $R = \frac{1{,}05 \times 80}{0{,}9} \approx 93{,}3$, soit $16{,}7\,\%$ : le même taux qu'avec un apport de $10$. Il garde $0{,}9 \times 36{,}7 = 33$, contre $21$ s'il plaçait : il gagne $12 = 117 - 105$. Au-delà du seuil, un apport plus grand ne change rien. L'argent donne un **accès**, non un rabais.
+
+::: {#exr-pt-13}
+## Le gage, quand l'argent coûte
+
+$\rho = 5\,\%$, aucun apport. Quelle garantie faut-il, pour rendre l'emprunteur prudent ? Que rend-il ?
+:::
+
+**Solution.** $94{,}5 + C \ge 105$ : $C = 10{,}5$, et $R = 115{,}5$. La garantie vaut $(1 + \rho)\,A^\circ = 1{,}05 \times 10$.
+
+::: {#exr-pt-14}
+## Le gage qui trie, quand l'argent coûte
+
+Refaire l'@exm-pt-tri avec $\rho = 5\,\%$. Que gagne un emprunteur sûr ?
+:::
+
+**Solution.** $C = \frac{135 - 105}{0{,}8} = 37{,}5$ et $R = 112{,}5$. Il gagne $0{,}9 \times 17{,}5 - 0{,}1 \times 37{,}5 = 15{,}75 - 3{,}75 = 12$, tout ce que crée son projet. Le gage qui **trie** ($37{,}5$) est bien plus lourd que celui qui rend **prudent** ($10{,}5$).
+
+::: {#exr-pt-15}
+## Revenir l'an prochain
+
+L'emprunteur n'a rien. Mais s'il rembourse, il pourra emprunter encore, et ce droit vaut $F$ pour lui. Montrer qu'il choisit le projet sûr si $R \le \hat R + F$. Quelle valeur de $F$ suffit pour qu'on lui prête $100$ ? En quoi est-ce différent d'un gage ?
+:::
+
+**Solution.** Il garde $p\,(X - R + F)$ : tout se passe comme si la dette était $R - F$. La banque récupère jusqu'à $0{,}9\,(105 + F)$ : il faut $F \ge 6{,}1$. Un gage de $5{,}5$ suffisait, car la banque le **reçoit** en cas d'échec ; elle ne reçoit rien du droit perdu. C'est la promesse de l'expérience sud-africaine : l'avenir est la garantie de ceux qui n'en ont pas d'autre.
+
+### Le voisin
+
+::: {#exr-pt-16}
+## Le juste contrat de groupe
+
+Dans l'@exm-pt-groupe, les banques sont en concurrence : elles ne récupèrent que $100$ par personne. Quelle est la plus petite caution possible ? Que gagne chaque voisine ?
+:::
+
+**Solution.** $94{,}5 + 0{,}45\,c = 100$, donc $c \approx 12{,}2$ et $R = 105 + 0{,}4\,c \approx 109{,}9$. (On a bien $R + c \approx 122 \le 130$.) Chacune garde $117 - 100 = 17$ en moyenne : autant que si elle avait un apport.
+
+::: {#exr-pt-17}
+## Deux inconnues
+
+La même banque impose la même caution, $12{,}2$, à deux personnes qui ne se connaissent pas. Combien peut-elle demander, et récupérer ?
+:::
+
+**Solution.** $R \le 105 - 0{,}1 \times 12{,}2 \approx 103{,}8$. Elle récupère $0{,}9 \times 103{,}8 + 0{,}09 \times 12{,}2 = 94{,}5$ : ce qu'elle récupérait sans caution. Elle a copié la règle, et oublié ce qui la faisait marcher.
+
+::: {#exr-pt-18}
+## Des projets difficiles
+
+$X_1 = 200$ avec une chance de $0{,}6$ ; $X_2 = 300$ avec une chance de $0{,}3$. Calculer $\hat R$. Comment la caution change-t-elle la somme que l'on peut demander, si l'on décide ensemble ? La banque y gagne-t-elle ?
+:::
+
+**Solution.** $\hat R = \frac{120 - 90}{0{,}3} = 100$. Comme $p_1 + p_2 - 1 = -0{,}1$, la caution **réduit** la somme que l'on peut demander : $R \le 100 - 0{,}1\,c$. Avec $c = 20$ : $98$. La banque récupère pourtant $0{,}6 \times 98 + 0{,}24 \times 20 = 63{,}6$, au lieu de $60$. La formule $p_1\hat R + p_1p_2\,c$ donne bien $60 + 3{,}6$. Les voisines paient souvent l'une pour l'autre, et cela pèse sur la conduite.
+
+### Trop de crédit ; dette et banque
+
+::: {#exr-pt-19}
+## La bonne taxe
+
+Dans l'@exm-pt-trop, une taxe $\tau$ est prélevée sur chaque prêt, en plus des $100$ que la banque doit récupérer. Quelle taxe donne le bon nombre de prêts ?
+:::
+
+**Solution.** Le dernier emprunteur doit être $p^* = 0{,}767$ : $0{,}767\,(150 - R) = 15$, donc $R \approx 130{,}4$. La chance moyenne est $0{,}883$, et la banque récupère $115{,}2$. La taxe est $\tau \approx 15{,}2$. Elle n'est pas là pour punir. Elle fait payer au dernier emprunteur ce que les autres paient pour lui.
+
+::: {#exr-pt-20}
+## Tous servis
+
+Les projets rapportent $160$ en cas de succès, les chances sont réparties entre $0{,}5$ et $1$, et $z = 12$. Trouver l'équilibre. Combien de projets faudrait-il financer ?
+:::
+
+**Solution.** Essayons $R = 133{,}3$. On emprunte si $p \ge \frac{12}{26{,}7} = 0{,}45$ : tout le monde. La chance moyenne est $0{,}75$, et $0{,}75 \times 133{,}3 = 100$ : c'est l'équilibre. Il faudrait $160\,p \ge 112$, donc $p \ge 0{,}7$ : $60\,\%$ des projets seulement.
+
+::: {#exr-pt-21}
+## Une dette plus légère
+
+Dans l'@exm-pt-dette, le prêteur veut $64$ en moyenne. Quelle dette ? Combien de vérifications ?
+:::
+
+**Solution.** $D - \frac{D^2}{400} = 64$ : $D = 80$, car $80 - 16 = 64$. On vérifie $40\,\%$ du temps.
+
+::: {#exr-pt-22}
+## La vérification limite le prêt
+
+Même projet. Vérifier coûte $10$ au prêteur. Que reçoit-il, net, avec une dette de $100$ ? Avec une part de $75\,\%$ ? Quelle est la somme la plus grande qu'il puisse récupérer avec une dette ?
+:::
+
+**Solution.** Dette de $100$ : $75 - 0{,}5 \times 10 = 70$. Part : $75 - 10 = 65$. En général : $D - \frac{D^2}{400} - \frac{D}{20} = 0{,}95\,D - \frac{D^2}{400}$, maximal en $D = 190$, où cela vaut $90{,}25$. Au-delà, demander plus fait vérifier plus, et rapporte **moins**. Un projet qui coûterait $95$ ne serait pas financé, alors qu'il rapporte $100$. C'est une autre raison de refuser, sans tri ni conduite.
+
+::: {#exr-pt-23}
+## Deux prêts, ou un seul
+
+Dans l'@exm-pt-banque, pourquoi une banque qui fait deux prêts est-elle plus fragile qu'une banque qui en fait un ? Que devient le résultat pour $1\,000$ prêts, si tous les projets dépendent de la même pluie ?
+:::
+
+**Solution.** Avec deux prêts, elle doit $200$ et reçoit $230$ si tous deux réussissent, $115$ si un seul réussit : il suffit d'**un** échec, ce qui arrive avec la probabilité $1 - 0{,}81 = 0{,}19$. Avec la même pluie pour tous, les mille prêts réussissent ou échouent ensemble : la banque manque à sa promesse une fois sur dix, comme avec un seul prêt. Le nombre ne protège que de ce qui est propre à chacun.
+
+::: {#exr-pt-24}
+## Synthèse : le crédit d'une coopérative
+
+Les membres d'une coopérative agricole ont besoin de $100$ chacun pour la saison. Une culture sûre rapporte $150$, huit fois sur dix. Une culture de spéculation rapporte $200$, quatre fois sur dix. L'argent ne coûte rien. La banque ne voit pas ce que l'on sème.
+
+1. Quelle culture faut-il financer ? Jusqu'à quelle somme $\hat R$ le membre sème-t-il la culture sûre ? La banque prête-t-elle à quelqu'un qui n'a rien ?
+2. Quel apport faut-il ? Quelle garantie, sinon ?
+3. Deux voisins empruntent en caution mutuelle, et décident ensemble. Combien la banque peut-elle récupérer, au plus, par personne ? Quel apport manque encore ?
+4. Un canal d'irrigation porterait la chance de la culture sûre à $0{,}9$. Que deviennent $\hat R$ et l'apport nécessaire ? Combien vaut le canal, pour un membre qui était déjà financé ? Pour un membre qui ne l'était pas ?
+5. Le ministère hésite entre garantir les prêts et construire le canal. Quels arguments le chapitre fournit-il ?
+:::
+
+**Solution.** *1.* La culture sûre rapporte $120$, l'autre $80$ : la première seulement. $\hat R = \frac{120 - 80}{0{,}4} = 100$. La banque récupère au plus $0{,}8 \times 100 = 80$ : elle ne prête pas.
+
+*2.* $A^\circ = 100 - 80 = 20$. Ou une garantie de $20$, avec $R = 120$ : $0{,}8 \times 120 + 0{,}2 \times 20 = 100$.
+
+*3.* $p_1 + p_2 - 1 = 0{,}2$ : $R \le 100 + 0{,}2\,c$, et $R + c \le 150$, donc $c \le 41{,}7$. La banque récupère au plus $80 + 0{,}32 \times 41{,}7 \approx 93{,}3$. Il manque encore $6{,}7$ par personne. Le groupe réduit l'apport de deux tiers, sans le supprimer (@fig-pt-cooperative).
+
+*4.* La culture sûre rapporte $135$ : $\hat R = \frac{135 - 80}{0{,}5} = 110$, et la banque récupère $99$. L'apport tombe à $1$. Un membre déjà financé gagne $15$ par saison. Un membre qui ne l'était pas passe de $0$ à $135 - 100 = 35$ : plus du double. Un même canal vaut davantage pour les pauvres, parce qu'il leur ouvre **aussi** la porte de la banque.
+
+*5.* La garantie publique fait prêter tout de suite. Mais elle ne rend personne prudent, puisque le membre ne perd rien de plus en cas d'échec ; la banque, elle, n'a plus de raison de s'en soucier. Une partie de l'argent ira à la spéculation, et l'État paiera. Le canal rend la bonne culture plus attirante, et le crédit suit. Il coûte peut-être plus cher, et prend du temps : le chapitre ne le dit pas. On peut aussi aider les groupes, ou donner des titres de propriété à ceux qui cultivent sans papier.
+
+::: {#fig-pt-cooperative}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.8cm]
+  \foreach \x in {70,80,90,100} {\draw[draw=grisA!25] ({\x-65},0.4) -- ({\x-65},4.6); \node[etiq, anchor=north] at ({\x-65},0.3) {$\x$};}
+  \draw[draw=grisA, line width=1.2pt, dashed] (35,0.4) -- (35,4.8);
+  \foreach \y/\n/\v/\t/\k in {4/{seul}/80/{80}/rougeA,3/{à deux}/93.33/{93{,}3}/orangeA,2/{seul, avec le canal}/99/{99}/bleuA,1/{seul, avec un gage de $20$}/100/{100}/vertA} {\draw[draw=\k!80, line width=3pt] (0,\y) -- ({\v-65},\y); \fill[\k] ({\v-65},\y) circle (3pt); \node[etiq, anchor=east] at (-0.7,\y) {\n}; \node[etiq, anchor=west, fill=white, inner sep=1.5pt] at ({\v-65+0.9},\y) {$\t$};}
+  \draw[axe] (0,0.4) -- (43,0.4) node[right, etiq] {récupéré au plus}; \node[etiq, anchor=south] at (35,4.8) {ce qu'il faut};
+\end{tikzpicture}
+```
+
+Ce que la banque peut récupérer d'un membre sans apport. L'axe commence à $65$.
+
+:::
+
+## Exercices complémentaires {.unnumbered .unlisted}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-pt-c1}
+## Neuf sûrs sur dix
+
+Exemple principal, avec $\sigma = 0{,}9$. Que récupère la banque à $130$ ?
+:::
+
+*Réponse.* $111{,}8$.
+
+::: {#exr-pt-c2}
+## Le partage à cent vingt-cinq
+
+On promet $125$, avec le projet sûr. Gain moyen de chacun ?
+:::
+
+*Réponse.* $4{,}5$ et $112{,}5$.
+
+::: {#exr-pt-c3}
+## Une tentation plus forte
+
+Le projet hardi rapporte $160$. Que vaut $\hat R$ ?
+:::
+
+*Réponse.* $92{,}5$.
+
+::: {#exr-pt-c4}
+## L'apport qui va avec
+
+Dans l'exercice précédent, quel apport faut-il ($\rho = 0$) ?
+:::
+
+*Réponse.* $16{,}75$.
+
+::: {#exr-pt-c5}
+## Le gain, avec un gage
+
+Dans l'@exm-pt-gage, que gagne l'emprunteur en moyenne ?
+:::
+
+*Réponse.* $17$.
+
+::: {#exr-pt-c6}
+## Une caution de dix
+
+Exemple principal, $c = 10$, décision commune. Quelle somme la banque peut-elle demander, au plus ?
+:::
+
+*Réponse.* $109$.
+
+::: {#exr-pt-c7}
+## Une petite dette
+
+Le gain est réparti également entre $0$ et $100$. Que rapporte en moyenne une dette de $40$ ?
+:::
+
+*Réponse.* $32$.
+
+::: {#exr-pt-c8}
+## Qui part ?
+
+Le taux monte, et les défauts de ceux qui empruntent encore **diminuent**. Que soupçonner ?
+:::
+
+*Réponse.* Les moins sûrs sont partis : on prêtait peut-être trop.
