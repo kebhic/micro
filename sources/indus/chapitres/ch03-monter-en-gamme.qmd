@@ -1,0 +1,1080 @@
+# Monter en gamme {#sec-mg}
+
+```{r}
+#| label: mg-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Deux ateliers fabriquent des vestes. L'un travaille le beau tissu ; l'autre, un tissu ordinaire. Le second engage un jour un très bon tailleur, qui sait faire aussi bien que le premier. Le patron le remercie de son offre, et lui demande de continuer… comme avant.
+
+A-t-il peur de réussir ? Non. Il a peur de ce qui se passerait le lendemain : deux vestes semblables, dans deux vitrines, et des prix qui tombent.
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi certains marchés n'ont-ils que quelques vendeurs, même très grands ?
+:::
+
+Au chapitre 2, les clients n'avaient pas les mêmes goûts. Ici, ils sont **tous d'accord** sur le meilleur produit. Mais ils n'y mettent pas le même prix. Cette petite différence change tout.
+
+Dans une rue, un nouveau vendeur trouve toujours quelques clients près de lui. Sur une échelle de qualité, non. Si le meilleur baisse un peu son prix, **personne** ne veut plus du troisième, même donné. Et quand la qualité se paie une fois pour toutes, un marché plus grand ne fait pas venir plus de vendeurs : il fait dépenser davantage ceux qui sont là. La @fig-mg-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition ou théorème est démontré. On suppose que ce que les clients paieraient pour la qualité est réparti également entre deux bornes. Jusqu'à la section [-@sec-mg-cout], fabriquer ne coûte rien.
+
+**Outils mathématiques.** Des dérivées, des fonctions du second degré, et une suite que l'on divise par deux.
+
+**Lettres.** Ici, $s$ est une qualité, $\theta$ (« thêta ») ce qu'un client paie pour une unité de qualité, et $V$ sa plus grande valeur. À la section [-@sec-mg-choisi], la qualité s'écrit $u$, et $S$ est la dépense totale des clients.
+
+**Ce que l'on suppose connu.** Choisir une place, puis un prix (chapitre 2), choisir une quantité (*Microéconomie 2*, chapitre 12), et le menu d'un monopole (*Microéconomie 2*, chapitre 11).
+
+::: {#fig-mg-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-mg-accord}, \ref*{sec-mg-prix}}\\ Deux qualités,\\ deux prix};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-mg-expres} Rester}\\ moins bon exprès};
+  \node[boite=orangeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-mg-abimer}, \ref*{sec-mg-norme}}\\ Abîmer un produit,\\ imposer une norme};
+  \node[boite=rougeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-mg-nombre} Un nombre}\\ limité de vendeurs};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-mg-cout} Et si fabriquer}\\ coûte cher ?};
+  \node[boite=vertA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-mg-choisi} La dépense}\\ monte avec\\ le marché};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1975" lieu="dans le Bell Journal"}
+Michael Spence étudie la qualité que choisit un monopole [@Spence1975].
+:::
+
+::: {.jalon an="1978" lieu="Chicago"}
+Michael Mussa et Sherwin Rosen cherchent la gamme qu'un monopole propose à des clients qu'il ne distingue pas [@MussaRosen1978].
+:::
+
+::: {.jalon an="1979" lieu="Louvain"}
+Jean Gabszewicz et Jacques-François Thisse étudient deux vendeurs de qualités inégales, face à des clients de revenus inégaux [@GabszewiczThisse1979].
+:::
+
+::: {.jalon an="1982" lieu="Londres"}
+Avner Shaked et John Sutton montrent que se distinguer par la qualité relâche la guerre des prix [@ShakedSutton1982]. Un an plus tard, ils parlent d'« oligopoles naturels » [@ShakedSutton1983].
+:::
+
+::: {.jalon an="1991" lieu="Londres"}
+John Sutton publie *Sunk Costs and Market Structure* : la dépense de qualité y dépend de la taille du marché [@Sutton1991].
+:::
+
+::: {.jalon an="1991" lieu="MIT"}
+Uri Ronnen étudie l'effet d'une qualité minimale imposée [@Ronnen1991].
+:::
+
+::: {.jalon an="2007" lieu="Duke"}
+Paul Ellickson met l'idée de Sutton à l'épreuve, sur les supermarchés américains [@Ellickson2007].
+:::
+
+::: {.sources}
+Références contrôlées dans des catalogues en ligne ; les articles sont cités d'après leur résumé ou leur notice. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Tous d'accord sur le meilleur {#sec-mg-accord}
+
+Une veste rouge ou une veste bleue ? À prix égal, les clients se partagent. Une veste neuve, ou la même déjà usée ? À prix égal, tout le monde prend la neuve.
+
+::: {#def-mg-verticale}
+## Différence horizontale, différence verticale
+
+Deux produits diffèrent **horizontalement** si, au même prix, certains clients préfèrent l'un et d'autres préfèrent l'autre. Ils diffèrent **verticalement** si, au même prix, tous préfèrent le même.
+:::
+
+::: {#def-mg-gouts}
+## Le marché de l'échelle
+
+Il y a $N$ clients. Chacun achète une unité, ou rien. Un produit de **qualité** $s$, vendu au prix $p$, rapporte $\theta\,s - p$ au client de goût $\theta$ ; ne rien acheter rapporte $0$. Les goûts sont répartis également entre $0$ et $V$. L'**exemple principal** a $N = 100$, $V = 100$, et deux qualités, $s_1 = 1$ et $s_2 = 2$. Fabriquer ne coûte rien.
+:::
+
+Le goût $\theta$ dit combien le client paierait pour une unité de qualité de plus. Il dépend souvent du revenu : c'est ainsi que Gabszewicz et Thisse, puis Shaked et Sutton, l'avaient compris.
+
+::: {#prp-mg-partage}
+## Le meilleur, l'autre, ou rien
+
+Soit $s_1 < s_2$, aux prix $p_1$ et $p_2$. Posons $\theta_0 = \dfrac{p_1}{s_1}$ et $\hat\theta = \dfrac{p_2 - p_1}{s_2 - s_1}$. Si $\dfrac{p_1}{s_1} < \dfrac{p_2}{s_2}$, les clients de goût supérieur à $\hat\theta$ prennent le meilleur produit, ceux qui sont entre $\theta_0$ et $\hat\theta$ prennent l'autre, et le reste n'achète rien. Sinon, personne ne prend le moins bon.
+:::
+
+::: {.proof}
+Le meilleur l'emporte sur l'autre si $\theta s_2 - p_2 > \theta s_1 - p_1$, c'est-à-dire $\theta > \hat\theta$. L'autre l'emporte sur rien si $\theta > \theta_0$. Il a donc des clients si et seulement si $\theta_0 < \hat\theta$, soit $p_1\,(s_2 - s_1) < s_1\,(p_2 - p_1)$, ou encore $p_1 s_2 < p_2 s_1$.
+:::
+
+::: {#exm-mg-trois}
+## Trois sortes de clients
+
+Dans l'exemple principal, les prix sont $60$ et $20$. Qui achète quoi ?
+:::
+
+**Résolution.** $\theta_0 = 20$, et $\hat\theta = \frac{60 - 20}{1} = 40$.
+
+**Résultat.** Vingt clients n'achètent rien, vingt prennent le produit ordinaire, et soixante le meilleur (@fig-mg-partage). La condition de la proposition compare des **prix par unité de qualité** : $20$ contre $30$. Le produit ordinaire ne vit que s'il est une meilleure affaire.
+
+::: {#fig-mg-partage}
+
+```{=latex}
+\begin{tikzpicture}[x=0.085cm, y=0.034cm]
+  \fill[bleuA!10] (20,-70) rectangle (40,150); \fill[vertA!10] (40,-70) rectangle (100,150);
+  \draw[axe] (0,0) -- (109,0) node[right, etiq] {goût}; \draw[axe] (0,-70) -- (0,160) node[above, etiq] {ce que gagne le client};
+  \draw[draw=bleuA, line width=1.8pt] (0,-20) -- (100,80); \draw[draw=vertA, line width=1.8pt] (0,-60) -- (100,140);
+  \node[pt=rougeA, inner sep=2.5pt] at (20,0) {}; \node[pt=rougeA, inner sep=2.5pt] at (40,20) {}; \draw[repere] (40,0) -- (40,20);
+  \node[etiq, anchor=north west, fill=white, inner sep=1pt] at (21,-5) {$20$}; \node[etiq, anchor=north west, fill=white, inner sep=1pt] at (41,-5) {$40$};
+  \node[etiq] at (10,-85) {rien}; \node[etiq, text=bleuA] at (30,-85) {l'ordinaire}; \node[etiq, text=vertA] at (70,-85) {le meilleur};
+  \node[etiq, text=vertA, anchor=south east] at (82,112) {qualité $2$, prix $60$}; \node[etiq, text=bleuA, anchor=north west] at (74,46) {qualité $1$, prix $20$};
+\end{tikzpicture}
+```
+
+Chaque client prend la plus haute des deux droites, ou rien. La qualité est la pente, et le prix, le point de départ.
+
+:::
+
+## Deux qualités, deux prix {#sec-mg-prix}
+
+::: {#prp-mg-prix}
+## Les prix, pour deux qualités
+
+Il existe un équilibre en prix, et un seul :
+$$p_2 = \frac{2\,V\,s_2\,(s_2 - s_1)}{4 s_2 - s_1}, \qquad p_1 = \frac{V\,s_1\,(s_2 - s_1)}{4 s_2 - s_1}.$$
+Les profits sont $\ \Pi_2 = \dfrac{4\,N V\,s_2^2\,(s_2 - s_1)}{(4s_2 - s_1)^2}\ $ et $\ \Pi_1 = \dfrac{N V\,s_1 s_2\,(s_2 - s_1)}{(4s_2 - s_1)^2}$. Le meilleur vend deux fois plus que l'autre, et gagne $\dfrac{4 s_2}{s_1}$ fois plus.
+:::
+
+::: {.proof}
+Notons $\Delta = s_2 - s_1$. Le meilleur vend $\frac NV\,\big(V - \frac{p_2 - p_1}\Delta\big)$, et l'autre $\frac NV\,\big(\frac{p_2 - p_1}\Delta - \frac{p_1}{s_1}\big)$. Chaque profit est une parabole de son propre prix. Les sommets vérifient
+$$2 p_2 = p_1 + V\Delta, \qquad p_1 = \frac{s_1}{2 s_2}\,p_2 .$$
+On remplace $p_1$ dans la première égalité : $p_2\,\frac{4 s_2 - s_1}{2 s_2} = V\Delta$. D'où les deux prix, puis les ventes $\frac{2 s_2 N}{4s_2 - s_1}$ et $\frac{s_2 N}{4s_2 - s_1}$, et les profits.
+
+*Personne ne veut s'écarter.* Si le meilleur baisse son prix jusqu'à chasser l'autre, il ne gagne plus de clients que sur ceux qui n'achetaient rien, et donc moins vite : sa parabole était déjà en baisse, la suite l'est encore plus. L'autre ne peut pas prendre tous les clients : il lui faudrait un prix sous $p_2 - V\Delta$, qui est négatif.
+
+*Il n'y en a pas d'autre.* Un vendeur sans client pourrait en trouver à un prix positif assez bas. Les deux vendent donc, et les deux équations n'ont qu'une solution.
+:::
+
+::: {#exm-mg-huit}
+## Deux fois meilleur, huit fois plus riche
+
+Calculer prix, ventes et profits dans l'exemple principal.
+:::
+
+**Résolution.** $4 s_2 - s_1 = 7$. Donc $p_2 = \frac{400}7 = 57{,}1$ et $p_1 = \frac{100}7 = 14{,}3$. Le meilleur vend $\frac{400}7 = 57{,}1$ unités, l'autre $28{,}6$. Les profits sont $3\,265$ et $408$.
+
+**Résultat.** Un produit deux fois meilleur se vend quatre fois plus cher, à deux fois plus de monde. Le profit est **huit fois** plus grand. L'échelle ne ressemble pas à la rue : ses deux places ne se valent pas.
+
+## Rester moins bon exprès {#sec-mg-expres}
+
+Faut-il donc que le second rattrape le premier ? Supposons qu'il le puisse, et que cela ne lui coûte rien.
+
+::: {#exm-mg-copie}
+## Presque aussi bon
+
+Le meilleur est à la qualité $2$. L'autre passe de $1$ à $1{,}8$, gratuitement. Que devient son profit ?
+:::
+
+**Résolution.** $s_2 - s_1 = 0{,}2$ et $4s_2 - s_1 = 6{,}2$. Donc $p_1 = \frac{100 \times 1{,}8 \times 0{,}2}{6{,}2} = 5{,}8$, pour $32{,}3$ ventes. Le profit est $187$.
+
+**Résultat.** Il a presque doublé sa qualité, et perdu plus de la moitié de son profit. Le meilleur aussi y perd beaucoup : de $3\,265$ à $832$. Quand deux produits se ressemblent, il ne reste que le prix pour les départager.
+
+::: {#thm-mg-quatre}
+## Les quatre septièmes (d'après Shaked et Sutton, Choi et Shin)
+
+La qualité est gratuite, jusqu'à un maximum $\bar s$. Deux vendeurs choisissent leur qualité, la voient, puis choisissent leur prix. À l'équilibre, l'un prend la qualité $\bar s$, et l'autre $\dfrac47\,\bar s$. Le premier gagne $\dfrac{7}{48}\,N V\bar s$, sept fois plus que l'autre.
+:::
+
+::: {.proof}
+Notons $r = \frac{s_1}{s_2}$, entre $0$ et $1$.
+
+*Le moins bon.* Son profit est $N V s_2\,\frac{r(1 - r)}{(4 - r)^2}$. La dérivée de la fraction a le signe de $(1 - 2r)(4 - r) + 2r(1 - r) = 4 - 7r$. Le maximum est en $r = \frac47$.
+
+*Le meilleur.* Il gagne à monter : la dérivée du logarithme de $\Pi_2$ par rapport à $s_2$ est $\frac1{s_2}\big(2 + \frac1{1 - r} - \frac{8}{4 - r}\big)$, qui a le signe de $4 - 3r + 2r^2$. Ce nombre est positif, puisque $4 - 3r > 0$.
+
+*Donc*, à l'équilibre, le meilleur est à $\bar s$, et l'autre à $\frac47\bar s$. (À qualités égales, les deux profits sont nuls, et chacun préfère bouger.) Les profits s'obtiennent en remplaçant $r$ : $\frac{4 \times \frac37}{(\frac{24}7)^2} = \frac7{48}$, et $\frac{\frac{12}{49}}{(\frac{24}7)^2} = \frac1{48}$.
+
+*C'en est bien un.* L'autre ne peut pas passer au-dessus de $\bar s$. Le premier pourrait passer **sous** l'autre : il gagnerait au mieux $\frac1{48}\,NV \times \frac47\bar s$, bien moins que $\frac7{48}\,NV\bar s$.
+:::
+
+::: {#exm-mg-sept}
+## La bonne distance
+
+Dans l'exemple principal, quelle qualité choisit le second vendeur ? Combien gagnent-ils ?
+:::
+
+**Résolution.** $\frac47 \times 2 = 1{,}14$. Les prix sont $50$ et $14{,}3$ ; les ventes, $58{,}3$ et $29{,}2$ ; les profits, $\frac7{48} \times 20\,000 = 2\,917$ et $417$.
+
+**Résultat.** C'est le sommet de la @fig-mg-copie. Le patron qui n'emploie pas son bon tailleur n'est ni paresseux, ni ignorant : il achète la paix.
+
+::: {#fig-mg-copie}
+
+```{=latex}
+\begin{tikzpicture}[x=5cm, y=0.0095cm]
+  \draw[axe] (0,0) -- (2.2,0) node[right, etiq] {sa qualité}; \draw[axe] (0,0) -- (0,490) node[above, etiq] {profit du moins bon};
+  \draw[draw=bleuA, line width=2pt, domain=0:2, samples=90] plot (\x,{200*\x*(2-\x)/(8-\x)/(8-\x)*100});
+  \draw[repere] (1.143,0) -- (1.143,416.7) -- (0,416.7); \draw[repere] (1.8,0) -- (1.8,187.3) -- (0,187.3);
+  \node[pt=vertA, inner sep=2.7pt] at (1.143,416.7) {}; \node[pt=rougeA, inner sep=2.7pt] at (1.8,187.3) {}; \node[pt=grisA, inner sep=2.7pt] at (2,0) {};
+  \node[etiq, anchor=north] at (1.143,-8) {$1{,}14$}; \node[etiq, anchor=north] at (1.8,-8) {$1{,}8$}; \node[etiq, anchor=north] at (2,-8) {$2$}; \node[etiq, anchor=east] at (-0.02,416.7) {$417$}; \node[etiq, anchor=east] at (-0.02,187.3) {$187$};
+  \node[etiq, text=vertA, anchor=south] at (1.143,430) {la bonne distance}; \node[etiq, text=rougeA, anchor=west] at (1.84,215) {trop semblable};
+\end{tikzpicture}
+```
+
+Le profit du second vendeur, quand le premier est à la qualité $2$. Améliorer son produit est utile, puis nuisible.
+
+:::
+
+Choi et Shin ont trouvé ce rapport de quatre à sept dans un modèle de ce type [@ChoiShin1992]. Le théorème suppose une qualité **gratuite**. Personne n'y croit, et c'est ce qui le rend utile : même alors, le second s'arrête en chemin. Si la qualité coûte, il a une raison de plus. La @fig-mg-monter résume le raisonnement.
+
+::: {#fig-mg-monter}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 15mm, font=\small]
+  \node[boite=grisA, text width=46mm] (a) {Je peux améliorer\\ mon produit};
+  \node[decision, below=of a] (b) {Un rival est-il\\ déjà au-dessus ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Monter,} si le coût\\ n'est pas trop grand :\\ on s'éloigne des autres};
+  \node[decision, below=of b] (c) {Puis-je le dépasser\\ nettement ?};
+  \node[boite=bleuA, text width=46mm, right=of c] (c1) {\textbf{Le dépasser :}\\ la première place\\ vaut sept fois l'autre};
+  \node[boite=orangeA, text width=46mm, below=of c] (d) {\textbf{S'arrêter en chemin :}\\ trop lui ressembler\\ fait tomber les prix};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[left, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : faut-il monter en gamme ? Le « sept fois » est celui du théorème [-@thm-mg-quatre].
+
+:::
+
+::: {.portrait nom="Jean Jaskold Gabszewicz" dates="né en 1936" lieux="Louvain, Louvain-la-Neuve" initiales="JG" image="images/portraits/gabszewicz.jpg" index="Gabszewicz, Jean Jaskold"}
+**Trois mots pour une carrière.** Professeur à l'Université catholique de Louvain, il y dirige de 1983 à 1992 le centre de recherche opérationnelle et d'économétrie, le CORE. Il travaille sur l'économie mathématique, la concurrence imparfaite et l'économie industrielle. La Société d'économétrie l'élit parmi ses membres en 1979.
+
+**Lien avec le chapitre.** La même année, il signe deux articles que ce livre utilise. L'un, avec Claude d'Aspremont et Jacques-François Thisse, corrige Hotelling : c'est le chapitre 2. L'autre, avec Thisse, étudie deux vendeurs de qualités différentes : c'est le début de celui-ci. Il a aussi écrit en français un petit livre sur le sujet, *La Différenciation des produits*.
+
+::: {.plusloin}
+@GabszewiczThisse1979 ; notice de l'Agence bibliographique de l'enseignement supérieur [@IdRefGabszewicz].
+:::
+:::
+
+## Abîmer son propre produit {#sec-mg-abimer}
+
+Un seul vendeur, maintenant. Il pourrait vendre les deux qualités. Le fera-t-il ?
+
+::: {#prp-mg-monopole}
+## Le monopole ne vend que le meilleur
+
+Dans le marché de l'échelle, un monopole qui dispose des qualités $s_1 < s_2$, sans coût, ne vend que la meilleure, au prix $\dfrac{V s_2}2$. Il gagne $\dfrac{N V s_2}4$.
+:::
+
+::: {.proof}
+Avec $\theta_0 \le \hat\theta$, les prix s'écrivent $p_1 = s_1\theta_0$ et $p_2 = p_1 + (s_2 - s_1)\,\hat\theta$. Tous ceux qui achètent paient $p_1$, et ceux qui prennent le meilleur ajoutent $(s_2 - s_1)\,\hat\theta$. Le profit est donc
+$$\frac NV\,\big[\,s_1\,\theta_0\,(V - \theta_0) + (s_2 - s_1)\,\hat\theta\,(V - \hat\theta)\,\big].$$
+Chaque terme est maximal en $\frac V2$. Les deux seuils sont égaux : personne ne prend le produit ordinaire.
+:::
+
+::: {#exm-mg-seul}
+## Un seul patron pour deux ateliers
+
+Dans l'exemple principal, les deux ateliers sont achetés par la même personne. Que vend-elle ? Qui y perd ?
+:::
+
+**Résolution.** Elle ne vend que la qualité $2$, à $100$, et gagne $5\,000$. Les clients gagnent $\int_{50}^{100}(2\theta - 100)\,d\theta = 2\,500$. À l'équilibre de l'@exm-mg-sept, les vendeurs gagnaient $3\,333$ en tout, et les clients $5\,833$.
+
+**Résultat.** Le produit ordinaire disparaît. Il n'existait que parce qu'il appartenait à quelqu'un d'autre.
+
+Pourtant, des vendeurs seuls proposent des versions réduites : un logiciel bridé, une livraison volontairement lente. Deneckere et McAfee en ont donné des exemples réels [@DeneckereMcAfee1996]. Il suffit que les clients ne soient pas répartis comme dans l'exemple.
+
+::: {#prp-mg-bridee}
+## La version bridée (d'après Deneckere et McAfee)
+
+$m$ professionnels paieraient $A$ pour le produit complet, et $\alpha$ pour une version bridée. $k$ particuliers paieraient $B < A$ et $\beta$, avec $\beta \le \alpha$ et $A - \alpha \ge B - \beta$. Le vendeur ne servait jusque-là que les professionnels, au prix $A$. S'il ajoute la version bridée au prix $\beta$, et vend l'autre $A - (\alpha - \beta)$, son profit augmente si et seulement si $k\,\beta > m\,(\alpha - \beta)$. Et aucun client n'y perd.
+:::
+
+::: {.proof}
+Un professionnel gagne $\alpha - \beta$ avec chacune des deux versions : il garde la complète. Un particulier gagne $0$ avec la version bridée, et $B - A + \alpha - \beta \le 0$ avec l'autre : il prend la version bridée. Le profit passe de $mA$ à $mA - m(\alpha - \beta) + k\beta$. Les professionnels gagnaient $0$ ; ils gagnent maintenant $\alpha - \beta \ge 0$.
+:::
+
+::: {#exm-mg-bridee}
+## Le logiciel ralenti
+
+Cent professionnels paieraient $100$ pour un logiciel, et $40$ pour une version ralentie. Deux cents particuliers paieraient $30$ et $28$. Que vendre ?
+:::
+
+**Résolution.** *Un seul produit* : à $100$, on gagne $10\,000$ ; à $30$, $9\,000$. *Deux versions* : la ralentie à $28$, la complète à $100 - 12 = 88$. On gagne $8\,800 + 5\,600 = 14\,400$.
+
+**Résultat.** Ralentir un logiciel demande du travail, pour le rendre moins bon. Et tout le monde y gagne : le vendeur, $4\,400$ ; chaque professionnel, $12$ ; et deux cents particuliers ont enfin un logiciel. Ce n'est pas une règle : si le vendeur servait déjà tout le monde à $30$, la version ralentie ferait surtout payer plus cher les professionnels.
+
+## Imposer une qualité minimale {#sec-mg-norme}
+
+La loi interdit parfois le produit trop faible. À qui cela profite-t-il ?
+
+::: {#prp-mg-norme}
+## Une norme rapproche, et fait baisser les prix
+
+Les qualités sont celles du @thm-mg-quatre. La loi impose une qualité minimale un peu plus haute que $\frac47\bar s$, et le second vendeur s'y met. Le prix du meilleur baisse, ainsi que le prix de l'autre **par unité de qualité**. Tous les acheteurs y gagnent, de nouveaux clients achètent, et les deux vendeurs y perdent.
+:::
+
+::: {.proof}
+$s_1$ augmente, $s_2 = \bar s$ ne change pas. $\frac{p_1}{s_1} = \frac{V(s_2 - s_1)}{4s_2 - s_1}$ : la dérivée du quotient $\frac{s_2 - s_1}{4 s_2 - s_1}$ a le signe de $-(4s_2 - s_1) + (s_2 - s_1) = -3 s_2$. Il diminue, et $p_2 = 2 s_2\,\frac{p_1}{s_1}$ aussi.
+
+*Les clients.* Avec le meilleur produit, on gagne $\theta s_2 - p_2$, qui augmente. Avec l'autre, $s_1\big(\theta - \frac{p_1}{s_1}\big)$, qui augmente aussi. Le seuil $\theta_0 = \frac{p_1}{s_1}$ baisse : plus de clients achètent.
+
+*Les vendeurs.* $\Pi_2$ est proportionnel à $\frac{s_2 - s_1}{(4s_2 - s_1)^2}$, dont la dérivée a le signe de $-(4s_2 - s_1) + 2(s_2 - s_1) < 0$. Et $\Pi_1$ baisse dès que l'on dépasse $\frac47\bar s$, d'après le @thm-mg-quatre.
+:::
+
+::: {#exm-mg-norme}
+## Au moins un et demi
+
+Dans l'exemple principal, la qualité doit valoir au moins $1{,}5$. Comparer avant et après.
+:::
+
+**Résolution.** $4s_2 - s_1 = 6{,}5$. Donc $p_2 = \frac{200}{6{,}5} = 30{,}8$ au lieu de $50$, et $p_1 = \frac{75}{6{,}5} = 11{,}5$ au lieu de $14{,}3$. Le nombre d'acheteurs passe de $87{,}5$ à $92{,}3$ (@fig-mg-norme).
+
+**Résultat.** Les clients gagnent $7\,337$ au lieu de $5\,833$. Le meilleur, qui respectait déjà la norme, perd plus que l'autre : $1\,024$. S'il fait campagne contre elle, ce ne sera pas en avouant pourquoi.
+
+::: {#fig-mg-norme}
+
+```{=latex}
+\begin{tikzpicture}[x=0.00115cm, y=0.95cm]
+  \draw[axe] (0,-0.55) -- (8300,-0.55) node[right, etiq] {gains};
+  \foreach \v/\l in {0/0,2000/{2\,000},4000/{4\,000},6000/{6\,000},8000/{8\,000}} {\draw[grisA!30, line width=0.4pt] (\v,-0.55) -- (\v,2.6); \node[etiq, anchor=north] at (\v,-0.6) {$\l$};}
+  \foreach \y/\n/\x/\z/\a/\b in {2/les clients/5833/7337/{5\,833}/{7\,337},1/le meilleur/2917/1893/{2\,917}/{1\,893},0/l'autre/417/355/{417}/{355}} {
+    \fill[grisA!45] (0,\y+0.03) rectangle (\x,\y+0.33); \fill[vertA!65] (0,\y-0.33) rectangle (\z,\y-0.03); \node[etiq, anchor=east] at (-150,\y) {\n};
+    \node[etiq, anchor=west, fill=white, inner sep=1pt] at (\x+80,\y+0.18) {$\a$}; \node[etiq, anchor=west, fill=white, inner sep=1pt] at (\z+80,\y-0.18) {$\b$};}
+  \node[etiq, text=grisA, anchor=west, fill=white, inner sep=1pt] at (4700,1.18) {avant la norme}; \node[etiq, text=vertA, anchor=west, fill=white, inner sep=1pt] at (4700,0.82) {après la norme};
+\end{tikzpicture}
+```
+
+Ce que change une qualité minimale de $1{,}5$.
+
+:::
+
+Attention à l'hypothèse : la qualité est gratuite. Si le second vendeur doit payer pour respecter la norme, il peut préférer **fermer**. Les clients se retrouvent alors face à un monopole (@exr-mg-13). C'est la même norme, et l'effet contraire.
+
+## Un nombre limité de vendeurs {#sec-mg-nombre}
+
+Ajoutons des vendeurs. Dans la rue du chapitre 2, il y a toujours une place entre deux autres. Ici, supposons que même le client le moins exigeant tienne assez à la qualité : les goûts vont de $a > 0$ à $b$.
+
+::: {#exm-mg-donne}
+## Même donné
+
+Les goûts des $100$ clients vont de $60$ à $100$. Deux vendeurs proposent les qualités $1$ et $2$. Combien le second vend-il ?
+:::
+
+**Résolution.** Mettons les choses au pire pour le meilleur : le produit ordinaire est **donné**. Au prix de $60$, le client de goût $60$ hésite : $2 \times 60 - 60 = 60 = 1 \times 60 - 0$. Tous les autres prennent le meilleur. Doit-il monter son prix ? À $60 + h$, il perd les clients entre $60$ et $60 + h$, soit $2{,}5\,h$, et gagne $(60 + h)(100 - 2{,}5\,h)$, qui baisse dès que $h > 0$.
+
+**Résultat.** Le meilleur vend à tout le monde, et gagne $6\,000$. L'autre donne son produit, et personne n'en veut. Il n'a rien à se reprocher. Il n'y a tout simplement **pas de place** pour lui.
+
+::: {#thm-mg-nombre}
+## Au plus $n$ vendeurs (dans l'esprit de Shaked et Sutton)
+
+Les goûts sont répartis également entre $a > 0$ et $b$. Des vendeurs, aussi nombreux que l'on veut, ont des qualités toutes différentes, et aucun coût. Si $b \le 2^n\,a$, alors, dans tout équilibre en prix, au plus $n$ d'entre eux ont des clients. Le nombre $N$ de clients n'y change rien.
+:::
+
+::: {.proof}
+Rangeons les vendeurs **qui ont des clients** du meilleur au moins bon : $s_1 > s_2 > \dots > s_k$. Soit $\theta_i = \frac{p_i - p_{i+1}}{s_i - s_{i+1}}$ le client qui hésite entre $i$ et $i + 1$, et $\theta_0 = b$. Le vendeur $i < k$ a les clients de $\theta_i$ à $\theta_{i-1}$.
+
+*Baisser son prix ne doit rien rapporter.* Si $i$ baisse son prix de $\varepsilon$, il gagne au moins les clients entre $\theta_i - \frac{\varepsilon}{s_i - s_{i+1}}$ et $\theta_i$. Il perd $\varepsilon$ sur ceux qu'il avait déjà. Pour $\varepsilon$ très petit, l'équilibre exige
+$$\theta_{i-1} - \theta_i \ \ge\ \frac{p_i}{s_i - s_{i+1}} \ \ge\ \frac{p_i - p_{i+1}}{s_i - s_{i+1}} \ =\ \theta_i,$$
+car $p_{i+1} \ge 0$ : personne ne vend à perte.
+
+*On divise par deux.* Donc $\theta_i \le \frac{\theta_{i-1}}2$. Après $k - 1$ pas, $\theta_{k-1} \le \frac b{2^{k-1}}$. Mais le dernier vendeur a des clients : $\theta_{k-1} > a$. Donc $b > 2^{k-1}\,a$. Si $k$ dépassait $n$, on aurait $b > 2^n a$, ce qui est exclu.
+:::
+
+La preuve n'a servi que d'une chose : chaque vendeur laisse au suivant **moins de la moitié** de ce qu'il a reçu (@fig-mg-moitie).
+
+::: {#fig-mg-moitie}
+
+```{=latex}
+\begin{tikzpicture}[x=0.115cm, y=1cm]
+  \fill[grisA!18] (0,-0.28) rectangle (14,0.28);
+  \fill[vertA!45] (50,-0.28) rectangle (100,0.28); \fill[bleuA!45] (25,-0.28) rectangle (50,0.28); \fill[orangeA!50] (14,-0.28) rectangle (25,0.28);
+  \draw[line width=0.8pt] (0,-0.28) rectangle (100,0.28); \foreach \x in {14,25,50} \draw[line width=0.8pt] (\x,-0.28) -- (\x,0.28);
+  \foreach \x/\l in {0/0,14/{a = 14},25/25,50/50,100/{b = 100}} \node[etiq, anchor=north] at (\x,-0.33) {$\l$};
+  \node[etiq] at (75,0) {au moins la moitié : le meilleur}; \node[etiq] at (37.5,0) {le deuxième}; \node[etiq] at (19.5,0) {le 3\textsuperscript{e}}; \node[etiq] at (7,0) {personne};
+  \draw[->, rougeA, line width=1pt] (99,0.42) to[bend right=14] node[above, etiq, text=rougeA] {on divise par deux} (51,0.42); \draw[->, rougeA, line width=1pt] (49,0.42) to[bend right=22] (26,0.42);
+\end{tikzpicture}
+```
+
+Le partage le plus favorable aux derniers, quand les goûts vont de $14$ à $100$. Il ne reste rien pour un quatrième.
+
+:::
+
+::: {#exm-mg-deux}
+## Deux, et pas trois
+
+Les goûts vont de $40$ à $100$, avec $N = 100$ et les qualités $1$ et $2$. Combien de vendeurs au plus ? Quels prix ?
+:::
+
+**Résolution.** $100 \le 4 \times 40$ : **deux** au plus. Tout le monde achète. Avec $\hat\theta = p_2 - p_1$, les sommets donnent $2p_2 = 100 + p_1$ et $2p_1 = p_2 - 40$, d'où $p_2 = \frac{200 - 40}3 = 53{,}3$ et $p_1 = \frac{100 - 80}3 = 6{,}7$. La frontière est à $46{,}7$.
+
+**Résultat.** Le meilleur a $89\,\%$ des clients, l'autre $11\,\%$. Un troisième ne vendrait rien. Et si la ville avait dix millions d'habitants ? La réponse serait la même : $N$ n'est pas dans la condition.
+
+On comprend l'expression « oligopole naturel ». Aucune loi, aucune entente, aucun coût d'entrée ne limite le nombre. Le prix du meilleur suffit. Et si les goûts se rapprochent, parce que les revenus deviennent moins inégaux, il reste encore moins de vendeurs.
+
+## Et si la qualité se paie à chaque unité ? {#sec-mg-cout}
+
+Une hypothèse porte tout le théorème : le meilleur produit ne coûte pas plus cher à fabriquer. C'est presque vrai d'un logiciel ou d'un journal. C'est faux d'un repas.
+
+::: {#prp-mg-rue}
+## Quand l'échelle redevient une rue
+
+Fabriquer une unité de qualité $s$ coûte $\frac{s^2}2$. Un vendeur qui ajoute la marge $\mu$ à ce coût offre au client de goût $\theta$ le gain
+$$\frac{\theta^2}2 - \frac{(\theta - s)^2}2 - \mu .$$
+Tout se passe comme dans une rue : le client habite en $\theta$, le vendeur en $s$, et le trajet coûte $\frac{d^2}2$. Si les qualités sont toutes différentes, et comprises entre $a$ et $b$, alors, dans tout équilibre en prix, **chaque** vendeur a des clients.
+:::
+
+::: {.proof}
+$\theta s - \frac{s^2}2 - \mu = \frac{\theta^2}2 - \frac{(\theta - s)^2}2 - \mu$, en développant le carré. Le premier terme ne dépend pas du vendeur : seuls comptent la distance et la marge.
+
+Prenons un vendeur de qualité $s$, et le client de goût $\theta = s$. Les autres ont une marge positive ou nulle, s'ils ne vendent pas à perte, et sont à une distance positive : ils lui offrent **strictement** moins que $\frac{\theta^2}2$. Avec une marge assez petite, mais positive, notre vendeur lui offre davantage, ainsi qu'à ses voisins de goût. Il peut donc gagner quelque chose : à l'équilibre, il ne reste pas sans client.
+:::
+
+::: {#exm-mg-repas}
+## Deux restaurants
+
+Les goûts vont de $10$ à $20$, et il y a $100$ clients. Deux restaurants proposent les qualités $10$ et $20$. Comparer le cas où un repas ne coûte rien et celui où il coûte $\frac{s^2}2$.
+:::
+
+**Résolution.** *Sans coût* : $20 \le 2 \times 10$, donc **un seul** a des clients. *Avec un coût* : les repas coûtent $50$ et $200$. C'est la rue du chapitre 2, longue de $10$, avec un trajet de $\frac{d^2}2$. Les deux vendeurs sont aux bouts, et la marge est $\frac{10^2}2 = 50$. Les prix sont $100$ et $250$.
+
+**Résultat.** Le client de goût $15$ hésite : $150 - 100 = 300 - 250$. Chacun a cinquante clients, et la même marge (@fig-mg-repas). À prix coûtant, l'amateur modeste **préfère** le repas simple : la différence n'est plus vraiment verticale.
+
+::: {#fig-mg-repas}
+
+```{=latex}
+\begin{tikzpicture}[x=0.92cm, y=0.030cm]
+  \fill[bleuA!10] (0,0) rectangle (5,165); \fill[vertA!10] (5,0) rectangle (10,165);
+  \draw[axe] (0,0) -- (10.8,0) node[right, etiq] {goût}; \draw[axe] (0,0) -- (0,178) node[above, etiq] {ce que gagne le client};
+  \draw[draw=bleuA, line width=1.9pt] (0,0) -- (10,100); \draw[draw=vertA, line width=1.9pt] (2.5,0) -- (10,150); \draw[repere] (5,0) -- (5,50); \node[pt=rougeA, inner sep=2.6pt] at (5,50) {};
+  \foreach \x/\l in {0/10,5/15,10/20} \node[etiq, anchor=north] at (\x,-3) {$\l$};
+  \node[etiq, text=bleuA, anchor=south] at (2.5,105) {repas simple : $100$}; \node[etiq, text=vertA, anchor=north] at (8.4,55) {grand repas : $250$};
+\end{tikzpicture}
+```
+
+Quand le repas coûte plus cher à fabriquer, les deux restaurants ont chacun leur clientèle.
+
+:::
+
+Tout dépend donc de **la façon dont la qualité se paie**. À chaque unité : la ville qui grandit a plus de vendeurs, et une gamme plus large. Une fois pour toutes : c'est la section suivante.
+
+## La dépense monte avec le marché {#sec-mg-choisi}
+
+::: {#def-mg-choisi}
+## Coût fixe subi, coût fixe choisi (d'après Sutton)
+
+Un coût fixe est **subi** si l'entreprise doit payer le même montant pour entrer, quoi qu'elle fasse : un four, un local. Il est **choisi** si elle décide de son montant, pour rendre son produit plus désirable : un laboratoire, un réseau, une marque.
+:::
+
+Changeons un peu de modèle, pour que chaque vendeur ait des clients. Les clients dépensent en tout une somme $S$, qui mesure la **taille du marché**. Ils achètent là où la qualité $u$ est la moins chère, par dinar dépensé. Les vendeurs choisissent leur qualité, puis leur **quantité**, comme chez Cournot.
+
+::: {#prp-mg-recette}
+## Ce que rapporte une qualité
+
+$n \ge 2$ vendeurs ont les qualités $u_1, \dots, u_n$, et le même coût unitaire $c$. Si tous vendent, le vendeur $i$ a la part
+$$m_i \ =\ 1 - \frac{n - 1}{u_i\,\big(\frac1{u_1} + \dots + \frac1{u_n}\big)}$$
+de la dépense des clients, et son profit avant coût fixe est $S\,m_i^2$.
+:::
+
+::: {.proof}
+Les prix par unité de qualité sont égaux : $p_i = \lambda\,u_i$. Comme $\sum p_i q_i = S$, on a $\lambda = \frac SX$, avec $X = \sum u_j q_j$. Le vendeur $i$ gagne $S\,\frac{u_i q_i}X - c\,q_i$. Sa part est $m_i = \frac{u_i q_i}X$. En dérivant par rapport à $q_i$, on trouve $\frac{S\,u_i}X\,(1 - m_i) = c$, soit $1 - m_i = \frac{c\,X}{S\,u_i}$. (Le profit est une fonction concave de $q_i$.)
+
+La somme des $m_i$ est $1$, donc $n - 1 = \frac{cX}S\,\sum\frac1{u_j}$. On en tire $\frac{cX}S$, puis $m_i$. Enfin $c\,q_i = \frac{c\,X\,m_i}{u_i} = S\,m_i\,(1 - m_i)$, et le profit vaut $S\,m_i - S\,m_i(1 - m_i) = S\,m_i^2$.
+:::
+
+Si les qualités sont égales, chacun gagne $\frac S{n^2}$. Avec un coût fixe **subi** $F$, l'entrée s'arrête à $n = \sqrt{\frac SF}$ : comme au chapitre 2, un marché plus grand a plus de vendeurs. Voyons l'autre cas.
+
+::: {#thm-mg-sutton}
+## La taille du marché disparaît (d'après Sutton)
+
+Atteindre la qualité $u \ge 1$ coûte $F\,u^\beta$ une fois pour toutes, avec $\beta > 0$. On traite $n$ comme un nombre réel. Si, à l'équilibre, $n$ vendeurs choisissent la même qualité $u > 1$ et gagnent tout juste zéro, alors
+$$2\,(n - 1)^2 \ =\ \beta\,n .$$
+Le nombre de vendeurs ne dépend ni de $S$, ni de $F$. Chacun dépense $\dfrac S{n^2}$ : si le marché double, chaque dépense double.
+:::
+
+::: {.proof}
+Les $n - 1$ autres sont à la qualité $u$. Un vendeur qui choisit $v$ a la part $m = 1 - \frac{n - 1}{1 + (n - 1)\frac vu}$. Sa dérivée par rapport à $v$, prise en $v = u$, est $\frac{(n - 1)^2}{n^2\,u}$. Comme $m = \frac1n$ à cet endroit, la dérivée du profit $S m^2 - F v^\beta$ s'annule si
+$$\frac{2\,S\,(n - 1)^2}{n^3\,u} = \beta\,F\,u^{\beta - 1}, \qquad\text{soit}\qquad \frac{2\,S\,(n - 1)^2}{n^3} = \beta\,F\,u^\beta .$$
+Le profit nul s'écrit $F\,u^\beta = \frac S{n^2}$. On remplace, et $S$ s'en va.
+:::
+
+::: {#exm-mg-quatre}
+## Quatre, toujours quatre
+
+On prend $\beta = 4{,}5$ et $F = 100$. Combien de vendeurs pour $S = 1\,600$ ? Pour $S = 16\,000$ ? Comparer avec un coût fixe subi de $100$.
+:::
+
+**Résolution.** $n = 4$ convient : $2 \times 9 = 4{,}5 \times 4$. *Petit marché* : chacun dépense $\frac{1\,600}{16} = 100$, et la qualité est $1$. *Grand marché* : chacun dépense $1\,000$, et la qualité est $10^{1/4{,}5} = 1{,}67$. *Coût subi* : $\sqrt{16} = 4$ vendeurs, puis $\sqrt{160} = 12{,}6$, soit douze.
+
+*Est-ce bien un équilibre ?* Un vendeur qui choisit $w$ fois la qualité des autres gagne $S\,\big(\frac{3w - 2}{3w + 1}\big)^2 - \frac S{16}\,w^{4{,}5}$. Ce n'est jamais positif : la fonction $2{,}25\ln w - \ln\frac{4\,(3w - 2)}{3w + 1}$ est nulle en $w = 1$, et sa dérivée a le signe de $(w - 1)(9w + 2)$. C'est donc son minimum. (Si $w \le \frac23$, il ne vend rien.)
+
+**Résultat.** Le marché est dix fois plus grand, et l'on y trouve les mêmes quatre vendeurs, dix fois plus dépensiers (@fig-mg-taille). C'est la réponse au problème du chapitre.
+
+::: {#fig-mg-taille}
+
+```{=latex}
+\begin{tikzpicture}[x=0.05cm, y=0.36cm]
+  \draw[axe] (0,0) -- (172,0) node[right, etiq] {taille du marché, $\frac SF$}; \draw[axe] (0,0) -- (0,14.2) node[above, etiq] {vendeurs};
+  \draw[draw=orangeA, line width=1.9pt, domain=0:12.65, samples=70] plot ({\x*\x},\x); \draw[draw=bleuA, line width=2.4pt] (16,4) -- (162,4);
+  \draw[repere] (16,0) -- (16,4) -- (0,4); \draw[repere] (160,0) -- (160,12.65) -- (0,12.65);
+  \node[pt=rougeA, inner sep=2.6pt] at (16,4) {}; \node[pt=orangeA, inner sep=2.4pt] at (160,12.65) {}; \node[pt=bleuA, inner sep=2.4pt] at (160,4) {};
+  \node[etiq, anchor=east] at (-1,4) {$4$}; \node[etiq, anchor=east] at (-1,12.65) {$12{,}6$}; \node[etiq, anchor=north] at (16,-0.2) {$16$}; \node[etiq, anchor=north] at (160,-0.2) {$160$};
+  \node[etiq, text=orangeA, anchor=south east] at (92,10.3) {coût fixe subi}; \node[etiq, text=bleuA, anchor=north] at (90,3.6) {coût fixe choisi};
+\end{tikzpicture}
+```
+
+Le nombre de vendeurs, selon la taille du marché. En dessous de $16$, personne n'a intérêt à payer plus que le minimum : les deux courbes sont la même.
+
+:::
+
+::: {#exm-mg-cinq}
+## Le cinquième
+
+Sur le marché de $16\,000$, un cinquième vendeur entre. Les cinq choisissent leur qualité au mieux. Que gagnent-ils ?
+:::
+
+**Résolution.** La condition de la preuve donne la dépense de chacun : $\frac{2 \times 16\,000 \times 16}{125 \times 4{,}5} = 910$. La recette nette est $\frac{16\,000}{25} = 640$.
+
+**Résultat.** Chacun perd $270$. Le cinquième n'entre pas. À la différence du @thm-mg-nombre, il **aurait** des clients. Mais, pour les garder, il devrait dépenser autant que les autres, et le marché ne paie pas cinq fois cette dépense.
+
+Le nombre dépend de $\beta$. Si la qualité s'achète facilement ($\beta$ petit), la course est rude, et il reste peu de vendeurs : deux pour $\beta = 1$. Si elle s'achète difficilement, dépenser davantage ne sert pas à grand-chose, et ils sont plus nombreux : cinq pour $\beta = 6{,}4$. La @fig-mg-combien aide à reconnaître les cas.
+
+::: {#fig-mg-combien}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 15mm, font=\small]
+  \node[boite=grisA, text width=48mm] (a) {Le marché grandit : y aura-t-il\\ plus de vendeurs ?};
+  \node[decision, below=of a] (b) {Peut-on acheter\\ de la qualité ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Oui, plus de vendeurs,}\\ mais moins vite\\ que le marché};
+  \node[decision, below=of b] (c) {Se paie-t-elle surtout\\ à chaque unité ?};
+  \node[boite=bleuA, text width=46mm, right=of c] (c1) {\textbf{Oui, et une gamme}\\ plus large : chacun\\ a sa clientèle};
+  \node[boite=rougeA, text width=48mm, below=of c] (d) {\textbf{Non :} les mêmes vendeurs,\\ qui dépensent davantage};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[left, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : combien de vendeurs un grand marché peut-il porter ?
+
+:::
+
+::: {.attention titre="Beaucoup dépenser n'est pas la preuve d'une barrière"}
+On lit souvent : « il faut des milliards pour entrer sur ce marché, voilà pourquoi ils sont si peu ». Dans le @thm-mg-sutton, le raisonnement est à l'envers. Entrer peut coûter peu : $100$. Mais il faut **rester** face à des rivaux qui dépensent $1\,000$, et ils dépensent $1\,000$ parce que le marché est grand. La dépense est un résultat, avant d'être une cause.
+:::
+
+::: {.portrait nom="John Sutton" dates="né en 1948" lieux="Dublin, Sheffield, Londres" initiales="JS" image="images/portraits/sutton.jpg" index="Sutton, John"}
+**Ce que l'on peut dire de tous les marchés.** Irlandais, il étudie à Dublin, à University College puis à Trinity College, et soutient sa thèse à Sheffield, où il enseigne. Il entre à la London School of Economics en 1977, et y fait la suite de sa carrière. La British Academy l'élit en 1996. Il préside la Royal Economic Society de 2004 à 2007.
+
+**Lien avec le chapitre.** Les théories de l'oligopole prédisent un peu de tout, selon l'hypothèse choisie. John Sutton cherche ce qui reste vrai pour presque toutes. Sa réponse est une **limite** : quand la qualité s'achète par des coûts fixes, un marché peut grandir sans jamais se morceler. Il a ensuite dressé, pays par pays, la carte des entreprises industrielles d'Afrique subsaharienne.
+
+::: {.plusloin}
+@ShakedSutton1982 ; @Sutton1991 ; notice de la British Academy [@BritishAcademySutton] ; sa page à la London School of Economics [@LSESutton]. L'année de naissance et les études viennent d'une encyclopédie en ligne.
+:::
+:::
+
+## Regards et données {#sec-mg-regards}
+
+::: {.donnees titre="Quatre à six supermarchés"}
+Paul Ellickson a étudié les supermarchés de presque tous les États-Unis, découpés en $51$ marchés [@Ellickson2007]. Dans chacun, entre quatre et six entreprises font la plus grande partie des ventes. Peu importe que le marché soit petit ou grand.
+
+**Lecture.** La « qualité » est ici le nombre de produits en rayon. Pour en offrir davantage, il faut des entrepôts et des camions : un coût fixe **choisi**. C'est le @thm-mg-sutton. **Prudence.** Le nombre **total** d'entreprises, lui, augmente bien avec la taille : ce sont de petites enseignes, de qualité plus basse, autour des grandes. Notre modèle, où tous les vendeurs sont semblables, ne les voit pas. Nous avons lu le résumé.
+:::
+
+::: {.donnees titre="Restaurants et journaux"}
+Les grandes villes offrent-elles de meilleurs produits ? Steven Berry et Joel Waldfogel comparent deux secteurs [@BerryWaldfogel2010]. Un bon repas coûte plus cher à chaque assiette. Un bon journal coûte plus cher une seule fois, avant l'impression.
+
+**Ce qu'ils trouvent.** Pour les restaurants, la gamme **s'élargit** avec la taille de la ville. Pour les quotidiens, la qualité moyenne **monte**, mais la ville n'a guère plus de choix.
+
+**Lecture.** C'est la différence entre la section [-@sec-mg-cout] et la section [-@sec-mg-choisi]. **Prudence.** Deux secteurs ne font pas une loi. Et depuis, les journaux en ligne ont changé la taille de leur marché. Nous avons lu le résumé.
+:::
+
+::: {.critique titre="Tous d'accord, vraiment ?"}
+**Le mot « meilleur ».** Un grand hôtel est meilleur, sauf pour celui qui cherche le calme. Un téléphone plus grand a une meilleure image, et ne tient plus dans la poche. La plupart des produits mêlent les deux différences. Dès que quelques clients préfèrent le moins cher **à prix coûtant**, la limite du @thm-mg-nombre disparaît.
+
+**Une seule dimension.** Une étoile, une note, un classement rangent tout sur une ligne. C'est commode pour l'acheteur. C'est aussi ce qui rend la première place si précieuse.
+
+**L'équilibre semblable.** Le @thm-mg-sutton suppose que tous choisissent la même qualité. D'autres équilibres sont possibles, avec un grand et des petits. Sutton insiste sur ce point : la théorie donne une limite, et non un nombre exact.
+
+**Qui paie la course ?** Quand la dépense est une vraie qualité, les clients en profitent. Quand elle est une publicité qui ne dit rien, on peut en douter. C'est le chapitre 4.
+:::
+
+## Sur ordinateur {#sec-mg-numerique}
+
+### La bonne distance
+
+On laisse les deux vendeurs chercher leur prix, l'un contre l'autre, sans se servir de la formule. Puis le second essaie plusieurs qualités.
+
+```{r}
+#| label: mg-qualites
+V <- 100; N <- 100
+sommet <- function(f, bas, haut) {
+  optimize(f, c(bas, haut), maximum = TRUE, tol = 1e-9)$maximum
+}
+equilibre <- function(s1, s2) {               # reponses successives
+  d <- s2 - s1; p1 <- 1; p2 <- V * d / 2
+  for (k in 1:80) {
+    p2 <- sommet(function(p) p * (V - (p - p1) / d), p1, p1 + V * d)
+    p1 <- sommet(function(p) p * ((p2 - p) / d - p / s1), 0, p2 * s1 / s2)
+  }
+  q2 <- N / V * (V - (p2 - p1) / d)
+  q1 <- N / V * ((p2 - p1) / d - p1 / s1)
+  c(p1 = p1, p2 = p2, profit1 = p1 * q1, profit2 = p2 * q2)
+}
+round(equilibre(1, 2), 1)
+# attendu : 14.3 57.1 408.2 3265.3
+
+g <- seq(.2, 1.9, by = .01)                   # qualites essayees
+v <- sapply(g, function(s) equilibre(s, 2)["profit1"])
+c(g[which.max(v)], round(max(v), 1))
+# attendu : 1.14 416.7
+```
+
+### Un vendeur de plus, puis un marché plus grand
+
+Les goûts vont de $14$ à $100$. On ajoute des vendeurs, du meilleur au moins bon, et l'on regarde qui a des clients.
+
+```{python}
+#| label: mg-vendeurs
+import numpy as np
+from scipy.optimize import minimize_scalar
+
+a, b = 14.0, 100.0
+def ventes(p, s, i, z):                       # part de i, s'il demande z
+    haut = min([b] + [(p[j] - z) / (s[j] - s[i]) for j in range(i)])
+    bas = max([a] + [(z - p[j]) / (s[i] - s[j]) for j in range(i + 1, len(s))]
+              + [z / s[i]])
+    return max(0.0, haut - bas) / (b - a)
+
+def equilibre(s):
+    p = np.array(s) * 10.0
+    for tour in range(400):
+        for i in range(len(s)):
+            f = lambda z: -z * ventes(p, s, i, z)
+            r = minimize_scalar(f, bounds=(0, 100 * s[i]), method="bounded")
+            G = np.linspace(0, 100 * s[i], 60)         # on verifie de loin
+            z = min([r.x, *G], key=f)
+            r = minimize_scalar(f, bounds=(max(0, z - 9), z + 9),
+                                method="bounded", options={"xatol": 1e-10})
+            z = r.x if -r.fun > 1e-7 else 0.0          # sans client : gratuit
+            p[i] = (p[i] + z) / 2
+    parts = [100 * ventes(p, s, i, p[i]) for i in range(len(s))]
+    return [round(float(x), 1) for x in parts]
+
+for s in ([5, 4], [5, 4, 3], [5, 4, 3, 2], [5, 4, 3, 2, 1]):
+    print(equilibre(s))
+# attendu : 72.1 27.9 ; 66.4 33.2 0.3 ; 66.4 33.2 0.3 0.0 ;
+# 66.4 33.2 0.3 0.0 0.0
+
+# cout fixe choisi, beta = 4.5 : combien de vendeurs ne perdent pas ?
+def nombre(S, F=100, beta=4.5):
+    n = 2
+    while True:                               # un vendeur de plus ?
+        k = n + 1
+        depense = max(F, 2 * S * (k - 1)**2 / (k**3 * beta))
+        if S / k**2 < depense - 1e-9:
+            return n, round(max(F, 2 * S * (n - 1)**2 / (n**3 * beta)))
+        n = k
+
+for S in (900, 1600, 16000, 160000):
+    print(S, nombre(S), int((S / 100)**.5 + 1e-9))
+# attendu : 900 3 100 3 ; 1600 4 100 4 ; 16000 4 1000 12 ; 160000 4 10000 40
+```
+
+**Ce que montrent les nombres.** La grille retrouve les quatre septièmes de $2$. Quand les goûts vont de $14$ à $100$, le théorème annonce trois vendeurs au plus. Le troisième n'a que trois clients sur mille ; le quatrième et le cinquième n'en ont aucun, et leur arrivée ne change plus rien. Dans le dernier tableau, le marché est multiplié par cent : le coût subi fait passer de $4$ à $40$ vendeurs, le coût choisi en laisse quatre, qui dépensent cent fois plus.
+
+## Synthèse {#sec-mg-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Différence verticale** : au même prix, tous préfèrent le même produit. Les clients diffèrent par ce qu'ils y mettent.
+- **Deux qualités, deux prix** : le meilleur vend deux fois plus que l'autre, et gagne $\frac{4 s_2}{s_1}$ fois plus.
+- **Rester moins bon** : même si la qualité est gratuite, le second s'arrête aux quatre septièmes. Trop se ressembler fait tomber les prix.
+- **Un monopole** peut n'offrir que le meilleur, ou abîmer une version pour servir plus de monde. Tout dépend des clients.
+- **Une norme** rapproche les produits et profite aux clients, sauf si elle fait fermer un vendeur.
+- **Au plus $n$ vendeurs** ont des clients si $b \le 2^n a$ et si la qualité ne coûte rien à l'unité, quel que soit le nombre de clients.
+- **Qualité payée à chaque unité** : l'échelle redevient une rue, et chacun a sa place.
+- **Qualité payée une fois pour toutes** : $2(n - 1)^2 = \beta n$. Le marché grandit, la dépense aussi, mais pas le nombre de vendeurs.
+:::
+
+La @fig-mg-demonstrations montre l'ordre des démonstrations, et le @tbl-mg-methodes rassemble les méthodes.
+
+::: {#fig-mg-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Le meilleur,}\\ l'autre, ou rien};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Les prix},\\ pour deux qualités};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Les quatre}\\ septièmes};
+  \node[boite=orangeA, text width=37mm, below=of a1] (a2) {\textbf{Le monopole},\\ une seule qualité};
+  \node[boite=rougeA, text width=37mm, below=of b1] (b2) {\textbf{Au plus $n$}\\ vendeurs};
+  \node[boite=violetA, text width=37mm, below=of c1] (c2) {\textbf{La norme}};
+  \node[boite=bleuA, text width=37mm, below=of a2] (a3) {\textbf{Ce que rapporte}\\ une qualité};
+  \node[boite=vertA, text width=37mm, below=of b2] (b3) {\textbf{La taille du marché}\\ disparaît};
+  \node[boite=orangeA, text width=37mm, below=of c2] (c3) {\textbf{La version bridée ;}\\ l'échelle et la rue};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a1) -- (a2); \draw[fleche] (c1) -- (c2); \draw[fleche] (a3) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les résultats sans flèche se démontrent directement.
+
+:::
+
+```{=latex}
+\clearpage
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Qui achète quoi ? | Comparer deux droites (@exm-mg-trois) | `ventes()` |
+| Quels prix, pour deux qualités ? | La formule en $4s_2 - s_1$ (@exm-mg-huit) | `equilibre()` |
+| Quelle qualité choisir en second ? | Les quatre septièmes (@exm-mg-sept) | `which.max()` |
+| Une version bridée est-elle utile ? | Comparer $k\beta$ et $m(\alpha - \beta)$ (@exm-mg-bridee) | une soustraction |
+| Combien de vendeurs au plus ? | Doubler $a$ jusqu'à $b$ (@exm-mg-deux) | `equilibre()` |
+| Le nombre suit-il la taille ? | $2(n-1)^2 = \beta n$ (@exm-mg-quatre) | `nombre()` |
+
+: Méthodes du chapitre {#tbl-mg-methodes}
+
+::: {.passerelles}
+- **Chapitre 2.** Se placer : la même question, quand les goûts sont différents.
+- ***Microéconomie 2*, chapitre 11.** Le menu d'un monopole, à des clients qu'il ne distingue pas.
+- ***Microéconomie 3*, chapitre 11.** Le meilleur menu, démontré.
+- ***Économie de l'information*, chapitre 4.** Quand l'acheteur ne voit pas la qualité, le raisonnement change.
+- **Chapitre 4.** Faire savoir : la publicité est un coût fixe choisi.
+- **Chapitre 8.** Innover : la course à la qualité, quand elle prend du temps.
+- **Chapitre 12.** Régler un monopole, et sa qualité.
+:::
+
+**Retour au problème.** *Pourquoi certains marchés n'ont-ils que quelques vendeurs, même très grands ?* Le chapitre donne deux réponses. Sur une échelle, le prix du meilleur peut suffire à vider les barreaux du bas. Et quand la qualité s'achète une fois pour toutes, un grand marché n'attire pas des vendeurs : il attire des dépenses. Aucune des deux réponses ne parle de barrière, ni d'entente. Cela ne prouve pas qu'il n'y en a jamais. Cela dit seulement que « ils sont peu nombreux » ne suffit pas à les accuser.
+
+## Questions de compréhension {#sec-mg-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une voiture rouge et une voiture bleue diffèrent verticalement si la rouge se vend plus cher. »
+
+*Réponse.* Faux. La question est de savoir ce que les clients préfèrent **au même prix** (@def-mg-verticale).
+
+**Question 2.** « Un vendeur moins bon que l'autre gagnerait toujours à améliorer son produit, si c'était gratuit. »
+
+*Réponse.* Faux. Au-delà des quatre septièmes, il y perd (@thm-mg-quatre).
+
+**Question 3.** « Vendre une version volontairement abîmée ne peut que nuire aux clients. »
+
+*Réponse.* Faux. Elle peut servir des clients nouveaux, sans nuire à personne (@prp-mg-bridee).
+
+**Question 4.** « Une norme de qualité avantage le meilleur vendeur, puisqu'il la respecte déjà. »
+
+*Réponse.* Faux si les deux restent : elle rapproche les produits et fait baisser son prix (@prp-mg-norme). Vrai si l'autre ferme.
+
+**Question 5.** « Avec assez de clients, il y a de la place pour tout le monde. »
+
+*Réponse.* Faux. Le @thm-mg-nombre ne dépend pas du nombre de clients.
+
+**Question 6.** « Peu de vendeurs et de grosses dépenses : c'est la preuve que l'entrée est bloquée. »
+
+*Réponse.* Faux. La dépense peut être l'effet de la taille du marché (@thm-mg-sutton).
+
+## Exercices corrigés {#sec-mg-exercices}
+
+Tous les nombres sont fictifs, sauf mention d'une source. « L'échelle » est celle de l'exemple principal : $N = 100$, goûts de $0$ à $100$, aucun coût. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Lire une échelle
+
+::: {#exr-mg-01}
+## Horizontal ou vertical ?
+
+Classer ces différences : *a.* une pile qui dure deux fois plus longtemps ; *b.* un yaourt plus ou moins sucré ; *c.* une livraison en un jour ou en cinq ; *d.* un siège côté couloir ou côté fenêtre ; *e.* un film doublé ou sous-titré.
+:::
+
+**Solution.** *a* et *c* sont verticales : au même prix, personne ne préfère la pile faible ou la livraison lente. *b*, *d* et *e* sont horizontales : au même prix, les avis se partagent.
+
+::: {#exr-mg-02}
+## Un produit sans client
+
+Sur l'échelle, avec les qualités $1$ et $2$, les prix sont $30$ et $50$. Combien chacun vend-il ? Jusqu'à quel prix le premier devrait-il descendre pour avoir des clients ?
+:::
+
+**Solution.** Par unité de qualité : $30$ contre $25$. Personne ne prend le produit ordinaire. Le meilleur sert tous les goûts au-dessus de $25$ : $75$ clients. L'autre doit descendre sous $25$.
+
+::: {#exr-mg-03}
+## Une promotion
+
+Les prix sont $60$ et $20$, comme dans l'@exm-mg-trois. Le meilleur baisse le sien à $50$. Combien de clients prend-il à l'autre ? Que devient sa recette ?
+:::
+
+**Solution.** $\hat\theta$ passe de $40$ à $30$ : il prend $10$ clients, la moitié de ceux de l'autre. Sa recette passe de $3\,600$ à $50 \times 70 = 3\,500$.
+
+::: {#exr-mg-04}
+## Toujours le double
+
+Sans calculer les prix, montrer, avec les seules conditions du premier ordre, que $\frac{p_2}{p_1} = \frac{2 s_2}{s_1}$ à l'équilibre. En déduire que le meilleur est toujours une moins bonne affaire, par unité de qualité.
+:::
+
+**Solution.** La condition du moins bon est $p_1 = \frac{s_1}{2 s_2}\,p_2$. Donc $\frac{p_2}{s_2} = 2\,\frac{p_1}{s_1}$ : le meilleur vend sa qualité **deux fois** plus cher, à l'unité, quel que soit l'écart entre les produits.
+
+### Prix et qualités
+
+::: {#exr-mg-05}
+## Trois fois meilleur
+
+Sur l'échelle, les qualités sont $1$ et $3$. Calculer les prix, les ventes et les profits.
+:::
+
+**Solution.** $4s_2 - s_1 = 11$. $p_2 = \frac{1\,200}{11} = 109{,}1$ et $p_1 = \frac{200}{11} = 18{,}2$. Ventes : $54{,}5$ et $27{,}3$. Profits : $5\,950$ et $496$, douze fois moins.
+
+::: {#exr-mg-06}
+## Le progrès de l'autre
+
+Les qualités sont $1$ et $2$. Le meilleur passe à $4$. L'autre, qui n'a rien fait, y perd-il ?
+:::
+
+**Solution.** $4s_2 - s_1 = 15$. $p_2 = \frac{2\,400}{15} = 160$ et $p_1 = \frac{300}{15} = 20$. Ventes : $53{,}3$ et $26{,}7$. Profits : $8\,533$ et $533$. L'autre passe de $408$ à $533$ : il **gagne** au progrès de son rival, qui s'éloigne. Il perd quelques clients, et vend plus cher à ceux qui restent.
+
+::: {#exr-mg-07}
+## Une technique nouvelle
+
+La qualité maximale passe de $2$ à $3$, et reste gratuite. Que choisissent les deux vendeurs ? Que deviennent les profits ?
+:::
+
+**Solution.** $3$ et $\frac{12}7 = 1{,}71$. Les profits sont proportionnels à $\bar s$ : $4\,375$ et $625$. Tout est multiplié par $1{,}5$, y compris les prix ; les ventes ne changent pas.
+
+::: {#exr-mg-08}
+## Une fusion
+
+Les deux vendeurs du @thm-mg-quatre, avec $\bar s = 2$, fusionnent. Que vendent-ils ? De combien leur profit commun augmente-t-il ? Combien les clients perdent-ils ?
+:::
+
+**Solution.** D'après la @prp-mg-monopole, seulement la qualité $2$, à $100$. Le profit passe de $3\,333$ à $5\,000$. Les clients passent de $5\,833$ à $2\,500$. Ils perdent $3\,333$, deux fois ce que les vendeurs gagnent. Et la fusion a supprimé un produit, sans que personne l'ait jugé mauvais.
+
+### Versions et normes
+
+::: {#exr-mg-09}
+## Le livre de poche
+
+Cinquante passionnés paieraient $200$ pour un livre relié, et $80$ pour le même en poche. Cent curieux paieraient $60$ et $50$. Que doit vendre l'éditeur, si fabriquer ne coûte rien ?
+:::
+
+**Solution.** *Le relié seul* : $10\,000$ à $200$, ou $9\,000$ à $60$. *Les deux* : le poche à $50$, le relié à $200 - 30 = 170$ ; en tout $8\,500 + 5\,000 = 13\,500$. La condition se vérifie : $100 \times 50 > 50 \times 30$. Chaque passionné gagne $30$.
+
+::: {#exr-mg-10}
+## Une version bridée de trop
+
+Cent professionnels paieraient $100$ et $70$ ; cinquante particuliers, $30$ et $28$. Faut-il une version bridée ?
+:::
+
+**Solution.** Non. Elle rapporterait $50 \times 28 = 1\,400$, et obligerait à baisser l'autre prix de $42$, soit $4\,200$ de moins. La version bridée est trop **bonne** pour les professionnels. L'abîmer davantage pourrait la rendre rentable !
+
+::: {#exr-mg-11}
+## Jusqu'où abîmer ?
+
+Dans l'@exm-mg-bridee, le vendeur choisit ce que la version ralentie vaut pour un professionnel, $\alpha$, entre $28$ et $40$, sans changer ce qu'elle vaut pour un particulier. Que choisit-il ? Qui y perd ?
+:::
+
+**Solution.** Le profit est $10\,000 - 100\,(\alpha - 28) + 5\,600$ : il choisit $\alpha = 28$, vend le produit complet à $100$, et gagne $15\,600$. Les professionnels perdent les $12$ qu'ils gagnaient. Un vendeur abîme son produit **là où** les gros clients y tiennent le plus.
+
+::: {#exr-mg-12}
+## Une norme plus dure
+
+Dans l'exemple principal, la norme passe à $1{,}6$. Calculer les prix, les ventes et les profits. Comparer avec l'@exm-mg-norme.
+:::
+
+**Solution.** $4s_2 - s_1 = 6{,}4$. $p_2 = \frac{160}{6{,}4} = 25$ et $p_1 = \frac{64}{6{,}4} = 10$. Ventes : $62{,}5$ et $31{,}25$. Profits : $1\,562{,}5$ et $312{,}5$. Prix et profits baissent encore, et $93{,}75$ clients achètent.
+
+::: {#exr-mg-13}
+## La norme de trop
+
+Dans l'@exm-mg-norme, le second vendeur a un coût fixe de $360$. Reste-t-il après la norme ? Que deviennent les clients ?
+:::
+
+**Solution.** Avant : $417 - 360 = 57$. Après, au mieux : $355 - 360 = -5$. Il ferme. Le meilleur est seul, et vend à $100$. Les clients gagnent $2\,500$, au lieu de $5\,833$ avant la norme et $7\,337$ si le vendeur était resté. Pour cinq dinars, la norme a changé de signe. Un règlement se juge **après** avoir demandé qui sera encore là.
+
+### Le nombre de vendeurs
+
+::: {#exr-mg-14}
+## Du simple au double
+
+Les goûts des $100$ clients vont de $50$ à $100$ ; les qualités sont $1$ et $2$. Combien de vendeurs ont des clients ? Quel est le prix du meilleur ?
+:::
+
+**Solution.** $100 \le 2 \times 50$ : un seul. L'autre donne son produit. Le meilleur prend tout le monde à $50$ : le client de goût $50$ hésite, $100 - 50 = 50$. Monter à $50 + h$ rapporterait $(50 + h)(100 - 2h) = 5\,000 - 2h^2$ : moins. Il gagne $5\,000$.
+
+::: {#exr-mg-15}
+## Trois quarts, un quart
+
+Les goûts vont de $20$ à $100$, avec les qualités $1$ et $2$. Combien de vendeurs au plus, d'après le théorème ? Trouver les prix et les parts des deux vendeurs, en supposant que tout le monde achète, puis vérifier cette hypothèse.
+:::
+
+**Solution.** $100 \le 8 \times 20$, mais $100 > 4 \times 20$ : trois au plus. Avec deux : $2p_2 = 100 + p_1$ et $2p_1 = p_2 - 20$, donc $p_2 = 60$ et $p_1 = 20$. La frontière est à $40$ : $75\,\%$ et $25\,\%$. Le client de goût $20$ gagne $20 - 20 = 0$ : il achète, tout juste.
+
+::: {#exr-mg-16}
+## Compter les barreaux
+
+Combien de vendeurs au plus si le client le plus exigeant paie la qualité $30$ fois plus que le moins exigeant ? Et $1\,000$ fois plus ?
+:::
+
+**Solution.** $2^4 = 16 < 30 \le 32 = 2^5$ : cinq. $2^9 = 512 < 1\,000 \le 1\,024 = 2^{10}$ : dix. Même des goûts très différents ne laissent place qu'à une dizaine de vendeurs.
+
+::: {#exr-mg-17}
+## Des revenus moins inégaux
+
+Les goûts allaient de $40$ à $100$. Une réforme rapproche les revenus : ils vont maintenant de $60$ à $80$. Que devient le second vendeur ? Et le prix du meilleur, avec les qualités $1$ et $2$ ?
+:::
+
+**Solution.** $80 \le 2 \times 60$ : il n'a plus de clients. Le meilleur prend tout le monde à $60$, au lieu de $53{,}3$ pour $89\,\%$ des clients. Le client moyen gagnait $2 \times 70 - 53{,}3 = 86{,}7$ ; il gagne $80$. L'égalité a ses vertus ; ici, elle a coûté un vendeur aux clients.
+
+::: {#exr-mg-18}
+## Deux restaurants plus proches
+
+Reprendre l'@exm-mg-repas avec les qualités $12$ et $18$. Trouver la marge, les prix et les profits, à l'aide du chapitre 2.
+:::
+
+**Solution.** La rue est longue de $10$, le trajet coûte $\frac{d^2}2$. Ramenée à une longueur de $1$, elle a $t = 50$, $a = b = 0{,}2$ et $\ell = 0{,}6$. La marge est $t\,\ell = 30$. Les prix sont $72 + 30 = 102$ et $162 + 30 = 192$. Chacun gagne $30 \times 50 = 1\,500$, au lieu de $2\,500$ aux deux bouts.
+
+::: {#exr-mg-19}
+## Un troisième restaurant
+
+Trois restaurants proposent les qualités $10$, $15$ et $20$, avec la même marge. Les goûts vont de $10$ à $20$, et un repas coûte $\frac{s^2}2$. Combien de clients chacun a-t-il ? Et si les repas ne coûtaient rien ?
+:::
+
+**Solution.** À marges égales, chacun va au plus proche : les frontières sont à $12{,}5$ et $17{,}5$, et les clients sont $25$, $50$ et $25$. Sans coût, un seul aurait des clients, à l'équilibre, puisque $20 \le 2 \times 10$.
+
+### La course à la dépense
+
+::: {#exr-mg-20}
+## Deux fois mieux
+
+Deux vendeurs ont les qualités $2$ et $1$, et le même coût unitaire. Les clients dépensent $900$ en tout. Calculer les parts et les profits avant coût fixe.
+:::
+
+**Solution.** $\frac12 + 1 = 1{,}5$. $m_1 = 1 - \frac1{2 \times 1{,}5} = \frac23$ et $m_2 = 1 - \frac1{1{,}5} = \frac13$. Profits : $400$ et $100$.
+
+::: {#exr-mg-21}
+## Celui qui disparaît
+
+Trois vendeurs ; deux ont la qualité $1$, et le troisième $u$. À partir de quelle valeur de $u$ les deux petits ont-ils moins de $5\,\%$ des ventes chacun ? Disparaissent-ils un jour ? Et si le grand était deux fois présent, avec deux vendeurs de qualité $u$ et un seul petit ?
+:::
+
+**Solution.** *Un grand.* La part d'un petit est $1 - \frac{2}{2 + \frac1u} = \frac{1}{2u + 1}$. Elle est sous $5\,\%$ quand $u > 9{,}5$, et ne s'annule jamais. *Deux grands.* La part du petit est $1 - \frac2{1 + \frac2u} = \frac{2 - u}{u + 2}$ : elle s'annule à $u = 2$. Un petit survit à un géant, qui a intérêt à vendre cher. Il ne survit pas à deux.
+
+::: {#exr-mg-22}
+## Trois vendeurs
+
+La qualité coûte $50\,u^{8/3}$. Combien de vendeurs à l'équilibre ? Combien chacun dépense-t-il si $S = 900$ ? Quelle est la qualité ?
+:::
+
+**Solution.** $2(n-1)^2 = \frac83\,n$ donne $n = 3$ : $8 = 8$. Chacun dépense $\frac{900}9 = 100$. Donc $u^{8/3} = 2$ et $u = 2^{3/8} = 1{,}30$.
+
+::: {#exr-mg-23}
+## Où va l'argent ?
+
+Le marché passe de $1\,600$ à $6\,400$, avec $F = 100$. Comparer le nombre de vendeurs et la dépense fixe totale, si le coût fixe est subi, puis s'il est choisi avec $\beta = 4{,}5$.
+:::
+
+**Solution.** *Subi* : de $4$ à $8$ vendeurs ; la dépense totale passe de $400$ à $800$. *Choisi* : toujours $4$ ; chacun dépense $400$, et le total passe à $1\,600$. Le quart de ce que paient les clients devient alors de la qualité. Est-ce un gaspillage ? Dans le premier cas, l'argent achète quatre magasins de plus, tous pareils. Dans le second, un meilleur produit.
+
+::: {#exr-mg-24}
+## Synthèse : les cliniques et l'appareil
+
+Une région compte $600$ patients. Leurs goûts vont de $40$ à $100$. Deux cliniques possèdent un appareil d'imagerie, de qualité $2$ et $1$. Un examen ne coûte rien, une fois l'appareil acheté. Tous les nombres sont fictifs.
+
+1. Combien de cliniques peuvent avoir des patients ?
+2. Calculer les prix, les patients et les recettes.
+3. Une troisième clinique achète un appareil de qualité $1{,}5$. Qui n'a plus de patients ? Que deviennent les prix ?
+4. L'État impose plutôt à tous une qualité d'au moins $1{,}5$, avant l'arrivée de la troisième. Comparer.
+5. L'appareil de qualité $1{,}5$ coûte $2\,000$ par an. Que se passe-t-il aux questions 3 et 4 ?
+6. Un journaliste écrit : « Deux cliniques pour toute une région, c'est la preuve d'une entente. » Répondre en trois phrases.
+:::
+
+**Solution.** *1.* $100 \le 4 \times 40$ : deux, au plus.
+
+*2.* Les prix sont ceux de l'@exm-mg-deux : $53{,}3$ et $6{,}7$. Les patients sont $533$ et $67$. Les recettes, $28\,444$ et $444$.
+
+*3.* La clinique de qualité $1$ n'a plus personne, même gratuitement. Entre $2$ et $1{,}5$, l'écart n'est que de $0{,}5$, et les prix sont divisés par deux : $26{,}7$ et $3{,}3$. Le patient de goût $40$ gagne $60 - 3{,}3 = 56{,}7$ avec l'appareil moyen, et $40$ avec l'ancien, donné. Le partage reste $533$ et $67$ (@fig-mg-cliniques). Les recettes tombent à $14\,222$ et $222$.
+
+*4.* Exactement la même chose pour les patients, avec une clinique de moins à construire.
+
+*5.* À $222$ de recettes, l'appareil n'est jamais payé. La troisième clinique ne vient pas. Et, si la norme est imposée, la seconde ferme : il reste un monopole. Quel prix la clinique de qualité $2$ demande-t-elle, une fois seule ? À $80$, même le patient de goût $40$ accepte : elle reçoit $600 \times 80 = 48\,000$. À $100$, il faut un goût d'au moins $50$ : elle garde $500$ patients, et reçoit $50\,000$. C'est son meilleur choix, et cent patients n'ont plus d'examen.
+
+*6.* « Dans cette région, une troisième clinique n'aurait aucun patient, parce que la meilleure peut toujours baisser un peu son prix. Deux cliniques sont donc ce que l'on attend **sans** entente. Pour en prouver une, il faudrait regarder les prix, et non compter les cliniques. »
+
+::: {#fig-mg-cliniques}
+
+```{=latex}
+\begin{tikzpicture}[x=0.125cm, y=1cm]
+  \foreach \y/\s/\t in {2/{au départ}/{$53{,}3$ et $6{,}7$},1/{une 3\textsuperscript{e} clinique, ou la norme}/{$26{,}7$ et $3{,}3$}} {\fill[bleuA!45] (40,\y-0.24) rectangle (46.67,\y+0.24); \fill[vertA!45] (46.67,\y-0.24) rectangle (100,\y+0.24); \draw (40,\y-0.24) rectangle (100,\y+0.24); \node[etiq, anchor=east] at (39,\y) {\s}; \node[etiq] at (73,\y) {prix : \t};}
+  \fill[grisA!18] (40,-0.24) rectangle (50,0.24); \fill[rougeA!35] (50,-0.24) rectangle (100,0.24); \draw (40,-0.24) rectangle (100,0.24); \node[etiq, anchor=east] at (39,0) {la norme, et une fermeture}; \node[etiq] at (75,0) {prix : $100$};
+  \foreach \x/\l in {40/40,46.67/{46{,}7},100/100} \node[etiq, anchor=south] at (\x,2.28) {$\l$}; \node[etiq, anchor=north] at (50,-0.3) {$50$}; \node[etiq, anchor=south] at (73,2.28) {goût des patients};
+\end{tikzpicture}
+```
+
+Qui va où, selon les cas. En vert et en rouge, la meilleure clinique ; en bleu, l'autre ; en gris, personne. Les nombres sont fictifs.
+
+:::
+
+**Interprétation.** Deux politiques semblent équivalentes : attirer un concurrent, ou imposer une norme. Elles donnent les mêmes prix quand l'appareil est gratuit. Dès qu'il coûte, la première ne fait rien, et la seconde fait un monopole. Avant de choisir une politique, il faut savoir **qui la paiera**.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-mg-25}
+## Deux droites
+
+Sur l'échelle, qualités $1$ et $2$, prix $30$ et $80$. Combien chacun vend-il ?
+:::
+
+*Réponse.* $20$ et $50$.
+
+::: {#exr-mg-26}
+## Les quatre septièmes
+
+La qualité maximale est $3{,}5$. Que choisit le second vendeur ?
+:::
+
+*Réponse.* $2$.
+
+::: {#exr-mg-27}
+## Un monopole
+
+Sur l'échelle, un monopole a les qualités $1$, $2$ et $3$. Que vend-il, à quel prix, pour quel profit ?
+:::
+
+*Réponse.* La qualité $3$, à $150$, pour $7\,500$.
+
+::: {#exr-mg-28}
+## Au plus
+
+Les goûts vont de $15$ à $100$. Combien de vendeurs au plus ?
+:::
+
+*Réponse.* Trois.
+
+::: {#exr-mg-29}
+## Une ville deux fois plus grande
+
+Dans l'@exm-mg-huit, le nombre de clients double. Que deviennent les prix et les profits ?
+:::
+
+*Réponse.* Les prix ne changent pas ; les profits doublent.
+
+::: {#exr-mg-30}
+## Trois égaux
+
+Trois vendeurs de même qualité, $S = 900$. Profit de chacun, avant coût fixe ?
+:::
+
+*Réponse.* $100$.
+
+::: {#exr-mg-31}
+## Une qualité difficile
+
+$\beta = 12{,}25$. Combien de vendeurs ?
+:::
+
+*Réponse.* Huit : $2 \times 49 = 12{,}25 \times 8$.
+
+::: {#exr-mg-32}
+## Programmer une norme
+
+Avec la fonction `equilibre` de R, trouver le profit du meilleur vendeur, de qualité $2$, quand l'autre est à $1{,}5$, puis à $1{,}9$.
+:::
+
+*Réponse.* $1\,893$ et $430$.
