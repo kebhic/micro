@@ -1,0 +1,193 @@
+# Python pour l'économie de l'information {#sec-ax-python}
+
+```{r}
+#| include: false
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Python sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-r fait la même chose avec R : mêmes exemples, mêmes nombres ; seuls les exercices changent. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe C de *Microéconomie 1*. Il faut ici deux bibliothèques : `pip install numpy scipy`.
+
+## La boîte à outils {#sec-pb-outils}
+
+Treize fonctions rassemblent les calculs du livre, au moins une par chapitre. Elles sont dans le fichier `code/info.py`, livré avec les sources ; `test_info.py` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:---------------------------------------------|:----------------------------|
+| `source_vaut` | valeur d'une source, pour une décision | @def-sv-valeur |
+| `reserve` | prix à partir duquel on cesse de chercher | @thm-re-reserve |
+| `persuader` | meilleur partage d'un avis, deux états | @thm-pe-recouvrante |
+| `vider` | tous les équilibres d'un marché à qualité cachée | @def-sr-equilibre |
+| `silence` | ce que vaut un objet dont on ne dit rien | @thm-mo-dye, @prp-mo-cout |
+| `trier` | contrat du tri, et seuil d'exposés | @prp-tr-meilleur, @thm-tr-seuil |
+| `obliger` | marché, meilleure part, obligation (droites) | @thm-ob-peu |
+| `soin` | contrat qui fait faire attention ; tient-il ? | @prp-lp-meilleur, @thm-lp-exclusif |
+| `preter` | somme à demander, et qui l'on sert | @prp-pt-scie |
+| `chomage` | chômage d'équilibre, salaire, attente | @thm-em-chomage |
+| `deux_prix` | les deux prix du marchand | @prp-lx-deuxprix |
+| `informes` | part des clients qui s'informent | @thm-lx-part |
+| `foule` | chance de bien choisir, selon le rang | @prp-su-regle |
+
+: Les fonctions de la boîte à outils {#tbl-pb-outils}
+
+Le @tbl-pb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier.
+
+```{python}
+#| label: pb-outils
+#| file: ../code/info.py
+```
+
+Pour les employer ailleurs, écrire en tête du programme `from info import *`.
+
+## Ce que vaut une information {#sec-pb-savoir}
+
+**À la main.** *Le bulletin* (@exm-sv-huit). La culture fragile rapporte $100$ s'il pleut, l'autre $40$ toujours ; une chance sur deux. Sans bulletin : $50$. Avec un bulletin juste huit fois sur dix, on gagne $0{,}8 \times 100 = 80$ s'il annonce la pluie, et $40$ sinon : $60$ en moyenne. Il vaut $10$. *Le prix de réserve.* Des prix de $0$ à $100$, à chances égales, et une visite à $2$ : $\frac{R^2}{200} = 2$, donc $R = 20$ (@thm-re-reserve). *Le laboratoire* (@exm-pe-laboratoire). On part de $0{,}3$, il faut $0{,}5$ : au plus $\frac{0{,}3}{0{,}5} = 60\,\%$ d'accords, avec un avis de $0$ les autres fois (@prp-pe-deux-actes).
+
+```{python}
+#| label: pb-savoir
+semer = [[100, 0], [40, 40]]
+juste = lambda q: [[q, 1 - q], [1 - q, q]]
+print([round(float(source_vaut(semer, [.5, .5], juste(q))), 3)
+       for q in (.6, .8, 1)])
+# attendu : 0 10 20
+F = lambda p: np.clip(p / 100, 0, 1)
+print([round(reserve(F, c), 1) for c in (.5, 2, 8)])    # attendu : 10 20 40
+print(persuader([.5], [1], .3).round(3))    # attendu : 0.6 0 0.5 0.6
+```
+
+`source_vaut` accepte autant d'états, d'actes et de signaux que l'on veut. `persuader` ne connaît que deux états ; ses gains sont des marches, données par leurs seuils et leurs hauteurs. Un résultat nul n'est pas une erreur : un bulletin juste six fois sur dix ne change ici aucune décision.
+
+## Une qualité cachée {#sec-pb-qualite}
+
+**À la main.** *Trois qualités* (chapitre 4). Les vendeurs veulent au moins $20$, $50$ ou $90$ ; les acheteurs paieraient $40$, $80$ ou $110$. Avec les deux premières, la moyenne est $60$ : le vendeur à $50$ reste, celui à $90$ s'en va. C'est un équilibre. Avec la première seule, $40$ en est un autre. Avec les trois, $76{,}7$ : celui à $90$ refuse (@thm-sr-existence). *Une preuve, une fois sur deux.* Pour des qualités de $0$ à $100$, le silence vaut $\frac{100\sqrt{0{,}5}}{1 + \sqrt{0{,}5}} \approx 41{,}4$ (@prp-mo-pi).
+
+```{python}
+#| label: pb-qualite
+print(vider([20, 50, 90], [40, 80, 110]))   # attendu : 40 60
+q = (np.arange(1e5) + .5) / 1000            # de 0 à 100, à chances égales
+print([round(float(x), 1) for x in (
+    silence(q), silence(q, cout=10), silence(q, preuve=.5))])
+# attendu : 0 10 41.4
+```
+
+`vider` donne **tous** les équilibres, du plus bas au plus élevé ; une réponse vide veut dire que rien ne se vend. `silence` descend depuis la moyenne : si montrer coûte et que plusieurs équilibres existent, elle donne celui où le silence vaut le plus.
+
+## Trier, obliger {#sec-pb-assurer}
+
+**À la main.** *Le tri* (chapitre 6). Richesse $100$, perte $72$, risques $\frac14$ et $\frac12$, utilité $\sqrt x$. Les exposés gardent $64$, d'utilité $8$. Le contrat des prudents vérifie $\frac34 a + \frac14 b = 82$ et $\frac12\sqrt a + \frac12\sqrt b = 8$ : $a \approx 96{,}65$ et $b \approx 38{,}06$. On ne couvre que $18{,}6\,\%$ de la perte (@prp-tr-meilleur). *L'obligation* (chapitre 7). $w(t) = 120 - 90t$ et $c(t) = 100 - 60t$. Au marché, $120 - 90t = 100 - 30t$ : $t = \frac13$. Au mieux, $120 - 90t = 100 - 60t$ : $t = \frac23$ (@thm-ob-peu).
+
+```{python}
+#| label: pb-assurer
+print(trier(1/4, 1/2, 100, 72).round(3))
+# attendu : 96.648 38.057 0.186 8.915 0.184
+print(round(trier(1/4, 1/2, 100, 72, u=np.log)[2], 2))     # attendu : 0.28
+print(obliger([120, -90], [100, -60]).round(2))
+# attendu : 0.33 0.67 5 6.67 5
+```
+
+Le dernier nombre de `trier` est le seuil : si la part des exposés est plus petite, le tri n'est pas un équilibre (@thm-tr-seuil). `obliger` suppose deux droites ; avec des données, il faut d'abord les ajuster, comme au chapitre 7.
+
+## Des actes que l'on ne voit pas {#sec-pb-actes}
+
+**À la main.** *Le soin* (chapitre 8). Faire attention coûte $0{,}5$ et ramène le risque de $\frac12$ à $\frac14$ : il faut un écart d'utilité de $\frac{0{,}5}{0{,}25} = 2$. On cherche $M$ tel que $\frac34(M + 0{,}5)^2 + \frac14(M - 1{,}5)^2 = 82$, soit $M^2 + 0{,}75 = 82$ : $M \approx 9{,}014$, et la franchise est $(M + 0{,}5)^2 - (M - 1{,}5)^2 = 4M - 2 \approx 34{,}1$ (@prp-lp-meilleur). *Le prêt* (chapitre 9). Quatre emprunteurs sur cinq ont un projet sûr. À $130$, la banque récupère $130 \times 0{,}82 = 106{,}6$ ; au-dessus, les sûrs partent, et elle ne récupère au mieux que $75$ (@prp-pt-scie). *L'atelier* (chapitre 10). $51 + \frac1u = 60$ : $u = \frac19$ (@thm-em-chomage).
+
+```{python}
+#| label: pb-actes
+print(soin(.5, .25, .5, 100, 72).round(2))
+# attendu : 90.51 56.46 34.06 8.51 1
+print(soin(1, .25, .5, 100, 72)[4])         # attendu : 0
+print(preter([130, 150], [.9, .5], [.8, .2]).round(3))
+# attendu : 130 106.6 1
+print(chomage(60, b=40, e=10, d=.5, s=.05, rho=.05).round(3))
+# attendu : 0.111 60 2.5
+```
+
+Le dernier nombre de `soin` vaut $1$ si le contrat est un équilibre, et $0$ s'il vaut mieux tout couvrir et laisser négliger. Pour une autre utilité, donner `u` **et** sa réciproque `phi`. `chomage` rend un taux de $1$ quand personne ne peut être employé.
+
+## Lire les prix, suivre les autres {#sec-pb-tous}
+
+**À la main.** *Le marchand* (chapitre 11). Six clients sur dix sont informés : $100 \pm 20 \times 0{,}6$, soit $112$ et $88$. Si s'informer coûte $8$, ils sont $1 - \frac8{20} = 60\,\%$ (@thm-lx-part). *La file* (chapitre 12). La première personne a raison deux fois sur trois ; la troisième, $\frac{20}{27} \approx 74\,\%$ du temps ; la centième, $80\,\%$ (@thm-su-cascade). Isoler les dix-neuf premières personnes sur cent donne dix bons choix de plus (@exm-su-cent).
+
+```{python}
+#| label: pb-tous
+print(deux_prix(.6).round(3), informes(8))  # attendu : 112 88 0.6
+print(deux_prix(.5, pi=.75).round())        # attendu : 116 100
+print(foule(100)[[0, 2, 99]].round(3))      # attendu : 0.667 0.741 0.8
+print([round(float(foule(100, n).sum()), 1) for n in (0, 11, 19)])
+# attendu : 79.5 88.4 89.7
+```
+
+`deux_prix` accepte d'autres valeurs du sac, avec `bas` et `haut`. `foule` fait suivre son avis à celui qui hésite, comme dans le livre ; avec un tirage au sort, les nombres changent un peu (@exr-su-11).
+
+## Quatre précautions {#sec-pb-precautions}
+
+1. **Calculer d'abord un cas à la main.** Si la fonction ne le retrouve pas, elle est fausse, ou mal employée.
+2. **Relire l'énoncé cité dans le tableau.** Chaque fonction suppose ses hypothèses, et ne les vérifie pas : une utilité concave, des gens qui comptent en moyenne, deux risques seulement.
+3. **Changer un nombre, et prévoir le sens de l'effet.** Plus d'exposés : le tri tient mieux. Une surveillance meilleure : moins de chômage. Un résultat qui bouge à l'envers est plus instructif qu'un résultat juste.
+4. **Se méfier des arrondis aux seuils.** Presque tout, dans ce livre, bascule à un seuil. Juste au bord, une erreur de $10^{-9}$ peut changer la réponse. Essayer un peu avant, et un peu après.
+
+## Six exercices {#sec-pb-exercices}
+
+Faire d'abord chaque calcul à la main, puis le vérifier avec Python.
+
+::: {#exr-pb-1}
+## Un laboratoire mieux parti
+
+Le produit est bon quatre fois sur dix, et l'agence exige un avis de $0{,}8$. Quelle est la plus grande chance d'un accord ?
+:::
+
+::: {#exr-pb-2}
+## Un test qui coûte cher
+
+Des qualités de $0$ à $100$, à chances égales. Montrer coûte $25$. Que vaut le silence, et qui se montre ?
+:::
+
+::: {#exr-pb-3}
+## Une obligation utile
+
+$w(t) = 100 - 40t$ et $c(t) = 90 - 60t$. Quelle part s'assure au marché ? L'obligation vaut-elle mieux ?
+:::
+
+::: {#exr-pb-4}
+## Un peu moins de peine
+
+Dans l'exemple du chapitre 8, faire attention coûte $0{,}25$. Quelle est la franchise ?
+:::
+
+::: {#exr-pb-5}
+## Un marchand mieux informé
+
+Le marchand pense que le sac vaudra $120$ quatre fois sur cinq, et la moitié des clients est informée. Quels prix ?
+:::
+
+::: {#exr-pb-6}
+## Une foule de meilleurs avis
+
+Chacun a raison huit fois sur dix. Que devient la chance de la troisième personne ? celle de la centième ?
+:::
+
+```{=latex}
+\needspace{6\baselineskip}
+```
+
+**Solutions, à la main.**
+
+1. $\frac{0{,}4}{0{,}8} = 50\,\%$.
+2. $s = \frac{s + 25}2$ : $s = 25$. Se montrent ceux qui valent plus de $50$.
+3. Au marché, $100 - 40t = 90 - 30t$ donne $t = 1$ : tous s'assurent déjà, et l'obligation ne change rien. Le dernier assuré paie $60$, le coût moyen.
+4. L'écart est $1$. $M^2 + \frac3{16} = 82$ : $M \approx 9{,}045$, et la franchise est $(M + 0{,}25)^2 - (M - 0{,}75)^2 = 2M - 0{,}5 \approx 17{,}6$.
+5. Le rapport de départ est $4$. Un achat le multiplie par $3$ : $\frac{12}{13}$, soit $116{,}9$. Une vente le divise par $3$ : $\frac{4/3}{7/3} = \frac47$, soit $102{,}9$.
+6. La troisième : $0{,}8^2 + 2 \times 0{,}8 \times 0{,}2 \times 0{,}8 = 0{,}896$. À la longue : $\frac{0{,}64}{0{,}68} \approx 94{,}1\,\%$.
+
+**Vérification.**
+
+```{python}
+#| label: pb-solutions
+print(persuader([.8], [1], .4).round(3))    # attendu : 0.5 0 0.8 0.5
+print(round(silence(q, cout=25), 1))        # attendu : 25
+print(obliger([100, -40], [90, -60]).round(2))   # attendu : 1 1 20 20 20
+print(soin(.25, .25, .5, 100, 72)[2].round(2))   # attendu : 17.59
+print(deux_prix(.5, pi=.8).round(1))        # attendu : 116.9 102.9
+print(foule(100, p=.8)[[2, 99]].round(3))   # attendu : 0.896 0.941
+```
