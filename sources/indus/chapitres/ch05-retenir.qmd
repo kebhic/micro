@@ -1,0 +1,981 @@
+# Retenir {#sec-rt}
+
+```{r}
+#| label: rt-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Un artisan fabrique une machine à coudre qui ne s'use jamais. Il est seul à savoir la faire. Il demande un prix élevé, et attend.
+
+Personne ne vient. « Elle est belle, dit une voisine, mais l'an prochain vous la vendrez moins cher. » Il jure que non. Elle sourit : l'an prochain, il aura encore des machines, et encore des voisines qui n'en ont pas.
+
+De l'autre côté de la rue, un marchand fait l'inverse. Il **donne** presque ses machines. Puis il vend très cher les aiguilles, que lui seul fabrique.
+
+::: {.enonce titre="Le problème du chapitre"}
+Un vendeur peut-il être son propre concurrent ?
+:::
+
+Jusqu'ici, tout se passait en un jour. Le temps apporte deux tentations. Demain, le vendeur voudra **baisser** son prix, pour ceux qui n'ont pas encore acheté. Ou bien il voudra l'**augmenter**, pour ceux qui ne peuvent plus partir. Dans les deux cas, les clients le devinent, et leur réponse change le prix d'aujourd'hui.
+
+La première tentation peut lui coûter tout son pouvoir : plus il peut changer de prix vite, moins il peut vendre cher. La seconde ne lui rapporte pas ce que l'on croit : ce qu'il prendra demain, la concurrence le lui fait souvent rendre d'avance. La @fig-rt-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition ou théorème est démontré. Pour la conjecture de Coase, on traite le cas où les valeurs sont réparties également ; on y démontre qu'une certaine conduite est un équilibre, et l'on signale sans preuve ce qui est connu de plus général.
+
+**Outils mathématiques.** Des fonctions du second degré, une racine carrée, une suite géométrique, une intégrale.
+
+**Lettres.** Ici, $\delta$ (« delta ») est la patience : un gain d'une date plus tard vaut $\delta$ fois moins. $V$ est la plus grande valeur, $w$ celle du client le plus intéressé qui reste. $\mu$ est ce que rapporte un client captif, et $\kappa$ (« kappa ») la part des clients captifs.
+
+**Ce que l'on suppose connu.** Raisonner depuis la fin (*Théorie des jeux*, chapitre 5), et la rue à deux vendeurs (chapitre 2).
+
+::: {#fig-rt-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-rt-demain}, \ref*{sec-rt-deux} Demain,}\\ je baisserai};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-rt-jurer} Jurer}\\ de ne pas bouger};
+  \node[boite=rougeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-rt-coase} La conjecture}\\ de Coase};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-rt-sortir} Sortir}\\ du piège};
+  \node[boite=bleuA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-rt-attirer} Attirer,}\\ puis faire payer};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-rt-anciens}, \ref*{sec-rt-depart}}\\ Anciens et nouveaux,\\ le départ facile};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1972" lieu="Chicago"}
+Ronald Coase se demande à quel prix vendrait le propriétaire de toutes les terres d'un pays [@Coase1972].
+:::
+
+::: {.jalon an="1981" lieu="dans le Bell Journal"}
+Nancy Stokey calcule le prix d'un bien durable, quand les clients prévoient juste [@Stokey1981].
+:::
+
+::: {.jalon an="1982" lieu="dans le Journal of Political Economy"}
+Jeremy Bulow étudie comment un monopole peut éviter de se faire concurrence [@Bulow1982]. En 1986, il y voit une raison de fabriquer des biens qui durent moins [@Bulow1986].
+:::
+
+::: {.jalon an="1986" lieu="dans le Journal of Economic Theory"}
+Faruk Gül, Hugo Sonnenschein et Robert Wilson donnent des fondements rigoureux à l'idée de Coase [@GulSonnenscheinWilson1986].
+:::
+
+::: {.jalon an="1987" lieu="Oxford"}
+Paul Klemperer étudie les marchés où changer de vendeur coûte cher [@Klemperer1987].
+:::
+
+::: {.jalon an="2007" lieu="Stanford"}
+Brian Viard observe ce que deviennent les prix quand les clients peuvent partir en gardant leur numéro de téléphone [@Viard2007].
+:::
+
+::: {.sources}
+Références contrôlées dans des catalogues en ligne ; les articles sont cités d'après leur résumé ou leur notice. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Demain, je baisserai {#sec-rt-demain}
+
+::: {#def-rt-durable}
+## Un bien durable, un vendeur
+
+Un vendeur seul propose un bien qui dure toujours, et ne lui coûte rien. Il y a $N$ clients ; chacun veut une seule unité. Posséder le bien vaut $v$ pour un client ; les valeurs sont réparties également entre $0$ et $V$. Les dates sont $0$, $1$, $2$, etc. À chaque date, le vendeur annonce un prix, et ceux qui le veulent achètent. Un achat à la date $k$, au prix $p$, rapporte $\delta^k\,(v - p)$ au client, et $\delta^k\,p$ au vendeur, avec $0 < \delta < 1$. L'**exemple principal** a $N = 100$, $V = 100$ et $\delta = 0{,}8$.
+:::
+
+::: {#exm-rt-demain}
+## Le prix que personne ne paie
+
+Le vendeur demande $50$, comme le ferait un monopole ordinaire. Le lendemain, il lui reste les clients dont la valeur est inférieure à $50$. Quel prix leur demande-t-il ? Et si tout le monde l'a prévu ?
+:::
+
+**Résolution.** À ceux qui restent, il demande $25$. Un client de valeur $v$ préfère acheter tout de suite si $v - 50 > 0{,}8\,(v - 25)$, soit $0{,}2\,v > 30$, donc $v > 150$.
+
+**Résultat.** Aucun client n'a une telle valeur. S'ils prévoient la baisse, **personne** n'achète à $50$. Le vendeur a un concurrent sérieux : lui-même, le lendemain.
+
+::: {#prp-rt-presses}
+## Les plus intéressés d'abord
+
+Si un client préfère acheter aujourd'hui plutôt qu'à une date plus lointaine, tout client de valeur plus élevée le préfère aussi.
+:::
+
+::: {.proof}
+Acheter aujourd'hui au prix $p$, plutôt que $k$ dates plus tard au prix $p'$, rapporte en plus $(v - p) - \delta^k(v - p') = v\,(1 - \delta^k) - p + \delta^k p'$. Ce nombre augmente avec $v$.
+:::
+
+À chaque date, ceux qui restent sont donc les moins intéressés. Il suffit de connaître la valeur $w$ du plus intéressé d'entre eux : les autres sont répartis également au-dessous.
+
+## Deux dates {#sec-rt-deux}
+
+::: {#prp-rt-deux}
+## Le prix d'aujourd'hui, celui de demain
+
+Il n'y a que deux dates. À l'équilibre, les clients de valeur supérieure à $w$ achètent tout de suite, avec
+$$w = V\,\frac{2 - \delta}{4 - 3\delta}, \qquad p_0 = \Big(1 - \frac\delta2\Big)\,w, \qquad p_1 = \frac w2 .$$
+Le profit est $\ N V\,\dfrac{(2 - \delta)^2}{4\,(4 - 3\delta)}$, moins que $\dfrac{NV}4$, celui d'un monopole qui ne vendrait qu'une fois.
+:::
+
+::: {.proof}
+*Demain.* Il reste les valeurs de $0$ à $w$. Le vendeur demande $\frac w2$, et gagne $\frac NV\,\frac{w^2}4$.
+
+*Aujourd'hui.* Le client de valeur $w$ hésite : $w - p_0 = \delta\,\big(w - \frac w2\big)$, donc $p_0 = \big(1 - \frac\delta2\big)\,w$. Choisir $p_0$ revient à choisir $w$. Le profit est
+$$\frac NV\,\Big[\Big(1 - \frac\delta2\Big)\,w\,(V - w) + \frac{\delta\,w^2}4\Big].$$
+C'est une parabole en $w$ ; son sommet est $w = V\,\frac{2 - \delta}{4 - 3\delta}$, inférieur à $V$. On remplace pour trouver le profit. Il est plus petit que $\frac{NV}4$ si $(2 - \delta)^2 < 4 - 3\delta$, c'est-à-dire $\delta^2 < \delta$.
+:::
+
+::: {#exm-rt-deux}
+## Quarante-cinq, puis trente-sept et demi
+
+Calculer les prix et le profit dans l'exemple principal, s'il n'y a que deux dates.
+:::
+
+**Résolution.** $w = 100 \times \frac{1{,}2}{1{,}6} = 75$. Le premier prix est $0{,}6 \times 75 = 45$, le second $37{,}5$. Le profit est $45 \times 25 + 0{,}8 \times 37{,}5 \times 37{,}5 = 1\,125 + 1\,125 = 2\,250$.
+
+**Résultat.** Il vend plus tard, moins cher, et gagne moins que les $2\,500$ d'une vente unique. Avoir une **seconde** occasion de vendre lui a fait du tort. Les clients, eux, sont $62{,}5$ à être servis, au lieu de $50$.
+
+## Jurer de ne pas bouger {#sec-rt-jurer}
+
+Et s'il pouvait se lier les mains ? Quelle suite de prix annoncerait-il ?
+
+::: {#thm-rt-jurer}
+## Une seule promesse vaut la peine (d'après Stokey)
+
+Le vendeur annonce à l'avance toute la suite de ses prix, et on le croit. Aucune suite ne lui rapporte plus que le prix unique $\dfrac V2$, gardé pour toujours. Il gagne alors $\dfrac{N V}4$.
+:::
+
+::: {.proof}
+Une suite de prix est donnée. Un client de valeur $v$ choisit sa date $k$ ; notons $x(v) = \delta^k$, ou $0$ s'il n'achète jamais, et $m(v)$ ce qu'il paie, compté à la date $0$. Son gain est $U(v) = v\,x(v) - m(v)$.
+
+*Ce que gagne un client.* $U(v)$ est le plus grand des gains $\delta^k(v - p_k)$ : c'est un maximum de droites, de pente $x(v)$ au point choisi. Donc $U(v) = U(0) + \int_0^v x(z)\,dz$, avec $U(0) \ge 0$.
+
+*Ce que gagne le vendeur.* $m(v) = v\,x(v) - U(v) \le v\,x(v) - \int_0^v x(z)\,dz$. On additionne sur tous les clients. La valeur $z$ apparaît dans l'intégrale pour tous les $v$ entre $z$ et $V$ : elle compte $V - z$ fois. Le profit est donc au plus
+$$\frac NV \int_0^V x(v)\,\big[v - (V - v)\big]\,dv \ =\ \frac NV \int_0^V x(v)\,(2v - V)\,dv .$$
+
+*Le meilleur choix.* Comme $x(v)$ est entre $0$ et $1$, le mieux est $x = 1$ quand $2v > V$, et $x = 0$ sinon. On obtient $\frac NV\int_{V/2}^V (2v - V)\,dv = \frac{NV}4$. C'est ce que donne le prix $\frac V2$, gardé pour toujours.
+:::
+
+Le vendeur ne souffre donc pas d'un manque de clients, ni d'une concurrence, ni d'une loi. Il souffre de ce qu'**on ne le croit pas**. Et l'on a raison.
+
+::: {#exm-rt-tentation}
+## La promesse à cinq cents dinars
+
+Le vendeur jure de demander $50$ pour toujours, et cinquante clients le croient. Que gagne-t-il à manquer à sa parole, une seule fois, le lendemain ?
+:::
+
+**Résolution.** Il reste les valeurs de $0$ à $50$. À $25$, il vend à $25$ clients, et gagne $625$, soit $500$ vu d'aujourd'hui.
+
+**Résultat.** Il est presque impossible de résister. Tenir parole lui rapporte $0$ de plus. Ce n'est pas une question de caractère : le lendemain, la promesse n'a plus d'utilité pour lui.
+
+## La conjecture de Coase {#sec-rt-coase}
+
+Supprimons la dernière date. Le vendeur pourra toujours baisser une fois de plus.
+
+::: {#thm-rt-coase}
+## Un monopole sans pouvoir (conjecture de Coase, valeurs réparties également)
+
+Il n'y a pas de dernière date. Posons $\beta = \sqrt{1 - \delta}$. La conduite suivante est un équilibre.
+
+- Quand le client le plus intéressé qui reste a la valeur $w$, le vendeur demande $\dfrac{\beta\,w}{1 + \beta}$.
+- Un client de valeur $v$ accepte un prix $p$ si et seulement si $p \le \beta\,v$.
+
+Le premier prix est $\dfrac{\beta\,V}{1 + \beta}$, et le profit $\dfrac{NV}2 \cdot \dfrac\beta{1 + \beta}$. Quand $\delta$ tend vers $1$, tous deux tendent vers $0$.
+:::
+
+::: {.proof}
+Si le vendeur demande $p = \frac{\beta w}{1 + \beta}$, les clients de valeur supérieure à $\frac p\beta = \frac w{1 + \beta}$ achètent. À chaque date, le plus intéressé qui reste passe donc de $w$ à $\frac w{1 + \beta}$.
+
+*Les clients.* Un prix $p$ est demandé, tel que $w' = \frac p\beta$ ne dépasse pas $w$. Demain, le prix sera $\frac{\beta w'}{1 + \beta}$. Le client de valeur $w'$ hésite-t-il ? Aujourd'hui, il gagne $w'(1 - \beta)$. Demain, $\delta\,w'\big(1 - \frac\beta{1 + \beta}\big) = \frac{\delta\,w'}{1 + \beta}$. Or $\delta = 1 - \beta^2 = (1 - \beta)(1 + \beta)$ : c'est le même nombre. Demain, il serait le plus intéressé, et achèterait plutôt que d'attendre encore. D'après la @prp-rt-presses, ceux de valeur plus haute achètent aujourd'hui, et les autres attendent.
+
+*Le vendeur.* S'il suit la règle, son profit, à partir de $w$, est de la forme $\frac NV\,A\,w^2$. Choisir un prix revient à choisir le prochain $w'$, au prix $\beta w'$. Il gagne alors $\frac NV\,\big[(w - w')\,\beta w' + \delta A\,w'^2\big]$. Avec $A = \frac\beta{2(1 + \beta)}$, on a $\delta A = \frac{\beta(1 - \beta)}2$, et le crochet vaut $\beta\,w w' - \frac{\beta(1 + \beta)}2\,w'^2$. C'est une parabole de sommet $w' = \frac w{1 + \beta}$ : la règle est bien le meilleur choix. Au sommet, elle vaut $\frac{\beta\,w^2}{2(1 + \beta)} = A\,w^2$ : la valeur de $A$ est la bonne.
+
+*Un écart à la fois suffit.* Les gains sont bornés, et $\delta < 1$ : si aucun écart d'une seule date ne rapporte, aucun écart plus long ne rapporte non plus.
+
+*La limite.* Quand $\delta \to 1$, $\beta \to 0$.
+:::
+
+::: {#exm-rt-coase}
+## Trente et un, vingt et un, quinze
+
+Calculer les premiers prix et le profit dans l'exemple principal, sans dernière date.
+:::
+
+**Résolution.** $\beta = \sqrt{0{,}2} = 0{,}447$. Le premier prix est $\frac{44{,}7}{1{,}447} = 30{,}9$. Ensuite, tout est divisé par $1{,}447$ : $21{,}4$, puis $14{,}8$. Le profit est $5\,000 \times 0{,}309 = 1\,545$.
+
+**Résultat.** Il ne reste que $62\,\%$ des $2\,500$ (@fig-rt-dates). Plus il a d'occasions de vendre, moins il gagne.
+
+::: {#fig-rt-dates}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm, y=0.075cm]
+  \draw[axe] (0.4,0) -- (9.3,0) node[right, etiq] {nombre de dates}; \draw[axe] (0.4,0) -- (0.4,60) node[above, etiq] {premier prix};
+  \foreach \x/\h/\l/\t in {1/50/1/50,2/45/2/45,3/41.27/3/{41{,}3},4/36.37/5/{36{,}4},5/32.02/10/{32{,}0},6.4/30.9/{sans fin}/{30{,}9}} {\fill[bleuA!50] (\x-0.33,0) rectangle (\x+0.33,\h); \draw (\x-0.33,0) rectangle (\x+0.33,\h); \node[etiq, anchor=south] at (\x,\h) {$\t$}; \node[etiq, anchor=north] at (\x,-1) {\l};}
+  \fill[rougeA!50] (7.87,0) rectangle (8.53,9.09); \draw (7.87,0) rectangle (8.53,9.09); \node[etiq, anchor=south] at (8.2,9.09) {$9{,}1$}; \node[etiq, anchor=north, align=center] at (8.2,-1) {sans fin,\\ dates serrées};
+\end{tikzpicture}
+```
+
+Le premier prix, selon le nombre d'occasions de vendre. En bleu, $\delta = 0{,}8$ ; en rouge, $\delta = 0{,}99$.
+
+:::
+
+::: {#exm-rt-vite}
+## Changer de prix vingt fois plus souvent
+
+Une date durait un an, et $\delta = 0{,}8$. Le vendeur peut maintenant changer de prix à peu près vingt fois par an : entre deux dates, la perte n'est plus que de $1\,\%$. Que devient le premier prix ? Quelle part des clients achète la première année ?
+:::
+
+**Résolution.** $\delta = 0{,}99$ et $\beta = 0{,}1$. Le premier prix est $\frac{10}{1{,}1} = 9{,}1$, et le profit $455$. À chaque date, il reste $\frac1{1{,}1}$ des clients. Après vingt dates, $1{,}1^{-20} = 15\,\%$.
+
+**Résultat.** Il a gagné en liberté, et perdu $82\,\%$ de son profit. À la limite, le monopole vend au prix coûtant, presque aussitôt, à presque tout le monde. C'est ce que ferait la concurrence parfaite, sans un seul concurrent.
+
+Gül, Sonnenschein et Wilson ont montré que ce résultat ne dépend pas de la répartition des valeurs, et sous quelles conditions il est le seul possible. Nous le signalons sans preuve.
+
+::: {.portrait nom="Nancy Stokey" dates="née en 1950" lieux="Philadelphie, Harvard, Chicago" initiales="NS" image="images/portraits/stokey.jpg" index="Stokey, Nancy"}
+**Tenir parole.** Elle étudie l'économie à l'université de Pennsylvanie, puis soutient sa thèse à Harvard en 1978. Elle enseigne à Northwestern, dans l'école de gestion, avant de rejoindre l'université de Chicago en 1990. Avec Robert Lucas, elle écrit un manuel qui apprend à raisonner date après date. Dans un entretien, elle explique qu'une banque centrale gagne la confiance en tenant les objectifs qu'elle annonce.
+
+**Lien avec le chapitre.** Son article de 1981 donne une forme exacte à l'intuition de Coase. Une question y est centrale : que vaut une annonce, si celui qui la fait aura intérêt, demain, à l'oublier ? Un vendeur de machines et une banque centrale ont le même problème.
+
+::: {.plusloin}
+@Stokey1981 ; entretien de la Réserve fédérale de Minneapolis [@StokeyInterview] ; sa page à l'université de Chicago [@ChicagoStokey]. L'année de naissance vient d'une encyclopédie en ligne.
+:::
+:::
+
+## Sortir du piège {#sec-rt-sortir}
+
+Le @thm-rt-jurer dit ce que vaut une promesse crue. Comment se faire croire ?
+
+::: {#prp-rt-louer}
+## Louer, au lieu de vendre
+
+Posséder le bien pendant une date vaut $(1 - \delta)\,v$. Un vendeur qui **loue** son bien, date après date, demande $(1 - \delta)\,\frac V2$ par date, et gagne en tout $\frac{NV}4$, sans avoir rien promis.
+:::
+
+::: {.proof}
+Les gains $(1 - \delta)v$, $\delta(1 - \delta)v$, etc., ont pour somme $v$ : c'est bien la valeur du bien. À chaque date, **tous** les clients sont de retour : personne n'a encore acheté. Le vendeur retrouve le même problème, et la même réponse : le prix de monopole $(1 - \delta)\frac V2$. Il n'a aucune raison de baisser. Il gagne $(1 - \delta)\frac{NV}4$ par date, soit $\frac{NV}4$ en tout.
+:::
+
+::: {#exm-rt-louer}
+## Dix dinars par an
+
+Dans l'exemple principal, comparer la location et la vente.
+:::
+
+**Résolution.** Le loyer est $0{,}2 \times 50 = 10$ par date. Cinquante clients louent : $500$ par date, soit $\frac{500}{0{,}2} = 2\,500$ en tout.
+
+**Résultat.** Il retrouve les $2\,500$, contre $1\,545$ en vendant. La machine est la même. Mais, louée, elle ne sort jamais du marché : celui qui loue aujourd'hui profitera aussi d'une baisse demain, et le vendeur y perdrait.
+
+::: {#prp-rt-rembourser}
+## Promettre de rembourser la différence
+
+Le vendeur demande $\frac V2$, et s'engage par contrat à rendre la différence à tous ses anciens clients s'il baisse un jour son prix. Il n'a alors jamais intérêt à le baisser.
+:::
+
+::: {.proof}
+$\frac N2$ clients ont acheté à $\frac V2$. S'il descend à $q < \frac V2$, il vend au plus à $\frac NV\,\big(\frac V2 - q\big)$ nouveaux clients, au prix $q$, et rend $\frac V2 - q$ à chacun des $\frac N2$ anciens. Il gagne $\frac NV\,\big(\frac V2 - q\big)\,q$, et rend $\frac NV\,\big(\frac V2 - q\big)\,\frac V2$ : davantage.
+:::
+
+::: {#exm-rt-rembourser}
+## « Moins cher demain ? Nous remboursons ! »
+
+Le vendeur a vendu $50$ machines à $50$, avec cette garantie. Il pense à descendre à $40$. Que gagne-t-il ?
+:::
+
+**Résolution.** Dix nouveaux clients paient $40$ : $400$. Il rend $10$ à cinquante anciens : $500$.
+
+**Résultat.** Il perd $100$, et ne le fera pas. Voilà une promesse que l'on peut croire. Le client y voit une générosité. Elle sert d'abord le vendeur : elle lui permet de demander $50$ au lieu de $31$.
+
+Il existe d'autres moyens (@fig-rt-croire). L'artiste **brise la planche** après cent gravures. L'éditeur de manuels publie une nouvelle édition, qui rend l'ancienne moins utile. Le fabricant fait un objet qui **dure moins** : ses clients reviennent, comme s'il le louait. Bulow a montré que cette dernière tentation peut l'emporter, même si l'objet durable ne coûte pas plus cher à produire. L'@exr-rt-13 le vérifie sur un exemple.
+
+::: {#fig-rt-croire}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 15mm, font=\small]
+  \node[boite=grisA, text width=48mm] (a) {« Je ne baisserai\\ jamais mon prix »};
+  \node[decision, below=of a] (b) {Le bien reste-t-il\\ au vendeur ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Oui, il loue :}\\ on peut le croire,\\ rien ne le tente};
+  \node[decision, below=of b] (c) {Baisser lui coûterait-il\\ quelque chose ?};
+  \node[boite=vertA, text width=46mm, right=of c] (c1) {\textbf{Oui :} remboursement,\\ série limitée, réputation.\\ On peut le croire};
+  \node[boite=rougeA, text width=48mm, below=of c] (d) {\textbf{Non :} il baissera.\\ Attendre, si l'on est patient};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[left, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : faut-il croire ce vendeur ?
+
+:::
+
+::: {.attention titre="La remise exceptionnelle"}
+Un magasin fait une remise « exceptionnelle » chaque hiver. La première fois, il vend davantage. La troisième, il ne vend plus rien en automne. Il n'a pas trouvé des clients nouveaux : il a appris aux siens à attendre. Une remise se juge aussi sur ce qu'elle enseigne.
+:::
+
+## Attirer, puis faire payer {#sec-rt-attirer}
+
+Passons à la seconde tentation. Le client a acheté. Il lui faut des aiguilles, une réparation, une mise à jour. Aller ailleurs lui coûterait.
+
+::: {#def-rt-changement}
+## Coût de changement, client captif
+
+Le **coût de changement** est ce que perd un client qui quitte son vendeur pour un autre : du temps, un apprentissage, un numéro, des frais, un matériel qui ne sert plus. Un client est **captif** si ce coût est trop grand pour qu'il parte.
+:::
+
+::: {#thm-rt-attirer}
+## La rente est rendue d'avance (d'après Klemperer)
+
+Deux vendeurs sont aux deux bouts d'une rue ; le trajet coûte $t\,d$, et le coût unitaire est $c$. Chaque client gagné aujourd'hui rapportera ensuite $\mu$, compté en dinars d'aujourd'hui, à celui chez qui il est venu. Cette suite coûte la même chose au client chez l'un et chez l'autre. Si $\mu \le c + t$, l'équilibre en prix, aujourd'hui, est
+$$p = c + t - \mu .$$
+Chaque vendeur gagne en tout $\dfrac{Nt}2$ : exactement ce qu'il gagnerait si $\mu$ était nul.
+:::
+
+::: {.proof}
+La suite coûte autant chez l'un et chez l'autre : le client choisit donc comme si elle n'existait pas, et la part du premier vendeur est $\frac12 + \frac{p_2 - p_1}{2t}$. Mais chaque client rapporte au vendeur $p_1 - c + \mu$. Tout se passe comme si le coût unitaire était $c - \mu$. D'après le chapitre 2 (théorème 2.2, avec les vendeurs aux bouts), l'équilibre est unique, et le prix est ce coût plus $t$. Chacun gagne $t$ sur $\frac N2$ clients. La condition $\mu \le c + t$ évite un prix négatif.
+:::
+
+::: {#exm-rt-cartouche}
+## L'imprimante à dix-huit
+
+Une imprimante coûte $30$ à fabriquer. Le trajet vaut $20\,d$, et il y a cent clients. L'année suivante, chaque client achètera à son vendeur des cartouches qui lui laisseront $40$ de marge, soit $32$ vus d'aujourd'hui ($\delta = 0{,}8$). Quel est le prix de l'imprimante ? Que gagnent les vendeurs ?
+:::
+
+**Résolution.** $p = 30 + 20 - 32 = 18$. Le vendeur perd $12$ sur chaque imprimante, puis gagne $32$ : en tout $20$ par client, soit $1\,000$ chacun.
+
+**Résultat.** Vendre à perte n'est pas ici un cadeau, ni une attaque : c'est l'achat d'un client. Et la rente des cartouches ne reste pas aux vendeurs. S'ils voulaient la garder, l'autre baisserait le prix de son imprimante pour prendre les clients.
+
+::: {#exm-rt-total}
+## Qui paie quoi ?
+
+Comparer ce que paie un client, sur deux ans, avec ce qu'il paierait si les cartouches étaient vendues au prix coûtant. Et si, la seconde année, les vendeurs se disputaient à nouveau des clients **libres** ?
+:::
+
+**Résolution.** Les cartouches coûtent $30$ à fabriquer, et sont vendues $70$. *Captif* : $18 + 0{,}8 \times 70 = 74$. *Au prix coûtant* : $50 + 0{,}8 \times 30 = 74$. *Libre* : $50 + 0{,}8 \times 50 = 90$.
+
+**Résultat.** Le client captif ne paie pas plus en tout : il paie autrement (@fig-rt-temps). Et il paie **moins** que des clients libres deux années de suite, parce que les vendeurs, en se battant pour lui la première année, ont rendu d'avance toute la marge de la seconde. Ils gagnent $1\,000$ au lieu de $1\,800$.
+
+::: {#fig-rt-temps}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.052cm]
+  \draw[axe] (0,0) -- (9.4,0); \draw[axe] (0,0) -- (0,82) node[above, etiq] {prix};
+  \draw[grisA, line width=0.9pt, dashed] (0,30) -- (9.2,30) node[right, etiq] {coût : $30$};
+  \foreach \x/\h/\c in {0.8/18/bleuA,2.1/70/bleuA,5.3/50/vertA,6.6/50/vertA} {\fill[\c!50] (\x,0) rectangle (\x+1,\h); \draw (\x,0) rectangle (\x+1,\h); \node[etiq, anchor=south, fill=white, inner sep=1pt] at (\x+0.5,\h+1) {$\h$};}
+  \foreach \x/\l in {1.3/{1\textsuperscript{er} achat},2.6/{suite},5.8/{1\textsuperscript{er} achat},7.1/{suite}} \node[etiq, anchor=north] at (\x,-1) {\l};
+  \node[etiq, text=bleuA, anchor=north] at (1.95,-10) {clients captifs}; \node[etiq, text=vertA, anchor=north] at (6.45,-10) {clients libres};
+\end{tikzpicture}
+```
+
+Le même client, retenu ou libre. Retenu, il est attiré à perte, puis paie cher.
+
+:::
+
+Le théorème a trois limites. Un prix ne peut pas descendre au-dessous de zéro : si la rente est énorme, une partie reste au vendeur (@exr-rt-17). Une rente que le client **ne voit pas** est rendue aussi, car c'est la concurrence des vendeurs qui la rend, et non la prudence du client ; mais il choisira mal si les deux vendeurs ne cachent pas la même chose. Enfin, le théorème suppose que tous les clients sont **nouveaux** aujourd'hui.
+
+::: {.portrait nom="Paul Klemperer" dates="né en 1956" lieux="Birmingham, Cambridge, Stanford, Oxford" initiales="PK" image="images/portraits/klemperer.jpg" index="Klemperer, Paul"}
+**Des clients aux enchères.** Il étudie d'abord l'ingénierie à Cambridge, puis travaille deux ans comme consultant. Il part à Stanford, où il obtient un diplôme de gestion et, en 1986, un doctorat d'économie. Il enseigne à Oxford, où il occupe depuis 1995 la chaire qui porte le nom d'Edgeworth. Il s'est ensuite tourné vers les enchères : il a conseillé le gouvernement britannique pour la vente des licences de téléphonie mobile, et conçu une enchère que la Banque d'Angleterre utilise.
+
+**Lien avec le chapitre.** Sa thèse porte sur les clients qui hésitent à partir. Ses travaux décrivent deux forces : l'envie d'exploiter ceux que l'on tient, et l'envie d'en attirer d'autres. Les deux sections de ce chapitre isolent chacune d'elles. Dans la vie, elles agissent ensemble, et le résultat dépend de leur poids.
+
+::: {.plusloin}
+@Klemperer1987 ; @Klemperer1995 ; notice d'un centre européen de recherche [@CEPRKlemperer] ; notice biographique [@EncyclopediaKlemperer].
+:::
+:::
+
+## Anciens et nouveaux, un seul prix {#sec-rt-anciens}
+
+Dans la rue, il y a maintenant des clients de l'an dernier. Ils sont captifs. D'autres viennent d'arriver, et sont libres. Le vendeur ne peut pas les distinguer, ou n'en a pas le droit : **un seul prix** pour tous.
+
+::: {#prp-rt-melange}
+## Plus de captifs, plus de marge
+
+Une part $\kappa < 1$ des clients est captive, la moitié chez chaque vendeur ; les autres sont libres, et répartis également dans la rue. À un équilibre où les deux prix sont égaux, et où tous achètent,
+$$p = c + \frac t{1 - \kappa} .$$
+:::
+
+::: {.proof}
+Les ventes du premier sont $N\,\big[\frac\kappa2 + (1 - \kappa)\big(\frac12 + \frac{p_2 - p_1}{2t}\big)\big]$. La dérivée de son profit par rapport à $p_1$, prise en $p_1 = p_2 = p$, est nulle si $\frac12 = (p - c)\,\frac{1 - \kappa}{2t}$.
+:::
+
+::: {#exm-rt-melange}
+## Un club à moitié captif
+
+Deux clubs de sport sont aux bouts d'une rue ; le trajet coûte $20\,d$. La moitié des clients ont un abonnement qu'ils ne peuvent plus quitter. Chaque client paierait $70$ de plus que le coût. Quelle est la marge ? Et sans captifs ?
+:::
+
+**Résolution.** $\frac{20}{0{,}5} = 40$. Sans captifs, $20$. (Avec une valeur de $70$, on a vérifié par le calcul que personne ne préfère s'écarter, même pour ne vendre qu'à ses captifs.)
+
+**Résultat.** La marge double, **pour tous**, y compris les nouveaux. Un client captif ne se nuit pas seulement à lui-même : il rend son vendeur moins pressé de baisser les prix.
+
+::: {#prp-rt-inegaux}
+## Le gros est plus cher, et recule
+
+Le premier vendeur a la part $\sigma$ des captifs, et l'autre $1 - \sigma$. À un équilibre où tous achètent,
+$$p_1 - p_2 \ =\ \frac{2\,t\,\kappa\,(2\sigma - 1)}{3\,(1 - \kappa)},$$
+et la moyenne des deux marges est encore $\dfrac t{1 - \kappa}$. Si $\sigma > \frac12$, le premier est plus cher, et attire moins de la moitié des nouveaux.
+:::
+
+::: {.proof}
+Les conditions du premier ordre sont $\kappa\,\sigma + (1 - \kappa)\big(\frac12 + \frac{p_2 - p_1}{2t}\big) = (p_1 - c)\,\frac{1 - \kappa}{2t}$, et la même pour l'autre, avec $1 - \sigma$ et les indices échangés. *La somme* donne $1 = (p_1 + p_2 - 2c)\,\frac{1 - \kappa}{2t}$. *La différence* donne $\kappa\,(2\sigma - 1) = (p_1 - p_2)\,\frac{3\,(1 - \kappa)}{2t}$.
+:::
+
+::: {#exm-rt-inegaux}
+## Sept abonnés sur dix
+
+Dans l'@exm-rt-melange, le premier club a $70\,\%$ des captifs. Quelles sont les marges ? Quelle part des nouveaux attire-t-il ? Et sa part totale ?
+:::
+
+**Résolution.** Écart : $\frac{2 \times 20 \times 0{,}5 \times 0{,}4}{3 \times 0{,}5} = 5{,}3$. Marges : $42{,}7$ et $37{,}3$. Part des nouveaux : $\frac12 - \frac{5{,}3}{40} = 36{,}7\,\%$. Part totale : $0{,}5 \times 70 + 0{,}5 \times 36{,}7 = 53{,}3\,\%$.
+
+**Résultat.** Le gros club vit sur ses anciens, le petit cherche des nouveaux. En une année, l'avance du premier fond de vingt points à trois (@fig-rt-parts). Un vendeur dominant qui perd des parts n'est pas forcément mal géré : il récolte.
+
+::: {#fig-rt-parts}
+
+```{=latex}
+\begin{tikzpicture}[x=1.9cm, y=0.145cm]
+  \draw[axe] (0,30) -- (4.6,30) node[right, etiq] {année}; \draw[axe] (0,30) -- (0,74) node[above, etiq] {part de marché};
+  \draw[grisA!60, line width=0.7pt, dashed] (0,50) -- (4.4,50);
+  \draw[draw=bleuA, line width=1.9pt] (0,70) -- (1,53.33) -- (2,50.56) -- (3,50.09) -- (4,50.02); \draw[draw=orangeA, line width=1.9pt] (0,30) -- (1,46.67) -- (2,49.44) -- (3,49.91) -- (4,49.98);
+  \foreach \x/\y in {0/70,1/53.33,2/50.56} \node[pt=bleuA, inner sep=2.4pt] at (\x,\y) {}; \foreach \x/\y in {1/46.67,2/49.44} \node[pt=orangeA, inner sep=2.4pt] at (\x,\y) {};
+  \node[etiq, anchor=east] at (-0.05,70) {$70\,\%$}; \node[etiq, anchor=east] at (-0.05,50) {$50\,\%$}; \node[etiq, anchor=south west] at (1.05,54) {$53{,}3\,\%$}; \node[etiq, anchor=north west] at (1.05,46) {$46{,}7\,\%$};
+  \foreach \x in {1,2,3,4} \node[etiq, anchor=north] at (\x,29.3) {$\x$}; \node[etiq, text=bleuA, anchor=west] at (0.35,65) {le gros}; \node[etiq, text=orangeA, anchor=west] at (0.42,36) {le petit};
+\end{tikzpicture}
+```
+
+Les parts des deux clubs, si, chaque année, la moitié des clients est captive et répartie comme les ventes de l'année précédente. Chaque club ne pense qu'à l'année en cours.
+
+:::
+
+Ce calcul suppose des vendeurs qui ne regardent pas plus loin que l'année. S'ils sont prévoyants, un client nouveau vaut plus que sa marge d'aujourd'hui, et la force de la section [-@sec-rt-attirer] revient, contre celle-ci. Klemperer juge que, le plus souvent, le coût de changement fait monter les prix [@Klemperer1995]. Des travaux plus récents trouvent aussi le contraire.
+
+## Rendre le départ facile {#sec-rt-depart}
+
+Faut-il limiter les frais de résiliation, imposer que l'on garde son numéro, obliger les imprimantes à accepter toutes les cartouches ? Les deux dernières sections paraissent répondre non, puis oui. Elles parlent de deux situations (@fig-rt-reduire).
+
+::: {#fig-rt-reduire}
+
+```{=latex}
+\begin{tikzpicture}[node distance=8mm and 15mm, font=\small]
+  \node[boite=grisA, text width=48mm] (a) {Faut-il réduire le coût\\ de changement ?};
+  \node[decision, below=of a] (b) {Les captifs paient-ils\\ le même prix que les autres ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Oui, sans hésiter :}\\ ils font monter le prix\\ de tout le monde};
+  \node[decision, below=of b] (c) {La rente est-elle rendue\\ aux nouveaux clients ?};
+  \node[boite=orangeA, text width=46mm, right=of c] (c1) {\textbf{Peu urgent :}\\ le total payé change peu.\\ Exiger la clarté};
+  \node[boite=vertA, text width=48mm, below=of c] (d) {\textbf{Oui :} prix d'entrée bloqué,\\ entente, ou vendeur seul :\\ la rente est gardée};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[left, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : faut-il rendre le départ plus facile ?
+
+:::
+
+::: {#exm-rt-depart}
+## Une loi sur les abonnements
+
+Dans l'@exm-rt-melange, une loi limite la durée des abonnements. La part des captifs passe de $50\,\%$ à $20\,\%$. Que gagnent les clients, s'ils sont cent ?
+:::
+
+**Résolution.** La marge passe de $40$ à $\frac{20}{0{,}8} = 25$. Chaque client gagne $15$.
+
+**Résultat.** $1\,500$ pour les clients, que perdent les deux clubs. La plupart de ceux qui y gagnent ne changeront pourtant **jamais** de club. Compter les départs mesure mal l'effet d'une telle loi : il suffit que l'on **puisse** partir.
+
+## Regards et données {#sec-rt-regards}
+
+::: {.donnees titre="Garder son numéro, en Algérie"}
+Changer d'opérateur mobile oblige à changer de numéro : c'est un coût de changement. Un décret exécutif du 11 mai 2021 crée un droit à la **portabilité**, et le régulateur en fixe les modalités par une décision du 27 juin 2021 [@DecretPortabilite2021; @ARPCEPortabilite2021].
+
+**Où en est-on ?** En août 2022, une nouvelle décision du régulateur parlait encore du lancement à venir [@ARPCEPortabilite2022]. En décembre 2024, son président l'annonçait pour « quelques mois » [@AlgerieEcoPortabilite2024]. À la date où nous écrivons, fin décembre 2026, nous n'avons pas trouvé de preuve de sa mise en service. **À vérifier avant d'en parler en cours.**
+
+**Lecture.** La @prp-rt-melange s'applique si les anciens et les nouveaux paient les mêmes prix. On attendrait alors des prix plus bas, **même pour ceux qui ne partiront pas**. La @prp-rt-inegaux ajoute que l'opérateur qui a le plus d'abonnés captifs a le plus à y perdre.
+
+**Prudence.** Un abonné peut avoir deux cartes, ce qui rend déjà le changement plus facile. Et le modèle n'a que deux vendeurs.
+:::
+
+::: {.donnees titre="Les numéros gratuits, aux États-Unis"}
+Une entreprise qui imprime son numéro d'appel gratuit sur ses camions ne veut pas en changer. Quand elle a pu le garder en changeant d'opérateur, qu'ont fait les prix ? Brian Viard trouve que les deux grands opérateurs les ont **baissés** [@Viard2007]. Les plus gros contrats ont baissé davantage : ces clients étaient sans doute les plus captifs.
+
+**Lecture.** C'est la section [-@sec-rt-anciens], avec un seul prix pour tous. **Prudence.** À Hong Kong, une étude sur la téléphonie mobile trouve aussi des prix plus bas après une mesure du même genre, mais un marché plus **concentré** : libres de bouger, les clients sont allés vers le plus grand réseau [@ShiChiangRhee2006]. Nous avons lu les résumés.
+:::
+
+::: {.donnees titre="Et le contraire"}
+Jean-Pierre Dubé, Günter Hitsch et Peter Rossi étudient des produits de supermarché, que l'on rachète par habitude [@DubeHitschRossi2009]. Ils estiment un modèle, puis le font tourner avec et sans cette habitude. Les prix sont plus **bas** quand elle existe, parfois de $18\,\%$.
+
+**Lecture.** C'est la section [-@sec-rt-attirer] : quand l'habitude est légère, attirer des clients l'emporte sur les exploiter. **Prudence.** Ce sont des simulations, et non des prix observés. Nous avons lu le résumé.
+:::
+
+::: {.donnees titre="Les étudiants prévoient-ils ?"}
+Un manuel acheté neuf se revend, sauf si une nouvelle édition paraît. Judith Chevalier et Austan Goolsbee ont suivi les ventes de manuels américains de 1997 à 2001 [@ChevalierGoolsbee2009]. Les étudiants se conduisent comme s'ils prévoyaient correctement les nouvelles éditions. Un éditeur ne gagnerait pas durablement à les rapprocher.
+
+**Lecture.** Le raisonnement de la voisine n'est pas une fiction de théoricien. Nous avons lu le résumé.
+:::
+
+::: {.critique titre="Des clients trop clairvoyants ?"}
+**Prévoir toute la suite.** Le @thm-rt-coase suppose que chaque client connaît la répartition des valeurs, la patience du vendeur, et refait tout le calcul. Si une part des clients achète sans réfléchir, le vendeur retrouve une partie de son pouvoir.
+
+**Aucun coût, aucun retard.** Changer un prix prend du temps, et une usine produit peu chaque jour. Tout ce qui **ralentit** le vendeur le protège.
+
+**De nouveaux clients.** Des gens naissent, et ont besoin d'une machine à coudre. Un flux de clients neufs, très intéressés, donne au vendeur une raison de garder un prix élevé.
+
+**Une réputation.** Celui qui vend dix produits l'un après l'autre a intérêt à ce qu'on le croie pour le suivant. *Théorie des jeux* (chapitre 10) a montré ce que vaut une réputation.
+:::
+
+## Sur ordinateur {#sec-rt-numerique}
+
+### Une date de plus, en remontant depuis la fin
+
+On part de la dernière date, et l'on remonte. À chaque pas, on cherche le meilleur prix, sachant ce que fera le vendeur ensuite. Tout est proportionnel au plus intéressé qui reste : il suffit de le prendre égal à $1$.
+
+```{r}
+#| label: rt-dates
+premier <- function(dates, d) {                # dates : nombre de dates
+  b <- 1; A <- 0                               # prix accepte : b * w'
+  for (k in seq_len(dates)) {
+    f <- function(x) (1 - x) * b * x + d * A * x^2
+    o <- optimize(f, c(0, 1), maximum = TRUE, tol = 1e-10)
+    A <- o$objective; prix <- b * o$maximum
+    b <- 1 - d + d * prix                      # il hesite : demain ?
+  }
+  c(prix = 100 * prix, profit = 1e4 * A)
+}
+round(sapply(c(1, 2, 3, 5, 10, 200), premier, d = .8), 1)
+# attendu : 50 2500 45 2250 41.3 2063.2 36.4 1822.1 32 1601.2 30.9 1545.1
+round(premier(3000, .99), 1)
+# attendu : 9.1 454.5
+```
+
+### Cent mille clients qui calculent, puis deux clubs
+
+Chaque client connaît la suite des prix du @thm-rt-coase, et choisit sa meilleure date.
+
+```{python}
+#| label: rt-clients
+import numpy as np
+
+d = .8
+b = (1 - d)**.5
+prix = 100 * b / (1 + b)**np.arange(1, 41)     # la suite des prix
+esc = d**np.arange(40)                         # ce que vaut chaque date
+
+v = np.linspace(0, 100, 100_001)               # les clients
+gain = esc * (v[:, None] - prix)               # une ligne par client
+date = gain.argmax(axis=1)
+achete = gain.max(axis=1) > 0
+recu = np.where(achete, esc[date] * prix[date], 0)
+print(np.round(prix[:3], 1), round(float(100 * recu.mean()), 1))
+# attendu : 30.9 21.4 14.8 1545.1
+print([round(float(np.mean(achete & (date == k))), 3) for k in range(3)])
+# attendu : 0.309 0.214 0.148
+
+# deux clubs : meilleurs prix contre l'autre, annee apres annee
+def annee(s, kappa=.5, t=20.0):                # s : part du premier
+    m = n = t
+    for k in range(200):                       # sommets des deux paraboles
+        m = (t + n) / 2 + t * kappa * s / (1 - kappa)
+        n = (t + m) / 2 + t * kappa * (1 - s) / (1 - kappa)
+    nouveaux = .5 + (n - m) / (2 * t)
+    return m, n, kappa * s + (1 - kappa) * nouveaux
+
+s = .7
+for k in range(3):
+    m, n, s = annee(s)
+    print(round(m, 1), round(n, 1), round(100 * s, 1))
+# attendu : 42.7 37.3 53.3 ; 40.4 39.6 50.6 ; 40.1 39.9 50.1
+```
+
+**Ce que montrent les nombres.** En remontant depuis la fin, on retrouve $50$, puis $45$, et l'on s'approche de $30{,}9$, le prix du théorème, sans avoir utilisé sa formule. Les clients simulés achètent bien par vagues, des plus intéressés aux moins intéressés, et le vendeur reçoit $1\,545$. Quant aux clubs, leurs prix se rejoignent en trois ans.
+
+## Synthèse {#sec-rt-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Bien durable** : demain, le vendeur baissera son prix pour ceux qui restent. Les clients le savent, et attendent.
+- **Deux dates** : $45$ puis $37{,}5$, au lieu de $50$. Une occasion de plus lui fait du tort.
+- **S'il pouvait s'engager**, il garderait un prix unique, $\frac V2$. Il souffre de ne pas être cru.
+- **Conjecture de Coase** : le premier prix est $\frac{\beta V}{1 + \beta}$, avec $\beta = \sqrt{1 - \delta}$. S'il peut changer de prix très vite, il n'a plus aucun pouvoir.
+- **Sortir du piège** : louer, rembourser la différence, limiter la série.
+- **Attirer, puis faire payer** : la rente sur les clients captifs est rendue d'avance. Le premier prix peut être sous le coût.
+- **Un seul prix pour tous** : les captifs font monter le prix de tout le monde, $\frac t{1 - \kappa}$.
+- **Le gros** vit sur ses anciens clients, et recule.
+:::
+
+La @fig-rt-demonstrations montre l'ordre des démonstrations, et le @tbl-rt-methodes rassemble les méthodes.
+
+::: {#fig-rt-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Les plus intéressés}\\ d'abord};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Deux dates}};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Une seule promesse}};
+  \node[boite=rougeA, text width=37mm, below=of a1] (a2) {\textbf{La conjecture}\\ de Coase};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Louer}};
+  \node[boite=vertA, text width=37mm, below=of c1] (c2) {\textbf{Rembourser}};
+  \node[boite=orangeA, text width=37mm, below=of a2] (a3) {\textbf{La rente rendue}};
+  \node[boite=violetA, text width=37mm, below=of b2] (b3) {\textbf{Plus de captifs},\\ plus de marge};
+  \node[boite=violetA, text width=37mm, below=of c2] (c3) {\textbf{Le gros recule}};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (a1) -- (a2); \draw[fleche] (b3) -- (c3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les résultats sans flèche se démontrent directement.
+
+:::
+
+```{=latex}
+\needspace{14\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Acheter, ou attendre ? | Comparer $v - p$ et $\delta\,(v - p')$ (@exm-rt-demain) | `argmax()` |
+| Quels prix, pour deux dates ? | Remonter depuis la fin (@exm-rt-deux) | `premier(2, d)` |
+| Sans dernière date ? | $\beta = \sqrt{1 - \delta}$ (@exm-rt-coase) | `premier(200, d)` |
+| Quel loyer ? | $(1 - \delta)\,\frac V2$ (@exm-rt-louer) | une multiplication |
+| Quel prix d'appel ? | $c + t - \mu$ (@exm-rt-cartouche) | une soustraction |
+| Quelle marge, avec des captifs ? | $\frac t{1 - \kappa}$ (@exm-rt-melange) | `annee()` |
+
+: Méthodes du chapitre {#tbl-rt-methodes}
+
+::: {.passerelles}
+- ***Théorie des jeux*, chapitre 5.** Raisonner depuis la fin, et les menaces que l'on ne croit pas.
+- ***Théorie des jeux*, chapitre 7.** Négocier : la patience y joue le même rôle.
+- ***Théorie des jeux*, chapitre 10.** Une réputation : une autre façon de se faire croire.
+- **Chapitre 2.** La rue, que l'on retrouve avec des clients captifs.
+- **Chapitre 4.** Des clients captifs parce qu'ils ignorent l'autre vendeur.
+- **Chapitre 6.** Barrer la route : des clients captifs ferment la porte aux nouveaux venus.
+- **Chapitre 7.** Chasser : comment distinguer un prix d'appel d'un prix d'attaque ?
+:::
+
+**Retour au problème.** *Un vendeur peut-il être son propre concurrent ?* L'artisan l'est. Rien ne l'empêche de baisser son prix demain, et c'est justement ce qui le ruine. Il lui faudrait moins de liberté : un contrat, un moule brisé, une machine louée. Le marchand d'en face semble plus malin. Mais, s'il a un rival, le cadeau qu'il fait aujourd'hui vaut tout ce qu'il reprendra demain. L'un ne peut pas vendre cher, l'autre ne peut pas garder ce qu'il prend. Dans les deux cas, c'est le lendemain qui fixe le prix du jour.
+
+## Questions de compréhension {#sec-rt-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Un monopole peut toujours vendre au prix de monopole. »
+
+*Réponse.* Faux, si le bien dure et si le vendeur peut baisser son prix plus tard (@thm-rt-coase).
+
+**Question 2.** « Pouvoir changer ses prix plus vite est un avantage pour le vendeur. »
+
+*Réponse.* Faux. Dans ce modèle, plus il peut les changer vite, moins il gagne (@exm-rt-vite).
+
+**Question 3.** « La garantie de remboursement de la différence est un cadeau au client. »
+
+*Réponse.* Faux. Elle permet au vendeur de garder un prix élevé, parce qu'elle rend la baisse coûteuse (@prp-rt-rembourser).
+
+**Question 4.** « Vendre une imprimante sous son coût prouve que l'on veut ruiner ses rivaux. »
+
+*Réponse.* Faux. C'est ce que fait la concurrence quand chaque client rapportera une rente (@thm-rt-attirer).
+
+**Question 5.** « Les clients captifs ne nuisent qu'à eux-mêmes. »
+
+*Réponse.* Faux. Avec un seul prix pour tous, ils font monter la marge payée par les autres (@prp-rt-melange).
+
+**Question 6.** « Peu de clients ont changé d'opérateur : la loi qui facilite le départ n'a servi à rien. »
+
+*Réponse.* Faux. Les prix peuvent avoir baissé pour ceux qui restent (@exm-rt-depart).
+
+## Exercices corrigés {#sec-rt-exercices}
+
+Tous les nombres sont fictifs, sauf mention d'une source. « La machine » est le bien de l'exemple principal : $N = 100$, $V = 100$, $\delta = 0{,}8$. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Acheter, ou attendre
+
+::: {#exr-rt-01}
+## Les soldes
+
+Un manteau vaut $80$ pour vous. Il coûte $50$ aujourd'hui, et coûtera $30$ dans un mois. Votre patience est $\delta = 0{,}9$. Achetez-vous ? À partir de quelle valeur faut-il acheter tout de suite ?
+:::
+
+**Solution.** Aujourd'hui : $30$. Dans un mois : $0{,}9 \times 50 = 45$. Il faut attendre. Acheter tout de suite demande $v - 50 > 0{,}9\,(v - 30)$, soit $0{,}1\,v > 23$ : $v > 230$.
+
+::: {#exr-rt-02}
+## Le client qui hésite
+
+La machine coûte $45$, puis $37{,}5$. Quelle est la valeur du client qui hésite ? Que gagne-t-il ?
+:::
+
+**Solution.** $w - 45 = 0{,}8\,(w - 37{,}5)$, soit $0{,}2\,w = 15$ : $w = 75$. Il gagne $30$, aujourd'hui ou demain.
+
+::: {#exr-rt-03}
+## Des clients pressés
+
+Il n'y a que deux dates, et $\delta = 0{,}5$. Calculer les prix de la machine et le profit. Comparer avec $\delta = 0{,}8$. Pour quelle patience le profit est-il le plus bas ?
+:::
+
+**Solution.** $w = 100 \times \frac{1{,}5}{2{,}5} = 60$ ; les prix sont $45$ et $30$ ; le profit est $10\,000 \times \frac{2{,}25}{10} = 2\,250$, le même qu'avec $0{,}8$. La fraction $\frac{(2 - \delta)^2}{4 - 3\delta}$ a une dérivée du signe de $-2(4 - 3\delta) + 3(2 - \delta) = 3\delta - 2$ : le minimum est en $\delta = \frac23$, où le profit vaut $2\,222$. Si les clients sont très pressés, ils n'attendent pas. S'ils sont très patients, le vendeur l'est aussi, et ne vend presque rien le premier jour.
+
+::: {#exr-rt-04}
+## Une autre ville
+
+Il y a deux dates, $300$ clients, $V = 60$ et $\delta = 0{,}8$. Calculer les prix et le profit.
+:::
+
+**Solution.** $w = 45$, $p_0 = 27$, $p_1 = 22{,}5$. Profit : $18\,000 \times 0{,}225 = 4\,050$. Les prix sont proportionnels à $V$, et ne dépendent pas de $N$.
+
+::: {#exr-rt-05}
+## Trois dates
+
+Avec trois dates, trouver le premier prix de la machine et le profit. On utilisera la @prp-rt-deux pour les deux dernières.
+:::
+
+**Solution.** Si le plus intéressé qui reste après la première date est $w$, le prix suivant est $0{,}45\,w$, et la suite rapporte $0{,}225\,w^2$. Celui qui hésite donne $p_0 = w - 0{,}8\,(w - 0{,}45\,w) = 0{,}56\,w$. Le profit est $0{,}56\,w\,(100 - w) + 0{,}18\,w^2 = 56\,w - 0{,}38\,w^2$, maximal en $w = 73{,}7$. Donc $p_0 = 41{,}3$, et le profit est $2\,063$.
+
+### S'engager
+
+::: {#exr-rt-06}
+## Une mauvaise annonce
+
+Le vendeur de la machine annonce $60$ aujourd'hui et $40$ demain, puis plus rien, et on le croit. Qui achète ? Que gagne-t-il ? Est-ce conforme au @thm-rt-jurer ?
+:::
+
+**Solution.** Acheter à $60$ demande $v - 60 > 0{,}8\,(v - 40)$, soit $v > 140$ : personne. Tous ceux dont la valeur dépasse $40$ achètent demain. Il gagne $0{,}8 \times 40 \times 60 = 1\,920$, moins que $2\,500$.
+
+::: {#exr-rt-07}
+## Moitié moins de profit
+
+Sans dernière date, pour quelle patience le vendeur de la machine gagne-t-il exactement la moitié de $2\,500$ ?
+:::
+
+**Solution.** $5\,000 \times \frac\beta{1 + \beta} = 1\,250$ donne $\frac\beta{1 + \beta} = \frac14$, donc $\beta = \frac13$ et $\delta = 1 - \frac19 = 0{,}889$.
+
+::: {#exr-rt-08}
+## Trois quarts
+
+Sans dernière date, $\delta = 0{,}75$ et $V = 100$. Calculer les deux premiers prix, le profit, et la part des clients qui restent après trois dates.
+:::
+
+**Solution.** $\beta = 0{,}5$. Le premier prix est $\frac{50}{1{,}5} = 33{,}3$, le second $22{,}2$. Profit : $5\,000 \times \frac13 = 1\,667$. À chaque date, il reste les deux tiers : après trois dates, $\frac8{27} = 29{,}6\,\%$.
+
+::: {#exr-rt-09}
+## Plus vite encore
+
+Même question que l'@exr-rt-08 pour le premier prix et le profit, si $\delta = 0{,}96$. Que faudrait-il pour que le premier prix tombe à $5$ ?
+:::
+
+**Solution.** $\beta = 0{,}2$ : premier prix $16{,}7$, profit $833$. Pour un prix de $5$ : $\frac\beta{1 + \beta} = 0{,}05$, donc $\beta = \frac1{19}$ et $\delta = 1 - \frac1{361} = 0{,}997$.
+
+::: {#exr-rt-10}
+## La patience du petit client
+
+Sans dernière date, à quelle date achète un client pour qui la machine vaut $20$ ? À quel prix ?
+:::
+
+**Solution.** Les seuils sont $100$ divisé par les puissances de $1{,}447$ : $69{,}1$ à la date $0$, puis $47{,}7$, $33{,}0$, $22{,}8$ et $15{,}8$. Il achète quand le seuil passe sous $20$ : à la date $4$, au prix $0{,}447 \times 15{,}8 = 7{,}05$. À la première date, le prix était $30{,}9$.
+
+::: {#exr-rt-11}
+## La gravure
+
+Une gravure vaut de $0$ à $100$ pour cent amateurs, à parts égales. Imprimer ne coûte rien. L'artiste peut briser sa planche après $k$ tirages, tous vendus le même jour. Combien doit-il en tirer ? Que gagne-t-il à la briser **devant témoins** ?
+:::
+
+**Solution.** Avec $k$ tirages, le prix est $100 - k$, et la recette $k\,(100 - k)$, maximale pour $k = 50$ : $2\,500$. S'il garde sa planche, il est dans la situation du @thm-rt-coase, et gagne $1\,545$ si $\delta = 0{,}8$. Briser la planche vaut $955$, à condition que tout le monde le sache.
+
+::: {#exr-rt-12}
+## Calculer un loyer
+
+Un bien vaut de $0$ à $200$ pour ses clients, et $\delta = 0{,}9$. Quel loyer par date un monopole demande-t-il ? Combien gagne-t-il par client de la ville, en tout ?
+:::
+
+**Solution.** $0{,}1 \times 100 = 10$ par date. La moitié des clients louent : $5$ par client et par date, soit $\frac5{0{,}1} = 50$ en tout. C'est bien $\frac V4$.
+
+::: {#exr-rt-13}
+## Fait pour ne pas durer
+
+La machine coûte maintenant $2$ à fabriquer. Le vendeur peut la faire durer toujours, ou une seule date, pour le même coût de $2$. Il ne peut pas louer, et n'a pas de dernière date. Comparer son profit avec les deux modèles. Lequel est le meilleur pour la société ?
+:::
+
+**Solution.** *Durable.* On raisonne sur les valeurs nettes du coût, de $0$ à $98$ : le profit est $98^2 \times \frac12 \times 0{,}309 = 1\,484$. *Une seule date.* Chaque date, elle vaut $0{,}2\,v$. Au prix $p$, on vend $100 - 5p$ machines ; $(p - 2)(100 - 5p)$ est maximal en $p = 11$, et vaut $405$. En tout, $\frac{405}{0{,}2} = 2\,025$. Il choisit la machine fragile. Elle demande pourtant $2$ à chaque date, soit $10$ en tout par client servi, là où la durable coûterait $2$ une fois pour toutes. Un bien fragile est ici une façon coûteuse de louer.
+
+::: {#exr-rt-14}
+## Jusqu'où rembourser ?
+
+Dans l'@exm-rt-rembourser, la garantie ne rembourse que la **moitié** de la différence. Le vendeur, le lendemain, baisse-t-il son prix ? À combien ?
+:::
+
+**Solution.** En descendant à $q$, il gagne $(50 - q)\,q$ et rend $50 \times \frac{50 - q}2$ : au total $(50 - q)(q - 25)$, maximal en $q = 37{,}5$, où cela vaut $156$. Oui, il baisse. Les clients le prévoient, et la garantie perd une grande partie de son effet.
+
+### Attirer et retenir
+
+::: {#exr-rt-15}
+## Un compte en banque
+
+Deux banques sont aux bouts d'une rue ; le trajet coûte $15\,d$. Ouvrir un compte coûte $20$ à la banque. Chaque client laissera ensuite $25$ de marge, en dinars d'aujourd'hui. Quel est le prix d'ouverture ? Combien gagne chaque banque, pour $100$ clients ?
+:::
+
+**Solution.** $20 + 15 - 25 = 10$. Profit : $\frac{100 \times 15}2 = 750$, comme sans la marge à venir.
+
+::: {#exr-rt-16}
+## Douze cartouches
+
+Une imprimante coûte $100$. Chaque client achètera douze cartouches, sur lesquelles le vendeur gagne $10$ (on néglige l'attente). $t = 30$. Quel est le prix de l'imprimante ? Une loi impose que les cartouches soient compatibles, et leur marge tombe à $2$. Que devient ce prix ?
+:::
+
+**Solution.** $100 + 30 - 120 = 10$. Avec la loi, la rente est de $24$, et le prix $106$. Le client paie $96$ de plus aujourd'hui, et $96$ de moins ensuite. Celui qui imprime **peu** y perd, celui qui imprime beaucoup y gagne : avant la loi, le second payait l'imprimante du premier.
+
+::: {#exr-rt-17}
+## Gratuit, et après ?
+
+Dans la même rue, $c = 10$, $t = 10$ et $\mu = 30$ ; il y a $100$ clients. Un prix négatif est impossible. Que se passe-t-il ? Combien gagnent les vendeurs ?
+:::
+
+**Solution.** La formule donnerait $-10$. Chacun demande $0$. (Partant de $0$, monter d'un dinar rapporte $\frac12$ par client, et fait perdre $\frac{1}{20}$ de client qui en vaut $20$ : on n'y gagne pas.) Chacun gagne $50 \times (30 - 10) = 1\,000$, au lieu de $500$. Une partie de la rente est gardée. Un service gratuit n'est pas toujours la preuve d'une forte concurrence : elle s'arrête à zéro.
+
+::: {#exr-rt-18}
+## Des clients distraits
+
+Dans l'@exm-rt-cartouche, les clients ne pensent pas aux cartouches quand ils achètent. Le prix de l'imprimante change-t-il ? Et si un seul des deux vendeurs vendait ses cartouches au prix coûtant ?
+:::
+
+**Solution.** Il ne change pas : que les clients y pensent ou non, la suite coûte la même chose chez les deux, et ne compte pas dans leur choix. Mais le vendeur honnête, lui, ne peut pas vendre son imprimante à $18$. Il doit **faire savoir** que ses cartouches sont moins chères. Si les clients n'écoutent pas, il perd contre l'autre. La distraction ne nuit pas quand tous font pareil ; elle empêche celui qui voudrait faire mieux.
+
+::: {#exr-rt-19}
+## Calculer des marges
+
+Rue, trajet $20\,d$. Calculer la marge si $20\,\%$ des clients sont captifs, puis $75\,\%$.
+:::
+
+**Solution.** $\frac{20}{0{,}8} = 25$ et $\frac{20}{0{,}25} = 80$. Le second cas suppose des clients prêts à payer beaucoup ; et il faudrait vérifier qu'aucun vendeur ne préfère se contenter de ses captifs.
+
+::: {#exr-rt-20}
+## Quatre-vingts pour cent
+
+Rue, trajet $12\,d$ ; $40\,\%$ des clients sont captifs, dont $80\,\%$ chez le premier vendeur. Calculer les marges, la part des nouveaux que prend le premier, et sa part totale.
+:::
+
+**Solution.** Moyenne : $\frac{12}{0{,}6} = 20$. Écart : $\frac{2 \times 12 \times 0{,}4 \times 0{,}6}{3 \times 0{,}6} = 3{,}2$. Marges : $21{,}6$ et $18{,}4$. Nouveaux : $\frac12 - \frac{3{,}2}{24} = 36{,}7\,\%$. En tout : $0{,}4 \times 80 + 0{,}6 \times 36{,}7 = 54\,\%$.
+
+::: {#exr-rt-21}
+## Trois ans plus tard
+
+On note $e$ l'avance du premier vendeur au-dessus de $\frac12$. Montrer que, dans les conditions de la @fig-rt-parts, elle est multipliée chaque année par $\frac\kappa3$.
+:::
+
+**Solution.** Avec $\sigma = \frac12 + e$, l'écart des prix est $\frac{4\,t\,\kappa\,e}{3(1 - \kappa)}$, et la part des nouveaux $\frac12 - \frac{2\,\kappa\,e}{3(1 - \kappa)}$. La part totale est $\kappa\big(\frac12 + e\big) + (1 - \kappa)\frac12 - \frac{2\kappa e}3 = \frac12 + \frac{\kappa\,e}3$. Avec $\kappa = 0{,}5$, l'avance est divisée par six chaque année : $20$, $3{,}3$, puis $0{,}6$ point.
+
+::: {#exr-rt-22}
+## Combien vaut la liberté ?
+
+Dans l'@exm-rt-depart, combien chaque club perd-il ? Jusqu'à quel coût par client la loi vaut-elle la peine, pour les clients ? Et pour l'ensemble ?
+:::
+
+**Solution.** Chaque club passe de $2\,000$ à $1\,250$ : il perd $750$. Les clients y gagnent si la loi coûte moins de $15$ par personne. Pour l'ensemble, le gain des uns est la perte des autres : tant que tous achètent, le total ne change pas, et la loi ne crée rien. Elle fait passer de l'argent des clubs aux clients.
+
+::: {#exr-rt-23}
+## Une offre réservée aux nouveaux
+
+Dans l'@exm-rt-melange, les clubs peuvent maintenant demander un prix différent aux anciens et aux nouveaux. Les anciens accepteraient une marge de $50$. Quelles sont les marges ? La marge moyenne ? Qui gagne, qui perd ?
+:::
+
+**Solution.** Aux nouveaux, la marge est $20$, comme sans captifs. Aux anciens, $50$. En moyenne, $35$ au lieu de $40$. Les nouveaux gagnent $20$, les anciens perdent $10$, et les clubs perdent $5$ par client. L'offre « réservée aux nouveaux » irrite les anciens, avec raison. L'interdire ferait pourtant payer davantage les clients, tous ensemble.
+
+::: {#exr-rt-24}
+## Synthèse : vendre un logiciel, ou l'abonnement
+
+Un éditeur est seul. Son logiciel ne coûte rien à copier, et dure toujours. Pour $1\,000$ clients, il vaut de $0$ à $200$, à parts égales. Une date est un an, et $\delta = 0{,}8$. Tous les nombres sont fictifs.
+
+1. S'il pouvait promettre un prix pour toujours, lequel choisirait-il ? Que gagnerait-il ?
+2. Personne ne le croit. Calculer son premier prix et son profit.
+3. Il passe à l'abonnement. Quel tarif annuel ? Quel profit ?
+4. Avec l'abonnement, que gagnent les clients ? On admet qu'avec la vente sans promesse, ils gagnent $53\,647$ en tout.
+5. L'éditeur écrit : « L'abonnement permet à plus de gens d'utiliser le logiciel. » Est-ce vrai ici ?
+6. Une association demande l'interdiction de l'abonnement. Répondre en trois phrases.
+:::
+
+**Solution.** *1.* $100$ ; $500$ clients, donc $50\,000$.
+
+*2.* Premier prix : $200 \times 0{,}309 = 61{,}8$. Profit : $100\,000 \times 0{,}309 = 30\,902$.
+
+*3.* $0{,}2 \times 100 = 20$ par an ; $500$ abonnés, $10\,000$ par an, soit $50\,000$ en tout.
+
+*4.* L'abonné de valeur $v$ gagne $v - 100$ sur toute la durée. En tout, $500$ abonnés à $50$ en moyenne : $25\,000$. C'est moins de la moitié des $53\,647$.
+
+*5.* Non. L'abonnement garde $500$ clients pour toujours. Avec la vente, le prix baisse d'année en année, et presque tous finissent par acheter.
+
+*6.* « L'abonnement permet surtout à l'éditeur de ne plus être son propre concurrent : il y gagne $19\,098$, et les clients y perdent $28\,647$. Mais notre calcul suppose un logiciel qui ne change jamais ; si l'abonnement paie des mises à jour utiles, il faut les compter. Plutôt que de l'interdire, on peut obliger l'éditeur à proposer aussi la vente. »
+
+::: {#fig-rt-logiciel}
+
+```{=latex}
+\begin{tikzpicture}[x=0.098cm, y=1cm]
+  \foreach \v/\l in {0/0,25/{25\,000},50/{50\,000},75/{75\,000},100/{100\,000}} {\draw[grisA!30, line width=0.4pt] (\v,-0.45) -- (\v,1.45); \node[etiq, anchor=north] at (\v,-0.48) {$\l$};}
+  \fill[vertA!50] (0,0.75) rectangle (53.65,1.25); \fill[bleuA!50] (53.65,0.75) rectangle (84.55,1.25); \draw (0,0.75) rectangle (84.55,1.25);
+  \fill[vertA!50] (0,-0.25) rectangle (25,0.25); \fill[bleuA!50] (25,-0.25) rectangle (75,0.25); \draw (0,-0.25) rectangle (75,0.25);
+  \node[etiq, anchor=east] at (-1.5,1) {vente}; \node[etiq, anchor=east] at (-1.5,0) {abonnement};
+  \node[etiq] at (26.8,1) {clients : $53\,647$}; \node[etiq] at (69,1) {éditeur : $30\,902$}; \node[etiq] at (12.5,0) {$25\,000$}; \node[etiq] at (50,0) {$50\,000$};
+\end{tikzpicture}
+```
+
+Ce que chacun gagne, selon la formule. Le plus grand gain possible serait de $100\,000$. Les nombres sont fictifs.
+
+:::
+
+**Interprétation.** Le total baisse aussi, de $84\,549$ à $75\,000$ (@fig-rt-logiciel) : des clients qui auraient acheté un jour restent sans logiciel. Le passage à l'abonnement est souvent présenté comme une affaire de technique, ou de commodité. C'est aussi une réponse à un vieux problème : comment ne pas se faire concurrence à soi-même ?
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-rt-25}
+## Au même point
+
+$\delta = 0{,}5$, $v = 60$. Le prix est $40$ aujourd'hui et $20$ demain. Que faire ?
+:::
+
+*Réponse.* C'est égal : $20$ dans les deux cas.
+
+::: {#exr-rt-26}
+## Une racine simple
+
+$\delta = 0{,}91$, $V = 100$, sans dernière date. Quel est le premier prix ?
+:::
+
+*Réponse.* $\beta = 0{,}3$, donc $23{,}1$.
+
+::: {#exr-rt-27}
+## Une promesse crue
+
+$V = 80$. Quel prix unique annoncer ?
+:::
+
+*Réponse.* $40$.
+
+::: {#exr-rt-28}
+## Un appareil de sport
+
+$c = 40$, $t = 10$, $\mu = 25$. Quel est le prix d'appel ?
+:::
+
+*Réponse.* $25$.
+
+::: {#exr-rt-29}
+## Un tiers de captifs
+
+Rue, trajet $12\,d$, $\kappa = \frac13$. Quelle marge ?
+:::
+
+*Réponse.* $18$.
+
+::: {#exr-rt-30}
+## L'avance fond
+
+$\kappa = 0{,}6$ ; le premier vendeur a $70\,\%$ du marché. Combien l'année suivante, dans les conditions de l'@exr-rt-21 ?
+:::
+
+*Réponse.* $54\,\%$.
+
+::: {#exr-rt-31}
+## Combien de temps ?
+
+Sans dernière date, $\delta = 0{,}75$. Après combien de dates reste-t-il moins de $10\,\%$ des clients ?
+:::
+
+*Réponse.* Six : $\big(\frac23\big)^6 = 8{,}8\,\%$.
+
+::: {#exr-rt-32}
+## Programmer la patience
+
+Avec la fonction `premier`, trouver le premier prix pour $\delta = 0{,}96$ et mille dates. Comparer à l'@exr-rt-09.
+:::
+
+*Réponse.* $16{,}7$ : le même.
