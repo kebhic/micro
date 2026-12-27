@@ -1,0 +1,1149 @@
+# Manquer {#sec-mq}
+
+```{r}
+#| label: mq-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Au bout d'une route, il y a deux maisons. Dans la première, une femme a du blé et de l'huile. Elle ne mange pas de pain. Dans la seconde, un homme n'a que du blé.
+
+Il frappe chez elle un matin, avec un sac. « Combien d'huile pour ça ? — J'ai déjà un sac pareil, dit-elle, et je ne sais qu'en faire. — Alors, la moitié d'un verre. — Pour quoi faire ? Rendez-moi plutôt service : prenez le mien. »
+
+Il rentre avec deux sacs de blé, et rien pour cuire son pain. Quel était le prix du blé, ce matin-là ? Il y pense longtemps. Un prix, il lui semble qu'il n'y en avait pas.
+
+::: {.enonce titre="Le problème du chapitre"}
+Quand une économie n'a-t-elle aucun prix d'équilibre ?
+:::
+
+*Mathématiques 3* a démontré qu'un équilibre existe. Le théorème demande que **chacun possède un peu de tout**. Presque personne n'est dans ce cas. Un livre sur l'équilibre général doit donc commencer par là : que reste-t-il du théorème, quand on lui retire cette hypothèse ?
+
+Une idée guide tout le chapitre. L'équilibre ne disparaît pas parce que quelqu'un est pauvre. Il disparaît quand un prix tombe à zéro **et** que ce prix faisait tout le revenu de quelqu'un. La @fig-mq-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, théorème ou corollaire est démontré. L'existence d'un équilibre quand chacun possède un peu de tout vient de *Mathématiques 3*, théorème 9.8 : c'est la seule chose empruntée. On raisonne sur des économies d'**échange**, sauf à la section [-@sec-mq-autres].
+
+**Outils mathématiques.** Des suites bornées, dont on extrait une suite qui converge ; des fonctions continues.
+
+**Lettres.** Ici, $h$ est une personne, $i$ un bien. $\omega^h$ (« oméga ») est ce que $h$ possède au départ, $x^h$ ce qu'elle consomme, $u^h$ son utilité. $p$ est la liste des prix, et $m^h = p \cdot \omega^h$ le revenu de $h$. $\Delta$ est l'ensemble des prix positifs ou nuls, de somme $1$.
+
+**Ce que l'on suppose connu.** L'équilibre et la loi de Walras (*Microéconomie 2*, chapitre 9), le théorème d'existence (*Mathématiques 3*, chapitre 9).
+
+::: {#fig-mq-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-mq-tout} Un peu}\\ de tout};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-mq-ble}, \ref*{sec-mq-saut} Du blé,}\\ et un saut};
+  \node[boite=orangeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-mq-presque} Presque}\\ un équilibre};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-mq-vrai} Du presque}\\ au vrai};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-mq-autres} D'autres}\\ façons de manquer};
+  \node[boite=bleuA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-mq-vivre} Exister,}\\ ou vivre ?};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1874" lieu="Lausanne"}
+Léon Walras écrit autant d'équations que de prix à trouver, et cherche comment le marché les résout [@Walras1874].
+:::
+
+::: {.jalon an="1935" lieu="Vienne"}
+Dans le séminaire de Karl Menger, le banquier Karl Schlesinger remarque que la demande décide si un bien est rare ou gratuit. Abraham Wald en tire une première preuve d'existence [@Wald1935 ; @SchlesingerNotice].
+:::
+
+::: {.jalon an="1951" lieu="Berkeley"}
+Kenneth Arrow signale un cas où « dépenser le moins possible » et « choisir le mieux possible » ne veulent plus dire la même chose [@Arrow1951Welfare ; @Hammond1991].
+:::
+
+::: {.jalon an="1954" lieu="dans Econometrica"}
+Arrow et Gérard Debreu démontrent l'existence d'un équilibre. Leur premier théorème demande que chacun ait un peu de chaque bien à vendre. Le second se contente d'un travail utile [@ArrowDebreu1954].
+:::
+
+::: {.jalon an="1959" lieu="dans Econometrica"}
+Lionel McKenzie remplace cette hypothèse par une autre, sur l'économie entière : chaque groupe a quelque chose que l'autre désire [@McKenzie1959].
+:::
+
+::: {.jalon an="1971" lieu="San Francisco"}
+Arrow et Frank Hahn publient *General Competitive Analysis*, et relient les gens par ce qu'ils possèdent et ce qu'ils désirent [@ArrowHahn1971].
+:::
+
+::: {.sources}
+L'article d'Arrow et Debreu a été consulté pour ses hypothèses, celui de Hammond en grande partie ; les autres textes sont cités d'après leur notice, ou d'après ceux qui les commentent. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Un peu de tout {#sec-mq-tout}
+
+::: {#def-mq-economie}
+## Économie d'échange, équilibre
+
+Une **économie d'échange** a $n$ biens et $H$ personnes. La personne $h$ possède $\omega^h$, une liste de $n$ quantités positives ou nulles, et a une utilité $u^h$. Chaque bien existe : quelqu'un en possède.
+
+Des prix $p \in \Delta$ et des paniers $x^h$ forment un **équilibre** si :
+
+1. $x^h$ est le meilleur panier de $h$, parmi ceux qui coûtent au plus $m^h = p \cdot \omega^h$ ;
+2. on ne consomme pas plus que ce qui existe, et un bien dont il reste une partie est gratuit.
+
+Seul compte le **rapport** des prix. On peut donc aussi fixer à $1$ un prix positif, au lieu de la somme.
+:::
+
+Le théorème de *Mathématiques 3* a trois hypothèses sur les personnes.
+
+| | Hypothèse | En mots |
+|:--:|:---------------------------------------------------|:-----------------------------------|
+| (C1) | $u^h$ est continue ; aller vers un panier préféré, c'est déjà y gagner | les mélanges ne déplaisent pas |
+| (C2) | pour tout panier, il y en a un meilleur | personne n'est comblé |
+| (C3) | $\omega^h_i > 0$ pour chaque bien $i$ | chacun possède un peu de tout |
+
+: Les hypothèses du théorème d'existence, pour l'échange {#tbl-mq-hypotheses}
+
+Les deux premières du @tbl-mq-hypotheses parlent des goûts. On les garde jusqu'à la section [-@sec-mq-autres]. La troisième parle de ce que l'on possède, et elle est fausse partout. Un boulanger n'a pas d'avion.
+
+::: {#exm-mq-duo}
+## Personne n'a de tout, et tout va bien
+
+A possède $10$ sacs de blé, B $40$ litres d'huile. Tous deux ont l'utilité $\sqrt x + \sqrt y$, où $x$ est le blé et $y$ l'huile. L'huile vaut $1$. Quel est le prix $p$ du blé ?
+:::
+
+**Résolution.** Avec un revenu $m$, le meilleur panier vérifie $\frac{\sqrt y}{\sqrt x} = p$, donc $y = p^2 x$, et $x = \frac m{p\,(1 + p)}$. A a le revenu $10p$, B le revenu $40$. Le marché du blé demande $\frac{10p + 40}{p\,(1 + p)} = 10$, soit $10\,p^2 = 40$, donc $p = 2$. A consomme $3{,}3$ de blé et $13{,}3$ d'huile, B $6{,}7$ et $26{,}7$.
+
+**Résultat.** L'hypothèse (C3) est fausse deux fois, et l'équilibre existe. Elle **suffit**, elle n'est pas nécessaire. Il faut chercher ce qu'elle protégeait.
+
+## Celui qui n'a que du blé {#sec-mq-ble}
+
+Revenons aux deux maisons. A possède $10$ sacs de blé et $10$ litres d'huile, et son utilité est $u^A = y$ : elle ne veut que de l'huile. B possède $10$ sacs de blé, et rien d'autre. Son utilité est $u^B = x + 2\sqrt y$ : il aime les deux. C'est l'**exemple principal** du chapitre.
+
+::: {#exm-mq-essais}
+## Deux prix essayés
+
+L'huile vaut $1$. Que se passe-t-il si le blé vaut $1$ ? S'il vaut $0{,}1$ ?
+:::
+
+**Résolution.** Au prix $p$, B achète de l'huile jusqu'à ce que $\frac1{\sqrt y} = \frac1p$ : $y = p^2$. A vend tout son blé, et veut $10 + 10p$ litres. À $p = 1$, on demande $20 + 1 = 21$ litres, et il y en a $10$. À $p = 0{,}1$, on demande $11 + 0{,}01 = 11{,}01$.
+
+**Résultat.** Il manque $11$ litres, puis $1{,}01$. Baisser le prix aide, sans jamais suffire. Reste à essayer un prix nul.
+
+::: {#prp-mq-aucun}
+## Aucun prix ne convient
+
+L'exemple principal n'a pas d'équilibre.
+:::
+
+::: {.proof}
+*Si l'huile est gratuite*, A en veut sans limite. L'huile a donc un prix positif, et on le fixe à $1$. Soit $p$ celui du blé.
+
+*Si $p > 0$*, A consomme $10 + 10p$ litres d'huile, plus que les $10$ qui existent.
+
+*Si $p = 0$*, B n'a aucun revenu, mais le blé est gratuit : il en veut toujours plus. Aucun panier n'est le meilleur.
+:::
+
+La @fig-mq-manque montre l'huile qui manque, pour chaque prix positif. La courbe descend vers zéro, et n'y arrive qu'à un prix où elle n'a plus de sens.
+
+::: {#fig-mq-manque}
+
+```{=latex}
+\begin{tikzpicture}[x=7.2cm, y=0.36cm]
+  \draw[axe] (0,0) -- (1.18,0) node[below left=5mm and -6mm, etiq] {prix du blé, $p$}; \draw[axe] (0,0) -- (0,13.2) node[above, etiq] {huile qui manque};
+  \foreach \y in {5,10} {\draw[draw=grisA!25] (0,\y) -- (1.1,\y); \node[etiq, anchor=east] at (-0.015,\y) {$\y$};}
+  \draw[line width=1.7pt, rougeA, domain=0.012:1.08, samples=60] plot (\x,{\x*\x+10*\x});
+  \draw[rougeA, line width=1.2pt, fill=white] (0,0) circle (3pt); \fill[rougeA] (1,11) circle (2.3pt); \fill[rougeA] (0.1,1.01) circle (2.3pt);
+  \draw[repere] (1,11) -- (1,0); \draw[repere] (0.1,1.01) -- (0.1,0);
+  \foreach \x/\t in {0.1/{0{,}1},0.5/{0{,}5},1/1} \node[etiq, anchor=north] at (\x,-0.25) {$\t$};
+  \node[etiq, anchor=east] at (0.98,11.3) {$11$}; \node[etiq, anchor=west] at (0.14,1.0) {$1{,}01$}; \node[etiq, text=rougeA, anchor=south west] at (0.03,3.6) {point absent};
+  \draw[rougeA, line width=0.6pt] (0.075,3.6) -- (0.014,0.6);
+\end{tikzpicture}
+```
+
+L'huile qui manque, $p^2 + 10\,p$. Elle ne s'annulerait qu'au prix nul, et là, B veut une quantité infinie de blé.
+
+:::
+
+::: {.attention titre="La faute n'est pas à la pauvreté"}
+B possède la moitié du blé, et cent fois plus de blé ne l'aiderait pas. Ce qui lui manque, c'est quelqu'un qui en veuille. Si A aimait un peu le pain, tout s'arrangerait (@exr-mq-03).
+:::
+
+## Un saut, et non un accident {#sec-mq-saut}
+
+Pourquoi le théorème ne passe-t-il pas ? Son moteur est la continuité : de petits changements de prix changent un peu les achats. Ici, elle casse.
+
+::: {#exm-mq-saut}
+## Neuf, neuf et demi, presque dix, l'infini
+
+Dans l'exemple principal, que veut B quand le blé vaut $1$, $0{,}5$, $0{,}1$, puis $0{,}01$ ? Et quand il ne vaut rien ?
+:::
+
+**Résolution.** Son revenu est $10p$. Il prend $y = p^2$ d'huile, et $x = \frac{10p - p^2}p = 10 - p$ de blé : $9$, $9{,}5$, $9{,}9$, $9{,}99$. Au prix nul, il veut une quantité infinie.
+
+**Résultat.** Un sac qui vaut presque rien paie encore un sac qui vaut presque rien. B garde donc son blé, et rêve à peine. Au prix nul, il n'a plus de revenu, mais il n'en a plus besoin : sa demande **saute** de $10$ à l'infini (@fig-mq-saut).
+
+::: {#fig-mq-saut}
+
+```{=latex}
+\begin{tikzpicture}[x=7.2cm, y=0.24cm]
+  \draw[axe] (0,0) -- (1.18,0) node[below left=5mm and -6mm, etiq] {prix du blé, $p$}; \draw[axe] (0,0) -- (0,21.5) node[above, etiq] {blé demandé par B};
+  \draw[line width=1.7pt, bleuA, domain=0.012:1.08, samples=20] plot (\x,{10-\x}); \draw[bleuA, line width=1.2pt, fill=white] (0,10) circle (3pt);
+  \draw[line width=1.7pt, orangeA, domain=0.095:1.08, samples=60] plot (\x,{10-\x+1/\x});
+  \draw[-{Latex[length=3mm]}, line width=1.8pt, rougeA] (-0.012,11.2) -- (-0.012,20.5);
+  \foreach \y in {5,10,15,20} \node[etiq, anchor=east] at (-0.03,\y) {$\y$}; \foreach \x/\t in {0.1/{0{,}1},0.5/{0{,}5},1/1} {\draw (\x,0) -- (\x,-0.4); \node[etiq, anchor=north] at (\x,-0.5) {$\t$};}
+  \node[etiq, text=bleuA, anchor=north] at (0.72,8.6) {s'il n'a que du blé}; \node[etiq, text=orangeA, anchor=west] at (0.17,16.2) {s'il a aussi un litre d'huile}; \node[etiq, text=rougeA, anchor=west] at (0.15,20.6) {au prix nul, sans limite};
+\end{tikzpicture}
+```
+
+Le blé que demande B. Avec un litre d'huile en réserve, sa demande monte peu à peu vers l'infini. Sans lui, elle reste sous $10$, puis saute.
+
+:::
+
+::: {#prp-mq-continu}
+## Un revenu positif suffit pour que rien ne saute
+
+L'utilité $u$ est continue. Des prix $p_k$ tendent vers $p$, et des revenus $m_k$ vers $m$. Pour chaque $k$, $x_k$ est un meilleur panier. Si $x_k$ tend vers $x$, et si $m > 0$, alors $x$ est un meilleur panier aux prix $p$, avec le revenu $m$.
+:::
+
+::: {.proof}
+*Il est accessible* : $p_k \cdot x_k \le m_k$ donne, à la limite, $p \cdot x \le m$.
+
+*Il est le meilleur.* Supposons qu'un panier $z$ coûte au plus $m$, et soit préféré à $x$. On en retire un tout petit peu : par continuité, $\lambda z$ est encore préféré à $x$, pour un $\lambda < 1$ assez proche de $1$. Il coûte au plus $\lambda m$, **strictement** moins que $m$, puisque $m > 0$. Aux prix $p_k$, avec $k$ assez grand, il est donc accessible. Mais $u(\lambda z) > u(x)$, et $u(x_k)$ est aussi proche de $u(x)$ que l'on veut : on aurait $u(\lambda z) > u(x_k)$, alors que $x_k$ était le meilleur.
+:::
+
+Tout tient dans une phrase de cette preuve : « on en retire un tout petit peu ». Si $m = 0$, retirer un peu d'un panier gratuit ne le rend pas moins cher.
+
+::: {#exm-mq-don}
+## Un petit don
+
+On donne $e$ litres d'huile à B, venus d'ailleurs. Quel est l'équilibre si $e = 5{,}25$ ? $1{,}01$ ? $0{,}1001$ ?
+:::
+
+**Résolution.** B prend toujours $y = p^2$. A veut $10 + 10p$, et il y a $10 + e$ litres : $p^2 + 10p = e$. On trouve $p = 0{,}5$, puis $0{,}1$, puis $0{,}01$. Chaque fois, B dépense le reste en blé : $\frac{10p + e - p^2}p = \frac{20p}p = 20$ sacs, tout ce qui existe.
+
+**Résultat.** Un dixième de litre suffit à faire renaître l'équilibre. Quand le don s'efface, le prix du blé s'en va vers zéro, et l'équilibre s'approche d'un point où il n'y en a plus (@fig-mq-don).
+
+::: {#fig-mq-don}
+
+```{=latex}
+\begin{tikzpicture}[x=0.95cm, y=4.2cm]
+  \draw[axe] (0,0) -- (12,0) node[below left=5mm and -6mm, etiq] {don d'huile à B, $e$}; \draw[axe] (0,0) -- (0,1.2) node[above, etiq] {prix du blé, $p$};
+  \draw[line width=1.7pt, vertA, domain=0.012:1.04, samples=50, variable=\t] plot ({\t*\t+10*\t},\t); \draw[rougeA, line width=1.2pt, fill=white] (0,0) circle (3pt);
+  \foreach \x/\y/\a/\b in {11/1/11/1,5.25/0.5/{5{,}25}/{0{,}5},1.01/0.1/{1{,}01}/{0{,}1}} {\draw[repere] (\x,0) -- (\x,\y) -- (0,\y); \fill[vertA] (\x,\y) circle (2.3pt); \node[etiq, anchor=north] at (\x,-0.02) {$\a$}; \node[etiq, anchor=east] at (-0.1,\y) {$\b$};}
+  \node[etiq, text=rougeA, anchor=south west] at (0.25,0.62) {sans don, plus rien}; \draw[rougeA, line width=0.6pt] (0.6,0.61) -- (0.07,0.05);
+\end{tikzpicture}
+```
+
+Le prix d'équilibre selon le don. Tous les points de la courbe sont des équilibres, sauf celui du coin.
+
+:::
+
+## Presque un équilibre {#sec-mq-presque}
+
+Que trouve-t-on dans ce coin ? Un prix nul, B avec les $20$ sacs, A avec ses $10$ litres. Ce n'est pas un équilibre, puisque B voudrait encore plus de blé. Mais il ne peut rien obtenir de mieux **en dépensant moins** : il ne dépense déjà rien.
+
+::: {#def-mq-quasi}
+## Quasi-équilibre
+
+Des prix $p \in \Delta$ et des paniers $x^h$ forment un **quasi-équilibre** si on ne consomme pas plus que ce qui existe, si un bien dont il reste une partie est gratuit, et si, pour chaque personne :
+
+1. $x^h$ coûte au plus $m^h$ ;
+2. tout panier préféré à $x^h$ coûte **au moins** $m^h$.
+:::
+
+Dans un équilibre, un panier préféré coûte **strictement plus** que $m^h$. Toute la différence tient là : ici, il a le droit de coûter exactement $m^h$.
+
+::: {#exm-mq-coin}
+## Le coin de la figure
+
+Vérifier que, dans l'exemple principal, le prix nul du blé donne un quasi-équilibre.
+:::
+
+**Résolution.** Prix : $0$ pour le blé, $1$ pour l'huile. A garde ses $10$ litres : c'est son meilleur panier, avec un revenu de $10$. B prend les $20$ sacs. Son revenu est $0$, et tout panier coûte au moins $0$ : la condition 2 est vraie d'office. Rien ne reste.
+
+**Résultat.** C'est un quasi-équilibre, et non un équilibre. La condition 2 ne demande plus rien à quelqu'un qui n'a rien. C'est sa faiblesse, et ce qui la rend facile à satisfaire.
+
+::: {#thm-mq-quasi}
+## Il y a toujours un quasi-équilibre
+
+Dans une économie d'échange où les goûts vérifient (C1) et (C2), il existe un quasi-équilibre.
+:::
+
+::: {.proof}
+**L'idée** : donner à chacun un peu de tout, appliquer le théorème connu, puis retirer le don.
+
+*Donner.* Pour chaque entier $k$, on ajoute $\frac1k$ de chaque bien à chaque personne. Dans cette nouvelle économie, (C3) est vraie. Le théorème 9.8 de *Mathématiques 3* donne un équilibre, de prix $p_k$ et de paniers $x^h_k$.
+
+*Retirer.* Les prix sont dans $\Delta$, et les paniers ne dépassent pas ce qui existe, soit au plus le total avec un don de $1$ : tout est borné. On peut donc choisir des $k$ de plus en plus grands pour lesquels les prix tendent vers $p$, et les paniers vers $x^h$.
+
+*Ce qui passe à la limite.* On ne consomme pas plus que ce qui existe, et $x^h$ coûte au plus $m^h = p \cdot \omega^h$. S'il reste une partie d'un bien à la limite, il en restait déjà pour les grands $k$ : son prix était nul, et l'est encore.
+
+*La condition 2.* Soit $z$ préféré à $x^h$. Par continuité, il est préféré à $x^h_k$ pour les grands $k$. Or $x^h_k$ était le meilleur panier accessible : $z$ coûtait donc **strictement plus** que le revenu, $p_k \cdot z > p_k \cdot \omega^h + \frac1k$. À la limite, l'inégalité stricte devient large : $p \cdot z \ge p \cdot \omega^h$.
+:::
+
+La dernière ligne dit où l'équilibre se perd. Une limite ne garde pas les inégalités strictes.
+
+::: {#prp-mq-faible}
+## Un quasi-équilibre ne se bat pas pour tous
+
+Dans un quasi-équilibre, on ne peut pas, avec les mêmes ressources, donner à **chacun** un panier qu'il préfère.
+:::
+
+::: {.proof}
+Supposons que des paniers $z^h$, préférés par chacun, ne demandent pas plus que ce qui existe. En les réduisant un peu, $\lambda z^h$ reste préféré par chacun, avec $\lambda < 1$. Donc $\lambda\,p \cdot z^h \ge m^h$, et, en additionnant, $\lambda\,p \cdot \sum z^h \ge p \cdot \sum \omega^h$. Mais $\sum z^h$ ne dépasse pas $\sum \omega^h$ : on aurait $\lambda\,p \cdot \sum \omega^h \ge p \cdot \sum \omega^h$. Comme chaque bien existe et qu'un prix au moins est positif, $p \cdot \sum \omega^h > 0$, donc $\lambda \ge 1$ : c'est exclu.
+:::
+
+C'est moins que le premier théorème du bien-être. On peut parfois améliorer le sort de l'un sans nuire à l'autre (@exr-mq-12).
+
+::: {#exm-mq-trop}
+## Chacun chez soi
+
+A possède $10$ litres d'huile, et ne veut que de l'huile. B possède $10$ sacs de blé, et ne veut que du blé. Trouver les équilibres et les quasi-équilibres.
+:::
+
+**Résolution.** Si les deux prix sont positifs, chacun garde ce qu'il a : c'est un équilibre, **quels que soient** ces prix. Si le blé est gratuit, B voudrait plus de $10$ sacs : pas d'équilibre. Mais la condition 2 est vraie pour lui, puisque son revenu est nul : c'est un quasi-équilibre.
+
+**Résultat.** Une même économie peut avoir des équilibres, et des quasi-équilibres qui n'en sont pas. Trouver un quasi-équilibre ne suffit donc pas pour conclure, dans un sens ou dans l'autre.
+
+::: {.portrait nom="Karl Schlesinger" dates="1889 – 1938" lieux="Budapest, Vienne" initiales="KS" image="images/portraits/schlesinger.jpg" index="Schlesinger, Karl"}
+**Le banquier qui posait des questions.** Né à Budapest, il s'installe à Vienne en 1919 et y fait carrière dans la finance. Il n'a jamais de poste à l'université. Mais il aime les mathématiques, et prend des leçons avec Abraham Wald, qui cherche du travail. Il suit aussi le séminaire de Karl Menger, où il apporte des problèmes d'économie à des mathématiciens. Il meurt à Vienne, en mars 1938.
+
+**Lien avec le chapitre.** On écrivait alors l'équilibre comme si l'on savait d'avance quels biens sont rares. Il remarque que ce n'est pas une donnée : un bien est rare ou gratuit **selon les demandes**. Un prix peut donc être nul à l'équilibre. Il en parle à Wald, et la première preuve d'existence sort de cette conversation.
+
+::: {.plusloin}
+Sa notice dans l'*International Encyclopedia of the Social Sciences* [@SchlesingerNotice] ; @Wald1935.
+:::
+:::
+
+## Du presque au vrai {#sec-mq-vrai}
+
+::: {#prp-mq-vrai}
+## Avec un revenu positif, presque suffit
+
+Dans un quasi-équilibre, toute personne dont le revenu est positif a son meilleur panier. Si **tous** les revenus sont positifs, c'est un équilibre.
+:::
+
+::: {.proof}
+Supposons $m^h > 0$, et un panier $z$ préféré à $x^h$ qui coûte au plus $m^h$. On en retire un peu : $\lambda z$ est encore préféré, et coûte au plus $\lambda\,m^h < m^h$. C'est contraire à la condition 2.
+:::
+
+Reste à savoir quand tous les revenus sont positifs. On ne connaît pas les prix d'avance. Il faut donc une condition sur ce que les gens **possèdent** et **désirent**. McKenzie l'a trouvée en regardant des groupes, et non des personnes.
+
+::: {#def-mq-irreductible}
+## Économie irréductible (d'après McKenzie)
+
+Une économie est **irréductible** si, de quelque façon que l'on partage les gens en deux groupes non vides $\mathcal A$ et $\mathcal B$, et quels que soient les paniers $x^h$ qu'ils ont, avec ce qui existe, il y a dans $\mathcal A$ une personne qui gagnerait à recevoir quelque chose de ce que $\mathcal B$ **possédait au départ**.
+:::
+
+La condition de McKenzie est un peu plus faible : les gens de $\mathcal A$ peuvent aussi échanger entre eux ce qu'ils reçoivent. La nôtre se vérifie plus vite, et la preuve est la même.
+
+::: {#thm-mq-irreductible}
+## Personne n'est de trop (d'après McKenzie)
+
+Une économie d'échange irréductible, où les goûts vérifient (C1) et (C2), a un équilibre. Tous les revenus y sont positifs.
+:::
+
+::: {.proof}
+**L'idée** : si un groupe n'avait aucun revenu, ce qu'il possède serait gratuit ; et l'autre groupe, qui le désire, se servirait.
+
+Le @thm-mq-quasi donne un quasi-équilibre. Soit $\mathcal A$ le groupe des gens dont le revenu est positif. Il n'est pas vide : le revenu total, $p \cdot \sum \omega^h$, est positif.
+
+Supposons que les autres forment un groupe $\mathcal B$ non vide. Leur revenu est nul, donc tout ce qu'ils possédaient a un prix nul. L'économie est irréductible : une personne $h$ de $\mathcal A$ préférerait $x^h + w$ à $x^h$, où $w$ est pris sur les biens de $\mathcal B$. Ce $w$ est gratuit. Donc $x^h + w$ ne coûte pas plus que $x^h$, et $h$ peut se l'offrir. Mais, d'après la @prp-mq-vrai, $x^h$ était son meilleur panier : c'est exclu.
+
+$\mathcal B$ est donc vide, tous les revenus sont positifs, et le quasi-équilibre est un équilibre.
+:::
+
+La @fig-mq-preuve résume le chemin parcouru.
+
+::: {#fig-mq-preuve}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 14mm, font=\small]
+  \node[boite=grisA, text width=54mm] (a) {Une économie où personne\\ n'a de tout};
+  \node[boite=orangeA, text width=54mm, below=of a] (b) {Un quasi-équilibre};
+  \node[decision, below=of b] (c) {Tous les revenus\\ sont-ils positifs ?};
+  \node[boite=vertA, text width=44mm, right=of c] (c1) {\textbf{Oui :} un équilibre};
+  \node[boite=rougeA, text width=54mm, below=of c] (d) {\textbf{Non :} ce que ces gens possèdent\\ est gratuit, et d'autres le désirent.\\ Impossible, si l'on est irréductible};
+  \draw[fleche] (a) -- node[right, etiq] {donner un peu de tout, puis retirer} (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : la preuve du @thm-mq-irreductible.
+
+:::
+
+Vérifier tous les partages en deux groupes est long : avec vingt personnes, il y en a plus d'un million. Une image fait gagner du temps.
+
+::: {#def-mq-fleche}
+## Désirer toujours, dépendre de
+
+Une personne **désire toujours** un bien si, quel que soit son panier, elle gagne à en recevoir un peu plus. On dit que $h$ **dépend de** $k$, et l'on trace une flèche de $h$ vers $k$, si $h$ désire toujours un bien que $k$ possède.
+:::
+
+::: {#prp-mq-chaine}
+## Suivre les flèches
+
+Si l'on peut aller de n'importe qui à n'importe qui en suivant les flèches, l'économie est irréductible.
+:::
+
+::: {.proof}
+On partage les gens en $\mathcal A$ et $\mathcal B$. On choisit une personne dans chaque groupe, et un chemin de la première à la seconde. Il commence dans $\mathcal A$ et finit dans $\mathcal B$ : une de ses flèches passe donc d'une personne $h$ de $\mathcal A$ à une personne $k$ de $\mathcal B$. $h$ désire toujours un bien que $k$ possède : recevoir ce bien l'améliore, quel que soit son panier.
+:::
+
+::: {#exm-mq-village}
+## Le berger, le meunier et le potier
+
+Le berger possède $3$ litres de lait, le meunier $8$ kilos de farine, le potier $12$ pots. Chacun aime ce qu'il a, et **un** autre bien : le berger la farine, le meunier les pots, le potier le lait. Chaque utilité est $\sqrt{\ \cdot\ } + \sqrt{\ \cdot\ }$. Y a-t-il un équilibre ? Lequel ?
+:::
+
+**Résolution.** *Les flèches* : berger → meunier → potier → berger. On fait le tour, et l'équilibre existe. Pourtant, personne ne désire ce que possède celui qui lui vend.
+
+*Les prix.* Essayons $2$ pour le lait, $1$ pour la farine et $1$ pour les pots. Avec un revenu $m$ et deux biens de prix $a$ et $b$, on achète $\frac{m\,b}{a\,(a + b)}$ du premier.
+
+| | Revenu | Lait | Farine | Pots |
+|:---------|:---:|:---:|:---:|:---:|
+| Berger | $6$ | $1$ | $4$ | |
+| Meunier | $8$ | | $4$ | $4$ |
+| Potier | $12$ | $2$ | | $8$ |
+| **Total** | | $3$ | $8$ | $12$ |
+
+**Résultat.** Tout est vendu, et rien ne manque. Le troc serait impossible entre deux d'entre eux : le potier veut du lait, mais le berger ne veut pas de pots. Les prix font le tour que le troc ne sait pas faire (@fig-mq-village).
+
+::: {#exm-mq-casse}
+## Une flèche de moins
+
+Le berger perd le goût de la farine. Que se passe-t-il ?
+:::
+
+**Résolution.** Il ne reste que meunier → potier → berger. Le berger ne dépend plus de personne. Prenons $\mathcal A$ = berger et potier, $\mathcal B$ = meunier : personne, dans $\mathcal A$, ne veut de farine. L'économie n'est plus irréductible.
+
+*Et l'équilibre ?* Si la farine a un prix positif, le meunier la vend en partie pour acheter des pots, et personne ne l'achète : il en reste, donc son prix devrait être nul. S'il est nul, le meunier en veut sans limite. Il n'y a **pas** d'équilibre.
+
+**Résultat.** Un seul goût a changé, chez un seul homme, et tout le marché de la farine a disparu. Le meunier n'y est pour rien. C'est notre homme au sac de blé, dans un village.
+
+::: {#fig-mq-village}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \begin{scope}
+    \node[boite=bleuA, text width=22mm] (a) at (0,2.7) {\textbf{Berger}\\ lait}; \node[boite=orangeA, text width=22mm] (b) at (3.6,0) {\textbf{Meunier}\\ farine}; \node[boite=vertA, text width=22mm] (c) at (-3.6,0) {\textbf{Potier}\\ pots};
+    \draw[fleche, line width=1.1pt] (a) -- node[right=1mm, etiq] {veut la farine} (b); \draw[fleche, line width=1.1pt] (b) -- node[below, etiq] {veut les pots} (c); \draw[fleche, line width=1.1pt] (c) -- node[left=1mm, etiq] {veut le lait} (a);
+    \node[etiq] at (0,-1.35) {on fait le tour : un équilibre};
+  \end{scope}
+  \begin{scope}[yshift=-5.6cm]
+    \node[boite=bleuA, text width=22mm] (a) at (0,2.7) {\textbf{Berger}\\ lait}; \node[boite=orangeA, text width=22mm] (b) at (3.6,0) {\textbf{Meunier}\\ farine}; \node[boite=vertA, text width=22mm] (c) at (-3.6,0) {\textbf{Potier}\\ pots};
+    \draw[rougeA, dashed, line width=1.1pt] (a) -- node[right=1mm, etiq, text=rougeA] {plus de flèche} (b); \draw[fleche, line width=1.1pt] (b) -- node[below, etiq] {veut les pots} (c); \draw[fleche, line width=1.1pt] (c) -- node[left=1mm, etiq] {veut le lait} (a);
+    \node[etiq, text=rougeA] at (0,-1.35) {personne n'arrive au meunier : aucun équilibre};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Le village, avant et après. Une flèche va de celui qui désire à celui qui possède.
+
+:::
+
+::: {#cor-mq-desire}
+## Un bien que tous désirent
+
+Si tous désirent toujours un même bien, et si chacun en possède, il existe un équilibre.
+:::
+
+::: {.proof}
+Chacun dépend alors de tous les autres : toutes les flèches existent. On applique la @prp-mq-chaine, puis le @thm-mq-irreductible.
+:::
+
+C'est, en plus simple, l'esprit du second théorème d'Arrow et Debreu : chez eux, c'est un travail utile que chacun peut offrir.
+
+::: {#exm-mq-robinet}
+## De l'eau dans chaque maison
+
+Dans l'exemple principal, chaque maison a aussi un puits de $5$ litres d'eau, et chacun désire toujours de l'eau. Y a-t-il un équilibre ?
+:::
+
+**Résolution.** Oui, d'après le corollaire, si A et B gardent par ailleurs leurs goûts, et si (C1) reste vraie : par exemple avec $y + \sqrt z$ et $x + 2\sqrt y + \sqrt z$, où $z$ est l'eau.
+
+**Résultat.** B n'a toujours pas d'huile, et A ne veut toujours pas de blé. Mais B a maintenant quelque chose à vendre. Il n'est pas nécessaire que chacun ait **de tout**. Il suffit que chacun ait **une** chose que d'autres désirent, et que ces désirs relient tout le monde. L'organigramme de la @fig-mq-question en fait une méthode.
+
+::: {#fig-mq-question}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 14mm, font=\small]
+  \node[decision] (a) {Chacun possède-t-il\\ un peu de tout ?};
+  \node[boite=vertA, text width=48mm, right=of a] (a1) {\textbf{Oui :} un équilibre\\ (\textit{Mathématiques 3})};
+  \node[decision, below=of a] (b) {Un bien est-il désiré par\\ tous, et possédé par tous ?};
+  \node[boite=vertA, text width=48mm, right=of b] (b1) {\textbf{Oui :} un équilibre};
+  \node[decision, below=of b] (c) {Les flèches vont-elles\\ de chacun à chacun ?};
+  \node[boite=vertA, text width=48mm, right=of c] (c1) {\textbf{Oui :} un équilibre};
+  \node[boite=orangeA, text width=56mm, below=of c] (d) {\textbf{Non :} on ne sait pas encore. Chercher\\ un quasi-équilibre, puis regarder\\ ceux qui n'ont aucun revenu};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[left, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[left, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : cette économie a-t-elle un équilibre ? Les goûts vérifient (C1) et (C2).
+
+:::
+
+::: {.portrait nom="Frank Hahn" dates="1925 – 2013" lieux="Berlin, Prague, Londres, Birmingham, Cambridge, Sienne" initiales="FH" image="images/portraits/hahn.jpg" index="Hahn, Frank H."}
+**Construire, puis douter.** Né à Berlin, il grandit à Prague, et arrive en Angleterre à treize ans. Pendant la guerre, il est navigateur dans la Royal Air Force. Il étudie à la London School of Economics, enseigne à Birmingham, puis surtout à Cambridge. Il préside l'Econometric Society en 1968. Longtemps, il cherche une place pour la monnaie dans l'équilibre général, qui n'en a pas besoin. Il se dira peu satisfait de ses propres réponses.
+
+**Lien avec le chapitre.** Avec Kenneth Arrow, il écrit en 1971 le grand livre de cette théorie. Ils y relient les gens par ce que les uns possèdent et que les autres désirent : ce sont nos flèches, en plus général. Pour lui, la théorie sert d'abord à vérifier qu'un discours sur la société tient debout.
+
+::: {.plusloin}
+@ArrowHahn1971 ; hommage de Partha Dasgupta [@DasguptaHahn2013].
+:::
+:::
+
+## D'autres façons de manquer {#sec-mq-autres}
+
+Jusqu'ici, les goûts étaient sages, et personne ne produisait. Voici un contre-exemple pour chaque autre hypothèse.
+
+::: {#exm-mq-melange}
+## Tout de l'un, ou tout de l'autre
+
+Une seule personne possède $10$ de chaque bien, et son utilité est $x^2 + y^2$. Y a-t-il un équilibre ?
+:::
+
+**Résolution.** Elle préfère toujours tout dépenser pour un seul bien : le moins cher, ou n'importe lequel si les prix sont égaux. À prix égaux, elle veut $20$ de l'un et $0$ de l'autre, alors qu'il y a $10$ de chacun. À prix inégaux, elle veut plus de $20$ du moins cher.
+
+**Résultat.** Pas d'équilibre (@fig-mq-melange). C'est (C1) qui est fausse. Avec **deux** personnes pareilles, l'une prendrait tout le premier bien, l'autre tout le second, et l'équilibre reviendrait. Le chapitre 3 en fera un théorème.
+
+::: {#fig-mq-melange}
+
+```{=latex}
+\begin{tikzpicture}[x=0.24cm, y=0.24cm]
+  \draw[axe] (0,0) -- (24,0) node[below left=5mm and -5mm, etiq] {premier bien}; \draw[axe] (0,0) -- (0,24) node[above, etiq] {second bien};
+  \draw[line width=1.5pt, bleuA] (0,20) -- (20,0); \draw[line width=1.3pt, orangeA] (14.14,0) arc (0:90:14.14); \draw[line width=1.3pt, vertA] (20,0) arc (0:90:20);
+  \fill (10,10) circle (2.4pt); \draw[repere] (10,0) -- (10,10) -- (0,10); \fill[vertA] (20,0) circle (2.6pt); \fill[vertA] (0,20) circle (2.6pt);
+  \foreach \v in {10,20} {\node[etiq, anchor=north] at (\v,-0.4) {$\v$}; \node[etiq, anchor=east] at (-0.4,\v) {$\v$};}
+  \node[etiq, anchor=west] at (24,18.5) {ce qu'elle possède}; \draw[grisA, line width=0.5pt] (23.8,18.5) -- (10.5,10.3); \node[etiq, text=vertA!70!black, anchor=west] at (24,12) {ce qu'elle veut : un coin, ou l'autre}; \draw[vertA, line width=0.5pt] (23.8,11.6) -- (20.3,0.6); \node[etiq, text=bleuA, anchor=west] at (24,15.2) {son budget, à prix égaux}; \draw[bleuA, line width=0.5pt] (23.8,15.2) -- (6.3,14.0);
+\end{tikzpicture}
+```
+
+Une personne qui n'aime pas mélanger. Son meilleur panier est à un bout du budget, jamais au milieu.
+
+:::
+
+::: {#exm-mq-rassasie}
+## Celui qui a déjà assez
+
+A possède $10$ de chaque bien, et il est comblé avec $1$ de chacun : au-delà, plus rien ne l'améliore. B possède $1$ de chaque bien, et en veut toujours plus. Y a-t-il un équilibre ?
+:::
+
+**Résolution.** Si un prix est nul, B veut ce bien sans limite. Les deux prix sont donc positifs. A n'achète que son panier de $1$ et $1$, et ne dépense pas le reste. B ne peut rien dépenser de plus que la valeur de ce qu'il a. On demande donc, en valeur, celle de $2$ de chaque bien, et il y en a $11$. Il reste des biens, à un prix positif.
+
+**Résultat.** Pas d'équilibre : (C2) est fausse. Personne ne manque d'argent. C'est l'argent qui ne sert pas : A en a dont il ne fait rien. S'il donnait ses surplus à B, tout rentrerait dans l'ordre (@exr-mq-21).
+
+::: {#exm-mq-moulin}
+## Deux moulins magiques
+
+Un atelier transforme $1$ kilo de farine en $2$ pains. Un autre transforme $1$ pain en $2$ kilos de farine. Chacun peut travailler à n'importe quelle échelle. Quel est l'équilibre ?
+:::
+
+**Résolution.** Le premier ne fait pas un profit infini si $2$ pains ne valent pas plus que $1$ kilo de farine. Le second, si $2$ kilos ne valent pas plus que $1$ pain. Notons $f$ et $b$ les deux prix : $2b \le f$ et $2f \le b$, donc $4b \le b$, et tous deux sont nuls.
+
+**Résultat.** Aucun système de prix ne convient. L'hypothèse (P2) de *Mathématiques 3* est faite pour exclure cela : on ne fabrique pas quelque chose avec rien.
+
+Le dernier cas est le plus fréquent dans la vie. Un four, une usine, un réseau coûtent cher avant de produire la première unité.
+
+::: {#prp-mq-fixe}
+## Un coût fixe, et personne au bon prix
+
+Pour produire $q > 0$ unités, une entreprise dépense $F + c\,q$, avec $F > 0$ ; si elle ne produit rien, elle ne dépense rien. Elle prend le prix comme donné, et peut produire autant qu'elle veut. Si, à tout prix inférieur ou égal à $c$, quelqu'un veut acheter, il n'y a pas d'équilibre.
+:::
+
+::: {.proof}
+*Si $p > c$*, le profit $(p - c)\,q - F$ augmente sans limite avec $q$ : aucune quantité n'est la meilleure. *Si $p \le c$*, toute quantité positive fait perdre au moins $F$ : l'entreprise ne produit rien, alors que quelqu'un veut acheter.
+:::
+
+::: {#exm-mq-four}
+## Un four pour le village
+
+Le four coûte $100$ par semaine, et chaque pain $2$. On achète $100 - 10p$ pains au prix $p$. Que se passe-t-il au prix $2$ ? À quel prix, le plus bas possible, le boulanger ne perd-il rien ?
+:::
+
+**Résolution.** À $2$, on veut $80$ pains ; le boulanger les vend à prix coûtant, et perd les $100$ du four (@fig-mq-four). Il ne perd rien si $(p - 2)(100 - 10p) = 100$, soit $p^2 - 12p + 30 = 0$, dont la plus petite solution est $6 - \sqrt6 = 3{,}55$. On vend alors $64{,}5$ pains.
+
+**Résultat.** Le prix $3{,}55$ fait vivre le four. Mais ce n'est pas un équilibre : un boulanger qui prendrait ce prix comme donné voudrait produire sans fin. Pour qu'il s'arrête à $64{,}5$ pains, il faut qu'il **sache** que vendre plus ferait baisser le prix. Il n'est plus petit devant le marché. Ce monde est celui de *Microéconomie 1*, chapitre 10, et d'*Économie industrielle*.
+
+::: {#fig-mq-four}
+
+```{=latex}
+\begin{tikzpicture}[x=0.085cm, y=0.62cm]
+  \draw[axe] (0,0) -- (112,0) node[below left=5mm and -5mm, etiq] {pains}; \draw[axe] (0,0) -- (0,8.8) node[above, etiq] {dinars};
+  \fill[rougeA!18] (0,2) rectangle (80,3.25); \draw[line width=1.5pt, bleuA] (15,8.5) -- (100,0); \draw[line width=1.4pt, orangeA] (0,2) -- (106,2); \draw[line width=1.6pt, vertA, domain=15.8:106, samples=70] plot (\x,{2+100/\x});
+  \fill (80,2) circle (2.3pt); \fill (64.5,3.55) circle (2.3pt); \draw[repere] (80,0) -- (80,3.25) -- (0,3.25); \draw[repere] (64.5,0) -- (64.5,3.55) -- (0,3.55);
+  \foreach \x/\t in {64.5/{64{,}5},80/80} \node[etiq, anchor=north] at (\x,-0.1) {$\t$}; \foreach \y/\t in {2/2,3.02/{3{,}25},3.72/{3{,}55}} \node[etiq, anchor=east] at (-1.5,\y) {$\t$};
+  \node[etiq, text=bleuA, anchor=west] at (30,7.4) {demande}; \node[etiq, text=vertA!70!black, anchor=south east] at (106,3.05) {coût moyen}; \node[etiq, text=orangeA!80!black, anchor=north] at (22,1.95) {coût du pain suivant}; \node[etiq, text=rougeA] at (30,2.62) {perte : $100$};
+\end{tikzpicture}
+```
+
+Au prix $2$, le boulanger vend $80$ pains et perd $100$. Le coût moyen reste toujours au-dessus du coût du pain suivant.
+
+:::
+
+## Exister, ou vivre ? {#sec-mq-vivre}
+
+Un équilibre existe quand les revenus sont positifs. Cela ne dit pas s'ils suffisent. Et il peut aussi exister quand un revenu est **nul**.
+
+::: {#exm-mq-ouvrier}
+## Huit heures dont personne ne veut
+
+O possède $10$ sacs de blé, W possède $8$ heures de travail. Tous deux ne veulent que du blé, et personne n'a besoin de travail. Trouver un équilibre.
+:::
+
+**Résolution.** Le blé vaut $1$, l'heure $0$. O mange ses $10$ sacs. W a un revenu nul, et le blé n'est pas gratuit : son meilleur panier est vide. Il reste $8$ heures, à un prix nul. Toutes les conditions de l'équilibre sont vraies.
+
+**Résultat.** Voilà un équilibre parfait, et un homme qui ne mange pas. La différence avec l'homme au blé ? W ne désire pas ce qu'il possède : rien ne saute quand le prix du travail tombe à zéro. L'économie n'est pas irréductible, et l'équilibre existe quand même : la condition du @thm-mq-irreductible est **suffisante**, et non nécessaire.
+
+::: {#exm-mq-machines}
+## Des machines qui travaillent aussi
+
+O possède un champ, qui donne $10\sqrt\ell$ sacs avec $\ell$ heures de travail. W offre $8$ heures, sans compter. Puis O achète des machines, qui font le même travail, $92$ heures par semaine. Que gagne W, avant et après ?
+:::
+
+**Résolution.** Le blé vaut $1$. Le champ emploie du travail jusqu'à ce que l'heure suivante rapporte juste le salaire : $w = \frac5{\sqrt\ell}$. *Avant*, $\ell = 8$ : $w = 1{,}77$, W gagne $14{,}1$ sacs sur $28{,}3$. *Après*, $\ell = 100$ : $w = 0{,}5$, W gagne $4$ sacs sur $100$.
+
+**Résultat.** La récolte est multipliée par trois et demi, et le revenu de W est divisé par trois et demi (@fig-mq-machines). S'il lui faut $5$ sacs pour vivre, l'équilibre existe toujours, sans lui. Il n'y a là ni erreur ni fraude. Le modèle dit seulement ce que l'heure suivante rapporte.
+
+::: {#fig-mq-machines}
+
+```{=latex}
+\begin{tikzpicture}[x=0.095cm, y=0.95cm]
+  \draw[axe] (0,-0.35) -- (108,-0.35) node[below left=4mm and -4mm, etiq] {sacs de blé}; \draw (0,-0.35) -- (0,2.9);
+  \foreach \y/\w/\t/\n/\a/\b/\u in {2.1/14.1/28.3/{sans machines}/{14{,}1}/{14{,}1}/9.6,1.05/8/50/{$17$ heures de machines}/8/42/2.4,0/4/100/{$92$ heures de machines}/4/96/2} {\fill[vertA!50] (0,\y) rectangle (\w,\y+0.62); \fill[orangeA!35] (\w,\y) rectangle (\t,\y+0.62); \draw (0,\y) rectangle (\t,\y+0.62); \draw (\w,\y) -- (\w,\y+0.62); \node[etiq, anchor=east] at (-1.5,\y+0.31) {\n}; \node[etiq] at (\u,\y+0.31) {$\a$}; \node[etiq] at ({(\w+\t)/2},\y+0.31) {$\b$};}
+  \draw[rougeA, dashed, line width=1pt] (5,-0.35) -- (5,2.95) node[above, etiq, text=rougeA] {vivre : $5$}; \node[etiq, text=vertA!60!black, anchor=west] at (55,2.55) {en vert : ce que gagne W}; \node[etiq, text=orangeA!80!black, anchor=west] at (55,2.1) {en orange : ce que gagne O};
+\end{tikzpicture}
+```
+
+Le partage de la récolte, selon les heures que font les machines.
+
+:::
+
+::: {#exm-mq-part}
+## Une part du champ
+
+Dans le même village, avec les machines, on donne à W un dixième du profit du champ. Que gagne-t-il ?
+:::
+
+**Résolution.** Le champ rapporte $100$, et paie $100 \times 0{,}5 = 50$ de travail, dont celui des machines. Le profit est $50$. W reçoit $4 + 5 = 9$ sacs.
+
+**Résultat.** L'équilibre est toujours un équilibre : aucun prix n'a bougé. Ce qui a changé, c'est **qui possède quoi**. La théorie n'a pas de conseil à donner là-dessus. Elle dit seulement que ce choix existe, et qu'il se fait avant le marché.
+
+::: {#prp-mq-seul}
+## Personne n'est forcé d'échanger
+
+Dans un équilibre, chacun a un panier au moins aussi bon, pour lui, que ce qu'il possédait au départ.
+:::
+
+::: {.proof}
+Sa dotation coûte exactement son revenu : il pouvait la garder. Il a choisi le meilleur des paniers accessibles.
+:::
+
+Qui pouvait vivre de ses biens, sans personne, vivra donc encore. Qui ne le pouvait pas n'a aucune garantie. Voilà ce que cachait l'hypothèse « un peu de tout » : pour presque tout le monde, vivre dépend de ce que les autres désirent.
+
+## Regards et données {#sec-mq-regards}
+
+::: {.donnees titre="Une hypothèse « clairement irréaliste »"}
+Qui le dit ? Les auteurs. Dans leur article de 1954, Arrow et Debreu jugent eux-mêmes ainsi l'hypothèse que chacun ait un peu de chaque bien à vendre [@ArrowDebreu1954]. Leur second théorème la remplace. Il suffit que chacun puisse offrir un travail d'une sorte utile à produire un bien toujours désiré.
+
+**Lecture.** On reproche souvent à cette théorie des hypothèses que ses auteurs avaient déjà critiquées. Il vaut mieux lire la suite de l'article. Leur seconde hypothèse remplace « posséder de tout » par « pouvoir être utile » : c'est un progrès, et c'est encore beaucoup demander. **Prudence.** Nous résumons des conditions précises en une phrase. Le texte en compte sept.
+:::
+
+::: {.donnees titre="Un marché où chacun a un peu de tout"}
+En 1945, l'économiste britannique Richard Radford raconte l'économie des camps où il a été prisonnier [@Radford1945]. Rations et colis de la Croix-Rouge y sont distribués à peu près également. Chacun commence donc avec un peu de tout : du pain, de la confiture, du thé, des cigarettes. Ceux qui ne fument pas échangent aussitôt. La cigarette devient la monnaie. D'abord, les prix changent d'une baraque à l'autre ; plus tard, des tableaux d'affichage les rapprochent.
+
+**Lecture.** C'est un des rares endroits où l'hypothèse (C3) était presque vraie. Elle l'était parce qu'une autorité distribuait tout, et non grâce au marché. **Prudence.** Un seul témoin, dans des lieux extrêmes. Ses pages montrent aussi des prix qui s'effondrent quand les cigarettes manquent.
+:::
+
+::: {.donnees titre="Un travail qui ne vaut plus rien"}
+Arrow et Debreu pensaient qu'il ne peut pas y avoir d'équilibre si quelqu'un n'a rien à vendre à un prix positif. En 2022, Arnis Vilks publie un exemple contraire, à trois biens : l'équilibre existe, et ceux qui n'ont que leur travail ont un revenu nul [@Vilks2022]. Il en tire une mise en garde sur les robots.
+
+**Lecture.** L'@exm-mq-ouvrier en montre la version la plus simple. Ce qui compte est de savoir si celui qui n'a plus rien désire encore **un bien devenu gratuit**. **Prudence.** Nous n'avons lu que le résumé. Un exemple prouve qu'une chose est possible, non qu'elle arrive.
+:::
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Un prix nul n'est pas un prix très bas.** Tout se joue dans un point. Un lecteur pressé dira que rien n'est exactement gratuit. C'est vrai. Mais, juste à côté de ce point, l'équilibre existe et laisse B avec un revenu minuscule. Le théorème sauvé ne sauve personne.
+
+**Les paniers négatifs.** Nos gens consomment des quantités positives, et vendent tout leur temps sans y penser. Dans le modèle complet, le repos est un bien, et chacun a un minimum pour vivre. McKenzie, puis Peter Hammond, ont étudié des économies où survivre n'est pas garanti [@Hammond1991].
+
+**Qui compte les flèches ?** L'irréductibilité se vérifie sur le papier. Personne n'a la liste des désirs d'un pays.
+
+**Exister n'est pas arriver.** On a démontré que des prix conviennent. Rien ne dit comment on les trouve : c'est le chapitre 8.
+:::
+
+## Sur ordinateur {#sec-mq-numerique}
+
+### Retirer le don, peu à peu
+
+On cherche les meilleurs achats de B en essayant tous les partages de son revenu. On n'utilise pas les formules du texte.
+
+```{r}
+#| label: mq-don
+achats <- function(p, e) {                   # B : ble au prix p, don e
+  m <- 10 * p + e
+  y <- optimize(function(y) (m - y) / p + 2 * sqrt(y), c(0, m),
+                maximum = TRUE, tol = 1e-12)$maximum
+  c(ble = (m - y) / p, huile = y)
+}
+manque <- function(p, e) 10 + 10 * p + achats(p, e)[["huile"]] - 10 - e
+prix <- function(e) uniroot(manque, c(1e-4, 5), e = e, tol = 1e-12)$root
+round(sapply(c(11, 5.25, 1.01, .1001), prix), 3)
+# attendu : 1 0.5 0.1 0.01
+round(sapply(c(1, .1), manque, e = 0), 2)    # sans don
+# attendu : 11 1.01
+round(sapply(c(1, .5, .1), function(p) achats(p, 0)[["ble"]]), 2)
+# attendu : 9 9.5 9.9
+```
+
+### Suivre les flèches
+
+Une matrice dit qui possède quoi, une autre qui désire quoi. Leur produit donne les flèches.
+
+```{python}
+#| label: mq-fleches
+import numpy as np
+from itertools import combinations
+
+def relie(possede, desire):                  # peut-on faire le tour ?
+    n = len(possede)
+    M = ((desire @ possede.T > 0) | np.eye(n, dtype=bool)).astype(int)
+    for _ in range(n):
+        M = (M @ M > 0).astype(int)
+    return bool(M.all())
+
+def irreductible(possede, desire):           # tous les partages en deux
+    n = len(possede); F = desire @ possede.T > 0
+    for k in range(1, n):
+        for A in combinations(range(n), k):
+            B = [h for h in range(n) if h not in A]
+            if not F[np.ix_(A, B)].any():
+                return False
+    return True
+
+biens = np.eye(3, dtype=int)                 # lait, farine, pots
+gouts = np.array([[1, 1, 0], [0, 1, 1], [1, 0, 1]])
+casse = gouts.copy(); casse[0, 1] = 0        # le berger sans farine
+print([relie(biens, g) for g in (gouts, casse)],
+      [irreductible(biens, g) for g in (gouts, casse)])
+# attendu : True, False, puis True, False
+
+alea = np.random.default_rng(1); accord = 0
+for _ in range(1000):
+    P = alea.integers(0, 2, (6, 4)); D = alea.integers(0, 2, (6, 4))
+    accord += relie(P, D) == irreductible(P, D)
+print(accord)
+# attendu : 1000
+
+p = np.array([2., 1, 1]); W = np.diag([3., 8, 12])   # les trois marches
+achats = np.zeros((3, 3))
+for h in range(3):
+    part = gouts[h] / p**2
+    achats[h] = (p @ W[h]) * part / (part @ p)
+print(achats.sum(0).round(6))
+# attendu : 3 8 12
+```
+
+**Ce que montrent les nombres.** L'équilibre suit le don jusqu'au bord, et le prix tombe avec lui. Sur mille villages tirés au hasard, suivre les flèches et essayer tous les partages donnent toujours la même réponse. Dans ces villages, où chacun désire toujours certains biens et reste indifférent aux autres, la @prp-mq-chaine a donc une réciproque : elle est demandée à l'@exr-mq-17.
+
+## Synthèse {#sec-mq-synthese}
+
+La @fig-mq-demonstrations montre l'ordre des démonstrations, et le @tbl-mq-methodes rassemble les méthodes.
+
+::: {#fig-mq-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Un peu de tout}\\ (\textit{Mathématiques 3})};
+  \node[boite=orangeA, text width=37mm, right=of a1] (b1) {\textbf{Toujours un}\\ quasi-équilibre};
+  \node[boite=orangeA, text width=37mm, right=of b1] (c1) {\textbf{On ne le bat pas}\\ pour tous};
+  \node[boite=rougeA, text width=37mm, below=of a1] (a2) {\textbf{Aucun prix}\\ ne convient};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{Personne}\\ n'est de trop};
+  \node[boite=vertA, text width=37mm, below=of c1] (c2) {\textbf{Presque suffit, avec}\\ un revenu positif};
+  \node[boite=bleuA, text width=37mm, below=of a2] (a3) {\textbf{Rien ne saute, avec}\\ un revenu positif};
+  \node[boite=vertA, text width=37mm, below=of b2] (b3) {\textbf{Un bien que}\\ tous désirent};
+  \node[boite=vertA, text width=37mm, below=of c2] (c3) {\textbf{Suivre}\\ les flèches};
+  \node[boite=violetA, text width=37mm, below=of a3] (a4) {\textbf{Un coût fixe,}\\ et aucun bon prix};
+  \node[boite=bleuA, text width=37mm, below=of b3] (b4) {\textbf{Personne n'est}\\ forcé d'échanger};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (b2); \draw[fleche] (c2) -- (b2); \draw[fleche] (b2) -- (b3); \draw[fleche] (c3) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les résultats sans flèche se démontrent directement.
+
+:::
+
+::: {.retenir titre="L'essentiel"}
+- **« Un peu de tout »** suffit pour l'existence, et n'est presque jamais vrai.
+- **L'équilibre manque** quand un prix tombe à zéro et que ce prix faisait tout le revenu de quelqu'un, qui désire encore ce bien.
+- **Un quasi-équilibre** existe toujours. Il devient un équilibre dès que tous les revenus sont positifs.
+- **Irréductible** : chaque groupe possède quelque chose que l'autre désire. C'est la bonne condition, et elle porte sur l'économie entière.
+- **Les flèches** la vérifient vite : on doit pouvoir aller de chacun à chacun.
+- **Autres manques** : des goûts qui refusent les mélanges, des gens comblés, une production sans limite, un coût fixe.
+- **Exister n'est pas suffire.** Un équilibre peut laisser quelqu'un sans rien.
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| L'équilibre existe-t-il ? | Essayer un prix positif, puis nul (@exm-mq-essais) | `manque()` |
+| La demande saute-t-elle ? | Regarder le revenu au prix limite (@exm-mq-saut) | `achats()` |
+| Est-ce un quasi-équilibre ? | Un panier préféré coûte-t-il moins ? (@exm-mq-coin) | une vérification |
+| L'économie est-elle irréductible ? | Tracer les flèches, faire le tour (@exm-mq-village) | `relie()` |
+| Et si elle ne l'est pas ? | Chercher un groupe que personne ne désire (@exm-mq-casse) | `irreductible()` |
+| Un coût fixe ? | Comparer prix et coût moyen (@exm-mq-four) | une racine |
+
+: Méthodes du chapitre {#tbl-mq-methodes}
+
+::: {.passerelles}
+- ***Mathématiques 3*, chapitre 9.** Le théorème d'existence, quand chacun a un peu de tout.
+- ***Microéconomie 2*, chapitres 9 et 10.** L'équilibre avec production ; les théorèmes du bien-être.
+- ***Microéconomie 1*, chapitre 10.** Le monopole naturel : que faire d'un coût fixe.
+- **Chapitre 2.** Garder l'équilibre avec des goûts bien plus désordonnés.
+- **Chapitre 3.** Les gens qui n'aiment pas mélanger, quand ils sont nombreux.
+- **Chapitre 8.** Des prix qui existent, et que l'on doit encore trouver.
+:::
+
+**Retour au problème.** *Quand une économie n'a-t-elle aucun prix d'équilibre ?* Quand quelqu'un ne possède que des choses dont les autres ne veulent pas, et qu'il désire encore. Il suffit de peu pour réparer : un peu d'huile, un puits, un goût qui change. L'homme au blé est revenu la semaine suivante, avec un pain. Il avait emprunté un verre d'huile à quelqu'un, plus loin sur la route. Elle a goûté, debout, sans rien dire. Puis elle a demandé combien il en voulait.
+
+## Questions de compréhension {#sec-mq-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si personne ne possède de tous les biens, il n'y a pas d'équilibre. »
+
+*Réponse.* Faux. L'hypothèse suffit, elle n'est pas nécessaire (@exm-mq-duo).
+
+**Question 2.** « Dans l'exemple principal, il suffirait de baisser assez le prix du blé. »
+
+*Réponse.* Faux. Il manque de l'huile à tout prix positif, et B veut une infinité de blé au prix nul (@prp-mq-aucun).
+
+**Question 3.** « Tout équilibre est un quasi-équilibre. »
+
+*Réponse.* Vrai. Un panier préféré coûte strictement plus que le revenu, donc au moins autant.
+
+**Question 4.** « Si une économie n'est pas irréductible, elle n'a pas d'équilibre. »
+
+*Réponse.* Faux. La condition est suffisante, non nécessaire (@exm-mq-ouvrier).
+
+**Question 5.** « S'il y a un équilibre, chacun a de quoi vivre. »
+
+*Réponse.* Faux. Un revenu peut être positif et trop petit, ou même nul (@exm-mq-machines, @exm-mq-ouvrier).
+
+**Question 6.** « Une entreprise avec un gros coût fixe peut vendre à son coût moyen, à l'équilibre concurrentiel. »
+
+*Réponse.* Faux. À ce prix, supérieur au coût de l'unité suivante, elle voudrait produire sans limite (@prp-mq-fixe).
+
+## Exercices corrigés {#sec-mq-exercices}
+
+Tous les nombres sont fictifs. « L'exemple principal » est celui de la section [-@sec-mq-ble] : A a $10$ sacs et $10$ litres, et ne veut que de l'huile ; B n'a que $10$ sacs. L'huile vaut $1$ quand rien n'est dit. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Chercher un prix
+
+::: {#exr-mq-01}
+## Ce qui reste, ce qui manque
+
+Dans l'exemple principal, au prix $1$, il manque $11$ litres d'huile. Combien de blé reste-t-il ? Comparer les deux valeurs.
+:::
+
+**Solution.** A vend ses $10$ sacs. B a un revenu de $10$, dépense $1$ en huile et garde $9$ sacs. On demande $9$ sacs, il y en a $20$ : il en reste $11$. En valeur, $11$ d'huile manquent, et $11$ de blé restent. C'est la loi de Walras.
+
+::: {#exr-mq-02}
+## Un don plus généreux
+
+On donne $24$ litres d'huile à B. Trouver le prix, et les deux paniers.
+:::
+
+**Solution.** $p^2 + 10p = 24$ : $p = 2$. A consomme $30$ litres. B consomme $4$ litres et $20$ sacs. Total d'huile : $34 = 10 + 24$.
+
+::: {#exr-mq-03}
+## Et si A aimait un peu le pain ?
+
+L'utilité de A devient $y + 2\sqrt x$. B n'a toujours que du blé. Y a-t-il un équilibre ? À quel prix environ ?
+:::
+
+**Solution.** A prend $x = \frac1{p^2}$ de blé, et garde $10 + 10p - \frac1p$ litres. B prend $p^2$ litres. Le marché de l'huile demande $p^2 + 10p - \frac1p = 0$, soit $p^3 + 10p^2 = 1$ : $p \approx 0{,}31$. A prend environ $10{,}3$ sacs, B $9{,}7$. Une flèche va maintenant de A à B, et l'équilibre revient, **sans aucun don**.
+
+::: {#exr-mq-04}
+## Un goût trop exigeant
+
+L'utilité de B devient $\sqrt{x\,y}$ : sans huile, le blé ne lui sert à rien. B n'a toujours que du blé. Montrer qu'il y a un équilibre, où le blé est gratuit.
+:::
+
+**Solution.** Au prix nul, B n'a aucun revenu, donc pas d'huile, et son utilité est $0$ quel que soit son blé. Tout panier sans huile est donc un meilleur panier, par exemple $20$ sacs. A garde ses $10$ litres. C'est un équilibre. Le saut n'a lieu que si l'on désire **encore** le bien devenu gratuit.
+
+### Continuité
+
+::: {#exr-mq-05}
+## Presque dix
+
+Dans l'exemple principal, sans don, donner le panier de B aux prix $0{,}5$ et $0{,}1$. Vers quoi tend-il ? Ce panier limite est-il le meilleur au prix nul ?
+:::
+
+**Solution.** $(9{,}5\,;0{,}25)$ et $(9{,}9\,;0{,}01)$. Il tend vers $(10\,;0)$. Au prix nul, ce panier est accessible, mais $11$ sacs le sont aussi, et valent mieux. La limite des meilleurs paniers n'est pas un meilleur panier : c'est ce que la @prp-mq-continu interdit quand le revenu reste positif.
+
+::: {#exr-mq-06}
+## Un litre en réserve
+
+B possède aussi $1$ litre d'huile. Combien de blé veut-il aux prix $1$, $0{,}1$ et $0{,}01$ ? Sa demande saute-t-elle ?
+:::
+
+**Solution.** $x = \frac{10p + 1 - p^2}p$ : $10$, $19{,}9$ et $110$. Elle monte **peu à peu** vers l'infini. Aucun saut : son revenu tend vers $1$, non vers $0$.
+
+::: {#exr-mq-07}
+## Où la preuve casse
+
+Dans la preuve de la @prp-mq-continu, dire quelle phrase devient fausse si $m = 0$, et le montrer sur l'exemple principal.
+:::
+
+**Solution.** « $\lambda z$ coûte **strictement** moins que $m$. » Au prix nul, $z = (11\,;0)$ coûte $0$, et $\lambda z$ aussi. Aux prix voisins, $(10{,}9\,;0)$ coûte $10{,}9\,p$, plus que le revenu $10p$ : il n'est jamais accessible.
+
+::: {#exr-mq-08}
+## Deux dotations
+
+A possède $10$ sacs, B $90$ litres, avec $\sqrt x + \sqrt y$ pour les deux. Quel est le prix du blé ? Pourquoi existe-t-il, bien que personne n'ait de tout ?
+:::
+
+**Solution.** $10p^2 = 90$ : $p = 3$. Chacun désire toujours ce que l'autre possède : les deux flèches existent, et l'économie est irréductible.
+
+### Quasi-équilibres
+
+::: {#exr-mq-09}
+## Vérifier un quasi-équilibre
+
+Dans l'@exm-mq-trop, le blé vaut $1$ et l'huile $3$, et chacun garde ce qu'il a. Est-ce un équilibre ? Et si le blé vaut $0$ ?
+:::
+
+**Solution.** *$1$ et $3$* : A a un revenu de $30$, qui paie juste ses $10$ litres ; B, $10$ sacs. Équilibre. *$0$* : B a un revenu nul et voudrait plus de blé, gratuit. Ce n'est qu'un quasi-équilibre.
+
+::: {#exr-mq-10}
+## On dépense tout
+
+Montrer que, dans un quasi-équilibre où (C1) et (C2) sont vraies, chacun dépense exactement son revenu.
+:::
+
+**Solution.** D'après (C2), un panier $z$ est préféré à $x^h$ ; d'après (C1), $(1 - t)\,x^h + t\,z$ aussi, pour tout $t$ entre $0$ et $1$. Chacun de ces paniers coûte au moins $m^h$. Quand $t$ tend vers $0$, leur coût tend vers celui de $x^h$, qui est donc au moins $m^h$. Il est aussi au plus $m^h$.
+
+::: {#exr-mq-11}
+## Un don à une seule personne
+
+Dans l'exemple principal, au lieu de donner à chacun, on donne $\frac1k$ litre d'huile à B seulement. Trouve-t-on le même quasi-équilibre à la limite ?
+:::
+
+**Solution.** Oui. $p_k^2 + 10p_k = \frac1k$ : le prix tend vers $0$, B garde les $20$ sacs, son huile $p_k^2$ tend vers $0$, et A tend vers $10$ litres. Dans la preuve du @thm-mq-quasi, on donne à tous parce que l'on ne sait pas d'avance qui en a besoin.
+
+::: {#exr-mq-12}
+## Mieux pour l'un, sans nuire à l'autre
+
+Dans l'exemple principal, montrer que le prix nul du blé et les paniers $(4\,;10)$ pour A, $(16\,;0)$ pour B, forment aussi un quasi-équilibre. Peut-on faire mieux ?
+:::
+
+**Solution.** A est indifférente au blé, et a son meilleur panier. B a un revenu nul : sa condition 2 est vraie d'office. Mais, si A donne ses $4$ sacs à B, B y gagne et A n'y perd pas. Un quasi-équilibre peut donc gaspiller. La @prp-mq-faible dit seulement que l'on ne peut pas améliorer le sort de **chacun**.
+
+### Les flèches
+
+::: {#exr-mq-13}
+## Une autre récolte
+
+Le berger a $12$ litres de lait, le meunier $3$ kilos de farine, le potier $8$ pots, avec les goûts de l'@exm-mq-village. Vérifier que $1$, $2$ et $1$ sont des prix d'équilibre.
+:::
+
+**Solution.** Revenus : $12$, $6$ et $8$. Berger : $\frac{12 \times 2}{1 \times 3} = 8$ litres et $\frac{12 \times 1}{2 \times 3} = 2$ kilos. Meunier : $1$ kilo et $4$ pots. Potier : $4$ pots et $4$ litres. Totaux : $12$, $3$ et $8$. La farine, plus rare, est devenue le bien le plus cher.
+
+::: {#exr-mq-14}
+## Quatre personnes
+
+Les flèches sont $1 \to 2$, $2 \to 1$, $2 \to 3$, $3 \to 4$ et $4 \to 3$. Peut-on aller de chacun à chacun ? Trouver un partage qui le montre.
+:::
+
+**Solution.** Non : de $3$ et $4$, on ne revient jamais vers $1$ et $2$. Avec $\mathcal A = \{3, 4\}$ et $\mathcal B = \{1, 2\}$, aucune flèche ne va de $\mathcal A$ à $\mathcal B$. Ajouter une seule flèche, de $3$ ou de $4$ vers $1$ ou $2$, suffit.
+
+::: {#exr-mq-15}
+## Réparer le village
+
+Dans l'@exm-mq-casse, le berger n'aime plus la farine. Proposer trois réparations différentes, et dire laquelle change le moins de choses.
+:::
+
+**Solution.** *Le potier* se met à aimer la farine : potier → meunier, et l'on refait le tour. *On donne* au meunier un peu de lait : le berger et le potier dépendent alors de lui. *Le meunier* reçoit un puits, si tous désirent toujours l'eau et que chacun en a. La deuxième ne change aucun goût : quelques gouttes de lait suffisent.
+
+::: {#exr-mq-16}
+## Deux vallées
+
+Deux vallées séparées n'ont aucun bien commun, et personne ne désire ce que l'autre vallée possède. Chacune est irréductible. L'ensemble l'est-il ? A-t-il un équilibre ?
+:::
+
+**Solution.** Il ne l'est pas : avec une vallée dans chaque groupe, aucune flèche ne passe. Mais chaque vallée a son équilibre. On met les deux listes de prix bout à bout, et l'on divise tout pour que la somme soit $1$. Le rapport des prix entre les vallées est libre.
+
+::: {#exr-mq-17}
+## Une réciproque
+
+Chaque personne désire toujours certains biens, et reste indifférente aux autres. Montrer que, si l'économie est irréductible, on peut aller de chacun à chacun en suivant les flèches.
+:::
+
+**Solution.** Supposons que l'on ne puisse pas aller de $h$ à $k$. Soit $\mathcal A$ l'ensemble des gens que l'on peut atteindre depuis $h$, avec $h$ ; $k$ est dans l'autre groupe, $\mathcal B$. Aucune flèche ne sort de $\mathcal A$, sinon on atteindrait quelqu'un de plus. Personne, dans $\mathcal A$, ne désire donc un bien de $\mathcal B$ : tous y sont indifférents, et aucun ne gagnerait à en recevoir. L'économie n'est pas irréductible.
+
+::: {#exr-mq-18}
+## Compter les partages
+
+Combien y a-t-il de façons de choisir le groupe $\mathcal A$, avec $5$ personnes ? Avec $20$ ? Combien de flèches au moins faut-il, avec $5$ personnes, pour aller de chacun à chacun ?
+:::
+
+**Solution.** $2^5 - 2 = 30$ ; $2^{20} - 2 = 1\,048\,574$. Il faut au moins une flèche qui part de chacun, donc $5$ ; un cercle de $5$ flèches suffit.
+
+### Les autres manques
+
+::: {#exr-mq-19}
+## Deux, puis trois
+
+Des personnes identiques possèdent chacune $10$ de chaque bien, avec l'utilité $x^2 + y^2$. Trouver un équilibre s'il y en a deux. Et s'il y en a trois ?
+:::
+
+**Solution.** *Deux* : à prix égaux, l'une prend $(20\,;0)$, l'autre $(0\,;20)$. Tout est pris. *Trois* : chacune prend $20$ d'un seul bien ; le total du premier est donc $0$, $20$, $40$ ou $60$, jamais $30$. Aucun équilibre à prix égaux, ni à prix inégaux, où tous veulent le même bien.
+
+::: {#exr-mq-20}
+## Le prix du four
+
+Dans l'@exm-mq-four, la commune paie les $100$ du four, et le pain est vendu $2$. Que gagnent les clients, par rapport au prix $3{,}55$ ? Est-ce que cela vaut $100$ ?
+:::
+
+**Solution.** Au prix $2$, le surplus des clients est $\frac{80^2}{20} = 320$. À $3{,}55$, il est $\frac{64{,}5^2}{20} = 208$. Ils gagnent $112$, plus que les $100$ versés. Même s'ils payaient eux-mêmes ces $100$ par l'impôt, ils y gagneraient $12$. L'équilibre n'existe pas, et pourtant on sait quoi faire.
+
+::: {#exr-mq-21}
+## Donner ce qui ne sert pas
+
+Dans l'@exm-mq-rassasie, A donne $9$ de chaque bien à B avant l'ouverture du marché. L'utilité de B est $\sqrt x + \sqrt y$. Trouver un équilibre.
+:::
+
+**Solution.** A possède maintenant $1$ et $1$, B $10$ et $10$. À prix égaux, A achète juste le panier qui la comble. B, qui a autant des deux biens, garde ce qu'il a. Tout est consommé : c'est un équilibre. A n'a rien perdu, B a beaucoup gagné.
+
+### Vivre
+
+::: {#exr-mq-22}
+## Combien de machines avant la faim ?
+
+Dans l'@exm-mq-machines, W a besoin de $5$ sacs. À partir de combien d'heures de machines ne les gagne-t-il plus ?
+:::
+
+**Solution.** Il gagne $\frac{8 \times 5}{\sqrt{8 + r}} = 5$ si $\sqrt{8 + r} = 8$, donc $r = 56$. La récolte est alors de $80$ sacs : il y aurait de quoi nourrir seize personnes comme lui.
+
+::: {#exr-mq-23}
+## Un équilibre sans irréductibilité
+
+Dans l'@exm-mq-ouvrier, tracer les flèches. Pourquoi l'homme au blé n'a-t-il pas d'équilibre, alors que l'ouvrier en a un ?
+:::
+
+**Solution.** W désire le blé, que possède O : W → O. O ne désire pas le travail : aucune flèche vers W. Les deux économies ne sont pas irréductibles. Mais l'ouvrier est indifférent à ce qui devient gratuit, son temps ; l'homme au blé désire encore le blé gratuit. Le saut n'a lieu que pour le second.
+
+### Tout ensemble
+
+::: {#exr-mq-24}
+## Synthèse : le pêcheur, le forgeron et le gardien
+
+Sur une île, le pêcheur possède $4$ poissons, le forgeron $4$ outils. Tous deux ont l'utilité $\sqrt{\text{poisson}} + \sqrt{\text{outils}}$. Le gardien possède $8$ heures de garde, et ne désire que du poisson. Pour l'instant, personne ne veut être gardé. Tous les nombres sont fictifs.
+
+1. Tracer les flèches. L'économie est-elle irréductible ?
+2. A-t-elle un équilibre ? Que mange le gardien ?
+3. On vole des poissons, et l'utilité du pêcheur devient $\sqrt{\text{poisson}} + \sqrt{\text{outils}} + \sqrt{\text{garde}}$. Que devient la réponse à la question 1 ?
+4. À l'équilibre, le poisson vaut $1$, l'outil $0{,}65$ et l'heure de garde $0{,}289$. Vérifier le revenu du gardien et le marché du poisson, à un centième près.
+5. Qui a perdu du poisson, qui en a gagné ?
+6. Le maire propose de payer le gardien par un impôt, avant même qu'il y ait des vols. Que peut-on lui répondre ?
+:::
+
+**Solution.** *1.* Pêcheur ↔ forgeron, et gardien → pêcheur. Aucune flèche n'arrive au gardien : elle ne l'est pas.
+
+*2.* Oui. La garde est gratuite, et il reste $8$ heures. Le pêcheur et le forgeron échangent $2$ poissons contre $2$ outils, au prix $1$. Le gardien a un revenu nul : il ne mange rien. L'équilibre existe, car il ne désire pas ce qui est devenu gratuit.
+
+*3.* Le pêcheur désire toujours la garde : pêcheur → gardien. On va maintenant de chacun à chacun. L'économie est irréductible, et tous les revenus sont positifs à l'équilibre.
+
+*4.* Le gardien gagne $8 \times 0{,}289 = 2{,}31$, et achète $2{,}31$ poissons. Le pêcheur, avec un revenu de $4$, en garde $\frac4{\frac11 + \frac1{0{,}65} + \frac1{0{,}289}} = 0{,}67$. Le forgeron, avec un revenu de $2{,}6$, en achète $\frac{2{,}6 \times 0{,}65}{1{,}65} = 1{,}02$. Total : $4{,}00$.
+
+*5.* Le pêcheur passe de $2$ à $0{,}67$, le forgeron de $2$ à $1{,}02$, le gardien de $0$ à $2{,}31$ (@fig-mq-ile). Le forgeron n'a pas été volé et ne veut pas de gardien. Il paie quand même, par les prix : ses outils se vendent moins cher.
+
+*6.* L'équilibre ne dit pas que le gardien **mérite** de ne rien avoir. Il dit que personne ne demande son temps. Le payer par l'impôt est un choix sur ce que chacun possède, qui se défend ou se discute. Attendre des vols pour qu'il mange serait une étrange politique.
+
+::: {#fig-mq-ile}
+
+```{=latex}
+\begin{tikzpicture}[x=2.55cm, y=0.95cm]
+  \draw[axe] (0,-0.3) -- (4.5,-0.3) node[below left=4mm and -4mm, etiq] {poissons}; \draw (0,-0.3) -- (0,1.9);
+  \foreach \y/\n/\a/\b/\ta/\tb/\tc in {1.05/{sans vols}/2/4/2/2/{},0/{avec des vols}/0.67/1.69/{0{,}67}/{1{,}02}/{2{,}31}} {\fill[bleuA!45] (0,\y) rectangle (\a,\y+0.62); \fill[orangeA!45] (\a,\y) rectangle (\b,\y+0.62); \fill[vertA!45] (\b,\y) rectangle (4,\y+0.62); \draw (0,\y) rectangle (4,\y+0.62); \draw (\a,\y) -- (\a,\y+0.62); \draw (\b,\y) -- (\b,\y+0.62); \node[etiq, anchor=east] at (-0.06,\y+0.31) {\n}; \node[etiq] at ({\a/2},\y+0.31) {$\ta$}; \node[etiq] at ({(\a+\b)/2},\y+0.31) {$\tb$}; \node[etiq] at ({(\b+4)/2},\y+0.31) {$\tc$};}
+  \foreach \x/\c/\t in {0.1/bleuA/pêcheur,1.4/orangeA/forgeron,2.8/vertA/gardien} {\fill[\c!45] (\x,-1.35) rectangle (\x+0.12,-1.1); \draw (\x,-1.35) rectangle (\x+0.12,-1.1); \node[etiq, anchor=west] at (\x+0.15,-1.23) {\t};}
+\end{tikzpicture}
+```
+
+Qui mange les quatre poissons. Les nombres sont fictifs.
+
+:::
+
+**Interprétation.** La première économie a un équilibre et n'est pas irréductible ; la seconde a les deux. Ce que l'irréductibilité garantit est plus que l'existence : que **chacun ait un revenu positif**. Elle ne garantit pas qu'il suffise.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-mq-25}
+## Trente-neuf litres
+
+Dans l'exemple principal, on donne $39$ litres d'huile à B. Quel est le prix du blé ?
+:::
+
+*Réponse.* $3$.
+
+::: {#exr-mq-26}
+## Un litre et un centième
+
+Et avec un don de $1{,}01$ litre ? Combien de blé B consomme-t-il ?
+:::
+
+*Réponse.* $0{,}1$ ; $20$ sacs, comme toujours.
+
+::: {#exr-mq-27}
+## Trois personnes égales
+
+Le berger, le meunier et le potier possèdent chacun $6$ unités de leur bien. Quels sont les prix, et les paniers ?
+:::
+
+*Réponse.* Des prix égaux ; chacun garde $3$ unités et en achète $3$.
+
+::: {#exr-mq-28}
+## Cinquante contre deux
+
+A possède $2$ sacs, B $50$ litres, avec $\sqrt x + \sqrt y$. Quel est le prix du blé ?
+:::
+
+*Réponse.* $2p^2 = 50$ : $p = 5$.
+
+::: {#exr-mq-29}
+## Un cercle rompu
+
+Cinq personnes forment un cercle de flèches. On en retire une. L'économie est-elle encore irréductible, si chacun est indifférent au reste ?
+:::
+
+*Réponse.* Non, d'après l'@exr-mq-17.
+
+::: {#exr-mq-30}
+## Un petit atelier
+
+Coût fixe $60$, coût par unité $1$, demande $20 - p$. Quel est le plus petit prix sans perte ?
+:::
+
+*Réponse.* $5$.
+
+::: {#exr-mq-31}
+## Dix-sept heures
+
+Dans l'@exm-mq-machines, avec $17$ heures de machines, quel est le salaire ? Que gagne W ? Quelle est la récolte ?
+:::
+
+*Réponse.* $1$ ; $8$ sacs ; $50$ sacs.
+
+::: {#exr-mq-32}
+## Programmer le village
+
+Avec la fonction `relie`, retirer tour à tour chacune des trois flèches du village. Combien de fois l'économie reste-t-elle irréductible ?
+:::
+
+*Réponse.* Aucune : dans un cercle, toutes les flèches comptent.
