@@ -1,0 +1,1213 @@
+# Des biens entiers {#sec-be}
+
+```{r}
+#| label: be-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy"))
+```
+
+Deux sœurs héritent d'une maison et d'un camion. Le notaire a fait ses comptes. « C'est simple. Une demi-maison et un demi-camion chacune. »
+
+L'aînée regarde par la fenêtre. Le camion est garé de travers, une roue sur le trottoir. « Et l'autre moitié, je la conduis quand ? »
+
+La cadette ne dit rien. Elle veut la maison, ou alors le camion. Pas la moitié de ses souvenirs et la moitié d'un moteur. Le notaire relit sa feuille. Le compte est juste. Il ne comprend pas pourquoi personne ne signe.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que devient l'équilibre, quand on ne peut pas mélanger ?
+:::
+
+Le chapitre 2 a trouvé la seule exigence sérieuse sur les goûts : un panier ne doit pas être un mélange de paniers qu'on lui préfère. Elle est fausse ici. Une demi-maison et un demi-camion sont le milieu de deux paniers entiers, et l'on préfère chacun des deux.
+
+Or c'est le cas ordinaire. On n'achète pas un tiers de voiture, on n'habite pas deux villes à mi-temps, on ne travaille guère dix minutes par jour. L'équilibre peut donc manquer presque partout. Trois choses le sauvent : **le nombre** des gens, **l'argent**, ou le fait que chacun ne veuille **qu'un seul bien**. La @fig-be-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, lemme, théorème ou corollaire est démontré. On emprunte à *Mathématiques 3* le théorème de Shapley et Folkman (3.10), le lemme de Gale, Nikaido et Debreu (9.7), et deux résultats de programmation linéaire (8.3 et 8.9).
+
+**Outils mathématiques.** Les mélanges d'un ensemble, et le théorème de Carathéodory ; des suites bornées ; un peu de comptage.
+
+**Lettres.** Comme avant, $h$ est une personne, $\omega^h$ ce qu'elle possède, $p$ les prix, $m^h$ son revenu, $\operatorname{conv} E$ les mélanges de points de $E$. La nouveauté est $D^h(p)$ : l'**ensemble** des meilleurs paniers de $h$ aux prix $p$. Il peut en contenir plusieurs. Dans les sections [-@sec-be-voitures] et [-@sec-be-maisons], $v$ est une valeur en argent, et $q$ un prix.
+
+**Ce que l'on suppose connu.** Les chapitres 1 et 2.
+
+::: {#fig-be-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=rougeA, text width=36mm] (a) {\textbf{\ref*{sec-be-tout} Tout l'un,}\\ ou tout l'autre};
+  \node[boite=orangeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-be-moyenne} Une moyenne}\\ que personne ne mange};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-be-foule} Le nombre}\\ sauve presque};
+  \node[boite=vertA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-be-voitures}, \ref*{sec-be-maisons} L'argent}\\ sauve parfois};
+  \node[boite=vertA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-be-cercles} Une maison}\\ chacun : des cercles};
+  \node[boite=bleuA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-be-regards} Regards}\\ des reins, du travail};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1957" lieu="dans Econometrica"}
+Tjalling Koopmans et Martin Beckmann placent des usines sur des terrains. Des loyers soutiennent le meilleur placement ; si les usines doivent aussi se livrer l'une à l'autre, les prix semblent échouer [@KoopmansBeckmann1957].
+:::
+
+::: {.jalon an="1959–1960" lieu="dans le Journal of Political Economy"}
+Michael Farrell, puis Jerome Rothenberg, discutent une idée : des gens qui n'aiment pas mélanger gênent peu, s'ils sont nombreux [@Farrell1959 ; @Rothenberg1960].
+:::
+
+::: {.jalon an="1969" lieu="dans Econometrica"}
+Ross Starr en fait un théorème, à l'aide d'un résultat de Lloyd Shapley et Jon Folkman [@Starr1969].
+:::
+
+::: {.jalon an="1970" lieu="dans Econometrica, en français"}
+Claude Henry démontre qu'un équilibre existe avec deux biens dont l'un est entier, et montre par un contre-exemple que l'on ne généralise pas facilement [@Henry1970].
+:::
+
+::: {.jalon an="1971" lieu="Santa Monica et New Haven"}
+Shapley et Martin Shubik étudient un marché de maisons où l'on paie en argent [@ShapleyShubik1971].
+:::
+
+::: {.jalon an="1974" lieu="dans le premier numéro du Journal of Mathematical Economics"}
+Shapley et Herbert Scarf échangent des maisons **sans** argent. Une méthode de David Gale suffit [@ShapleyScarf1974].
+:::
+
+::: {.jalon an="1986" lieu="dans le Journal of Political Economy"}
+Gabrielle Demange, Gale et Marilda Sotomayor font monter les prix de plusieurs objets à la fois [@DemangeGaleSotomayor1986].
+:::
+
+::: {.sources}
+Ces textes sont cités d'après leur notice ou leur résumé, et d'après ceux qui les commentent ; nous ne les avons pas lus en entier. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Tout l'un, ou tout l'autre {#sec-be-tout}
+
+Reprenons la personne du chapitre 1 qui n'aime pas mélanger. Son utilité est $x^2 + y^2$, où $x$ est le blé et $y$ l'huile. Elle possède $10$ de chaque. C'est l'**exemple principal**, mais avec $n$ personnes pareilles. L'huile vaut $1$, le blé $p$.
+
+::: {#exm-be-deux}
+## Deux personnes
+
+Trouver un équilibre avec $n = 2$.
+:::
+
+**Résolution.** Au prix $1$, le revenu de chacune est $20$. Elle prend $20$ d'un seul bien : $20^2 = 400$, alors que $10^2 + 10^2 = 200$. Les deux choix lui plaisent autant. La première prend tout le blé, la seconde toute l'huile.
+
+**Résultat.** C'est un équilibre. Deux personnes identiques finissent avec des paniers très différents, et aucune n'envie l'autre.
+
+::: {#prp-be-pair}
+## Pair ou impair
+
+Dans l'exemple principal, un équilibre existe si et seulement si $n$ est **pair**. Si $n$ est impair, à tout prix et pour tous les meilleurs choix, il manque au moins $10$ d'un bien. Au prix $1$, on peut n'en manquer que $10$.
+:::
+
+::: {.proof}
+Il y a $10n$ de chaque bien. *Si un bien est gratuit*, chacun en veut sans limite. *Si le blé est le moins cher*, avec $0 < p < 1$, chacun ne prend que du blé : $10 + \frac{10}p > 20$. On en demande plus de $20n$ : il en manque plus de $10n$. De même pour l'huile si $p > 1$.
+
+*Si $p = 1$*, soit $k$ le nombre de personnes qui prennent $20$ de blé. On demande $20k$ de blé et $20\,(n - k)$ d'huile. Les deux marchés s'accordent si $20k = 10n$, c'est-à-dire $k = \frac n2$. Si $n$ est impair, $20k - 10n = 10\,(2k - n)$ est un multiple impair de $10$ : l'écart est au moins $10$, et il vaut $10$ pour $k = \frac{n + 1}2$ ou $\frac{n - 1}2$.
+:::
+
+L'équilibre dépend donc de la parité. C'est absurde, et c'est un indice : le défaut ne grandit pas.
+
+::: {#exm-be-cent}
+## Cent une personnes
+
+Avec $n = 101$, que manque-t-il au prix $1$, en tout et par personne ?
+:::
+
+**Résolution.** $51$ personnes prennent du blé : $1\,020$ pour $1\,010$ sacs. Il manque $10$ sacs, et il reste $10$ litres.
+
+**Résultat.** L'écart total est $10$, comme avec une seule personne. **Par personne**, il est de $0{,}1$ (@fig-be-tete). Que l'on ajoute mille voisins, et on ne le verra plus.
+
+::: {#fig-be-tete}
+
+```{=latex}
+\begin{tikzpicture}[x=0.46cm, y=0.42cm]
+  \draw[axe] (0,0) -- (23,0) node[below left=5mm and -6mm, etiq] {nombre de personnes, $n$}; \draw[axe] (0,0) -- (0,11.6) node[above, etiq] {écart};
+  \foreach \y in {5,10} {\draw[draw=grisA!25] (0,\y) -- (22,\y); \node[etiq, anchor=east] at (-0.2,\y) {$\y$};}
+  \draw[line width=1pt, orangeA!70, domain=1:21.6, samples=60, dashed] plot (\x,{10/\x});
+  \foreach \n in {1,3,5,7,9,11,13,15,17,19,21} {\fill[rougeA] (\n,10) circle (2.4pt); \fill[orangeA] (\n,{10/\n}) circle (2.4pt);}
+  \foreach \n in {2,4,6,8,10,12,14,16,18,20} \fill[vertA] (\n,0) circle (2.8pt);
+  \foreach \n in {1,5,10,15,20} \node[etiq, anchor=north] at (\n,-0.35) {$\n$};
+  \node[etiq, text=rougeA, anchor=west] at (13,8.9) {écart total, $n$ impair}; \node[etiq, text=orangeA, anchor=west] at (13,2.2) {écart par personne};
+\end{tikzpicture}
+```
+
+Le plus petit écart possible. En vert, les nombres pairs : l'équilibre est exact. Pour les impairs, l'écart total reste $10$, et l'écart par personne fond.
+
+:::
+
+## Une moyenne que personne ne mange {#sec-be-moyenne}
+
+Pourquoi l'écart ne grandit-il pas ? Au prix $1$, les meilleurs paniers sont $(20 ; 0)$ et $(0 ; 20)$. Personne ne veut $(10 ; 10)$. Mais, si la moitié des gens prend l'un, et l'autre moitié l'autre, chacun consomme $(10 ; 10)$ **en moyenne**.
+
+::: {#def-be-demande}
+## Demande, demande mélangée
+
+La **demande** $D^h(p)$ est l'ensemble des meilleurs paniers de $h$ aux prix $p$. La **demande mélangée** est $\operatorname{conv} D^h(p)$ : toutes les moyennes de meilleurs paniers.
+:::
+
+Un panier de la demande mélangée n'est pas un choix. C'est ce que consommerait, en moyenne, une foule de gens pareils à $h$, qui se répartiraient entre leurs meilleurs paniers.
+
+::: {#exm-be-moyenne}
+## Le milieu d'un vide
+
+Dans l'exemple principal, donner la demande et la demande mélangée d'une personne, aux prix $p = 1$ et $p = \frac12$.
+:::
+
+**Résolution.** *À $p = 1$*, $D = \{(20 ; 0), (0 ; 20)\}$, et la demande mélangée est tout le segment qui les joint. *À $p = \frac12$*, le revenu est $15$ : $30$ sacs, ou $15$ litres. La demande est $\{(30 ; 0)\}$, et la mélanger n'y change rien.
+
+**Résultat.** Au prix $1$, le segment passe par $(10 ; 10)$, ce que la personne possède (@fig-be-segment). Avec la demande mélangée, tout irait bien, même pour une personne seule.
+
+::: {#fig-be-segment}
+
+```{=latex}
+\begin{tikzpicture}[x=0.2cm, y=0.2cm]
+  \draw[axe] (0,0) -- (25,0) node[below left=5mm and -4mm, etiq] {blé}; \draw[axe] (0,0) -- (0,25) node[above, etiq] {huile};
+  \draw[line width=1.2pt, orangeA] (20,0) arc (0:90:20); \draw[line width=2.4pt, bleuA!55] (0,20) -- (20,0);
+  \fill[vertA] (20,0) circle (3.2pt); \fill[vertA] (0,20) circle (3.2pt); \fill[rougeA] (10,10) circle (3pt); \draw[repere] (10,0) -- (10,10) -- (0,10);
+  \foreach \v in {10,20} {\node[etiq, anchor=north] at (\v,-0.5) {$\v$}; \node[etiq, anchor=east] at (-0.5,\v) {$\v$};}
+  \node[etiq, text=vertA!70!black, anchor=west] at (27,20) {les deux meilleurs paniers}; \node[etiq, text=bleuA, anchor=west] at (27,16) {la demande mélangée}; \node[etiq, text=rougeA, anchor=west] at (27,12) {ce qui existe, par personne}; \node[etiq, text=orangeA, anchor=west] at (27,8) {paniers aussi bons que les deux bouts};
+\end{tikzpicture}
+```
+
+Au prix $1$. Les deux bouts sont choisis, le milieu jamais. Pourtant, c'est le milieu qui accorde le marché.
+
+:::
+
+La demande peut sauter d'un bout à l'autre quand le prix passe par $1$. La demande mélangée remplit le saut.
+
+::: {#prp-be-ferme}
+## La demande mélangée ne saute pas
+
+L'utilité de $h$ est continue. Des prix $p_k$ tendent vers $p$, où tous les prix sont positifs, et le revenu $m^h$ y est positif. Si $z_k \in \operatorname{conv} D^h(p_k)$ et si $z_k$ tend vers $z$, alors $z \in \operatorname{conv} D^h(p)$.
+:::
+
+::: {.proof}
+Près de $p$, les prix restent au-dessus d'un nombre positif : tous les paniers accessibles sont bornés. D'après Carathéodory, $z_k$ est un mélange d'au plus $n + 1$ meilleurs paniers, si $n$ est le nombre de biens. On extrait une suite où ces paniers et leurs poids convergent. Chaque limite est un meilleur panier aux prix $p$, d'après la @prp-mq-continu, puisque le revenu est positif. Donc $z$ est un mélange de meilleurs paniers.
+:::
+
+Reste à revenir de la moyenne aux vraies personnes. C'est le travail du théorème de **Shapley et Folkman**. Des gens choisissent chacun dans un ensemble, et l'on ajoute. Si un total est atteint par des mélanges, il l'est aussi en demandant un mélange à **peu** de gens : pas plus que le nombre de biens.
+
+::: {#exm-be-demeler}
+## Démêler cinq personnes
+
+Cinq personnes ont la demande $\{(20 ; 0), (0 ; 20)\}$. Le total $(50 ; 50)$ est atteint si chacune « prend » $(10 ; 10)$. L'atteindre avec le moins possible de mélanges.
+:::
+
+**Résolution.** Deux prennent $(20 ; 0)$, deux $(0 ; 20)$ : cela fait $(40 ; 40)$. Il reste $(10 ; 10)$ pour la cinquième.
+
+**Résultat.** Une seule personne a un problème. Le théorème en permettait deux, puisqu'il y a deux biens. Avec mille personnes, il en permettrait encore deux.
+
+## La foule sauve presque tout {#sec-be-foule}
+
+Il faut dire ce que l'on accepte de rater.
+
+::: {#def-be-ecart}
+## Équilibre à $C$ près
+
+Des prix $p \in \Delta$, tous positifs, et des paniers $x^h \in D^h(p)$ forment un **équilibre à $C$ près** si, pour chaque bien, la quantité demandée et la quantité qui existe diffèrent d'au plus $C$.
+:::
+
+Chacun a donc **vraiment** son meilleur panier. C'est le marché qui ferme mal, et non les gens que l'on contrarie.
+
+Dans cette section, $n$ est le nombre de **biens**, et $N$ celui des personnes. On suppose qu'il y a $T$ **sortes** de gens. Deux personnes de la même sorte possèdent la même chose et ont les mêmes goûts. Les sortes sont fixées ; le nombre de gens de chaque sorte est libre. Chaque sorte possède un peu de tout, et aime chaque bien : en ajouter un peu augmente toujours l'utilité.
+
+::: {#lem-be-loin}
+## Aucun prix ne s'écrase
+
+Les utilités sont continues. Il existe $\varepsilon > 0$ tel que ceci soit vrai pour toute population. Si des prix $p \in \Delta$, tous positifs, et des paniers $z^h \in \operatorname{conv} D^h(p)$ ne demandent pas plus que ce qui existe, alors chaque prix est au moins $\varepsilon$.
+:::
+
+::: {.proof}
+Sinon, il y a des populations et des prix $p_k$ qui tendent vers $p \in \Delta$, où un bien est gratuit. Dans chaque population, une sorte $t$ réunit au moins une personne sur $T$. On extrait une suite où c'est toujours la même. Soit $z_k$ la moyenne des paniers $z^h$ des gens de cette sorte : elle est dans $\operatorname{conv} D^t(p_k)$. Le total est borné par ce qui existe ; par personne de la sorte $t$, cela fait au plus $T$ fois la plus grande dotation. Les $z_k$ sont donc bornés.
+
+Un mélange borné de paniers positifs contient au moins un panier dont la somme des quantités ne dépasse pas la sienne. Il y a donc des meilleurs paniers $x_k \in D^t(p_k)$ bornés. Une suite extraite converge vers un $x$. La sorte $t$ possède un peu de tout, donc son revenu à la limite est positif, et $x$ est un meilleur panier aux prix $p$ (@prp-mq-continu). Mais un bien y est gratuit : en prendre un peu plus plaît, et ne coûte rien. C'est exclu.
+:::
+
+::: {#thm-be-foule}
+## La foule (dans la lignée de Starr)
+
+Les sortes sont comme ci-dessus : utilités continues, un peu de tout, chaque bien aimé. **Aucune** hypothèse n'est faite sur les mélanges. Il existe un nombre $C$ tel que **toute** population faite de ces sortes ait un équilibre à $C$ près.
+:::
+
+::: {.proof}
+**L'idée** : mélanger, trouver des prix, puis démêler.
+
+*Mélanger, et trouver des prix.* Prenons une population, et une boîte $K$ de paniers dont aucune quantité ne dépasse $k$. Soit $D^h_K(p)$ les meilleurs paniers de $h$ dans cette boîte. Pour tout $p \in \Delta$, le revenu est positif ; comme au chapitre 2, un panier accessible, réduit un peu, le reste quand les prix bougent peu. Le graphe de $D^h_K$ est donc fermé, et celui de sa version mélangée aussi. On pose $Z(p) = \sum_h \operatorname{conv} D^h_K(p) - \sum_h \omega^h$. Personne ne dépense plus que son revenu : $p \cdot z \le 0$ pour $z \in Z(p)$. Le lemme de Gale, Nikaido et Debreu donne $p_k$ et des paniers $z_k^h \in \operatorname{conv} D^h_K(p_k)$ qui ne demandent pas plus que ce qui existe.
+
+*Sortir de la boîte.* Faisons grandir $k$. Si $p_k$ s'approchait d'un prix nul, on aurait la même contradiction qu'au @lem-be-loin : des meilleurs paniers bornés, dans des boîtes de plus en plus grandes, tendraient vers un panier qui est le meilleur de tous, alors qu'un bien est gratuit. Les prix restent donc loin de zéro. Pour $k$ assez grand, tout panier accessible est dans la boîte, et ne la touche pas : $D^h_K(p_k) = D^h(p_k)$. On garde ce $k$, et l'on note $p$ ces prix.
+
+*Rien ne reste.* Chacun aime chaque bien, donc dépense tout. En valeur, le total demandé égale ce qui existe. Aucun bien n'est demandé en trop, et tous les prix sont positifs : $\sum_h z^h = \sum_h \omega^h$, exactement.
+
+*Démêler.* D'après Shapley et Folkman, on peut choisir les $z^h$, avec le même total, de sorte que $z^h \in D^h(p)$ pour tous, **sauf $n$ personnes au plus**. À celles-là, on donne un panier quelconque $x^h$ de leur demande. Soit $w$ la plus grande quantité d'un bien que possède une personne. Un revenu ne dépasse pas $w$, puisque la somme des prix est $1$. D'après le lemme, les quantités de $x^h$ et de $z^h$ sont entre $0$ et $\frac w\varepsilon$. Pour chaque bien, remplacer $z^h$ par $x^h$ change le total d'au plus $\frac w\varepsilon$, et cela arrive au plus $n$ fois. On prend $C = \dfrac{n\,w}\varepsilon$. Ce nombre ne dépend pas de la population.
+:::
+
+::: {#cor-be-tete}
+## Par personne, presque rien
+
+Sous les mêmes hypothèses, dans une population de $N$ personnes, des prix accordent les meilleurs paniers à moins de $\frac CN$ près **par personne**. Cet écart tend vers zéro quand $N$ grandit.
+:::
+
+::: {.proof}
+On divise par $N$ l'écart du @thm-be-foule.
+:::
+
+::: {#fig-be-preuve}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 14mm, font=\small]
+  \node[boite=rougeA, text width=58mm] (a) {Des gens qui n'aiment pas mélanger :\\ leur demande saute};
+  \node[boite=orangeA, text width=58mm, below=of a] (b) {\textbf{Mélanger} : des moyennes,\\ qui ne sautent plus};
+  \node[boite=bleuA, text width=58mm, below=of b] (c) {\textbf{Des prix} accordent ces moyennes\\ (Gale, Nikaido et Debreu)};
+  \node[boite=vertA, text width=58mm, below=of c] (d) {\textbf{Démêler} : de vrais paniers, sauf\\ pour $n$ personnes au plus};
+  \node[boite=vertA, text width=58mm, below=of d] (e) {Un écart $C$, le même\\ à cent et à un million};
+  \node[boite=grisA, text width=44mm, right=of c] (f) {\textbf{Lemme} : aucun prix\\ ne s'écrase};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (f) |- (e); \draw[fleche] (f) -- (c);
+\end{tikzpicture}
+```
+
+Organigramme : la preuve du @thm-be-foule.
+
+:::
+
+::: {#exm-be-sortes}
+## Deux sortes de gens
+
+Une ville a $99$ personnes comme dans l'exemple principal, et $500$ personnes ordinaires, qui possèdent aussi $10$ de chaque bien et partagent leur revenu en deux. Quel est l'écart au prix $1$, en tout et par personne ?
+:::
+
+**Résolution.** Les $500$ gardent $(10 ; 10)$. Parmi les $99$ autres, $50$ prennent $20$ de blé : $1\,000$ sacs pour $990$.
+
+**Résultat.** Il manque $10$ sacs, soit $\frac{10}{599} \approx 0{,}017$ par personne. Changer la proportion des deux sortes ne changerait pas l'écart total : il vaut toujours $0$ ou $10$. C'est ce que dit le théorème, avec une constante plus grande.
+
+Le théorème ne demande pas que les gens se ressemblent. Il demande qu'aucun ne soit énorme.
+
+::: {#exm-be-geant}
+## Un géant ne se perd pas dans la foule
+
+$N$ petits possèdent $1$ de chaque bien, et partagent leur revenu en deux. Un géant possède $N$ de chaque bien, autant que tous les autres ensemble, et n'aime pas mélanger : son utilité est $x^2 + y^2$. Quel est le plus petit écart ?
+:::
+
+**Résolution.** Il y a $2N$ de chaque bien. *Au prix $1$*, les petits prennent $N$ de chaque. Le géant prend $2N$ d'un seul : il en manque $N$, et il reste $N$ de l'autre. *Si le blé est moins cher*, à $p < 1$, le géant ne prend pas d'huile. Les petits en prennent $N\frac{1 + p}2$, moins que $N$. Il en reste donc plus de $N$.
+
+**Résultat.** L'écart est au moins $N$, soit une unité par petit, quel que soit $N$. Ajouter des petits ne sert à rien si le géant grandit avec eux. Dans le théorème, les sortes sont **fixées** : c'est là que l'on interdit les géants.
+
+::: {.portrait nom="Ross Starr" dates="né en 1945" lieux="Los Angeles, Stanford, Yale, San Diego" initiales="RS" image="images/portraits/starr.jpg" index="Starr, Ross M."}
+**Un article avant la thèse.** Il grandit à Los Angeles. Il étudie les mathématiques à Stanford, où il obtient sa licence en 1966, puis l'économie, avec Kenneth Arrow. Son article sur les goûts non convexes paraît en 1969, trois ans avant qu'il soutienne sa thèse. Celle-ci porte sur un autre sujet : la place de la monnaie dans l'équilibre général. Il enseigne ensuite, longtemps, à l'université de Californie à San Diego.
+
+**Lien avec le chapitre.** On disait depuis dix ans que la foule efface les défauts des goûts. Il fallait un nombre. Un résultat de Shapley et Folkman le lui donne, et c'est dans son article qu'on le lit pour la première fois.
+
+::: {.plusloin}
+Sa page à l'université de San Diego [@StarrUCSD] ; @Starr1969.
+:::
+:::
+
+## Des voitures, et de l'argent {#sec-be-voitures}
+
+Changeons de monde. Un seul bien est entier : des voitures toutes pareilles. L'autre est de l'**argent**, que l'on divise comme on veut. Chacun veut au plus une voiture. Avoir une voiture vaut $v_h$ pour la personne $h$, en argent, et chacun a de quoi payer ce prix. Certains possèdent déjà une voiture.
+
+::: {#prp-be-voitures}
+## Un équilibre exact, même à trois
+
+Il y a $c$ voitures et plus de $c$ personnes. On range les valeurs de la plus grande à la plus petite : $v_{(1)} \ge v_{(2)} \ge \dots$ Un prix $q$ est un prix d'équilibre si et seulement si $v_{(c + 1)} \le q \le v_{(c)}$. Les voitures vont à $c$ personnes de plus grandes valeurs.
+:::
+
+::: {.proof}
+Au prix $q$, une personne veut finir avec une voiture si $v_h > q$, sans voiture si $v_h < q$, et les deux lui vont si $v_h = q$. Qu'elle en possède déjà une n'y change rien : la garder coûte $q$, l'argent que l'on refuse. Il faut donc que $c$ personnes exactement finissent avec une voiture. C'est possible si et seulement si au plus $c$ valeurs dépassent $q$, et si au moins $c$ valeurs sont supérieures ou égales à $q$. Ce sont les deux inégalités de l'énoncé.
+:::
+
+::: {#exm-be-voitures}
+## Trois voitures, sept personnes
+
+Trois propriétaires tiennent à leur voiture pour $2$, $5$ et $9$ (en milliers). Quatre autres personnes en donneraient $3$, $4$, $7$ et $8$. Quels sont les prix d'équilibre ? Qui vend, qui achète ? Que gagne-t-on en tout ?
+:::
+
+**Résolution.** Les valeurs rangées sont $9, 8, 7, 5, 4, 3, 2$. La troisième est $7$, la quatrième $5$. Tout prix entre $5$ et $7$ convient. Les voitures finissent chez les valeurs $9$, $8$ et $7$. Les propriétaires à $2$ et à $5$ vendent ; les personnes à $7$ et à $8$ achètent.
+
+**Résultat.** La valeur totale des voitures passe de $2 + 5 + 9 = 16$ à $24$ : on gagne $8$. Le prix dit seulement comment ce gain se partage. À la place de deux courbes, on a deux **escaliers** (@fig-be-escaliers). Ils se croisent toujours, car une marche verticale comble le saut.
+
+::: {#fig-be-escaliers}
+
+```{=latex}
+\begin{tikzpicture}[x=1.55cm, y=0.52cm]
+  \fill[vertA!14] (0,5) rectangle (2,7); \draw[axe] (0,0) -- (4.7,0) node[below left=5mm and -5mm, etiq] {voitures échangées}; \draw[axe] (0,0) -- (0,10.6) node[above, etiq] {prix};
+  \draw[line width=1.7pt, bleuA] (0,10) -- (0,8) -- (1,8) -- (1,7) -- (2,7) -- (2,4) -- (3,4) -- (3,3) -- (4,3) -- (4,0);
+  \draw[line width=1.7pt, orangeA] (0,0) -- (0,2) -- (1,2) -- (1,5) -- (2,5) -- (2,9) -- (3,9) -- (3,10.2);
+  \draw[line width=3.4pt, vertA] (2,5) -- (2,7);
+  \foreach \y in {2,3,4,5,7,8,9} \node[etiq, anchor=east] at (-0.06,\y) {$\y$}; \foreach \x in {1,2,3,4} \node[etiq, anchor=north] at (\x,-0.2) {$\x$};
+  \node[etiq, text=bleuA, anchor=west] at (4.1,3.6) {ceux qui achètent}; \node[etiq, text=orangeA, anchor=west] at (3.1,9) {ceux qui vendent}; \node[etiq, text=vertA!70!black, anchor=west] at (2.12,6) {prix d'équilibre, de $5$ à $7$};
+\end{tikzpicture}
+```
+
+Deux escaliers. Deux voitures changent de mains, et tout prix entre $5$ et $7$ convient.
+
+:::
+
+Pourquoi l'équilibre est-il exact, alors que personne ne prend une demi-voiture ? Parce que l'argent se divise, et que l'on peut choisir **qui** achète parmi ceux qui hésitent.
+
+::: {#exm-be-pareils}
+## Dix personnes pareilles
+
+Dix personnes donnent toutes $6$ à une voiture. Un marchand en vend quatre, à tout prix. Quel est le prix ? Qui a une voiture ?
+:::
+
+**Résolution.** Les quatrième et cinquième valeurs sont $6$ : le seul prix est $6$. À ce prix, avoir une voiture ou $6$ de plus en poche revient au même.
+
+**Résultat.** On sert quatre personnes, n'importe lesquelles, et personne ne se plaint. Les gens identiques ne finissent pas pareils, mais ils finissent aussi contents. Un prix plus bas ferait dix clients, un prix plus haut aucun.
+
+## Des maisons différentes, et de l'argent {#sec-be-maisons}
+
+Les maisons ne se ressemblent pas. Celle qui plaît le plus à l'une n'est pas celle qui plaît le plus à l'autre. On paie toujours en argent, et chacun veut **au plus une** maison. Les vendeurs acceptent tout prix, même nul.
+
+::: {#def-be-prix}
+## Équilibre avec un prix par maison
+
+La maison $j$ vaut $v_{hj} \ge 0$ pour la famille $h$, et coûte $q_j \ge 0$. La famille y gagne $v_{hj} - q_j$ ; sans maison, elle gagne $0$. Des prix et une répartition forment un **équilibre** si chaque famille a ce qui lui rapporte le plus, et si toute maison qui reste vide a un prix nul.
+:::
+
+::: {#prp-be-maisons}
+## Un équilibre existe, et il range bien (d'après Koopmans et Beckmann ; Shapley et Shubik)
+
+1. À l'équilibre, la somme des valeurs des maisons occupées est la plus grande possible.
+2. Un équilibre existe toujours.
+:::
+
+::: {.proof}
+*1.* Soit $r_h$ le gain de la famille $h$ à l'équilibre. Pour toute famille et toute maison, $r_h + q_j \ge v_{hj}$, avec égalité si $h$ occupe $j$ ; de plus $r_h \ge 0$. Dans une autre répartition, la somme des valeurs est donc au plus $\sum_h r_h + \sum_j q_j$. Dans celle de l'équilibre, elle est **égale** à ce nombre : une famille sans maison gagne $0$, une maison vide coûte $0$.
+
+*2.* Cherchons des nombres $a_{hj} \ge 0$ qui rendent $\sum v_{hj}a_{hj}$ le plus grand possible, avec $\sum_j a_{hj} \le 1$ pour chaque famille et $\sum_h a_{hj} \le 1$ pour chaque maison. C'est un programme linéaire. En ajoutant une maison « rien » et une famille fictive, qui prennent ce qui reste, c'est un problème de transport : il a une solution **entière** (*Mathématiques 3*, théorème 8.9), donc une vraie répartition. Le programme dual cherche $r_h \ge 0$ et $q_j \ge 0$ de somme la plus petite, avec $r_h + q_j \ge v_{hj}$. Les écarts complémentaires (théorème 8.3) disent trois choses. Si $h$ occupe $j$, alors $r_h = v_{hj} - q_j$. Si $h$ n'a rien, $r_h = 0$. Si $j$ est vide, $q_j = 0$. C'est exactement un équilibre.
+:::
+
+La preuve donne des prix, et ne dit pas comment les trouver. Voici une méthode que l'on peut crier dans une salle.
+
+::: {#def-be-surdemande}
+## Groupe de maisons trop demandé
+
+À des prix donnés, une famille **n'en démord pas** pour un groupe $S$ de maisons si toutes celles qui lui rapportent le plus sont dans $S$, et lui rapportent plus que rien. Le groupe $S$ est **trop demandé** si plus de $|S|$ familles n'en démordent pas. ($|S|$ est le nombre de maisons de $S$.)
+:::
+
+::: {#thm-be-montee}
+## Les prix qui montent (d'après Demange, Gale et Sotomayor)
+
+Les valeurs sont des nombres entiers. On part de prix nuls. Tant qu'un groupe est trop demandé, on en prend un **le plus petit possible**, dont aucun morceau n'est lui-même trop demandé, et l'on ajoute $1$ au prix de chacune de ses maisons. La méthode s'arrête, à des prix d'équilibre, qui sont les plus bas de tous : aucun prix d'équilibre d'aucune maison n'est plus petit.
+:::
+
+::: {.proof}
+**L'idée** : les prix ne dépassent jamais ceux d'un équilibre, et s'arrêtent sur un équilibre.
+
+*Des prix d'équilibre entiers.* La @prp-be-maisons donne des prix d'équilibre. Arrondis à l'entier du dessous, ils en restent : comme les valeurs sont entières, une comparaison du type $q_k - q_j \ge v_{hk} - v_{hj}$ survit à l'arrondi, et de même $q_j \le v_{hj}$ et $q_k \ge v_{hk}$. Il suffit donc de comparer à des prix d'équilibre **entiers** $q^*$.
+
+*On ne les dépasse pas.* Supposons $q \le q^*$, et soit $S$ le groupe choisi. Soit $S_1$ les maisons de $S$ où $q_j = q^*_j$. Montrons que $S_1$ est vide. Plus de $|S|$ familles n'en démordent pas pour $S$. Parmi elles, celles qui n'aiment aucune maison de $S_1$ n'en démordent pas pour le reste de $S$, qui n'est pas trop demandé : elles sont au plus $|S| - |S_1|$. Il en reste donc plus de $|S_1|$ qui aiment une maison de $S_1$. Passons aux prix $q^*$. Pour elles, les maisons de $S_1$ rapportent autant qu'avant. Toutes les autres rapportent maintenant **strictement** moins qu'elles : celles de $S$ parce que leur prix est plus haut, celles hors de $S$ parce qu'elles rapportaient déjà moins, et que leur prix n'a pas baissé. Plus de $|S_1|$ familles n'en démordent donc pas pour $S_1$ aux prix $q^*$. C'est impossible à l'équilibre, si $S_1$ n'est pas vide. Donc $q_j < q^*_j$ dans tout $S$, et ajouter $1$ ne dépasse pas $q^*$. La méthode s'arrête, puisque les prix montent et sont bornés.
+
+*On s'arrête sur un équilibre.* Soit $q \le q^*$ les prix d'arrêt, et $S$ les maisons où $q_j < q^*_j$. Si $S$ est vide, c'est fini. Sinon, à l'équilibre $q^*$, ces maisons ont un prix positif : elles sont occupées, par un groupe $B$ de $|S|$ familles. Aux prix $q$, chacune de ces familles gagne strictement plus avec la maison de $S$ qu'elle avait, et rien n'a changé hors de $S$ : elle n'en démord pas pour $S$. Aucune autre famille ne peut faire de même, sinon $S$ serait trop demandé. Les autres familles peuvent donc garder ce qu'elles avaient aux prix $q^*$. Quant à $B$ : comme aucun groupe n'est trop demandé, tout groupe de familles de $B$ aime, à lui seul, au moins autant de maisons qu'il compte de familles. Le théorème de Hall, rappelé plus bas, permet de donner à chacune une maison qu'elle aime. Les maisons de $S$ sont alors toutes occupées. Une maison vide était déjà vide aux prix $q^*$, donc gratuite. C'est un équilibre, et ses prix ne dépassent pas $q^*$, qui était quelconque.
+:::
+
+**Le théorème de Hall.** Des familles aiment chacune certaines maisons. On peut donner à toutes une maison qu'elles aiment, sans en donner deux fois la même, si et seulement si tout groupe de familles aime, en tout, au moins autant de maisons qu'il compte de familles. Une preuve est demandée à l'@exr-be-18.
+
+::: {#exm-be-familles}
+## Trois familles, trois maisons
+
+Les valeurs sont dans le tableau. Faire monter les prix.
+:::
+
+| | Maison 1 | Maison 2 | Maison 3 |
+|:--|--:|--:|--:|
+| Famille A | $8$ | $6$ | $3$ |
+| Famille B | $9$ | $5$ | $4$ |
+| Famille C | $7$ | $4$ | $1$ |
+
+**Résolution.** À chaque étape, on note ce que chaque famille aime le plus.
+
+| Prix | A | B | C | Trop demandé |
+|:--|:--|:--|:--|:--|
+| $(0, 0, 0)$ | 1 | 1 | 1 | la maison 1 |
+| $(1, 0, 0)$ | 1 | 1 | 1 | la maison 1 |
+| $(2, 0, 0)$ | 1 ou 2 | 1 | 1 | la maison 1 |
+| $(3, 0, 0)$ | 2 | 1 | 1 ou 2 | les maisons 1 et 2 |
+| $(4, 1, 0)$ | 2 | 1 | 1 ou 2 | les maisons 1 et 2 |
+| $(5, 2, 0)$ | 2 | 1 ou 3 | 1 ou 2 | rien |
+
+On peut servir tout le monde : A prend la maison 2, B la maison 3, C la maison 1.
+
+**Résultat.** Les prix sont $(5, 2, 0)$, et la valeur totale $6 + 4 + 7 = 17$, la plus grande possible (@fig-be-montee). B est la famille qui aime le plus la maison 1, et ne l'a pas. À ces prix, elle ne le regrette pas : la maison 3 lui rapporte autant.
+
+::: {#fig-be-montee}
+
+```{=latex}
+\begin{tikzpicture}[x=1.5cm, y=0.72cm]
+  \draw[axe] (0,0) -- (5.9,0) node[below left=5mm and -5mm, etiq] {étape}; \draw[axe] (0,0) -- (0,6.1) node[above, etiq] {prix};
+  \foreach \y in {1,...,5} {\draw[draw=grisA!22] (0,\y) -- (5.4,\y); \node[etiq, anchor=east] at (-0.06,\y) {$\y$};} \foreach \x in {0,...,5} \node[etiq, anchor=north] at (\x,-0.15) {$\x$};
+  \draw[line width=1.8pt, rougeA] (0,0) -- (5,5); \draw[line width=1.8pt, bleuA] (0,0.04) -- (3,0.04) -- (5,2); \draw[line width=1.8pt, vertA] (0,-0.04) -- (5,-0.04);
+  \foreach \x in {1,...,5} \fill[rougeA] (\x,\x) circle (2.2pt); \foreach \x/\y in {3/0,4/1,5/2} \fill[bleuA] (\x,\y) circle (2.2pt); \fill[vertA] (5,0) circle (2.2pt);
+  \node[etiq, text=rougeA, anchor=west] at (5.1,5) {maison 1 : $5$}; \node[etiq, text=bleuA, anchor=west] at (5.1,2) {maison 2 : $2$}; \node[etiq, text=vertA!70!black, anchor=west] at (5.1,0.42) {maison 3 : $0$};
+\end{tikzpicture}
+```
+
+La maison 1 monte seule, tant qu'elle est seule disputée. Quand C hésite entre la 1 et la 2, les deux montent ensemble.
+
+:::
+
+::: {#exm-be-controle}
+## Contrôler par une addition
+
+Vérifier, sans essayer les six répartitions, que $17$ est la plus grande valeur totale.
+:::
+
+**Résolution.** Aux prix $(5, 2, 0)$, A gagne $6 - 2 = 4$, B gagne $4 - 0 = 4$, C gagne $7 - 5 = 2$. La somme des gains et des prix est $4 + 4 + 2 + 5 + 2 + 0 = 17$. D'après la preuve de la @prp-be-maisons, aucune répartition ne peut valoir plus que ce nombre.
+
+**Résultat.** Les prix sont un **certificat**. Celui qui doute n'a pas besoin de refaire la recherche : une addition suffit.
+
+« Au plus une maison chacun » est-il nécessaire ? Oui. Voici ce qui se passe quand deux biens ne valent que **réunis**.
+
+::: {#exm-be-paire}
+## La maison et le garage
+
+Une maison et un garage sont à vendre. A ne les veut qu'ensemble, et en donnerait $10$. B veut l'un ou l'autre, et en donnerait $6$. Y a-t-il un équilibre ?
+:::
+
+**Résolution.** *Si A a les deux*, leurs prix font au plus $10$. B n'achète rien : chacun des prix est au moins $6$, et leur somme au moins $12$. Contradiction. *Si A n'a rien*, la somme des prix est au moins $10$. B n'en prend qu'un, et l'autre reste : il est gratuit. Mais B aurait alors pris celui-là, ou un autre gratuit : les deux prix sont nuls. Contradiction.
+
+**Résultat.** Aucun équilibre. Les moitiés de A ne valent rien, et aucun prix **par bien** ne dit cela.
+
+::: {#exm-be-double}
+## Deux de chaque
+
+Il y a maintenant deux maisons et deux garages, deux personnes comme A et deux comme B. Que se passe-t-il au prix $5$ pour chaque bien ?
+:::
+
+**Résolution.** Une paire coûte $10$ : les deux A sont indifférents. Un A prend une paire, l'autre rien. Chaque B gagne $1$ avec n'importe quel bien : l'un prend la maison qui reste, l'autre le garage.
+
+**Résultat.** Tout est vendu, chacun a son meilleur choix : c'est un équilibre. Le nombre répare encore, comme à la section [-@sec-be-foule]. En général, la bonne condition est que les biens ne se complètent pas : si l'un devient plus cher, on ne renonce pas aux autres. Alexander Kelso et Vincent Crawford l'ont dégagée en 1982, pour des entreprises qui embauchent [@KelsoCrawford1982] ; Sushil Bikhchandani et John Mamer ont relié l'existence à un programme linéaire, dans le cas général [@BikhchandaniMamer1997].
+
+::: {#fig-be-quand}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 14mm, font=\small]
+  \node[decision] (a) {Y a-t-il de l'argent,\\ que l'on divise ?};
+  \node[decision, below=of a] (b) {Chacun veut-il\\ au plus un objet ?};
+  \node[boite=vertA, text width=46mm, right=of b] (b1) {\textbf{Oui :} un équilibre exact ;\\ faire monter les prix};
+  \node[decision, below=of b] (c) {Des objets se\\ complètent-ils ?};
+  \node[boite=orangeA, text width=46mm, right=of c] (c1) {\textbf{Oui :} il peut manquer ;\\ compter sur le nombre};
+  \node[boite=vertA, text width=48mm, below=of c] (d) {\textbf{Non :} un équilibre exact\\ (Kelso et Crawford, signalé)};
+  \node[boite=vertA, text width=46mm, right=of a] (a1) {\textbf{Non}, mais une maison chacun :\\ des cercles d'échange};
+  \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[left, etiq] {oui} (b); \draw[fleche] (b) -- node[above, etiq] {oui} (b1); \draw[fleche] (b) -- node[left, etiq] {non} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : des objets entiers, et l'équilibre.
+
+:::
+
+## Des maisons, sans argent {#sec-be-cercles}
+
+Retirons l'argent. Chaque famille possède **une** maison. Elle classe toutes les maisons, sans ex æquo, la sienne comprise. On ne peut qu'échanger.
+
+::: {#def-be-coeur}
+## Répartition, cœur
+
+Une **répartition** donne une maison à chaque famille. Un groupe de familles la **bloque** si, en échangeant seulement **leurs** maisons, elles peuvent faire qu'une d'elles y gagne, et qu'aucune n'y perde. Le **cœur** est l'ensemble des répartitions que personne ne bloque.
+:::
+
+Une famille seule est un groupe. Dans le cœur, personne ne finit donc avec une maison moins bonne que la sienne.
+
+::: {#def-be-cercle}
+## Cercles d'échange
+
+Chaque famille **montre** la maison qu'elle préfère parmi celles qui restent. Une flèche va de la famille à la propriétaire de cette maison. Un **cercle** est une suite de familles où chacune montre la maison de la suivante, et la dernière celle de la première. Une famille qui montre sa propre maison est un cercle à elle seule.
+:::
+
+La méthode est de David Gale. On fait échanger tous les cercles, on retire ces familles et leurs maisons, et l'on recommence avec les autres.
+
+::: {#exm-be-cinq}
+## Cinq familles
+
+Voici leurs classements, de la maison préférée à la dernière. La famille $i$ possède la maison $i$.
+
+| Famille | 1 | 2 | 3 | 4 | 5 |
+|:--|:--|:--|:--|:--|:--|
+| Classement | 2, 4, 3, 5, 1 | 3, 1, 5, 4, 2 | 1, 2, 4, 5, 3 | 1, 5, 2, 4, 3 | 3, 4, 1, 2, 5 |
+
+Trouver les cercles.
+:::
+
+**Résolution.** *Premier tour.* 1 montre 2, qui montre 3, qui montre 1 : un cercle. 4 montre 1, et 5 montre 3 : ils sont dehors. On échange : 1 reçoit la maison 2, 2 la maison 3, 3 la maison 1. *Second tour.* Il reste 4 et 5. La maison 1 est partie : 4 montre 5. La maison 3 est partie : 5 montre 4. Ils échangent.
+
+**Résultat.** Les familles 1, 2 et 3 ont leur premier choix, 4 et 5 leur deuxième (@fig-be-cercles). Personne n'a payé.
+
+::: {#fig-be-cercles}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \foreach \xs/\ttl in {0/{premier tour},8.2/{second tour}} \node[etiq] at (\xs,-2.75) {\ttl};
+  \begin{scope}
+    \foreach \n/\x/\y/\c in {1/0/1.9/rougeA,2/1.9/0.4/rougeA,3/1.1/-1.7/rougeA,4/-1.9/0.4/grisA,5/-1.1/-1.7/grisA} \node[circle, draw=\c, fill=\c!12, line width=1pt, minimum size=9mm] (n\n) at (\x,\y) {\textbf{\n}};
+    \draw[fleche, draw=rougeA, line width=1.3pt] (n1) -- (n2); \draw[fleche, draw=rougeA, line width=1.3pt] (n2) -- (n3); \draw[fleche, draw=rougeA, line width=1.3pt] (n3) -- (n1); \draw[fleche] (n4) -- (n1); \draw[fleche] (n5) -- (n3);
+  \end{scope}
+  \begin{scope}[xshift=8.2cm]
+    \foreach \n/\x/\y in {1/0/1.9,2/1.9/0.4,3/1.1/-1.7} \node[circle, draw=grisA!45, dashed, minimum size=9mm, text=grisA!60] at (\x,\y) {\n};
+    \foreach \n/\x/\y in {4/-1.9/0.4,5/-1.1/-1.7} \node[circle, draw=bleuA, fill=bleuA!12, line width=1pt, minimum size=9mm] (m\n) at (\x,\y) {\textbf{\n}};
+    \draw[fleche, draw=bleuA, line width=1.3pt] (m4) to[bend left=25] (m5); \draw[fleche, draw=bleuA, line width=1.3pt] (m5) to[bend left=25] (m4);
+  \end{scope}
+\end{tikzpicture}
+```
+
+Chaque flèche dit : « c'est sa maison que je veux ». Les familles servies s'en vont avec leur maison.
+
+:::
+
+::: {#thm-be-cercles}
+## Les cercles d'échange (d'après Shapley et Scarf ; méthode de Gale)
+
+La méthode des cercles se termine. Sa répartition est dans le cœur. Et il existe des prix pour lesquels chaque famille a la maison qu'elle préfère parmi celles que la sienne peut payer.
+:::
+
+::: {.proof}
+*Elle se termine.* Tant qu'il reste des familles, on suit les flèches. Elles sont en nombre fini : on repasse par une famille déjà vue, et l'on a un cercle. Deux cercles n'ont aucune famille en commun, car une seule flèche part de chacune. À chaque tour, au moins une famille s'en va.
+
+*Le cœur.* Supposons qu'un groupe $\mathcal S$ bloque. Parmi les familles de $\mathcal S$ qui y gagnent, soit $i$ une de celles servies le plus tôt, au tour $t$. La maison qu'elle préfère était partie avant le tour $t$ : c'est celle d'une famille $j$ de $\mathcal S$, servie au tour $s < t$. Les familles de $\mathcal S$ servies au tour $s$ ne gagnent pas, et ne perdent pas : comme il n'y a pas d'ex æquo, elles gardent la **même** maison qu'avant. En particulier $j$ garde celle de la suivante du cercle, qui est donc dans $\mathcal S$ ; et ainsi de suite, jusqu'à la famille qui montrait la maison de $j$. Celle-ci garde la maison de $j$. Mais $\mathcal S$ la donne à $i$ : c'est exclu.
+
+*Les prix.* On donne le même prix à toutes les maisons d'un même tour, et des prix de plus en plus bas aux tours suivants. Une famille du tour $t$ peut payer les maisons du tour $t$ et des suivants, non les précédentes. Parmi celles-là, elle a sa préférée.
+:::
+
+::: {#exm-be-tarif}
+## Un tarif pour cinq maisons
+
+Donner des prix dans l'@exm-be-cinq. Pourquoi la famille 4 n'a-t-elle pas la maison 1, ni la 5 la maison 3 ?
+:::
+
+**Résolution.** Les maisons 1, 2 et 3 partent au premier tour : prix $2$. Les maisons 4 et 5, au second : prix $1$. Les familles 4 et 5 ont chacune un revenu de $1$.
+
+**Résultat.** Elles ne peuvent pas payer ce qu'elles préfèrent. Les trois autres le peuvent, et l'ont. Les prix ne servent ici à personne : on a fait l'échange sans en parler. Mais ils existent. C'est un équilibre, avec des biens entiers, et sans argent.
+
+::: {#prp-be-unique}
+## Il n'y en a pas d'autre (d'après Roth et Postlewaite)
+
+Sans ex æquo, la répartition des cercles est la **seule** du cœur.
+:::
+
+::: {.proof}
+Soit $y$ une autre répartition, et $t$ le premier tour où une famille n'a pas, dans $y$, sa maison des cercles. Les maisons des tours précédents sont prises par les mêmes familles qu'avant. Dans le cercle du tour $t$ où se trouve cette famille, chacune avait la meilleure des maisons restantes. Dans $y$, chacune a donc au mieux la même, et une au moins a strictement moins bien. Ce cercle bloque $y$ : il lui suffit de faire son échange.
+:::
+
+Encore faut-il que les familles disent la vérité. Que gagnerait-on à montrer une autre maison ?
+
+::: {#prp-be-verite}
+## Mentir ne sert à rien (d'après Roth)
+
+Les classements des autres sont donnés, quels qu'ils soient. Avec la méthode des cercles, aucune famille ne peut obtenir une meilleure maison en donnant un faux classement.
+:::
+
+::: {.proof}
+Soit $i$ une famille servie au tour $t$ quand elle dit la vérité. Toute maison qu'elle préfère à la sienne est partie avant. Montrons que ces maisons s'en vont de la même façon, **quoi que dise** $i$.
+
+Au premier tour, les familles d'un cercle se montrent les unes les autres. $i$ n'en fait pas partie, si $t > 1$, et ne peut rien y changer : ces familles s'échangent leurs maisons. Au deuxième tour de la version sincère, celles d'un cercle se montrent entre elles, une fois les premières parties. Si $i$ ment, elles finissent aussi par le faire : avant cela, leurs flèches vont vers des maisons du premier tour, ou entre elles, jamais vers $i$. Elles ne peuvent donc pas être prises dans un cercle avec $i$. On continue ainsi jusqu'au tour $t - 1$. Les maisons que $i$ préfère à la sienne lui échappent toujours.
+:::
+
+::: {#exm-be-mensonge}
+## La famille 4 essaie
+
+La famille 4 voulait la maison 1. Peut-elle l'avoir en montrant d'abord une autre maison, par exemple la 2 ?
+:::
+
+**Résolution.** Au premier tour, 1, 2 et 3 forment leur cercle, que 4 montre la 2, la 3 ou la 5. La maison 1 s'en va. Au second tour, 4 obtient la maison 5 si elle la montre. Si elle prétend préférer la sienne, elle la garde.
+
+**Résultat.** Mentir ne peut que lui nuire. L'ordinateur a essayé les $120$ classements possibles pour chacune des cinq familles : aucun ne fait mieux que le vrai.
+
+::: {.attention titre="Avec des ex æquo, le cœur peut être vide"}
+La famille 2 trouve les maisons 1 et 3 aussi bonnes l'une que l'autre, et meilleures que la sienne. Les familles 1 et 3 veulent toutes deux la maison 2. Si 2 échange avec 1, le groupe formé de 2 et de 3 bloque : 3 y gagne, 2 n'y perd pas. Si 2 échange avec 3, c'est le groupe de 1 et 2 qui bloque. Le cœur, tel que nous l'avons défini, est vide (@exr-be-22).
+:::
+
+::: {.portrait nom="Alvin Roth" dates="né en 1951" lieux="New York, Stanford, Pittsburgh, Harvard" initiales="AR" image="images/portraits/roth.jpg" index="Roth, Alvin E."}
+**Des maisons aux reins.** Il entre à l'université Columbia à seize ans, sans avoir fini le lycée. Il part ensuite à Stanford, pour une thèse de recherche opérationnelle avec Robert Wilson. Il enseigne dans l'Illinois, à Pittsburgh, à Harvard, puis de nouveau à Stanford. Il aide à réorganiser l'affectation des jeunes médecins aux hôpitaux, puis celle des élèves aux lycées de New York. Il reçoit en 2012, avec Lloyd Shapley, le prix en mémoire d'Alfred Nobel.
+
+**Lien avec le chapitre.** Il démontre en 1977, avec Andrew Postlewaite, que la répartition des cercles est seule dans le cœur, et en 1982 que mentir n'y sert à rien. À Pittsburgh, les « maisons » de Shapley et Scarf semblaient bizarres à ses étudiants. Vers 1990, il prend un autre exemple : des reins. Ce n'était qu'un exemple.
+
+::: {.plusloin}
+Son autobiographie pour la Fondation Nobel [@RothNobel] ; @RothPostlewaite1977 ; @Roth1982.
+:::
+:::
+
+## Regards et données {#sec-be-regards}
+
+::: {.donnees titre="Échanger des reins"}
+Une personne a besoin d'un rein. Son mari veut lui donner l'un des siens, mais leurs corps ne s'accordent pas. Un autre couple est dans le même cas. Si chaque donneur convient au malade de l'autre, on échange (@fig-be-reins). La loi américaine, comme presque toutes les autres, interdit de vendre un organe [@NOTA1984 ; @CRSOrganes2021]. Restent les cercles.
+
+Alvin Roth, Tayfun Sönmez et Utku Ünver l'écrivent en 2004 : sans les échanges qui passent par la liste d'attente, leur problème **est** celui des maisons [@RothSonmezUnver2004]. Ils simulent des groupes de $100$ couples. Les greffes avec un donneur vivant y sont possibles pour environ $55$ couples sans échange, $74$ avec des échanges à deux, et $87$ à $89$ avec des cercles plus longs, selon la variante (@fig-be-barres).
+
+**Lecture.** Un cercle de trois sert des gens qu'aucun échange à deux ne pouvait servir (@exr-be-23). **Prudence.** Ce sont des simulations, non des malades. Et un cercle de six opérations demande six équipes le même jour : on ne peut pas toujours suivre la méthode jusqu'au bout.
+:::
+
+::: {#fig-be-reins}
+
+```{=latex}
+\begin{tikzpicture}[font=\small, node distance=12mm and 34mm]
+  \node[boite=bleuA, text width=30mm] (d1) {donneur 1}; \node[boite=orangeA, text width=30mm, right=of d1] (m1) {malade 1};
+  \node[boite=bleuA, text width=30mm, below=of d1] (d2) {donneur 2}; \node[boite=orangeA, text width=30mm, below=of m1] (m2) {malade 2};
+  \draw[line width=1pt, rougeA, dashed] (d1) -- node[above, etiq, text=rougeA] {incompatibles} (m1); \draw[line width=1pt, rougeA, dashed] (d2) -- node[below, etiq, text=rougeA] {incompatibles} (m2);
+  \draw[fleche, draw=vertA, line width=1.5pt] (d1.south east) -- (m2.north west); \draw[fleche, draw=vertA, line width=1.5pt] (d2.north east) -- (m1.south west);
+\end{tikzpicture}
+```
+
+Deux couples, deux greffes. Chaque donneur donne au malade de l'autre couple.
+
+:::
+
+::: {#fig-be-barres}
+
+```{=latex}
+\begin{tikzpicture}[x=0.085cm, y=0.95cm]
+  \draw[axe] (0,-0.35) -- (106,-0.35); \foreach \v in {0,20,40,60,80,100} {\draw (\v,-0.35) -- (\v,-0.45); \node[etiq, anchor=north] at (\v,-0.45) {$\v$};}
+  \foreach \y/\v/\t/\n/\c in {2/54.8/{55}/{sans échange}/grisA,1/73.6/{74}/{échanges à deux}/bleuA,0/88/{87 à 89}/{cercles plus longs}/vertA} {\fill[\c!50] (0,\y) rectangle (\v,\y+0.62); \draw (0,\y) rectangle (\v,\y+0.62); \node[etiq, anchor=west] at (\v+1,\y+0.31) {\t}; \node[etiq, anchor=east] at (-1.5,\y+0.31) {\n};}
+\end{tikzpicture}
+```
+
+Greffes avec donneur vivant, pour $100$ couples simulés. Source : Roth, Sönmez et Ünver, document de travail de 2003, tableau 5, valeurs arrondies.
+
+:::
+
+::: {.donnees titre="Ce que c'est devenu"}
+Aux États-Unis, le premier échange a lieu en 2000, dans un hôpital de Rhode Island [@RothNobel]. En 2024, d'après le rapport annuel du registre des greffes, $23{,}4\,\%$ des greffes de rein d'adultes avec un donneur vivant passent par un échange [@SRTR2024].
+
+**Lecture.** Presque une sur quatre : l'exemple de cours est devenu une pratique. **Prudence.** Un seul pays. Et la plupart des greffes de rein y viennent toujours de donneurs décédés.
+:::
+
+::: {.donnees titre="Travailler, ou non"}
+En 1988, Richard Rogerson suppose que l'on travaille à plein temps, ou pas du tout [@Rogerson1988]. C'est un bien entier. Dans une foule de gens identiques, tout se passe comme si l'on tirait au sort ceux qui travaillent. L'économie se conduit alors comme **une** personne à qui le repos importerait d'une façon très simple, et qu'aucun de ses membres ne lui prête.
+
+**Lecture.** C'est notre demande mélangée : une moyenne que personne ne vit. **Prudence.** Dans ce modèle, ceux qui ne travaillent pas sont assurés, et ne s'en plaignent pas. Ce n'est pas le chômage.
+:::
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Une moyenne n'est pas une vie.** Dix sacs qui manquent à cent une personnes, c'est $0{,}1$ par tête, et c'est quelqu'un sans pain. Le théorème dit que le marché ferme presque. Il ne dit pas pour qui il ne ferme pas.
+
+**La valeur suppose de quoi payer.** Aux sections avec de l'argent, chacun peut payer ce que la maison vaut pour lui. Une famille pauvre qui aime plus une maison qu'une famille riche ne l'aura pas pour autant. « La somme des valeurs est la plus grande » n'est pas un éloge.
+
+**On part de ce que l'on possède.** Les cercles respectent la maison de chacun. Celui qui commence avec la moins bonne n'a rien que l'on veuille, et la garde souvent. C'est le chapitre 1, sans les prix.
+
+**Les classements.** On les suppose connus, complets, sans ex æquo. Le chapitre 2 a montré qu'une famille n'en a pas toujours un.
+:::
+
+## Sur ordinateur {#sec-be-numerique}
+
+### Quand la foule grandit
+
+On cherche le plus petit écart en essayant toutes les façons de répartir les gens. Puis on croise les escaliers des voitures, en essayant tous les prix.
+
+```{r}
+#| label: be-foule
+ecart <- function(n) min(abs(20 * (0:n) - 10 * n))   # au prix 1
+sapply(c(1, 2, 7, 101, 1000), ecart)
+# attendu : 10 0 10 10 0
+round(sapply(c(1, 7, 101), function(n) ecart(n) / n), 3)
+# attendu : 10 1.429 0.099
+
+valeurs <- c(2, 5, 9, 3, 4, 7, 8); voitures <- 3
+convient <- function(q) sum(valeurs > q) <= voitures &&
+  sum(valeurs >= q) >= voitures
+prix <- seq(0, 10, by = 0.25)
+range(prix[sapply(prix, convient)])
+# attendu : 5 7
+```
+
+### Des prix qui montent, des cercles
+
+La première fonction cherche le plus petit groupe trop demandé. La deuxième suit les flèches. La troisième essaie tous les groupes et tous leurs échanges.
+
+```{python}
+#| label: be-maisons
+import numpy as np
+from itertools import combinations, permutations
+
+def montee(V):
+    n, m = V.shape; q = np.zeros(m, int); etapes = 0
+    while True:
+        gain = V - q; top = gain.max(1)
+        aime = [set(np.flatnonzero(gain[h] == top[h]))
+                for h in range(n)]
+        groupe = next((S for k in range(1, m + 1)
+            for S in combinations(range(m), k)
+            if sum(top[h] > 0 and aime[h] <= set(S)
+                   for h in range(n)) > k), None)
+        if groupe is None:
+            return q, etapes
+        q[list(groupe)] += 1; etapes += 1
+
+V = np.array([[8, 6, 3], [9, 5, 4], [7, 4, 1]])
+print(*montee(V), max(sum(V[h, s[h]] for h in range(3))
+                      for s in permutations(range(3))))
+# attendu : 5 2 0, 5 étapes, valeur 17
+
+def cercles(P):
+    reste = set(P); recoit = {}
+    while reste:
+        montre = {i: next(j for j in P[i] if j in reste) for i in reste}
+        i = min(reste)
+        for _ in reste: i = montre[i]          # on est dans un cercle
+        tour = {i}; j = montre[i]
+        while j != i: tour.add(j); j = montre[j]
+        recoit.update({k: montre[k] for k in tour}); reste -= tour
+    return tuple(int(recoit[i]) for i in sorted(P))
+
+def bloquee(P, y):                       # un groupe fait-il mieux ?
+    rang = {i: {j: r for r, j in enumerate(P[i])} for i in P}
+    for k in range(1, len(P) + 1):
+        for S in combinations(sorted(P), k):
+            for z in permutations(S):
+                d = [rang[i][b] - rang[i][y[i - 1]]
+                     for i, b in zip(S, z)]
+                if max(d) <= 0 and min(d) < 0: return True
+    return False
+
+P = {1: [2, 4, 3, 5, 1], 2: [3, 1, 5, 4, 2], 3: [1, 2, 4, 5, 3],
+     4: [1, 5, 2, 4, 3], 5: [3, 4, 1, 2, 5]}
+coeur = [y for y in permutations(P) if not bloquee(P, y)]
+print(cercles(P), coeur)
+# attendu : 2 3 1 5 4, puis la même, seule
+```
+
+**Ce que montrent les nombres.** L'écart total ne grandit pas, l'écart par personne s'efface. Les prix montent en cinq étapes, et s'arrêtent là où la main s'était arrêtée. Parmi les $120$ répartitions de cinq maisons, une seule n'est bloquée par personne : celle des cercles.
+
+## Synthèse {#sec-be-synthese}
+
+La @fig-be-demonstrations montre l'ordre des démonstrations, et le @tbl-be-methodes rassemble les méthodes.
+
+::: {#fig-be-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Shapley et Folkman,}\\ Gale, Nikaido et Debreu};
+  \node[boite=orangeA, text width=37mm, right=of a1] (b1) {\textbf{La demande mélangée}\\ ne saute pas};
+  \node[boite=orangeA, text width=37mm, right=of b1] (c1) {\textbf{Aucun prix}\\ ne s'écrase};
+  \node[boite=rougeA, text width=37mm, below=of a1] (a2) {\textbf{Pair}\\ ou impair};
+  \node[boite=vertA, text width=37mm, below=of b1] (b2) {\textbf{La foule :}\\ un écart $C$};
+  \node[boite=vertA, text width=37mm, below=of c1] (c2) {\textbf{Par personne,}\\ presque rien};
+  \node[boite=grisA, text width=37mm, below=of a2] (a3) {\textbf{Programmes linéaires}\\ (\textit{Mathématiques 3})};
+  \node[boite=bleuA, text width=37mm, below=of b2] (b3) {\textbf{Des maisons et de}\\ l'argent : un équilibre};
+  \node[boite=bleuA, text width=37mm, below=of c2] (c3) {\textbf{Les prix}\\ qui montent};
+  \node[boite=violetA, text width=37mm, below=of a3] (a4) {\textbf{Les cercles :}\\ dans le cœur};
+  \node[boite=violetA, text width=37mm, below=of b3] (b4) {\textbf{Une seule}\\ répartition};
+  \node[boite=violetA, text width=37mm, below=of c3] (c4) {\textbf{Mentir}\\ ne sert à rien};
+  \draw[fleche] (a1) -- (b2); \draw[fleche] (b1) -- (b2); \draw[fleche] (c1) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a3) -- (b3); \draw[fleche] (b3) -- (c3); \draw[fleche] (a4) -- (b4);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les résultats sans flèche se démontrent directement ; celui des voitures aussi.
+
+:::
+
+::: {.retenir titre="L'essentiel"}
+- **Ne pas vouloir mélanger** peut supprimer l'équilibre, même avec des goûts cohérents.
+- **La demande mélangée** est une moyenne : une foule peut la réaliser, une personne non.
+- **Le nombre** sauve presque tout : l'écart total ne grandit pas avec la population. À condition qu'il n'y ait pas de géant.
+- **L'argent** sauve tout, si chacun veut au plus un objet. On trouve les prix en faisant monter ce qui est trop demandé.
+- **Des objets qui se complètent** peuvent encore faire échouer les prix.
+- **Une maison chacun, sans argent** : on suit les flèches, on échange en cercle. Le résultat est seul dans le cœur, et personne ne gagne à mentir.
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Un équilibre exact existe-t-il ? | Chercher le prix où les gens hésitent, puis compter (@prp-be-pair) | `ecart()` |
+| Combien de gens ont un problème ? | Au plus autant que de biens (@exm-be-demeler) | |
+| Un seul objet, et de l'argent ? | Ranger les valeurs (@exm-be-voitures) | `convient()` |
+| Des maisons, et de l'argent ? | Faire monter les prix (@exm-be-familles) | `montee()` |
+| Des maisons, sans argent ? | Suivre les flèches (@exm-be-cinq) | `cercles()` |
+| Une répartition est-elle dans le cœur ? | Chercher un groupe qui la bloque | `bloquee()` |
+
+: Méthodes du chapitre {#tbl-be-methodes}
+
+::: {.passerelles}
+- ***Mathématiques 3*, chapitres 3, 8 et 9.** Shapley et Folkman ; l'affectation ; l'existence de prix.
+- ***Mathématiques 2*, chapitre 11.** Les mêmes sauts, chez des entreprises à coût fixe.
+- ***Théorie des jeux*, chapitre 12.** Le cœur, quand on partage de l'argent.
+- **Chapitre 4.** Le cœur d'une économie entière : ce qu'un groupe peut refuser.
+- **Chapitre 5.** La foule encore : quand personne ne compte, le cœur et l'équilibre se confondent.
+:::
+
+**Retour au problème.** *Que devient l'équilibre, quand on ne peut pas mélanger ?* Il peut manquer. Mais il manque de peu quand on est nombreux, il ne manque pas quand on peut payer un objet chacun, et l'on s'en passe quand chacun apporte sa maison. Les sœurs ne sont ni nombreuses ni riches. Elles ont fini par sortir du bureau. « Prends le camion, a dit la cadette. Tu déménageras mes affaires avec. » Le notaire les a regardées par la fenêtre. Il fallait s'y prendre à deux pour ouvrir la portière.
+
+## Bilan de la première partie {#sec-be-bilan}
+
+Trois chapitres ont retiré, l'une après l'autre, les hypothèses du théorème d'existence. Le @tbl-be-bilan dit ce qu'il en reste.
+
+| On retire | Ce qui peut arriver | Ce qui répare |
+|:-------------------------|:-------------------------------------|:-------------------------------------|
+| Un peu de tout chacun (ch. 1) | Un prix tombe à zéro, et quelqu'un perd tout son revenu | Que chaque groupe possède ce que l'autre désire |
+| Une utilité, la cohérence (ch. 2) | Presque rien : beaucoup d'équilibres | Rien à réparer, si l'on n'est pas tiré de tous côtés |
+| L'absence de mélange (ch. 2 et 3) | Aucun équilibre exact | Le nombre, l'argent, ou un objet chacun |
+
+: La partie I en un tableau {#tbl-be-bilan}
+
+Une leçon revient trois fois. L'équilibre ne demande pas que les gens soient parfaits. Il demande que rien ne **saute** : ni un revenu, ni un choix. Et, quand quelque chose saute chez l'un, il suffit parfois que les autres soient nombreux.
+
+Reste une question que ces chapitres n'ont pas posée. Pourquoi les gens accepteraient-ils ces prix ? Personne ne les y force. La partie II les laisse refuser, et s'allier.
+
+## Questions de compréhension {#sec-be-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si personne n'aime mélanger, il n'y a pas d'équilibre. »
+
+*Réponse.* Faux. Deux personnes suffisent dans l'@exm-be-deux.
+
+**Question 2.** « Dans l'exemple principal, l'équilibre s'approche quand $n$ grandit, donc l'écart total tend vers zéro. »
+
+*Réponse.* Faux. L'écart total reste $10$ pour $n$ impair. C'est l'écart **par personne** qui tend vers zéro.
+
+**Question 3.** « La demande mélangée est ce que chacun choisit. »
+
+*Réponse.* Faux. Au prix $1$, elle contient $(10 ; 10)$, que personne ne choisit (@exm-be-moyenne).
+
+**Question 4.** « Avec de l'argent et une seule sorte de voitures, un équilibre exact existe toujours. »
+
+*Réponse.* Vrai, si chacun en veut au plus une et peut payer (@prp-be-voitures).
+
+**Question 5.** « À l'équilibre, chaque maison va à la famille qui lui donne le plus de valeur. »
+
+*Réponse.* Faux. B donne $9$ à la maison 1, et ne l'a pas (@exm-be-familles). C'est la **somme** des valeurs qui est la plus grande.
+
+**Question 6.** « Dans les cercles d'échange, il faut deviner ce que diront les autres. »
+
+*Réponse.* Faux. Dire la vérité est le mieux, quoi que disent les autres (@prp-be-verite).
+
+## Exercices corrigés {#sec-be-exercices}
+
+Tous les nombres sont fictifs. « L'exemple principal » est celui de la section [-@sec-be-tout] : $n$ personnes, $10$ de chaque bien, $x^2 + y^2$. L'huile vaut $1$ quand rien n'est dit. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Compter
+
+::: {#exr-be-01}
+## Trois personnes inégales
+
+Trois personnes ont l'utilité $x^2 + y^2$. Deux possèdent $10$ de chaque bien, la troisième $20$ de chaque. Y a-t-il un équilibre ?
+:::
+
+**Solution.** Il y a $40$ de chaque bien. Au prix $1$, les deux premières prennent $20$ d'un seul bien, la troisième $40$. La troisième prend tout le blé, les deux autres toute l'huile : c'est un équilibre. Le nombre de gens n'est pas ce qui compte ; il faut pouvoir couper le total en deux.
+
+::: {#exr-be-02}
+## Sept personnes
+
+Avec $n = 7$, quel est le plus petit écart, en tout et par personne ? Et si une huitième arrive ?
+:::
+
+**Solution.** $10$, soit $1{,}43$ par personne. À huit, l'écart est nul.
+
+::: {#exr-be-03}
+## Une personne sur trois
+
+L'utilité devient $x^2 + 4y^2$, et chacun possède $10$ de chaque bien. À quel prix du blé hésite-t-on ? Pour quels $n$ y a-t-il un équilibre ?
+:::
+
+**Solution.** Avec le revenu $m$, tout le blé rapporte $\frac{m^2}{p^2}$, toute l'huile $4m^2$. On hésite si $p = \frac12$. Le revenu est alors $15$ : $30$ sacs, ou $15$ litres. Si $k$ personnes prennent du blé, il faut $30k = 10n$, soit $k = \frac n3$. L'huile s'accorde aussi : $15 \times \frac{2n}3 = 10n$. À un autre prix, tous prennent le même bien. Un équilibre existe si et seulement si $n$ est un multiple de $3$.
+
+::: {#exr-be-04}
+## Un voisin raisonnable
+
+Deux personnes possèdent $10$ de chaque bien. L'une a l'utilité $x^2 + y^2$, l'autre partage son revenu en deux. Y a-t-il un équilibre ?
+:::
+
+**Solution.** *Au prix $1$*, la seconde garde $(10 ; 10)$, la première veut $20$ d'un seul bien : on en demande $30$, il y en a $20$. *Si $p < 1$*, on demande $10 + \frac{10}p + 5 + \frac5p > 30$ sacs. De même pour l'huile si $p > 1$. Aucun équilibre : une seule personne qui ne mélange pas suffit.
+
+### Mélanger
+
+::: {#exr-be-05}
+## Les poids d'une moyenne
+
+Dans l'exemple principal, au prix $1$, écrire $(15 ; 5)$ comme un mélange de meilleurs paniers. Que veut-il dire pour quarante personnes ? Quelle est la demande mélangée à $p = 2$ ?
+:::
+
+**Solution.** $(15 ; 5) = \frac34(20 ; 0) + \frac14(0 ; 20)$. Sur quarante personnes, trente prennent du blé, dix de l'huile. À $p = 2$, le revenu est $30$ : l'huile seule, $(0 ; 30)$. Il n'y a rien à mélanger.
+
+::: {#exr-be-06}
+## Des manteaux
+
+Un manteau demande $3$ mètres de tissu, et vaut $12$ en argent. Moins de $3$ mètres ne servent à rien ; un second manteau non plus. Cinq personnes veulent un manteau et ont de quoi payer. Un marchand vend $7$ mètres, à tout prix. Y a-t-il un équilibre ? Que dit la demande mélangée ?
+:::
+
+**Solution.** On achète $3$ mètres si le mètre coûte moins de $4$, rien s'il coûte plus, et l'on hésite à $4$. Au-dessous de $4$, on demande $15$ mètres ; au-dessus, $0$ ; à $4$, un multiple de $3$. Jamais $7$ : pas d'équilibre. À $4$, deux personnes achètent $6$ mètres, et il en reste un. La demande mélangée de chacun est tout l'intervalle de $0$ à $3$ : elle contient $\frac75 = 1{,}4$ mètre par personne, et accorderait le marché.
+
+::: {#exr-be-07}
+## Démêler davantage
+
+Sept personnes ont la demande $\{(20 ; 0), (0 ; 20)\}$. Atteindre $(70 ; 70)$ avec un seul mélange. Avec mille personnes et trois biens, combien de gens au plus demandent un mélange ?
+:::
+
+**Solution.** Trois prennent $(20 ; 0)$, trois $(0 ; 20)$, et la septième $(10 ; 10)$. Avec trois biens : trois personnes au plus.
+
+::: {#exr-be-08}
+## Quand le revenu tombe
+
+Dans l'exemple principal du chapitre 1, B n'a que $10$ sacs, et l'utilité $x + 2\sqrt y$. Au prix $p$ du blé, il choisit $(10 - p ; p^2)$. Que devient ce panier quand $p$ tend vers $0$ ? Pourquoi la @prp-be-ferme ne s'applique-t-elle pas ?
+:::
+
+**Solution.** Il tend vers $(10 ; 0)$. Au prix nul, B voudrait une infinité de blé : ce n'est pas un meilleur panier, et mélanger ne change rien. La proposition demande des prix et un revenu positifs à la limite. Les deux manquent. La foule répare les goûts, non la pauvreté.
+
+### La foule
+
+::: {#exr-be-09}
+## Une constante généreuse
+
+Dans l'exemple principal, les prix qui accordent la demande mélangée sont $\left(\frac12, \frac12\right)$. Calculer la constante $\frac{n\,w}\varepsilon$ du @thm-be-foule avec $\varepsilon = \frac12$. (Ici, $n$ est le nombre de biens.) La comparer à l'écart réel.
+:::
+
+**Solution.** Deux biens, $w = 10$ : $\frac{2 \times 10}{1/2} = 40$. L'écart réel est au plus $10$. Le théorème promet moins que ce que l'on trouve. Son intérêt est ailleurs : le nombre ne dépend pas de la population.
+
+::: {#exr-be-10}
+## À partir de combien ?
+
+Dans l'exemple principal, à partir de quelle population l'écart par personne est-il toujours d'au plus $0{,}01$ ?
+:::
+
+**Solution.** Pour $n$ impair, $\frac{10}n \le 0{,}01$ si $n \ge 1\,000$. À partir de $1\,000$ personnes, c'est toujours vrai.
+
+::: {#exr-be-11}
+## Un petit géant
+
+Dans l'@exm-be-geant, le géant ne possède que $\frac N{10}$ de chaque bien. Quel est l'écart, au prix $1$, par petit ? Que faut-il pour qu'il s'efface ?
+:::
+
+**Solution.** Le géant veut $\frac{2N}{10}$ d'un seul bien, et les petits se contentent de ce qu'ils ont : il manque $\frac N{10}$, soit $0{,}1$ par petit, pour tout $N$. L'écart par personne suit la **part** du plus gros. Il s'efface si cette part tend vers zéro.
+
+### Des voitures
+
+::: {#exr-be-12}
+## Trois autres voitures
+
+Trois propriétaires tiennent à leur voiture pour $1$, $6$ et $8$. Quatre autres en donneraient $2$, $5$, $7$ et $10$. Trouver les prix d'équilibre, et les échanges.
+:::
+
+**Solution.** Valeurs rangées : $10, 8, 7, 6, 5, 2, 1$. Le prix est entre $6$ et $7$. Les propriétaires à $1$ et à $6$ vendent, les personnes à $7$ et à $10$ achètent. Au prix $6$, le propriétaire à $6$ est indifférent.
+
+::: {#exr-be-13}
+## Qui gagne les huit ?
+
+Dans l'@exm-be-voitures, le prix est $6$. Que gagne chacun ? Et au prix $5$ ?
+:::
+
+**Solution.** *À $6$* : les vendeurs gagnent $4$ et $1$, les acheteurs $1$ et $2$. Total $8$. *À $5$* : $3$ et $0$, puis $2$ et $3$. Total $8$. Le prix ne change que le partage.
+
+::: {#exr-be-14}
+## Assez de voitures pour tous
+
+Il y a trois voitures et trois personnes, de valeurs $2$, $5$ et $9$. Quels sont les prix d'équilibre ? Que se passe-t-il s'il y a quatre voitures ?
+:::
+
+**Solution.** Il faut que les trois gardent ou achètent une voiture : tout prix entre $0$ et $2$ convient. Avec quatre voitures, il en reste une : le prix est nul.
+
+### Des maisons et de l'argent
+
+::: {#exr-be-15}
+## Deux familles, deux maisons
+
+A donne $5$ à la maison 1 et $3$ à la maison 2 ; B donne $6$ et $1$. Faire monter les prix.
+:::
+
+**Solution.** $(0, 0)$ : les deux aiment la 1. $(1, 0)$ : de même. $(2, 0)$ : la 1 et la 2 rapportent $3$ à A ; B aime la 1. Rien n'est trop demandé. A prend la 2, B la 1. Valeur : $3 + 6 = 9$, contre $5 + 1 = 6$ dans l'autre sens.
+
+::: {#exr-be-16}
+## Les prix les plus hauts
+
+Dans l'exercice précédent, trouver tous les prix d'équilibre. Quels sont les plus hauts ?
+:::
+
+**Solution.** A garde la 2 si $3 - q_2 \ge 5 - q_1$ et $q_2 \le 3$ ; B garde la 1 si $6 - q_1 \ge 1 - q_2$ et $q_1 \le 6$. Donc $q_2 + 2 \le q_1 \le q_2 + 5$, $q_1 \le 6$, $0 \le q_2 \le 3$. Les plus bas sont $(2, 0)$, les plus hauts $(6, 3)$. La valeur totale est $9$ dans tous les cas : les vendeurs en reçoivent $2$ au moins, et $9$ au plus.
+
+::: {#exr-be-17}
+## Arrondir
+
+Vérifier que $(2{,}7 ; 0{,}4)$ est un prix d'équilibre dans l'@exr-be-15. L'arrondir à l'entier du dessous. Est-ce encore un équilibre ? Et si l'on arrondit au plus proche ?
+:::
+
+**Solution.** $0{,}4 + 2 = 2{,}4 \le 2{,}7 \le 5{,}4$ : oui. Arrondi vers le bas : $(2, 0)$, un équilibre, comme le dit la preuve. Au plus proche : $(3, 0)$, qui vérifie encore $2 \le 3 \le 5$. Ici, cela marche aussi ; la preuve ne le garantit que pour l'arrondi du dessous, le même pour tous.
+
+::: {#exr-be-18}
+## Le théorème de Hall
+
+Des familles aiment chacune certaines maisons, et tout groupe de familles aime, en tout, au moins autant de maisons qu'il compte de familles. Montrer, en raisonnant sur le nombre $N$ de familles, que l'on peut donner à chacune une maison qu'elle aime.
+:::
+
+**Solution.** C'est vrai pour $N = 1$. Supposons-le vrai pour moins de $N$ familles.
+
+*Premier cas* : tout groupe de $k < N$ familles aime au moins $k + 1$ maisons. On donne à une famille une maison qu'elle aime. Chaque groupe des autres en perd au plus une, et en garde assez : on sert les $N - 1$ autres.
+
+*Second cas* : un groupe $\mathcal G$ de $k < N$ familles aime exactement $k$ maisons. On le sert, puisque $k < N$. Soit $\mathcal A$ un groupe des autres familles. Réuni à $\mathcal G$, il aime au moins $|\mathcal A| + k$ maisons, donc au moins $|\mathcal A|$ en dehors de celles de $\mathcal G$. On peut servir aussi les autres.
+
+La condition est évidemment nécessaire : pour servir un groupe, il faut autant de maisons que de familles.
+
+::: {#exr-be-19}
+## Quand la paire passe
+
+Dans l'@exm-be-paire, B donne maintenant $b$ à l'un ou à l'autre. Pour quels $b$ y a-t-il un équilibre ?
+:::
+
+**Solution.** *Si A a les deux*, il faut $q_1 \ge b$, $q_2 \ge b$ et $q_1 + q_2 \le 10$ : c'est possible si et seulement si $b \le 5$. *Si A n'a rien*, l'exemple montre que c'est impossible. Il y a donc un équilibre si et seulement si $b \le 5$. Pour $5 < b < 10$, il vaudrait mieux donner la paire à A, et aucun prix ne sait le faire.
+
+### Des cercles
+
+::: {#exr-be-20}
+## Quatre familles
+
+La famille 1 préfère la maison 2, la 2 la maison 1, la 3 la maison 1 puis la 4, la 4 la maison 3. Trouver les cercles, et des prix.
+:::
+
+**Solution.** Premier tour : 1 et 2 échangent ; 3 montre 1, 4 montre 3. Second tour : 3 montre 4, et 4 montre 3 : ils échangent. Prix : $2$ pour les maisons 1 et 2, $1$ pour les maisons 3 et 4. La famille 3 ne peut pas payer la maison 1.
+
+::: {#exr-be-21}
+## Tous d'accord
+
+$N$ familles classent toutes les maisons dans le même ordre. Que donnent les cercles ? En combien de tours ?
+:::
+
+**Solution.** Toutes montrent la même maison, et sa propriétaire se montre elle-même : elle la garde. On recommence avec la suivante. Il faut $N$ tours, et personne n'échange. Quand tout le monde a les mêmes goûts, il n'y a rien à échanger, et les prix ne font que dire qui était bien logé.
+
+::: {#exr-be-22}
+## Des ex æquo
+
+Trois familles. La 1 préfère la maison 2, puis la 1, puis la 3. La 3 préfère la maison 2, puis la 3, puis la 1. La 2 aime autant les maisons 1 et 3, plus que la sienne. Montrer que le cœur est vide. Que se passe-t-il si un groupe ne bloque que lorsque **tous** ses membres y gagnent ?
+:::
+
+**Solution.** Si personne n'échange avec 2, le groupe $\{1, 2\}$ bloque. Si 1 a la maison 2, sans être bloquée par une famille seule, 2 a la maison 1 ou la 3. Si 2 a la 1, le groupe $\{2, 3\}$ bloque : 3 obtient la maison 2, et 2 la maison 3, aussi bonne. Si 2 a la 3, alors 3 a la 1, qu'elle aime moins que la sienne : elle bloque seule. Le cas où 3 a la maison 2 est le même, en échangeant 1 et 3. Le cœur est vide.
+
+Si tous doivent y gagner, 2 n'a plus de raison de changer. Les échanges entre 1 et 2, ou entre 2 et 3, ne sont plus bloqués : il y a deux répartitions possibles.
+
+::: {#exr-be-23}
+## Trois couples
+
+Le donneur 1 convient au malade 2 seulement, le donneur 2 au malade 3 seulement, le donneur 3 au malade 1 seulement. Combien de greffes avec des échanges à deux ? Avec des cercles de trois ?
+:::
+
+**Solution.** Un échange entre les couples 1 et 2 demande que le donneur 2 convienne au malade 1 : non. De même pour les autres paires. Aucune greffe à deux. Avec un cercle de trois, les trois malades reçoivent un rein.
+
+### Tout ensemble
+
+::: {#exr-be-24}
+## Synthèse : le village, avec argent, sans argent, et en foule
+
+*Première partie.* Deux maisons sont à vendre, et trois familles veulent chacune au plus une maison. A donne $10$ à la maison 1 et $8$ à la 2 ; B $9$ et $4$ ; C $6$ et $5$.
+
+1. Faire monter les prix. Qui a quoi ?
+2. Vérifier que la valeur totale est la plus grande possible.
+3. Quels sont les prix d'équilibre les plus hauts ?
+
+*Deuxième partie.* Quatre familles D, E, F et G possèdent chacune la maison qui porte leur nom, et n'ont pas d'argent. Classements : D : E, G, F, D ; E : F, D, E, G ; F : E, D, F, G ; G : F, D, E, G.
+
+4. Trouver les cercles, et la répartition.
+5. Que gagnerait D à prétendre qu'elle préfère la maison G ?
+
+*Troisième partie.* Une ville a $c$ maisons et $c$ garages. Elle a $c$ habitants comme A dans l'@exm-be-paire ($10$ pour la paire) et $c$ comme B ($6$ pour l'un ou l'autre).
+
+6. Au prix $5$ pour chaque bien, avec $c$ pair, montrer que tout s'accorde.
+7. Avec $c = 101$, combien de biens restent à ce prix ? Quelle part du total ?
+
+Tous les nombres sont fictifs.
+:::
+
+**Solution.** *1.* À $(0, 0)$, les trois aiment la 1. À $(1, 0)$, C hésite, A et B aiment la 1 : elle est encore trop demandée. À $(2, 0)$, A hésite, B aime la 1, C la 2 : les deux maisons sont trop demandées, par trois familles. Elles montent ensemble. C n'en démord pas tant que la 2 coûte moins de $5$. À $(7, 5)$, C ne gagne plus rien, et s'en va. A gagne $3$ avec l'une ou l'autre, B gagne $2$ avec la 1. B prend la 1, A la 2.
+
+*2.* $9 + 8 = 17$. Les autres répartitions donnent $10 + 5 = 15$, $10 + 4 = 14$, $9 + 5 = 14$, $6 + 8 = 14$ et $6 + 4 = 10$.
+
+*3.* A garde la 2 si $q_1 \ge q_2 + 2$ et $q_2 \le 8$. B garde la 1 si $q_1 \le 9$ et $q_1 \le q_2 + 5$. C reste dehors si $q_1 \ge 6$ et $q_2 \ge 5$. Les plus hauts sont $(9, 7)$.
+
+*4.* Premier tour : D montre E, E montre F, F montre E, G montre F. E et F échangent. Second tour : il reste D et G. D montre G, G montre D : elles échangent. Répartition : D a la maison G, E la F, F la E, G la D (@fig-be-village).
+
+*5.* Rien : elle aurait la maison G, comme en disant la vérité. La maison E s'en va au premier tour, quoi qu'elle dise.
+
+*6.* Une paire coûte $10$ : les A sont indifférents. Chaque B gagne $1$ avec un bien, et en veut un. $\frac c2$ habitants A prennent une paire, soit $\frac c2$ maisons et $\frac c2$ garages. Il reste autant de chaque : $c$ biens pour les $c$ habitants B.
+
+*7.* $50$ habitants A prennent une paire, soit $100$ biens, et les B en prennent $101$. Sur $202$ biens, il en reste **un**, soit $0{,}5\,\%$. Il devrait être gratuit, et coûte $5$ : ce n'est pas un équilibre, mais presque.
+
+::: {#fig-be-village}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \begin{scope}
+    \foreach \n/\x/\y/\c in {D/0/0/grisA,E/2.6/0/rougeA,F/5.2/0/rougeA,G/7.8/0/grisA} \node[circle, draw=\c, fill=\c!12, line width=1pt, minimum size=9mm] (\n) at (\x,\y) {\textbf{\n}};
+    \draw[fleche] (D) -- (E); \draw[fleche] (G) -- (F); \draw[fleche, draw=rougeA, line width=1.3pt] (E) to[bend left=30] (F); \draw[fleche, draw=rougeA, line width=1.3pt] (F) to[bend left=30] (E); \node[etiq, anchor=west] at (8.8,0) {premier tour};
+  \end{scope}
+  \begin{scope}[yshift=-2.1cm]
+    \foreach \n/\x in {E/2.6,F/5.2} \node[circle, draw=grisA!45, dashed, minimum size=9mm, text=grisA!60] at (\x,0) {\n};
+    \foreach \n/\x in {D/0,G/7.8} \node[circle, draw=bleuA, fill=bleuA!12, line width=1pt, minimum size=9mm] (b\n) at (\x,0) {\textbf{\n}};
+    \draw[fleche, draw=bleuA, line width=1.3pt] (bD) to[bend left=22] (bG); \draw[fleche, draw=bleuA, line width=1.3pt] (bG) to[bend left=22] (bD); \node[etiq, anchor=west] at (8.8,0) {second tour};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les cercles du village. Les nombres et les noms sont fictifs.
+
+:::
+
+**Interprétation.** Trois mondes, trois remèdes. L'argent a donné un équilibre exact, et C est restée dehors : ces maisons valaient plus pour les deux autres. Sans argent, personne n'a perdu, mais chacun n'a échangé que ce qu'il avait. En foule, le défaut existe encore, et ne se voit plus : une clé, sur deux cent deux, que personne ne vient chercher.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-be-25}
+## Douze personnes
+
+Dans l'exemple principal avec $n = 12$, combien prennent du blé ?
+:::
+
+*Réponse.* $6$.
+
+::: {#exr-be-26}
+## Une personne sur quatre
+
+L'utilité devient $x^2 + 9y^2$. À quel prix du blé hésite-t-on ? Pour quels $n$ y a-t-il un équilibre ?
+:::
+
+*Réponse.* $\frac13$ ; les multiples de $4$.
+
+::: {#exr-be-27}
+## Une seule voiture
+
+Deux personnes donnent $4$ et $9$ à une voiture, que possède la première. Quels sont les prix d'équilibre ?
+:::
+
+*Réponse.* De $4$ à $9$.
+
+::: {#exr-be-28}
+## Deux maisons pareilles
+
+Trois familles donnent $7$, $7$ et $3$ à chacune de deux maisons. Où s'arrêtent les prix qui montent ?
+:::
+
+*Réponse.* À $(3, 3)$.
+
+::: {#exr-be-29}
+## La paire à la limite
+
+Dans l'@exr-be-19, avec $b = 5$, quels sont les prix d'équilibre ?
+:::
+
+*Réponse.* $(5, 5)$ seulement.
+
+::: {#exr-be-30}
+## Chacun chez soi
+
+Chaque famille préfère sa propre maison. Combien de tours, et combien de cercles, pour cinq familles ?
+:::
+
+*Réponse.* Un tour, cinq cercles d'une seule famille.
+
+::: {#exr-be-31}
+## Deux voitures, quatre personnes
+
+Les valeurs sont $3$, $3$, $3$ et $8$, pour deux voitures. Quels sont les prix d'équilibre ?
+:::
+
+*Réponse.* $3$ seulement ; à ce prix, on choisit laquelle des trois autres personnes a la seconde voiture.
+
+::: {#exr-be-32}
+## Programmer le mensonge
+
+Avec la fonction `cercles`, donner à la famille 1 le classement 1, 2, 3, 4, 5. Que reçoit-elle ? Que deviennent les familles 2 et 3 ?
+:::
+
+*Réponse.* La maison 1. Les familles 2 et 3 reçoivent la 3 et la 2 : elle s'est privée de la maison 2, et 3 y a perdu aussi.
