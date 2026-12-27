@@ -1,0 +1,1155 @@
+# Déplacer {#sec-dp}
+
+```{r}
+#| label: dp-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+C'était une très bonne année. Les plants avaient tenu, il avait plu quand il fallait. Un homme charge sa remorque de pommes de terre, serre la bâche, et démarre.
+
+À la sortie du village, la route se partage. À gauche, le marché. Il prend à droite.
+
+Le lit de l'oued est presque sec. Il recule, lève la benne, et regarde rouler ce qu'il a mis cinq mois à faire pousser. Un gamin sur un muret lui demande si elles sont pourries. Il répond que non.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que change une donnée, quand tout le reste répond ?
+:::
+
+Au chapitre 6, on suivait un équilibre. Ici, on regarde toutes les économies à la fois. Elles forment une seule feuille, d'un seul morceau, qui se plie. Puis on déplace un peu de richesse, et l'on regarde où elle arrive. Donner peut enrichir. Recevoir peut appauvrir. Une belle récolte peut ruiner celui qui l'a faite. Aucun de ces résultats n'est une erreur de calcul, et chacun a sa formule. La @fig-dp-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, corollaire ou théorème est démontré. On emprunte à *Microéconomie 2* l'équation de Slutsky (4.1), et à *Mathématiques 3* les résultats sur l'efficacité de l'équilibre.
+
+**Outils mathématiques.** Des droites ; une dérivée ; une addition où presque tout se simplifie.
+
+**Lettres.** Les sections [-@sec-dp-deux] à [-@sec-dp-somme] ont **deux biens**, le blé et l'huile. L'huile vaut $1$, le blé $q$. Pour une personne $h$ : $m_h$ est son **achat net** de blé (négatif si elle en vend), $c_h$ ce que sa demande de blé augmente quand elle reçoit un litre de plus, et $\lvert S \rvert$ mesure à quel point les gens remplacent un bien par l'autre.
+
+**Ce que l'on suppose connu.** Le chapitre 6 : économie lisse, équilibre régulier, indice, et l'exemple principal.
+
+::: {#fig-dp-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-dp-feuille} Une seule}\\ feuille};
+  \node[boite=grisA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-dp-plis} Elle}\\ se plie};
+  \node[boite=bleuA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-dp-deux} Donner,}\\ à deux};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-dp-trois} Donner,}\\ à trois};
+  \node[boite=rougeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-dp-trop} Trop}\\ de blé};
+  \node[boite=vertA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-dp-somme} Ce que}\\ rien ne peut};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1929" lieu="Londres"}
+John Maynard Keynes demande ce que coûteront vraiment à l'Allemagne les réparations de guerre : la somme payée, ou davantage [@Keynes1929] ?
+:::
+
+::: {.jalon an="1952" lieu="dans The Economic Journal"}
+Paul Samuelson reprend la question avec un modèle d'échange [@Samuelson1952].
+:::
+
+::: {.jalon an="1958" lieu="dans The Review of Economic Studies"}
+Jagdish Bhagwati montre, avec une figure, qu'un pays peut croître et s'appauvrir [@Bhagwati1958].
+:::
+
+::: {.jalon an="1974" lieu="dans le Journal of Mathematical Economics"}
+David Gale construit une économie où un groupe gagne à échanger ses biens avant le marché. Robert Aumann et Bezalel Peleg lui répondent par une note [@Gale1974 ; @AumannPeleg1974].
+:::
+
+::: {.jalon an="1975" lieu="dans Econometrica"}
+Yves Balasko étudie la forme de l'ensemble de tous les équilibres [@Balasko1975]. Trois ans plus tard, il relie les transferts aux économies régulières [@Balasko1978b].
+:::
+
+::: {.jalon an="1978" lieu="dans Econometrica"}
+Roger Guesnerie et Jean-Jacques Laffont étudient les groupes qui gagnent à se répartir autrement leurs biens [@GuesnerieLaffont1978].
+:::
+
+::: {.jalon an="1980" lieu="New York"}
+Graciela Chichilnisky applique l'idée à l'aide internationale [@Chichilnisky1980].
+:::
+
+::: {.sources}
+Ces textes sont cités d'après leur notice et, quand il existe, leur résumé ; nous ne les avons pas lus en entier. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Une seule feuille {#sec-dp-feuille}
+
+Une dotation peut avoir trois équilibres, et une autre un seul. Il vaut donc mieux regarder des **couples** : des prix, avec des dotations qu'ils équilibrent.
+
+::: {#def-dp-ensemble}
+## L'ensemble des équilibres
+
+Les demandes sont fixées, et l'économie est lisse. L'**ensemble des équilibres** $\mathcal E$ est l'ensemble des couples $(p, \omega)$, où $\omega$ est une liste de dotations positives et $p$ un prix d'équilibre pour $\omega$.
+:::
+
+Un fait simple commande tout le reste. Une personne ne regarde pas **ce qu'elle possède**, mais **ce que cela vaut**.
+
+::: {#prp-dp-droite}
+## Les mêmes prix, les mêmes revenus
+
+Soit $(p, \omega)$ dans $\mathcal E$. Si l'on échange les dotations entre les gens de sorte que le total de chaque bien, et le revenu $p \cdot \omega^h$ de chacun, ne changent pas, alors $p$ est encore un prix d'équilibre, et chacun consomme la même chose.
+:::
+
+::: {.proof}
+Mêmes prix et mêmes revenus : mêmes demandes. Le total demandé est le même, et ce qui existe aussi.
+:::
+
+::: {#exm-dp-droite}
+## Trois départs, une arrivée
+
+A et B ont l'utilité $\sqrt{x\,y}$. Il y a $10$ sacs et $10$ litres. A possède $(8 ; 2)$, B le reste. Trouver l'équilibre, et d'autres dotations qui y mènent.
+:::
+
+**Résolution.** Chacun dépense la moitié de son revenu pour chaque bien, donc les deux biens ont la même valeur totale : un sac vaut un litre. A a le revenu $10$ et prend $(5 ; 5)$. Toute dotation de valeur $10$ convient : $(6 ; 4)$, $(5 ; 5)$, $(3 ; 7)$.
+
+**Résultat.** Dans la boîte d'Edgeworth, chaque équilibre porte une **droite** entière de dotations (@fig-dp-boite). Ici, elles sont parallèles, et par chaque point il en passe une seule. Quand les goûts diffèrent, elles se croisent.
+
+::: {#fig-dp-boite}
+
+```{=latex}
+\begin{tikzpicture}[x=0.62cm, y=0.62cm]
+  \draw[line width=0.9pt] (0,0) rectangle (10,10); \begin{scope} \clip (0,0) rectangle (10,10); \foreach \c in {3,5,7,13,15,17} \draw[bleuA!50, line width=0.9pt] (0,\c) -- (\c,0); \draw[bleuA, line width=1.7pt] (0,10) -- (10,0); \draw[vertA, line width=1.3pt] (0,0) -- (10,10); \end{scope}
+  \foreach \x/\y in {8/2,6/4,3/7} \fill[orangeA] (\x,\y) circle (2.7pt); \fill[vertA] (5,5) circle (3pt);
+  \node[etiq, anchor=west] at (8.15,2.35) {$(8 ; 2)$}; \node[etiq, anchor=west] at (3.15,7.35) {$(3 ; 7)$}; \node[etiq, anchor=west] at (5.4,5.15) {équilibre}; \node[etiq, anchor=north east] at (0,0) {A}; \node[etiq, anchor=south west] at (10,10) {B}; \node[etiq, anchor=north] at (5,-0.15) {blé de A}; \node[etiq, anchor=east] at (-0.15,5) {huile de A}; \node[etiq, text=vertA, anchor=west] at (10.2,8.8) {personne n'échange};
+\end{tikzpicture}
+```
+
+La boîte de l'@exm-dp-droite. Les points d'une même droite ont le même équilibre. Sur la ligne verte, la dotation est déjà l'équilibre.
+
+:::
+
+Sur chaque droite, il y a un point remarquable : celui où l'on possède déjà ce que l'on va consommer. Il mène au théorème.
+
+::: {#thm-dp-balasko}
+## D'un seul morceau (Balasko)
+
+On suppose que, à tout prix et à tout revenu positifs, chacun consomme un peu de chaque bien. Alors on peut aller de n'importe quel équilibre à n'importe quel autre par un chemin continu, sans jamais quitter $\mathcal E$.
+:::
+
+::: {.proof}
+**L'idée** : de chaque équilibre, on va d'abord en ligne droite vers l'économie où personne n'échange. Ces économies-là sont faciles à relier.
+
+*En ligne droite.* Soit $(p, \omega)$ un équilibre, $w^h = p \cdot \omega^h$ les revenus, et $x^h$ les paniers. Pour $\lambda$ entre $0$ et $1$, donnons à $h$ la dotation $(1 - \lambda)\,\omega^h + \lambda\,x^h$. Elle est positive. Le total ne change pas, car les marchés sont équilibrés. Le revenu ne change pas, car $p \cdot x^h = p \cdot \omega^h$. D'après la @prp-dp-droite, $p$ reste un prix d'équilibre. En $\lambda = 1$, chacun possède ce qu'il consomme.
+
+*Relier les économies sans échange.* Elles sont faites ainsi : on choisit des prix positifs $p$ et des revenus positifs $w^1, \dots, w^N$, et l'on donne à chacun $x^h(p, w^h)$. Entre deux choix, on passe continûment, en faisant la moyenne des prix et celle des revenus. Les dotations suivent continûment, et restent positives.
+
+*Bout à bout.* On va du premier équilibre à son économie sans échange, puis de celle-ci à celle du second, puis au second.
+:::
+
+::: {#exm-dp-chemin}
+## De l'étage du bas à celui du haut
+
+Dans l'exemple principal du chapitre 6, avec $r = s = \frac27$, écrire le chemin de la preuve entre l'équilibre $t = \frac12$ et l'équilibre $t = 2$. Vers quelles économies sans échange passe-t-il ?
+:::
+
+**Résolution.** À l'équilibre $t$, A consomme $\left(10 + \frac{r - t}{t^3} ; t\right)$ et B $\left(\frac1t ; 10 + s\,t^3 - t^2\right)$. *En $t = \frac12$* : $(8{,}29 ; 0{,}5)$ et $(2 ; 9{,}79)$. *En $t = 2$* : $(9{,}79 ; 2)$ et $(0{,}5 ; 8{,}29)$. On part de la dotation $\left(10 ; \frac27\right)$ pour A, et l'on glisse vers le premier panier, au prix $\frac18$. On va ensuite au second, en changeant peu à peu le prix et les revenus. Puis on revient vers $\left(10 ; \frac27\right)$, au prix $8$.
+
+**Résultat.** On est parti de $\left(10 ; \frac27\right)$, et l'on y est revenu. Entre-temps, personne n'a cessé d'être à l'équilibre, et le prix a été multiplié par $64$. Les deux étages d'une maison se rejoignent par l'escalier. Ici, l'escalier passe par des économies où le marché n'a rien à faire.
+
+Le chapitre 6 disait combien il y a d'équilibres au-dessus de chaque dotation : un, trois, cinq. Balasko dit que ces étages sont ceux d'une seule maison. Le résultat est même un peu plus fort. Le chemin de la preuve dépend continûment du point de départ, donc on peut rétracter tout $\mathcal E$ en un point : la feuille n'a pas de trou.
+
+::: {.portrait nom="Yves Balasko" dates="né en 1945" lieux="Paris, Genève, York" initiales="YB" image="images/portraits/balasko.jpg" index="Balasko, Yves"}
+**Du compteur électrique à la feuille.** Il naît à Paris, d'un père hongrois et d'une mère française. Il étudie les mathématiques à l'École normale supérieure, puis passe six ans à Électricité de France, où l'on se demande à quel prix vendre le courant. C'est là qu'il démontre ses premiers résultats sur l'ensemble des équilibres. Il enseigne ensuite à Paris, à Genève et à York.
+
+**Lien avec le chapitre.** Au lieu d'étudier une économie, il les étudie toutes ensemble. Beaucoup de questions difficiles deviennent alors des questions de forme.
+
+::: {.plusloin}
+Page de l'université d'York [@BalaskoYork] ; notice en ligne [@BalaskoNotice] ; @Balasko1975.
+:::
+:::
+
+## Elle se plie {#sec-dp-plis}
+
+::: {#def-dp-projection}
+## Projection, étage, pli
+
+La **projection** oublie les prix : elle envoie $(p, \omega)$ sur $\omega$. Les **étages** au-dessus de $\omega$ sont les équilibres de $\omega$. Un **pli** est un point de $\mathcal E$ où l'équilibre n'est pas régulier. Les économies critiques sont l'**ombre** des plis.
+:::
+
+Dans l'exemple principal du chapitre 6, A possède $10$ sacs et $r$ litres, B possède $s$ sacs et $10$ litres, et l'équilibre vérifie $s\,t^3 - t^2 + t - r = 0$, où $t$ est la racine cubique du prix. On y lisait $t$ à partir de $r$ et de $s$. Lisons-la dans l'autre sens.
+
+::: {#prp-dp-lignes}
+## Un prix, une droite
+
+Dans le plan $(s, r)$, les dotations dont $t$ donne un équilibre forment la droite $r = t^3\,s + t - t^2$, dont la pente est le prix. Une dotation a autant d'équilibres qu'il passe de droites par son point. Chaque droite, pour $t$ entre $\frac12$ et $2$, est tangente à la ligne critique, au point $s = \frac{2t - 1}{3t^2}$.
+:::
+
+::: {.proof}
+La première phrase est l'équation, écrite autrement, avec $P = t^3$. La deuxième en découle. Pour la troisième, la ligne critique est faite des points $r = \frac{t\,(2 - t)}3$, $s = \frac{2t - 1}{3t^2}$ (@prp-co-carte). Ce point est sur la droite $t$. Quand $t$ varie, $r$ et $s$ ont pour dérivées $\frac{2\,(1 - t)}3$ et $\frac{2\,(1 - t)}{3t^3}$. Leur rapport est $t^3$ : la ligne a, en ce point, la pente de la droite. (En $t = 1$, les deux dérivées s'annulent : c'est la pointe, et l'on passe à la limite.)
+:::
+
+::: {#exm-dp-lignes}
+## Trois droites par un point
+
+Vérifier que, par $s = r = \frac27$, passent les droites $t = \frac12$, $t = 1$ et $t = 2$.
+:::
+
+**Résolution.** *$t = \frac12$* : $\frac18 \times \frac27 + \frac12 - \frac14 = \frac1{28} + \frac7{28} = \frac27$. *$t = 1$* : $\frac27 + 1 - 1 = \frac27$. *$t = 2$* : $8 \times \frac27 + 2 - 4 = \frac{16}7 - \frac{14}7 = \frac27$.
+
+**Résultat.** Oui. La carte du chapitre 6 n'est rien d'autre que l'ombre d'un paquet de droites (@fig-dp-lignes). La courbe rouge n'a pas été dessinée : ce sont les droites qui la font apparaître.
+
+::: {#fig-dp-lignes}
+
+```{=latex}
+\begin{tikzpicture}[x=15cm, y=15cm]
+  \begin{scope} \clip (0,0) rectangle (0.46,0.46);
+    \foreach \t in {0.3,0.35,0.4,0.45,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1.05,1.1,1.15,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9} {\pgfmathsetmacro\p{\t*\t*\t}\pgfmathsetmacro\b{\t-\t*\t}\draw[grisA!55, line width=0.5pt] (0,\b) -- (0.5,{0.5*\p+\b});}
+    \foreach \t/\c in {0.5/bleuA,1/vertA,2/orangeA} {\pgfmathsetmacro\p{\t*\t*\t}\pgfmathsetmacro\b{\t-\t*\t}\draw[\c, line width=1.6pt] (0,\b) -- (0.5,{0.5*\p+\b});}
+  \end{scope}
+  \draw[axe] (0,0) -- (0.5,0) node[below left=6mm and -4mm, etiq] {blé de B, $s$}; \draw[axe] (0,0) -- (0,0.49) node[above, etiq] {huile de A, $r$}; \foreach \v/\t in {0.1/{0{,}1},0.2/{0{,}2},0.3/{0{,}3},0.4/{0{,}4}} {\draw (\v,0) -- (\v,-0.006); \node[etiq, anchor=north] at (\v,-0.008) {$\t$}; \draw (0,\v) -- (-0.006,\v); \node[etiq, anchor=east] at (-0.008,\v) {$\t$};}
+  \fill (0.2857,0.2857) circle (2.8pt); \node[etiq, anchor=west, text=bleuA] at (0.465,0.308) {$t = \frac12$}; \node[etiq, anchor=west, text=vertA] at (0.465,0.45) {$t = 1$}; \node[etiq, anchor=south, text=orangeA] at (0.31,0.465) {$t = 2$};
+\end{tikzpicture}
+```
+
+Chaque droite porte les dotations d'un même prix. Là où elles se serrent, elles dessinent la ligne critique. Par le point noir, il en passe trois.
+
+:::
+
+::: {#exm-dp-pli}
+## Au pli, deux étages se touchent
+
+Avec $s = \frac27$, quelles droites passent par $r = 0{,}308$ ?
+:::
+
+**Résolution.** C'est le seuil du chapitre 6. La droite $t = 0{,}726$ y touche la ligne critique : elle compte double. L'autre est $t = 3{,}5 - 2 \times 0{,}726 = 2{,}049$.
+
+**Résultat.** Deux droites au lieu de trois. Un peu plus à gauche, il y en a deux voisines, et la troisième loin. Un peu plus à droite, les deux voisines ont disparu ensemble. C'est là que le prix sautait de $0{,}38$ à $8{,}60$ : l'étage du bas s'arrête, et le suivant est haut.
+
+::: {#exm-dp-tour}
+## Monter d'un étage sans sauter
+
+L'économie est en $r = 0{,}25$, $s = \frac27$, à l'équilibre bas ($P = 0{,}05$). Peut-on l'amener à l'équilibre haut de la même dotation ($P = 6{,}87$), sans que le prix saute jamais ?
+:::
+
+**Résolution.** Le théorème dit que oui. On contourne la pointe. On donne du blé à B, jusqu'à $s = 0{,}4$. On donne de l'huile à A, jusqu'à $r = 0{,}4$. On reprend le blé, jusqu'à $s = \frac27$ ; puis l'huile, jusqu'à $r = 0{,}25$. Les deux premiers trajets et le début du troisième se font dans la zone à un seul équilibre. Quand on rentre dans la zone à trois, c'est par l'autre côté, à l'étage du haut.
+
+**Résultat.** Tout a retrouvé sa place, sauf le prix, qui est cent vingt-neuf fois plus haut. Il n'a jamais sauté. Au chapitre 6, on accusait la petite pluie. Ici, il n'y a même plus de petite pluie à accuser : il s'est promené.
+
+::: {#fig-dp-tour}
+
+```{=latex}
+\begin{tikzpicture}[x=17cm, y=15cm]
+  \begin{scope} \clip (0.14,0.18) rectangle (0.46,0.46); \fill[bleuA!18] (0,0) -- plot[domain=0.5:2, samples=120, variable=\t] ({(2*\t-1)/(3*\t*\t)},{\t*(2-\t)/3}) -- cycle; \draw[line width=1.4pt, rougeA] plot[domain=0.5:2, samples=160, variable=\t] ({(2*\t-1)/(3*\t*\t)},{\t*(2-\t)/3}); \end{scope}
+  \draw[axe] (0.14,0.18) -- (0.48,0.18) node[below left=6mm and -4mm, etiq] {blé de B, $s$}; \draw[axe] (0.14,0.18) -- (0.14,0.47) node[above, etiq] {huile de A, $r$}; \foreach \v/\t in {0.2/{0{,}2},0.3/{0{,}3},0.4/{0{,}4}} {\draw (\v,0.18) -- (\v,0.174); \node[etiq, anchor=north] at (\v,0.172) {$\t$}; \draw (0.14,\v) -- (0.135,\v); \node[etiq, anchor=east] at (0.133,\v) {$\t$};}
+  \draw[->, line width=1.4pt, vertA] (0.2937,0.25) -- (0.395,0.25); \draw[->, line width=1.4pt, vertA] (0.4,0.257) -- (0.4,0.393); \draw[->, line width=1.4pt, vertA] (0.395,0.4) -- (0.29,0.4); \draw[->, line width=1.4pt, vertA] (0.2857,0.393) -- (0.2857,0.258);
+  \fill (0.2857,0.25) circle (3pt); \node[etiq, anchor=north west] at (0.302,0.24) {départ et arrivée}; \node[etiq, text=bleuA] at (0.205,0.215) {trois équilibres}; \node[etiq, anchor=west] at (0.405,0.32) {un seul};
+\end{tikzpicture}
+```
+
+Le tour de la pointe. On part de l'étage du bas, et l'on revient par l'étage du haut.
+
+:::
+
+::: {.attention titre="Aucun observateur ne le verrait"}
+Quelqu'un qui compare les deux années voit les mêmes gens, les mêmes biens et deux prix. Il ne voit pas le chemin. Les données d'une économie ne disent pas toute son histoire, et l'exemple montre que l'histoire peut suffire à changer le prix.
+:::
+
+## Donner, à deux {#sec-dp-deux}
+
+Laissons la forme, et comptons ce que gagne chacun. À partir d'ici, il y a deux biens.
+
+::: {#def-dp-gain}
+## Transfert, achat net, propension, gain
+
+Un **transfert** prend des biens à une personne et les donne à une autre, avant l'ouverture du marché. À un équilibre :
+
+- l'**achat net** de $h$ est $m_h$ : le blé qu'elle consomme, moins celui qu'elle possède ;
+- sa **propension** est $c_h$ : l'augmentation de sa demande de blé, quand son revenu augmente d'un litre ;
+- son **gain** $dW_h$ est la variation de son utilité, au premier ordre, mesurée en litres d'huile : ce qu'il aurait fallu lui donner, à prix inchangés, pour le même effet.
+:::
+
+Quand le prix $q$ du blé change seul, l'équation de Slutsky dit que la demande de blé de $h$, dont le revenu est $q\,\omega_1^h + \omega_2^h$, change de $S_h - c_h\,m_h$ par unité. Le premier terme, $S_h \le 0$, est la substitution. Le second est l'effet de revenu : si l'on achète du blé, on s'appauvrit quand il devient cher ; si l'on en vend, on s'enrichit. On pose
+$$\lvert S \rvert = -\sum_h S_h, \qquad D = \lvert S \rvert + \sum_h c_h\,m_h.$$
+La demande excédentaire a pour pente $-D$. L'équilibre est donc régulier si $D \ne 0$, et son **indice** est le signe de $D$.
+
+::: {#lem-dp-gain}
+## Ce que tout le monde y gagne
+
+À un équilibre régulier, on ajoute à la dotation de $h$ une petite quantité $a_h$ de blé et $b_h$ d'huile, d'une valeur $\delta_h = q\,a_h + b_h$. Au premier ordre, si l'on suit cet équilibre,
+$$dq = \frac1D\left(\sum_h c_h\,\delta_h - \sum_h a_h\right), \qquad dW_h = \delta_h - m_h\,dq.$$
+:::
+
+::: {.proof}
+*Le prix.* À prix inchangé, la demande de blé augmente de $\sum_h c_h\,\delta_h$, et ce qui existe de $\sum_h a_h$. Le prix bouge de $dq$ pour rétablir l'équilibre, et change la demande excédentaire de $-D\,dq$. La somme est nulle.
+
+*Le gain.* À prix inchangé, $h$ gagne $\delta_h$. Si le prix du blé monte de $dq$, elle doit $m_h\,dq$ litres de plus pour acheter ce qu'elle achetait. Elle peut aussi changer de panier, mais, au premier ordre, cela ne rapporte rien : son panier était déjà le meilleur.
+:::
+
+Tout est là. Un cadeau arrive deux fois : dans la main, et par le prix.
+
+::: {#thm-dp-deux}
+## Donner, à deux
+
+Une économie à deux personnes et deux biens est à un équilibre régulier, et au moins l'une des deux remplace un peu un bien par l'autre. A donne à B des biens d'une petite valeur $\varepsilon$. Alors
+$$dW_A = -\,\frac{\lvert S \rvert}D\,\varepsilon, \qquad dW_B = +\,\frac{\lvert S \rvert}D\,\varepsilon.$$
+Celui qui donne **perd** si l'indice est $+1$, et **gagne** si l'indice est $-1$.
+:::
+
+::: {.proof}
+Le total de blé ne change pas. D'après le @lem-dp-gain, $dq = \frac{(c_B - c_A)\,\varepsilon}D$. À deux, ce que l'un achète, l'autre le vend : $m_B = -m_A$, donc $D = \lvert S \rvert + m_A\,(c_A - c_B)$. Alors
+$$dW_A = -\varepsilon - m_A\,\frac{(c_B - c_A)\,\varepsilon}D = -\frac\varepsilon D\,\bigl(D - m_A\,(c_A - c_B)\bigr) = -\frac{\lvert S \rvert}D\,\varepsilon.$$
+Pour B, $dW_B = \varepsilon - m_B\,dq$, et $m_A\,dq + m_B\,dq = 0$ : la somme des deux gains est $-\varepsilon + \varepsilon = 0$.
+:::
+
+::: {#exm-dp-trois-dons}
+## Un litre, à trois étages
+
+Dans l'exemple principal, avec $r = s = \frac27$, A donne une petite quantité d'huile à B. Combien cela lui coûte-t-il, par litre donné, à chacun des trois équilibres ?
+:::
+
+**Résolution.** A achète $t$ litres d'huile quel que soit son revenu : tout litre de plus va au blé, donc $c_A = \frac1P$. B achète $\frac1t$ sac quel que soit son revenu : $c_B = 0$. B achète $m_B = \frac1t - \frac27$ sac, et $m_A = -m_B$. Les effets de substitution donnent $\lvert S \rvert = \frac13\left(\frac1{t^5} + \frac1{t^4}\right)$ (@exr-dp-09).
+
+| $t$ | $\lvert S \rvert$ | $D$ | Gain de A, par litre donné |
+|--:|--:|--:|--:|
+| $\frac12$ | $16$ | $\frac{16}7$ | $-7$ |
+| $1$ | $\frac23$ | $-\frac1{21}$ | $+14$ |
+| $2$ | $\frac1{32}$ | $\frac1{224}$ | $-7$ |
+
+**Résultat.** Aux deux bouts, donner un litre en coûte sept. Au milieu, cela en rapporte quatorze. Keynes demandait si l'Allemagne paierait plus que la somme écrite sur le traité. La réponse dépend de l'étage.
+
+Pourquoi sept, et non un ? B, plus riche, n'achète pas plus de blé ; A, plus pauvre, en veut moins. Le blé baisse, et A vend du blé. Il perd ce qu'il donne, puis il perd sur ce qu'il vend.
+
+::: {#exm-dp-pareils}
+## Quand un litre coûte un litre
+
+Tous deux dépensent la moitié de leur revenu pour chaque bien. A possède $10$ sacs, B $10$ litres. Combien coûte à A un petit don ?
+:::
+
+**Résolution.** L'équilibre est $q = 1$, et chacun a le revenu $10$. Les propensions sont égales, $\frac12$ : ce que A n'achète plus, B l'achète. Le prix ne bouge pas, et $D = \lvert S \rvert$.
+
+**Résultat.** Un litre coûte un litre. C'est ce que tout le monde suppose, sans le dire, quand on parle d'une aide. C'est exact quand ceux qui donnent et ceux qui reçoivent dépensent de la même façon. En général, ils ne se ressemblent pas ; c'est même pour cela que l'on donne.
+
+## Donner, à trois {#sec-dp-trois}
+
+À deux, le cas étrange demandait un équilibre d'indice $-1$, un lieu où l'on ne reste guère. À trois, il n'en a plus besoin.
+
+::: {#exm-dp-trois}
+## Le cadeau empoisonné
+
+A possède $(3 ; 7)$, B $(2 ; 8)$ et C $(7 ; 3)$. Chacun consomme le blé et l'huile en proportions fixes : A autant de l'un que de l'autre ; B un sac pour neuf litres ; C trois sacs pour deux litres. Trouver l'équilibre. Puis A donne $0{,}3$ litre à B. Que devient chacun ?
+:::
+
+**Résolution.** *Avant.* Essayons $q = 1$. Chacun a le revenu $10$. A prend $(5 ; 5)$, B $(1 ; 9)$, C $(6 ; 4)$. Total : $12$ sacs et $18$ litres, exactement ce qui existe. (On vérifie par ordinateur qu'il n'y a pas d'autre équilibre, ni avant, ni après.)
+
+*Après.* A a $(3 ; 6{,}7)$, B $(2 ; 8{,}3)$. L'équation du marché du blé est
+$$\frac{3q + 6{,}7}{q + 1} + \frac{2q + 8{,}3}{q + 9} + \frac{7q + 3}{q + \frac23} = 12,$$
+et sa solution est $q = 0{,}555$. On compte les paniers à leur valeur de départ.
+
+| | Avant | Panier après | Après |
+|:--|--:|--:|--:|
+| A, qui donne | $10$ | $(5{,}38 ; 5{,}38)$ | $10{,}76$ |
+| B, qui reçoit | $10$ | $(0{,}98 ; 8{,}86)$ | $9{,}85$ |
+| C, qui ne fait rien | $10$ | $(5{,}64 ; 3{,}76)$ | $9{,}39$ |
+
+**Résultat.** Celui qui donne s'enrichit. Celui qui reçoit s'appauvrit. Et C, à qui l'on n'a rien demandé, paie les deux (@fig-dp-trois). Il n'y avait qu'un équilibre, d'indice $+1$. Personne n'a menti ni calculé.
+
+::: {#fig-dp-trois}
+
+```{=latex}
+\begin{tikzpicture}[x=6.2cm, y=1.05cm]
+  \draw[axe] (0.05,-0.4) -- (2.05,-0.4) node[below left=5mm and -5mm, etiq] {panier, à sa valeur de départ}; \foreach \v/\t in {0.2/{9{,}2},0.6/{9{,}6},1/{10},1.4/{10{,}4},1.8/{10{,}8}} {\draw (\v,-0.4) -- (\v,-0.5); \node[etiq, anchor=north] at (\v,-0.5) {$\t$};}
+  \draw[dashed] (1,-0.4) -- (1,3.1) node[above, etiq] {avant};
+  \fill[vertA!45] (1,2.1) rectangle (1.759,2.65); \draw (1,2.1) rectangle (1.759,2.65); \fill[rougeA!45] (0.848,1.1) rectangle (1,1.65); \draw (0.848,1.1) rectangle (1,1.65); \fill[rougeA!45] (0.393,0.1) rectangle (1,0.65); \draw (0.393,0.1) rectangle (1,0.65);
+  \node[etiq, anchor=east] at (0.02,2.375) {A donne $0{,}3$ litre}; \node[etiq, anchor=east] at (0.02,1.375) {B le reçoit}; \node[etiq, anchor=east] at (0.02,0.375) {C n'y est pour rien};
+  \node[etiq, anchor=west] at (1.77,2.375) {$10{,}76$}; \node[etiq, anchor=east] at (0.84,1.375) {$9{,}85$}; \node[etiq, anchor=east] at (0.385,0.375) {$9{,}39$};
+\end{tikzpicture}
+```
+
+Qui gagne et qui perd au cadeau de l'@exm-dp-trois.
+
+:::
+
+Comment est-ce possible ? A aime le blé plus que B. Quand l'huile passe de A à B, on demande moins de blé, et son prix tombe. A **achète** du blé : il gagne plus à cette baisse qu'il n'a donné. B et C en **vendent**. La formule dit tout cela d'un coup.
+
+::: {#thm-dp-autres}
+## Donner, au milieu des autres
+
+Une économie à deux biens est à un équilibre régulier. A donne à B des biens d'une petite valeur $\varepsilon$. Les sommes portent sur toutes les **autres** personnes $j$. Alors
+$$dW_A = -\frac\varepsilon D\left(\lvert S \rvert + \sum_j m_j\,(c_j - c_B)\right), \qquad dW_B = \frac\varepsilon D\left(\lvert S \rvert + \sum_j m_j\,(c_j - c_A)\right).$$
+:::
+
+::: {.proof}
+Comme avant, $dq = \frac{(c_B - c_A)\,\varepsilon}D$. Pour A, $dW_A = -\varepsilon - m_A\,dq = -\frac\varepsilon D\bigl(D + m_A\,c_B - m_A\,c_A\bigr)$. Dans $D$, le terme $m_A\,c_A$ se simplifie. Il reste $\lvert S \rvert + m_B\,c_B + \sum_j m_j\,c_j + m_A\,c_B$. Les achats nets ont une somme nulle, donc $m_A + m_B = -\sum_j m_j$, et l'on trouve la formule. Pour B, $dW_B = \varepsilon - m_B\,dq = \frac\varepsilon D\bigl(D - m_B\,c_B + m_B\,c_A\bigr)$, et le même calcul donne la seconde.
+:::
+
+Sans les autres, les sommes sont vides : on retrouve le @thm-dp-deux. Tout le mystère vient donc du troisième.
+
+::: {#cor-dp-paradoxe}
+## Quand le cadeau est empoisonné
+
+À trois personnes, à un équilibre d'indice $+1$, on suppose que C vend une quantité $v$ de blé. Alors
+
+- A gagne à donner si et seulement si $v\,(c_C - c_B) > \lvert S \rvert$ ;
+- B perd à recevoir si et seulement si $v\,(c_C - c_A) > \lvert S \rvert$.
+:::
+
+::: {.proof}
+$m_C = -v$ et $D > 0$. On lit les signes dans le @thm-dp-autres.
+:::
+
+Il faut donc un troisième qui **vende** un bien qu'il aime pourtant plus que les autres, et des gens qui remplacent mal un bien par l'autre. Quand $\lvert S \rvert$ est grand, rien de tout cela n'arrive.
+
+::: {#exm-dp-formule}
+## La formule, sur le cadeau
+
+Appliquer le @thm-dp-autres à l'@exm-dp-trois.
+:::
+
+**Résolution.** Les proportions sont fixes, donc $\lvert S \rvert = 0$. Sur un litre de plus, à $q = 1$, A dépense la moitié en blé, B un dixième, C six dixièmes. Les achats nets sont $m_A = 5 - 3 = 2$, $m_B = 1 - 2 = -1$, $m_C = 6 - 7 = -1$. Donc $D = 0{,}5 \times 2 - 0{,}1 - 0{,}6 = 0{,}3$ : l'indice est $+1$. Alors
+$$dW_A = -\frac{-(0{,}6 - 0{,}1)}{0{,}3}\,\varepsilon = +\frac53\,\varepsilon, \qquad dW_B = \frac{-(0{,}6 - 0{,}5)}{0{,}3}\,\varepsilon = -\frac13\,\varepsilon,$$
+et C perd le reste, $\frac43\,\varepsilon$.
+
+**Résultat.** Pour $0{,}3$ litre, on prévoit $+0{,}50$, $-0{,}10$ et $-0{,}40$. Le calcul exact donne plus : $+0{,}76$, $-0{,}15$ et $-0{,}61$. Le don n'était pas si petit, et le prix s'est emballé. (Avec des proportions fixes, l'économie n'est pas lisse au sens du chapitre 6, mais les demandes sont dérivables, et les calculs passent.)
+
+::: {#exm-dp-entente}
+## Deux amis, et le troisième
+
+A possède $(4 ; 6)$ et consomme trois sacs pour deux litres. B possède $(2 ; 8)$ et consomme un sac pour neuf litres. C possède $(6 ; 4)$ et consomme autant de l'un que de l'autre. A donne $0{,}5$ litre à B. Qui gagne ?
+:::
+
+**Résolution.** À $q = 1$, chacun a le revenu $10$ ; les propensions sont $0{,}6$, $0{,}1$ et $0{,}5$, et les achats nets $2$, $-1$ et $-1$. $D = 1{,}2 - 0{,}1 - 0{,}5 = 0{,}6$. Donc $dW_A = \frac{0{,}4}{0{,}6}\,\varepsilon = \frac23\,\varepsilon$ et $dW_B = \frac{0{,}1}{0{,}6}\,\varepsilon = \frac16\,\varepsilon$. Le calcul exact, avec $0{,}5$ litre, donne $10{,}40$, $10{,}10$ et $9{,}49$.
+
+**Résultat.** A et B gagnent **tous les deux**. Ils n'ont pas touché à ce que possède C. Ils se sont seulement passé un demi-litre, un soir, avant le marché. C'est l'idée de Gale, que Guesnerie et Laffont ont étudiée : un groupe peut s'enrichir en se répartissant autrement ses propres biens. C ne saura jamais ce qui lui est arrivé. Il dira que les prix sont mauvais.
+
+::: {#fig-dp-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 12mm, font=\small]
+  \node[decision, text width=26mm] (a) {L'indice\\ est-il $+1$ ?};
+  \node[boite=grisA, text width=50mm, right=of a] (a1) {\textbf{Non :} tous les signes\\ s'inversent};
+  \node[decision, text width=26mm, below=of a] (b) {Y a-t-il\\ quelqu'un\\ d'autre ?};
+  \node[boite=vertA, text width=50mm, right=of b] (b1) {\textbf{Non :} donner coûte,\\ recevoir rapporte};
+  \node[decision, text width=26mm, below=of b] (c) {Vend-il un bien\\ qu'il aime\\ beaucoup ?};
+  \node[boite=vertA, text width=50mm, right=of c] (c1) {\textbf{Non :} donner coûte};
+  \node[boite=rougeA, text width=50mm, below=of c] (d) {\textbf{Oui,} et l'on remplace mal :\\ donner peut enrichir};
+  \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[left, etiq] {oui} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[left, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[left, etiq] {oui} (d);
+\end{tikzpicture}
+```
+
+Organigramme : que rapporte un don de A à B, quand le troisième vend du blé ? « Beaucoup » se lit dans le @cor-dp-paradoxe.
+
+:::
+
+## Trop de blé {#sec-dp-trop}
+
+On ne déplace plus : on ajoute. A récolte davantage de ce qu'il vend.
+
+::: {#def-dp-appauvrissante}
+## Croissance appauvrissante
+
+La croissance de la dotation d'une personne est **appauvrissante** si elle diminue son utilité, une fois les prix ajustés.
+:::
+
+::: {#prp-dp-trop}
+## Quand une récolte appauvrit
+
+Deux personnes, deux biens, un équilibre d'indice $+1$. A vend une quantité $v > 0$ de blé à B. Sa récolte augmente un peu. A s'appauvrit si et seulement si
+$$v\,(1 - q\,c_B) > q\,\lvert S \rvert.$$
+Il s'enrichirait alors en **détruisant** un peu de blé.
+:::
+
+::: {.proof}
+La récolte augmente de $a$, d'une valeur $q\,a$. D'après le @lem-dp-gain, $dq = -\frac{(1 - q\,c_A)\,a}D$ et $dW_A = q\,a + v\,dq$. Donc
+$$dW_A = \frac aD\,\bigl(q\,D - v + q\,v\,c_A\bigr).$$
+Or $D = \lvert S \rvert - v\,c_A + v\,c_B$. Les termes en $c_A$ se simplifient :
+$$dW_A = \frac aD\,\bigl(q\,\lvert S \rvert - v\,(1 - q\,c_B)\bigr).$$
+Si $a$ est négatif, le signe s'inverse : c'est la destruction.
+:::
+
+$1 - q\,c_B$ est la part que B dépenserait en **huile** sur un litre de plus. Si l'acheteur est vite rassasié de blé, et ne sait pas quoi en faire d'autre, une bonne récolte est une mauvaise nouvelle. Les goûts de A n'apparaissent que par leur souplesse.
+
+::: {#exm-dp-recolte}
+## Sept, dix, douze
+
+A possède $a$ sacs, B $10$ litres. Tous deux ont l'utilité $-\left(\frac1{x^2} + \frac1{y^2}\right)$ : ils remplacent mal un bien par l'autre. Trouver l'équilibre, puis le bien-être de A selon $a$.
+:::
+
+**Résolution.** Au prix $q = t^3$, chacun consomme $t$ litres par sac. A : $x\,(t^3 + t) = t^3\,a$, donc $x = \frac{a\,t^2}{t^2 + 1}$. B : $x = \frac{10}{t\,(t^2 + 1)}$. Il y a $a$ sacs en tout :
+$$\frac{a\,t^2}{t^2 + 1} + \frac{10}{t\,(t^2 + 1)} = a \quad \text{donne} \quad t = \frac{10}a.$$
+A consomme $x = \frac{100\,a}{100 + a^2}$ et $y = t\,x = \frac{1\,000}{100 + a^2}$. Mesurons son bien-être par $I_A$, la quantité qui, donnée des deux biens à la fois, lui ferait le même effet :
+$$I_A = \frac{\sqrt2}{\sqrt{\frac1{x^2} + \frac1{y^2}}} = \frac{1\,000\sqrt2\;a}{(100 + a^2)^{3/2}}.$$
+
+| Récolte $a$ | $5$ | $7{,}07$ | $10$ | $12$ | $15$ |
+|:--|--:|--:|--:|--:|--:|
+| Prix du blé | $8$ | $2{,}83$ | $1$ | $0{,}58$ | $0{,}30$ |
+| Bien-être de A | $5{,}06$ | $5{,}44$ | $5$ | $4{,}45$ | $3{,}62$ |
+
+**Résultat.** Au-delà de sept sacs, chaque sac de plus appauvrit A (@fig-dp-recolte). Il travaille mieux, il produit plus, et il vit moins bien. L'homme à la remorque sait cela sans la formule.
+
+::: {#exm-dp-detruire}
+## Combien jeter ?
+
+Avec $a = 10$, quelle quantité A doit-il garder ? Qu'y gagne-t-il ? Qu'y perd B ?
+:::
+
+**Résolution.** On dérive le logarithme de $I_A$ : $\frac1a - \frac{3a}{100 + a^2} = 0$, donc $a^2 = 50$ et $a = 7{,}07$. Il détruit $2{,}93$ sacs, près de $30\,\%$. Son bien-être passe de $5$ à $5{,}44$. Celui de B, par le même calcul, est $I_B = \frac{10\sqrt2\;a^3}{(100 + a^2)^{3/2}}$ : il passe de $5$ à $2{,}72$.
+
+**Résultat.** A gagne $0{,}44$, B perd $2{,}28$. Sur $10$ sacs, il en a brûlé trois, et l'on a presque divisé par deux ce que vit l'autre. Au chapitre 5, on cachait un peu de blé, et on le mangeait. Ici, on le détruit. C'est plus cher et, à deux, cela paie encore.
+
+::: {#fig-dp-recolte}
+
+```{=latex}
+\begin{tikzpicture}[x=0.62cm, y=1.05cm]
+  \draw[axe] (0,0) -- (17,0) node[below left=5mm and -5mm, etiq] {récolte de A, en sacs}; \draw[axe] (0,0) -- (0,6.4) node[above, etiq] {bien-être de A};
+  \foreach \v in {5,10,15} {\draw (\v,0) -- (\v,-0.09); \node[etiq, anchor=north] at (\v,-0.1) {$\v$};} \foreach \v in {2,4} {\draw (0,\v) -- (-0.15,\v); \node[etiq, anchor=east] at (-0.2,\v) {$\v$};}
+  \draw[line width=1.6pt, bleuA] plot[domain=0.3:16, samples=90] (\x,{14.14214*(\x/10)/((1+\x*\x/100)^1.5)}); \draw[repere] (7.071,0) -- (7.071,5.443); \draw[repere] (10,0) -- (10,5); \fill[vertA] (7.071,5.443) circle (2.8pt); \fill[orangeA] (10,5) circle (2.8pt); \fill[rougeA] (12,4.4526) circle (2.8pt);
+  \draw[->, line width=1.2pt, vertA] (9.7,5.35) -- (7.6,5.68); \node[etiq, text=vertA, anchor=south west] at (8.6,5.65) {en détruire 30 \%}; \node[etiq, text=rougeA, anchor=west] at (12.25,4.6) {une bonne année}; \node[etiq, anchor=north] at (7.071,-0.1) {$7{,}07$};
+\end{tikzpicture}
+```
+
+Ce que vaut une récolte, pour celui qui est seul à vendre.
+
+:::
+
+::: {#exm-dp-condition}
+## La condition, vérifiée
+
+Vérifier la @prp-dp-trop avec $a = 10$.
+:::
+
+**Résolution.** $q = 1$ et A vend $v = 5$. B dépense la moitié d'un litre de plus en blé : $1 - q\,c_B = \frac12$. Donc $v\,(1 - q\,c_B) = 2{,}5$. Chacun a le revenu $10$, une part de blé de $\frac12$ et une élasticité de $\frac13$ : $\lvert S_h \rvert = \frac13 \times \frac12 \times \frac12 \times 10 = 0{,}83$, et $\lvert S \rvert = 1{,}67$.
+
+**Résultat.** $2{,}5 > 1{,}67$ : la récolte appauvrit. Avec $D = \lvert S \rvert = 1{,}67$, car les propensions sont égales, un sac de plus fait perdre à A l'équivalent d'un demi-litre.
+
+::: {#exm-dp-seul}
+## Seul, ou deux
+
+Les $10$ sacs appartiennent maintenant à $N$ producteurs pareils. L'un d'eux, seul, jette un peu de blé. Y gagne-t-il ?
+:::
+
+**Résolution.** Chacun vend $\frac5N$. S'il jette une petite quantité $a$, le prix monte de $\frac{(1 - 0{,}5)\,a}{1{,}67} = 0{,}3\,a$, comme avant. Il gagne $\frac5N \times 0{,}3\,a = \frac{1{,}5}N\,a$ sur ce qu'il vend, et perd $a$.
+
+**Résultat.** Il y gagne si $N < 1{,}5$ : seulement s'il est seul. À deux, déjà, chacun attend que l'autre vide sa remorque. **Ensemble**, ils y gagneraient. On comprend les coopératives, les offices, et les réunions qui finissent mal. *Économie industrielle* (chapitre 9) est consacré à ces réunions.
+
+::: {#prp-dp-parts}
+## Un acheteur qui protège
+
+Dans la situation de la @prp-dp-trop, si B dépense une **part constante** de son revenu en blé, une récolte n'appauvrit jamais A.
+:::
+
+::: {.proof}
+Soit $\beta$ cette part, $w$ le revenu de B et $x = \frac{\beta\,w}q$ sa demande de blé. Alors $q\,c_B = \beta$. L'équation de Slutsky donne $S_B = \frac{dx}{dq} + c_B\,x = -\frac{\beta\,w}{q^2} + \frac{\beta^2\,w}{q^2}$, donc $q\,\lvert S_B \rvert = (1 - \beta)\,x$. B achète au plus ce qu'il consomme : $v \le x$. Donc $v\,(1 - \beta) \le q\,\lvert S_B \rvert \le q\,\lvert S \rvert$, et la condition n'est pas remplie.
+:::
+
+::: {#exm-dp-double}
+## Une récolte double
+
+A et B dépensent la moitié de leur revenu en blé. A possède $10$ sacs, puis $20$ ; B a $10$ litres. Comparer.
+:::
+
+**Résolution.** Les deux biens ont la même valeur totale. Avec $10$ sacs, $q = 1$ ; avec $20$, $q = \frac12$. Le revenu de A est $10$ dans les deux cas. Il consomme $(5 ; 5)$, puis $(10 ; 5)$ : son utilité $\sqrt{x\,y}$ passe de $5$ à $7{,}07$.
+
+**Résultat.** Le prix est tombé de moitié, et A vit mieux. Avec les goûts de l'@exm-dp-recolte, vingt sacs l'auraient ramené à $2{,}53$. La même récolte, et une seule différence : ce que l'acheteur fait quand c'est moins cher.
+
+Avec un tel acheteur, quand le blé double, son prix baisse de moitié au pire, et la recette tient. L'utilité $x^a\,y^{1-a}$, la plus employée des manuels, rend donc impossible ce que l'homme à la remorque fait sous nos yeux. Un modèle commode peut cacher un problème aussi bien qu'il en éclaire un autre.
+
+::: {.portrait nom="Jagdish Bhagwati" dates="né en 1934" lieux="Bombay, Cambridge, Oxford, MIT, New York" initiales="JB" image="images/portraits/bhagwati.jpg" index="Bhagwati, Jagdish"}
+**Une figure d'étudiant.** Il naît à Bombay, dans une famille de sept enfants. Il part étudier à Cambridge. D'après un entretien publié par le Fonds monétaire international, un tuteur l'y accueille en lui annonçant que les Indiens n'y réussissent jamais. Dès sa deuxième année, il écrit l'article sur la croissance appauvrissante. Il enseigne ensuite à Delhi, au MIT, puis à Columbia, et devient l'un des défenseurs les plus connus du libre-échange.
+
+**Lien avec le chapitre.** Son article de 1958 tient en cinq pages et montre, par une figure, ce que dit la @prp-dp-trop.
+
+::: {.plusloin}
+Portrait par Arvind Subramanian [@BhagwatiFMI] ; page de l'université Columbia [@BhagwatiColumbia] ; @Bhagwati1958.
+:::
+:::
+
+## Ce que rien ne peut {#sec-dp-somme}
+
+Il reste une bonne nouvelle, et elle est solide.
+
+::: {#prp-dp-somme}
+## Les prix déplacent, ils ne créent pas
+
+Dans le @lem-dp-gain, la somme des gains est la valeur de ce qui a été ajouté : $\sum_h dW_h = \sum_h \delta_h$.
+:::
+
+::: {.proof}
+$\sum_h dW_h = \sum_h \delta_h - dq\,\sum_h m_h$, et les achats nets ont une somme nulle : ce que les uns achètent, les autres le vendent.
+:::
+
+::: {#cor-dp-tous}
+## Aucun transfert n'arrange tout le monde
+
+Dans une économie d'échange où chacun veut toujours plus de quelque chose, un transfert, petit ou grand, ne peut pas améliorer le sort de tous.
+:::
+
+::: {.proof}
+Avant et après, il y a la même quantité de chaque bien. L'équilibre de départ est efficace, d'après le premier théorème du bien-être : aucune répartition de ces mêmes biens n'améliore tout le monde. Celle d'après en est une.
+:::
+
+Donc, quand A et B gagnent tous deux, il faut chercher C.
+
+::: {#exm-dp-somme}
+## Trois comptes qui tombent juste
+
+Dans l'@exm-dp-trois, additionner les trois valeurs après le don. Pourquoi trouve-t-on exactement $30$ ?
+:::
+
+**Résolution.** $10{,}76 + 9{,}85 + 9{,}39 = 30{,}00$. On a compté les paniers aux prix de départ, et la somme des paniers est ce qui existe : $12$ sacs et $18$ litres, à $1$ chacun.
+
+**Résultat.** Le compte est juste, quel que soit le prix d'arrivée. Personne n'a rien créé ni perdu. Une aide qui ne change que les prix ressemble à une nappe que l'on tire : ce que l'on couvre d'un côté se découvre de l'autre.
+
+| Ce que l'on fait | Qui gagne, à l'indice $+1$ | Le signe à regarder |
+|:-------------------------------|:-----------------------------|:-------------------------------|
+| A donne à B, à deux | B | aucun autre |
+| A donne à B, à trois | B d'habitude ; A parfois | $v\,(c_C - c_B)$ contre $\lvert S \rvert$ |
+| A et B s'arrangent | tous deux, parfois | $c_C$ entre $c_B$ et $c_A$ |
+| A récolte plus | B ; A d'habitude | $v\,(1 - q\,c_B)$ contre $q\,\lvert S \rvert$ |
+| N'importe quel transfert | jamais tout le monde | la somme est nulle |
+
+: Qui gagne, qui perd ? {#tbl-dp-signes}
+
+::: {#fig-dp-chemins}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 11mm, font=\small]
+  \node[boite=grisA, text width=40mm] (a) {\textbf{Un cadeau,}\\ une récolte, une perte};
+  \node[boite=vertA, text width=40mm, above right=3mm and 14mm of a] (b) {\textbf{Dans la main :}\\ sa valeur, $\delta_h$};
+  \node[boite=bleuA, text width=40mm, below right=3mm and 14mm of a] (c) {\textbf{Par le prix :}\\ $-\,m_h\,dq$};
+  \node[boite=orangeA, text width=40mm, right=of c] (d) {\textbf{Pour les autres,}\\ rien que par le prix};
+  \node[boite=violetA, text width=40mm, right=of b] (e) {\textbf{Au total :}\\ rien de plus que $\sum \delta_h$};
+  \draw[fleche] (a) -- (b); \draw[fleche] (a) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (b) -- (e); \draw[fleche] (d) -- (e);
+\end{tikzpicture}
+```
+
+Un cadeau arrive deux fois. La seconde fois, il passe chez tout le monde.
+
+:::
+
+## Regards et données {#sec-dp-regards}
+
+::: {.donnees titre="Des pommes de terre dans l'oued"}
+Au printemps 2013, un journal en ligne raconte que des pommes de terre de l'hiver, gardées en chambre froide, sont jetées dans des décharges de la région d'Aïn Defla, et dans le lit du Chélif [@PommeTerre2013]. Fin mai, le kilo se vend en gros jusqu'à $5$ dinars. D'après le même article, il en faudrait une vingtaine pour rentrer dans ses frais (@fig-dp-patate). En novembre 2025, un autre article parle d'une récolte record, et de $15$ dinars par endroits ; on demande d'ouvrir l'exportation [@PommeTerre2025].
+
+**Lecture.** C'est la section [-@sec-dp-trop]. On ne mange pas deux fois plus de pommes de terre parce qu'elles sont deux fois moins chères : $1 - q\,c_B$ est grand, et $\lvert S \rvert$ petit. L'exportation ajoute des acheteurs qui n'étaient pas rassasiés.
+
+**Prudence.** Ce sont des articles de presse, sans chiffre officiel. Celui de 2013 accuse aussi une subvention au stockage, qui payait des chambres pleines même quand rien ne se vendait. Et jeter ce que l'on ne peut plus vendre n'est pas détruire pour faire monter les prix : pour cela, il faudrait s'entendre (@exm-dp-seul).
+:::
+
+::: {#fig-dp-patate}
+
+```{=latex}
+\begin{tikzpicture}[x=0.36cm, y=0.95cm]
+  \draw[axe] (0,-0.35) -- (24,-0.35) node[below left=5mm and -5mm, etiq] {dinars par kilo, en gros}; \foreach \v in {0,5,10,15,20} {\draw (\v,-0.35) -- (\v,-0.45); \node[etiq, anchor=north] at (\v,-0.45) {$\v$};}
+  \foreach \y/\v/\n/\c in {3/20/{pour rentrer dans ses frais, environ}/grisA,2/15/{novembre 2025, par endroits}/orangeA,1/10/{printemps 2013, pomme de terre de saison}/orangeA,0/5/{fin mai 2013, pomme de terre stockée}/rougeA} {\fill[\c!45] (0,\y) rectangle (\v,\y+0.6); \draw (0,\y) rectangle (\v,\y+0.6); \node[etiq, anchor=west] at (\v+0.3,\y+0.3) {$\v$}; \node[etiq, anchor=east] at (-0.4,\y+0.3) {\n};}
+\end{tikzpicture}
+```
+
+Quelques prix relevés par la presse. Le coût est celui de 2013 ; il n'est pas comparable au prix de 2025. Sources : Algérie 360 (2013, 2025).
+
+:::
+
+::: {.donnees titre="Le café brûlé"}
+Entre 1931 et 1944, l'État brésilien a acheté environ $78$ millions de sacs de café, et les a détruits. C'était à peu près trois ans de consommation mondiale [@UMassBresil]. Entre 1889 et 1933, d'après la même source, le café faisait $61\,\%$ des recettes d'exportation du pays.
+
+**Lecture.** Ici, on détruit bien pour soutenir le prix. Un seul acheteur, l'État, remplace des milliers de planteurs : il fait ce qu'aucun d'eux n'aurait fait seul. **Prudence.** Nous citons un article paru dans une revue d'étudiants en économie, qui renvoie au livre de l'historien Boris Fausto ; nous n'avons pas ouvert ce livre. Nous n'avons pas mesuré si l'opération a payé. Et les pays voisins, eux, plantaient.
+:::
+
+::: {.donnees titre="Mille dollars, dans 653 villages"}
+Dennis Egger et ses coauteurs ont étudié une aide d'environ mille dollars, versée une fois à plus de dix mille ménages pauvres du Kenya [@EggerEtAl2022]. C'était plus de $15\,\%$ de ce que produisait la région. On pouvait craindre que les prix montent et que les voisins, qui ne recevaient rien, paient. Ce n'est pas arrivé : les prix ont très peu bougé, et les voisins ont gagné aussi.
+
+**Lecture.** Le @cor-dp-paradoxe dit ce qui **peut** arriver ; l'enquête, ce qui est arrivé là. **Prudence.** Nous avons lu le résumé. Des villages achètent et vendent au-dehors, et une aide peut y faire travailler davantage. Notre chapitre n'a ni l'un ni l'autre : chez nous, rien ne se crée.
+:::
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Petit, et vite.** Les formules valent pour de petits changements, une fois tout ajusté. Entre les deux, il y a des semaines où l'on ne vend rien.
+
+**Rien ne se produit.** Une aide peut faire travailler, semer, réparer. Un prix trop bas peut faire abandonner un champ. L'échange pur ne voit ni l'un ni l'autre.
+
+**Utile ne veut pas dire juste.** B perd à recevoir : cela ne dit pas qu'il ne fallait pas l'aider. Cela dit qu'il fallait regarder ce qu'il achète, et à qui.
+
+**Détruire de la nourriture.** Le calcul trouve cela rentable. Il ne compte que ceux qui ont de quoi acheter.
+:::
+
+## Sur ordinateur {#sec-dp-numerique}
+
+### Un don, à trois étages
+
+On refait l'@exm-dp-trois-dons sans la formule. On calcule les trois équilibres avant et après un très petit don, et l'utilité de A chaque fois.
+
+```{r}
+#| label: dp-dons
+equilibres <- function(r, s) {        # l'équation du chapitre 6
+  z <- polyroot(c(-r, 1, -1, s))
+  sort(Re(z)[abs(Im(z)) < 1e-6])
+}
+utilite_A <- function(t, r) 10 + (r - t) / t^3 - 1 / (2 * t^2)
+r <- s <- 2 / 7
+don <- 1e-5                            # litres d'huile, de A vers B
+avant <- equilibres(r, s)
+apres <- equilibres(r - don, s)
+gain <- utilite_A(apres, r - don) - utilite_A(avant, r)
+round(gain * avant^3 / don, 1)         # en litres, par litre donné
+# attendu : -7 14 -7
+```
+
+Et la récolte : combien garder, sans dériver ?
+
+```{r}
+#| label: dp-recolte
+bien_etre <- function(a) 1000 * sqrt(2) * a / (100 + a^2)^1.5
+round(bien_etre(c(5, 10, 12, 15)), 2)
+# attendu : 5.06 5 4.45 3.62
+m <- optimize(bien_etre, c(1, 10), maximum = TRUE)
+round(c(m$maximum, m$objective), 2)
+# attendu : 7.07 5.44
+```
+
+### Combien de cadeaux empoisonnés ?
+
+Trois personnes, des dotations et des goûts tirés au hasard. Toutes remplacent un bien par l'autre avec la même élasticité. À l'équilibre trouvé, s'il est d'indice $+1$, on applique le @thm-dp-autres aux six dons possibles. On compte les économies où un donneur peut gagner ; puis celles où, **dans le même don**, le donneur gagne et le receveur perd.
+
+```{python}
+#| label: dp-hasard
+import numpy as np
+from scipy.optimize import brentq
+
+rng = np.random.default_rng(7)
+
+def tirage(e):      # e : élasticité ; trois personnes
+    w = rng.uniform(0, 10, (3, 2))   # dotations
+    k = rng.uniform(0, 1, 3)         # goût pour le blé
+    part = lambda q: k / (k + (1 - k) * q ** (e - 1))
+    reste = lambda q: (1 - k) / (1 - k + k * q ** (1 - e))
+    vaut = lambda q: w @ [q, 1]
+    def z(l):                        # demande excédentaire de blé
+        q = np.exp(l)
+        return (part(q) * w[:, 1] / q - reste(q) * w[:, 0]).sum()
+    q = np.exp(brentq(z, -200, 200))
+    s, R = part(q), vaut(q)
+    c = s / q                        # propension
+    m = s * R / q - w[:, 0]          # achat net
+    S = (e * s * (1 - s) * R).sum() / q ** 2
+    D = S + c @ m
+    if D <= 0:                       # indice -1 : on écarte
+        return None
+    donneur = double = False
+    for a in range(3):
+        for b in range(3):
+            if a != b:
+                j = 3 - a - b
+                g = S + m[j] * (c[j] - c[b]) < 0   # a gagne
+                p = S + m[j] * (c[j] - c[a]) < 0   # b perd
+                donneur, double = donneur | g, double | (g & p)
+    return donneur, double
+
+for e in (1, 0.5, 0.2, 0.1, 0.05):
+    T = [t for t in (tirage(e) for _ in range(4000)) if t]
+    print(e, len(T), *np.sum(T, 0).tolist())
+# attendu : 1 4000 0 0
+# attendu : 0.5 4000 9 0
+# attendu : 0.2 4000 137 0
+# attendu : 0.1 4000 369 0
+# attendu : 0.05 3898 654 0
+```
+
+**Ce que montrent les nombres.** Chaque ligne donne l'élasticité, le nombre d'économies gardées, celles où un don peut enrichir le donneur, et celles où, en plus, il appauvrit le receveur. À une élasticité de $1$, jamais. À $0{,}05$, une économie sur six. La souplesse protège : c'est le terme $\lvert S \rvert$. Le cadeau de l'@exm-dp-trois, qui enrichit l'un **et** appauvrit l'autre, n'apparaît pas une seule fois. En poussant à quarante mille tirages, avec une élasticité de $0{,}05$, nous en avons trouvé vingt-quatre. Il existe ; il a fallu le chercher. Tout cela dépend de notre façon de tirer.
+
+## Synthèse {#sec-dp-synthese}
+
+La @fig-dp-demonstrations montre l'ordre des démonstrations, et le @tbl-dp-methodes rassemble les méthodes.
+
+::: {#fig-dp-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=bleuA, text width=37mm] (a1) {\textbf{Mêmes prix,}\\ mêmes revenus};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Un seul}\\ morceau (Balasko)};
+  \node[boite=bleuA, text width=37mm, right=of b1] (c1) {\textbf{Un prix,}\\ une droite};
+  \node[boite=grisA, text width=37mm, below=of a1] (a2) {\textbf{Slutsky}\\ (\textit{Microéconomie 2})};
+  \node[boite=bleuA, text width=37mm, below=of b1] (b2) {\textbf{Le gain}\\ de chacun};
+  \node[boite=vertA, text width=37mm, below=of c1] (c2) {\textbf{Donner,}\\ à deux};
+  \node[boite=grisA, text width=37mm, below=of a2] (a3) {\textbf{Bien-être,}\\ premier théorème};
+  \node[boite=orangeA, text width=37mm, below=of b2] (b3) {\textbf{Trop de blé,}\\ et qui en protège};
+  \node[boite=vertA, text width=37mm, below=of c2] (c3) {\textbf{Donner,}\\ au milieu des autres};
+  \node[boite=violetA, text width=37mm, below=of a3] (a4) {\textbf{Jamais}\\ tout le monde};
+  \node[boite=violetA, text width=37mm, below=of b3] (b4) {\textbf{Les gains}\\ s'annulent};
+  \node[boite=rougeA, text width=37mm, below=of c3] (c4) {\textbf{Le cadeau}\\ empoisonné};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (b2) -- (b3); \draw[fleche] (b2) -- (c3); \draw[fleche] (c3) -- (c4); \draw[fleche] (a3) -- (a4); \draw[fleche] (b2.south west) to[bend right=28] (b4.north west);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. « Un prix, une droite » se démontre directement.
+
+:::
+
+::: {.retenir titre="L'essentiel"}
+- **Tous les équilibres de toutes les économies** forment une seule feuille, sans trou. On peut changer d'étage sans sauter.
+- **Seuls comptent les prix et les revenus** : des dotations de même valeur mènent au même équilibre.
+- **Un cadeau arrive deux fois** : dans la main, et par le prix.
+- **À deux**, donner coûte si l'indice est $+1$, et rapporte s'il est $-1$.
+- **À trois**, donner peut enrichir même à l'indice $+1$, si un autre vend un bien qu'il aime beaucoup et que l'on remplace mal.
+- **Une belle récolte peut appauvrir**, si l'acheteur est vite rassasié. Détruire paie alors, à condition d'être seul ou de s'entendre.
+- **Aucun transfert** n'améliore le sort de tous.
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Quelles dotations donnent ce prix ? | Tracer la droite (@prp-dp-droite) | une équation |
+| Combien d'étages ? | Compter les droites par un point (@prp-dp-lignes) | `equilibres()` |
+| Que coûte un don ? | $\lvert S \rvert$, $c$ et $m$, puis la formule (@thm-dp-autres) | recalculer l'équilibre |
+| Une récolte appauvrit-elle ? | Comparer deux nombres (@prp-dp-trop) | `bien_etre()` |
+| Combien détruire ? | Dériver (@exm-dp-detruire) | `optimize()` |
+| Tout le monde y gagne-t-il ? | Jamais, pour un transfert (@cor-dp-tous) | une somme |
+
+: Méthodes du chapitre {#tbl-dp-methodes}
+
+::: {.passerelles}
+- **Chapitre 5.** Cacher son blé, quand on est peu nombreux.
+- **Chapitre 6.** Les étages, les plis et le saut.
+- ***Mathématiques 3*, chapitre 9.** Un propriétaire que vingt heures de machine en plus appauvrissent.
+- ***Économie industrielle*, chapitre 9.** S'entendre pour produire moins.
+- **Chapitre 8.** Comment arrive-t-on à un équilibre, et à quel étage ?
+:::
+
+**Retour au problème.** *Que change une donnée, quand tout le reste répond ?* Souvent ce que l'on croyait, parfois le contraire, et jamais pour tout le monde à la fois. L'homme a rabattu la benne. Il a remis la bâche, bien pliée, à sa place. Au village, on lui a demandé combien il avait eu. Il a dit : comme les autres. L'année d'après, il a planté des oignons. Beaucoup de gens avaient eu la même idée.
+
+## Questions de compréhension {#sec-dp-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Deux économies qui ont des dotations différentes ont des équilibres différents. »
+
+*Réponse.* Faux. Toute une droite de dotations mène au même équilibre (@exm-dp-droite).
+
+**Question 2.** « Pour passer d'un équilibre à un autre de la même économie, il faut un saut. »
+
+*Réponse.* Faux. On peut faire le tour (@exm-dp-tour).
+
+**Question 3.** « Celui qui donne perd toujours au moins ce qu'il donne. »
+
+*Réponse.* Faux. Il peut perdre moins, davantage, ou gagner. Dans l'@exm-dp-pareils, il perd exactement ce qu'il donne.
+
+**Question 4.** « Si celui qui donne gagne, celui qui reçoit perd. »
+
+*Réponse.* Vrai à deux, faux à trois : dans l'@exm-dp-entente, A et B gagnent tous deux.
+
+**Question 5.** « Une bonne récolte peut appauvrir un paysan qui vend sur un marché de mille vendeurs. »
+
+*Réponse.* Vrai, si elle est bonne chez **tous**. S'il est le seul à mieux récolter, il s'enrichit (@exm-dp-seul).
+
+**Question 6.** « Un transfert bien calculé peut améliorer le sort de tous. »
+
+*Réponse.* Faux, dans un échange pur (@cor-dp-tous). Il faudrait qu'il fasse produire davantage.
+
+## Exercices corrigés {#sec-dp-exercices}
+
+Tous les nombres sont fictifs. « L'exemple principal » est celui du chapitre 6. Dans les exercices sur les dons, $\varepsilon$ est petit, et les gains sont comptés en litres d'huile. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Une seule feuille
+
+::: {#exr-dp-01}
+## Une autre droite
+
+A et B ont l'utilité $\sqrt{x\,y}$, et il y a $10$ sacs et $10$ litres. A possède $(9 ; 3)$. Trouver l'équilibre, et la dotation de la même droite où A n'a que du blé et de l'huile en quantités égales.
+:::
+
+**Solution.** $q = 1$, le revenu de A est $12$, et il consomme $(6 ; 6)$ : c'est la dotation cherchée, celle où personne n'échange.
+
+::: {#exr-dp-02}
+## En ligne droite
+
+Dans l'@exm-dp-droite, A possède $(8 ; 2)$ et consomme $(5 ; 5)$. Écrire les dotations du chemin de la preuve de Balasko pour $\lambda = \frac13$ et $\lambda = \frac23$. Combien A échange-t-il à chaque fois ?
+:::
+
+**Solution.** $\lambda = \frac13$ : $(7 ; 3)$, et il vend $2$ sacs. $\lambda = \frac23$ : $(6 ; 4)$, et il en vend $1$. Le prix et les paniers ne bougent pas ; le commerce s'éteint doucement.
+
+::: {#exr-dp-03}
+## Où la droite touche
+
+Dans l'exemple principal, en quel point la droite $t = 1{,}5$ touche-t-elle la ligne critique ? Vérifier que ce point est sur la droite.
+:::
+
+**Solution.** $s = \frac{2 \times 1{,}5 - 1}{3 \times 2{,}25} = 0{,}2963$ et $r = \frac{1{,}5 \times 0{,}5}3 = 0{,}25$. Sur la droite : $3{,}375 \times 0{,}2963 + 1{,}5 - 2{,}25 = 1 - 0{,}75 = 0{,}25$. Oui.
+
+::: {#exr-dp-04}
+## Compter les étages
+
+Dans l'exemple principal, vérifier que les droites $t = 0{,}469$, $t = 1{,}185$ et $t = 1{,}680$ passent toutes par $(s ; r) = (0{,}3 ; 0{,}28)$, à un centième près. Combien d'étages ?
+:::
+
+**Solution.** $r = 0{,}3\,t^3 + t - t^2$ : $0{,}031 + 0{,}469 - 0{,}220 = 0{,}280$ ; $0{,}499 + 1{,}185 - 1{,}404 = 0{,}280$ ; $1{,}422 + 1{,}680 - 2{,}822 = 0{,}280$. Trois étages.
+
+::: {#exr-dp-05}
+## Trois personnes
+
+Trois personnes, deux biens, un équilibre au prix $q$. On fixe le total de chaque bien et le revenu de chacun. Combien de nombres peut-on encore choisir librement dans les dotations ?
+:::
+
+**Solution.** Il y a $6$ quantités. Les totaux donnent $2$ conditions, les revenus $3$. Mais la somme des revenus est la valeur des totaux : une condition est de trop. Il en reste $2 + 3 - 1 = 4$, donc $6 - 4 = 2$ nombres libres : non plus une droite, mais un plan entier de dotations.
+
+### Donner, à deux
+
+::: {#exr-dp-06}
+## Des goûts différents
+
+A possède $10$ sacs et dépense $80\,\%$ de son revenu en blé. B possède $10$ litres et en dépense $20\,\%$. Trouver l'équilibre, puis ce que coûte à A un petit don à B.
+:::
+
+**Solution.** $8 + \frac2q = 10$ donne $q = 1$. Propensions : $0{,}8$ et $0{,}2$. Substitution : $0{,}8 \times 0{,}2 \times 10 = 1{,}6$ pour chacun, donc $\lvert S \rvert = 3{,}2$. A vend $2$ sacs : $D = 3{,}2 - 0{,}8 \times 2 + 0{,}2 \times 2 = 2$. Donc $dW_A = -1{,}6\,\varepsilon$ : un litre donné en coûte $1{,}6$.
+
+::: {#exr-dp-07}
+## Par quel chemin ?
+
+Dans l'@exr-dp-06, de combien le prix bouge-t-il ? Retrouver le $1{,}6$ en deux morceaux.
+:::
+
+**Solution.** $dq = \frac{(0{,}2 - 0{,}8)\,\varepsilon}2 = -0{,}3\,\varepsilon$. A perd $\varepsilon$ dans la main, et $2 \times 0{,}3\,\varepsilon = 0{,}6\,\varepsilon$ sur les deux sacs qu'il vend.
+
+::: {#exr-dp-08}
+## Moins cher qu'il n'y paraît
+
+A possède $10$ sacs et dépense $20\,\%$ de son revenu en blé ; B possède $10$ litres et en dépense $80\,\%$. Même question.
+:::
+
+**Solution.** $2 + \frac8q = 10$ donne $q = 1$. $\lvert S \rvert = 3{,}2$. A vend $8$ sacs : $D = 3{,}2 - 0{,}2 \times 8 + 0{,}8 \times 8 = 8$. Donc $dW_A = -0{,}4\,\varepsilon$. B dépense presque tout le don à acheter le blé de A. Un pays qui aide son client le fait un peu pour lui-même.
+
+::: {#exr-dp-09}
+## La substitution, dans l'exemple principal
+
+Dans l'exemple principal, montrer que $\lvert S \rvert = \frac13\left(\frac1{t^5} + \frac1{t^4}\right)$.
+:::
+
+**Solution.** B demande $x = P^{-1/3}$ de blé, sans effet de revenu : $S_B = -\frac13P^{-4/3} = -\frac1{3t^4}$. A demande $y = P^{1/3}$ d'huile, sans effet de revenu. S'il change son panier sans changer son utilité, un litre de plus coûte $\frac1P$ sac ; sa demande de blé compensée varie donc de $-\frac1P \times \frac13P^{-2/3} = -\frac1{3t^5}$. On additionne.
+
+::: {#exr-dp-10}
+## Au bord du pli
+
+Dans l'exemple principal, $s = \frac27$ et l'équilibre est $t = 0{,}7$, soit $r = 0{,}308$. Calculer $\lvert S \rvert$, $D$, et ce que coûte à A un litre donné. Commenter.
+:::
+
+**Solution.** $\lvert S \rvert = \frac13(5{,}950 + 4{,}165) = 3{,}372$. B achète $\frac1{0{,}7} - \frac27 = 1{,}143$ sac, et $c_A = \frac1{0{,}343} = 2{,}915$ : $D = 3{,}372 - 3{,}332 = 0{,}040$. Un litre en coûte $\frac{3{,}372}{0{,}0397} = 85$. Près d'un pli, tout geste est énorme, dans un sens ou dans l'autre. Le mot « petit » n'y a presque plus de sens.
+
+### Donner, à trois
+
+::: {#exr-dp-11}
+## Un plus petit cadeau
+
+Dans l'@exm-dp-trois, A ne donne que $0{,}1$ litre, et le prix devient $0{,}863$. Calculer le panier de A et sa valeur de départ. Comparer avec la formule.
+:::
+
+**Solution.** Le revenu de A est $3 \times 0{,}863 + 6{,}9 = 9{,}49$, et il prend $\frac{9{,}49}{1{,}863} = 5{,}09$ de chaque bien : $10{,}19$. Il gagne $0{,}19$ ; la formule prévoit $\frac53 \times 0{,}1 = 0{,}17$. Plus le don est petit, mieux elle prévoit.
+
+::: {#exr-dp-12}
+## Et dans l'autre sens ?
+
+Dans l'@exm-dp-trois, B donne une petite quantité à A. Que gagnent A, B et C ?
+:::
+
+**Solution.** Tous les signes s'inversent : A perd $\frac53\,\varepsilon$ à recevoir, B gagne $\frac13\,\varepsilon$ à donner, C gagne $\frac43\,\varepsilon$. Au premier ordre, un don et son contraire s'annulent.
+
+::: {#exr-dp-13}
+## Un peu de souplesse
+
+Dans l'@exm-dp-trois, on suppose maintenant $\lvert S \rvert = 0{,}2$, avec les mêmes propensions et les mêmes achats nets. Que gagnent A et B à un don de A à B ? Et si $\lvert S \rvert = 1$ ?
+:::
+
+**Solution.** *$0{,}2$* : $D = 0{,}5$. $dW_A = -\frac{0{,}2 - 0{,}5}{0{,}5}\,\varepsilon = 0{,}6\,\varepsilon$ et $dW_B = \frac{0{,}2 - 0{,}1}{0{,}5}\,\varepsilon = 0{,}2\,\varepsilon$ : A et B gagnent tous deux. *$1$* : $D = 1{,}3$, $dW_A = -\frac{0{,}5}{1{,}3}\,\varepsilon = -0{,}38\,\varepsilon$ et $dW_B = 0{,}69\,\varepsilon$ : tout redevient ordinaire. C perd encore $0{,}31\,\varepsilon$.
+
+::: {#exr-dp-14}
+## Quand le prix ne bouge pas
+
+Montrer que, si $c_A = c_B$, un don de A à B coûte exactement sa valeur, quel que soit le nombre des autres et leurs goûts.
+:::
+
+**Solution.** $dq = \frac{(c_B - c_A)\,\varepsilon}D = 0$. Donc $dW_A = -\varepsilon$, $dW_B = \varepsilon$, et les autres n'ont rien. La formule du @thm-dp-autres le dit aussi : l'accolade vaut alors $D$.
+
+::: {#exr-dp-15}
+## Ce que paierait C
+
+Dans l'@exm-dp-trois, combien C serait-il prêt à payer, au premier ordre, pour que A ne donne pas un litre à B ? Est-ce plus que le don ?
+:::
+
+**Solution.** Il perdrait $\frac43$ de litre : il paierait jusque-là, soit plus que le don. A gagnerait $\frac53$ à donner : la somme ne suffirait pas à l'en détourner. B, qui perdrait $\frac13$, ajouterait volontiers sa part, et $\frac43 + \frac13 = \frac53$. À eux deux, ils arrivent tout juste. C'est la @prp-dp-somme, vue du côté de ceux qui paient.
+
+### Trop de blé
+
+::: {#exr-dp-16}
+## Huit sacs
+
+Dans l'@exm-dp-recolte, calculer le prix, le panier et le bien-être de A pour $a = 8$. A-t-il intérêt à détruire ?
+:::
+
+**Solution.** $t = 1{,}25$, $q = 1{,}95$. $x = \frac{800}{164} = 4{,}88$ et $y = \frac{1\,000}{164} = 6{,}10$. $I_A = \frac{11\,314}{164^{1,5}} = 5{,}39$, un peu moins que $5{,}44$. Oui, un peu moins d'un sac.
+
+::: {#exr-dp-17}
+## Et l'acheteur ?
+
+Toujours dans l'@exm-dp-recolte, calculer le bien-être de B pour $a = 10$, $12$ et $15$. Quelle est la somme des deux ? Peut-on les additionner ?
+:::
+
+**Solution.** $I_B = \frac{10\sqrt2\,a^3}{(100 + a^2)^{3/2}}$ : $5$, $6{,}41$ et $8{,}15$. Les sommes sont $10$, $10{,}87$ et $11{,}77$. Elles montent, mais additionner deux bien-être n'a pas de sens précis. Ce que l'on peut dire : A perd, B gagne, et il y a plus de blé.
+
+::: {#exr-dp-18}
+## Un acheteur à parts constantes
+
+A et B dépensent la moitié de leur revenu en blé. A possède $a$ sacs, B $10$ litres. Trouver l'utilité $\sqrt{x\,y}$ de A selon $a$. Que se passe-t-il quand $a$ grandit ?
+:::
+
+**Solution.** Les deux biens ont la même valeur totale : $q\,a = 10$. A a donc toujours le revenu $10$ : il consomme $\frac a2$ sacs et $5$ litres, soit $\sqrt{2{,}5\,a}$. Pour $a = 10$ : $5$ ; pour $a = 12$ : $5{,}48$. Sa recette ne change pas, et il mange plus de blé. La @prp-dp-parts est respectée.
+
+::: {#exr-dp-19}
+## Combien de producteurs ?
+
+À un équilibre où $q = 1$, un village de $N$ producteurs pareils vend en tout $8$ sacs. L'acheteur dépense un quart d'un litre de plus en blé, les producteurs aussi, et $\lvert S \rvert = 2$. Un producteur seul gagne-t-il à détruire ? Et tous ensemble ?
+:::
+
+**Solution.** Les propensions sont égales, donc $D = 2$. Détruire $a$ fait monter le prix de $\frac{(1 - 0{,}25)\,a}2 = 0{,}375\,a$. *Tous ensemble* : ils gagnent $8 \times 0{,}375\,a = 3a$ et perdent $a$ : oui. *Un seul* : il gagne $\frac{3a}N$ et perd $a$ : oui si $N < 3$. À trois, plus personne ne commence.
+
+::: {#exr-dp-20}
+## Croître, et choisir quoi
+
+Dans la situation de la @prp-dp-trop, A récolte plus d'**huile**, le bien qu'il achète. Montrer que, si $c_A = c_B$, il ne peut pas s'appauvrir. Que lui conseiller ?
+:::
+
+**Solution.** $dq = \frac{c_A\,b}D > 0$ : plus riche, A garde du blé, et le blé monte. $dW_A = b + v\,\frac{c_A\,b}D > 0$. Il gagne ce qu'il récolte, et davantage. Produire ce que l'on achetait protège contre ses propres succès. C'est l'une des raisons, et non la seule, que l'on donne pour diversifier une économie.
+
+### Le compte juste
+
+::: {#exr-dp-21}
+## La somme
+
+Dans l'@exr-dp-06, calculer $dW_B$, et vérifier la @prp-dp-somme.
+:::
+
+**Solution.** B achète $2$ sacs : $dW_B = \varepsilon + 2 \times 0{,}3\,\varepsilon = 1{,}6\,\varepsilon$. Avec $dW_A = -1{,}6\,\varepsilon$, la somme est nulle.
+
+::: {#exr-dp-22}
+## Une aide venue d'ailleurs
+
+Un pays lointain donne $\varepsilon$ litres d'huile à B, à l'équilibre de l'@exm-dp-trois. Que gagnent A, B et C ? Qui en profite vraiment ?
+:::
+
+**Solution.** $dq = \frac{c_B\,\varepsilon}D = \frac{0{,}1}{0{,}3}\,\varepsilon = \frac\varepsilon3$. A achète $2$ sacs : $dW_A = -\frac23\,\varepsilon$. B vend un sac : $dW_B = \varepsilon + \frac13\,\varepsilon = \frac43\,\varepsilon$. C aussi : $\frac13\,\varepsilon$. La somme est $\varepsilon$. B en profite, C aussi, et A paie une partie d'une aide dont il n'a pas entendu parler.
+
+::: {#exr-dp-23}
+## Un tour de table
+
+Un médiateur propose à A, B et C un transfert « qui arrangera tout le monde ». Il n'apporte rien de l'extérieur, et l'on est à l'équilibre. Que lui répondre ? Et si l'on n'est **pas** à l'équilibre ?
+:::
+
+**Solution.** *À l'équilibre* : c'est impossible (@cor-dp-tous). S'il est de bonne foi, il a oublié quelqu'un, ou il compte sur une production nouvelle. *Hors de l'équilibre*, par exemple avant tout échange, c'est possible : un échange est justement un transfert qui arrange ceux qui le font.
+
+### Tout ensemble
+
+::: {#exr-dp-24}
+## Synthèse : la coopérative et la bonne année
+
+Une région cultive des pommes de terre ; le reste du pays a $10$ d'autres biens. On emploie le modèle de l'@exm-dp-recolte : la récolte est $a$, le prix est $t^3$ avec $t = \frac{10}a$, et les bien-être sont $I_A$ et $I_B$. Les nombres sont fictifs.
+
+1. Une année ordinaire, $a = 7$ ; une bonne année, $a = 12$. Calculer le prix et les bien-être, chaque fois.
+2. La bonne année, une coopérative réunit tous les producteurs. Quelle quantité a-t-elle intérêt à retirer du marché ? Quel est l'effet sur B ?
+3. Sans coopérative, cent producteurs se partagent la récolte. L'un d'eux a-t-il intérêt à jeter une partie de la sienne ? On donne, pour $a = 12$ : $q = 0{,}58$, $v = 7{,}08$, $1 - q\,c_B = 0{,}59$ et $D = 4{,}08$.
+4. L'État, ému, donne aux **acheteurs** $2$ unités des autres biens, venues de l'étranger. Si B possède $b$, on admet que $t = \frac ba$, $I_A = \frac{\sqrt2\,a\,b^3}{(a^2 + b^2)^{3/2}}$ et $I_B = \frac{\sqrt2\,b\,a^3}{(a^2 + b^2)^{3/2}}$. Calculer les bien-être avec $a = 12$ et $b = 12$.
+5. Qui a profité de l'aide aux acheteurs ? Expliquer.
+6. Que pourrait-on faire d'autre ?
+:::
+
+**Solution.** *1.* $a = 7$ : prix $2{,}92$, $I_A = 5{,}44$, $I_B = 2{,}67$. $a = 12$ : prix $0{,}58$, $I_A = 4{,}45$, $I_B = 6{,}41$. La bonne année a coûté $18\,\%$ de leur bien-être à ceux qui l'ont faite.
+
+*2.* Garder $7{,}07$, donc retirer $4{,}93$, soit $41\,\%$ de la récolte. A remonte à $5{,}44$, et B retombe de $6{,}41$ à $2{,}72$.
+
+*3.* S'il jette $a'$, le prix monte de $\frac{0{,}59\,a'}{4{,}08} = 0{,}145\,a'$. Il vend $\frac{7{,}08}{100}$ : il y gagne $0{,}010\,a'$, et perd $0{,}58\,a'$. Non. Même à deux, ils ne le feraient pas : $\frac{7{,}08}2 \times 0{,}145 = 0{,}51 < 0{,}58$.
+
+*4.* $I_A = I_B = \frac{\sqrt2 \times 12}{2^{3/2}} = 6$.
+
+*5.* Les **producteurs**. Leur bien-être passe de $4{,}45$ à $6$. Celui des acheteurs, qui ont reçu l'aide, **baisse** de $6{,}41$ à $6$. Plus riches, ils ont voulu plus de pommes de terre, et le prix est passé de $0{,}58$ à $1$. Pour B aussi, la croissance de ce qu'il vend est appauvrissante. Si le but était d'aider les producteurs, c'est réussi ; mais il faudrait savoir que tel était le but.
+
+*6.* Trouver d'autres acheteurs, transformer, stocker pour une mauvaise année, semer autre chose. Chacun de ces remèdes agrandit $\lvert S \rvert$ ou diminue $v$ : on revient à la @prp-dp-trop, avec un signe qui change.
+
+::: {#fig-dp-cooperative}
+
+```{=latex}
+\begin{tikzpicture}[x=1.25cm, y=0.95cm]
+  \draw[axe] (0,-0.4) -- (8,-0.4) node[below left=5mm and -5mm, etiq] {bien-être}; \foreach \v in {0,2,4,6} {\draw (\v,-0.4) -- (\v,-0.5); \node[etiq, anchor=north] at (\v,-0.5) {$\v$};}
+  \foreach \y/\a/\b/\ta/\tb/\n in {3/5.443/2.667/{5{,}44}/{2{,}67}/{année ordinaire},2/4.453/6.412/{4{,}45}/{6{,}41}/{bonne année},1/5.443/2.722/{5{,}44}/{2{,}72}/{la coopérative retire 41 \%},0/6/6/{6}/{6}/{l'État aide les acheteurs}} {\fill[vertA!50] (0,\y+0.32) rectangle (\a,\y+0.62); \draw (0,\y+0.32) rectangle (\a,\y+0.62); \fill[bleuA!40] (0,\y) rectangle (\b,\y+0.3); \draw (0,\y) rectangle (\b,\y+0.3); \node[etiq, anchor=west] at (\a+0.05,\y+0.47) {$\ta$}; \node[etiq, anchor=west] at (\b+0.05,\y+0.13) {$\tb$}; \node[etiq, anchor=east] at (-0.15,\y+0.31) {\n};}
+  \fill[vertA!50] (2.2,4.1) rectangle (2.55,4.35); \node[etiq, anchor=west] at (2.6,4.22) {producteurs}; \fill[bleuA!40] (4.8,4.1) rectangle (5.15,4.35); \node[etiq, anchor=west] at (5.2,4.22) {acheteurs};
+\end{tikzpicture}
+```
+
+Quatre situations, et deux façons de les voir. Les nombres sont fictifs.
+
+:::
+
+**Interprétation.** Aucune de ces quatre situations n'est la meilleure pour tous. La bonne année est bonne pour ceux qui mangent. Elle est mauvaise pour ceux qui l'ont faite, et la coopérative renverse cela en jetant de la nourriture. L'aide passe par les mains des uns pour arriver chez les autres. Avant de demander si une mesure est bonne, il faut suivre le prix, et regarder à quelle porte il s'arrête.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-dp-25}
+## Une dotation de même valeur
+
+Dans l'@exm-dp-droite, quelle quantité d'huile donner à A, avec $7$ sacs, pour ne rien changer à l'équilibre ?
+:::
+
+*Réponse.* $3$ litres.
+
+::: {#exr-dp-26}
+## La pente
+
+Dans la @prp-dp-lignes, quelle est la pente de la droite $t = 2$ ? Que représente-t-elle ?
+:::
+
+*Réponse.* $8$ ; le prix du blé.
+
+::: {#exr-dp-27}
+## À l'étage du milieu
+
+Dans l'@exm-dp-trois-dons, que gagne B, par litre reçu, à l'équilibre $t = 1$ ?
+:::
+
+*Réponse.* $-14$ : il perd.
+
+::: {#exr-dp-28}
+## Un indice
+
+À trois, $\lvert S \rvert = 1$, les propensions sont $0{,}5$, $0{,}2$ et $0{,}4$, et les achats nets $-1$, $3$ et $-2$. Calculer $D$ et l'indice.
+:::
+
+*Réponse.* $D = 0{,}3$ ; $+1$.
+
+::: {#exr-dp-29}
+## Son coût
+
+Avec les nombres de l'@exr-dp-28, que coûte à la première personne un petit don à la deuxième ?
+:::
+
+*Réponse.* $-\frac{1 - 0{,}4}{0{,}3}\,\varepsilon = -2\,\varepsilon$.
+
+::: {#exr-dp-30}
+## Vingt sacs
+
+Dans l'@exm-dp-recolte, quel est le bien-être de A si $a = 20$ ?
+:::
+
+*Réponse.* $2{,}53$.
+
+::: {#exr-dp-31}
+## Avec un B plus riche
+
+Dans l'@exr-dp-24, question 4, quelle récolte maximise $I_A$ quand B possède $b$ ?
+:::
+
+*Réponse.* $a = \frac b{\sqrt2}$.
+
+::: {#exr-dp-32}
+## Changer la graine
+
+Dans le programme Python, que devient la ligne $0{,}5$ si la graine du tirage change ? Que faut-il en conclure sur le « $9$ » ?
+:::
+
+*Réponse.* Un autre petit nombre. C'est un tirage, non une constante.
