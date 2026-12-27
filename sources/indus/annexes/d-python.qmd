@@ -1,0 +1,170 @@
+# Python pour l'économie industrielle {#sec-ax-python}
+
+```{r}
+#| include: false
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Python sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-r fait la même chose avec R : mêmes exemples, mêmes nombres ; seuls les exercices changent. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe C de *Microéconomie 1*. Il faut ici deux bibliothèques : `pip install numpy scipy`.
+
+## La boîte à outils {#sec-pb-outils}
+
+Treize fonctions rassemblent des calculs du livre, au moins une par chapitre. Elles sont dans le fichier `code/indus.py`, livré avec les sources ; `test_indus.py` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:---------------------------------------------|:----------------------------|
+| `critique` | part de ventes que l'on peut perdre | @thm-dl-critique, @thm-dl-report |
+| `places` | marges et part, pour deux places | @prp-sp-prix |
+| `qualites` | prix et profits, pour deux qualités | @prp-mg-prix |
+| `annonces` | messages, clients informés, prix payé | @thm-fs-butters, @prp-fs-paye |
+| `durable` | premier prix et profit d'un bien durable | @prp-rt-deux, @thm-rt-coase |
+| `capacite` | usine qui décourage ; est-elle crédible ? | @prp-br-regimes |
+| `guerre` | plus longue guerre qui rapporte, en années | @prp-ch-duree |
+| `brevet` | meilleure durée, invention, gain de tous | @thm-in-nordhaus |
+| `patience` | seuil de patience d'une entente | @prp-en-seuil |
+| `economie` | économie de coût qu'une fusion doit apporter | @thm-fu-werden |
+| `chaine` | prix au bout d'une chaîne de vendeurs | @cor-ar-chaine |
+| `dedit` | prix, dédit, et ce qu'on y gagne | @thm-ar-dedit |
+| `menu` | deux prix, et profit de l'information | @thm-rm-menu |
+
+: Les fonctions de la boîte à outils {#tbl-pb-outils}
+
+Le @tbl-pb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier.
+
+```{python}
+#| label: pb-outils
+#| file: ../code/indus.py
+```
+
+Pour les employer ailleurs, écrire en tête du programme `from indus import *`.
+
+## Le marché, la place, la qualité, l'annonce {#sec-pb-marche}
+
+**À la main.** *Les cars* (@exm-dl-verifier). Marge de $50\,\%$, hausse de $5\,\%$ : $\frac{0{,}05}{0{,}55} = 9{,}1\,\%$. Pour les moulins, avec $40\,\%$, c'est $11{,}1\,\%$. *Les deux bouts de la rue* (@exm-sp-bouts). $t = 20$ et $\ell = 1$ : la marge est $20$, et chacun a la moitié des clients. *La bonne distance* (@exm-mg-sept). Qualités $\frac87$ et $2$ : des prix de $14{,}3$ et $50$, des profits de $417$ et $2\,917$. *Le même produit, de trente à cent* (@exm-fs-butters). $\ln 8 = 2{,}08$ messages par client, $87{,}5\,\%$ d'informés, un prix payé moyen de $43{,}8$.
+
+```{python}
+#| label: pb-marche
+print(critique(.05, np.array([.5, .4])).round(3))  # attendu : 0.091 0.111
+print(places(0, 0, 20))                     # attendu : 20 20 0.5
+print(qualites(8/7, 2).round(1))            # attendu : 14.3 50 416.7 2916.7
+print(annonces(10, 20, 100).round(3))       # attendu : 2.079 0.875 43.765
+```
+
+`places` donne des **marges** : il faut y ajouter le coût pour avoir les prix. `qualites` suppose que fabriquer ne coûte rien, et que la première qualité est la plus basse.
+
+## Retenir, barrer, chasser {#sec-pb-temps}
+
+**À la main.** *Deux dates* (@exm-rt-deux). On vend à $45$, puis à $37{,}5$, et l'on gagne $2\,250$. Sans dernière date, le premier prix tombe à $30{,}9$, et le profit à $1\,545$ (@exm-rt-coase). *L'usine d'avance* (@exm-br-regimes). Si s'installer coûte $405$, il faut $90 - 2\sqrt{405} = 49{,}8$, et l'on gagne $2\,002$. Si cela coûte $300$, il faudrait $55{,}4$ : plus que $50$, la plus grande capacité crédible. *Trois ans de guerre* (@exm-ch-trois). $\frac{900}{2\,025} = 0{,}444$, entre $0{,}8^4$ et $0{,}8^3$.
+
+```{python}
+#| label: pb-temps
+print([durable(n, .8).round(1).tolist() for n in (1, 2, 3, 400)])
+# attendu : 50 2500 ; 45 2250 ; 41.3 2063.2 ; 30.9 1545.1
+print(capacite(405, 120, 30).round(1), capacite(300, 120, 30).round(1))
+# attendu : 49.8 1 2002.4 ; 55.4 0 1917.7
+print(guerre(700, 200, 1825, .8))           # attendu : 3
+```
+
+`durable` remonte le temps depuis la dernière date ; avec quatre cents dates, la dernière ne compte plus. Le deuxième nombre de `capacite` vaut $1$ si la menace est crédible, et $0$ sinon : le gain affiché n'est alors pas atteint, et l'installé accueille.
+
+## Innover, s'entendre, fusionner {#sec-pb-regles}
+
+**À la main.** *Vingt ans et trois mois* (@exm-in-vingt). $z = \frac{-1 + \sqrt{13}}3 = 0{,}869$, donc $20{,}3$ ans, une baisse de coût de $17{,}4$, et $4\,129$ pour la société. *Voir plus tard* (@exm-en-delai). À deux, le seuil est $0{,}5$ si l'on voit tout en un an, et $\sqrt{0{,}5} = 0{,}707$ en deux ans. À quatre : $0{,}75$ et $0{,}866$. *Trois minoteries* (@exm-fu-minoteries). Marge de $20$, report d'un tiers : $20 \times \frac{1/3}{2/3} = 10$.
+
+```{python}
+#| label: pb-regles
+print(brevet(40, .1, 20).round(1))          # attendu : 20.3 17.4 4129.2
+n = np.array([2, 4])
+print(patience(n), patience(n, 2).round(3)) # attendu : 0.5 0.75 0.707 0.866
+print(round(economie(20, 1/3), 3))          # attendu : 10
+```
+
+`brevet` cherche la meilleure durée par essais, sans la formule du théorème : c'est un contrôle indépendant. `patience` accepte un marché qui grandit, par son troisième nombre ; $1{,}1$ veut dire dix pour cent par an.
+
+## Revendre, régler {#sec-pb-chaine}
+
+**À la main.** *Un grossiste de plus* (@exm-ar-trois). $100 - \frac{80}2 = 60$, puis $80$, puis $90$. *Le dédit* (@exm-ar-dedit). Un prix de $75$, un dédit de $50$, et $6{,}25$ de plus pour l'installé. *Le menu* (@exm-rm-menu). $p_1 = 20$ et $p_2 = 60$ ; l'entreprise efficace garde $20 \times 40 = 800$. Si elle est probable une fois sur quatre seulement, $p_2 = 46{,}7$ (@exm-rm-renoncer).
+
+```{python}
+#| label: pb-chaine
+print(chaine(np.arange(1, 4), 100, 20))     # attendu : 60 80 90
+print(dedit(100, 50))                       # attendu : 75 50 6.25
+print(menu(20, 40, .5, 100), menu(20, 40, .25, 100).round(1))
+# attendu : 20 60 800 ; 20 46.7 1066.7
+```
+
+`menu` arrête $p_2$ au prix où la demande s'annule : le profit de l'information est alors nul, et l'on ne sert plus l'entreprise chère (@cor-rm-renoncer).
+
+## Quatre précautions {#sec-pb-precautions}
+
+1. **Calculer d'abord un cas à la main.** Si la fonction ne le retrouve pas, elle est fausse, ou mal employée.
+2. **Relire l'énoncé cité dans le tableau.** Chaque fonction suppose ses hypothèses, et ne les vérifie pas : une demande droite, des clients répartis également, un coût constant.
+3. **Changer un nombre, et prévoir le sens de l'effet.** Un trajet plus cher : des marges plus hautes. Plus de vendeurs : une entente plus fragile. Un résultat qui bouge à l'envers est plus instructif qu'un résultat juste.
+4. **Se méfier des bords.** `guerre` compte des années entières, et `capacite` change de régime d'un coup. Juste au seuil, une erreur de $10^{-9}$ peut changer la réponse. Essayer un peu avant, et un peu après.
+
+## Six exercices {#sec-pb-exercices}
+
+Faire d'abord chaque calcul à la main, puis le vérifier avec Python.
+
+::: {#exr-pb-1}
+## Une hausse de dix pour cent
+
+La marge est de $30\,\%$. Quelle part des ventes un groupe peut-il perdre, pour une hausse de $10\,\%$ ?
+:::
+
+::: {#exr-pb-2}
+## Un vendeur mieux placé
+
+Un vendeur est au bout de la rue, l'autre à $0{,}3$ de l'autre bout ; $t = 20$. Marges et part du premier ?
+:::
+
+::: {#exr-pb-3}
+## Des messages presque gratuits
+
+Un bien vaut $30$ et coûte $10$ ; un message coûte $1$. Combien de messages, et quel prix payé moyen ?
+:::
+
+::: {#exr-pb-4}
+## Une guerre plus longue
+
+$D = 500$, $\ell = 300$, $M = 1\,500$ et $\delta = 0{,}9$. Combien d'années de guerre, au plus ?
+:::
+
+::: {#exr-pb-5}
+## Un vendeur plus efficace
+
+$v = 100$ et $c = 40$. Prix, dédit, et gain du contrat ?
+:::
+
+::: {#exr-pb-6}
+## Trois maillons
+
+La demande est $140 - p$, le coût $60$. Quel prix au bout de trois vendeurs ?
+:::
+
+```{=latex}
+\needspace{6\baselineskip}
+```
+
+**Solutions, à la main.**
+
+1. $\frac{0{,}1}{0{,}4} = 25\,\%$.
+2. $\ell = 0{,}7$ et $\frac{a - b}3 = -0{,}1$. Marges $14 \times 0{,}9 = 12{,}6$ et $14 \times 1{,}1 = 15{,}4$ ; part $\frac{2{,}7}6 = 45\,\%$. Celui qui s'est avancé vend plus, et plus cher, mais moins cher que s'il était resté au bout.
+3. $\ln 20 = 3{,}0$ messages, et $95\,\%$ d'informés. Prix payé : $10 + \frac{3{,}0}{0{,}95} = 13{,}2$.
+4. $\frac{800}{1\,800} = 0{,}444$. Or $0{,}9^7 = 0{,}478$ et $0{,}9^8 = 0{,}430$ : sept ans.
+5. $P = 100 - 40 \times 0{,}6 = 76$ ; le rival n'entre que sous $20$, donc un dédit de $56$ ; le contrat rapporte $\frac{1\,600}{400} = 4$ de plus.
+6. $140 - \frac{80}8 = 130$.
+
+**Vérification.**
+
+```{python}
+#| label: pb-solutions
+print(round(critique(.1, .3), 3))           # attendu : 0.25
+print(places(0, .3, 20).round(2))           # attendu : 12.6 15.4 0.45
+print(annonces(1, 10, 30).round(2))         # attendu : 3 0.95 13.15
+print(guerre(500, 300, 1500, .9))           # attendu : 7
+print(dedit(100, 40))                       # attendu : 76 56 4
+print(chaine(3, 140, 60))                   # attendu : 130
+```

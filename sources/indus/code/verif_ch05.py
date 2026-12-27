@@ -58,4 +58,5 @@ c('ex15',rue(15,20,25),[10,750],.01); c('ex16',[rue(30,100,120)[0],rue(30,100,24
 # logiciel : surplus des clients avec la vente sans promesse, client par client
 v=(np.arange(200000)+.5)/1000; pr=200*b/(1+b)**np.arange(1,80); G=np.array([(.8**k*(v-pr[k])) for k in range(79)]).max(0); S=1000*np.maximum(G,0).mean(); D=dates(400,.8,200,1000)
 c('ex24',[D[0],D[1],S,S+D[1],1000*np.maximum(v-100,0).mean(),50000-D[1],S-25000],[61.8,30902,53647,84549,25000,19098,28647],.6); c('ex26',[dates(500,.91)[0]],[23.1]); c('ex30',[suite(.7,.6,1)[0]],[54],1e-6); c('ex31',[dates(300,.75)[2]**6,dates(300,.75)[2]**5>.1],[.088,1]); c('ex32',[dates(1000,.96)[0]],[16.7]); c('compl',[rue(10,40,25)[0],12/(2/3)],[25,18],.01)
+w=np.linspace(60,100,40001); g=(w-.8*(w-60))*(100-w)+.8*60*(w-60); c('stock',[g.max(),w[g.argmax()],50*50],[2400,60,2500]); c('captifs',[20/(1-k) for k in(0,.25,.5)],[20,26.7,40]); c('trois',[dates(3,.8)[1]],[2063])
 print(ok,'bons,',ko,'ecarts')
