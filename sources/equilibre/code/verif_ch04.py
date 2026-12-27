@@ -56,6 +56,6 @@ def c24(G): E=np.linspace(0,P(3,2,12)/3,20001); m=(P(3,2,12)-3*E)/2; k=np.all([a
 F=[(a,b) for a in range(4) for b in range(3) if a+b]; c('24.4',c24(F),(4.55,5.39),.006); c('24.5',c24([g for g in F if g[0] in(0,3)]),(4.06,9.80),.006); c('24 t',[c24([(2,1)])[0],c24([(3,1)])[0],c24([(1,2)])[1],c24([(1,1)])[1],P(2,1,12),P(3,1,12)],[4.55,4.06,6.21,5.39,16.97,20.78],.006)
 c('gaspi',sqrt(24),4.90); L=[(10,9),(9,8),(8,7),(7,6),(6,5),(10,8)]; c('menace',[[4.8*a+5.2*b,P(a,b)] for a,b in L],[[94.8,94.87],[84.8,84.85],[74.8,74.83],[64.8,64.81],[54.8,54.77],[89.6,89.44]]); v('menace2',[bl(4.8,[g]) for g in L]==[True]*4+[False]*2 and min(a+b for a,b in tous(10) if bl(4.8,[(a,b)]))==13)
 def tau(x,M=30): return max([M*x[0],M*x[1]]+([(10+M)/2] if min((10+M)/2-M*x[0],(10+M)/2-M*x[1])>=-1e-9 else []))
-v('preuve',tau((.5,.5))==20 and tau((1,0))==30 and [tau((x,1-x))==20 for x in(.3,1/3,.5,2/3,.7)]==[False,True,True,True,False]); v('18',3*.5*12==18)
+v('preuve',tau((.5,.5))==20 and tau((1,0))==30 and [abs(tau((x,1-x))-20)<1e-9 for x in(.3,1/3,.5,2/3,.7)]==[False,True,True,True,False]); v('18',3*.5*12==18)
 c('foule',[tr(100),10-tr(100)],[4.99,5.01]); c('syndicat 10',coeur([(a,b) for a in(0,10) for b in range(11) if a+b],n=4001),(4.87,10),.007)
 print(ok,'bons',ko,'ecarts')
