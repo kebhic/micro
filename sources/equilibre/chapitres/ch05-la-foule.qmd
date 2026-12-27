@@ -1,0 +1,1157 @@
+# La foule {#sec-lf}
+
+```{r}
+#| label: lf-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Le marché ouvre à six heures. Une femme pose deux cageots de tomates par terre, à côté de cent autres. Elle a mis les plus belles dessus.
+
+Son voisin annonce un prix. Elle annonce le même. À neuf heures, un homme s'arrête, soupèse, repose. Elle ne dit rien. Il achète trois mètres plus loin, au même prix, des tomates qui ressemblent aux siennes.
+
+Si elle rentrait chez elle maintenant, personne ne s'en apercevrait. Elle le sait. C'est une drôle de chose à savoir.
+
+::: {.enonce titre="Le problème du chapitre"}
+Que devient chacun, quand il ne compte plus ?
+:::
+
+Au chapitre 4, on copiait les gens, et les prix revenaient. Mais personne n'est la copie de personne. Ici, les gens sont tous différents, et l'on compte. Un accord que personne ne refuse est **presque** un équilibre, et l'on dira à combien près. Puis on passe à la limite : une foule où chacun ne pèse plus rien. Les deux idées n'en font alors qu'une.
+
+Il y a une exception. Elle se voit de loin, au marché : c'est le camion qui achète tout. La @fig-lf-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, corollaire ou théorème est démontré. On emprunte à *Mathématiques 3* les théorèmes de Carathéodory (3.1) et de Shapley et Folkman (3.10), le lemme de Gale, Nikaido et Debreu (9.7), et la séparation d'un point et d'un ensemble convexe (chapitre 1). L'énoncé général d'Aumann, avec une infinité de sortes de gens, est seulement signalé.
+
+**Outils mathématiques.** Des sommes d'ensembles ; des mélanges ; un plan qui sépare.
+
+**Lettres.** $n$ est le nombre de **biens**, $N$ celui des personnes. $\omega^h$ est ce que possède $h$, et $f^h$ ce que l'accord lui donne. Les prix $p$ sont dans $\Delta$ : ils sont positifs ou nuls, de somme $1$. $M$ mesure les plus grosses dotations, et $m_i$ est la **masse** d'une sorte de gens.
+
+**Ce que l'on suppose connu.** Le chapitre 4 : répartition, groupe qui bloque, cœur. Et, au chapitre 3, le théorème de la foule (@thm-be-foule).
+
+::: {#fig-lf-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=vertA, text width=36mm] (a) {\textbf{\ref*{sec-lf-pres} Presque}\\ un équilibre};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-lf-masse} Une foule}\\ sans fin};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-lf-aumann} Le cœur,}\\ et rien d'autre};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-lf-tailles} Petits}\\ et grands groupes};
+  \node[boite=rougeA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-lf-geant} Et si l'un}\\ est un géant ?};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-lf-mentir} Mentir,}\\ quand on est petit};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1964" lieu="dans Econometrica"}
+Robert Aumann propose de représenter une foule par les points d'une ligne. Le cœur et les équilibres sont alors la même chose [@Aumann1964]. La même année, Karl Vind arrive à la foule par un autre chemin [@Vind1964].
+:::
+
+::: {.jalon an="1966" lieu="dans Econometrica"}
+Aumann montre qu'une telle foule a un équilibre, même si ses membres n'aiment pas mélanger [@Aumann1966].
+:::
+
+::: {.jalon an="1972" lieu="dans Econometrica"}
+Trois notes se suivent dans le même numéro. David Schmeidler, Birgit Grodal et Karl Vind y demandent de quels groupes on a vraiment besoin [@Schmeidler1972 ; @Grodal1972 ; @Vind1972].
+:::
+
+::: {.jalon an="1973" lieu="dans Econometrica"}
+Benyamin Shitovitz place quelques géants au milieu de la foule [@Shitovitz1973].
+:::
+
+::: {.jalon an="1974" lieu="Princeton"}
+Werner Hildenbrand réunit la théorie des grandes économies dans un livre [@Hildenbrand1974].
+:::
+
+::: {.jalon an="1976" lieu="dans Econometrica"}
+John Roberts et Andrew Postlewaite étudient ce que l'on gagne à tricher sur les prix, quand on est nombreux [@RobertsPostlewaite1976].
+:::
+
+::: {.jalon an="1978" lieu="dans Econometrica"}
+Robert Anderson donne, en quelques pages, une borne qui vaut pour toute économie finie [@Anderson1978].
+:::
+
+::: {.sources}
+Ces textes sont cités d'après leur notice et, quand il existe, leur résumé ; nous ne les avons pas lus en entier. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Presque un équilibre {#sec-lf-pres}
+
+À l'équilibre, chacun reçoit un panier qui vaut ce qu'il apporte, et ne trouve rien de mieux au même prix. Un accord du cœur n'a pas de prix. On lui en cherche, et l'on mesure ce qui cloche.
+
+::: {#def-lf-ecart}
+## Écart, regret
+
+Des prix $p \in \Delta$ sont donnés, et un accord $f$. L'**écart** de $h$ est $\lvert p \cdot (f^h - \omega^h) \rvert$ : la différence entre ce qu'il reçoit et ce qu'il apporte, en valeur. Son **regret** est ce qu'il économiserait, au mieux, en achetant avec son revenu un panier qu'il préfère à $f^h$ :
+$$\rho^h = \max\left(0,\ p \cdot \omega^h - \inf\{p \cdot y : y \text{ préféré à } f^h\}\right).$$
+:::
+
+Si tous les écarts et tous les regrets sont nuls, on est à un équilibre, ou tout près d'en être un.
+
+::: {#exm-lf-ecart}
+## Le blé et l'huile, encore
+
+Reprenons l'**exemple principal** du chapitre 4. Chaque A a $10$ sacs de blé, chaque B $10$ litres d'huile, et tous l'utilité $\sqrt{x\,y}$. Un accord donne $(4{,}5 ; 4{,}5)$ à chaque A et $(5{,}5 ; 5{,}5)$ à chaque B. Calculer écarts et regrets aux prix $\left(\frac12 ; \frac12\right)$.
+:::
+
+**Résolution.** Chacun apporte une valeur de $5$. A reçoit $4{,}5$, B reçoit $5{,}5$ : l'écart est $0{,}5$ pour tous. *Regret de A* : le panier le moins cher qui fait mieux que $(4{,}5 ; 4{,}5)$ coûte à peine plus que $4{,}5$. Il économiserait $0{,}5$. *Regret de B* : rien de mieux ne coûte moins de $5{,}5$, et il n'a que $5$. Son regret est nul.
+
+**Résultat.** A subventionne B, d'un demi. Avec deux A et deux B, personne n'arrive à casser cet accord. On sait maintenant dire de combien il est injuste, au sens des prix.
+
+Voici le théorème. Il ne demande ni que les gens se ressemblent, ni qu'ils aiment les mélanges.
+
+::: {#thm-lf-anderson}
+## Presque un équilibre (d'après Anderson)
+
+$N$ personnes échangent $n$ biens. Chacun préfère toujours recevoir un peu plus de **tous** les biens à la fois. Soit $M$ la plus grande quantité d'un même bien que $n$ personnes possèdent ensemble. Si $f$ est dans le cœur, il existe des prix $p \in \Delta$ tels que
+$$\sum_h \rho^h \le M \qquad \text{et} \qquad \sum_h \lvert p \cdot (f^h - \omega^h) \rvert \le 2M.$$
+:::
+
+::: {.proof}
+**L'idée** : additionner les échanges qui plaisent à chacun. Le cœur interdit que la somme soit négative partout. Les mélanges ajoutent un peu, mais Shapley et Folkman disent que ce peu ne vient que de $n$ personnes. Un plan sépare, et donne les prix.
+
+*Ce que chacun peut faire.* Soit $\Gamma^h$ l'ensemble des échanges $y - \omega^h$, où $y$ est préféré à $f^h$. On y ajoute $0$ : ne pas participer. Soit $\Gamma$ l'ensemble des sommes $\sum_h z^h$, avec $z^h \in \Gamma^h$.
+
+*Le cœur interdit le négatif.* Supposons qu'une somme $z = \sum_h z^h$ de $\Gamma$ ait toutes ses quantités strictement négatives. Les personnes dont l'échange est du premier type forment un groupe, non vide. Elles se donnent des paniers préférés, et consomment moins que ce qu'elles possèdent. Ce groupe bloque : c'est exclu.
+
+*Les mélanges ajoutent peu.* Supposons qu'un mélange $z \in \operatorname{conv} \Gamma$ ait toutes ses quantités strictement plus petites que $-M$. D'après Shapley et Folkman, $z = \sum_h z^h$, où $z^h \in \Gamma^h$ pour tous, sauf $n$ personnes au plus, dont l'échange est un mélange. Renvoyons ces personnes chez elles : on remplace leur échange par $0$. Un échange, même mélangé, ne retire jamais plus que ce que l'on possède. À elles toutes, elles retiraient donc au plus $M$ de chaque bien. La nouvelle somme est dans $\Gamma$, et ses quantités sont encore négatives. On vient de l'exclure.
+
+*Un plan qui sépare.* Soit $E$ l'ensemble des vecteurs dont toutes les quantités sont strictement plus petites que $-M$. $E$ et $\operatorname{conv} \Gamma$ sont convexes et n'ont aucun point commun. L'ensemble des différences $z - e$ est donc convexe et ne contient pas $0$. Il existe $p$ non nul tel que $p \cdot z \ge p \cdot e$ pour tout $z \in \Gamma$ et tout $e \in E$. On peut rendre une quantité de $e$ aussi négative que l'on veut : aucun $p_i$ n'est négatif, et l'on prend leur somme égale à $1$. Quand $e$ s'approche de $(-M, \dots, -M)$, on obtient $p \cdot z \ge -M$ pour tout $z \in \Gamma$.
+
+*Les regrets.* Le plus petit $p \cdot z^h$ possible pour $z^h \in \Gamma^h$, atteint ou approché, est exactement $-\rho^h$. En additionnant, $\sum_h \rho^h \le M$.
+
+*Les écarts.* Un peu plus de tout que $f^h$ est préféré à $f^h$. Il existe donc des paniers préférés dont le prix est aussi proche que l'on veut de $p \cdot f^h$, et $\rho^h \ge p \cdot (\omega^h - f^h)$. Ceux qui reçoivent moins qu'ils n'apportent perdent donc au plus $M$ en tout. Comme l'accord ne distribue pas plus que ce qui existe, ceux qui reçoivent plus gagnent au plus autant. Total : $2M$.
+:::
+
+::: {#fig-lf-preuve}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 14mm, font=\small]
+  \node[boite=grisA, text width=56mm] (a) {\textbf{Les échanges qui plaisent,}\\ additionnés};
+  \node[boite=bleuA, text width=56mm, below=of a] (b) {\textbf{Jamais négatifs partout :}\\ sinon un groupe bloque};
+  \node[boite=orangeA, text width=56mm, below=of b] (c) {\textbf{Avec les mélanges :}\\ jamais au-dessous de $-M$};
+  \node[boite=vertA, text width=56mm, below=of c] (d) {\textbf{Un plan sépare :} des prix.\\ Regrets $\le M$, écarts $\le 2M$};
+  \node[boite=violetA, text width=42mm, right=of c] (e) {\textbf{Shapley et Folkman :}\\ $n$ personnes seulement};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (e) -- (c);
+\end{tikzpicture}
+```
+
+Organigramme : la preuve du @thm-lf-anderson.
+
+:::
+
+::: {#exm-lf-trois}
+## Trois personnes qui ne se ressemblent pas
+
+Ali a $(8 ; 0)$, Badis $(0 ; 8)$ et Célia $(4 ; 2)$. Tous trois ont l'utilité $\sqrt{x\,y}$. Entre quelles valeurs le cœur laisse-t-il l'utilité de Célia ? Combien vaut $M$ ?
+:::
+
+**Résolution.** À trois, ils ont $12$ sacs et $10$ litres : $\sqrt{120} = 10{,}95$ à partager. Seule, Célia a $\sqrt8 = 2{,}83$. Sans elle, Ali et Badis font $8$ : il lui reste au plus $2{,}95$. Et les groupes à deux avec elle ne demandent rien de plus. Deux personnes possèdent au plus $12$ sacs, ou $10$ litres : $M = 12$.
+
+**Résultat.** De $2{,}83$ à $2{,}95$. Célia possède déjà un peu de tout : elle n'attend presque rien des autres, et ils n'attendent presque rien d'elle. Aux prix d'équilibre, elle aurait $2{,}92$. Le théorème, avec sa borne de $24$ pour les écarts, ne dit ici rien d'utile. À trois, il ne faut pas lui en vouloir.
+
+Le nombre $M$ ne dépend pas de la taille de la foule. C'est tout l'intérêt : on divise.
+
+::: {#cor-lf-tete}
+## Par personne
+
+Si personne ne possède plus de $w$ d'aucun bien, l'écart moyen est au plus $\dfrac{2\,n\,w}N$, et le regret moyen au plus $\dfrac{n\,w}N$.
+:::
+
+::: {.proof}
+$n$ personnes possèdent ensemble au plus $n\,w$ de chaque bien : $M \le n\,w$. On divise par $N$.
+:::
+
+::: {#exm-lf-mille}
+## Mille vendeurs
+
+Mille personnes échangent trois biens. Personne ne possède plus de $10$ unités d'aucun. Que peut-on dire d'un accord que nul ne refuse ?
+:::
+
+**Résolution.** $M \le 3 \times 10 = 30$. Les écarts font au plus $60$ en tout, soit $0{,}06$ par personne. Les prix ont pour somme $1$ : un panier d'une unité de chaque bien vaut $1$.
+
+**Résultat.** En moyenne, chacun reçoit ce qu'il apporte, à six centièmes de ce panier près. On ne sait rien de leurs goûts, sinon qu'ils en veulent plus. On ne sait pas non plus comment ils se sont parlé.
+
+::: {#exm-lf-borne}
+## Une borne honnête, mais large
+
+Dans l'exemple principal copié $r$ fois, comparer l'écart le plus grand du cœur avec la borne, pour $r = 2$, $10$ et $100$.
+:::
+
+**Résolution.** Il y a deux biens, et deux A possèdent $20$ sacs : $M = 20$. Avec $2r$ personnes, la borne de l'écart moyen est $\frac{40}{2r} = \frac{20}r$. Le vrai écart est au plus $5 - t_r$ (@prp-al-bornes).
+
+| Copies $r$ | Écart vrai, au plus | Borne |
+|--:|--:|--:|
+| $2$ | $0{,}86$ | $10$ |
+| $10$ | $0{,}13$ | $2$ |
+| $100$ | $0{,}0125$ | $0{,}2$ |
+
+**Résultat.** La borne est entre onze et seize fois trop grande. Mais elle diminue au même rythme, comme l'inverse du nombre (@fig-lf-borne). Elle vaut pour toute foule, quand le calcul exact ne vaut que pour celle-ci.
+
+::: {#fig-lf-borne}
+
+```{=latex}
+\begin{tikzpicture}[x=2.6cm, y=1.05cm]
+  \draw[axe] (0,-3.3) -- (3.45,-3.3) node[below left=5mm and -6mm, etiq] {nombre de copies, $r$}; \draw[axe] (0,-3.3) -- (0,1.6) node[above, etiq] {écart moyen};
+  \foreach \x/\t in {0/1,1/10,2/100,3/1000} {\draw (\x,-3.3) -- (\x,-3.42); \node[etiq, anchor=north] at (\x,-3.42) {$\t$};}
+  \foreach \y/\t in {-3/{0{,}001},-2/{0{,}01},-1/{0{,}1},0/1,1/10} {\draw[repere] (0,\y) -- (3.3,\y); \node[etiq, anchor=east] at (-0.05,\y) {$\t$};}
+  \draw[line width=1.5pt, orangeA] (0.301,1) -- (1,0.301) -- (2,-0.699) -- (3,-1.699); \draw[line width=1.5pt, vertA] (0.301,-0.0665) -- (1,-0.8805) -- (2,-1.9009) -- (3,-2.9030);
+  \foreach \x/\y in {0.301/1,1/0.301,2/-0.699,3/-1.699} \fill[orangeA] (\x,\y) circle (2.2pt); \foreach \x/\y in {0.301/-0.0665,1/-0.8805,2/-1.9009,3/-2.9030} \fill[vertA] (\x,\y) circle (2.2pt);
+  \node[etiq, text=orangeA, anchor=south west] at (1.55,0.1) {borne du théorème}; \node[etiq, text=vertA, anchor=north east] at (1.45,-1.6) {écart vrai, au plus};
+\end{tikzpicture}
+```
+
+Dans l'exemple principal, l'écart et sa borne diminuent ensemble. Les deux axes avancent par puissances de dix.
+
+:::
+
+::: {#exm-lf-muet}
+## Quand le théorème se tait
+
+Une seule personne possède tout le blé, soit $1\,000$ sacs. Cent autres ont $10$ litres d'huile chacune. Que donne la borne ?
+:::
+
+**Résolution.** Deux personnes, dont la première, possèdent au moins $1\,000$ sacs : $M = 1\,000$. L'écart moyen est au plus $\frac{2\,000}{101} = 19{,}8$.
+
+**Résultat.** C'est plus que ce que chacun possède. Le théorème ne ment pas : il se tait. Il promet quelque chose aux foules où personne n'est grand. On retrouvera cette personne à la section [-@sec-lf-geant].
+
+::: {.attention titre="Ce que le théorème ne dit pas"}
+Il ne dit pas qu'il **existe** un accord dans le cœur. Les gens qui n'aiment pas mélanger, au chapitre 4, n'en avaient aucun à trois. Il dit : s'il y en a un, il est presque un équilibre.
+:::
+
+## Une foule sans fin {#sec-lf-masse}
+
+On ne compte pas la mer en gouttes. On dit : tant de litres. Faisons de même avec les gens. Une ville n'a plus $83\,412$ habitants, mais $30\,\%$ d'éleveurs et $70\,\%$ de meuniers ; et l'on peut couper ces parts où l'on veut.
+
+::: {#def-lf-masse}
+## Économie de masse
+
+Il y a un nombre fini de **sortes** de gens. La sorte $i$ a une **masse** $m_i > 0$, et la somme des masses est $1$. Ses membres possèdent chacun $\omega^i$ et ont la même utilité, continue ; ajouter un peu d'un seul bien plaît toujours.
+
+Un **accord** coupe les sortes en un nombre fini de **morceaux**. Le morceau $j$ a une masse $\mu_j > 0$, et chacun de ses membres reçoit le panier $x_j$. Le total $\sum_j \mu_j\,x_j$ ne dépasse pas ce qui existe, $\sum_i m_i\,\omega^i$.
+:::
+
+Deux personnes pareilles peuvent donc recevoir des paniers différents. C'est permis ; ce n'est pas encore accepté.
+
+::: {#def-lf-coeur}
+## Groupe, cœur, équilibre, en masses
+
+Un **groupe** prend dans chaque morceau $j$ une masse au plus égale à $\mu_j$. Sa masse totale est positive. Il **bloque** s'il peut, avec les biens de ses membres, donner à chacun un panier préféré ; il peut se couper lui-même en morceaux. Le **cœur** est l'ensemble des accords qu'aucun groupe ne bloque.
+
+Un **équilibre** est un accord avec des prix $p$, où chaque morceau a un meilleur panier parmi ceux que son revenu permet, et où tout ce qui existe est consommé.
+:::
+
+::: {.attention titre="C'est un modèle"}
+Aucune ville n'est une ligne continue. On fait comme si une personne ne pesait rien, parce qu'elle pèse très peu. Le @thm-lf-anderson dit ce que l'on perd à faire comme si : l'inverse du nombre de gens.
+:::
+
+::: {#exm-lf-couper}
+## Pareils, et servis autrement
+
+Une moitié de la foule a $10$ sacs de blé (sorte A), l'autre $10$ litres d'huile (sorte B) ; tous ont l'utilité $\sqrt{x\,y}$. On coupe les A en deux. La première moitié des A reçoit $(6 ; 6)$, la seconde $(4 ; 4)$, et chaque B $(5 ; 5)$. Est-ce un accord ? Est-il dans le cœur ?
+:::
+
+**Résolution.** *Un accord ?* $\frac14 \times 6 + \frac14 \times 4 + \frac12 \times 5 = 5$ de chaque bien, et il y en a $5$. Oui. *Dans le cœur ?* Prenons les A mal servis, et autant de B. Une personne de chaque dispose de $(10 ; 10)$ à deux : leurs utilités peuvent atteindre $10$ en tout. Elles ont $4 + 5 = 9$.
+
+**Résultat.** Ils bloquent. Le quart mal servi n'a pas besoin de protester : il trouve un B, et s'en va.
+
+::: {#fig-lf-couper}
+
+```{=latex}
+\begin{tikzpicture}[x=1.08cm, y=1cm]
+  \fill[vertA!30] (0,2) rectangle (2.5,2.75); \fill[rougeA!30] (2.5,2) rectangle (5,2.75); \fill[bleuA!25] (5,2) rectangle (10,2.75); \draw (0,2) rectangle (10,2.75); \draw (2.5,2) -- (2.5,2.75); \draw[line width=1.2pt] (5,2) -- (5,2.75);
+  \node[etiq] at (1.25,2.375) {A : $(6 ; 6)$}; \node[etiq] at (3.75,2.375) {A : $(4 ; 4)$}; \node[etiq] at (7.5,2.375) {B : $(5 ; 5)$};
+  \node[etiq, anchor=west] at (0,3.05) {l'accord};
+  \fill[rougeA!50] (2.5,0) rectangle (5,0.75); \fill[bleuA!45] (5,0) rectangle (7.5,0.75); \draw (2.5,0) rectangle (7.5,0.75); \draw (5,0) -- (5,0.75);
+  \node[etiq] at (3.75,0.375) {A : $4{,}5$}; \node[etiq] at (6.25,0.375) {B : $5{,}5$}; \node[etiq, anchor=east] at (2.35,0.375) {ceux qui partent};
+  \draw[repere] (2.5,2) -- (2.5,0.75); \draw[repere] (7.5,2) -- (7.5,0.75);
+\end{tikzpicture}
+```
+
+Une foule de masse $1$, coupée en trois morceaux. Les A mal servis et la moitié des B s'en vont ; chacun y gagne $0{,}5$.
+
+:::
+
+::: {.portrait nom="Birgit Grodal" dates="1943 – 2004" lieux="Copenhague" initiales="BG" image="images/portraits/grodal.jpg" index="Grodal, Birgit"}
+**Qui a besoin de parler à qui ?** Elle naît à Copenhague pendant la guerre, et grandit à Frederiksberg. Elle étudie les mathématiques et la physique, puis travaille sur les économies où chacun ne pèse rien. Elle enseigne à l'université de Copenhague jusqu'à sa mort. Élue présidente de l'Association européenne d'économie, elle meurt avant de prendre ses fonctions. Un prix porte son nom.
+
+**Lien avec le chapitre.** En 1972, elle montre que, pour refuser, il suffit de quelques petits groupes de gens qui se ressemblent. Il en faut au plus un de plus que le nombre de biens. La @prp-lf-petits en donne une version.
+
+::: {.plusloin}
+Notice en ligne [@GrodalNotice] ; hommage d'Andreu Mas-Colell [@MasColell2004] ; @Grodal1972.
+:::
+:::
+
+## Le cœur, et rien d'autre {#sec-lf-aumann}
+
+Debreu et Scarf devaient approcher des poids par des fractions, puis attendre assez de copies. Ici, un poids est une masse. On le prend tel quel.
+
+::: {#thm-lf-aumann}
+## Le cœur est l'ensemble des équilibres (Aumann, pour un nombre fini de sortes)
+
+Dans une économie de masse où chacun possède un peu de tout, un accord est dans le cœur **si et seulement si** c'est un équilibre. On ne suppose **rien** sur les mélanges.
+:::
+
+::: {.proof}
+**Un équilibre est dans le cœur.** Si un groupe bloquait, chacun de ses membres aurait un panier trop cher pour lui. En additionnant, masse par masse, le groupe consommerait plus, en valeur, que ce qu'il possède. C'est impossible, car les prix ne sont pas négatifs.
+
+**Un accord du cœur est un équilibre.** Pour chaque morceau $j$, soit $\Gamma_j$ l'ensemble des échanges $z$ tels que $\omega + z$ soit un panier préféré à $x_j$, où $\omega$ est la dotation de ses membres. Soit $\Gamma$ l'ensemble des mélanges d'échanges pris dans les $\Gamma_j$.
+
+*Zéro n'est pas dans $\Gamma$.* Supposons $\sum_k \alpha_k\,z_k = 0$, avec des poids positifs de somme $1$ et chaque $z_k$ dans un $\Gamma_{j(k)}$. On forme un groupe : une masse $\varepsilon\,\alpha_k$, prise dans le morceau $j(k)$, fait l'échange $z_k$. Si $\varepsilon$ est assez petit, aucun morceau ne manque de monde. Le total des échanges est $\varepsilon \sum_k \alpha_k\,z_k = 0$ : le groupe se suffit. Il bloque. C'est exclu.
+
+*Un plan qui sépare.* $\Gamma$ est convexe et ne contient pas $0$. Il existe $p$ non nul tel que $p \cdot z \ge 0$ pour tout $z \in \Gamma$ : tout panier préféré à $x_j$ coûte au moins le revenu.
+
+*Ce sont des prix.* La fin est celle du @thm-al-ds. Ajouter d'un bien garde un panier préféré : aucun prix n'est négatif. Tout près de $x_j$, il y a des paniers préférés, donc $p \cdot x_j \ge p \cdot \omega$. En additionnant avec les masses, il y a égalité partout. Chacun possède un peu de tout : son revenu est positif. Si un panier préféré $y$ coûtait exactement ce revenu, $\lambda\,y$, avec $\lambda < 1$ assez proche de $1$, serait encore préféré et coûterait moins : c'est exclu. Donc $x_j$ est un meilleur panier. Aucun prix n'est nul, car on voudrait ce bien sans limite. Ce qui reste vaut zéro : rien ne reste.
+:::
+
+La convexité n'a servi nulle part. $\Gamma$ est convexe **par construction**, parce que l'on peut mélanger des gens. Celui qui n'aime pas mélanger les biens accepte d'être mélangé aux autres (@fig-lf-separer).
+
+::: {#fig-lf-separer}
+
+```{=latex}
+\begin{tikzpicture}[x=0.27cm, y=0.27cm]
+  \begin{scope} \clip (-10,-10) rectangle (12,12); \fill[bleuA!9] (-10,10) -- (10,-10) -- (12,-10) -- (12,12) -- (-10,12) -- cycle; \fill[bleuA!26] (10,-10) arc[start angle=0, end angle=90, radius=20] -- (-10,12) -- (12,12) -- (12,-10) -- cycle; \draw[line width=1.3pt, bleuA] (10,-10) arc[start angle=0, end angle=90, radius=20]; \draw[line width=1.6pt, vertA] (-10,10) -- (10,-10); \end{scope}
+  \draw[axe] (-10.4,0) -- (13.2,0) node[below left=1mm and -4mm, etiq] {blé reçu}; \draw[axe] (0,-10.4) -- (0,13.2) node[above, etiq] {huile reçue};
+  \fill (0,0) circle (2.8pt); \fill[bleuA] (10,-10) circle (2.8pt); \fill[bleuA] (-10,10) circle (2.8pt);
+  \node[etiq, anchor=west] at (10.7,-9.2) {tout en blé}; \node[etiq, anchor=east] at (-10.7,10) {tout en huile}; \node[etiq, text=bleuA] at (8.3,8.6) {ce qui plaît}; \node[etiq, text=vertA, anchor=east] at (-4.6,-3.2) {les prix : $1$ contre $1$}; \draw[repere] (-4.6,-2.6) -- (-0.6,0.4); \node[etiq, anchor=north east] at (-0.2,-0.3) {zéro};
+\end{tikzpicture}
+```
+
+Des gens qui n'aiment pas mélanger : dotation $(10 ; 10)$, utilité $x^2 + y^2$, et chacun a tout d'un ou tout de l'autre. En foncé, les échanges qui leur plairaient ; en clair, ce que les mélanges **de gens** ajoutent. La droite verte sépare quand même.
+
+:::
+
+::: {#cor-lf-pareils}
+## Pareils, donc aussi contents
+
+Sous les mêmes hypothèses, dans le cœur, deux personnes de la même sorte ont la même utilité, même si leurs paniers diffèrent.
+:::
+
+::: {.proof}
+C'est un équilibre. Elles ont le même revenu, les mêmes prix et la même utilité : leurs meilleurs paniers se valent.
+:::
+
+::: {#exm-lf-six}
+## Soixante contre quarante
+
+$60\,\%$ des gens ont $10$ sacs de blé, $40\,\%$ ont $10$ litres d'huile, et tous l'utilité $\sqrt{x\,y}$. Trouver le cœur.
+:::
+
+**Résolution.** On cherche l'équilibre. Par tête, il y a $6$ sacs et $4$ litres. L'huile vaut $1$, le blé $q$. Chacun dépense la moitié de son revenu pour chaque bien, donc les deux biens ont la même valeur totale : $6q = 4$, et $q = \frac23$. Un A a le revenu $6{,}67$ et prend $(5 ; 3{,}33)$ : utilité $4{,}08$. Un B a le revenu $10$ et prend $(7{,}5 ; 5)$ : utilité $6{,}12$.
+
+**Résultat.** Un seul point. Personne ici n'a un peu de tout, et le théorème ne s'applique pas tel quel ; l'@exr-lf-07 montre directement que le cœur ne contient rien d'autre. Avec trois personnes et deux autres, l'exercice 24 du chapitre 4 laissait encore un segment à négocier. Dans la foule, il n'y a plus rien à négocier. On peut y voir une paix, ou un silence.
+
+Reste à savoir si le cœur existe. Au chapitre 3, une foule finie avait un équilibre **à peu près**. Le reste vient de quelques personnes que l'on ne pouvait pas couper en deux.
+
+::: {#thm-lf-existe}
+## La foule a toujours un équilibre (d'après Aumann)
+
+Une économie de masse où chacun possède un peu de tout a un équilibre, donc un cœur, même si les mélanges déplaisent.
+:::
+
+::: {.proof}
+**L'idée** : on trouve des prix où des **moyennes** de meilleurs paniers accordent le marché. Puis, au lieu de couper un panier, on coupe la sorte.
+
+*Des prix.* Les trois premières étapes de la preuve du @thm-be-foule s'appliquent, en mettant des masses à la place des nombres de gens. On mélange les demandes, on applique le lemme de Gale, Nikaido et Debreu dans une boîte, puis on sort de la boîte. On obtient des prix tous positifs, et, pour chaque sorte $i$, un mélange $z^i \in \operatorname{conv} D^i(p)$ de ses meilleurs paniers, avec $\sum_i m_i\,z^i = \sum_i m_i\,\omega^i$ exactement.
+
+*Couper.* D'après Carathéodory, $z^i = \sum_j \lambda_{ij}\,x_{ij}$, où il y a au plus $n + 1$ paniers $x_{ij} \in D^i(p)$, et des poids de somme $1$. On coupe la sorte $i$ en morceaux de masse $\lambda_{ij}\,m_i$, et l'on donne $x_{ij}$ au morceau $j$. Chacun a un **vrai** meilleur panier. Le total est $\sum_i m_i\,z^i$ : tout ce qui existe est consommé.
+
+C'est un équilibre. Il est dans le cœur (@thm-lf-aumann).
+:::
+
+::: {#exm-lf-moitie}
+## La moitié prend tout le blé
+
+Tous possèdent $(10 ; 10)$ et ont l'utilité $x^2 + y^2$. Trouver l'équilibre. Que devient l'histoire du pair et de l'impair ?
+:::
+
+**Résolution.** Au prix $1$ contre $1$, le revenu achète $20$ sacs ou $20$ litres, et les deux se valent : $400$. La demande est $\{(20 ; 0), (0 ; 20)\}$. Il faut $10$ sacs par tête : la moitié prend le blé, l'autre l'huile. À un autre prix, tous voudraient le même bien.
+
+**Résultat.** Un équilibre exact. Au chapitre 3, avec un nombre impair de gens, il restait toujours quelqu'un au milieu. Il y est peut-être encore. Mais il ne pèse plus rien.
+
+::: {#exm-lf-melee}
+## Une foule mêlée
+
+Une moitié des gens possède $(10 ; 20)$ et a l'utilité $\sqrt{x\,y}$. L'autre possède $(10 ; 10)$ et a l'utilité $x^2 + y^2$. Trouver l'équilibre.
+:::
+
+**Résolution.** Essayons $1$ contre $1$, le seul prix où les seconds se partagent. Les premiers ont le revenu $30$ et prennent $(15 ; 15)$. Par tête de la foule, il y a $10$ sacs, et ils en consomment $7{,}5$. Il en reste $2{,}5$. Les seconds prennent $20$ sacs, ou $20$ litres. Si une part $s$ d'entre eux prend le blé, elle en consomme $\frac12 \times 20\,s = 10\,s$, donc $s = \frac14$. Pour l'huile : $7{,}5 + \frac12 \times 20 \times \frac34 = 15$, tout ce qui existe.
+
+**Résultat.** Un quart des seconds prend le blé, trois quarts l'huile. Ils sont tous aussi contents. Ce ne sont pas eux qui choisissent leur nombre : c'est ce que les autres ont laissé.
+
+::: {#exm-lf-couturieres}
+## Une foule de couturières
+
+Chacune possède $2$ mètres de tissu ; un manteau en demande $4$ et rapporte $12$. Quels partages de l'argent tiennent ?
+:::
+
+**Résolution.** Par tête, il y a un demi-manteau, soit $6$. Le manteau ne se divise pas, donc le théorème ne s'applique pas ; on calcule. Si un morceau recevait moins de $6$ chacune, ses membres se mettraient deux par deux, et feraient des manteaux à $6$ chacune. Toutes ont donc au moins $6$ ; et l'on ne peut pas donner plus en moyenne.
+
+**Résultat.** $6$ pour chacune, et rien d'autre. À trois, elles se débauchaient sans fin. À trois cent mille et une, elles auraient encore le même ennui, pour une couturière. Le modèle a décidé de ne pas la voir. On peut trouver cela commode ; elle le trouverait moins.
+
+## De petits groupes, de grands groupes {#sec-lf-tailles}
+
+Si un accord ne tient pas, qui faut-il réunir pour le casser ? Au chapitre 4, près de l'équilibre, il fallait presque tout le monde. Dans une foule sans fin, c'est le contraire.
+
+::: {#prp-lf-petits}
+## Un très petit groupe suffit (d'après Schmeidler et Grodal)
+
+Dans une économie de masse, si un accord est bloqué, il l'est par un groupe de masse aussi petite que l'on veut. Ce groupe peut être fait d'au plus $n + 1$ morceaux, où des gens pareils font le même échange.
+:::
+
+::: {.proof}
+Un groupe bloque : des masses $\nu_k$ font des échanges $z_k$ qui leur plaisent, avec un total $\sum_k \nu_k\,z_k$ négatif ou nul. S'il reste quelque chose, on le donne à un seul morceau, à qui cela plaît encore plus. Le total est alors nul. En divisant par la masse du groupe, on voit que $0$ est un mélange des $z_k$. D'après Carathéodory, $n + 1$ de ces échanges suffisent, avec des poids $\alpha_k$. On prend les masses $\varepsilon\,\alpha_k$, avec $\varepsilon$ aussi petit que l'on veut.
+:::
+
+::: {#prp-lf-grands}
+## Un très grand aussi (d'après Vind)
+
+Dans une économie de masse, si un accord est bloqué, il l'est par un groupe de **n'importe quelle** masse strictement comprise entre $0$ et $1$.
+:::
+
+::: {.proof}
+Soit $\sigma$ la masse d'un groupe $S$ qui bloque. *En dessous de $\sigma$* : on multiplie toutes ses masses par un même nombre plus petit que $1$.
+
+*Au-dessus.* Soit $\theta$ entre $0$ et $1$. On réunit une fraction $\theta$ de $S$, avec ses nouveaux paniers, et une fraction $1 - \theta$ de **toute la foule**, avec les paniers de l'accord. Aucun morceau ne manque de monde, car $S$ en prenait au plus la totalité. Le nouveau groupe se suffit : chacune des deux parties se suffisait. Il reste à faire gagner la seconde. Les membres de $S$ cèdent une toute petite fraction de leurs paniers, assez petite pour les préférer encore. Ces paniers ne sont pas nuls, sinon ils ne plairaient pas. On partage ce don entre les autres : tous y gagnent. La masse du groupe est $\theta\,\sigma + 1 - \theta$. Quand $\theta$ va de $1$ à $0$, elle prend toutes les valeurs entre $\sigma$ et $1$.
+:::
+
+::: {#exm-lf-tailles}
+## Refuser à 1 %, à 51 %, à 99 %
+
+Une moitié a $10$ sacs, l'autre $10$ litres. L'accord donne $4{,}9$ à chaque A et $5{,}1$ à chaque B. Trouver un groupe qui bloque, de masse $1\,\%$, puis $51\,\%$, puis $99\,\%$.
+:::
+
+**Résolution.** Un groupe avec une masse $a$ de A et $b$ de B peut atteindre $10\sqrt{a\,b}$ en tout. Il lui faut un peu plus de A que de B.
+
+| Masse | A | B | Reçoit | Peut |
+|--:|--:|--:|--:|--:|
+| $1\,\%$ | $0{,}0051$ | $0{,}0049$ | $0{,}04998$ | $0{,}04999$ |
+| $51\,\%$ | $0{,}26$ | $0{,}25$ | $2{,}549$ | $2{,}5495$ |
+| $99\,\%$ | $0{,}50$ | $0{,}49$ | $4{,}949$ | $4{,}9497$ |
+
+**Résultat.** Les trois bloquent, de justesse. Un accord qui n'est pas un équilibre peut donc être cassé par une poignée de gens, par une majorité, ou par presque tous. Il ne lui reste aucun abri.
+
+::: {#exm-lf-ronde}
+## La ronde
+
+Trois sortes de gens, trois biens. Les premiers ont du blé et veulent aussi de l'huile ; les deuxièmes ont de l'huile et veulent aussi de la laine ; les troisièmes ont de la laine et veulent aussi du blé. Chacun reste chez soi. Quels groupes bloquent ?
+:::
+
+**Résolution.** Avec l'utilité $\sqrt{\text{ce que j'ai} \times \text{ce que je veux}}$, chacun est à zéro. Deux sortes ne suffisent pas : le premier peut recevoir de l'huile du deuxième, mais n'a rien que le deuxième désire. À trois, chacun donne la moitié de son bien au précédent, et tous gagnent.
+
+**Résultat.** Il faut trois rôles ; la proposition en permettait quatre. Un petit groupe peut suffire, mais il doit réunir les **bonnes** personnes. Au marché, c'est le travail du marchand : il connaît les trois.
+
+## Quand l'un des présents est un géant {#sec-lf-geant}
+
+::: {#def-lf-geant}
+## Géant
+
+Un **géant** est une personne qui garde une part fixe de ce qui existe, quand le nombre des autres grandit. Un groupe la prend tout entière, ou pas du tout.
+:::
+
+On garde l'utilité $\sqrt{x\,y}$ pour tous. D'après la preuve de la @prp-al-pouvoir, un groupe qui possède $X$ sacs et $Y$ litres peut donner à ses membres toutes les utilités positives dont la somme ne dépasse pas $\sqrt{X\,Y}$.
+
+::: {#prp-lf-geant}
+## Un géant, et des petits
+
+Un géant possède $10r$ sacs de blé. Face à lui, $r$ petits ont chacun $10$ litres d'huile. Si l'accord donne la même utilité $u$ à tous les petits, il est dans le cœur si et seulement si
+$$0 \le u \le \frac{10}{1 + \sqrt{1 - \frac1r}}, \qquad \text{et qu'il ne gaspille rien.}$$
+Dans tous les cas, aucun petit ne reçoit plus que cette borne, qui tend vers $5$.
+:::
+
+::: {.proof}
+En tout, on peut atteindre $\sqrt{10r \times 10r} = 10r$. Le géant a donc $10r - r\,u$. Sans lui, un groupe n'a pas de blé, et ne peut rien. Avec lui et $b$ petits, le groupe peut $10\sqrt{r\,b}$. Il ne bloque pas si
+$$10r - r\,u + b\,u \ge 10\sqrt{r\,b}, \quad \text{soit} \quad u\,(r - b) \le 10\sqrt r\,\bigl(\sqrt r - \sqrt b\bigr), \quad \text{soit} \quad u \le \frac{10\sqrt r}{\sqrt r + \sqrt b}$$
+pour $b < r$. Le plus exigeant est $b = r - 1$ : c'est la borne.
+
+Si les petits sont servis autrement, prenons l'un d'eux. Tous les autres, avec le géant, doivent recevoir au moins $10\sqrt{r\,(r-1)}$. Il lui reste au plus $10r - 10\sqrt{r\,(r - 1)}$, qui est le même nombre.
+:::
+
+::: {#exm-lf-geant}
+## Cent, et un
+
+Le géant a $1\,000$ sacs, et cent personnes ont $10$ litres chacune. Combien chacun des cent peut-il espérer ? Et craindre ?
+:::
+
+**Résolution.** $\frac{10}{1 + \sqrt{0{,}99}} = 5{,}01$. Et zéro.
+
+**Résultat.** La foule des cent les a tous rendus remplaçables. Le géant, lui, ne l'est pas. Aux prix d'équilibre, chacun aurait $5$ ; mais rien, dans le cœur, ne protège ces prix. Le nombre joue pour celui qui est seul.
+
+Que se passe-t-il s'il y a **deux** géants ? On s'attendrait à une situation intermédiaire. Ce n'est pas le cas.
+
+::: {#prp-lf-deux}
+## Deux géants pareils
+
+Deux géants possèdent chacun $10k$ sacs. Face à eux, $2k$ petits ont chacun $10$ litres. Dans le cœur, l'utilité **moyenne** $\bar u$ des petits vérifie
+$$\frac{10}{1 + \sqrt{1 + \frac1k}} \le \bar u \le \frac{10}{1 + \sqrt{1 - \frac1{2k}}}.$$
+Les deux bornes tendent vers $5$. Si les géants sont traités pareil, et les petits aussi, toutes ces valeurs sont dans le cœur.
+:::
+
+::: {.proof}
+En tout, on peut atteindre $20k$. Soit $g$ et $g'$ les utilités des géants : $g + g' + 2k\,\bar u = 20k$, car rien n'est gaspillé.
+
+*La borne du bas.* Un géant et $b$ petits peuvent $10\sqrt{k\,b}$. Parmi tous les groupes de $b$ petits, il y en a un qui reçoit au plus $b\,\bar u$. Donc $g + b\,\bar u \ge 10\sqrt{k\,b}$, et de même pour $g'$. En additionnant, puis en divisant par deux, $k\,(10 - \bar u) + b\,\bar u \ge 10\sqrt{k\,b}$, soit $\bar u\,(b - k) \ge 10\sqrt k\,\bigl(\sqrt b - \sqrt k\bigr)$. Avec $b = k + 1$ : $\bar u \ge \frac{10\sqrt k}{\sqrt{k + 1} + \sqrt k}$.
+
+*La borne du haut.* Les deux géants et tous les petits sauf un possèdent ce qu'avaient, à la @prp-lf-geant, le géant et tous les petits sauf un, avec $r = 2k$. Aucun petit ne dépasse donc la borne, et la moyenne non plus.
+
+*Toutes ces valeurs.* Si $g = g' = k\,(10 - u)$, il faut vérifier tous les groupes. Avec un géant et $b > k$ petits, la condition est $u \ge \frac{10\sqrt k}{\sqrt b + \sqrt k}$, la plus exigeante pour $b = k + 1$. Avec $b = k$, il y a égalité. Avec $b < k$, elle est $u \le \frac{10\sqrt k}{\sqrt k + \sqrt b}$ ; la plus exigeante est $b = k - 1$, soit $\frac{10}{1 + \sqrt{1 - 1/k}}$, qui dépasse la borne du haut. Avec deux géants, c'est la @prp-lf-geant.
+:::
+
+::: {#exm-lf-deux}
+## Cent, et deux
+
+Les $1\,000$ sacs sont partagés entre deux géants. Que devient l'intervalle ? Et si les géants jurent de ne pas se séparer ?
+:::
+
+**Résolution.** Avec $k = 50$ : $\frac{10}{1 + \sqrt{1{,}02}} = 4{,}98$, et le haut reste $5{,}01$. S'ils jurent, ils ne font plus qu'une personne : on revient à l'intervalle de $0$ à $5{,}01$.
+
+**Résultat.** Un second géant, et le cœur se referme sur l'équilibre (@fig-lf-geants). Chacun craint que l'autre débauche ses clients. Il n'a pas fallu cent vendeurs, mais deux qui ne s'aiment pas. *Microéconomie 2* (chapitre 12) disait déjà cela de deux firmes qui se battent par les prix. Shitovitz l'a montré pour des géants en général. Mais tout tient au verbe : qu'ils se parlent un soir, et le résultat disparaît.
+
+::: {#fig-lf-geants}
+
+```{=latex}
+\begin{tikzpicture}[x=0.92cm, y=0.95cm]
+  \draw[axe] (0,-0.5) -- (10.7,-0.5) node[below left=5mm and -5mm, etiq] {utilité d'un petit, $u$}; \foreach \v in {0,2,4,6,8,10} {\draw (\v,-0.5) -- (\v,-0.62); \node[etiq, anchor=north] at (\v,-0.62) {$\v$};}
+  \draw[line width=5pt, rougeA!65] (0,4) -- (5.0126,4); \draw[line width=5pt, bleuA!65] (4.142,3) -- (5.858,3); \draw[line width=5pt, bleuA!65] (4.772,2) -- (5.132,2); \fill[bleuA] (5,1) circle (3pt); \node[etiq, anchor=west] at (5.25,1) {de $4{,}98$ à $5{,}01$}; \draw[line width=5pt, rougeA!65] (0,0) -- (5.0126,0);
+  \draw[dashed] (5,-0.5) -- (5,4.5) node[above, etiq] {équilibre};
+  \node[etiq, anchor=east] at (-0.15,4) {un géant, 100 petits}; \node[etiq, anchor=east] at (-0.15,3) {deux géants, 2 petits}; \node[etiq, anchor=east] at (-0.15,2) {deux géants, 10 petits}; \node[etiq, anchor=east] at (-0.15,1) {deux géants, 100 petits}; \node[etiq, anchor=east] at (-0.15,0) {deux géants alliés, 100 petits};
+\end{tikzpicture}
+```
+
+Le cœur, vu par un petit. Le nombre des petits ne suffit pas ; il faut encore que les grands soient rivaux.
+
+:::
+
+::: {#fig-lf-protege}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 13mm, font=\small]
+  \node[decision, text width=27mm] (a) {Quelqu'un\\ est-il grand ?};
+  \node[boite=vertA, text width=52mm, right=of a] (a1) {\textbf{Non :} presque un équilibre\\ (Anderson)};
+  \node[decision, text width=27mm, below=of a] (b) {Y a-t-il un\\ autre grand,\\ du même côté ?};
+  \node[boite=rougeA, text width=52mm, right=of b] (b1) {\textbf{Non :} le cœur reste large,\\ en faveur du géant};
+  \node[decision, text width=27mm, below=of b] (c) {S'entendent-ils ?};
+  \node[boite=rougeA, text width=52mm, right=of c] (c1) {\textbf{Oui :} comme un seul géant};
+  \node[boite=vertA, text width=42mm, below=of c] (d) {\textbf{Non :} presque\\ un équilibre};
+  \draw[fleche] (a) -- node[above, etiq] {non} (a1); \draw[fleche] (a) -- node[left, etiq] {oui} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[left, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {oui} (c1); \draw[fleche] (c) -- node[left, etiq] {non} (d);
+\end{tikzpicture}
+```
+
+Organigramme : la foule protège-t-elle ? Les réponses sur les géants sont démontrées ici pour l'exemple principal, avec des géants pareils.
+
+:::
+
+::: {.portrait nom="Werner Hildenbrand" dates="né en 1936" lieux="Göttingen, Heidelberg, Berkeley, Louvain, Bonn" initiales="WH" image="images/portraits/hildenbrand.jpg" index="Hildenbrand, Werner"}
+**Mettre de l'ordre dans la foule.** Il naît à Göttingen et étudie les mathématiques et la physique à Heidelberg. Il y soutient sa thèse de mathématiques en 1964. Quatre ans plus tard, son habilitation s'intitule « Le cœur d'une économie ». Entre-temps, il a passé deux ans à Berkeley. Il enseigne ensuite à Bonn, jusqu'à sa retraite, en 2001, et occupe une chaire au Collège de France en 1993–1994.
+
+**Lien avec le chapitre.** Son livre de 1974 rassemble dix ans de travaux sur les grandes économies. Il se tournera plus tard vers une autre question sur la foule : ce que les différences entre les gens font à la demande.
+
+::: {.plusloin}
+Notice du Collège de France [@HildenbrandCDF] ; curriculum déposé à l'Academia Europaea [@HildenbrandCV] ; @Hildenbrand1974.
+:::
+:::
+
+## Mentir, quand on est petit {#sec-lf-mentir}
+
+Un équilibre suppose que chacun prenne les prix comme ils viennent. Est-ce naïf ? Un vendeur peut cacher une partie de sa récolte, pour la rendre rare. *Combien* y gagne-t-il ?
+
+::: {#exm-lf-cacher}
+## Un sac sous la bâche
+
+Dans l'exemple principal, avec deux copies, un A cache $h$ sacs et n'en déclare que $10 - h$. Les autres disent vrai. Il mangera ce qu'il a caché. Que vaut son utilité si $h = 2$ ?
+:::
+
+**Résolution.** On déclare $18$ sacs et $20$ litres. L'huile vaut $1$ ; le blé vaut $\frac{20}{18} = 1{,}11$. Le revenu déclaré est $8 \times 1{,}11 = 8{,}89$. Il en dépense la moitié pour chaque bien : $4$ sacs et $4{,}44$ litres. Avec les sacs cachés, il a $(6 ; 4{,}44)$.
+
+**Résultat.** $\sqrt{6 \times 4{,}44} = 5{,}16$, au lieu de $5$. Il gagne $3\,\%$, et la peur d'être vu. Avec cent copies, le blé passerait de $1$ à $1{,}002$. Personne ne le remarquerait, et lui non plus.
+
+::: {#prp-lf-mentir}
+## Ce que rapporte un mensonge
+
+Avec $r \ge 2$ copies, le mieux est de cacher $h^* = \dfrac{10}{r + \sqrt{r^2 - 1}}$ sacs. Le gain d'utilité est au plus $\dfrac{2{,}5}{r^2}$.
+:::
+
+::: {.proof}
+On déclare $10r - h$ sacs et $10r$ litres. Le prix du blé est $q = \frac{10r}{10r - h}$. Le menteur consomme $h + \frac{10 - h}2 = \frac{10 + h}2$ sacs, et $\frac{q\,(10 - h)}2$ litres. Le carré de son utilité est
+$$v(h) = \frac{(100 - h^2)}4 \times \frac{10r}{10r - h}.$$
+Sa dérivée a le signe de $-2h\,(10r - h) + 100 - h^2 = h^2 - 20r\,h + 100$. Elle est positive, puis négative, et s'annule en $h^* = 10r - 10\sqrt{r^2 - 1}$, qui est le nombre annoncé. En ce point, $100 - h^{*2} = 2h^*\,(10r - h^*)$, donc $v(h^*) = 5r\,h^* = \frac{50\,r}{r + s}$, avec $s = \sqrt{r^2 - 1}$. L'utilité honnête est $5$, et
+$$v(h^*) - 25 = 25\,\frac{r - s}{r + s} = \frac{25}{(r + s)^2} \le \frac{25}{r^2},$$
+car $(r - s)(r + s) = 1$. Enfin, $\sqrt{v} - 5 = \frac{v - 25}{\sqrt v + 5} \le \frac{v - 25}{10}$.
+:::
+
+::: {#exm-lf-gains}
+## Deux, dix, cent
+
+Calculer $h^*$ et le gain pour $r = 2$, $10$ et $100$.
+:::
+
+**Résolution.** *$r = 2$* : $h^* = \frac{10}{3{,}732} = 2{,}68$, et l'utilité $\sqrt{26{,}79} = 5{,}18$, soit $3{,}5\,\%$ de plus. *$r = 10$* : $h^* = 0{,}50$, et $0{,}13\,\%$. *$r = 100$* : $h^* = 0{,}05$, et $0{,}00125\,\%$.
+
+**Résultat.** L'écart du cœur diminuait comme l'inverse du nombre. Le gain du mensonge diminue comme l'inverse de son **carré** (@fig-lf-mentir). Dans une grande foule, l'honnêteté sur les prix ne coûte presque rien. Ce n'est pas une vertu ; c'est une taille.
+
+::: {#fig-lf-mentir}
+
+```{=latex}
+\begin{tikzpicture}[x=0.95cm, y=1.9cm]
+  \draw[axe] (0,2.9) -- (10.5,2.9) node[below left=5mm and -5mm, etiq] {sacs cachés, $h$}; \draw[axe] (0,2.9) -- (0,5.65) node[above, etiq] {utilité du menteur};
+  \foreach \v in {0,2,4,6,8} {\draw (\v,2.9) -- (\v,2.84); \node[etiq, anchor=north] at (\v,2.84) {$\v$};} \foreach \v in {3,4,5} {\draw (0,\v) -- (-0.1,\v); \node[etiq, anchor=east] at (-0.12,\v) {$\v$};}
+  \draw[repere] (0,5) -- (9.6,5); \draw[line width=1.5pt, rougeA, domain=0:8.6, samples=60] plot (\x,{sqrt((100-\x*\x)*20/(4*(20-\x)))}); \draw[line width=1.5pt, bleuA, domain=0:7.9, samples=60] plot (\x,{sqrt((100-\x*\x)*100/(4*(100-\x)))});
+  \fill[rougeA] (2.679,5.176) circle (2.4pt); \fill[bleuA] (0.501,5.006) circle (2.4pt);
+  \node[etiq, text=rougeA, anchor=west] at (6.6,4.75) {deux copies}; \node[etiq, text=bleuA, anchor=east] at (5.2,4.15) {dix copies}; \node[etiq, anchor=west] at (2.4,5.35) {le mieux : $2{,}68$};
+\end{tikzpicture}
+```
+
+Cacher un peu rapporte un peu, à deux copies. À dix, la courbe ne monte presque plus.
+
+:::
+
+Roberts et Postlewaite ont étudié la question en général. Leur réponse demande une précaution : il faut que les prix ne sautent pas quand une personne bouge. Le chapitre 6 dira quand c'est le cas.
+
+## Regards et données {#sec-lf-regards}
+
+::: {.donnees titre="Le blé algérien : une foule, et un acheteur"}
+Le recensement agricole de 2001 a compté $588\,621$ exploitations céréalières, sur $1\,023\,799$ exploitations [@RGA2001, p. 18 et 22]. Plus de la moitié de toutes les exploitations ont moins de cinq hectares (@fig-lf-exploitations). De l'autre côté, il y a un Office. Depuis 2022, l'article 30 de la loi de finances complémentaire oblige tout céréalier **qui reçoit un soutien de l'État** à céder ses blés et ses orges à l'Office algérien interprofessionnel des céréales, l'OAIC [@LFC2022, p. 11]. La loi ne fixe pas de prix. À l'été 2022, le quintal de blé dur était acheté $6\,000$ dinars [@AlgerieEco2022], contre $4\,500$ auparavant [@TSAble].
+
+**Lecture.** C'est la section [-@sec-lf-geant], retournée : un seul du côté de l'achat, des centaines de milliers du côté de la vente. Le nombre des vendeurs ne fixe pas le prix. Il faut donc que quelqu'un le **décide**.
+
+**Prudence.** Le géant de notre calcul cherche son profit. L'Office applique une politique, et son prix est souvent un soutien. Dans l'@exr-lf-24, on verra qu'un tel prix sort du cœur, et ce qui le fait tenir. Les chiffres du recensement datent de 2001 ; celui de 2024 les remplacera. Toutes ces exploitations ne vendent pas, et nous ne savons pas combien reçoivent une aide.
+:::
+
+::: {#fig-lf-exploitations}
+
+```{=latex}
+\begin{tikzpicture}[x=0.36cm, y=0.62cm]
+  \draw[axe] (0,-0.35) -- (27.5,-0.35); \foreach \v in {0,5,10,15,20,25} {\draw (\v,-0.35) -- (\v,-0.47); \node[etiq, anchor=north] at (\v,-0.47) {$\v\,\%$};}
+  \foreach \y/\v/\t/\n/\c in {8/16.3/{16{,}3}/{moins de 1 ha}/bleuA,7/12.6/{12{,}6}/{1 à 2 ha}/bleuA,6/23.4/{23{,}4}/{2 à 5 ha}/bleuA,5/17.7/{17{,}7}/{5 à 10 ha}/vertA,4/14.0/{14{,}0}/{10 à 20 ha}/vertA,3/8.6/{8{,}6}/{20 à 50 ha}/orangeA,2/1.4/{1{,}4}/{50 à 100 ha}/orangeA,1/0.5/{0{,}5}/{100 ha et plus}/rougeA,0/5.5/{5{,}5}/{hors sol}/grisA} {\fill[\c!45] (0,\y) rectangle (\v,\y+0.68); \draw (0,\y) rectangle (\v,\y+0.68); \node[etiq, anchor=west] at (\v+0.3,\y+0.34) {$\t\,\%$}; \node[etiq, anchor=east] at (-0.4,\y+0.34) {\n};}
+\end{tikzpicture}
+```
+
+Les exploitations agricoles algériennes selon leur surface utile, toutes productions. Source : Recensement général de l'agriculture, 2001, tableau 1, p. 18 ; nos regroupements.
+
+:::
+
+::: {.donnees titre="Un marchand de plus, au Kenya"}
+Lauren Falcao Bergquist et Michael Dinerstein ont étudié soixante marchés de maïs [@BergquistDinerstein2020 ; @JPALKenya]. Ils ont payé de nouveaux commerçants pour qu'ils viennent. Quand l'un d'eux arrivait, le prix baissait d'environ $1\,\%$. Trois commerçants sur dix reconnaissaient s'être mis d'accord sur un prix avec d'autres. Les auteurs estiment leur marge médiane à $39\,\%$.
+
+**Lecture.** Ajouter du monde ne suffit pas, si le monde s'entend. La @fig-lf-protege pose les questions dans cet ordre. **Prudence.** Nous avons lu le résumé de l'article et une fiche, non l'article. La marge vient d'un modèle.
+:::
+
+::: {.donnees titre="Deux mille salles de classe"}
+Po-Hsuan Lin et ses coauteurs ont réuni les résultats de deux mille expériences faites en classe, partout avec les mêmes règles [@LinEtAl2020]. Dans les marchés où chacun annonce des prix à voix haute, les prix et les quantités arrivent vite près de l'équilibre.
+
+**Lecture.** Quelques dizaines d'étudiants font une foule acceptable, quand les règles les obligent à se faire concurrence. **Prudence.** Nous n'avons lu que le résumé. Une salle de classe n'a ni géant ni soirée où s'entendre.
+:::
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Se trouver.** Le petit groupe de la @prp-lf-petits existe. Rien ne dit que ses membres se connaissent. Une foule est aussi un endroit où l'on ne trouve personne.
+
+**Ne plus compter.** Celui qui ne pèse rien n'a plus de raison de se renseigner, de voter, ni de réparer la source du village. Le modèle décrit bien ses achats. Il a peu à dire du reste de sa vie.
+
+**Ce que les géants savent.** On suppose que chacun connaît les biens et les goûts de tous. En pratique, l'un des côtés sait, et l'autre devine. *Économie de l'information* reprend ce point.
+
+**La taille n'est pas donnée.** Pourquoi y a-t-il cent vendeurs et un acheteur, et non le contraire ? Le chapitre part de là, et ne l'explique pas.
+:::
+
+## Sur ordinateur {#sec-lf-numerique}
+
+### Un géant, deux géants, tous les groupes
+
+On n'emploie pas les formules. Chacun des $g$ géants possède $10k$ sacs, face à $g\,k$ petits. On essaie tous les groupes, et l'on retient les bornes de $u$.
+
+```{r}
+#| label: lf-geants
+coeur_geants <- function(g, k) {     # g géants, k petits pour chacun
+  r <- g * k
+  G <- expand.grid(j = 0:g, b = 0:r) # j géants et b petits
+  # condition : j k (10 - u) + b u >= 10 racine(j k b)
+  pente <- G$b - G$j * k
+  seuil <- 10 * sqrt(G$j * k * G$b) - 10 * G$j * k
+  bas <- max(0, (seuil / pente)[pente > 0])
+  haut <- min((seuil / pente)[pente < 0])
+  c(bas = bas, haut = haut)
+}
+round(coeur_geants(1, 100), 2)       # un géant, cent petits
+# attendu : 0 5.01
+round(coeur_geants(2, 50), 2)        # deux géants, cent petits
+# attendu : 4.98 5.01
+round(coeur_geants(100, 1), 2)       # plus de géant du tout
+# attendu : 4.99 5.01
+```
+
+### Des gens tous différents
+
+Voici maintenant des gens tirés au hasard : chacun a ses propres quantités de blé et d'huile, entre $0$ et $10$. Pour chacun, on cherche le moins et le plus que le cœur lui permette. On mesure la largeur moyenne de cet intervalle. Puis on vérifie le @thm-lf-anderson sur un accord du cœur pris au bord.
+
+```{python}
+#| label: lf-differents
+import numpy as np
+from itertools import product
+from scipy.optimize import linprog
+
+rng = np.random.default_rng(2026)
+
+def etude(N):
+    w = rng.uniform(0, 10, (N, 2))         # dotations
+    G = np.array(list(product([0, 1], repeat=N)))[1:]
+    peut = np.sqrt((G @ w[:, 0]) * (G @ w[:, 1]))
+    tout = peut[-1]                        # le groupe de tous
+    def bord(c):                           # un bout du cœur
+        s = linprog(c, A_ub=-G[:-1], b_ub=-peut[:-1],
+                    A_eq=[[1.] * N], b_eq=[tout])
+        return s.x
+    E = np.eye(N)
+    largeur = np.mean([bord(-E[h])[h] - bord(E[h])[h]
+                       for h in range(N)])
+    X, Y = w.sum(0)                        # prix de somme 1
+    p = np.array([Y, X]) / (X + Y)
+    u = bord(E[0])                         # un accord au bord
+    f = np.outer(u / tout, [X, Y])         # chacun sa fraction
+    ecart = np.abs((f - w) @ p).sum()
+    M = np.sort(w, 0)[-2:].sum(0).max()    # deux biens
+    return largeur, ecart, 2 * M
+
+for N in (2, 4, 8, 12):
+    r = np.mean([etude(N) for _ in range(20)], 0)
+    print(N, *r.round(3).tolist())
+# attendu : 2 0.599 0.429 24.664
+# attendu : 4 0.219 0.421 30.737
+# attendu : 8 0.029 0.098 36.01
+# attendu : 12 0.003 0.022 37.41
+```
+
+**Ce que montrent les nombres.** Les bornes calculées en essayant tous les groupes sont celles des propositions. Pour les gens tous différents, chaque ligne donne le nombre de personnes, la largeur moyenne du cœur, la somme des écarts au bord, et la borne $2M$. À douze, il ne reste presque rien à négocier : trois millièmes. C'est plus rapide qu'avec des copies. Entre douze personnes différentes, il y a $4\,095$ groupes, et l'un d'eux a presque toujours les bonnes proportions. La borne du théorème, elle, est toujours respectée, et toujours beaucoup trop grande. Ce sont des tirages au hasard, avec une seule utilité : une illustration, non une preuve.
+
+## Synthèse {#sec-lf-synthese}
+
+La @fig-lf-demonstrations montre l'ordre des démonstrations, et le @tbl-lf-methodes rassemble les méthodes.
+
+::: {#fig-lf-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Shapley et Folkman}\\ (\textit{Mathématiques 3})};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Presque}\\ un équilibre};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Par personne,}\\ presque rien};
+  \node[boite=grisA, text width=37mm, below=of a1] (a2) {\textbf{Un plan qui sépare}\\ (\textit{Mathématiques 3})};
+  \node[boite=bleuA, text width=37mm, below=of b1] (b2) {\textbf{Cœur}\\ = équilibres};
+  \node[boite=bleuA, text width=37mm, below=of c1] (c2) {\textbf{Pareils,}\\ aussi contents};
+  \node[boite=grisA, text width=37mm, below=of a2] (a3) {\textbf{La foule}\\ (chapitre 3)};
+  \node[boite=bleuA, text width=37mm, below=of b2] (b3) {\textbf{Un équilibre}\\ existe toujours};
+  \node[boite=orangeA, text width=37mm, below=of c2] (c3) {\textbf{Petits et grands}\\ groupes};
+  \node[boite=grisA, text width=37mm, below=of a3] (a4) {\textbf{Ce que peut}\\ un groupe (ch. 4)};
+  \node[boite=rougeA, text width=37mm, below=of b3] (b4) {\textbf{Un géant,}\\ deux géants};
+  \node[boite=violetA, text width=37mm, below=of c3] (c4) {\textbf{Ce que rapporte}\\ un mensonge};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a3) -- (b3); \draw[fleche] (a4) -- (b4);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les résultats sans flèche se démontrent directement.
+
+:::
+
+::: {.retenir titre="L'essentiel"}
+- **Un accord du cœur est presque un équilibre** : la somme des écarts ne dépasse pas un nombre qui ne dépend que des plus grosses dotations.
+- **Dans une foule sans fin**, le cœur est exactement l'ensemble des équilibres, et il n'est jamais vide.
+- **La convexité n'y sert plus.** Au lieu de couper un panier, on coupe une sorte de gens.
+- **Un mauvais accord** peut être cassé par un groupe minuscule, ou par presque tout le monde.
+- **Un géant seul** garde son pouvoir, quel que soit le nombre des petits. **Deux géants rivaux** le perdent presque.
+- **Mentir sur ce que l'on possède** rapporte de moins en moins, comme l'inverse du carré du nombre.
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| À combien près d'un équilibre ? | Ajouter les $n$ plus grosses dotations (@cor-lf-tete) | `etude()` |
+| Quel est le cœur d'une foule ? | Chercher l'équilibre (@thm-lf-aumann) | deux divisions |
+| Et si les mélanges déplaisent ? | Rendre les bouts égaux, puis couper la sorte (@exm-lf-moitie) | une proportion |
+| Qui peut casser l'accord ? | Quelques rôles, en petites masses (@prp-lf-petits) | `peut` |
+| Que garde un géant ? | Lui, et tous les autres sauf un (@prp-lf-geant) | `coeur_geants()` |
+| Que rapporte un mensonge ? | Le prix qu'il change (@prp-lf-mentir) | une dérivée |
+
+: Méthodes du chapitre {#tbl-lf-methodes}
+
+::: {.passerelles}
+- **Chapitre 3.** La foule finie, où il restait quelques personnes au milieu.
+- **Chapitre 4.** Les copies, la lampe et la promesse.
+- ***Économie industrielle*.** Les géants, leurs ententes, et ceux qui les surveillent.
+- ***Théorie des jeux*, chapitre 12.** Combien vaut une personne pour les groupes où elle entre.
+- **Chapitre 6.** Combien d'équilibres reste-t-il dans la foule ? Et les prix sautent-ils ?
+:::
+
+**Retour au problème.** *Que devient chacun, quand il ne compte plus ?* Il reçoit ce qu'il apporte, au prix des autres. Il n'a rien à négocier, et presque rien à cacher. À midi, au marché, il reste un cageot à la femme. Elle le vend au prix de son voisin, moins un peu, parce qu'il fait chaud. Le camion est passé vers dix heures. Il a pris tout ce que les hommes du fond avaient apporté, sans demander combien. C'est eux qui avaient demandé.
+
+## Bilan de la deuxième partie {#sec-lf-bilan}
+
+Deux chapitres ont retiré les prix. Le @tbl-lf-bilan dit quand ils reviennent.
+
+```{=latex}
+\needspace{17\baselineskip}
+```
+
+| Situation | Un accord tient-il ? | Est-ce celui des prix ? |
+|:-------------------------------|:---------------------------|:-------------------------------------|
+| Deux personnes (ch. 4) | Oui, beaucoup | Non : tout dépend de la négociation |
+| Des choses qui ne se coupent pas (ch. 4) | Pas toujours | Il peut n'y en avoir aucun |
+| Beaucoup de gens, personne de grand (ch. 4 et 5) | Oui, si les mélanges plaisent | Presque, comme l'inverse du nombre |
+| Une foule sans fin (ch. 5) | Toujours | Exactement |
+| Un bien commun, ou une promesse (ch. 4) | Oui | Non, même à beaucoup |
+| Un géant (ch. 5) | Oui | Non ; deux géants rivaux, presque |
+
+: La partie II en un tableau {#tbl-lf-bilan}
+
+On peut donc se passer des prix pour **penser** un marché. On les retrouve à la fin, quand chacun peut partir et que personne n'est irremplaçable. Les prix ne sont alors l'idée de personne. Ils sont la trace de tous les refus possibles.
+
+Mais on a parlé **des** équilibres, au pluriel. Combien y en a-t-il ? Un seul, trois, une infinité ? Et si l'on bouge une donnée, le bon suit-il ? La partie III pose ces questions, et les réponses ne sont pas toutes agréables.
+
+## Questions de compréhension {#sec-lf-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Dans une grande foule, tout accord du cœur est proche d'un équilibre. »
+
+*Réponse.* Vrai, si personne n'est grand. Avec un géant, la borne ne dit rien (@exm-lf-muet).
+
+**Question 2.** « Le @thm-lf-anderson prouve que le cœur n'est pas vide. »
+
+*Réponse.* Faux. Il part d'un accord du cœur. À trois, des gens qui n'aiment pas mélanger n'en ont aucun.
+
+**Question 3.** « Dans une économie de masse, deux personnes pareilles ont le même panier. »
+
+*Réponse.* Faux. Elles ont la même utilité. Dans l'@exm-lf-moitie, l'une a tout le blé, l'autre toute l'huile.
+
+**Question 4.** « Pour casser un mauvais accord, il faut une majorité. »
+
+*Réponse.* Faux. Dans une foule sans fin, un groupe aussi petit que l'on veut suffit (@prp-lf-petits).
+
+**Question 5.** « Deux géants partagent le pouvoir d'un seul. »
+
+*Réponse.* Faux, s'ils sont rivaux : le cœur se referme presque sur l'équilibre (@exm-lf-deux). Vrai, s'ils s'entendent.
+
+**Question 6.** « Le seul qui gagne au mensonge est le menteur. »
+
+*Réponse.* Faux. Ceux qui vendent le même bien y gagnent aussi, et davantage (@exr-lf-23).
+
+## Exercices corrigés {#sec-lf-exercices}
+
+Tous les nombres sont fictifs, sauf mention d'une source. « L'exemple principal » est celui de l'@exm-lf-ecart : A a $10$ sacs, B $10$ litres, et tous deux l'utilité $\sqrt{x\,y}$. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Presque un équilibre
+
+::: {#exr-lf-01}
+## Faire la somme
+
+Dans l'exemple principal, il y a deux A et deux B. L'accord donne $(4{,}5 ; 4{,}5)$ à chaque A et $(5{,}5 ; 5{,}5)$ à chaque B. Calculer $M$, la somme des écarts et celle des regrets aux prix $\left(\frac12 ; \frac12\right)$. Le @thm-lf-anderson est-il respecté ?
+:::
+
+**Solution.** Deux personnes possèdent au plus $20$ sacs : $M = 20$. Les écarts valent $0{,}5$ chacun, soit $2$ en tout, contre $2M = 40$. Les regrets valent $0{,}5$ pour chaque A et $0$ pour chaque B, soit $1$, contre $20$. Oui, très largement.
+
+::: {#exr-lf-02}
+## De mauvais prix
+
+Même accord. Calculer la somme des écarts aux prix $(1 ; 0)$. Que dit exactement le théorème sur les prix ?
+:::
+
+**Solution.** Seul le blé compte. A apporte $10$ et reçoit $4{,}5$ : écart $5{,}5$. B apporte $0$ et reçoit $5{,}5$ : écart $5{,}5$. Total : $22$, onze fois plus. Le théorème dit qu'il **existe** de bons prix, et non que tous conviennent.
+
+::: {#exr-lf-03}
+## Dix mille vendeurs
+
+$10\,000$ personnes échangent quatre biens. Personne n'en possède plus de $25$ unités d'un seul. Borner l'écart moyen. Combien faudrait-il de gens pour diviser cette borne par dix ?
+:::
+
+**Solution.** $M \le 4 \times 25 = 100$, et l'écart moyen est au plus $\frac{200}{10\,000} = 0{,}02$. Il en faudrait dix fois plus : la borne diminue comme l'inverse du nombre.
+
+::: {#exr-lf-04}
+## Un gros au milieu des petits
+
+Mille personnes échangent deux biens. Personne n'a plus de $10$ unités d'un bien, sauf une, qui a $500$ sacs. Borner l'écart moyen. Et si ses $500$ sacs étaient partagés entre $50$ héritiers, qui n'avaient rien d'autre ?
+:::
+
+**Solution.** $M \le 500 + 10 = 510$, et l'écart moyen est au plus $1{,}02$. Avec les héritiers, chacun a $10$ sacs, il y a $1\,049$ personnes, et $M \le 20$ : l'écart moyen est au plus $\frac{40}{1\,049} = 0{,}038$. Rien n'a changé dans les greniers. Seul le nombre de clés a changé.
+
+::: {#exr-lf-05}
+## Où sert « un peu plus de tout »
+
+Dans la preuve du @thm-lf-anderson, dire où l'on emploie que chacun préfère un peu plus de tous les biens. Que devient la borne sur les regrets sans cette hypothèse ? Et celle sur les écarts ?
+:::
+
+**Solution.** Au dernier paragraphe seulement, pour dire que l'on trouve des paniers préférés au prix de $f^h$, à très peu près. La borne sur les regrets reste vraie sans elle. Celle sur les écarts tombe : quelqu'un que rien ne satisfait davantage peut recevoir moins qu'il n'apporte, et ne rien regretter.
+
+### En masses
+
+::: {#exr-lf-06}
+## Trois sortes
+
+$20\,\%$ des gens ont $(5 ; 0)$, $50\,\%$ ont $(0 ; 8)$ et $30\,\%$ ont $(10 ; 10)$. Tous ont l'utilité $\sqrt{x\,y}$. Trouver l'équilibre et les trois utilités.
+:::
+
+**Solution.** Par tête, il y a $0{,}2 \times 5 + 0{,}3 \times 10 = 4$ sacs, et $0{,}5 \times 8 + 0{,}3 \times 10 = 7$ litres. Les deux totaux ont la même valeur : l'huile vaut $1$, le blé $\frac74$. Les revenus sont $8{,}75$, $8$ et $27{,}5$. Avec le revenu $m$, on prend $\frac{m}{3{,}5}$ sacs et $\frac m2$ litres, soit une utilité $\frac m{2\sqrt{1{,}75}} = \frac m{2{,}646}$ : $3{,}31$, $3{,}02$ et $10{,}39$. Vérification : $0{,}2 \times 8{,}75 + 0{,}5 \times 8 + 0{,}3 \times 27{,}5 = 14$, qui est bien $\frac74 \times 4 + 7$.
+
+::: {#exr-lf-07}
+## Un seul point, sans prix
+
+Dans l'@exm-lf-six, un groupe de masse $a$ de A et $b$ de B peut atteindre $F(a, b) = 10\sqrt{a\,b}$. Montrer, sans parler de prix, que tout accord du cœur donne $4{,}08$ à chaque A et $6{,}12$ à chaque B.
+:::
+
+**Solution.** Prenons un morceau de A qui reçoit $u$, et retirons-en une petite masse $\varepsilon$. Les autres ne doivent pas bloquer : $F(0{,}6 ; 0{,}4) - \varepsilon\,u \ge F(0{,}6 - \varepsilon ; 0{,}4)$. Donc $u$ ne dépasse pas la dérivée $F_a = 5\sqrt{\frac ba} = 4{,}08$, à la limite. De même, un B reçoit au plus $F_b = 5\sqrt{\frac ab} = 6{,}12$. Or $0{,}6 \times 4{,}08 + 0{,}4 \times 6{,}12 = 4{,}90$, qui est tout ce que l'on peut atteindre. Chacun reçoit donc exactement son maximum. Chacun est payé de ce que l'on perdrait sans lui.
+
+::: {#exr-lf-08}
+## Combien de morceaux ?
+
+Dans la preuve du @thm-lf-existe, une sorte est coupée en au plus $n + 1$ morceaux. Montrer que $n$ suffisent.
+:::
+
+**Solution.** Chacun aime chaque bien, donc dépense tout. Tous les paniers $x_{ij}$ coûtent le même revenu : ils sont dans le plan $p \cdot x = p \cdot \omega^i$, qui a une dimension de moins. Carathéodory, dans ce plan, donne $(n - 1) + 1 = n$ paniers. Avec deux biens, une sorte se coupe en deux au plus.
+
+::: {#exr-lf-09}
+## Bien choisir son monde
+
+Exemple principal, moitié de A, moitié de B. L'accord donne $4{,}5$ à chaque A et $5{,}5$ à chaque B. Un groupe de trois A pour deux B bloque-t-il ? Et quatre A pour trois B ? À partir de quelle proportion bloque-t-on ?
+:::
+
+**Solution.** *Trois pour deux* : $3 \times 4{,}5 + 2 \times 5{,}5 = 24{,}5$, contre $10\sqrt6 = 24{,}495$. Non, de très peu. *Quatre pour trois* : $18 + 16{,}5 = 34{,}5$, contre $10\sqrt{12} = 34{,}64$. Oui. Soit $\sigma = \sqrt{\frac ba}$. D'après la @prp-al-bornes, on bloque si $4{,}5 < \frac{10\,\sigma}{1 + \sigma}$, soit $\sigma > \frac{4{,}5}{5{,}5} = 0{,}818$, et $\frac ba > 0{,}669$, sans atteindre $1$.
+
+::: {#exr-lf-10}
+## Des paniers de travers
+
+Moitié de A, moitié de B. Chaque A reçoit $(5 ; 5)$. Une moitié des B reçoit $(7 ; 3)$, l'autre $(3 ; 7)$. Est-ce un accord ? Trouver un groupe qui bloque, aussi petit que l'on veut.
+:::
+
+**Solution.** Par tête, on distribue $0{,}5 \times 5 + 0{,}25 \times 7 + 0{,}25 \times 3 = 5$ sacs, et autant de litres : oui. Un B a l'utilité $\sqrt{21} = 4{,}58$. Un A et un B peuvent atteindre $10$ ensemble, et n'ont que $9{,}58$. Une masse $\varepsilon$ de A et autant de B bloquent.
+
+### Le cœur, et rien d'autre
+
+::: {#exr-lf-11}
+## Tout d'un, avec d'autres dotations
+
+Tous possèdent $(12 ; 8)$ et ont l'utilité $x^2 + y^2$. Trouver l'équilibre, et la part de ceux qui prennent le blé.
+:::
+
+**Solution.** Il faut que les deux bouts se valent, donc que les prix soient égaux. Le revenu achète $20$ sacs ou $20$ litres. Il y a $12$ sacs par tête : $\frac{12}{20} = 60\,\%$ des gens prennent le blé, et $40\,\%$ l'huile. Il y a bien $0{,}4 \times 20 = 8$ litres.
+
+::: {#exr-lf-12}
+## Le nombre ne répare pas tout
+
+Une moitié des gens possède $(10 ; 10)$ et ne veut que de l'huile. L'autre possède $(10 ; 0)$ et a l'utilité $x + 2\sqrt y$. Montrer qu'il n'y a pas d'équilibre, mais que donner $(0 ; 10)$ aux premiers et $(20 ; 0)$ aux seconds est dans le cœur. Quelle hypothèse du @thm-lf-aumann manque ?
+:::
+
+**Solution.** *Pas d'équilibre.* C'est le calcul du chapitre 1, par personne. Si le blé a un prix positif, les premiers vendent leur blé et veulent plus que toute l'huile. S'il est gratuit, les seconds en veulent sans limite. *Dans le cœur.* Pour gagner, un membre de la première sorte veut plus de $10$ litres. Un groupe n'a que $10$ litres par membre de cette sorte : c'est impossible. Les seconds, entre eux, n'ont que $10$ sacs chacun, contre $20$. *L'hypothèse.* Les seconds n'ont pas un peu de tout, et les premiers n'aiment pas le blé. Un revenu nul reste nul, aussi nombreux que l'on soit.
+
+::: {#exr-lf-13}
+## Où sont passées les fractions ?
+
+Dans la preuve du @thm-al-ds, on remplaçait des poids par des entiers. Dire ce qui les remplace dans celle du @thm-lf-aumann, et ce que l'on y gagne.
+:::
+
+**Solution.** Une masse $\varepsilon\,\alpha_k$ remplace le nombre $a_t$. Toute masse est permise, donc on n'arrondit pas. On y gagne trois choses. Il n'y a plus à réduire un peu les échanges. On n'a plus besoin de goûts convexes, car deux personnes d'une même sorte peuvent faire des échanges différents. Et l'on conclut pour **une** économie, au lieu d'une suite.
+
+::: {#exr-lf-14}
+## Le manteau à six
+
+Dans l'@exm-lf-couturieres, un manteau demande maintenant $6$ mètres, donc trois couturières, et rapporte $18$. Quel est le cœur ?
+:::
+
+**Solution.** Par tête, il y a un tiers de manteau, soit $6$. Si un morceau recevait moins de $6$ chacune, ses membres se mettraient trois par trois. Toutes ont donc $6$. La taille de l'atelier ne compte pas, pourvu que la foule puisse en former beaucoup.
+
+### Petits et grands groupes
+
+::: {#exr-lf-15}
+## Un dixième de la foule
+
+Dans l'@exm-lf-tailles, trouver un groupe de masse $10\,\%$ qui bloque. Vérifier.
+:::
+
+**Solution.** Par exemple $0{,}0505$ de A et $0{,}0495$ de B. Ils reçoivent $0{,}0505 \times 4{,}9 + 0{,}0495 \times 5{,}1 = 0{,}49990$, et peuvent $10\sqrt{0{,}0505 \times 0{,}0495} = 0{,}49997$. Ils bloquent.
+
+::: {#exr-lf-16}
+## Grossir un groupe
+
+Un groupe $S$ de masse $0{,}2$ bloque un accord. Construire un groupe de masse $0{,}8$ qui bloque. Quelle fraction de la foule y garde son panier ?
+:::
+
+**Solution.** D'après la @prp-lf-grands, on cherche $\theta$ tel que $0{,}2\,\theta + 1 - \theta = 0{,}8$, soit $\theta = 0{,}25$. On réunit un quart de $S$, avec ses nouveaux paniers, et trois quarts de toute la foule, avec les anciens. Ces trois quarts reçoivent un petit cadeau du premier quart. $75\,\%$ de la foule suit donc un mouvement que $5\,\%$ ont fabriqué.
+
+::: {#exr-lf-17}
+## Pourquoi pas tout le monde ?
+
+Dans une économie de masse, un accord n'est pas un équilibre, mais il ne gaspille rien : on ne peut pas améliorer le sort de tous. Le groupe de masse $1$ bloque-t-il ? Où la preuve de la @prp-lf-grands s'arrête-t-elle ?
+:::
+
+**Solution.** Non, par hypothèse. Dans la preuve, la masse vaut $1$ seulement si $\theta = 0$ : il ne reste alors personne de $S$ pour faire le cadeau. Tout le monde peut être d'accord pour partir, sauf quand il faut que ce soit vraiment tout le monde.
+
+::: {#exr-lf-18}
+## La ronde à quatre
+
+Reprendre l'@exm-lf-ronde avec quatre sortes de gens et quatre biens. Combien de rôles faut-il ? Que permet la @prp-lf-petits ?
+:::
+
+**Solution.** Chacun ne désire que le bien du suivant. Un groupe à qui manque une sorte a quelqu'un qui ne peut rien recevoir de ce qu'il veut, et qui reste à zéro. Il faut donc les quatre. La proposition permet cinq rôles : elle est vraie, et presque atteinte.
+
+### Les géants
+
+::: {#exr-lf-19}
+## Le géant est généreux
+
+Un géant a $100$ sacs, dix petits ont $10$ litres chacun. L'accord donne $1$ à chaque petit. Est-il dans le cœur ? Et $5{,}2$ ? Qui bloque alors ?
+:::
+
+**Solution.** La borne est $\frac{10}{1 + \sqrt{0{,}9}} = 5{,}13$. Avec $u = 1$, oui : le géant a $90$, et les petits ne peuvent rien sans lui. Avec $u = 5{,}2$, non : le géant a $100 - 52 = 48$. Avec neuf petits, il peut $10\sqrt{90} = 94{,}87$, et le groupe n'a que $48 + 46{,}8 = 94{,}8$. C'est le géant qui s'en va, en laissant un petit derrière lui.
+
+::: {#exr-lf-20}
+## Trois géants
+
+Trois géants ont $20$ sacs chacun, et six petits $10$ litres chacun. Les géants sont traités pareil, les petits aussi. Montrer que le cœur va de $4{,}72$ à $5{,}23$. Quel groupe donne la borne du bas ?
+:::
+
+**Solution.** Un géant a $2\,(10 - u)$. Un groupe de $j$ géants et $b$ petits peut $10\sqrt{2j\,b}$. Si $b > 2j$, la condition est $u \ge \frac{10}{1 + \sqrt{b/(2j)}}$. Le plus petit rapport supérieur à $1$, avec $b \le 6$, est $\frac54$ : deux géants et cinq petits, soit $u \ge \frac{10}{1 + \sqrt{1{,}25}} = 4{,}72$. Si $b < 2j$, on veut le plus grand rapport inférieur à $1$ : $\frac56$, soit $u \le \frac{10}{1 + \sqrt{5/6}} = 5{,}23$. À trois, les géants se surveillent encore mieux.
+
+::: {#exr-lf-21}
+## Ce que vaut une entente
+
+Dans l'@exm-lf-deux, entre quelles valeurs l'utilité de chaque géant varie-t-elle, s'ils sont rivaux ? Et s'ils s'entendent, en partageant à parts égales ?
+:::
+
+**Solution.** Un géant a $50\,(10 - u)$. *Rivaux* : $u$ va de $4{,}975$ à $5{,}013$, donc un géant a entre $249{,}4$ et $251{,}2$. *Alliés* : $u$ peut descendre à $0$, et chacun peut espérer jusqu'à $500$. L'entente peut doubler leur part. On comprend qu'il faille des lois pour l'empêcher, et des lampes allumées tard pour la conclure.
+
+### Mentir
+
+::: {#exr-lf-22}
+## À trois copies
+
+Dans l'exemple principal copié trois fois, combien de sacs un A a-t-il intérêt à cacher ? Que gagne-t-il ?
+:::
+
+**Solution.** $h^* = \frac{10}{3 + \sqrt8} = 1{,}72$. L'utilité est $\sqrt{5 \times 3 \times 1{,}716} = 5{,}07$ : un gain de $1{,}5\,\%$.
+
+::: {#exr-lf-23}
+## Qui profite du mensonge ?
+
+Dans l'exemple principal copié deux fois, un A cache $2{,}68$ sacs. Calculer le prix du blé, puis l'utilité de l'autre A et celle d'un B. Commenter.
+:::
+
+**Solution.** On déclare $17{,}32$ sacs pour $20$ litres : le blé vaut $1{,}155$. *L'autre A* a le revenu $11{,}55$ et prend $(5 ; 5{,}77)$ : utilité $5{,}37$. *Un B* a le revenu $10$ et prend $(4{,}33 ; 5)$ : utilité $4{,}65$. Le menteur a $5{,}18$. Son voisin honnête gagne **plus** que lui : il profite du prix sans rien cacher. Celui qui organise la rareté préférerait qu'un autre s'en charge.
+
+### Tout ensemble
+
+::: {#exr-lf-24}
+## Synthèse : la palmeraie et l'acheteur
+
+Cent producteurs possèdent chacun $12$ caisses de dattes. En face, il y a $1\,200$ litres de lait. Tous ont l'utilité $\sqrt{\text{dattes} \times \text{lait}}$. Les nombres sont fictifs. $u$ est l'utilité d'un producteur, la même pour tous.
+
+1. Le lait appartient à cent éleveurs, à parts égales, traités pareil. Quel est l'équilibre ? Quel est le cœur ?
+2. Le lait appartient à un seul acheteur. Quel est le cœur ?
+3. Il appartient à deux acheteurs, à parts égales, traités pareil. Quel est le cœur ? Et s'ils s'entendent ?
+4. Face à l'acheteur unique, les producteurs fondent une coopérative et jurent de ne pas se séparer. Que devient le cœur ?
+5. L'État fixe un accord où chaque producteur a $7$. Combien reste-t-il à l'acheteur ? Montrer que cet accord n'est pas dans le cœur. Qui voudrait partir, et avec qui ?
+6. Qu'est-ce qui peut faire tenir un tel accord ?
+:::
+
+**Solution.** Un groupe qui possède $X$ caisses et $Y$ litres peut atteindre $\sqrt{X\,Y}$ en tout. Tous réunis : $1\,200$.
+
+*1.* L'équilibre donne $6$ à chacun. D'après la @prp-al-bornes, avec $12$ au lieu de $10$ et cent copies, le cœur va de $\frac{12\sqrt{0{,}99}}{1 + \sqrt{0{,}99}} = 5{,}98$ à $6{,}02$.
+
+*2.* C'est la @prp-lf-geant : de $0$ à $\frac{12}{1 + \sqrt{0{,}99}} = 6{,}02$.
+
+*3.* C'est la @prp-lf-deux, avec $k = 50$ : de $\frac{12}{1 + \sqrt{1{,}02}} = 5{,}97$ à $6{,}02$. S'ils s'entendent, on revient à la question 2.
+
+*4.* Il ne reste que deux personnes : la coopérative et l'acheteur. Seule, chacune n'a rien. Tout partage tient : $u$ va de $0$ à $12$.
+
+*5.* Il reste $1\,200 - 700 = 500$ à l'acheteur. Avec quatre-vingt-dix-neuf producteurs, il peut atteindre $12\sqrt{100 \times 99} = 1\,193{,}98$. S'il leur laisse $7$ chacun, soit $693$, il garde $500{,}98$. Il peut donc donner un peu plus à tous les quatre-vingt-dix-neuf, et gagner lui-même. Ce groupe bloque. C'est l'acheteur qui voudrait partir, en laissant un producteur sur le bord de la route.
+
+*6.* Une règle qui lui interdit de choisir. S'il doit prendre **tout** ce qu'on lui apporte, au prix fixé, le groupe des quatre-vingt-dix-neuf n'est plus permis. La coopérative de la question 4 a le même effet, par l'autre côté.
+
+::: {#fig-lf-palmeraie}
+
+```{=latex}
+\begin{tikzpicture}[x=0.8cm, y=0.92cm]
+  \draw[axe] (0,-0.5) -- (12.7,-0.5) node[below left=5mm and -5mm, etiq] {utilité d'un producteur, $u$}; \foreach \v in {0,2,4,6,8,10,12} {\draw (\v,-0.5) -- (\v,-0.62); \node[etiq, anchor=north] at (\v,-0.62) {$\v$};}
+  \fill[vertA] (6,3) circle (3pt); \node[etiq, anchor=west] at (7.15,2.95) {de $5{,}98$ à $6{,}02$}; \draw[line width=5pt, rougeA!65] (0,2) -- (6.015,2); \fill[bleuA] (6,1) circle (3pt); \node[etiq, anchor=west] at (7.15,1) {de $5{,}97$ à $6{,}02$}; \draw[line width=5pt, violetA!65] (0,0) -- (12,0);
+  \draw[dashed] (6,-0.5) -- (6,3.5) node[above, etiq] {équilibre}; \draw[dashed, orangeA] (7,-0.5) -- (7,3.5) node[above right=0mm and -1mm, etiq, text=orangeA] {prix de l'État};
+  \node[etiq, anchor=east] at (-0.15,3) {cent éleveurs}; \node[etiq, anchor=east] at (-0.15,2) {un acheteur}; \node[etiq, anchor=east] at (-0.15,1) {deux acheteurs rivaux}; \node[etiq, anchor=east] at (-0.15,0) {un acheteur, une coopérative};
+\end{tikzpicture}
+```
+
+Le cœur, vu par un producteur. L'accord de l'État sort de l'intervalle, sauf si les producteurs sont unis. Les nombres sont fictifs.
+
+:::
+
+**Interprétation.** Un prix de soutien n'est pas un prix de marché mal calculé. C'est un accord que l'une des parties refuserait si elle le pouvait. Il tient par une obligation, comme celle d'acheter tout, ou par une union, comme la coopérative. Ce n'est ni une critique ni un éloge. Le cœur dit ce qui tient **tout seul** ; beaucoup de choses utiles ne tiennent pas toutes seules.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-lf-25}
+## Six cents personnes
+
+Six cents personnes échangent trois biens, et personne n'en a plus de $4$ unités. Borner l'écart moyen.
+:::
+
+*Réponse.* $\frac{2 \times 12}{600} = 0{,}04$.
+
+::: {#exr-lf-26}
+## Un quart contre trois
+
+Un quart des gens a $10$ sacs, trois quarts $10$ litres, avec l'utilité $\sqrt{x\,y}$. Que donne le cœur à chacun ?
+:::
+
+*Réponse.* $8{,}66$ à qui a du blé, $2{,}89$ à qui a de l'huile.
+
+::: {#exr-lf-27}
+## Six et quatorze
+
+Tous possèdent $(6 ; 14)$, avec l'utilité $x^2 + y^2$. Quelle part prend le blé ?
+:::
+
+*Réponse.* $30\,\%$.
+
+::: {#exr-lf-28}
+## Réduire un groupe
+
+Un groupe de masse $20\,\%$ bloque. Par combien multiplier ses masses pour qu'un groupe de $5\,\%$ bloque ?
+:::
+
+*Réponse.* $0{,}25$.
+
+::: {#exr-lf-29}
+## Presque tous
+
+Un groupe de masse $0{,}5$ bloque. Quel $\theta$ donne un groupe de masse $0{,}9$ ?
+:::
+
+*Réponse.* $0{,}2$.
+
+::: {#exr-lf-30}
+## Un géant et quatre petits
+
+Dans la @prp-lf-geant, que peut espérer au plus un petit si $r = 4$ ?
+:::
+
+*Réponse.* $5{,}36$.
+
+::: {#exr-lf-31}
+## Deux géants et quatre petits
+
+Et avec deux géants, quel est le cœur, si chaque côté est traité pareil ?
+:::
+
+*Réponse.* De $4{,}49$ à $5{,}36$.
+
+::: {#exr-lf-32}
+## Mille petits, deux géants
+
+Que donne `coeur_geants(2, 500)`, à trois décimales ?
+:::
+
+*Réponse.* $4{,}998$ et $5{,}001$.
