@@ -63,3 +63,5 @@ c('syn0',duo(4,4)[:3],[1,2,2],.001)
 s=root(lambda q:exc(np.array([1,np.exp(q[0]),np.exp(q[1])]),W,D1)[1:],[0,-1]).x; P=np.array([1,*np.exp(s)]); X=[dem(P,P@W[h],D1[h]) for h in range(3)]; print('synthese',P,np.round(X,3),exc(P,W,D1))
 print('irr syn',irr(W,D0),irr(W,D1)); print(ok,'bons,',ko,'ecarts')
 c('ex28',[duo(2,50)[0],2**5-2,2**20-2],[5,30,1048574],.01); c('ile',[8*.289,4/(1+1/.65+1/.289),2.6*.65/1.65,80/5],[2.31,.67,1.02,16],.006); print(ok,'bons,',ko,'ecarts')
+R=lambda W,D:lie(W,D)==irr(W,D) and irr(W,D)   # exercice 1.15 : les reparations
+K=[(0,),(1,2),(2,0)]; c('repare',[R([[1,0,0],[.1,1,0],[0,0,1]],K),R(np.eye(3),[(0,2),(1,2),(2,0,1)]),R(np.eye(3),[(0,),(1,2),(2,0,1)]),R(np.eye(3),[(0,2),(1,2),(2,0)])],[1,1,0,0]); print(ok,'bons,',ko,'ecarts')
