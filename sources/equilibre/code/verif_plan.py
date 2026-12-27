@@ -15,11 +15,9 @@ assert all(exc(p,0)>0 for p in np.geomspace(1e-9,1e6,400))
 for n,v in((1,10),(2,0),(3,10),(100,0),(101,10)): c('melange',min(abs(20*k-10*n) for k in range(n+1)),v)
 for p in(.5,.9,1.1,2): assert (10+10/p)**2!=(10*p+10)**2      # hors du prix 1, tous choisissent le meme bien
 c('par tete',10/101,.1,.002)
-# ch4-5 : r copies, (10,0) et (0,10), u=xy : borne du coeur, par recherche sur toutes les coalitions
-def borne(r):
-    f=lambda t:max([max(0,(10*a-b*(10-t)))*b*t/a**2 for a in range(1,r+1) for b in range(1,r+1) if a!=b])-t*t
-    return brentq(f,1e-6,4.99999)
-for r,v in((2,3.33),(3,4),(10,4.74),(100,4.97)): c('coeur',borne(r),v)
+# ch4-5 : r copies, (10,0) et (0,10), u=xy : un groupe (a,b) atteint a*U+b*W=10 racine(ab) ; borne basse du coeur
+def borne(r): return max(10*(s:=(b/a)**.5)/(1+s) for a in range(1,r+1) for b in range(a))
+for r,v in((2,4.14),(3,4.49),(10,4.87),(100,4.99)): c('coeur',borne(r),v)
 # ch6 : exemple 9 de Mathematiques 3 ; r(t^3-1)=t(t-1) ; trois equilibres si r<1/3
 r=np.sort(np.roots([2/7,-1,1,-2/7]).real)
 for a,b in zip(r,(.5,1,2)): c('trois',a,b,1e-6)
