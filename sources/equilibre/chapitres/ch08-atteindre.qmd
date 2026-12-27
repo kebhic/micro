@@ -1,0 +1,1303 @@
+# Atteindre {#sec-at}
+
+```{r}
+#| label: at-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Le vendredi, au marché aux bestiaux, il y avait un homme sur une caisse. Il criait un prix. Des mains se levaient, d'un côté pour vendre, de l'autre pour acheter. Il comptait, il corrigeait, il criait encore. Personne n'avait le droit de toper avant qu'il descende.
+
+Quand il descendait, c'était fini en dix minutes.
+
+Un vendredi, il n'est pas venu. On a attendu un peu. Puis quelqu'un a retourné la caisse, et s'est assis dessus.
+
+::: {.enonce titre="Le problème du chapitre"}
+Qui trouve les bons prix ?
+:::
+
+On sait que l'équilibre existe, combien il y en a, et comment ils bougent. On n'a jamais dit comment on y va. L'idée la plus simple est celle du crieur : monter le prix de ce qui manque. Elle marche avec deux biens, et dans quelques autres cas. Avec trois biens, elle peut tourner sans fin, ou fuir l'équilibre. Une autre méthode arrive presque toujours. Mais elle demande de savoir tant de choses que l'on se demande qui les lui dirait. La @fig-at-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, corollaire ou théorème est démontré. On emprunte à *Mathématiques 3* les résultats sur la stabilité (théorèmes 10.3, 10.5 et 10.6), et au chapitre 6 la preuve du @thm-co-impair, avec les deux résultats de mathématiques qu'elle admet.
+
+**Outils mathématiques.** Le signe d'une fonction ; une distance qui diminue ; une exponentielle ; un tableau de nombres et sa trace, qui est la somme de ses valeurs propres.
+
+**Lettres.** Comme au chapitre 6, le bien $n$ a le prix $1$, $q$ est la liste des $n - 1$ autres prix, et $\hat z(q)$ celle des demandes excédentaires de ces biens : ce qui **manque**, ou ce qui reste si le nombre est négatif. $J = D\hat z(q)$ est le tableau de leurs dérivées. La lettre $u$ est le temps du crieur. Avec deux biens, on écrit $P$ pour le prix.
+
+**Ce que l'on suppose connu.** Le chapitre 6 : économie lisse, équilibre régulier, indice, et l'exemple principal. L'exemple de Scarf et le tâtonnement de tous les prix ont été étudiés dans *Mathématiques 3*, chapitre 10 ; on les rappelle sans refaire les preuves.
+
+::: {#fig-at-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-at-crieur} Le crieur}};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-at-raison} Quand}\\ il a raison};
+  \node[boite=orangeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-at-vite} Quand il va}\\ trop vite};
+  \node[boite=bleuA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-at-newton} Corriger tout}\\ à la fois};
+  \node[boite=bleuA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-at-courbe} Suivre}\\ une courbe};
+  \node[boite=rougeA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-at-savoir} Ce qu'il}\\ faut savoir};
+  \node[boite=violetA, text width=36mm, below=of f] (g) {\textbf{\ref*{sec-at-avant} Échanger}\\ avant};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1874" lieu="Lausanne"}
+Léon Walras décrit un marché qui cherche ses prix à tâtons [@Walras1874]. D'après Guido Lorenzoni et Iván Werning, il ne parle pas d'un crieur central : ce personnage est venu après lui [@LorenzoniWerning2026].
+:::
+
+::: {.jalon an="1945" lieu="dans The American Economic Review"}
+Friedrich Hayek demande qui peut réunir ce que chacun sait de son côté [@Hayek1945].
+:::
+
+::: {.jalon an="1958" lieu="dans Econometrica"}
+Kenneth Arrow et Leonid Hurwicz étudient les cas où le tâtonnement arrive. H. D. Block les rejoint l'année suivante [@ArrowHurwicz1958 ; @ArrowBlockHurwicz1959].
+:::
+
+::: {.jalon an="1960" lieu="dans l'International Economic Review"}
+Herbert Scarf donne des économies où il n'arrive pas [@Scarf1960].
+:::
+
+::: {.jalon an="1962" lieu="dans Econometrica"}
+Frank Hahn et Takashi Negishi étudient ce qui se passe quand on échange avant d'avoir trouvé les bons prix [@HahnNegishi1962].
+:::
+
+::: {.jalon an="1976" lieu="dans le Journal of Mathematical Economics"}
+Stephen Smale propose une méthode qui converge, fondée sur celle de Newton [@Smale1976].
+:::
+
+::: {.jalon an="1978" lieu="dans Econometrica"}
+Donald Saari et Carl Simon montrent qu'aucune méthode qui converge ne peut se contenter de beaucoup moins d'information [@SaariSimon1978]. En 1985, Saari étend le constat aux méthodes qui avancent pas à pas [@Saari1985].
+:::
+
+::: {.jalon an="2004" lieu="Pasadena"}
+Christopher Anderson, Charles Plott, Ken-Ichi Shimomura et Sander Granat font jouer l'exemple de Scarf à de vraies personnes [@AndersonEtAl2004].
+:::
+
+::: {.sources}
+Ces textes sont cités d'après leur notice et, quand il existe, leur résumé ; nous ne les avons pas lus en entier. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Le crieur {#sec-at-crieur}
+
+::: {#def-at-crieur}
+## Le crieur
+
+Le **crieur** annonce des prix, compte ce qui manque, et corrige : $q' = \hat z(q)$. Le prix d'un bien monte quand il manque, baisse quand il en reste. Personne n'échange avant la fin. On dit aussi **tâtonnement**.
+:::
+
+::: {#def-at-stable}
+## Équilibre stable, bassin
+
+Un équilibre est **stable** pour une façon de corriger les prix si, partant assez près de lui, on reste près de lui et l'on tend vers lui. Son **bassin** est l'ensemble des départs qui mènent à lui. Un équilibre est **instable** s'il existe des départs, aussi proches de lui que l'on veut, qui s'en éloignent jusqu'à une distance fixe.
+:::
+
+Avec deux biens, le crieur ne se trompe jamais tout à fait.
+
+::: {#prp-at-deux}
+## Avec deux biens, on arrive
+
+Dans une économie lisse et régulière à deux biens, le crieur arrive à un équilibre, quel que soit le prix de départ. Un équilibre est stable si et seulement si son indice est $+1$. Les équilibres d'indice $-1$ séparent les bassins.
+:::
+
+::: {.proof}
+Près de zéro, le blé presque gratuit manque : $\hat z > 0$. À un prix très grand, c'est l'huile qui manque, et le blé reste : $\hat z < 0$. Entre deux équilibres voisins, $\hat z$ garde un signe. Le prix y va donc toujours dans le même sens, sans pouvoir franchir un équilibre. Il converge, et sa limite annule $\hat z$ (*Mathématiques 3*, théorème 10.3) : c'est l'équilibre voisin vers lequel il marchait.
+
+À un équilibre d'indice $+1$, $\hat z$ descend : positive avant, négative après. Des deux côtés, on marche vers lui. À un équilibre d'indice $-1$, elle monte, et des deux côtés on s'en éloigne.
+:::
+
+::: {#exm-at-bassins}
+## Où va-t-on ?
+
+Dans l'exemple principal du chapitre 6, avec $r = s = \frac27$, les équilibres sont $P = \frac18$, $1$ et $8$. Où mène le crieur, à partir de $0{,}02$, de $0{,}9$, de $1{,}1$ et de $20$ ?
+:::
+
+**Résolution.** Avec $P = t^3$, la demande excédentaire de blé est $\hat z = \frac r{t^3} - \frac1{t^2} + \frac1t - s = -\frac27 \cdot \frac{\left(t - \frac12\right)(t - 1)(t - 2)}{t^3}$. Elle est positive avant $\frac18$, négative jusqu'à $1$, positive jusqu'à $8$, puis négative.
+
+| Départ | après $10$ | après $100$ | après $500$ | arrivée |
+|--:|--:|--:|--:|--:|
+| $0{,}02$ | $0{,}125$ | $0{,}125$ | $0{,}125$ | $\frac18$ |
+| $0{,}9$ | $0{,}827$ | $0{,}125$ | $0{,}125$ | $\frac18$ |
+| $1{,}1$ | $1{,}15$ | $2{,}66$ | $7{,}17$ | $8$ |
+| $20$ | $19{,}6$ | $16{,}6$ | $9{,}77$ | $8$ |
+
+**Résultat.** On finit à $\frac18$ si l'on part au-dessous de $1$, et à $8$ si l'on part au-dessus (@fig-at-bassins). L'équilibre $P = 1$ est une ligne de partage des eaux : on n'y reste que si l'on y était déjà. On remarque aussi que le crieur est très lent quand il manque peu. En haut, il lui faut des centaines d'unités de temps.
+
+::: {#fig-at-bassins}
+
+```{=latex}
+\begin{tikzpicture}[x=5cm, y=24cm]
+  \draw[axe] (0.35,0) -- (2.75,0) node[below left=11mm and -5mm, etiq] {$t = \sqrt[3]P$}; \draw[axe] (0.35,-0.085) -- (0.35,0.075) node[above, etiq] {blé qui manque, $\hat z$};
+  \draw[line width=1.5pt, bleuA] plot[domain=0.468:2.65, samples=140, variable=\t] (\t,{0.285714/(\t*\t*\t)-1/(\t*\t)+1/\t-0.285714});
+  \foreach \a/\b in {0.37/0.47,0.8/0.7,0.93/0.83,1.15/1.25,1.45/1.55,1.7/1.8,2.35/2.25,2.6/2.5} \draw[->, line width=1.6pt, vertA] (\a,-0.0055) -- (\b,-0.0055);
+  \fill[vertA] (0.5,0) circle (3pt); \fill[rougeA] (1,0) circle (3pt); \fill[vertA] (2,0) circle (3pt);
+  \node[etiq, anchor=south west] at (0.52,0.003) {$P = \frac18$}; \node[etiq, anchor=south east] at (0.98,0.003) {$P = 1$}; \node[etiq, anchor=south west] at (2.02,0.003) {$P = 8$}; \node[etiq, text=rougeA, anchor=south] at (1,0.042) {partage}; \draw[repere] (1,-0.08) -- (1,0.042);
+\end{tikzpicture}
+```
+
+Le crieur, dans l'exemple principal. Où la courbe est au-dessus de zéro, le prix monte ; au-dessous, il descend.
+
+:::
+
+Cela paie, en partie, une dette du chapitre 6. On y demandait lequel des trois équilibres se produit. Réponse : celui du bassin où l'on se trouve. C'est peu, car il faut savoir où l'on était. Mais cela explique aussi le saut.
+
+::: {#exm-at-saut}
+## Le saut, vu de près
+
+Avec $s = \frac27$, on passe de $r = 0{,}30$ à $r = 0{,}31$. L'équilibre du bas disparaît. Que fait le crieur, à partir de $P = 0{,}38$ ?
+:::
+
+**Résolution.** Il n'y a plus qu'un équilibre, $P = 8{,}64$, et $\hat z$ est positive partout avant lui. Le prix monte. Au début, il ne manque presque rien : $\hat z = 0{,}005$.
+
+| Temps | $0$ | $10$ | $20$ | $50$ | $100$ | $300$ | $1000$ |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| Prix | $0{,}38$ | $0{,}43$ | $0{,}48$ | $0{,}82$ | $2{,}29$ | $6{,}41$ | $8{,}56$ |
+
+**Résultat.** Le « saut » du chapitre 6 est un long voyage. Il commence si doucement que l'on croirait le marché calme. Quelqu'un qui passe au temps $10$ note : le prix monte un peu, rien d'inquiétant.
+
+Avec plus de deux biens, l'une des deux moitiés de la proposition survit.
+
+::: {#prp-at-moins}
+## L'indice $-1$ est toujours instable
+
+Un équilibre régulier d'indice $-1$ est instable pour le crieur, quel que soit le nombre de biens, et même si chaque prix est corrigé à sa propre vitesse, positive.
+:::
+
+::: {.proof}
+Soit $\Lambda$ le tableau diagonal des vitesses. Près de l'équilibre, les prix suivent le tableau $\Lambda J$, et $\det(-\Lambda J) = \det\Lambda \times \det(-J) < 0$. Or $\det(-\Lambda J)$ est le produit des valeurs propres de $-\Lambda J$. Celles qui ne sont pas réelles vont par paires conjuguées, dont le produit est positif. Il y a donc une valeur propre réelle négative, et $\Lambda J$ en a une positive : l'équilibre est instable (*Mathématiques 3*, théorème 10.6).
+:::
+
+L'autre moitié tombe : un équilibre d'indice $+1$ peut être instable. L'exemple de Scarf le laissait craindre ; la section [-@sec-at-savoir] le montrera.
+
+## Quand il a raison {#sec-at-raison}
+
+Dans cette section, le crieur corrige **tous** les prix, comme dans *Mathématiques 3* : $p' = z(p)$. On y a vu que $\lVert p \rVert$, la racine de la somme des carrés, ne change pas, car $p \cdot z(p) = 0$.
+
+Quand un foyer change de panier parce que les prix ont changé, il ne choisit pas au hasard : ce qu'il prend maintenant était trop cher avant. Demandons la même chose à la foule.
+
+::: {#def-at-coherente}
+## Une foule cohérente
+
+Soit $p^*$ un équilibre. La foule est **cohérente** si, pour tout $p$ positif qui n'est pas proportionnel à $p^*$,
+$$p^* \cdot z(p) > 0 :$$
+ce que les gens demandent, en tout, aux prix $p$, coûterait plus que ce qui existe, compté aux prix $p^*$.
+:::
+
+::: {#thm-at-raison}
+## Quand le crieur a raison
+
+On suppose la foule cohérente, et $z$ continûment dérivable. On suppose aussi qu'un bien presque gratuit manque : il y a un nombre $\eta > 0$ tel que $z_i(p) > 0$ dès que $p_i \le \eta\,\lVert p \rVert$. Alors, de tout départ positif, le crieur se **rapproche** sans cesse des prix d'équilibre, et tend vers eux.
+:::
+
+::: {.proof}
+Soit $R$ la taille constante de $p$, et $\bar p$ le multiple de $p^*$ qui a cette taille. C'est aussi un équilibre.
+
+*Il ne s'approche pas du bord.* Dès que $p_i \le \eta R$, $p_i$ monte. Donc $p_i$ reste au-dessus du plus petit des nombres $p_i(0)$ et $\eta R$. Les prix restent dans un ensemble fermé et borné de prix positifs, et le mouvement dure toujours.
+
+*Il se rapproche.* Soit $d(p) = \lVert p - \bar p \rVert^2$. Le long du mouvement,
+$$d' = 2\,(p - \bar p) \cdot z(p) = -2\,\bar p \cdot z(p) \le 0,$$
+car $p \cdot z(p) = 0$. L'inégalité est stricte si $p \ne \bar p$ : à taille égale, deux listes de prix positifs et proportionnelles sont les mêmes.
+
+*Il arrive.* $d$ descend vers une limite. Si elle était positive, les prix resteraient dans un ensemble fermé et borné où $\bar p \cdot z(p)$ est continue et positive, donc au-dessus d'un nombre $\delta > 0$. Alors $d$ baisserait d'au moins $2\,\delta$ par unité de temps, et deviendrait négative. C'est impossible.
+:::
+
+Arrow, Block et Hurwicz ont étudié cette famille de cas. Quand est-elle au rendez-vous ?
+
+::: {#prp-at-sans}
+## Quand personne n'échange
+
+Si, au prix $p^*$, chacun garde ce qu'il possède, et si, à tout prix non proportionnel à $p^*$, quelqu'un au moins change de panier, alors la foule est cohérente. On suppose que chacun a, à chaque prix, un seul meilleur panier.
+:::
+
+::: {.proof}
+Au prix $p$, $h$ peut garder $\omega^h$. S'il prend un autre panier $x^h$, c'est qu'il le préfère. Or, au prix $p^*$, il choisissait $\omega^h$. C'est donc que $x^h$ était trop cher : $p^* \cdot x^h > p^* \cdot \omega^h$. S'il garde $\omega^h$, il y a égalité. On additionne.
+:::
+
+Le cas s'étend à une foule qui se comporte comme **une seule** personne, possédant tout ce qui existe : à l'équilibre, elle n'échange avec personne. C'est le cas quand tous ont les mêmes goûts, et dépensent les mêmes parts de leur revenu, quel qu'il soit.
+
+::: {#exm-at-trois}
+## Trois biens, mêmes goûts
+
+Tous dépensent un tiers de leur revenu pour chacun des trois biens. Il existe $6$, $3$ et $2$ unités. On part de trois prix égaux. Que fait le crieur ?
+:::
+
+**Résolution.** $z_i = \frac{p \cdot \omega}{3\,p_i} - \omega_i$ s'annule quand $p_i\,\omega_i$ est le même pour tous : $p^* = (1 ; 2 ; 3)$, dont la taille est $\sqrt{14}$. Trois prix égaux de même taille valent $2{,}16$.
+
+| Temps | $p_1$ | $p_2$ | $p_3$ | distance à $p^*$ |
+|--:|--:|--:|--:|--:|
+| $0$ | $2{,}160$ | $2{,}160$ | $2{,}160$ | $1{,}441$ |
+| $0{,}25$ | $1{,}662$ | $2{,}263$ | $2{,}474$ | $0{,}885$ |
+| $0{,}5$ | $1{,}336$ | $2{,}277$ | $2{,}651$ | $0{,}558$ |
+| $1$ | $1{,}078$ | $2{,}208$ | $2{,}822$ | $0{,}285$ |
+| $3$ | $1{,}005$ | $2{,}028$ | $2{,}980$ | $0{,}035$ |
+
+**Résultat.** Il arrive. Le deuxième prix, lui, **s'éloigne** d'abord : il monte de $2{,}16$ à $2{,}28$, alors qu'il doit finir à $2$ (@fig-at-coherente). Celui qui ne regarde que ce prix croit que le crieur se trompe. C'est l'ensemble qui se rapproche.
+
+::: {#fig-at-coherente}
+
+```{=latex}
+\begin{tikzpicture}[x=3.6cm, y=1.5cm]
+  \draw[axe] (0,0) -- (3.2,0) node[below left=5mm and -4mm, etiq] {temps}; \draw[axe] (0,0) -- (0,3.4) node[above, etiq] {prix, distance}; \foreach \v in {1,2,3} {\draw (\v,0) -- (\v,-0.06); \node[etiq, anchor=north] at (\v,-0.06) {$\v$}; \draw (0,\v) -- (-0.03,\v); \node[etiq, anchor=east] at (-0.04,\v) {$\v$}; \draw[repere] (0,\v) -- (3.05,\v);}
+  \draw[line width=1.5pt, bleuA] plot coordinates {(0.000,2.160) (0.050,2.047) (0.100,1.940) (0.150,1.840) (0.200,1.748) (0.250,1.662) (0.300,1.583) (0.350,1.511) (0.400,1.446) (0.450,1.388) (0.500,1.336) (0.550,1.291) (0.600,1.251) (0.650,1.216) (0.700,1.186) (0.750,1.160) (0.800,1.138) (0.850,1.119) (0.900,1.103) (0.950,1.090) (1.000,1.078) (1.050,1.069) (1.100,1.061) (1.150,1.054) (1.200,1.048) (1.250,1.043) (1.300,1.039) (1.350,1.035) (1.400,1.032) (1.450,1.030) (1.500,1.027) (1.550,1.025) (1.600,1.023) (1.650,1.022) (1.700,1.020) (1.750,1.019) (1.800,1.018) (1.850,1.017) (1.900,1.016) (1.950,1.015) (2.000,1.014) (2.050,1.013) (2.100,1.013) (2.150,1.012) (2.200,1.011) (2.250,1.011) (2.300,1.010) (2.350,1.010) (2.400,1.009) (2.450,1.009) (2.500,1.008) (2.550,1.008) (2.600,1.007) (2.650,1.007) (2.700,1.007) (2.750,1.006) (2.800,1.006) (2.850,1.006) (2.900,1.005) (2.950,1.005) (3.000,1.005)};
+  \draw[line width=1.5pt, orangeA] plot coordinates {(0.000,2.160) (0.050,2.191) (0.100,2.215) (0.150,2.235) (0.200,2.251) (0.250,2.263) (0.300,2.271) (0.350,2.276) (0.400,2.279) (0.450,2.279) (0.500,2.277) (0.550,2.274) (0.600,2.269) (0.650,2.264) (0.700,2.257) (0.750,2.250) (0.800,2.242) (0.850,2.234) (0.900,2.225) (0.950,2.217) (1.000,2.208) (1.050,2.200) (1.100,2.191) (1.150,2.183) (1.200,2.175) (1.250,2.167) (1.300,2.159) (1.350,2.152) (1.400,2.145) (1.450,2.138) (1.500,2.131) (1.550,2.125) (1.600,2.119) (1.650,2.113) (1.700,2.107) (1.750,2.102) (1.800,2.097) (1.850,2.092) (1.900,2.088) (1.950,2.083) (2.000,2.079) (2.050,2.075) (2.100,2.071) (2.150,2.068) (2.200,2.064) (2.250,2.061) (2.300,2.058) (2.350,2.055) (2.400,2.052) (2.450,2.050) (2.500,2.047) (2.550,2.045) (2.600,2.042) (2.650,2.040) (2.700,2.038) (2.750,2.036) (2.800,2.034) (2.850,2.033) (2.900,2.031) (2.950,2.029) (3.000,2.028)};
+  \draw[line width=1.5pt, vertA] plot coordinates {(0.000,2.160) (0.050,2.239) (0.100,2.308) (0.150,2.370) (0.200,2.425) (0.250,2.474) (0.300,2.517) (0.350,2.556) (0.400,2.591) (0.450,2.623) (0.500,2.651) (0.550,2.676) (0.600,2.699) (0.650,2.720) (0.700,2.739) (0.750,2.756) (0.800,2.771) (0.850,2.785) (0.900,2.798) (0.950,2.810) (1.000,2.822) (1.050,2.832) (1.100,2.841) (1.150,2.850) (1.200,2.859) (1.250,2.866) (1.300,2.874) (1.350,2.881) (1.400,2.887) (1.450,2.893) (1.500,2.899) (1.550,2.904) (1.600,2.909) (1.650,2.914) (1.700,2.918) (1.750,2.923) (1.800,2.927) (1.850,2.931) (1.900,2.934) (1.950,2.938) (2.000,2.941) (2.050,2.944) (2.100,2.947) (2.150,2.950) (2.200,2.952) (2.250,2.955) (2.300,2.957) (2.350,2.959) (2.400,2.961) (2.450,2.963) (2.500,2.965) (2.550,2.967) (2.600,2.969) (2.650,2.970) (2.700,2.972) (2.750,2.973) (2.800,2.975) (2.850,2.976) (2.900,2.977) (2.950,2.979) (3.000,2.980)};
+  \draw[line width=1.5pt, rougeA, dashed] plot coordinates {(0.000,1.441) (0.050,1.308) (0.100,1.187) (0.150,1.077) (0.200,0.976) (0.250,0.885) (0.300,0.804) (0.350,0.731) (0.400,0.666) (0.450,0.609) (0.500,0.558) (0.550,0.514) (0.600,0.475) (0.650,0.441) (0.700,0.411) (0.750,0.384) (0.800,0.360) (0.850,0.339) (0.900,0.319) (0.950,0.302) (1.000,0.285) (1.050,0.270) (1.100,0.256) (1.150,0.242) (1.200,0.230) (1.250,0.218) (1.300,0.207) (1.350,0.196) (1.400,0.186) (1.450,0.177) (1.500,0.168) (1.550,0.159) (1.600,0.151) (1.650,0.144) (1.700,0.136) (1.750,0.129) (1.800,0.123) (1.850,0.117) (1.900,0.111) (1.950,0.105) (2.000,0.100) (2.050,0.095) (2.100,0.090) (2.150,0.085) (2.200,0.081) (2.250,0.077) (2.300,0.073) (2.350,0.069) (2.400,0.066) (2.450,0.062) (2.500,0.059) (2.550,0.056) (2.600,0.053) (2.650,0.050) (2.700,0.048) (2.750,0.045) (2.800,0.043) (2.850,0.041) (2.900,0.039) (2.950,0.037) (3.000,0.035)};
+  \node[etiq, text=bleuA, anchor=west] at (3.05,1.08) {$p_1$}; \node[etiq, text=orangeA, anchor=west] at (3.05,2.1) {$p_2$}; \node[etiq, text=vertA, anchor=west] at (3.05,3.0) {$p_3$}; \node[etiq, text=rougeA, anchor=west] at (1.2,0.42) {distance à l'équilibre};
+\end{tikzpicture}
+```
+
+Les trois prix de l'@exm-at-trois, et leur distance commune à l'équilibre. Un prix peut faire fausse route ; la distance, jamais.
+
+:::
+
+::: {#exm-at-scarf-incoherent}
+## Scarf n'est pas cohérent
+
+Dans l'exemple de Scarf, trois personnes possèdent chacune une unité d'un bien ; la première veut les biens $1$ et $2$ à parts égales, la deuxième $2$ et $3$, la troisième $3$ et $1$. L'équilibre est $p^* = (1 ; 1 ; 1)$. Calculer $p^* \cdot z(p)$ en $(1{,}3 ; 0{,}7 ; 1)$, puis en $(0{,}7 ; 1{,}3 ; 1)$.
+:::
+
+**Résolution.** $z_1 = \frac{p_3}{p_1 + p_3} - \frac{p_2}{p_1 + p_2}$, et de même pour les autres. *En $(1{,}3 ; 0{,}7 ; 1)$* : $z = (0{,}0848 ; 0{,}0618 ; -0{,}1535)$, et la somme est $-0{,}0069$. *En $(0{,}7 ; 1{,}3 ; 1)$* : elle est $+0{,}0069$.
+
+**Résultat.** La foule n'est pas cohérente, alors que chacune des trois personnes l'est. Tantôt le crieur s'approche, tantôt il s'éloigne, et les deux se compensent : il tourne.
+
+## Quand il va trop vite {#sec-at-vite}
+
+Jusqu'ici, le crieur corrigeait sans cesse. Un vrai crieur annonce, attend, et recommence. Entre deux annonces, il ne sait rien.
+
+::: {#def-at-pas}
+## Le crieur pas à pas
+
+Le crieur **de pas** $\lambda > 0$ annonce $q_0$, puis $q_{k+1} = q_k + \lambda\,\hat z(q_k)$.
+:::
+
+::: {#prp-at-pas}
+## Le plus grand pas
+
+Avec deux biens, soit $P^*$ un équilibre d'indice $+1$, et $-D$ la pente de $\hat z$ en ce point. Pour le crieur de pas $\lambda$, $P^*$ est stable si $\lambda D < 2$, et instable si $\lambda D > 2$.
+:::
+
+::: {.proof}
+Soit $f(P) = P + \lambda\,\hat z(P)$, avec $f(P^*) = P^*$ et $f'(P^*) = 1 - \lambda D$. *Si $\lambda D < 2$*, on a $\lvert f'(P^*) \rvert < 1$. Près de $P^*$, $\lvert f' \rvert$ reste sous un nombre $k < 1$, et l'erreur est multipliée chaque fois par $k$ au plus. *Si $\lambda D > 2$*, on a $\lvert f'(P^*) \rvert > 1$, et l'erreur, tant qu'elle est petite, est multipliée chaque fois par un nombre plus grand que $1$.
+:::
+
+::: {#exm-at-hesite}
+## Il hésite
+
+A possède $10$ sacs, B $10$ litres, et leur utilité est $\sqrt{x\,y}$. Il manque $\hat z = \frac5P - 5$ sacs, et l'unique équilibre est $P = 1$. On part de $1{,}1$, avec un pas de $0{,}3$, puis de $0{,}45$.
+:::
+
+**Résolution.** La pente en $1$ est $-5$ : le plus grand pas est $0{,}4$. *Pas de $0{,}3$* : $1{,}1$, $0{,}96$, $1{,}02$, $0{,}99$, $1{,}005$. Il arrive. *Pas de $0{,}45$* : $1{,}1$, $0{,}90$, $1{,}16$, $0{,}85$, $1{,}25$, $0{,}80$, $1{,}36$… et, à la fin, $0{,}75$, $1{,}5$, $0{,}75$, $1{,}5$. On vérifie : $0{,}75 + 0{,}45\left(\frac5{0{,}75} - 5\right) = 1{,}5$, et $1{,}5 + 0{,}45\left(\frac5{1{,}5} - 5\right) = 0{,}75$.
+
+**Résultat.** Un jour il manque du blé, le lendemain il en reste, et le crieur corrige chaque fois dans le bon sens. Personne ne fait d'erreur. Il y a un prix où tout le monde serait d'accord, et il passe à côté tous les soirs.
+
+::: {#fig-at-nuits}
+
+```{=latex}
+\begin{tikzpicture}[x=0.56cm, y=1.35cm]
+  \draw[axe] (0,0) -- (21,0) node[below left=5mm and -5mm, etiq] {annonce}; \draw[axe] (0,0) -- (0,3.6) node[above, etiq] {prix}; \foreach \v in {1,2,3} {\draw (0,\v) -- (-0.15,\v); \node[etiq, anchor=east] at (-0.2,\v) {$\v$};} \foreach \v in {5,10,15,20} {\draw (\v,0) -- (\v,-0.06); \node[etiq, anchor=north] at (\v,-0.06) {$\v$};} \draw[repere] (0,1) -- (20.5,1);
+  \draw[line width=1.2pt, rougeA] plot[mark=*, mark size=1.3pt] coordinates {(0.000,1.100) (1.000,0.836) (2.000,1.404) (3.000,0.570) (4.000,2.761) (5.000,0.911) (6.000,1.194) (7.000,0.723) (8.000,1.836) (9.000,0.515) (10.000,3.241) (11.000,1.236) (12.000,0.682) (13.000,2.033) (14.000,0.560) (15.000,2.842) (16.000,0.963) (17.000,1.075) (18.000,0.873) (19.000,1.296) (20.000,0.634)};
+  \draw[line width=1.2pt, bleuA] plot[mark=*, mark size=1.3pt] coordinates {(0.000,1.100) (1.000,0.895) (2.000,1.158) (3.000,0.851) (4.000,1.245) (5.000,0.802) (6.000,1.357) (7.000,0.765) (8.000,1.456) (9.000,0.751) (10.000,1.496) (11.000,0.750) (12.000,1.500) (13.000,0.750) (14.000,1.500) (15.000,0.750) (16.000,1.500) (17.000,0.750) (18.000,1.500) (19.000,0.750) (20.000,1.500)};
+  \draw[line width=1.2pt, vertA] plot[mark=*, mark size=1.3pt] coordinates {(0.000,1.100) (1.000,0.964) (2.000,1.020) (3.000,0.990) (4.000,1.005) (5.000,0.998) (6.000,1.001) (7.000,0.999) (8.000,1.000) (9.000,1.000) (10.000,1.000) (11.000,1.000) (12.000,1.000) (13.000,1.000) (14.000,1.000) (15.000,1.000) (16.000,1.000) (17.000,1.000) (18.000,1.000) (19.000,1.000) (20.000,1.000)};
+  \node[etiq, text=vertA, anchor=west] at (20.4,1.0) {pas $0{,}3$}; \node[etiq, text=bleuA, anchor=west] at (20.4,1.5) {pas $0{,}45$}; \node[etiq, text=rougeA, anchor=west] at (20.4,2.6) {pas $0{,}58$};
+\end{tikzpicture}
+```
+
+La même économie, le même départ, et trois crieurs plus ou moins pressés.
+
+:::
+
+::: {#prp-at-double}
+## Deux prix qui se répondent
+
+Dans l'économie de l'@exm-at-hesite, posons $c = 5\lambda$. Si $2 < c < 2{,}5$, les deux racines $a$ et $b$ de $x^2 - c\,x + \frac c2 = 0$ se succèdent sans fin, et cette alternance attire les départs voisins.
+:::
+
+::: {.proof}
+On cherche $a \ne b$ avec $b = a + \frac ca - c$ et $a = b + \frac cb - c$. La somme donne $\frac ca + \frac cb = 2c$, donc $a + b = 2ab$. La différence donne $2\,(b - a) = c\,\frac{b - a}{ab}$, donc $ab = \frac c2$, et $a + b = c$. L'équation a deux racines positives distinctes si $c^2 > 2c$, donc si $c > 2$.
+
+Deux annonces de suite multiplient une petite erreur par
+$$\left(1 - \frac c{a^2}\right)\left(1 - \frac c{b^2}\right) = 1 - c\,\frac{a^2 + b^2}{(ab)^2} + \frac{c^2}{(ab)^2}.$$
+Comme $a^2 + b^2 = c^2 - c$ et $(ab)^2 = \frac{c^2}4$, cela vaut $1 - 4\,(c - 1) + 4 = 9 - 4c$. Ce nombre est entre $-1$ et $1$ si $2 < c < 2{,}5$.
+:::
+
+::: {#exm-at-desordre}
+## Il s'affole
+
+Que se passe-t-il au-delà, avec un pas de $0{,}52$, puis de $0{,}58$ ?
+:::
+
+**Résolution.** Alors $c = 2{,}6$ et $c = 2{,}9$ : la proposition ne s'applique plus. On calcule. *Pas de $0{,}52$* : après un moment, quatre prix reviennent, $0{,}63$, $2{,}17$, $0{,}77$, $1{,}55$. *Pas de $0{,}58$* : $1{,}1$ ; $0{,}84$ ; $1{,}40$ ; $0{,}57$ ; $2{,}76$ ; $0{,}91$ ; $1{,}19$ ; $0{,}72$ ; $1{,}84$ ; $0{,}51$ ; $3{,}24$… et rien ne revient.
+
+**Résultat.** Entre $0{,}4$ et $0{,}58$, une correction un peu plus forte a mené d'un prix à deux, puis à quatre, puis au désordre (@fig-at-visites). Dans le dernier cas, deux départs très proches se séparent vite : nous l'avons constaté par le calcul, sans le démontrer. Venkatesh Bala et Mukul Majumdar démontrent que cela arrive, avec deux biens seulement, dans des économies bien choisies [@BalaMajumdar1992].
+
+::: {#fig-at-visites}
+
+```{=latex}
+\begin{tikzpicture}[x=40cm, y=1.45cm]
+  \draw[axe] (0.3,0) -- (0.635,0) node[below left=5mm and -5mm, etiq] {pas, $\lambda$}; \draw[axe] (0.3,0) -- (0.3,4.3) node[above, etiq] {prix visités}; \foreach \v in {1,2,3,4} {\draw (0.3,\v) -- (0.297,\v); \node[etiq, anchor=east] at (0.296,\v) {$\v$};} \foreach \v/\t in {0.3/{0{,}3},0.4/{0{,}4},0.5/{0{,}5},0.6/{0{,}6}} {\draw (\v,0) -- (\v,-0.06); \node[etiq, anchor=north] at (\v,-0.06) {$\t$};}
+  \draw[repere] (0.4,0) -- (0.4,3.4); \draw[repere] (0.5,0) -- (0.5,3.4);
+  \fill[bleuA] (0.3020,1.000) circle (0.55pt) (0.3041,1.000) circle (0.55pt) (0.3062,1.000) circle (0.55pt) (0.3083,1.000) circle (0.55pt) (0.3104,1.000) circle (0.55pt) (0.3125,1.000) circle (0.55pt) (0.3146,1.000) circle (0.55pt) (0.3167,1.000) circle (0.55pt) (0.3188,1.000) circle (0.55pt) (0.3209,1.000) circle (0.55pt) (0.3230,1.000) circle (0.55pt) (0.3251,1.000) circle (0.55pt) (0.3272,1.000) circle (0.55pt) (0.3293,1.000) circle (0.55pt) (0.3314,1.000) circle (0.55pt) (0.3335,1.000) circle (0.55pt) (0.3356,1.000) circle (0.55pt) (0.3377,1.000) circle (0.55pt) (0.3398,1.000) circle (0.55pt) (0.3419,1.000) circle (0.55pt) (0.3440,1.000) circle (0.55pt) (0.3461,1.000) circle (0.55pt) (0.3482,1.000) circle (0.55pt) (0.3503,1.000) circle (0.55pt) (0.3524,1.000) circle (0.55pt) (0.3545,1.000) circle (0.55pt) (0.3566,1.000) circle (0.55pt) (0.3587,1.000) circle (0.55pt) (0.3608,1.000) circle (0.55pt) (0.3629,1.000) circle (0.55pt) (0.3650,1.000) circle (0.55pt) (0.3671,1.000) circle (0.55pt) (0.3692,1.000) circle (0.55pt) (0.3713,1.000) circle (0.55pt) (0.3734,1.000) circle (0.55pt) (0.3755,1.000) circle (0.55pt) (0.3776,1.000) circle (0.55pt) (0.3797,1.000) circle (0.55pt) (0.3818,1.000) circle (0.55pt) (0.3839,1.000) circle (0.55pt) (0.3860,1.000) circle (0.55pt) (0.3881,1.000) circle (0.55pt) (0.3902,1.000) circle (0.55pt) (0.3923,1.000) circle (0.55pt) (0.3944,1.000) circle (0.55pt) (0.3965,1.000) circle (0.55pt) (0.3986,1.000) circle (0.55pt) (0.4007,0.955) circle (0.55pt) (0.4007,1.045) circle (0.55pt) (0.4028,0.924) circle (0.55pt) (0.4028,1.091) circle (0.55pt) (0.4049,0.894) circle (0.55pt) (0.4049,1.121) circle (0.55pt) (0.4070,0.879) circle (0.55pt) (0.4070,1.152) circle (0.55pt) (0.4091,0.864) circle (0.55pt) (0.4091,1.182) circle (0.55pt) (0.4112,0.864) circle (0.55pt) (0.4112,1.197) circle (0.55pt) (0.4133,0.848) circle (0.55pt) (0.4133,1.212) circle (0.55pt) (0.4154,0.833) circle (0.55pt) (0.4154,1.242) circle (0.55pt) (0.4175,0.833) circle (0.55pt) (0.4175,1.258) circle (0.55pt) (0.4196,0.818) circle (0.55pt) (0.4196,1.273) circle (0.55pt) (0.4217,0.818) circle (0.55pt) (0.4217,1.288) circle (0.55pt) (0.4238,0.803) circle (0.55pt) (0.4238,1.303) circle (0.55pt) (0.4259,0.803) circle (0.55pt) (0.4259,1.333) circle (0.55pt) (0.4280,0.803) circle (0.55pt) (0.4280,1.348) circle (0.55pt) (0.4301,0.788) circle (0.55pt) (0.4301,1.364) circle (0.55pt) (0.4322,0.788) circle (0.55pt) (0.4322,1.379) circle (0.55pt) (0.4343,0.788) circle (0.55pt) (0.4343,1.394) circle (0.55pt) (0.4364,0.773) circle (0.55pt) (0.4364,1.409) circle (0.55pt) (0.4385,0.773) circle (0.55pt) (0.4385,1.424) circle (0.55pt) (0.4406,0.773) circle (0.55pt) (0.4406,1.439) circle (0.55pt) (0.4427,0.758) circle (0.55pt) (0.4427,1.455) circle (0.55pt) (0.4448,0.758) circle (0.55pt) (0.4448,1.470) circle (0.55pt) (0.4469,0.758) circle (0.55pt) (0.4469,1.485) circle (0.55pt) (0.4490,0.758) circle (0.55pt) (0.4490,1.500) circle (0.55pt) (0.4511,0.742) circle (0.55pt) (0.4511,1.500) circle (0.55pt) (0.4532,0.742) circle (0.55pt) (0.4532,1.515) circle (0.55pt) (0.4553,0.742) circle (0.55pt) (0.4553,1.530) circle (0.55pt) (0.4574,0.742) circle (0.55pt) (0.4574,1.545) circle (0.55pt) (0.4595,0.742) circle (0.55pt) (0.4595,1.561) circle (0.55pt) (0.4616,0.727) circle (0.55pt) (0.4616,1.576) circle (0.55pt) (0.4637,0.727) circle (0.55pt) (0.4637,1.591) circle (0.55pt) (0.4658,0.727) circle (0.55pt) (0.4658,1.606) circle (0.55pt) (0.4679,0.727) circle (0.55pt) (0.4679,1.621) circle (0.55pt) (0.4700,0.727) circle (0.55pt) (0.4700,1.621) circle (0.55pt) (0.4721,0.712) circle (0.55pt) (0.4721,1.636) circle (0.55pt) (0.4742,0.712) circle (0.55pt) (0.4742,1.652) circle (0.55pt) (0.4763,0.712) circle (0.55pt) (0.4763,1.667) circle (0.55pt) (0.4784,0.712) circle (0.55pt) (0.4784,1.682) circle (0.55pt) (0.4805,0.712) circle (0.55pt) (0.4805,1.697) circle (0.55pt) (0.4826,0.712) circle (0.55pt) (0.4826,1.712) circle (0.55pt) (0.4847,0.712) circle (0.55pt) (0.4847,1.712) circle (0.55pt) (0.4868,0.697) circle (0.55pt) (0.4868,1.727) circle (0.55pt) (0.4889,0.697) circle (0.55pt) (0.4889,1.742) circle (0.55pt) (0.4910,0.697) circle (0.55pt) (0.4910,1.758) circle (0.55pt) (0.4931,0.697) circle (0.55pt) (0.4931,1.773) circle (0.55pt) (0.4952,0.697) circle (0.55pt) (0.4952,1.788) circle (0.55pt) (0.4973,0.697) circle (0.55pt) (0.4973,1.788) circle (0.55pt) (0.4994,0.697) circle (0.55pt) (0.4994,1.803) circle (0.55pt) (0.5015,0.667) circle (0.55pt) (0.5015,1.894) circle (0.55pt) (0.5015,0.712) circle (0.55pt) (0.5015,1.727) circle (0.55pt) (0.5036,0.667) circle (0.55pt) (0.5036,1.955) circle (0.55pt) (0.5036,1.682) circle (0.55pt) (0.5036,0.727) circle (0.55pt) (0.5057,0.652) circle (0.55pt) (0.5057,1.985) circle (0.55pt) (0.5057,1.667) circle (0.55pt) (0.5057,0.727) circle (0.55pt) (0.5078,0.652) circle (0.55pt) (0.5078,0.742) circle (0.55pt) (0.5078,2.015) circle (0.55pt) (0.5078,1.636) circle (0.55pt) (0.5099,0.652) circle (0.55pt) (0.5099,0.742) circle (0.55pt) (0.5099,2.045) circle (0.55pt) (0.5099,1.621) circle (0.55pt) (0.5120,0.636) circle (0.55pt) (0.5120,0.758) circle (0.55pt) (0.5120,2.076) circle (0.55pt) (0.5120,1.606) circle (0.55pt) (0.5141,0.636) circle (0.55pt) (0.5141,0.758) circle (0.55pt) (0.5141,2.106) circle (0.55pt) (0.5141,1.591) circle (0.55pt) (0.5162,0.636) circle (0.55pt) (0.5162,0.758) circle (0.55pt) (0.5162,2.136) circle (0.55pt) (0.5162,1.576) circle (0.55pt) (0.5183,0.636) circle (0.55pt) (0.5183,0.773) circle (0.55pt) (0.5183,2.152) circle (0.55pt) (0.5183,1.561) circle (0.55pt) (0.5204,0.621) circle (0.55pt) (0.5204,0.773) circle (0.55pt) (0.5204,2.182) circle (0.55pt) (0.5204,1.545) circle (0.55pt) (0.5225,0.621) circle (0.55pt) (0.5225,0.773) circle (0.55pt) (0.5225,2.197) circle (0.55pt) (0.5225,1.530) circle (0.55pt) (0.5246,0.621) circle (0.55pt) (0.5246,0.788) circle (0.55pt) (0.5246,2.242) circle (0.55pt) (0.5246,0.636) circle (0.55pt) (0.5246,1.485) circle (0.55pt) (0.5246,2.182) circle (0.55pt) (0.5246,0.758) circle (0.55pt) (0.5246,1.591) circle (0.55pt) (0.5267,0.606) circle (0.55pt) (0.5267,0.803) circle (0.55pt) (0.5267,2.288) circle (0.55pt) (0.5267,0.636) circle (0.55pt) (0.5267,1.455) circle (0.55pt) (0.5267,2.167) circle (0.55pt) (0.5267,0.742) circle (0.55pt) (0.5267,1.636) circle (0.55pt) (0.5288,0.606) circle (0.55pt) (0.5288,0.803) circle (0.55pt) (0.5288,2.303) circle (0.55pt) (0.5288,0.636) circle (0.55pt) (0.5288,1.455) circle (0.55pt) (0.5288,2.182) circle (0.55pt) (0.5288,0.758) circle (0.55pt) (0.5288,1.636) circle (0.55pt) (0.5288,2.318) circle (0.55pt) (0.5288,0.818) circle (0.55pt) (0.5288,1.424) circle (0.55pt) (0.5288,2.152) circle (0.55pt) (0.5288,0.727) circle (0.55pt) (0.5288,1.697) circle (0.55pt) (0.5309,0.606) circle (0.55pt) (0.5309,0.818) circle (0.55pt) (0.5309,2.348) circle (0.55pt) (0.5309,0.636) circle (0.55pt) (0.5309,1.394) circle (0.55pt) (0.5309,2.121) circle (0.55pt) (0.5309,0.712) circle (0.55pt) (0.5309,1.758) circle (0.55pt) (0.5309,0.621) circle (0.55pt) (0.5309,2.288) circle (0.55pt) (0.5309,1.500) circle (0.55pt) (0.5309,2.273) circle (0.55pt) (0.5309,2.258) circle (0.55pt) (0.5309,0.803) circle (0.55pt) (0.5309,1.485) circle (0.55pt) (0.5309,1.606) circle (0.55pt) (0.5309,2.303) circle (0.55pt) (0.5309,0.788) circle (0.55pt) (0.5309,0.727) circle (0.55pt) (0.5309,1.530) circle (0.55pt) (0.5309,1.470) circle (0.55pt) (0.5309,2.212) circle (0.55pt) (0.5309,0.773) circle (0.55pt) (0.5309,1.515) circle (0.55pt) (0.5309,1.455) circle (0.55pt) (0.5309,0.758) circle (0.55pt) (0.5330,0.652) circle (0.55pt) (0.5330,0.697) circle (0.55pt) (0.5330,2.076) circle (0.55pt) (0.5330,1.864) circle (0.55pt) (0.5330,0.621) circle (0.55pt) (0.5330,2.212) circle (0.55pt) (0.5330,0.758) circle (0.55pt) (0.5330,1.636) circle (0.55pt) (0.5330,0.606) circle (0.55pt) (0.5330,2.379) circle (0.55pt) (0.5330,1.364) circle (0.55pt) (0.5330,2.197) circle (0.55pt) (0.5330,0.742) circle (0.55pt) (0.5330,1.652) circle (0.55pt) (0.5330,0.833) circle (0.55pt) (0.5351,0.667) circle (0.55pt) (0.5351,0.682) circle (0.55pt) (0.5351,2.045) circle (0.55pt) (0.5351,0.652) circle (0.55pt) (0.5351,1.955) circle (0.55pt) (0.5351,2.106) circle (0.55pt) (0.5351,0.697) circle (0.55pt) (0.5351,1.848) circle (0.55pt) (0.5351,0.621) circle (0.55pt) (0.5351,2.242) circle (0.55pt) (0.5351,1.591) circle (0.55pt) (0.5351,2.409) circle (0.55pt) (0.5351,1.939) circle (0.55pt) (0.5351,2.121) circle (0.55pt) (0.5351,1.424) circle (0.55pt) (0.5351,1.985) circle (0.55pt) (0.5351,0.606) circle (0.55pt) (0.5351,2.227) circle (0.55pt) (0.5351,0.788) circle (0.55pt) (0.5351,1.348) circle (0.55pt) (0.5351,0.848) circle (0.55pt) (0.5351,0.591) circle (0.55pt) (0.5351,2.288) circle (0.55pt) (0.5351,2.348) circle (0.55pt) (0.5351,2.030) circle (0.55pt) (0.5351,0.712) circle (0.55pt) (0.5351,1.333) circle (0.55pt) (0.5351,1.515) circle (0.55pt) (0.5351,0.758) circle (0.55pt) (0.5351,1.818) circle (0.55pt) (0.5351,1.636) circle (0.55pt) (0.5351,0.818) circle (0.55pt) (0.5372,0.591) circle (0.55pt) (0.5372,0.848) circle (0.55pt) (0.5372,2.424) circle (0.55pt) (0.5372,0.667) circle (0.55pt) (0.5372,1.333) circle (0.55pt) (0.5372,2.030) circle (0.55pt) (0.5372,2.015) circle (0.55pt) (0.5372,2.000) circle (0.55pt) (0.5372,0.652) circle (0.55pt) (0.5372,2.045) circle (0.55pt) (0.5372,0.682) circle (0.55pt) (0.5372,2.106) circle (0.55pt) (0.5372,0.621) circle (0.55pt) (0.5372,2.439) circle (0.55pt) (0.5372,2.061) circle (0.55pt) (0.5372,1.939) circle (0.55pt) (0.5372,1.864) circle (0.55pt) (0.5372,0.606) circle (0.55pt) (0.5372,2.364) circle (0.55pt) (0.5372,1.788) circle (0.55pt) (0.5372,1.970) circle (0.55pt) (0.5372,1.591) circle (0.55pt) (0.5372,2.152) circle (0.55pt) (0.5372,0.712) circle (0.55pt) (0.5372,0.636) circle (0.55pt) (0.5372,2.273) circle (0.55pt) (0.5372,0.697) circle (0.55pt) (0.5372,0.758) circle (0.55pt) (0.5372,1.318) circle (0.55pt) (0.5372,0.818) circle (0.55pt) (0.5393,0.788) circle (0.55pt) (0.5393,1.530) circle (0.55pt) (0.5393,2.424) circle (0.55pt) (0.5393,0.591) circle (0.55pt) (0.5393,0.848) circle (0.55pt) (0.5393,1.348) circle (0.55pt) (0.5393,0.652) circle (0.55pt) (0.5393,2.076) circle (0.55pt) (0.5393,0.682) circle (0.55pt) (0.5393,1.955) circle (0.55pt) (0.5393,2.182) circle (0.55pt) (0.5393,2.121) circle (0.55pt) (0.5393,0.621) circle (0.55pt) (0.5393,2.439) circle (0.55pt) (0.5393,2.061) circle (0.55pt) (0.5393,2.000) circle (0.55pt) (0.5393,2.258) circle (0.55pt) (0.5393,1.364) circle (0.55pt) (0.5393,1.864) circle (0.55pt) (0.5393,1.545) circle (0.55pt) (0.5393,0.667) circle (0.55pt) (0.5393,2.303) circle (0.55pt) (0.5393,2.045) circle (0.55pt) (0.5393,2.106) circle (0.55pt) (0.5393,0.727) circle (0.55pt) (0.5393,1.909) circle (0.55pt) (0.5393,0.773) circle (0.55pt) (0.5393,1.773) circle (0.55pt) (0.5393,1.333) circle (0.55pt) (0.5393,0.833) circle (0.55pt) (0.5393,0.636) circle (0.55pt) (0.5393,2.015) circle (0.55pt) (0.5393,0.697) circle (0.55pt) (0.5393,0.758) circle (0.55pt) (0.5414,0.697) circle (0.55pt) (0.5414,1.864) circle (0.55pt) (0.5414,2.348) circle (0.55pt) (0.5414,0.788) circle (0.55pt) (0.5414,0.606) circle (0.55pt) (0.5414,1.500) circle (0.55pt) (0.5414,0.591) circle (0.55pt) (0.5414,2.424) circle (0.55pt) (0.5414,0.833) circle (0.55pt) (0.5414,1.379) circle (0.55pt) (0.5414,2.182) circle (0.55pt) (0.5414,2.439) circle (0.55pt) (0.5414,0.682) circle (0.55pt) (0.5414,1.939) circle (0.55pt) (0.5414,0.621) circle (0.55pt) (0.5414,2.242) circle (0.55pt) (0.5414,2.500) circle (0.55pt) (0.5414,0.742) circle (0.55pt) (0.5414,1.242) circle (0.55pt) (0.5414,1.424) circle (0.55pt) (0.5414,1.606) circle (0.55pt) (0.5414,2.106) circle (0.55pt) (0.5414,1.788) circle (0.55pt) (0.5414,1.348) circle (0.55pt) (0.5414,0.848) circle (0.55pt) (0.5414,0.652) circle (0.55pt) (0.5414,2.288) circle (0.55pt) (0.5414,0.712) circle (0.55pt) (0.5414,1.833) circle (0.55pt) (0.5414,0.636) circle (0.55pt) (0.5414,0.818) circle (0.55pt) (0.5414,2.394) circle (0.55pt) (0.5414,0.758) circle (0.55pt) (0.5414,1.697) circle (0.55pt) (0.5414,1.258) circle (0.55pt) (0.5414,0.879) circle (0.55pt) (0.5435,0.697) circle (0.55pt) (0.5435,1.909) circle (0.55pt) (0.5435,2.318) circle (0.55pt) (0.5435,0.773) circle (0.55pt) (0.5435,0.621) circle (0.55pt) (0.5435,1.576) circle (0.55pt) (0.5435,0.576) circle (0.55pt) (0.5435,2.530) circle (0.55pt) (0.5435,0.879) circle (0.55pt) (0.5435,1.242) circle (0.55pt) (0.5435,1.803) circle (0.55pt) (0.5435,2.470) circle (0.55pt) (0.5435,2.000) circle (0.55pt) (0.5435,1.742) circle (0.55pt) (0.5435,1.864) circle (0.55pt) (0.5435,1.424) circle (0.55pt) (0.5435,0.667) circle (0.55pt) (0.5435,0.606) circle (0.55pt) (0.5435,2.167) circle (0.55pt) (0.5435,2.303) circle (0.55pt) (0.5435,0.727) circle (0.55pt) (0.5435,1.848) circle (0.55pt) (0.5435,1.227) circle (0.55pt) (0.5435,0.848) circle (0.55pt) (0.5435,1.591) circle (0.55pt) (0.5435,0.591) circle (0.55pt) (0.5435,0.652) circle (0.55pt) (0.5435,2.091) circle (0.55pt) (0.5435,2.409) circle (0.55pt) (0.5435,0.712) circle (0.55pt) (0.5435,1.333) circle (0.55pt) (0.5435,0.894) circle (0.55pt) (0.5435,0.636) circle (0.55pt) (0.5435,2.515) circle (0.55pt) (0.5435,1.258) circle (0.55pt) (0.5435,0.818) circle (0.55pt) (0.5456,0.742) circle (0.55pt) (0.5456,1.712) circle (0.55pt) (0.5456,0.576) circle (0.55pt) (0.5456,2.576) circle (0.55pt) (0.5456,0.909) circle (0.55pt) (0.5456,1.197) circle (0.55pt) (0.5456,0.758) circle (0.55pt) (0.5456,1.652) circle (0.55pt) (0.5456,2.591) circle (0.55pt) (0.5456,1.167) circle (0.55pt) (0.5456,1.576) circle (0.55pt) (0.5456,2.561) circle (0.55pt) (0.5456,0.773) circle (0.55pt) (0.5456,1.212) circle (0.55pt) (0.5456,0.894) circle (0.55pt) (0.5477,0.652) circle (0.55pt) (0.5477,0.667) circle (0.55pt) (0.5477,2.106) circle (0.55pt) (0.5477,2.015) circle (0.55pt) (0.5477,0.636) circle (0.55pt) (0.5477,2.197) circle (0.55pt) (0.5477,0.712) circle (0.55pt) (0.5477,1.848) circle (0.55pt) (0.5477,0.591) circle (0.55pt) (0.5477,2.485) circle (0.55pt) (0.5477,1.333) circle (0.55pt) (0.5477,2.121) circle (0.55pt) (0.5477,2.379) circle (0.55pt) (0.5477,1.500) circle (0.55pt) (0.5477,0.682) circle (0.55pt) (0.5477,0.621) circle (0.55pt) (0.5477,0.742) circle (0.55pt) (0.5477,1.803) circle (0.55pt) (0.5477,0.864) circle (0.55pt) (0.5477,0.924) circle (0.55pt) (0.5477,1.985) circle (0.55pt) (0.5477,0.606) circle (0.55pt) (0.5477,2.606) circle (0.55pt) (0.5477,0.788) circle (0.55pt) (0.5477,1.288) circle (0.55pt) (0.5477,0.848) circle (0.55pt) (0.5477,1.909) circle (0.55pt) (0.5477,2.212) circle (0.55pt) (0.5477,2.530) circle (0.55pt) (0.5477,1.273) circle (0.55pt) (0.5477,1.712) circle (0.55pt) (0.5477,1.152) circle (0.55pt) (0.5477,0.576) circle (0.55pt) (0.5477,2.515) circle (0.55pt) (0.5477,2.273) circle (0.55pt) (0.5477,0.697) circle (0.55pt) (0.5477,0.879) circle (0.55pt) (0.5498,0.758) circle (0.55pt) (0.5498,1.621) circle (0.55pt) (0.5498,0.561) circle (0.55pt) (0.5498,2.667) circle (0.55pt) (0.5498,0.939) circle (0.55pt) (0.5498,1.106) circle (0.55pt) (0.5498,0.848) circle (0.55pt) (0.5498,1.348) circle (0.55pt) (0.5498,0.636) circle (0.55pt) (0.5498,2.197) circle (0.55pt) (0.5498,1.879) circle (0.55pt) (0.5498,2.485) circle (0.55pt) (0.5498,2.561) circle (0.55pt) (0.5498,0.682) circle (0.55pt) (0.5498,0.621) circle (0.55pt) (0.5498,2.258) circle (0.55pt) (0.5498,0.742) circle (0.55pt) (0.5498,1.364) circle (0.55pt) (0.5498,1.242) circle (0.55pt) (0.5498,0.864) circle (0.55pt) (0.5498,1.985) circle (0.55pt) (0.5498,2.227) circle (0.55pt) (0.5498,0.727) circle (0.55pt) (0.5498,1.848) circle (0.55pt) (0.5498,1.288) circle (0.55pt) (0.5498,0.591) circle (0.55pt) (0.5498,2.530) circle (0.55pt) (0.5498,2.288) circle (0.55pt) (0.5498,2.652) circle (0.55pt) (0.5498,0.712) circle (0.55pt) (0.5498,0.833) circle (0.55pt) (0.5498,0.576) circle (0.55pt) (0.5498,0.697) circle (0.55pt) (0.5498,1.818) circle (0.55pt) (0.5498,1.697) circle (0.55pt) (0.5498,0.879) circle (0.55pt) (0.5519,0.773) circle (0.55pt) (0.5519,1.576) circle (0.55pt) (0.5519,0.561) circle (0.55pt) (0.5519,2.682) circle (0.55pt) (0.5519,0.955) circle (0.55pt) (0.5519,1.106) circle (0.55pt) (0.5519,0.848) circle (0.55pt) (0.5519,1.348) circle (0.55pt) (0.5519,0.636) circle (0.55pt) (0.5519,2.197) circle (0.55pt) (0.5519,1.909) circle (0.55pt) (0.5519,2.470) circle (0.55pt) (0.5519,2.379) circle (0.55pt) (0.5519,1.561) circle (0.55pt) (0.5519,0.939) circle (0.55pt) (0.5519,1.379) circle (0.55pt) (0.5519,0.621) circle (0.55pt) (0.5519,0.742) circle (0.55pt) (0.5519,0.606) circle (0.55pt) (0.5519,2.485) circle (0.55pt) (0.5519,2.303) circle (0.55pt) (0.5519,0.788) circle (0.55pt) (0.5519,1.227) circle (0.55pt) (0.5519,0.970) circle (0.55pt) (0.5519,1.409) circle (0.55pt) (0.5519,0.591) circle (0.55pt) (0.5519,2.652) circle (0.55pt) (0.5519,2.591) circle (0.55pt) (0.5519,0.712) circle (0.55pt) (0.5519,1.833) circle (0.55pt) (0.5519,0.833) circle (0.55pt) (0.5519,0.894) circle (0.55pt) (0.5519,1.455) circle (0.55pt) (0.5519,1.076) circle (0.55pt) (0.5519,0.576) circle (0.55pt) (0.5519,2.697) circle (0.55pt) (0.5519,0.697) circle (0.55pt) (0.5519,1.136) circle (0.55pt) (0.5519,1.697) circle (0.55pt) (0.5519,0.818) circle (0.55pt) (0.5540,0.636) circle (0.55pt) (0.5540,0.697) circle (0.55pt) (0.5540,2.227) circle (0.55pt) (0.5540,0.591) circle (0.55pt) (0.5540,1.894) circle (0.55pt) (0.5540,2.545) circle (0.55pt) (0.5540,0.864) circle (0.55pt) (0.5540,1.303) circle (0.55pt) (0.5540,0.652) circle (0.55pt) (0.5540,2.106) circle (0.55pt) (0.5540,2.136) circle (0.55pt) (0.5540,2.076) circle (0.55pt) (0.5540,2.500) circle (0.55pt) (0.5540,0.621) circle (0.55pt) (0.5540,0.561) circle (0.55pt) (0.5540,2.061) circle (0.55pt) (0.5540,1.364) circle (0.55pt) (0.5540,0.667) circle (0.55pt) (0.5540,0.727) circle (0.55pt) (0.5540,0.848) circle (0.55pt) (0.5540,1.909) circle (0.55pt) (0.5540,1.091) circle (0.55pt) (0.5540,2.212) circle (0.55pt) (0.5540,2.288) circle (0.55pt) (0.5540,2.530) circle (0.55pt) (0.5540,1.773) circle (0.55pt) (0.5540,0.955) circle (0.55pt) (0.5540,2.697) circle (0.55pt) (0.5540,1.318) circle (0.55pt) (0.5561,0.591) circle (0.55pt) (0.5561,0.818) circle (0.55pt) (0.5561,2.485) circle (0.55pt) (0.5561,2.470) circle (0.55pt) (0.5561,1.424) circle (0.55pt) (0.5561,1.455) circle (0.55pt) (0.5561,2.545) circle (0.55pt) (0.5561,0.864) circle (0.55pt) (0.5561,1.318) circle (0.55pt) (0.5561,0.652) circle (0.55pt) (0.5561,2.152) circle (0.55pt) (0.5561,2.061) circle (0.55pt) (0.5561,2.258) circle (0.55pt) (0.5561,2.742) circle (0.55pt) (0.5561,0.561) circle (0.55pt) (0.5561,0.939) circle (0.55pt) (0.5561,0.682) circle (0.55pt) (0.5561,0.803) circle (0.55pt) (0.5561,1.242) circle (0.55pt) (0.5561,0.924) circle (0.55pt) (0.5561,0.985) circle (0.55pt) (0.5561,1.045) circle (0.55pt) (0.5561,0.667) circle (0.55pt) (0.5561,1.848) circle (0.55pt) (0.5561,1.167) circle (0.55pt) (0.5561,1.470) circle (0.55pt) (0.5561,2.652) circle (0.55pt) (0.5561,2.591) circle (0.55pt) (0.5561,0.712) circle (0.55pt) (0.5561,0.773) circle (0.55pt) (0.5561,1.273) circle (0.55pt) (0.5561,1.576) circle (0.55pt) (0.5561,1.894) circle (0.55pt) (0.5561,0.636) circle (0.55pt) (0.5561,0.576) circle (0.55pt) (0.5561,2.576) circle (0.55pt) (0.5561,0.697) circle (0.55pt) (0.5561,1.136) circle (0.55pt) (0.5561,0.879) circle (0.55pt) (0.5582,0.818) circle (0.55pt) (0.5582,1.121) circle (0.55pt) (0.5582,2.576) circle (0.55pt) (0.5582,0.591) circle (0.55pt) (0.5582,1.455) circle (0.55pt) (0.5582,0.864) circle (0.55pt) (0.5582,1.303) circle (0.55pt) (0.5582,0.652) circle (0.55pt) (0.5582,2.121) circle (0.55pt) (0.5582,0.636) circle (0.55pt) (0.5582,2.197) circle (0.55pt) (0.5582,2.030) circle (0.55pt) (0.5582,2.379) circle (0.55pt) (0.5582,0.682) circle (0.55pt) (0.5582,1.439) circle (0.55pt) (0.5582,0.621) circle (0.55pt) (0.5582,0.561) circle (0.55pt) (0.5582,2.742) circle (0.55pt) (0.5582,1.803) circle (0.55pt) (0.5582,1.182) circle (0.55pt) (0.5582,0.545) circle (0.55pt) (0.5582,1.045) circle (0.55pt) (0.5582,0.667) circle (0.55pt) (0.5582,0.606) circle (0.55pt) (0.5582,2.485) circle (0.55pt) (0.5582,2.545) circle (0.55pt) (0.5582,1.348) circle (0.55pt) (0.5582,0.848) circle (0.55pt) (0.5582,0.909) circle (0.55pt) (0.5582,0.970) circle (0.55pt) (0.5582,1.970) circle (0.55pt) (0.5582,2.288) circle (0.55pt) (0.5582,0.712) circle (0.55pt) (0.5582,0.955) circle (0.55pt) (0.5582,1.015) circle (0.55pt) (0.5582,1.076) circle (0.55pt) (0.5582,2.833) circle (0.55pt) (0.5582,0.758) circle (0.55pt) (0.5582,1.636) circle (0.55pt) (0.5582,1.258) circle (0.55pt) (0.5582,0.879) circle (0.55pt) (0.5603,0.970) circle (0.55pt) (0.5603,1.076) circle (0.55pt) (0.5603,0.697) circle (0.55pt) (0.5603,0.894) circle (0.55pt) (0.5603,1.242) circle (0.55pt) (0.5603,1.909) circle (0.55pt) (0.5603,0.576) circle (0.55pt) (0.5603,2.636) circle (0.55pt) (0.5603,1.212) circle (0.55pt) (0.5603,0.727) circle (0.55pt) (0.5603,1.803) circle (0.55pt) (0.5603,0.561) circle (0.55pt) (0.5603,1.000) circle (0.55pt) (0.5603,0.621) circle (0.55pt) (0.5603,0.924) circle (0.55pt) (0.5603,0.985) circle (0.55pt) (0.5603,0.545) circle (0.55pt) (0.5603,1.045) circle (0.55pt) (0.5603,1.545) circle (0.55pt) (0.5603,1.106) circle (0.55pt) (0.5603,2.803) circle (0.55pt) (0.5603,0.788) circle (0.55pt) (0.5603,1.348) circle (0.55pt) (0.5603,0.848) circle (0.55pt) (0.5603,1.030) circle (0.55pt) (0.5603,2.788) circle (0.55pt) (0.5603,1.152) circle (0.55pt) (0.5603,1.773) circle (0.55pt) (0.5603,0.955) circle (0.55pt) (0.5603,1.015) circle (0.55pt) (0.5603,2.333) circle (0.55pt) (0.5603,2.833) circle (0.55pt) (0.5624,0.727) circle (0.55pt) (0.5624,1.212) circle (0.55pt) (0.5624,2.848) circle (0.55pt) (0.5624,0.545) circle (0.55pt) (0.5624,1.803) circle (0.55pt) (0.5624,1.030) circle (0.55pt) (0.5624,0.955) circle (0.55pt) (0.5624,1.091) circle (0.55pt) (0.5624,0.864) circle (0.55pt) (0.5624,1.303) circle (0.55pt) (0.5624,2.197) circle (0.55pt) (0.5624,2.091) circle (0.55pt) (0.5624,0.621) circle (0.55pt) (0.5624,1.379) circle (0.55pt) (0.5624,0.682) circle (0.55pt) (0.5624,1.182) circle (0.55pt) (0.5624,1.682) circle (0.55pt) (0.5624,1.106) circle (0.55pt) (0.5624,1.606) circle (0.55pt) (0.5624,1.045) circle (0.55pt) (0.5624,0.667) circle (0.55pt) (0.5624,0.606) circle (0.55pt) (0.5624,2.864) circle (0.55pt) (0.5624,2.424) circle (0.55pt) (0.5624,2.924) circle (0.55pt) (0.5624,1.788) circle (0.55pt) (0.5624,0.909) circle (0.55pt) (0.5624,1.970) circle (0.55pt) (0.5624,0.652) circle (0.55pt) (0.5624,0.591) circle (0.55pt) (0.5624,0.773) circle (0.55pt) (0.5624,0.833) circle (0.55pt) (0.5624,1.076) circle (0.55pt) (0.5624,2.333) circle (0.55pt) (0.5624,2.894) circle (0.55pt) (0.5624,2.576) circle (0.55pt) (0.5624,0.758) circle (0.55pt) (0.5624,1.258) circle (0.55pt) (0.5624,0.879) circle (0.55pt) (0.5645,0.864) circle (0.55pt) (0.5645,1.091) circle (0.55pt) (0.5645,2.227) circle (0.55pt) (0.5645,0.636) circle (0.55pt) (0.5645,1.318) circle (0.55pt) (0.5645,0.682) circle (0.55pt) (0.5645,2.030) circle (0.55pt) (0.5645,0.606) circle (0.55pt) (0.5645,2.485) circle (0.55pt) (0.5645,0.803) circle (0.55pt) (0.5645,1.500) circle (0.55pt) (0.5645,0.561) circle (0.55pt) (0.5645,0.939) circle (0.55pt) (0.5645,0.621) circle (0.55pt) (0.5645,1.379) circle (0.55pt) (0.5645,0.742) circle (0.55pt) (0.5645,1.182) circle (0.55pt) (0.5645,0.985) circle (0.55pt) (0.5645,0.545) circle (0.55pt) (0.5645,1.045) circle (0.55pt) (0.5645,1.106) circle (0.55pt) (0.5645,2.864) circle (0.55pt) (0.5645,1.348) circle (0.55pt) (0.5645,0.909) circle (0.55pt) (0.5645,0.848) circle (0.55pt) (0.5645,0.970) circle (0.55pt) (0.5645,0.530) circle (0.55pt) (0.5645,1.030) circle (0.55pt) (0.5645,2.788) circle (0.55pt) (0.5645,2.970) circle (0.55pt) (0.5645,2.470) circle (0.55pt) (0.5645,0.712) circle (0.55pt) (0.5645,0.833) circle (0.55pt) (0.5645,0.955) circle (0.55pt) (0.5645,2.773) circle (0.55pt) (0.5645,2.333) circle (0.55pt) (0.5645,1.136) circle (0.55pt) (0.5645,1.697) circle (0.55pt) (0.5645,1.818) circle (0.55pt) (0.5666,0.758) circle (0.55pt) (0.5666,1.167) circle (0.55pt) (0.5666,0.530) circle (0.55pt) (0.5666,3.015) circle (0.55pt) (0.5666,1.667) circle (0.55pt) (0.5666,1.121) circle (0.55pt) (0.5666,0.818) circle (0.55pt) (0.5666,1.455) circle (0.55pt) (0.5666,0.576) circle (0.55pt) (0.5666,2.697) circle (0.55pt) (0.5666,1.439) circle (0.55pt) (0.5666,3.000) circle (0.55pt) (0.5666,0.742) circle (0.55pt) (0.5666,1.182) circle (0.55pt) (0.5666,1.742) circle (0.55pt) (0.5666,1.364) circle (0.55pt) (0.5666,0.924) circle (0.55pt) (0.5666,1.106) circle (0.55pt) (0.5666,0.909) circle (0.55pt) (0.5666,0.848) circle (0.55pt) (0.5666,1.409) circle (0.55pt) (0.5666,0.591) circle (0.55pt) (0.5666,0.833) circle (0.55pt) (0.5666,2.576) circle (0.55pt) (0.5666,1.697) circle (0.55pt) (0.5687,0.985) circle (0.55pt) (0.5687,1.030) circle (0.55pt) (0.5687,2.818) circle (0.55pt) (0.5687,0.955) circle (0.55pt) (0.5687,1.091) circle (0.55pt) (0.5687,0.848) circle (0.55pt) (0.5687,1.364) circle (0.55pt) (0.5687,0.606) circle (0.55pt) (0.5687,2.439) circle (0.55pt) (0.5687,0.758) circle (0.55pt) (0.5687,1.667) circle (0.55pt) (0.5687,3.061) circle (0.55pt) (0.5687,1.561) circle (0.55pt) (0.5687,2.242) circle (0.55pt) (0.5687,2.621) circle (0.55pt) (0.5687,0.682) circle (0.55pt) (0.5687,3.000) circle (0.55pt) (0.5687,1.303) circle (0.55pt) (0.5687,0.864) circle (0.55pt) (0.5687,0.545) circle (0.55pt) (0.5687,1.106) circle (0.55pt) (0.5687,0.667) circle (0.55pt) (0.5687,0.788) circle (0.55pt) (0.5687,0.530) circle (0.55pt) (0.5687,1.591) circle (0.55pt) (0.5687,1.409) circle (0.55pt) (0.5687,0.591) circle (0.55pt) (0.5687,2.970) circle (0.55pt) (0.5687,2.470) circle (0.55pt) (0.5687,2.030) circle (0.55pt) (0.5687,2.591) circle (0.55pt) (0.5687,0.773) circle (0.55pt) (0.5687,0.833) circle (0.55pt) (0.5687,1.076) circle (0.55pt) (0.5687,0.636) circle (0.55pt) (0.5687,0.576) circle (0.55pt) (0.5687,2.076) circle (0.55pt) (0.5687,2.273) circle (0.55pt) (0.5687,1.136) circle (0.55pt) (0.5687,1.318) circle (0.55pt) (0.5708,0.758) circle (0.55pt) (0.5708,1.167) circle (0.55pt) (0.5708,0.530) circle (0.55pt) (0.5708,3.106) circle (0.55pt) (0.5708,1.697) circle (0.55pt) (0.5729,0.636) circle (0.55pt) (0.5729,1.303) circle (0.55pt) (0.5729,2.288) circle (0.55pt) (0.5729,0.667) circle (0.55pt) (0.5729,2.061) circle (0.55pt) (0.5729,0.591) circle (0.55pt) (0.5729,2.591) circle (0.55pt) (0.5729,0.833) circle (0.55pt) (0.5729,1.409) circle (0.55pt) (0.5729,0.576) circle (0.55pt) (0.5729,2.667) circle (0.55pt) (0.5729,2.182) circle (0.55pt) (0.5729,0.621) circle (0.55pt) (0.5729,2.318) circle (0.55pt) (0.5729,0.561) circle (0.55pt) (0.5729,2.818) circle (0.55pt) (0.5729,0.682) circle (0.55pt) (0.5729,2.000) circle (0.55pt) (0.5729,2.742) circle (0.55pt) (0.5729,3.061) circle (0.55pt) (0.5729,0.803) circle (0.55pt) (0.5729,3.000) circle (0.55pt) (0.5729,1.242) circle (0.55pt) (0.5729,0.924) circle (0.55pt) (0.5729,1.061) circle (0.55pt) (0.5729,3.167) circle (0.55pt) (0.5729,0.727) circle (0.55pt) (0.5729,1.288) circle (0.55pt) (0.5729,1.167) circle (0.55pt) (0.5729,0.970) circle (0.55pt) (0.5729,0.530) circle (0.55pt) (0.5729,1.970) circle (0.55pt) (0.5729,1.530) circle (0.55pt) (0.5729,0.652) circle (0.55pt) (0.5729,1.833) circle (0.55pt) (0.5729,0.894) circle (0.55pt) (0.5729,0.515) circle (0.55pt) (0.5729,0.697) circle (0.55pt) (0.5729,0.758) circle (0.55pt) (0.5729,1.697) circle (0.55pt) (0.5729,1.197) circle (0.55pt) (0.5729,1.136) circle (0.55pt) (0.5729,0.879) circle (0.55pt) (0.5750,0.697) circle (0.55pt) (0.5750,1.227) circle (0.55pt) (0.5750,0.561) circle (0.55pt) (0.5750,2.848) circle (0.55pt) (0.5750,1.970) circle (0.55pt) (0.5750,0.985) circle (0.55pt) (0.5750,1.030) circle (0.55pt) (0.5750,0.955) circle (0.55pt) (0.5750,1.091) circle (0.55pt) (0.5750,0.848) circle (0.55pt) (0.5750,1.379) circle (0.55pt) (0.5750,2.591) circle (0.55pt) (0.5750,1.439) circle (0.55pt) (0.5750,2.879) circle (0.55pt) (0.5750,1.000) circle (0.55pt) (0.5750,2.121) circle (0.55pt) (0.5750,0.667) circle (0.55pt) (0.5750,0.606) circle (0.55pt) (0.5750,2.803) circle (0.55pt) (0.5750,0.788) circle (0.55pt) (0.5750,0.970) circle (0.55pt) (0.5750,0.530) circle (0.55pt) (0.5750,1.470) circle (0.55pt) (0.5750,0.591) circle (0.55pt) (0.5750,0.879) circle (0.55pt) (0.5750,1.015) circle (0.55pt) (0.5750,1.076) circle (0.55pt) (0.5750,1.576) circle (0.55pt) (0.5750,2.576) circle (0.55pt) (0.5750,2.515) circle (0.55pt) (0.5750,1.258) circle (0.55pt) (0.5750,0.818) circle (0.55pt) (0.5771,0.515) circle (0.55pt) (0.5771,1.803) circle (0.55pt) (0.5771,0.697) circle (0.55pt) (0.5771,3.197) circle (0.55pt) (0.5771,1.212) circle (0.55pt) (0.5771,1.924) circle (0.55pt) (0.5771,0.545) circle (0.55pt) (0.5771,3.015) circle (0.55pt) (0.5771,1.091) circle (0.55pt) (0.5771,0.848) circle (0.55pt) (0.5771,1.348) circle (0.55pt) (0.5771,2.470) circle (0.55pt) (0.5771,3.258) circle (0.55pt) (0.5771,1.939) circle (0.55pt) (0.5771,1.061) circle (0.55pt) (0.5771,0.682) circle (0.55pt) (0.5771,2.742) circle (0.55pt) (0.5771,1.682) circle (0.55pt) (0.5771,1.242) circle (0.55pt) (0.5771,0.606) circle (0.55pt) (0.5771,0.667) circle (0.55pt) (0.5771,2.985) circle (0.55pt) (0.5771,2.045) circle (0.55pt) (0.5771,3.167) circle (0.55pt) (0.5771,0.788) circle (0.55pt) (0.5771,0.727) circle (0.55pt) (0.5771,1.227) circle (0.55pt) (0.5771,0.909) circle (0.55pt) (0.5771,2.530) circle (0.55pt) (0.5771,3.212) circle (0.55pt) (0.5771,0.894) circle (0.55pt) (0.5771,1.576) circle (0.55pt) (0.5771,0.576) circle (0.55pt) (0.5771,2.136) circle (0.55pt) (0.5771,0.758) circle (0.55pt) (0.5771,1.258) circle (0.55pt) (0.5771,1.197) circle (0.55pt) (0.5792,0.818) circle (0.55pt) (0.5792,1.485) circle (0.55pt) (0.5792,1.076) circle (0.55pt) (0.5792,0.545) circle (0.55pt) (0.5792,3.000) circle (0.55pt) (0.5792,0.879) circle (0.55pt) (0.5792,1.288) circle (0.55pt) (0.5792,0.636) circle (0.55pt) (0.5792,2.273) circle (0.55pt) (0.5792,0.652) circle (0.55pt) (0.5792,2.197) circle (0.55pt) (0.5792,0.621) circle (0.55pt) (0.5792,3.091) circle (0.55pt) (0.5792,3.258) circle (0.55pt) (0.5792,1.242) circle (0.55pt) (0.5792,1.545) circle (0.55pt) (0.5792,0.667) circle (0.55pt) (0.5792,0.606) circle (0.55pt) (0.5792,2.727) circle (0.55pt) (0.5792,2.667) circle (0.55pt) (0.5792,3.167) circle (0.55pt) (0.5792,0.788) circle (0.55pt) (0.5792,0.727) circle (0.55pt) (0.5792,1.348) circle (0.55pt) (0.5792,0.848) circle (0.55pt) (0.5792,0.530) circle (0.55pt) (0.5792,1.909) circle (0.55pt) (0.5792,2.091) circle (0.55pt) (0.5792,0.712) circle (0.55pt) (0.5792,0.773) circle (0.55pt) (0.5792,0.894) circle (0.55pt) (0.5792,0.515) circle (0.55pt) (0.5792,0.576) circle (0.55pt) (0.5792,2.394) circle (0.55pt) (0.5792,2.076) circle (0.55pt) (0.5792,2.515) circle (0.55pt) (0.5792,1.136) circle (0.55pt) (0.5792,1.197) circle (0.55pt) (0.5792,1.818) circle (0.55pt) (0.5792,1.258) circle (0.55pt) (0.5792,1.636) circle (0.55pt) (0.5813,0.500) circle (0.55pt) (0.5813,1.621) circle (0.55pt) (0.5813,0.636) circle (0.55pt) (0.5813,3.333) circle (0.55pt) (0.5813,1.303) circle (0.55pt) (0.5813,2.333) circle (0.55pt) (0.5813,0.667) circle (0.55pt) (0.5813,2.076) circle (0.55pt) (0.5813,0.576) circle (0.55pt) (0.5813,2.758) circle (0.55pt) (0.5813,1.227) circle (0.55pt) (0.5813,3.030) circle (0.55pt) (0.5813,0.621) circle (0.55pt) (0.5813,0.682) circle (0.55pt) (0.5813,0.561) circle (0.55pt) (0.5813,1.061) circle (0.55pt) (0.5813,3.242) circle (0.55pt) (0.5813,2.561) circle (0.55pt) (0.5813,1.242) circle (0.55pt) (0.5813,0.864) circle (0.55pt) (0.5813,0.545) circle (0.55pt) (0.5813,2.045) circle (0.55pt) (0.5813,0.788) circle (0.55pt) (0.5813,1.848) circle (0.55pt) (0.5813,0.970) circle (0.55pt) (0.5813,1.970) circle (0.55pt) (0.5813,0.591) circle (0.55pt) (0.5813,2.409) circle (0.55pt) (0.5813,2.848) circle (0.55pt) (0.5813,2.152) circle (0.55pt) (0.5813,0.712) circle (0.55pt) (0.5813,0.894) circle (0.55pt) (0.5813,0.515) circle (0.55pt) (0.5813,1.076) circle (0.55pt) (0.5813,1.894) circle (0.55pt) (0.5813,1.576) circle (0.55pt) (0.5813,3.197) circle (0.55pt) (0.5813,0.697) circle (0.55pt) (0.5813,1.318) circle (0.55pt) (0.5813,1.197) circle (0.55pt) (0.5813,1.258) circle (0.55pt) (0.5813,0.879) circle (0.55pt) (0.5834,0.939) circle (0.55pt) (0.5834,1.030) circle (0.55pt) (0.5834,2.970) circle (0.55pt) (0.5834,0.788) circle (0.55pt) (0.5834,1.136) circle (0.55pt) (0.5834,1.561) circle (0.55pt) (0.5834,0.515) circle (0.55pt) (0.5834,3.288) circle (0.55pt) (0.5834,1.258) circle (0.55pt) (0.5834,0.667) circle (0.55pt) (0.5834,2.152) circle (0.55pt) (0.5834,2.621) circle (0.55pt) (0.5834,1.121) circle (0.55pt) (0.5834,0.500) circle (0.55pt) (0.5834,0.561) circle (0.55pt) (0.5834,1.621) circle (0.55pt) (0.5834,3.061) circle (0.55pt) (0.5834,3.379) circle (0.55pt) (0.5834,0.864) circle (0.55pt) (0.5834,1.485) circle (0.55pt) (0.5834,1.106) circle (0.55pt) (0.5834,0.606) circle (0.55pt) (0.5834,2.545) circle (0.55pt) (0.5834,0.530) circle (0.55pt) (0.5834,1.470) circle (0.55pt) (0.5834,1.409) circle (0.55pt) (0.5834,1.091) circle (0.55pt) (0.5834,0.591) circle (0.55pt) (0.5834,2.848) circle (0.55pt) (0.5834,3.091) circle (0.55pt) (0.5834,0.773) circle (0.55pt) (0.5834,1.333) circle (0.55pt) (0.5834,0.833) circle (0.55pt) (0.5834,0.955) circle (0.55pt) (0.5834,3.394) circle (0.55pt) (0.5834,1.636) circle (0.55pt) (0.5834,0.818) circle (0.55pt) (0.5855,0.561) circle (0.55pt) (0.5855,1.394) circle (0.55pt) (0.5855,2.833) circle (0.55pt) (0.5855,1.136) circle (0.55pt) (0.5855,0.939) circle (0.55pt) (0.5855,0.788) circle (0.55pt) (0.5855,1.591) circle (0.55pt) (0.5855,0.500) circle (0.55pt) (0.5855,3.394) circle (0.55pt) (0.5855,1.333) circle (0.55pt) (0.5855,2.515) circle (0.55pt) (0.5855,3.485) circle (0.55pt) (0.5855,3.470) circle (0.55pt) (0.5855,1.379) circle (0.55pt) (0.5855,2.758) circle (0.55pt) (0.5855,2.621) circle (0.55pt) (0.5855,1.500) circle (0.55pt) (0.5855,0.606) circle (0.55pt) (0.5855,0.667) circle (0.55pt) (0.5855,2.545) circle (0.55pt) (0.5855,2.167) circle (0.55pt) (0.5855,3.167) circle (0.55pt) (0.5855,0.530) circle (0.55pt) (0.5855,0.591) circle (0.55pt) (0.5855,0.773) circle (0.55pt) (0.5855,1.712) circle (0.55pt) (0.5855,1.652) circle (0.55pt) (0.5855,0.894) circle (0.55pt) (0.5855,0.576) circle (0.55pt) (0.5855,0.758) circle (0.55pt) (0.5855,1.258) circle (0.55pt) (0.5855,0.818) circle (0.55pt) (0.5876,0.576) circle (0.55pt) (0.5876,0.879) circle (0.55pt) (0.5876,2.136) circle (0.55pt) (0.5876,2.758) circle (0.55pt) (0.5876,1.273) circle (0.55pt) (0.5876,0.652) circle (0.55pt) (0.5876,2.242) circle (0.55pt) (0.5876,0.621) circle (0.55pt) (0.5876,2.455) circle (0.55pt) (0.5876,0.712) circle (0.55pt) (0.5876,1.879) circle (0.55pt) (0.5876,0.500) circle (0.55pt) (0.5876,3.394) circle (0.55pt) (0.5876,1.439) circle (0.55pt) (0.5876,0.939) circle (0.55pt) (0.5876,1.621) circle (0.55pt) (0.5876,2.379) circle (0.55pt) (0.5876,0.742) circle (0.55pt) (0.5876,0.682) circle (0.55pt) (0.5876,1.742) circle (0.55pt) (0.5876,0.485) circle (0.55pt) (0.5876,0.545) circle (0.55pt) (0.5876,1.379) circle (0.55pt) (0.5876,0.606) circle (0.55pt) (0.5876,2.985) circle (0.55pt) (0.5876,2.803) circle (0.55pt) (0.5876,3.545) circle (0.55pt) (0.5876,3.485) circle (0.55pt) (0.5876,0.909) circle (0.55pt) (0.5876,1.030) circle (0.55pt) (0.5876,1.909) circle (0.55pt) (0.5876,0.773) circle (0.55pt) (0.5876,0.515) circle (0.55pt) (0.5876,2.515) circle (0.55pt) (0.5876,2.273) circle (0.55pt) (0.5876,3.333) circle (0.55pt) (0.5876,1.318) circle (0.55pt) (0.5876,1.136) circle (0.55pt) (0.5876,1.197) circle (0.55pt) (0.5897,0.773) circle (0.55pt) (0.5897,1.136) circle (0.55pt) (0.5897,1.621) circle (0.55pt) (0.5897,3.152) circle (0.55pt) (0.5897,0.485) circle (0.55pt) (0.5897,3.545) circle (0.55pt) (0.5897,1.424) circle (0.55pt) (0.5897,0.545) circle (0.55pt) (0.5897,3.030) circle (0.55pt) (0.5897,1.061) circle (0.55pt) (0.5897,1.212) circle (0.55pt) (0.5897,2.000) circle (0.55pt) (0.5897,3.167) circle (0.55pt) (0.5897,1.439) circle (0.55pt) (0.5897,0.561) circle (0.55pt) (0.5897,0.742) circle (0.55pt) (0.5897,1.682) circle (0.55pt) (0.5897,1.106) circle (0.55pt) (0.5897,2.864) circle (0.55pt) (0.5897,1.167) circle (0.55pt) (0.5897,0.909) circle (0.55pt) (0.5897,0.848) circle (0.55pt) (0.5897,0.530) circle (0.55pt) (0.5897,1.470) circle (0.55pt) (0.5897,1.091) circle (0.55pt) (0.5897,3.591) circle (0.55pt) (0.5897,3.091) circle (0.55pt) (0.5897,1.152) circle (0.55pt) (0.5897,0.955) circle (0.55pt) (0.5897,1.394) circle (0.55pt) (0.5897,3.576) circle (0.55pt) (0.5897,0.697) circle (0.55pt) (0.5897,0.758) circle (0.55pt) (0.5897,3.197) circle (0.55pt) (0.5897,1.636) circle (0.55pt) (0.5897,0.818) circle (0.55pt) (0.5918,0.667) circle (0.55pt) (0.5918,0.561) circle (0.55pt) (0.5918,2.379) circle (0.55pt) (0.5918,2.152) circle (0.55pt) (0.5918,2.833) circle (0.55pt) (0.5918,0.924) circle (0.55pt) (0.5918,1.182) circle (0.55pt) (0.5918,0.727) circle (0.55pt) (0.5918,1.848) circle (0.55pt) (0.5918,0.485) circle (0.55pt) (0.5918,3.561) circle (0.55pt) (0.5918,1.439) circle (0.55pt) (0.5918,1.379) circle (0.55pt) (0.5918,1.879) circle (0.55pt) (0.5918,0.500) circle (0.55pt) (0.5918,2.742) circle (0.55pt) (0.5918,1.364) circle (0.55pt) (0.5918,1.682) circle (0.55pt) (0.5918,0.864) circle (0.55pt) (0.5918,1.045) circle (0.55pt) (0.5918,0.606) circle (0.55pt) (0.5918,2.924) circle (0.55pt) (0.5918,0.909) circle (0.55pt) (0.5918,0.848) circle (0.55pt) (0.5918,0.530) circle (0.55pt) (0.5918,0.970) circle (0.55pt) (0.5918,1.091) circle (0.55pt) (0.5918,1.909) circle (0.55pt) (0.5918,3.091) circle (0.55pt) (0.5918,0.712) circle (0.55pt) (0.5918,3.470) circle (0.55pt) (0.5918,1.394) circle (0.55pt) (0.5918,0.576) circle (0.55pt) (0.5918,2.576) circle (0.55pt) (0.5918,3.515) circle (0.55pt) (0.5918,0.758) circle (0.55pt) (0.5918,1.197) circle (0.55pt) (0.5918,1.318) circle (0.55pt) (0.5939,0.636) circle (0.55pt) (0.5939,1.273) circle (0.55pt) (0.5939,2.333) circle (0.55pt) (0.5939,3.364) circle (0.55pt) (0.5939,2.318) circle (0.55pt) (0.5939,0.621) circle (0.55pt) (0.5939,2.394) circle (0.55pt) (0.5939,0.667) circle (0.55pt) (0.5939,2.152) circle (0.55pt) (0.5939,0.561) circle (0.55pt) (0.5939,2.864) circle (0.55pt) (0.5939,0.939) circle (0.55pt) (0.5939,0.500) circle (0.55pt) (0.5939,1.379) circle (0.55pt) (0.5939,1.561) circle (0.55pt) (0.5939,1.682) circle (0.55pt) (0.5939,1.742) circle (0.55pt) (0.5939,0.924) circle (0.55pt) (0.5939,0.485) circle (0.55pt) (0.5939,0.545) circle (0.55pt) (0.5939,0.985) circle (0.55pt) (0.5939,1.545) circle (0.55pt) (0.5939,1.045) circle (0.55pt) (0.5939,2.985) circle (0.55pt) (0.5939,3.727) circle (0.55pt) (0.5939,1.167) circle (0.55pt) (0.5939,0.470) circle (0.55pt) (0.5939,1.091) circle (0.55pt) (0.5939,1.409) circle (0.55pt) (0.5939,2.909) circle (0.55pt) (0.5939,1.152) circle (0.55pt) (0.5939,0.833) circle (0.55pt) (0.5939,0.955) circle (0.55pt) (0.5939,1.015) circle (0.55pt) (0.5939,3.515) circle (0.55pt) (0.5939,0.758) circle (0.55pt) (0.5960,0.500) circle (0.55pt) (0.5960,1.318) circle (0.55pt) (0.5960,2.606) circle (0.55pt) (0.5960,3.424) circle (0.55pt) (0.5960,0.591) circle (0.55pt) (0.5960,0.773) circle (0.55pt) (0.5960,1.667) circle (0.55pt) (0.5960,0.470) circle (0.55pt) (0.5960,3.773) circle (0.55pt) (0.5960,1.576) circle (0.55pt) (0.5960,3.636) circle (0.55pt) (0.5960,2.227) circle (0.55pt) (0.5960,3.333) circle (0.55pt) (0.5960,1.379) circle (0.55pt) (0.5960,0.561) circle (0.55pt) (0.5960,0.939) circle (0.55pt) (0.5960,3.242) circle (0.55pt) (0.5960,3.500) circle (0.55pt) (0.5960,1.242) circle (0.55pt) (0.5960,1.182) circle (0.55pt) (0.5960,1.121) circle (0.55pt) (0.5960,0.485) circle (0.55pt) (0.5960,1.485) circle (0.55pt) (0.5960,3.364) circle (0.55pt) (0.5960,0.727) circle (0.55pt) (0.5960,0.788) circle (0.55pt) (0.5960,1.848) circle (0.55pt) (0.5960,0.530) circle (0.55pt) (0.5960,1.530) circle (0.55pt) (0.5960,1.591) circle (0.55pt) (0.5960,0.652) circle (0.55pt) (0.5960,3.712) circle (0.55pt) (0.5960,3.652) circle (0.55pt) (0.5960,1.273) circle (0.55pt) (0.5960,0.515) circle (0.55pt) (0.5960,1.455) circle (0.55pt) (0.5960,2.697) circle (0.55pt) (0.5960,2.894) circle (0.55pt) (0.5960,0.818) circle (0.55pt) (0.5981,0.621) circle (0.55pt) (0.5981,0.682) circle (0.55pt) (0.5981,2.470) circle (0.55pt) (0.5981,2.045) circle (0.55pt) (0.5981,0.515) circle (0.55pt) (0.5981,3.333) circle (0.55pt) (0.5981,1.242) circle (0.55pt) (0.5981,0.667) circle (0.55pt) (0.5981,2.167) circle (0.55pt) (0.5981,0.561) circle (0.55pt) (0.5981,2.924) circle (0.55pt) (0.5981,2.879) circle (0.55pt) (0.5981,3.833) circle (0.55pt) (0.5981,1.621) circle (0.55pt) (0.5981,0.500) circle (0.55pt) (0.5981,2.818) circle (0.55pt) (0.5981,2.258) circle (0.55pt) (0.5981,0.742) circle (0.55pt) (0.5981,0.803) circle (0.55pt) (0.5981,1.364) circle (0.55pt) (0.5981,1.803) circle (0.55pt) (0.5981,0.924) circle (0.55pt) (0.5981,0.485) circle (0.55pt) (0.5981,1.545) circle (0.55pt) (0.5981,2.667) circle (0.55pt) (0.5981,3.485) circle (0.55pt) (0.5981,3.606) circle (0.55pt) (0.5981,1.167) circle (0.55pt) (0.5981,0.848) circle (0.55pt) (0.5981,0.470) circle (0.55pt) (0.5981,0.652) circle (0.55pt) (0.5981,0.591) circle (0.55pt) (0.5981,0.894) circle (0.55pt) (0.5981,0.955) circle (0.55pt) (0.5981,1.076) circle (0.55pt) (0.5981,1.576) circle (0.55pt) (0.5981,1.515) circle (0.55pt) (0.5981,0.576) circle (0.55pt) (0.5981,3.773) circle (0.55pt) (0.5981,3.697) circle (0.55pt) (0.5981,1.258) circle (0.55pt) (0.6002,0.470) circle (0.55pt) (0.6002,1.682) circle (0.55pt) (0.6002,3.909) circle (0.55pt) (0.6023,0.455) circle (0.55pt) (0.6023,1.742) circle (0.55pt) (0.6023,4.000) circle (0.55pt) (0.6044,0.455) circle (0.55pt) (0.6044,1.788) circle (0.55pt) (0.6044,4.061) circle (0.55pt) (0.6065,0.455) circle (0.55pt) (0.6065,1.818) circle (0.55pt) (0.6065,4.106) circle (0.55pt) (0.6086,0.455) circle (0.55pt) (0.6086,1.909) circle (0.55pt) (0.6086,0.439) circle (0.55pt) (0.6086,1.758) circle (0.55pt) (0.6086,4.045) circle (0.55pt) (0.6107,0.470) circle (0.55pt) (0.6107,1.955) circle (0.55pt) (0.6107,1.697) circle (0.55pt) (0.6107,3.985) circle (0.55pt) (0.6107,0.439) circle (0.55pt) (0.6107,1.939) circle (0.55pt) (0.6107,0.455) circle (0.55pt) (0.6107,4.030) circle (0.55pt) (0.6107,1.727) circle (0.55pt) (0.6128,0.470) circle (0.55pt) (0.6128,1.970) circle (0.55pt) (0.6128,1.712) circle (0.55pt) (0.6128,0.439) circle (0.55pt) (0.6128,4.015) circle (0.55pt) (0.6128,2.015) circle (0.55pt) (0.6128,3.909) circle (0.55pt) (0.6128,1.636) circle (0.55pt) (0.6128,4.182) circle (0.55pt) (0.6128,4.091) circle (0.55pt) (0.6128,1.621) circle (0.55pt) (0.6128,1.939) circle (0.55pt) (0.6128,2.000) circle (0.55pt) (0.6128,4.197) circle (0.55pt) (0.6128,1.864) circle (0.55pt) (0.6128,4.136) circle (0.55pt) (0.6128,1.803) circle (0.55pt) (0.6128,1.848) circle (0.55pt) (0.6128,1.788) circle (0.55pt) (0.6128,1.909) circle (0.55pt) (0.6128,0.455) circle (0.55pt) (0.6128,1.955) circle (0.55pt) (0.6149,0.439) circle (0.55pt) (0.6149,1.818) circle (0.55pt) (0.6149,2.045) circle (0.55pt) (0.6149,0.470) circle (0.55pt) (0.6149,4.152) circle (0.55pt) (0.6149,3.864) circle (0.55pt) (0.6149,1.591) circle (0.55pt) (0.6149,0.455) circle (0.55pt) (0.6149,4.197) circle (0.55pt) (0.6149,1.864) circle (0.55pt) (0.6149,2.000) circle (0.55pt) (0.6149,4.015) circle (0.55pt) (0.6149,2.061) circle (0.55pt) (0.6149,1.561) circle (0.55pt) (0.6149,3.818) circle (0.55pt) (0.6149,1.621) circle (0.55pt) (0.6149,0.485) circle (0.55pt) (0.6149,3.909) circle (0.55pt) (0.6149,4.091) circle (0.55pt) (0.6149,1.773) circle (0.55pt) (0.6149,1.515) circle (0.55pt) (0.6149,1.955) circle (0.55pt) (0.6149,2.076) circle (0.55pt) (0.6149,3.773) circle (0.55pt) (0.6149,1.697) circle (0.55pt) (0.6170,0.727) circle (0.55pt) (0.6170,1.167) circle (0.55pt) (0.6170,0.439) circle (0.55pt) (0.6170,1.894) circle (0.55pt) (0.6170,2.015) circle (0.55pt) (0.6170,0.455) circle (0.55pt) (0.6170,4.061) circle (0.55pt) (0.6170,1.742) circle (0.55pt) (0.6170,0.424) circle (0.55pt) (0.6170,2.136) circle (0.55pt) (0.6170,0.500) circle (0.55pt) (0.6170,1.379) circle (0.55pt) (0.6170,1.121) circle (0.55pt) (0.6170,1.500) circle (0.55pt) (0.6170,3.258) circle (0.55pt) (0.6170,2.061) circle (0.55pt) (0.6170,4.182) circle (0.55pt) (0.6170,0.485) circle (0.55pt) (0.6170,1.606) circle (0.55pt) (0.6170,1.985) circle (0.55pt) (0.6170,2.106) circle (0.55pt) (0.6170,3.606) circle (0.55pt) (0.6170,0.788) circle (0.55pt) (0.6170,3.924) circle (0.55pt) (0.6170,0.530) circle (0.55pt) (0.6170,0.470) circle (0.55pt) (0.6170,1.833) circle (0.55pt) (0.6170,1.652) circle (0.55pt) (0.6170,3.773) circle (0.55pt) (0.6170,3.955) circle (0.55pt) (0.6170,1.636) circle (0.55pt) (0.6191,0.636) circle (0.55pt) (0.6191,0.606) circle (0.55pt) (0.6191,2.485) circle (0.55pt) (0.6191,2.424) circle (0.55pt) (0.6191,2.606) circle (0.55pt) (0.6191,0.697) circle (0.55pt) (0.6191,2.045) circle (0.55pt) (0.6191,0.470) circle (0.55pt) (0.6191,4.045) circle (0.55pt) (0.6191,1.712) circle (0.55pt) (0.6191,2.197) circle (0.55pt) (0.6191,0.621) circle (0.55pt) (0.6191,2.561) circle (0.55pt) (0.6191,2.121) circle (0.55pt) (0.6191,3.500) circle (0.55pt) (0.6191,0.742) circle (0.55pt) (0.6191,1.864) circle (0.55pt) (0.6191,0.424) circle (0.55pt) (0.6191,0.485) circle (0.55pt) (0.6191,0.667) circle (0.55pt) (0.6191,2.667) circle (0.55pt) (0.6191,0.727) circle (0.55pt) (0.6191,1.288) circle (0.55pt) (0.6191,1.788) circle (0.55pt) (0.6191,0.591) circle (0.55pt) (0.6191,2.409) circle (0.55pt) (0.6191,3.470) circle (0.55pt) (0.6191,1.273) circle (0.55pt) (0.6191,0.515) circle (0.55pt) (0.6191,2.697) circle (0.55pt) (0.6191,3.455) circle (0.55pt) (0.6191,1.258) circle (0.55pt) (0.6212,0.455) circle (0.55pt) (0.6212,1.742) circle (0.55pt) (0.6212,0.424) circle (0.55pt) (0.6212,2.273) circle (0.55pt) (0.6212,4.091) circle (0.55pt) (0.6212,0.530) circle (0.55pt) (0.6212,3.227) circle (0.55pt) (0.6212,1.076) circle (0.55pt) (0.6212,0.848) circle (0.55pt) (0.6212,1.409) circle (0.55pt) (0.6212,0.500) circle (0.55pt) (0.6212,3.545) circle (0.55pt) (0.6212,4.000) circle (0.55pt) (0.6212,2.000) circle (0.55pt) (0.6212,2.121) circle (0.55pt) (0.6212,3.500) circle (0.55pt) (0.6212,1.303) circle (0.55pt) (0.6212,0.485) circle (0.55pt) (0.6212,1.485) circle (0.55pt) (0.6212,0.606) circle (0.55pt) (0.6212,2.924) circle (0.55pt) (0.6212,1.667) circle (0.55pt) (0.6212,0.470) circle (0.55pt) (0.6212,1.970) circle (0.55pt) (0.6212,1.909) circle (0.55pt) (0.6212,2.212) circle (0.55pt) (0.6212,2.652) circle (0.55pt) (0.6212,0.712) circle (0.55pt) (0.6212,1.273) circle (0.55pt) (0.6212,0.515) circle (0.55pt) (0.6212,0.576) circle (0.55pt) (0.6212,0.818) circle (0.55pt) (0.6212,2.833) circle (0.55pt) (0.6212,1.318) circle (0.55pt) (0.6212,0.879) circle (0.55pt) (0.6212,0.439) circle (0.55pt) (0.6233,0.424) circle (0.55pt) (0.6233,0.530) circle (0.55pt) (0.6233,2.273) circle (0.55pt) (0.6233,3.348) circle (0.55pt) (0.6233,1.152) circle (0.55pt) (0.6233,0.727) circle (0.55pt) (0.6233,1.879) circle (0.55pt) (0.6233,2.258) circle (0.55pt) (0.6233,3.379) circle (0.55pt) (0.6233,2.030) circle (0.55pt) (0.6233,2.242) circle (0.55pt) (0.6233,2.742) circle (0.55pt) (0.6233,0.561) circle (0.55pt) (0.6233,0.803) circle (0.55pt) (0.6233,1.182) circle (0.55pt) (0.6233,1.242) circle (0.55pt) (0.6233,1.106) circle (0.55pt) (0.6233,1.545) circle (0.55pt) (0.6233,1.924) circle (0.55pt) (0.6233,2.424) circle (0.55pt) (0.6233,3.045) circle (0.55pt) (0.6233,1.727) circle (0.55pt) (0.6233,0.409) circle (0.55pt) (0.6233,0.591) circle (0.55pt) (0.6233,0.455) circle (0.55pt) (0.6233,0.515) circle (0.55pt) (0.6233,0.955) circle (0.55pt) (0.6233,0.636) circle (0.55pt) (0.6233,2.333) circle (0.55pt) (0.6233,3.455) circle (0.55pt) (0.6233,0.697) circle (0.55pt) (0.6233,0.758) circle (0.55pt) (0.6233,0.439) circle (0.55pt);
+  \node[etiq, anchor=south] at (0.35,1.15) {un prix}; \node[etiq, anchor=south] at (0.45,2.0) {deux prix}; \node[etiq, anchor=west] at (0.502,3.15) {quatre, puis…};
+\end{tikzpicture}
+```
+
+Les prix que le crieur visite encore après trois mille annonces, selon son pas.
+
+:::
+
+Un crieur prudent évite tout cela. Mais pour savoir ce qui est prudent, il faut connaître $D$ : la réponse des gens à un prix qu'on ne leur a pas encore annoncé.
+
+## Corriger tout à la fois {#sec-at-newton}
+
+Le crieur regarde ce qui manque. Il ne se demande pas ce qui se passera quand il aura corrigé. Or monter un prix change **tous** les marchés. Isaac Newton cherchait les zéros d'une fonction autrement : il suivait la pente jusqu'à zéro.
+
+::: {#def-at-newton}
+## La méthode de Newton pour les prix
+
+On corrige les prix par $q' = -J^{-1}\,\hat z(q)$, où $J = D\hat z(q)$, tant que $J$ est inversible.
+:::
+
+::: {#prp-at-newton}
+## Tous les manques fondent ensemble
+
+*1.* Tant que la méthode n'est pas bloquée, $\hat z\bigl(q(u)\bigr) = e^{-u}\,\hat z\bigl(q(0)\bigr)$.
+
+*2.* Tout équilibre régulier est stable pour elle, **quel que soit son indice**.
+:::
+
+::: {.proof}
+*1.* La dérivée de $\hat z(q(u))$ est $J\,q' = -\hat z(q(u))$. Chaque composante suit donc $y' = -y$.
+
+*2.* Près de l'équilibre $q^*$, on a $\hat z(q) = J^*\,(q - q^*)$ plus un reste petit devant $\lVert q - q^* \rVert$, et $J$ est proche de $J^*$. Donc $q' = -(q - q^*)$, à un reste petit près. Le tableau de ce mouvement est l'opposé de l'identité : ses valeurs propres valent $-1$, et l'équilibre est stable (*Mathématiques 3*, théorème 10.5, appliqué à $-J^{-1}\hat z$, qui est continûment dérivable quand $\hat z$ l'est deux fois).
+:::
+
+::: {#exm-at-scarf-newton}
+## Scarf, réparé
+
+Dans l'exemple de Scarf, on part de $(1{,}3 ; 0{,}7)$, le bien $3$ ayant le prix $1$. Suivre la méthode de Newton.
+:::
+
+**Résolution.** Par le calcul :
+
+| Temps | $q_1$ | $q_2$ | part des manques du départ |
+|--:|--:|--:|--:|
+| $0$ | $1{,}300$ | $0{,}700$ | $1$ |
+| $1$ | $1{,}096$ | $0{,}882$ | $0{,}368$ |
+| $2$ | $1{,}034$ | $0{,}955$ | $0{,}135$ |
+| $4$ | $1{,}005$ | $0{,}994$ | $0{,}018$ |
+
+**Résultat.** Le crieur tournait ; la méthode va presque droit au but (@fig-at-scarf). Les manques sont divisés par $e = 2{,}7$ à chaque unité de temps, tous à la fois, comme le dit la proposition.
+
+::: {#fig-at-scarf}
+
+```{=latex}
+\begin{tikzpicture}[x=4.6cm, y=4.6cm]
+  \draw[axe] (0.4,0.4) -- (2.05,0.4) node[below left=5mm and -5mm, etiq] {prix du bien 1}; \draw[axe] (0.4,0.4) -- (0.4,2.0) node[above, etiq] {prix du bien 2}; \foreach \v/\t in {0.5/{0{,}5},1/1,1.5/{1{,}5}} {\draw (\v,0.4) -- (\v,0.385); \node[etiq, anchor=north] at (\v,0.38) {$\t$}; \draw (0.4,\v) -- (0.385,\v); \node[etiq, anchor=east] at (0.38,\v) {$\t$};}
+  \draw[line width=1.5pt, rougeA] plot coordinates {(1.300,0.700) (1.340,0.724) (1.379,0.751) (1.419,0.779) (1.459,0.810) (1.499,0.843) (1.538,0.877) (1.576,0.914) (1.613,0.953) (1.648,0.993) (1.682,1.035) (1.714,1.079) (1.744,1.125) (1.771,1.171) (1.794,1.219) (1.815,1.267) (1.832,1.315) (1.846,1.364) (1.855,1.412) (1.860,1.460) (1.861,1.507) (1.858,1.552) (1.850,1.596) (1.838,1.637) (1.821,1.675) (1.801,1.711) (1.776,1.744) (1.748,1.773) (1.715,1.798) (1.680,1.819) (1.642,1.836) (1.601,1.849) (1.558,1.857) (1.513,1.861) (1.466,1.861) (1.419,1.856) (1.370,1.847) (1.322,1.834) (1.273,1.817) (1.225,1.797) (1.177,1.774) (1.130,1.747) (1.085,1.718) (1.041,1.687) (0.998,1.653) (0.958,1.617) (0.919,1.581) (0.882,1.543) (0.847,1.504) (0.814,1.464) (0.783,1.424) (0.754,1.385) (0.728,1.345) (0.703,1.305) (0.680,1.266) (0.659,1.227) (0.640,1.189) (0.623,1.152) (0.608,1.115) (0.594,1.080) (0.582,1.045) (0.571,1.012) (0.562,0.979) (0.555,0.948) (0.549,0.917) (0.544,0.888) (0.540,0.860) (0.538,0.833) (0.537,0.808) (0.538,0.783) (0.539,0.760) (0.542,0.737) (0.546,0.716) (0.551,0.696) (0.558,0.678) (0.565,0.660) (0.574,0.644) (0.584,0.628) (0.595,0.614) (0.608,0.601) (0.621,0.590) (0.636,0.579) (0.652,0.570) (0.669,0.562) (0.687,0.554) (0.706,0.549) (0.727,0.544) (0.748,0.541) (0.771,0.538) (0.795,0.537) (0.820,0.538) (0.847,0.539) (0.874,0.542) (0.903,0.546) (0.932,0.552) (0.963,0.558) (0.995,0.567) (1.028,0.577) (1.062,0.588) (1.097,0.601) (1.133,0.615) (1.170,0.632) (1.208,0.650) (1.246,0.670) (1.285,0.691) (1.300,0.700)};
+  \draw[->, line width=1.5pt, rougeA] (1.613,0.953) -- (1.648,0.993);
+  \draw[line width=1.6pt, bleuA] plot coordinates {(1.300,0.700) (1.223,0.760) (1.169,0.808) (1.129,0.847) (1.099,0.878) (1.077,0.903) (1.060,0.923) (1.047,0.939) (1.037,0.952) (1.029,0.962) (1.022,0.970) (1.018,0.976) (1.014,0.981) (1.011,0.985) (1.008,0.989) (1.007,0.991) (1.005,0.993) (1.004,0.994) (1.003,0.996) (1.003,0.997) (1.002,0.997) (1.002,0.998) (1.001,0.998) (1.001,0.999) (1.001,0.999) (1.001,0.999) (1.000,0.999) (1.000,0.999) (1.000,1.000) (1.000,1.000)};
+  \fill[vertA] (1,1) circle (3pt); \fill (1.3,0.7) circle (2.6pt); \node[etiq, anchor=west] at (1.33,0.66) {départ}; \node[etiq, text=vertA, anchor=east] at (0.97,1.03) {équilibre}; \node[etiq, text=rougeA, anchor=west] at (1.88,1.75) {le crieur}; \node[etiq, text=bleuA, anchor=west] at (1.18,0.87) {Newton};
+\end{tikzpicture}
+```
+
+L'exemple de Scarf, à partir du même départ. Le crieur corrige les trois prix, et l'on dessine leurs rapports au troisième.
+
+:::
+
+Voilà donc la bonne méthode ? Pas encore.
+
+::: {#exm-at-milieu}
+## Elle s'arrête où personne ne va
+
+Dans l'exemple principal, avec $r = s = \frac27$, où mène la méthode de Newton, à partir de $P = 0{,}2$ ; $0{,}9$ ; $2{,}5$ et $20$ ?
+:::
+
+**Résolution.** Elle fait tendre $\hat z$ vers $0$ sans jamais traverser un prix où la pente s'annule. En fonction de $t$, la pente de $\hat z$ a le signe de $-(t^2 - 2t + 3r)$, qui s'annule en $t = 1 \pm \sqrt{1 - \frac67}$, soit $P = 0{,}24$ et $P = 2{,}62$. De $0{,}2$, on va à $\frac18$. De $0{,}9$ et de $2{,}5$, on va à $1$. De $20$, on va à $8$.
+
+**Résultat.** Entre $0{,}24$ et $2{,}62$, elle mène à l'équilibre du milieu, celui que le crieur fuit (@fig-at-zones). Et si l'on part exactement de $0{,}24$, elle divise par zéro. Newton cherche un zéro. Il n'a jamais dit lequel.
+
+::: {#fig-at-zones}
+
+```{=latex}
+\begin{tikzpicture}[x=4.6cm, y=0.95cm]
+  \draw[axe] (0.3,-0.4) -- (2.8,-0.4) node[below left=8mm and -5mm, etiq] {prix de départ, $P = t^3$}; \foreach \t/\n in {0.5/{\frac18},1/1,2/8,2.5/{15{,}6}} {\draw (\t,-0.4) -- (\t,-0.5); \node[etiq, anchor=north] at (\t,-0.5) {$\n$};}
+  \foreach \a/\b/\c/\n in {0.3/1/bleuA/{va à $\frac18$},1/2.7/orangeA/{va à $8$}} {\fill[\c!35] (\a,1.2) rectangle (\b,1.8); \draw (\a,1.2) rectangle (\b,1.8); \node[etiq] at ({(\a+\b)/2},1.5) {\n};}
+  \foreach \a/\b/\c/\n in {0.3/0.622/bleuA/{$\frac18$},0.622/1.378/rougeA/{va à $1$},1.378/2.7/orangeA/{va à $8$}} {\fill[\c!35] (\a,0) rectangle (\b,0.6); \draw (\a,0) rectangle (\b,0.6); \node[etiq] at ({(\a+\b)/2},0.3) {\n};}
+  \node[etiq, anchor=east] at (0.27,1.5) {le crieur}; \node[etiq, anchor=east] at (0.27,0.3) {Newton};
+\end{tikzpicture}
+```
+
+Où l'on arrive, selon le départ et la méthode, dans l'exemple principal.
+
+:::
+
+::: {.portrait nom="Stephen Smale" dates="né en 1930" lieux="Flint, Ann Arbor, Chicago, Princeton, Berkeley, New York, Hong Kong" initiales="SS" image="images/portraits/smale.jpg" index="Smale, Stephen"}
+**De l'école à une seule classe à la médaille Fields.** Il naît à Flint, dans le Michigan. À cinq ans, il part vivre dans une ferme, pendant que son père travaille en ville pour General Motors. Pendant huit ans, il va à une école qui n'a qu'une classe. À l'université, il veut faire de la physique, échoue à un cours, et passe aux mathématiques. Il soutient sa thèse en 1957, reçoit la médaille Fields à Moscou en 1966, et enseigne à Columbia puis à Berkeley. Dans les années 1970, il se consacre en grande partie à l'économie.
+
+**Lien avec le chapitre.** Là où l'on demandait si l'équilibre est stable, il demande comment le calculer, et de n'importe où.
+
+::: {.plusloin}
+Biographie du site MacTutor [@MacTutorSmale] ; @Smale1976.
+:::
+:::
+
+## Suivre une courbe {#sec-at-courbe}
+
+Au chapitre 6, la preuve de Dierker déformait une économie très simple en la nôtre, et comptait les bouts des courbes. On ne va plus les compter. On va marcher dessus.
+
+Soit $q^0$ un prix de départ, et $\kappa > 0$. Inventons une personne qui possède $a = \kappa\left(\frac1{q^0_1}, \dots, \frac1{q^0_{n-1}}, 1\right)$, et dépense une part égale de son revenu pour chaque bien. Seule, elle a pour unique équilibre $q^0$. On la mélange à notre économie :
+$$H(\sigma, q) = (1 - \sigma)\,\hat z^a(q) + \sigma\,\hat z(q).$$
+En $\sigma = 0$, il n'y a qu'elle, et elle est contente du prix $q^0$. En $\sigma = 1$, elle a disparu.
+
+::: {#thm-at-courbe}
+## Une courbe qui arrive, dans l'esprit de Smale
+
+Dans une économie lisse et régulière, pour presque tout départ $q^0$ et presque tout $\kappa$, la courbe $H = 0$ qui part de $(0, q^0)$ arrive, après une longueur finie, à un équilibre de l'économie. Cet équilibre est d'indice $+1$.
+:::
+
+::: {.proof}
+*Presque tout départ.* La preuve du @thm-co-impair demande que $a$ ne soit pas une valeur critique d'une certaine fonction lisse. D'après le théorème de Sard, presque tous les $a$ conviennent. Or on passe de $(q^0, \kappa)$ à $a$, et de $a$ à $(q^0, \kappa)$, par des formules lisses : à un ensemble négligeable de l'un correspond un ensemble négligeable de l'autre. Presque tous les $(q^0, \kappa)$ conviennent, donc, pour presque tout $q^0$, presque tout $\kappa$.
+
+*La courbe arrive.* D'après la même preuve, l'ensemble $H = 0$ est alors fait d'un nombre fini de boucles et d'arcs de longueur finie, dont les bouts sont en $\sigma = 0$ ou en $\sigma = 1$. Le point $(0, q^0)$ est le seul en $\sigma = 0$. L'arc qui en part a un autre bout : il est en $\sigma = 1$, et c'est un équilibre.
+
+*Son indice.* C'est « l'arc qui part de $\sigma = 0$ » dans la preuve du @thm-co-indice : il arrive avec l'indice $+1$.
+:::
+
+Pour marcher sur la courbe, on a besoin en chaque point d'une direction $(\sigma', q')$ telle que $H_\sigma\,\sigma' + H_q\,q' = 0$. Il y en a une, à la longueur et au sens près, et l'on garde le sens dans lequel on marchait. Comme $H_q$ contient $J$, on a besoin des mêmes nombres que Newton. Smale suit une autre courbe, celle où les manques gardent leurs proportions ; il part de prix voisins du bord, où certains biens sont presque gratuits. L'idée est la même : ne pas chercher à descendre, mais suivre un fil dont on sait que l'autre bout est attaché.
+
+::: {#cor-at-deux}
+## À deux, le fil suit le crieur
+
+Avec deux biens, la courbe du théorème mène à l'équilibre où le crieur serait arrivé, si $q^0$ n'est pas lui-même un équilibre.
+:::
+
+::: {.proof}
+Supposons $\hat z(P^0) > 0$ ; l'autre cas est semblable. Soit $P^1$ le premier équilibre au-dessus de $P^0$ : c'est là que va le crieur. La demande excédentaire de la personne inventée est positive avant $P^0$, nulle en $P^0$, négative après. Pour $0 < \sigma < 1$, on a donc $H(\sigma, P^0) = \sigma\,\hat z(P^0) > 0$, et $H(\sigma, P^1) = (1 - \sigma)\,\hat z^a(P^1) < 0$. La courbe ne peut franchir ni $P^0$ ni $P^1$. Elle part vers le haut, car $H(\sigma, P) > 0$ juste au-dessous de $P^0$, et reste entre les deux. Elle arrive donc en $P^1$, le seul équilibre qui s'y trouve.
+:::
+
+::: {#exm-at-fil}
+## Du même côté
+
+Dans l'exemple principal, avec $r = s = \frac27$ et $a = (0{,}05 ; 0{,}05\,P^0)$, où mène la courbe, à partir de $P^0 = 0{,}95^3$ et de $P^0 = 1{,}05^3$ ?
+:::
+
+**Résolution.** En multipliant par $P = t^3$, la courbe s'écrit $(1 - \sigma)\,A(t) = \sigma\,Z(t)$, avec $A(t) = 0{,}025\,(P^0 - t^3)$ et $Z(t) = s\,t^3 - t^2 + t - r$. Donc $\sigma = \frac{A(t)}{A(t) + Z(t)}$. *De $t = 0{,}95$*, $t$ descend, et $\sigma$ vaut $1$ en $t = \frac12$. *De $t = 1{,}05$*, $t$ monte jusqu'à $2$.
+
+**Résultat.** $P = \frac18$ dans un cas, $P = 8$ dans l'autre. L'équilibre du milieu n'est jamais atteint : son indice est $-1$.
+
+::: {#exm-at-semblant}
+## Accepter de reculer
+
+Avec $r = 0{,}31$, $s = \frac27$, il n'y a qu'un équilibre, $P = 8{,}64$. On part de $t = 0{,}3$, soit $P^0 = 0{,}027$. Décrire la courbe.
+:::
+
+**Résolution.** On trace $\sigma = \frac{A(t)}{A(t) + Z(t)}$. $\sigma$ monte jusqu'à $0{,}84$, où $P = 0{,}40$. Puis elle **redescend** jusqu'à $0{,}43$, où $P = 2{,}00$. Puis elle remonte jusqu'à $1$, où $P = 8{,}64$ (@fig-at-semblant).
+
+**Résultat.** À $0{,}84$, on se croyait presque arrivé, autour de $P = 0{,}40$. C'est l'endroit où il y avait un équilibre avant le saut du chapitre 6. Il n'y est plus, mais la courbe s'en souvient. Quelqu'un qui n'accepte que d'avancer reste bloqué là. Il faut rendre presque la moitié du chemin pour finir.
+
+::: {#fig-at-semblant}
+
+```{=latex}
+\begin{tikzpicture}[x=8.2cm, y=2.5cm]
+  \draw[axe] (0,0) -- (1.12,0) node[below left=5mm and -5mm, etiq] {mélange, $\sigma$}; \draw[axe] (0,0) -- (0,2.35) node[above, etiq] {$t = \sqrt[3]P$}; \draw[repere] (1,0) -- (1,2.25);
+  \draw[line width=1.7pt, bleuA] plot[domain=0.3:2.0521, samples=200, variable=\t] ({0.025*(0.027-\t*\t*\t)/(0.025*(0.027-\t*\t*\t)+0.285714*\t*\t*\t-\t*\t+\t-0.31)},\t);
+  \fill[vertA] (0,0.3) circle (2.8pt); \fill[vertA] (1,2.052) circle (2.8pt); \fill[orangeA] (0.839,0.736) circle (2.6pt); \fill[orangeA] (0.4275,1.259) circle (2.6pt);
+  \node[etiq, anchor=west] at (0.02,0.2) {départ}; \node[etiq, anchor=west] at (1.02,2.05) {équilibre}; \node[etiq, anchor=north] at (0.86,0.68) {demi-tour}; \node[etiq, anchor=east] at (0.41,1.26) {on repart}; \foreach \v/\t in {0/0,0.5/{0{,}5},1/1} {\draw (\v,0) -- (\v,-0.03); \node[etiq, anchor=north] at (\v,-0.04) {$\t$};} \foreach \v in {1,2} {\draw (0,\v) -- (-0.012,\v); \node[etiq, anchor=east] at (-0.015,\v) {$\v$};}
+\end{tikzpicture}
+```
+
+La courbe de l'@exm-at-semblant. Elle fait semblant d'arriver, puis recule.
+
+:::
+
+::: {#exm-at-scarf-courbe}
+## Scarf, par la courbe
+
+Même départ que plus haut, $(1{,}3 ; 0{,}7)$, avec $\kappa = 0{,}05$. Où passe la courbe ?
+:::
+
+**Résolution.** L'exemple de Scarf n'est pas une économie lisse, car chacun ne possède qu'un bien ; on suit donc la courbe par le calcul, sans invoquer le théorème. Elle passe par $(1{,}56 ; 0{,}87)$ en $\sigma = 0{,}05$, par $(1{,}33 ; 1{,}12)$ en $\sigma = 0{,}20$, par $(1{,}07 ; 1{,}05)$ en $\sigma = 0{,}53$, et finit en $(1 ; 1)$.
+
+**Résultat.** Elle arrive, après un détour. Au début, elle fait comme le crieur et monte le premier prix, puis elle se redresse.
+
+::: {#fig-at-organigramme}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 12mm, font=\small]
+  \node[decision] (a) {Deux biens ?};
+  \node[boite=vertA, text width=43mm, right=of a] (b) {\textbf{Le crieur} arrive,\\ s'il ne va pas trop vite};
+  \node[decision, below=of a] (c) {Foule cohérente ?};
+  \node[decision, below=of c] (d) {Connaît-on les\\ dérivées ?};
+  \node[boite=bleuA, text width=43mm, right=of d] (e) {\textbf{La courbe} arrive,\\ \textbf{Newton} va plus vite};
+  \node[boite=rougeA, text width=43mm, below=of d] (f) {\textbf{Rien ne garantit}\\ que l'on arrive};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (b); \draw[fleche] (a) -- node[left, etiq] {non} (c); \draw[fleche] (c.east) -| node[near start, above, etiq] {oui} (b.south); \draw[fleche] (c) -- node[left, etiq] {non} (d); \draw[fleche] (d) -- node[above, etiq] {oui} (e); \draw[fleche] (d) -- node[left, etiq] {non} (f);
+\end{tikzpicture}
+```
+
+Quelle méthode, et quand ? « Arrive » est à prendre au sens des énoncés du chapitre, avec leurs hypothèses.
+
+:::
+
+## Ce qu'il faut savoir {#sec-at-savoir}
+
+Newton et la courbe demandent $J$ : comment **chaque** manque répond à **chaque** prix. Peut-on faire aussi bien en ne regardant que les manques ? Il faut d'abord savoir quels tableaux $J$ peuvent se produire.
+
+::: {#lem-at-tableau}
+## Tous les tableaux se produisent
+
+Soit $J$ un tableau quelconque de $n - 1$ lignes et $n - 1$ colonnes. Il existe une économie d'échange à $n$ biens et $n$ personnes, aux préférences croissantes et convexes, dont $(1, \dots, 1)$ est un équilibre où $D\hat z = J$.
+:::
+
+::: {.proof}
+**L'idée** : une personne qui dépense tout revenu supplémentaire dans un seul bien donne la main sur une ligne du tableau.
+
+*Compléter le tableau.* On ajoute à $J$ une dernière colonne, pour que la somme de chaque ligne soit nulle, puis une dernière ligne, pour que la somme de chaque colonne le soit. On obtient un tableau $K$ à $n$ lignes, de termes $K_{ij}$.
+
+*Les personnes.* La personne $i$ a l'utilité $x_i - \sum_{j \ne i} e^{X - x_j}$, où $X$ est un grand nombre. Elle demande $x_j = X - \ln\frac{p_j}{p_i}$ de chaque bien $j \ne i$, et dépense le reste dans le bien $i$. Elle possède $X - 2 + K_{ij}$ unités du bien $j \ne i$, et une quantité $m$ du bien $i$. On prend $X$ et $m$ assez grands pour que tout soit positif.
+
+*C'est un équilibre.* Aux prix $1$, $i$ consomme $X$ de chaque autre bien. Du bien $i$, il consomme $m$ plus la valeur de ce qu'il vend, moins celle de ce qu'il achète, soit $m + \sum_{j \ne i}(K_{ij} - 2) = m - K_{ii} - 2\,(n - 1)$. On demande donc en tout $(n - 1)\,X + m - K_{ii} - 2\,(n - 1)$ du bien $i$. Il en existe $m + \sum_{h \ne i}(X - 2 + K_{hi}) = m + (n - 1)(X - 2) - K_{ii}$. C'est le même nombre.
+
+*Les dérivées.* Soit $j \ne i$. Quand $p_j$ augmente, la demande de bien $i$ change chez deux personnes. Chez $j$, qui demande $X - \ln\frac{p_i}{p_j}$, elle augmente de $1$ par unité. Chez $i$, elle est
+$$\frac1{p_i}\left(\sum_k p_k\,\omega^i_k - \sum_{k \ne i} p_k\left(X - \ln\frac{p_k}{p_i}\right)\right),$$
+de dérivée $\omega^i_j - X + 1 = K_{ij} - 1$ aux prix $1$. La somme est $K_{ij}$. Pour $j = i$ : la demande ne change pas quand tous les prix sont multipliés par un même nombre, donc la somme des dérivées de $z_i$, à des prix tous égaux, est nulle. La dernière est $-\sum_{j \ne i} K_{ij} = K_{ii}$.
+:::
+
+Près de l'équilibre, une économie peut donc faire **n'importe quoi**. Le chapitre 9 dira que cela reste vrai loin de l'équilibre. Fabriquons une économie qui trompe le crieur.
+
+::: {#exm-at-trompe}
+## L'économie qui trompe le crieur
+
+On veut que chaque bien manque **davantage** quand son prix monte : $J = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}$. Écrire l'économie, avec $X = 12$ et $m = 20$. Quel est l'indice de l'équilibre $(1 ; 1)$ ? Que fait le crieur à partir de $(1{,}05 ; 1)$ ?
+:::
+
+**Résolution.** On complète : $K = \begin{pmatrix} 1 & 0 & -1 \\ 0 & 1 & -1 \\ -1 & -1 & 2 \end{pmatrix}$. Les dotations sont $10 + K_{ij}$ hors de la diagonale, et $20$ dessus :
+
+| | bien 1 | bien 2 | bien 3 | consommation à l'équilibre |
+|:--|--:|--:|--:|:--|
+| Personne 1 | $20$ | $10$ | $9$ | $(15 ; 12 ; 12)$ |
+| Personne 2 | $10$ | $20$ | $9$ | $(12 ; 15 ; 12)$ |
+| Personne 3 | $9$ | $9$ | $20$ | $(12 ; 12 ; 14)$ |
+
+L'indice est le signe de $\det(-J) = (-1)(-1) = 1$ : c'est $+1$. Pourtant, près de $(1 ; 1)$, le crieur suit $q' = q - (1 ; 1)$ : il s'éloigne. De $(1{,}05 ; 1)$, il passe par $(1{,}13 ; 1{,}00)$, $(1{,}29 ; 1{,}00)$, $(2{,}41 ; 1{,}30)$, $(8{,}47 ; 7{,}81)$, et finit en $(13{,}14 ; 13{,}14)$.
+
+**Résultat.** Rien ne se voit dans les dotations : trois personnes à peu près pareilles, et un équilibre où tous les prix sont égaux. L'indice est bon. Le crieur le fuit. Par le calcul, on trouve cinq équilibres, trois d'indice $+1$ et deux d'indice $-1$ ; la somme est bien $1$ (@fig-at-trompe).
+
+::: {#fig-at-trompe}
+
+```{=latex}
+\begin{tikzpicture}[x=1.45cm, y=1.45cm]
+  \draw[axe] (-3.2,-3.2) -- (3.3,-3.2) node[below left=5mm and -5mm, etiq] {prix du bien 1}; \draw[axe] (-3.2,-3.2) -- (-3.2,3.2) node[above, etiq] {prix du bien 2}; \foreach \v/\t in {-2.303/{0{,}1},0/1,2.303/{10}} {\draw (\v,-3.2) -- (\v,-3.26); \node[etiq, anchor=north] at (\v,-3.28) {$\t$}; \draw (-3.2,\v) -- (-3.26,\v); \node[etiq, anchor=east] at (-3.28,\v) {$\t$};}
+  \draw[line width=1pt, bleuA!75] plot coordinates {(0.049,0.000) (0.146,0.000) (0.243,0.002) (0.339,0.007) (0.436,0.017) (0.530,0.037) (0.622,0.069) (0.707,0.113) (0.786,0.171) (0.855,0.237) (0.921,0.309) (0.982,0.384) (1.039,0.462) (1.094,0.542) (1.149,0.622) (1.201,0.703) (1.254,0.785) (1.306,0.867) (1.358,0.949) (1.410,1.030) (1.463,1.111) (1.515,1.193) (1.568,1.274) (1.622,1.354) (1.677,1.434) (1.732,1.514) (1.788,1.593) (1.845,1.672) (1.902,1.750) (1.960,1.828) (2.018,1.905) (2.078,1.982) (2.138,2.058) (2.199,2.133) (2.260,2.208) (2.322,2.283) (2.385,2.357) (2.448,2.430) (2.512,2.503) (2.576,2.576)}; \draw[->, line width=1.2pt, bleuA] (1.254,0.785) -- (1.306,0.867);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(0.000,0.049) (0.000,0.146) (0.002,0.243) (0.007,0.339) (0.017,0.436) (0.037,0.530) (0.069,0.622) (0.113,0.707) (0.171,0.786) (0.237,0.855) (0.309,0.921) (0.384,0.982) (0.462,1.039) (0.542,1.094) (0.622,1.149) (0.703,1.201) (0.785,1.254) (0.867,1.306) (0.949,1.358) (1.030,1.410) (1.111,1.463) (1.193,1.515) (1.274,1.568) (1.354,1.622) (1.434,1.677) (1.514,1.732) (1.593,1.788) (1.672,1.845) (1.750,1.902) (1.828,1.960) (1.905,2.018) (1.982,2.078) (2.058,2.138) (2.133,2.199) (2.208,2.260) (2.283,2.322) (2.357,2.385) (2.430,2.448) (2.503,2.512) (2.576,2.576)}; \draw[->, line width=1.2pt, bleuA] (0.785,1.254) -- (0.867,1.306);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(-0.051,0.000) (-0.168,-0.000) (-0.284,-0.001) (-0.400,-0.003) (-0.516,-0.005) (-0.633,-0.008) (-0.749,-0.011) (-0.865,-0.015) (-0.981,-0.019) (-1.097,-0.023) (-1.214,-0.029) (-1.330,-0.034) (-1.446,-0.041) (-1.562,-0.048) (-1.678,-0.058) (-1.792,-0.078) (-1.892,-0.133) (-1.971,-0.219) (-2.044,-0.309) (-2.114,-0.402) (-2.178,-0.499) (-2.238,-0.599) (-2.293,-0.701) (-2.341,-0.807) (-2.384,-0.915) (-2.422,-1.025) (-2.454,-1.137) (-2.481,-1.250) (-2.503,-1.364) (-2.521,-1.479) (-2.534,-1.594) (-2.546,-1.710) (-2.555,-1.826) (-2.561,-1.942) (-2.566,-2.058) (-2.569,-2.174) (-2.572,-2.291) (-2.574,-2.407) (-2.575,-2.523) (-2.576,-2.576)}; \draw[->, line width=1.2pt, bleuA] (-1.892,-0.133) -- (-1.971,-0.219);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(0.000,-0.051) (-0.000,-0.168) (-0.001,-0.284) (-0.003,-0.400) (-0.005,-0.516) (-0.008,-0.633) (-0.011,-0.749) (-0.015,-0.865) (-0.019,-0.981) (-0.023,-1.097) (-0.029,-1.214) (-0.034,-1.330) (-0.041,-1.446) (-0.048,-1.562) (-0.058,-1.678) (-0.078,-1.792) (-0.133,-1.892) (-0.219,-1.971) (-0.309,-2.044) (-0.402,-2.114) (-0.499,-2.178) (-0.599,-2.238) (-0.701,-2.293) (-0.807,-2.341) (-0.915,-2.384) (-1.025,-2.422) (-1.137,-2.454) (-1.250,-2.481) (-1.364,-2.503) (-1.479,-2.521) (-1.594,-2.534) (-1.710,-2.546) (-1.826,-2.555) (-1.942,-2.561) (-2.058,-2.566) (-2.174,-2.569) (-2.291,-2.572) (-2.407,-2.574) (-2.523,-2.575) (-2.576,-2.576)}; \draw[->, line width=1.2pt, bleuA] (-0.133,-1.892) -- (-0.219,-1.971);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(0.039,-0.030) (0.120,-0.121) (0.177,-0.228) (0.217,-0.343) (0.243,-0.462) (0.261,-0.582) (0.273,-0.703) (0.280,-0.825) (0.285,-0.946) (0.288,-1.068) (0.288,-1.190) (0.285,-1.312) (0.269,-1.432) (0.200,-1.532) (0.122,-1.626) (0.042,-1.717) (-0.042,-1.805) (-0.129,-1.890) (-0.220,-1.971) (-0.314,-2.048) (-0.412,-2.121) (-0.514,-2.188) (-0.619,-2.249) (-0.727,-2.305) (-0.838,-2.354) (-0.952,-2.398) (-1.068,-2.435) (-1.186,-2.466) (-1.305,-2.491) (-1.425,-2.512) (-1.545,-2.529) (-1.666,-2.542) (-1.788,-2.552) (-1.909,-2.559) (-2.031,-2.565) (-2.152,-2.569) (-2.274,-2.572) (-2.396,-2.574) (-2.517,-2.575) (-2.576,-2.576)}; \draw[->, line width=1.2pt, bleuA] (-0.042,-1.805) -- (-0.129,-1.890);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(-0.030,0.039) (-0.121,0.120) (-0.228,0.177) (-0.343,0.217) (-0.462,0.243) (-0.582,0.261) (-0.703,0.273) (-0.825,0.280) (-0.946,0.285) (-1.068,0.288) (-1.190,0.288) (-1.312,0.285) (-1.432,0.269) (-1.532,0.200) (-1.626,0.122) (-1.717,0.042) (-1.805,-0.042) (-1.890,-0.129) (-1.971,-0.220) (-2.048,-0.314) (-2.121,-0.412) (-2.188,-0.514) (-2.249,-0.619) (-2.305,-0.727) (-2.354,-0.838) (-2.398,-0.952) (-2.435,-1.068) (-2.466,-1.186) (-2.491,-1.305) (-2.512,-1.425) (-2.529,-1.545) (-2.542,-1.666) (-2.552,-1.788) (-2.559,-1.909) (-2.565,-2.031) (-2.569,-2.152) (-2.572,-2.274) (-2.574,-2.396) (-2.575,-2.517) (-2.576,-2.576)}; \draw[->, line width=1.2pt, bleuA] (-1.805,-0.042) -- (-1.890,-0.129);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(2.079,-2.303) (2.079,-2.175) (2.079,-2.048) (2.079,-1.920) (2.079,-1.793) (2.079,-1.665) (2.079,-1.538) (2.079,-1.410) (2.079,-1.283) (2.079,-1.155) (2.079,-1.028) (2.078,-0.900) (2.078,-0.773) (2.078,-0.645) (2.077,-0.518) (2.077,-0.390) (2.076,-0.263) (2.075,-0.136) (2.074,-0.008) (2.073,0.119) (2.072,0.247) (2.071,0.374) (2.071,0.502) (2.071,0.629) (2.072,0.757) (2.076,0.884) (2.082,1.011) (2.092,1.139) (2.106,1.265) (2.125,1.391) (2.149,1.516) (2.178,1.641) (2.213,1.763) (2.251,1.885) (2.295,2.004) (2.343,2.123) (2.395,2.239) (2.451,2.353) (2.512,2.465) (2.576,2.576)}; \draw[->, line width=1.2pt, bleuA] (2.076,-0.263) -- (2.075,-0.136);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(-2.303,2.079) (-2.175,2.079) (-2.048,2.079) (-1.920,2.079) (-1.793,2.079) (-1.665,2.079) (-1.538,2.079) (-1.410,2.079) (-1.283,2.079) (-1.155,2.079) (-1.028,2.079) (-0.900,2.078) (-0.773,2.078) (-0.645,2.078) (-0.518,2.077) (-0.390,2.077) (-0.263,2.076) (-0.136,2.075) (-0.008,2.074) (0.119,2.073) (0.247,2.072) (0.374,2.071) (0.502,2.071) (0.629,2.071) (0.757,2.072) (0.884,2.076) (1.011,2.082) (1.139,2.092) (1.265,2.106) (1.391,2.125) (1.516,2.149) (1.641,2.178) (1.763,2.213) (1.885,2.251) (2.004,2.295) (2.123,2.343) (2.239,2.395) (2.353,2.451) (2.465,2.512) (2.576,2.576)}; \draw[->, line width=1.2pt, bleuA] (-0.263,2.076) -- (-0.136,2.075);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(1.099,-1.050) (1.098,-0.947) (1.098,-0.844) (1.099,-0.741) (1.100,-0.638) (1.103,-0.535) (1.107,-0.433) (1.115,-0.330) (1.127,-0.228) (1.144,-0.126) (1.164,-0.026) (1.189,0.074) (1.218,0.173) (1.249,0.271) (1.282,0.369) (1.318,0.465) (1.355,0.561) (1.393,0.657) (1.434,0.751) (1.475,0.845) (1.517,0.939) (1.563,1.031) (1.608,1.124) (1.654,1.216) (1.702,1.307) (1.752,1.396) (1.803,1.486) (1.855,1.575) (1.909,1.662) (1.963,1.750) (2.020,1.836) (2.077,1.921) (2.135,2.006) (2.195,2.090) (2.256,2.173) (2.318,2.255) (2.381,2.336) (2.445,2.417) (2.510,2.497) (2.576,2.576)}; \draw[->, line width=1.2pt, bleuA] (1.355,0.561) -- (1.393,0.657);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(-1.050,1.099) (-0.947,1.098) (-0.844,1.098) (-0.741,1.099) (-0.638,1.100) (-0.535,1.103) (-0.433,1.107) (-0.330,1.115) (-0.228,1.127) (-0.126,1.144) (-0.026,1.164) (0.074,1.189) (0.173,1.218) (0.271,1.249) (0.369,1.282) (0.465,1.318) (0.561,1.355) (0.657,1.393) (0.751,1.434) (0.845,1.475) (0.939,1.517) (1.031,1.563) (1.124,1.608) (1.216,1.654) (1.307,1.702) (1.396,1.752) (1.486,1.803) (1.575,1.855) (1.662,1.909) (1.750,1.963) (1.836,2.020) (1.921,2.077) (2.006,2.135) (2.090,2.195) (2.173,2.256) (2.255,2.318) (2.336,2.381) (2.417,2.445) (2.497,2.510) (2.576,2.576)}; \draw[->, line width=1.2pt, bleuA] (0.561,1.355) -- (0.657,1.393);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(-2.813,0.000) (-2.716,-0.000) (-2.619,-0.001) (-2.522,-0.001) (-2.425,-0.002) (-2.328,-0.003) (-2.231,-0.005) (-2.134,-0.007) (-2.037,-0.010) (-1.941,-0.015) (-1.845,-0.029) (-1.865,-0.102) (-1.930,-0.173) (-1.994,-0.247) (-2.055,-0.322) (-2.112,-0.400) (-2.167,-0.481) (-2.218,-0.563) (-2.265,-0.648) (-2.309,-0.735) (-2.348,-0.823) (-2.384,-0.913) (-2.416,-1.005) (-2.443,-1.098) (-2.468,-1.192) (-2.488,-1.287) (-2.505,-1.382) (-2.520,-1.478) (-2.533,-1.574) (-2.542,-1.671) (-2.551,-1.767) (-2.557,-1.864) (-2.562,-1.961) (-2.566,-2.058) (-2.569,-2.155) (-2.571,-2.252) (-2.573,-2.349) (-2.575,-2.446) (-2.575,-2.543) (-2.576,-2.576)}; \draw[->, line width=1.2pt, bleuA] (-2.167,-0.481) -- (-2.218,-0.563);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(0.000,-2.813) (-0.000,-2.716) (-0.001,-2.619) (-0.001,-2.522) (-0.002,-2.425) (-0.003,-2.328) (-0.005,-2.231) (-0.007,-2.134) (-0.010,-2.037) (-0.015,-1.941) (-0.029,-1.845) (-0.102,-1.865) (-0.173,-1.930) (-0.247,-1.994) (-0.322,-2.055) (-0.400,-2.112) (-0.481,-2.167) (-0.563,-2.218) (-0.648,-2.265) (-0.735,-2.309) (-0.823,-2.348) (-0.913,-2.384) (-1.005,-2.416) (-1.098,-2.443) (-1.192,-2.468) (-1.287,-2.488) (-1.382,-2.505) (-1.478,-2.520) (-1.574,-2.533) (-1.671,-2.542) (-1.767,-2.551) (-1.864,-2.557) (-1.961,-2.562) (-2.058,-2.566) (-2.155,-2.569) (-2.252,-2.571) (-2.349,-2.573) (-2.446,-2.575) (-2.543,-2.575) (-2.576,-2.576)}; \draw[->, line width=1.2pt, bleuA] (-0.481,-2.167) -- (-0.563,-2.218);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(2.708,1.099) (2.706,1.137) (2.705,1.175) (2.703,1.213) (2.701,1.251) (2.699,1.289) (2.697,1.327) (2.695,1.365) (2.693,1.403) (2.691,1.441) (2.688,1.478) (2.685,1.516) (2.683,1.554) (2.680,1.592) (2.677,1.630) (2.674,1.668) (2.670,1.706) (2.667,1.744) (2.664,1.782) (2.660,1.820) (2.656,1.857) (2.653,1.895) (2.649,1.933) (2.645,1.971) (2.641,2.009) (2.637,2.047) (2.633,2.085) (2.629,2.122) (2.625,2.160) (2.621,2.198) (2.617,2.236) (2.613,2.274) (2.608,2.311) (2.604,2.349) (2.600,2.387) (2.595,2.425) (2.591,2.463) (2.586,2.500) (2.581,2.538) (2.576,2.576)}; \draw[->, line width=1.2pt, bleuA] (2.670,1.706) -- (2.667,1.744);
+  \draw[line width=1pt, bleuA!75] plot coordinates {(1.099,2.708) (1.137,2.706) (1.175,2.705) (1.213,2.703) (1.251,2.701) (1.289,2.699) (1.327,2.697) (1.365,2.695) (1.403,2.693) (1.441,2.691) (1.478,2.688) (1.516,2.685) (1.554,2.683) (1.592,2.680) (1.630,2.677) (1.668,2.674) (1.706,2.670) (1.744,2.667) (1.782,2.664) (1.820,2.660) (1.857,2.656) (1.895,2.653) (1.933,2.649) (1.971,2.645) (2.009,2.641) (2.047,2.637) (2.085,2.633) (2.122,2.629) (2.160,2.625) (2.198,2.621) (2.236,2.617) (2.274,2.613) (2.311,2.608) (2.349,2.604) (2.387,2.600) (2.425,2.595) (2.463,2.591) (2.500,2.586) (2.538,2.581) (2.576,2.576)}; \draw[->, line width=1.2pt, bleuA] (1.706,2.670) -- (1.744,2.667);
+  \fill[vertA] (2.576,2.576) circle (3pt); \fill[vertA] (-2.576,-2.576) circle (3pt); \fill[orangeA] (0,0) circle (3.2pt); \fill[rougeA] (0.440,-1.197) circle (3pt); \fill[rougeA] (-1.197,0.440) circle (3pt);
+  \node[etiq, anchor=west] at (2.72,2.576) {$(13{,}1 ; 13{,}1)$, indice $+1$}; \node[etiq, anchor=west] at (-2.4,-2.85) {$(0{,}08 ; 0{,}08)$, indice $+1$}; \node[etiq, text=orangeA, anchor=west, fill=white, inner sep=1.5pt] at (0.18,-0.25) {$(1 ; 1)$, indice $+1$ : on le fuit}; \node[etiq, text=rougeA, anchor=west, fill=white, inner sep=1.5pt] at (0.56,-1.2) {indice $-1$};
+\end{tikzpicture}
+```
+
+L'économie de l'@exm-at-trompe, en échelles logarithmiques. Les courbes sont des chemins du crieur, partis tout près de $(1 ; 1)$ ou d'ailleurs.
+
+:::
+
+On pourrait accuser cette règle-là : il suffirait d'en trouver une meilleure. Non.
+
+::: {#thm-at-savoir}
+## Aucune règle qui ne regarde que les manques
+
+Soit $n \ge 3$. On corrige les prix par une règle $q' = F\bigl(\hat z(q)\bigr)$, la même pour toutes les économies, où $F$ est continûment dérivable, $F(0) = 0$, et le tableau $M = DF(0)$ n'est pas nul. Alors il existe une économie qui a un équilibre d'indice $+1$, et instable pour cette règle.
+:::
+
+::: {.proof}
+Près d'un équilibre, les prix suivent le tableau $MJ$. D'après le @lem-at-tableau, on choisit $J$ librement. On veut deux choses : $\det(-J) > 0$, pour l'indice ; et que la **trace** de $MJ$, la somme de ses termes diagonaux, soit positive. La trace est la somme des valeurs propres. Si elle est positive, l'une d'elles a une partie réelle positive, et l'équilibre est instable (*Mathématiques 3*, théorème 10.6).
+
+$M$ a un terme non nul, $m$, à la ligne $k$ et à la colonne $l$. Partons d'un tableau $J_0$, et ajoutons $\tau\,m$ à son terme de ligne $l$ et de colonne $k$. La trace de $MJ$ devient celle de $MJ_0$, plus $\tau\,m^2$ : positive dès que $\tau$ est grand.
+
+Le déterminant de $-J$, développé selon la ligne $l$, est celui de $-J_0$, plus $\tau\,m\,C$, où $C$ est, au signe près, le déterminant du tableau obtenu en ôtant à $J_0$ la ligne $l$ et la colonne $k$. Comme $n - 1 \ge 2$, il reste au moins une ligne. En choisissant bien $J_0$, on obtient $C$ non nul et du signe que l'on veut : changer le signe d'une ligne restante change celui de $C$. On le prend de même signe que $m$. Pour $\tau$ grand, $\det(-J) > 0$.
+:::
+
+La preuve s'arrête à $n = 2$ : il n'y a plus de ligne dont changer le signe. Le graphique que tout le monde connaît, avec une offre, une demande et un prix qui s'ajuste, a deux biens. Il dit vrai, et c'est le seul cas où il dit vrai pour toutes les économies.
+
+Saari et Simon montrent beaucoup plus, si l'on en croit leur résumé : aucune méthode qui converge ne peut se passer de l'essentiel des dérivées. Et, pour les méthodes qui avancent pas à pas, Saari montre qu'une quantité finie d'information ne suffit jamais pour toutes les économies, même avec deux biens [@Saari1985].
+
+::: {#exm-at-compter}
+## Combien de nombres ?
+
+Combien de nombres faut-il connaître, à chaque instant, pour le crieur et pour Newton, avec $3$ biens ? Avec $1000$ ?
+:::
+
+**Résolution.** Le crieur a besoin des $n - 1$ manques. Newton demande en plus les $(n - 1)^2$ termes de $J$. *Trois biens* : $2$, et $2 + 4 = 6$. *Mille biens* : $999$, et $999 + 998\,001 = 999\,000$.
+
+**Résultat.** Presque un million, à recommencer dès que les prix ont bougé. Un manque se voit : une file, une étagère vide. Une dérivée ne se voit pas. Il faut demander à chacun ce qu'il achèterait à un prix qui n'existe pas.
+
+::: {.portrait nom="Donald Saari" dates="né en 1940" lieux="Michigan, Purdue, Yale, Northwestern, Irvine" initiales="DS" image="images/portraits/saari.jpg" index="Saari, Donald"}
+**Des planètes aux prix.** Il grandit dans une région minière du nord du Michigan. Ses parents y organisent des syndicats. Il paie ses études avec des bourses, des emplois d'été et des cours donnés aux débutants. Sa thèse de mathématiques porte sur le mouvement des astres. Il passe trente-deux ans à l'université Northwestern, puis rejoint Irvine en 2000. Il y étudie aussi les façons de voter. Un astéroïde porte son nom.
+
+**Lien avec le chapitre.** Les astres suivent des lois simples, et leurs mouvements ne le sont pas. Il a posé la même question aux prix.
+
+::: {.plusloin}
+Page de l'université Northwestern [@SaariNorthwestern] ; Académie nationale des sciences des États-Unis [@SaariNAS] ; @SaariSimon1978 ; @Saari1985.
+:::
+:::
+
+## Échanger avant {#sec-at-avant}
+
+Reprenons la règle du marché aux bestiaux : personne ne tope avant la fin. Partout ailleurs, on tope.
+
+::: {#exm-at-faux}
+## Un mauvais prix, au début
+
+A possède $10$ sacs, B $10$ litres, et leur utilité est $\sqrt{x\,y}$. À l'équilibre, $P = 1$, et chacun a $(5 ; 5)$. Mais A trouve B le premier, et lui vend $2$ sacs au prix $2$. Ensuite seulement, on trouve l'équilibre. Où finit-on ?
+:::
+
+**Résolution.** Après la vente, A a $(8 ; 4)$ et B $(2 ; 6)$. Tous deux y ont gagné, car leur utilité était nulle. Il existe toujours $10$ sacs et $10$ litres, donc l'équilibre est encore $P = 1$. Mais A vaut maintenant $12$, et B $8$. A finit avec $(6 ; 6)$, B avec $(4 ; 4)$.
+
+**Résultat.** Le prix final est le même, et la répartition finale est efficace. Seulement, ce n'est pas celle que la théorie annonçait (@fig-at-boite). Les prix ont oublié le premier échange. Les gens, non.
+
+::: {#fig-at-boite}
+
+```{=latex}
+\begin{tikzpicture}[x=0.62cm, y=0.62cm]
+  \draw[line width=0.9pt] (0,0) rectangle (10,10); \draw[vertA, line width=1.3pt] (0,0) -- (10,10);
+  \draw[bleuA!60, line width=1.1pt] (10,0) -- (5,5); \draw[->, rougeA, line width=1.7pt] (10,0) -- (8.07,3.86); \draw[->, orangeA, line width=1.7pt] (8,4) -- (6.1,5.9);
+  \fill (10,0) circle (2.8pt); \fill[rougeA] (8,4) circle (2.8pt); \fill[orangeA] (6,6) circle (3pt); \fill[bleuA] (5,5) circle (3pt);
+  \node[etiq, anchor=west] at (10.2,0) {départ}; \node[etiq, text=rougeA, anchor=west] at (10.2,3.2) {premier échange, au prix 2}; \draw[repere] (10.15,3.2) -- (8.75,2.6); \node[etiq, text=orangeA, anchor=south] at (4.6,7.0) {arrivée : $(6 ; 6)$}; \draw[repere] (5.2,7.0) -- (5.9,6.2); \node[etiq, text=bleuA, anchor=east] at (4.6,4.6) {annoncé : $(5 ; 5)$}; \node[etiq, anchor=north east] at (0,0) {A}; \node[etiq, anchor=south west] at (10,10) {B}; \node[etiq, anchor=north] at (5,-0.15) {blé de A}; \node[etiq, anchor=east, rotate=90] at (-0.45,6.3) {huile de A};
+\end{tikzpicture}
+```
+
+La boîte de l'@exm-at-faux. Sur la ligne verte, plus aucun échange n'arrange les deux. On y arrive, mais ailleurs.
+
+:::
+
+::: {#exm-at-prix}
+## Et si les goûts diffèrent ?
+
+Même départ, mais A dépense $80\,\%$ de son revenu en blé, et B $20\,\%$. À l'équilibre, $P = 1$. A vend d'abord $2$ sacs au prix $2$. Quel est le prix final ?
+:::
+
+**Résolution.** Sans échange préalable, $0{,}8 \times 10P + 0{,}2 \times 10 = 10P$ donne $P = 1$ ; A finit avec $(8 ; 2)$. Après la vente, A a $(8 ; 4)$, B $(2 ; 6)$, et l'on dépense en blé $0{,}8\,(8P + 4) + 0{,}2\,(2P + 6) = 6{,}8\,P + 4{,}4$. Il en existe $10$ sacs : $3{,}2\,P = 4{,}4$, donc $P = 1{,}375$. A vaut $15$, et finit avec $(8{,}73 ; 3)$.
+
+**Résultat.** Cette fois, le prix final aussi a changé. L'équilibre calculé avec les dotations du matin ne décrit plus rien l'après-midi : le chemin a déplacé l'arrivée.
+
+Y a-t-il au moins une arrivée ?
+
+::: {#prp-at-echanges}
+## Des échanges où chacun gagne
+
+Les utilités sont continues, et augmentent quand on ajoute de n'importe quel bien. Les gens échangent par étapes, et personne n'accepte de perdre. Pour une répartition donnée, soit $G$ la plus grande somme de gains d'utilité que l'on obtiendrait sans que personne perde. On suppose qu'à chaque étape, on obtient au moins une fraction fixe $\theta > 0$ de $G$. Alors les utilités convergent, et toute répartition limite est efficace.
+:::
+
+::: {.proof}
+L'utilité de chacun ne diminue pas, et elle est bornée, car les biens sont en quantité finie : elle converge. La somme des utilités aussi, donc ce que l'on gagne à chaque étape tend vers zéro, et $G$ aussi.
+
+Soit $\bar\omega$ une limite de répartitions, le long d'une suite d'étapes. Supposons-la inefficace : une autre répartition ne fait perdre personne et fait gagner quelqu'un. Celui-là possède donc quelque chose ; on lui en prend un peu, que l'on partage entre tous les autres. S'il en reste assez, **chacun** a strictement plus que dans $\bar\omega$ : au total, un gain $g > 0$. À chaque étape, les utilités sont au plus celles de $\bar\omega$. La même répartition est donc possible, sans que personne perde, et rapporterait au moins $g$. Alors $G \ge g$ à chaque étape, et $G$ ne tend pas vers zéro : contradiction.
+:::
+
+::: {#exm-at-lequel}
+## Efficace, mais lequel ?
+
+Dans l'@exm-at-faux, quelles répartitions peut-on atteindre par des échanges où personne ne perd ?
+:::
+
+**Résolution.** Les répartitions efficaces donnent $(k ; k)$ à A et $(10 - k ; 10 - k)$ à B. Au départ, l'utilité de chacun est nulle. Tout $k$ entre $0$ et $10$ convient, et un seul échange suffit : A donne $10 - k$ sacs contre $k$ litres.
+
+**Résultat.** Le marché sans crieur arrive quelque part, et l'on n'y gaspille rien. Mais « quelque part » va de tout pour l'un à tout pour l'autre. La théorie de l'équilibre répondait à la question du partage. Dès que l'on échange en chemin, c'est le chemin qui y répond.
+
+Hahn et Negishi étudient un tel mouvement, avec une hypothèse sur les files : pour chaque bien, après échange, il ne reste pas à la fois des acheteurs et des vendeurs déçus [@HahnNegishi1962].
+
+| Méthode | Ce qu'elle regarde | Où elle mène | Ce qui peut mal tourner |
+|:------------------|:-----------------------|:-------------------------|:---------------------------|
+| Le crieur | les manques | indice $+1$, à deux biens | tourner, fuir, aller trop vite |
+| Newton | les manques et leurs dérivées | n'importe quel équilibre voisin | se bloquer, choisir l'indice $-1$ |
+| La courbe | la même chose | indice $+1$ | devoir reculer |
+| Échanger en route | ce que l'on trouve | une répartition efficace | personne ne sait laquelle |
+
+: Quatre façons de chercher {#tbl-at-methodes-comparees}
+
+## Regards et données {#sec-at-regards}
+
+::: {.donnees titre="Scarf, joué pour de vrai"}
+Anderson, Plott, Shimomura et Granat ont fait jouer l'économie de Scarf à des participants, dans un marché où chacun propose et accepte des prix quand il veut. Il n'y a pas de crieur, et l'on échange en route [@AndersonEtAl2004]. D'après leur résumé, le prix moyen de chaque période suit le chemin annoncé : il converge quand le modèle dit qu'il converge, et tourne, dans le bon sens, quand il dit qu'il tourne.
+
+**Lecture.** Les hypothèses de la section [-@sec-at-crieur] sont fausses dans cette salle : personne ne crie, et tout le monde tope. La prédiction est bonne quand même. **Prudence.** Nous avons lu le résumé. Et l'on ne sait pas **pourquoi** des gens qui n'obéissent à aucun crieur font ce qu'il aurait fait.
+:::
+
+::: {.donnees titre="La méthode de Smale, essayée"}
+Jacob Goeree et Luke Lindsay ont refait l'expérience, avec $180$ personnes, en $12$ séances [@GoereeLindsay2016]. Dans la moitié des séances, on échange comme d'habitude : les prix tournent, et l'on obtient $77\,\%$ des gains possibles. Dans l'autre, chacun remet une **courbe** de demande entière, et une machine calcule les prix avec la méthode de Smale. Les prix vont droit à l'équilibre, et l'on obtient $95\,\%$ des gains, bien mieux partagés (@fig-at-labo).
+
+**Lecture.** C'est le @thm-at-savoir en action. La machine n'est pas plus maligne que le marché : elle est mieux informée. Une courbe entière contient les dérivées que les manques ne disent pas. **Prudence.** Les nombres viennent de la version déposée en ligne, que nous n'avons pas lue en entier. Il y avait trois biens, et chacun savait ce qu'il voulait, car on le lui avait dit.
+:::
+
+::: {#fig-at-labo}
+
+```{=latex}
+\begin{tikzpicture}[x=0.095cm, y=0.95cm]
+  \draw[axe] (0,-0.3) -- (112,-0.3) node[below left=5mm and -5mm, etiq] {en \%}; \foreach \v in {0,25,50,75,100} {\draw (\v,-0.3) -- (\v,-0.4); \node[etiq, anchor=north] at (\v,-0.4) {$\v$};}
+  \foreach \y/\v/\t/\n/\c in {3/77/77/{on échange : gains obtenus}/orangeA,2/95/95/{on remet une courbe : gains obtenus}/vertA,1/28/28/{on échange : inégalité des gains}/orangeA,0/5/5/{on remet une courbe : inégalité des gains}/vertA} {\fill[\c!45] (0,\y) rectangle (\v,\y+0.6); \draw (0,\y) rectangle (\v,\y+0.6); \node[etiq, anchor=west] at (\v+1,\y+0.3) {$\t$}; \node[etiq, anchor=east] at (-2,\y+0.3) {\n};}
+\end{tikzpicture}
+```
+
+Deux façons de trouver les prix de la même économie. L'inégalité est l'indice de Gini, multiplié par cent. Source : Goeree et Lindsay (2016).
+
+:::
+
+::: {.donnees titre="Le prix du pain, le dimanche soir"}
+Prisonnier en Allemagne, Robert Radford a décrit le marché de son camp, où l'on payait en cigarettes [@Radford1945]. Un tableau d'annonces affichait ce que chacun cherchait et offrait. Le pain était distribué le lundi et le jeudi. La veille au soir, la ration passait de sept à huit cigarettes. Un matin de mars, une rumeur de colis fait monter la mélasse de trois à quatre cigarettes. À dix heures, la rumeur est démentie, et personne n'en veut plus à deux.
+
+**Lecture.** Pas de crieur, mais un tableau que tout le monde lit. Le prix répond en quelques heures. Il ne répond pas qu'à ce qui manque : il répond à ce que l'on **croit** qu'il manquera. **Prudence.** C'est le récit d'un témoin, sans série de prix. Un barème officiel a aussi tenté de fixer les prix ; il a été abandonné.
+:::
+
+Nous n'avons pas trouvé de série de prix quotidiens pour un marché de gros algérien. Quelques mois suffiraient pour voir si un prix se pose, hésite ou tourne.
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Le crieur n'existe pas.** Dans la théorie, chacun prend les prix comme ils sont. Alors, qui les change ? Lorenzoni et Werning proposent des vendeurs et des acheteurs qui fixent eux-mêmes leurs prix en pensant à la suite [@LorenzoniWerning2026]. La question a plus de cent cinquante ans, et l'on y travaille encore.
+
+**Des économies fabriquées.** Le @thm-at-savoir montre qu'une économie trompe la règle, non que la nôtre la trompe. Des biens qui se remplacent bien, une foule cohérente : là, le crieur suffit.
+
+**Une règle qui apprend.** Nous avons supposé que la règle ne regarde que les manques du moment. Elle pourrait se souvenir des précédents, et deviner les dérivées peu à peu. Le résultat de Saari dit qu'aucune mémoire finie ne suffit partout. Il ne dit pas qu'elle n'aide jamais.
+
+**Dire la vérité.** Pour donner sa courbe à une machine, il faut accepter de la donner, et ne pas mentir. Au chapitre 5, on a vu que l'on peut y avoir intérêt, quand on n'est pas nombreux.
+:::
+
+## Sur ordinateur {#sec-at-numerique}
+
+### Un crieur trop pressé
+
+On reprend l'@exm-at-hesite. On laisse passer trois mille annonces, puis on regarde les suivantes, et l'on compte les prix différents.
+
+```{r}
+#| label: at-pas
+annonces <- function(pas, P = 1.1, avant = 3000, garder = 200) {
+  suite <- numeric(garder)
+  for (k in seq_len(avant + garder)) {
+    P <- P + pas * (5 / P - 5)          # le crieur corrige
+    if (k > avant) suite[k - avant] <- P
+  }
+  suite
+}
+pas <- c(0.30, 0.45, 0.52, 0.58)
+visites <- lapply(pas, annonces)
+sapply(visites, function(v) length(unique(round(v, 4))))
+# attendu : 1 2 4 200
+sort(unique(round(visites[[3]], 2)))
+# attendu : 0.63 0.77 1.55 2.17
+```
+
+Deux départs qui diffèrent d'un milliardième, avec un pas de $0{,}58$ :
+
+```{r}
+#| label: at-separes
+ecart <- abs(annonces(0.58, 1.1, 0, 80) -
+             annonces(0.58, 1.1 + 1e-9, 0, 80))
+which(ecart > 0.1)[1]                   # première annonce différente
+# attendu : 38
+```
+
+### Trois méthodes, une économie
+
+Dans l'économie de l'@exm-at-trompe, on part de $(1{,}05 ; 1)$. On compare le crieur, Newton et la courbe. Pour la courbe, on avance d'un petit pas dans la direction qui garde $H = 0$, puis on corrige.
+
+```{python}
+#| label: at-trois-methodes
+import numpy as np
+from scipy.integrate import solve_ivp
+
+K = np.array([[1, 0, -1], [0, 1, -1], [-1, -1, 2]])
+X, W = 12, 10.0 + K
+np.fill_diagonal(W, 20)
+
+def z(q):                       # ce qui manque des biens 1 et 2
+    p = np.append(q, 1.0)
+    total = -W.sum(0)
+    for h in range(3):
+        x = X - np.log(p / p[h])
+        x[h] = 0
+        x[h] = (p @ W[h] - p @ x) / p[h]
+        total = total + x
+    return total[:2]
+
+def tableau(f, y, e=1e-6):      # les dérivées, une colonne par variable
+    I = np.eye(len(y))
+    return np.array([(f(y + e * v) - f(y - e * v)) / (2 * e)
+                     for v in I]).T
+
+def courbe(q0, k=0.05, pas=0.02):
+    a = k / np.append(q0, 1.0)
+    simple = lambda q: np.append(q, 1.0) @ a / (3 * q) - a[:2]
+    H = lambda y: (1 - y[0]) * simple(y[1:]) + y[0] * z(y[1:])
+    y, sens = np.append(0.0, q0), np.array([1.0, 0, 0])
+    while y[0] < 1:
+        v = np.linalg.svd(tableau(H, y))[2][-1]    # direction
+        sens = v if v @ sens > 0 else -v
+        y = y + pas * min(1, y[1:].min()) * sens
+        for _ in range(4):                         # retour à H = 0
+            y = y - np.linalg.pinv(tableau(H, y)) @ H(y)
+    q = y[1:]
+    for _ in range(20):                            # finir en sigma = 1
+        q = q - np.linalg.solve(tableau(z, q), z(q))
+    return q
+
+q0 = np.array([1.05, 1.0])
+crieur = solve_ivp(lambda u, q: z(q), (0, 400), q0, rtol=1e-9)
+newton = solve_ivp(lambda u, q: -np.linalg.solve(tableau(z, q), z(q)),
+                   (0, 15), q0, rtol=1e-9)
+for q in (crieur.y[:, -1], newton.y[:, -1], courbe(q0)):
+    J = tableau(z, q)
+    indice = int(np.sign(np.linalg.det(-J)))
+    stable = bool(np.linalg.eigvals(J).real.max() < 0)
+    print(q.round(2).tolist(), indice, stable)
+# attendu : [13.14, 13.14] 1 True
+# attendu : [1.0, 1.0] 1 False
+# attendu : [13.14, 13.14] 1 True
+```
+
+Le dernier mot dit si l'équilibre est stable **pour le crieur**. Newton s'arrête à un équilibre d'indice $+1$ que le crieur fuit.
+
+### Combien d'équilibres le crieur manque-t-il ?
+
+On tire des tableaux $J$ au hasard, dont chaque terme suit une loi normale. On garde ceux d'indice $+1$, et l'on compte ceux que le crieur fuit.
+
+```{python}
+#| label: at-hasard
+rng = np.random.default_rng(8)
+for d in (1, 2, 3, 5, 10):
+    gardes = fuis = 0
+    for _ in range(4000):
+        J = rng.normal(size=(d, d))
+        if np.linalg.det(-J) > 0:
+            gardes += 1
+            fuis += np.linalg.eigvals(J).real.max() > 0
+    print(d + 1, "biens :", round(float(fuis / gardes), 2))
+# attendu : 2 biens : 0.0
+# attendu : 3 biens : 0.49
+# attendu : 4 biens : 0.79
+# attendu : 6 biens : 0.98
+# attendu : 11 biens : 1.0
+```
+
+**Ce que montrent les nombres.** Avec deux biens, le crieur ne manque jamais un équilibre d'indice $+1$. Avec trois, une fois sur deux ; avec onze, toujours, dans nos tirages. Mais personne ne tire les goûts des gens ainsi. Ces nombres disent ce qui est **permis**, non ce qui est fréquent. Dans une vraie économie, un prix agit d'abord sur son propre bien, et cela aide le crieur.
+
+## Synthèse {#sec-at-synthese}
+
+La @fig-at-demonstrations montre l'ordre des démonstrations, et le @tbl-at-methodes rassemble les méthodes.
+
+::: {#fig-at-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Stabilité}\\ (\textit{Mathématiques 3})};
+  \node[boite=bleuA, text width=37mm, right=of a1] (b1) {\textbf{Deux biens :}\\ on arrive};
+  \node[boite=bleuA, text width=37mm, right=of b1] (c1) {\textbf{L'indice $-1$}\\ est instable};
+  \node[boite=bleuA, text width=37mm, below=of a1] (a2) {\textbf{Une distance}\\ qui diminue};
+  \node[boite=vertA, text width=37mm, right=of a2] (b2) {\textbf{Le crieur}\\ a raison};
+  \node[boite=orangeA, text width=37mm, right=of b2] (c2) {\textbf{Pas trop grand,}\\ deux prix};
+  \node[boite=grisA, text width=37mm, below=of a2] (a3) {\textbf{Dierker,}\\ chapitre 6};
+  \node[boite=vertA, text width=37mm, right=of a3] (b3) {\textbf{La courbe}\\ arrive};
+  \node[boite=bleuA, text width=37mm, right=of b3] (c3) {\textbf{À deux,}\\ comme le crieur};
+  \node[boite=bleuA, text width=37mm, below=of a3] (a4) {\textbf{Tous les tableaux}\\ se produisent};
+  \node[boite=rougeA, text width=37mm, right=of a4] (b4) {\textbf{Aucune règle}\\ sans dérivées};
+  \node[boite=violetA, text width=37mm, right=of b4] (c4) {\textbf{Des échanges}\\ où chacun gagne};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (a1.north) to[bend left=14] (c1.north); \draw[fleche] (a2) -- (b2); \draw[fleche] (a3) -- (b3); \draw[fleche] (b3) -- (c3); \draw[fleche] (a4) -- (b4);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les énoncés sans flèche se démontrent directement ; le théorème « Aucune règle » emploie aussi la stabilité.
+
+:::
+
+::: {.retenir titre="L'essentiel"}
+- **Avec deux biens**, le crieur arrive toujours, à un équilibre d'indice $+1$ : celui du bassin où l'on se trouve.
+- **Avec trois biens ou plus**, il peut tourner sans fin, ou fuir un équilibre d'indice $+1$. L'indice $-1$ est toujours instable.
+- **Il a raison si la foule est cohérente** : les prix se rapprochent alors sans cesse de l'équilibre.
+- **S'il corrige trop fort**, il hésite entre deux prix, puis s'affole, même avec deux biens.
+- **Newton** réduit tous les manques ensemble, mais s'arrête à n'importe quel équilibre, ou se bloque.
+- **Suivre une courbe** mène, de presque partout, à un équilibre d'indice $+1$. Il faut accepter de reculer.
+- **Aucune règle** qui ne regarde que les manques ne marche pour toutes les économies.
+- **Échanger en route** mène à une répartition efficace, mais le chemin choisit laquelle.
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Où va le crieur, à deux biens ? | Lire le signe de $\hat z$ (@prp-at-deux) | `solve_ivp()` |
+| Un équilibre est-il stable ? | Signe des valeurs propres de $J$ | `eigvals()` |
+| La foule est-elle cohérente ? | Signe de $p^* \cdot z(p)$ (@def-at-coherente) | une somme |
+| Quel est le plus grand pas ? | $\frac2D$ (@prp-at-pas) | `annonces()` |
+| Où mène Newton ? | Chercher où $J$ s'annule (@exm-at-milieu) | `solve()` |
+| Où mène la courbe ? | Tracer $\sigma$ en fonction de $t$ (@exm-at-semblant) | `courbe()` |
+| Peut-on tromper une règle ? | Compléter un tableau (@lem-at-tableau) | `tableau()` |
+
+: Méthodes du chapitre {#tbl-at-methodes}
+
+::: {.passerelles}
+- **Chapitre 6.** L'indice, le saut, et la preuve sur laquelle on a marché.
+- **Chapitre 7.** Une dotation déplacée déplace l'arrivée : c'est ce que fait un échange au mauvais prix.
+- ***Mathématiques 3*, chapitre 10.** Stabilité, substituts bruts, exemple de Scarf.
+- ***Économie de l'information*.** Demander à chacun ce qu'il sait, et obtenir la vérité.
+- **Chapitre 9.** Loin de l'équilibre aussi, tout est possible.
+:::
+
+**Retour au problème.** *Qui trouve les bons prix ?* Avec deux biens, n'importe qui. Avec davantage, quelqu'un qui saurait déjà presque tout, ou personne en particulier. Au marché, ce vendredi-là, on a fini par toper. Certains ont vendu trop tôt, d'autres trop tard. À midi, il ne restait plus une bête. L'homme est revenu la semaine suivante, avec un rhume. On lui a rendu sa caisse. Il a crié un prix, et tout le monde a ri : c'était celui de la semaine d'avant, à dix dinars près.
+
+## Questions de compréhension {#sec-at-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si l'équilibre est unique, le crieur y mène. »
+
+*Réponse.* Vrai avec deux biens, faux avec trois : c'est l'exemple de Scarf.
+
+**Question 2.** « Un équilibre d'indice $+1$ est stable pour le crieur. »
+
+*Réponse.* Vrai avec deux biens, faux au-delà (@exm-at-trompe).
+
+**Question 3.** « Quand le crieur se rapproche de l'équilibre, chaque prix s'en rapproche. »
+
+*Réponse.* Faux. Dans l'@exm-at-trois, le deuxième prix s'éloigne d'abord.
+
+**Question 4.** « Si le crieur corrige toujours dans le bon sens, il finit par arriver. »
+
+*Réponse.* Faux. S'il corrige trop fort, il passe de l'autre côté chaque fois (@exm-at-hesite).
+
+**Question 5.** « La méthode de Newton est meilleure que le crieur, donc elle mène à un meilleur équilibre. »
+
+*Réponse.* Faux. Elle va plus droit, mais elle peut s'arrêter à un équilibre d'indice $-1$ (@exm-at-milieu). Et « meilleur » n'a pas de sens ici : tous les équilibres sont efficaces.
+
+**Question 6.** « Sans crieur, on n'atteint pas une répartition efficace. »
+
+*Réponse.* Faux. Des échanges où chacun gagne y mènent (@prp-at-echanges). Ce n'est pas forcément celle de l'équilibre de départ.
+
+## Exercices corrigés {#sec-at-exercices}
+
+Tous les nombres sont fictifs. « L'exemple principal » est celui du chapitre 6. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Le crieur
+
+::: {#exr-at-01}
+## Un prix, avec son horaire
+
+Deux biens, et $\hat z(P) = \frac8P - 2P$. Trouver l'équilibre et son indice. Montrer que $P^2$ suit une équation simple, et calculer le prix du crieur au temps $\frac12$, à partir de $1$.
+:::
+
+**Solution.** $P^2 = 4$, donc $P = 2$ ; la pente y est $-\frac84 - 2 = -4$, et l'indice $+1$. $(P^2)' = 2P\,P' = 16 - 4P^2$, donc $P^2 = 4 + (P_0^2 - 4)\,e^{-4u}$. Au temps $\frac12$ : $4 - 3e^{-2} = 3{,}594$, et $P = 1{,}90$.
+
+::: {#exr-at-02}
+## Trois bassins
+
+Dans l'exemple principal, avec $r = 0{,}25$ et $s = \frac27$, les équilibres sont $P = 0{,}053$, $1{,}83$ et $6{,}87$. Où mène le crieur, à partir de $1$ ? De $2$ ?
+:::
+
+**Solution.** Le deuxième, d'indice $-1$, sépare. De $1$, on descend à $0{,}053$. De $2$, on monte à $6{,}87$. Avec $r = \frac27$, un départ à $1{,}5$ menait en haut ; ici, il mène en bas. Un peu moins d'huile a déplacé la ligne de partage.
+
+::: {#exr-at-03}
+## Un indice, trois vitesses
+
+À un équilibre à trois biens, $J = \begin{pmatrix} 1 & 2 \\ 2 & 1 \end{pmatrix}$. Calculer l'indice. L'équilibre est-il stable ? Et si le crieur corrige le premier prix trois fois plus vite ?
+:::
+
+**Solution.** $\det(-J) = 1 - 4 = -3$ : l'indice est $-1$. Les valeurs propres sont $3$ et $-1$ : instable. La vitesse n'y change rien, d'après la @prp-at-moins.
+
+::: {#exr-at-04}
+## Quand la vitesse décide
+
+Cette fois, $J = \begin{pmatrix} 1 & -3 \\ 3 & -2 \end{pmatrix}$. Montrer que l'équilibre est d'indice $+1$ et stable. Que se passe-t-il si le crieur corrige le premier prix trois fois plus vite ?
+:::
+
+**Solution.** $\det(-J) = -2 + 9 = 7$ : indice $+1$. La somme des valeurs propres est $-1$ et leur produit $7$ : elles ont une partie réelle négative, l'équilibre est stable. Avec les vitesses $3$ et $1$, le tableau est $\begin{pmatrix} 3 & -9 \\ 3 & -2 \end{pmatrix}$, de trace $1 > 0$ : instable. Avec deux biens, aller plus vite ne change pas l'arrivée. Avec trois, corriger plus vite **un seul** prix peut tout perdre.
+
+::: {#exr-at-05}
+## Dix fois plus vite
+
+Avec deux biens, le crieur, en temps continu, corrige dix fois plus vite. Que deviennent les bassins ? Et la durée ?
+:::
+
+**Solution.** $P' = 10\,\hat z(P)$ a le même signe que $\hat z(P)$ : mêmes bassins. On passe par les mêmes prix, en dix fois moins de temps. Pas à pas, ce serait autre chose : multiplier le pas par dix peut dépasser $\frac2D$.
+
+### Quand il a raison
+
+::: {#exr-at-06}
+## Vérifier la cohérence
+
+Dans l'@exm-at-trois, calculer $z(p)$ et $p^* \cdot z(p)$ pour $p = (1 ; 1 ; 1)$.
+:::
+
+**Solution.** $z_i = \frac{11}3 - \omega_i$ : $\left(-\frac73 ; \frac23 ; \frac53\right)$. Puis $p^* \cdot z = -\frac73 + \frac43 + 5 = 4 > 0$. Ce que l'on demande coûterait, aux prix d'équilibre, $4$ de plus que ce qui existe.
+
+::: {#exr-at-07}
+## La vitesse au départ
+
+Dans l'@exm-at-trois, on part de $\bar p = 2{,}160 \times (1 ; 1 ; 1)$, où $z$ a les mêmes valeurs. À quelle vitesse le carré de la distance diminue-t-il au départ ? Comparer avec le tableau, au temps $0{,}25$.
+:::
+
+**Solution.** $d' = -2\,p^* \cdot z = -8$, et $d = 1{,}441^2 = 2{,}08$. Si cela continuait, on arriverait au temps $0{,}26$. Or, au temps $0{,}25$, il reste $0{,}885^2 = 0{,}78$ : on ralentit en s'approchant, car il manque de moins en moins.
+
+::: {#exr-at-08}
+## Pourquoi Scarf tourne
+
+Dans l'exemple de Scarf, soit $S(p) = z_1 + z_2 + z_3$. Montrer que $S(p)$ change de signe quand on échange les deux premiers prix. En déduire que la foule n'est pas cohérente.
+:::
+
+**Solution.** En regroupant les termes de même dénominateur, $S = \frac{p_3 - p_1}{p_1 + p_3} + \frac{p_1 - p_2}{p_1 + p_2} + \frac{p_2 - p_3}{p_2 + p_3}$. Échanger $p_1$ et $p_2$ change le signe du deuxième terme, et transforme le premier en l'opposé du troisième, et le troisième en l'opposé du premier. Donc $S$ devient $-S$. Elle n'est pas toujours nulle (@exm-at-scarf-incoherent) : elle prend donc les deux signes. Comme $p^* = (1 ; 1 ; 1)$, $S = p^* \cdot z$.
+
+::: {#exr-at-09}
+## Après le marché
+
+Une économie a atteint un équilibre $p^*$, et l'on y a échangé. Le soir, un choc bouscule les prix, mais pas les biens. Le crieur revient le lendemain, avec les dotations du soir. Où va-t-il ? On suppose que les conditions du @thm-at-raison autres que la cohérence sont remplies, et que quelqu'un change de panier dès que les prix ne sont plus proportionnels à $p^*$.
+:::
+
+**Solution.** Le soir, chacun possède ce qu'il veut aux prix $p^*$ : personne n'échangerait. D'après la @prp-at-sans, la foule est cohérente, et le crieur revient à $p^*$. Une fois que l'on a échangé, l'équilibre est solide. C'est avant l'échange qu'il est fragile.
+
+::: {#exr-at-10}
+## À trois équilibres, pas de cohérence
+
+Montrer qu'une foule cohérente n'a qu'un équilibre, à un facteur près. L'exemple principal, avec $r = s = \frac27$, peut-il être cohérent ?
+:::
+
+**Solution.** À un équilibre $p$, $z(p) = 0$, donc $p^* \cdot z(p) = 0$. Si $p$ n'était pas proportionnel à $p^*$, la cohérence dirait que ce nombre est positif. L'exemple principal a trois équilibres : il n'est cohérent pour aucun d'eux.
+
+### Trop vite
+
+::: {#exr-at-11}
+## Le bon pas
+
+Dans l'@exr-at-01, quel est le plus grand pas ? Calculer trois annonces à partir de $1$, avec un pas de $0{,}25$.
+:::
+
+**Solution.** $D = 4$, donc $\frac2D = 0{,}5$. $1 + 0{,}25 \times 6 = 2{,}5$ ; $2{,}5 + 0{,}25 \times (3{,}2 - 5) = 2{,}05$ ; $2{,}05 + 0{,}25 \times (3{,}902 - 4{,}1) = 2{,}0006$. Trois annonces suffisent.
+
+::: {#exr-at-12}
+## Deux prix, encore
+
+Dans l'@exm-at-hesite, avec un pas de $0{,}48$, quels sont les deux prix qui se répondent ? L'alternance attire-t-elle ?
+:::
+
+**Solution.** $c = 2{,}4$ : $x^2 - 2{,}4\,x + 1{,}2 = 0$ donne $0{,}710$ et $1{,}690$. Deux annonces multiplient l'erreur par $9 - 9{,}6 = -0{,}6$ : oui.
+
+::: {#exr-at-13}
+## Tout va bien, en moyenne
+
+Le crieur de l'@exm-at-hesite annonce $0{,}75$ et $1{,}5$, un jour sur deux. Il publie chaque mois la moyenne de ce qui a manqué, et celle des prix. Que lit-on ?
+:::
+
+**Solution.** Il manque $\frac5{0{,}75} - 5 = 1{,}67$ sac un jour, et il en reste $1{,}67$ le lendemain : en moyenne, **zéro**. Le prix moyen est $1{,}125$. On lit que le marché est équilibré, à un prix qui n'est pas celui de l'équilibre et n'a jamais été annoncé.
+
+::: {#exr-at-14}
+## Le pas qui sait
+
+Dans l'@exm-at-hesite, on prend le pas $\frac1D = 0{,}2$. Montrer que $P_{k+1} - 1 = \frac{(P_k - 1)^2}{P_k}$. Que vaut l'erreur après deux annonces, à partir de $1{,}1$ ?
+:::
+
+**Solution.** $P_{k+1} - 1 = P_k + \frac1{P_k} - 2 = \frac{(P_k - 1)^2}{P_k}$. L'erreur passe de $0{,}1$ à $0{,}0091$, puis à $0{,}00008$. Elle est chaque fois presque mise au carré. Il a suffi de connaître un nombre de plus, la pente.
+
+### Newton
+
+::: {#exr-at-15}
+## Newton, à la main
+
+Écrire la méthode de Newton pour $\hat z = \frac5P - 5$. Vérifier que $\frac1P - 1$ est divisé par $e$ à chaque unité de temps.
+:::
+
+**Solution.** $J = -\frac5{P^2}$, donc $P' = \left(\frac5P - 5\right)\frac{P^2}5 = P\,(1 - P)$. Comme $\hat z = 5\left(\frac1P - 1\right)$, la @prp-at-newton donne $\frac1P - 1 = e^{-u}\left(\frac1{P_0} - 1\right)$.
+
+::: {#exr-at-16}
+## Le même départ, deux arrivées
+
+Dans l'exemple principal, avec $r = s = \frac27$, on part de $P = 0{,}5$. Où mène le crieur ? Où mène Newton ?
+:::
+
+**Solution.** Le crieur descend à $\frac18$. Newton va à $1$, car $0{,}5$ est entre $0{,}24$ et $2{,}62$. Le premier baisse le prix, l'autre le monte.
+
+::: {#exr-at-17}
+## Baisser le prix de ce qui manque
+
+À l'équilibre $(1 ; 1)$ de l'@exm-at-trompe, écrire la méthode de Newton près de l'équilibre. Que fait-elle quand un bien manque ? Cette règle marcherait-elle à l'équilibre $(13{,}14 ; 13{,}14)$, où $J$ est proche de $-0{,}05$ fois l'identité ?
+:::
+
+**Solution.** $J$ est l'identité, donc $q' = -\hat z(q)$ : on **baisse** le prix de ce qui manque. Ici, c'est la bonne décision. À l'autre équilibre, cette règle fixe donnerait le tableau $+0{,}05$ fois l'identité : on s'enfuirait. La bonne règle dépend de l'économie, et même de l'endroit.
+
+### Suivre une courbe
+
+::: {#exr-at-18}
+## La personne inventée
+
+Pour $q^0 = (1{,}3 ; 0{,}7)$ et $\kappa = 0{,}05$, que possède la personne inventée ? Vérifier qu'elle ne veut rien échanger aux prix $q^0$.
+:::
+
+**Solution.** $a = (0{,}0385 ; 0{,}0714 ; 0{,}05)$. Chaque bien vaut $0{,}05$ : $1{,}3 \times 0{,}0385 = 0{,}7 \times 0{,}0714 = 0{,}05$. Elle dépense un tiers de $0{,}15$ pour chacun, soit $0{,}05$ : elle garde tout.
+
+::: {#exr-at-19}
+## Le premier pas
+
+Avec deux biens, montrer qu'au départ de la courbe, le prix monte si le blé manque dans l'économie, et baisse s'il en reste.
+:::
+
+**Solution.** En $(0, P^0)$, la dérivée de $H$ en $\sigma$ est $\hat z(P^0) - \hat z^a(P^0) = \hat z(P^0)$. Celle en $P$ est la pente de $\hat z^a$, négative ; notons-la $-D_a$. Donc $\hat z(P^0) - D_a\,\frac{dP}{d\sigma} = 0$, et $\frac{dP}{d\sigma} = \frac{\hat z(P^0)}{D_a}$ a le signe de $\hat z(P^0)$.
+
+::: {#exr-at-20}
+## Des équilibres cachés
+
+Une économie lisse et régulière a sept équilibres. En changeant de départ, combien peut-on espérer en trouver avec la courbe du @thm-at-courbe ?
+:::
+
+**Solution.** Au plus quatre. La somme des indices est $1$ : il y en a quatre d'indice $+1$ et trois d'indice $-1$, et la courbe n'arrive qu'aux premiers. Trouver un équilibre ne dit pas combien il en reste.
+
+### Ce qu'il faut savoir
+
+::: {#exr-at-21}
+## Fabriquer une spirale
+
+Avec le @lem-at-tableau, $X = 12$ et $m = 20$, écrire une économie où $J = \begin{pmatrix} 1 & 2 \\ -2 & 1 \end{pmatrix}$. Que fait le crieur près de $(1 ; 1)$ ?
+:::
+
+**Solution.** $K = \begin{pmatrix} 1 & 2 & -3 \\ -2 & 1 & 1 \\ 1 & -3 & 2 \end{pmatrix}$. Dotations : $(20 ; 12 ; 7)$, $(8 ; 20 ; 11)$ et $(11 ; 7 ; 20)$. $\det(-J) = 5$ : l'indice est $+1$. Les valeurs propres sont $1 \pm 2i$ : les prix s'éloignent en tournant.
+
+### Échanger avant
+
+::: {#exr-at-22}
+## Vendre trois sacs
+
+Dans l'@exm-at-faux, A vend d'abord $3$ sacs au prix $2$. Où finit-on ? B a-t-il eu tort d'accepter ?
+:::
+
+**Solution.** A a $(7 ; 6)$, B $(3 ; 4)$ ; ils valent $13$ et $7$, et finissent avec $(6{,}5 ; 6{,}5)$ et $(3{,}5 ; 3{,}5)$. B passe d'une utilité nulle à $\sqrt{12} = 3{,}46$, puis à $3{,}5$. Il a gagné à chaque fois. S'il avait attendu le bon prix, il aurait eu $5$.
+
+::: {#exr-at-23}
+## Un échange de trop ?
+
+Reprendre l'@exm-at-faux, au prix $\frac12$ : A vend $2$ sacs contre $1$ litre. Où finit-on ? Comparer.
+:::
+
+**Solution.** A a $(8 ; 1)$, B $(2 ; 9)$ ; ils valent $9$ et $11$, et finissent avec $(4{,}5 ; 4{,}5)$ et $(5{,}5 ; 5{,}5)$. L'avantage change de camp, mais il est plus petit : A perd la valeur de $2 - 1 = 1$ litre ; au prix $2$, il gagnait $4 - 2 = 2$.
+
+### Tout ensemble
+
+::: {#exr-at-24}
+## Synthèse : la plateforme de livraison
+
+Une plateforme fixe chaque nuit le prix d'une course. Dans un quartier, au prix $P$, on commande $\frac{12}P$ centaines de courses, et les livreurs en offrent $3P$.
+
+1. Trouver le prix d'équilibre. Quel est le plus grand pas du crieur ?
+2. La plateforme emploie plutôt une règle en pourcentage : elle multiplie le prix par $\left(\frac{\text{commandes}}{\text{offres}}\right)^\theta$. Montrer que, si $x = \ln\frac P2$, on a $x_{k+1} = (1 - 2\theta)\,x_k$. Pour quels $\theta$ arrive-t-on ? Lequel arrive en une nuit ?
+3. Elle ouvre un second quartier, identique. Les livreurs vont là où l'on paie le mieux : le quartier $i$ en offre $3P_i\left(\frac{P_i}{P_j}\right)^2$. Écrire la règle avec $x_1$ et $x_2$. Suivre leur somme et leur différence.
+4. On garde $\theta = \frac12$, qui marchait si bien. Les prix de départ sont $1$ et $4$. Calculer trois nuits.
+5. Même question avec $\theta = \frac14$.
+6. Quelle règle arrive en une nuit, et que faut-il savoir pour l'écrire ?
+:::
+
+**Solution.** *1.* $\frac{12}P = 3P$ : $P = 2$. La pente de la demande excédentaire est $-\frac{12}4 - 3 = -6$, donc $\frac2D = \frac13$.
+
+*2.* $\ln\frac{12/P}{3P} = \ln\frac4{P^2} = -2x$. Donc $x_{k+1} = x_k - 2\theta\,x_k$. On arrive si $\lvert 1 - 2\theta \rvert < 1$, donc si $0 < \theta < 1$. Avec $\theta = \frac12$, une nuit suffit, d'où que l'on parte.
+
+*3.* Dans le quartier $1$, $\ln\frac{\text{commandes}}{\text{offres}} = -2x_1 - 2\,(x_1 - x_2)$. On additionne et l'on soustrait. La somme $x_1 + x_2$ est multipliée par $1 - 2\theta$. La différence $x_1 - x_2$ est multipliée par $1 - 6\theta$.
+
+*4.* Au départ, $x_1 = -\ln 2$ et $x_2 = \ln 2$ : la somme est nulle, et la différence est multipliée par $-2$ chaque nuit. Les prix sont $(1 ; 4)$, $(8 ; \frac12)$, $(\frac18 ; 32)$, $(512 ; \frac1{128})$. La règle parfaite d'hier fait exploser les prix.
+
+*5.* La différence est multipliée par $-\frac12$ : $(1 ; 4)$, $(2{,}83 ; 1{,}41)$, $(1{,}68 ; 2{,}38)$, $(2{,}18 ; 1{,}83)$. On arrive, en hésitant (@fig-at-plateforme). Il faut $\theta < \frac13$.
+
+*6.* Corriger la partie commune avec $\frac12$, et l'écart avec $\frac16$. Soit $l_i = \ln\frac{\text{commandes}_i}{\text{offres}_i}$, de moyenne $\bar l$ : on ajoute $\frac12\,\bar l + \frac16\,(l_i - \bar l)$ à $\ln P_i$. De $(1 ; 4)$, $l = (\ln 64 ; -\ln 64)$, et $\frac{\ln 64}6 = \ln 2$ : on passe à $(2 ; 2)$. Pour l'écrire, il faut savoir comment les livreurs passent d'un quartier à l'autre. C'est une dérivée croisée, et les manques d'une nuit ne la donnent pas.
+
+::: {#fig-at-plateforme}
+
+```{=latex}
+\begin{tikzpicture}[x=2.3cm, y=0.62cm]
+  \draw[axe] (0,-5) -- (4.5,-5) node[below left=5mm and -5mm, etiq] {nuits}; \draw[axe] (0,-5) -- (0,7.2) node[above, etiq] {prix (chaque graduation double)}; \foreach \v/\t in {-4/{\frac18},-2/{\frac12},0/2,2/8,4/{32}} {\draw (0,\v) -- (-0.05,\v); \node[etiq, anchor=east] at (-0.08,\v) {$\t$};} \foreach \v in {0,1,2,3,4} {\draw (\v,-5) -- (\v,-5.12); \node[etiq, anchor=north] at (\v,-5.15) {$\v$};} \draw[repere] (0,0) -- (4.3,0);
+  \draw[line width=1.5pt, rougeA] (0,-1) -- (1,2) -- (2,-4); \draw[line width=1.5pt, rougeA, dashed] (0,1) -- (1,-2) -- (2,4); \foreach \x/\y in {0/-1,1/2,2/-4,0/1,1/-2,2/4} \fill[rougeA] (\x,\y) circle (2.4pt);
+  \draw[line width=1.5pt, vertA] (0,-1) -- (1,0.5) -- (2,-0.25) -- (3,0.125) -- (4,-0.0625); \draw[line width=1.5pt, vertA, dashed] (0,1) -- (1,-0.5) -- (2,0.25) -- (3,-0.125) -- (4,0.0625); \foreach \x/\y in {1/0.5,2/-0.25,3/0.125,4/-0.0625,1/-0.5,2/0.25,3/-0.125,4/0.0625} \fill[vertA] (\x,\y) circle (2.2pt);
+  \node[etiq, text=rougeA, anchor=west] at (2.08,4) {$\theta = \frac12$}; \node[etiq, text=vertA, anchor=south west] at (3,0.35) {$\theta = \frac14$};
+\end{tikzpicture}
+```
+
+La plateforme à deux quartiers. Trait plein : le premier ; tirets : le second. Avec $\theta = \frac12$, la troisième nuit sort du dessin.
+
+:::
+
+**Interprétation.** Rien n'a changé dans le premier quartier : mêmes clients, mêmes livreurs, même règle. On a seulement ouvert une porte à côté. La règle continue de lire les manques et de corriger dans le bon sens. Mais chaque correction fait passer les livreurs de l'autre côté, et la nuit suivante, c'est là-bas qu'ils sont trop nombreux. Il ne manquait à la plateforme ni bonne volonté ni calcul. Il lui manquait un nombre que personne n'avait pensé à demander.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-at-25}
+## Un autre équilibre
+
+$\hat z(P) = \frac{18}P - 2P$. Trouver l'équilibre et le plus grand pas du crieur.
+:::
+
+*Réponse.* $3$ ; $\frac24 = 0{,}5$.
+
+::: {#exr-at-26}
+## Dix biens
+
+Combien de dérivées la méthode de Newton demande-t-elle avec $10$ biens ?
+:::
+
+*Réponse.* $81$.
+
+::: {#exr-at-27}
+## Compléter
+
+Compléter $J = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ comme dans le @lem-at-tableau. Que dit la trace ?
+:::
+
+*Réponse.* $K = \begin{pmatrix} 0 & 1 & -1 \\ -1 & 0 & 1 \\ 1 & -1 & 0 \end{pmatrix}$. Rien : elle est nulle, les valeurs propres sont $\pm i$, et l'on ne peut pas conclure ainsi.
+
+::: {#exr-at-28}
+## Presque un seul prix
+
+Dans la @prp-at-double, quels sont les deux prix pour $c = 2{,}1$ ?
+:::
+
+*Réponse.* $0{,}82$ et $1{,}28$.
+
+::: {#exr-at-29}
+## Cent fois moins
+
+Avec la méthode de Newton, combien de temps faut-il pour diviser les manques par $100$ ?
+:::
+
+*Réponse.* $\ln 100 = 4{,}6$ unités.
+
+::: {#exr-at-30}
+## Tout vendre au mauvais prix
+
+Dans l'@exm-at-faux, A vend $5$ sacs au prix $2$. Où finit-on ? B gagne-t-il à ce premier échange ?
+:::
+
+*Réponse.* $(7{,}5 ; 7{,}5)$ et $(2{,}5 ; 2{,}5)$. Non : il a $(5 ; 0)$, d'utilité nulle.
+
+::: {#exr-at-31}
+## Trois fois plus loin
+
+Dans l'@exr-at-24, question 2, que se passe-t-il avec $\theta = 1$, à partir de $1$ ?
+:::
+
+*Réponse.* Les prix $1$ et $4$ alternent sans fin.
+
+::: {#exr-at-32}
+## Changer de départ
+
+Dans le programme R, on part de $1{,}2$ au lieu de $1{,}1$. Quelles lignes changent ?
+:::
+
+*Réponse.* Avec les pas $0{,}30$, $0{,}45$ et $0{,}52$, aucune. Avec $0{,}58$, le compte ne change pas, mais les prix visités, si.
