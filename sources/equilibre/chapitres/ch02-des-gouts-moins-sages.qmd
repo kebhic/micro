@@ -1,0 +1,1262 @@
+# Des goûts moins sages {#sec-ds}
+
+```{r}
+#| label: ds-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Une mère, un père et leur fille s'arrêtent devant un étal de fruits secs. Ils ont un seul panier, et vingt-quatre pièces. Elle aime surtout les figues, lui les amandes, la petite les dattes. À la maison, on vote.
+
+« Douze figues, huit amandes, quatre dattes », propose la mère. Le vendeur les pose dans le panier. « Moins d'amandes, plus de dattes », dit la fille, et deux mains se lèvent. Le vendeur recommence. « Et des amandes, alors ? » dit le père. Deux mains, encore. Au troisième panier, la mère regarde le premier, resté sur le bord : « Je préférais celui-là. » Deux mains.
+
+Le soleil baisse. « Et alors, dit le vendeur, qu'est-ce que je vous mets ? »
+
+::: {.enonce titre="Le problème du chapitre"}
+Faut-il des goûts bien rangés pour qu'un équilibre existe ?
+:::
+
+Jusqu'ici, chaque personne avait une **utilité** : un nombre pour chaque panier. C'est beaucoup supposer. Avec des nombres, on sait toujours comparer. Et si l'on préfère $a$ à $b$, puis $b$ à $c$, on préfère $a$ à $c$. Une famille n'est pas ainsi. Une personne seule ne l'est peut-être pas non plus.
+
+Dans les années 1970, des économistes ont retiré ces hypothèses une à une. La surprise est qu'il en reste très peu. On peut se passer de l'utilité, de la réponse à toute question, et même de la cohérence. Mais il reste une exigence, et la famille devant l'étal ne la respecte pas. La @fig-ds-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, théorème ou corollaire est démontré. On emprunte à *Mathématiques 3* deux théorèmes : celui de Kakutani (chapitre 9) et celui de Carathéodory (chapitre 3). La symétrie de Slutsky vient de *Microéconomie 2*, chapitre 4.
+
+**Outils mathématiques.** Les ensembles convexes et leurs mélanges ; les suites bornées ; le théorème de Kakutani.
+
+**Lettres.** Comme au chapitre 1, $h$ est une personne (ou une famille), $\omega^h$ ce qu'elle possède, $x^h$ son panier, $p$ les prix, $m^h = p \cdot \omega^h$ son revenu. La nouveauté est $P^h(x)$ : l'ensemble des paniers que $h$ préfère à $x$. On note $\operatorname{conv} E$ l'ensemble des **mélanges** de points de $E$, c'est-à-dire de leurs moyennes, à poids quelconques.
+
+**Ce que l'on suppose connu.** Le chapitre 1. Dans *Microéconomie avancée*, le chapitre 1 étudie déjà les goûts imparfaits, mais dans une liste **finie** d'options. Ici, les paniers sont en nombre infini, et il y a des prix.
+
+::: {#fig-ds-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-ds-dire} Dire}\\ ce que l'on préfère};
+  \node[boite=bleuA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-ds-couple} Ne pas}\\ toujours répondre};
+  \node[boite=rougeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-ds-vote} Tourner}\\ en rond};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-ds-exigence} La seule}\\ exigence};
+  \node[boite=vertA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-ds-equilibre} L'équilibre}\\ résiste};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-ds-valeurs}, \ref*{sec-ds-attache}, \ref*{sec-ds-voisin}}\\ Trois autres goûts};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1936" lieu="dans le Quarterly Journal of Economics"}
+Nicholas Georgescu-Roegen étudie le consommateur sans supposer que ses goûts s'enchaînent, et discute un équilibre indéterminé [@GeorgescuRoegen1936].
+:::
+
+::: {.jalon an="1950" lieu="dans Economica"}
+Paul Samuelson fait l'histoire d'une vieille question : des goûts donnés panier par panier viennent-ils toujours d'une utilité ? Dès 1906, le mathématicien Vito Volterra avait vu la difficulté à partir de trois biens [@Samuelson1950].
+:::
+
+::: {.jalon an="1962" lieu="dans Econometrica"}
+Robert Aumann retire l'hypothèse que l'on sait tout comparer [@Aumann1962].
+:::
+
+::: {.jalon an="1969" lieu="dans Econometrica"}
+David Schmeidler démontre qu'un équilibre existe sans elle, dans un marché où chacun est infiniment petit [@Schmeidler1969].
+:::
+
+::: {.jalon an="1971" lieu="New York"}
+Hugo Sonnenschein montre que l'on peut avoir une demande sans goûts transitifs [@Sonnenschein1971].
+:::
+
+::: {.jalon an="1974" lieu="Berkeley"}
+Andreu Mas-Colell retire les deux hypothèses à la fois, avec un nombre fini de personnes [@MasColell1974]. David Gale et lui simplifient la preuve en 1975, puis la corrigent en 1979 [@GaleMasColell1975 ; @GaleMasColell1979].
+:::
+
+::: {.jalon an="1975" lieu="dans le Journal of Mathematical Economics"}
+Wayne Shafer et Sonnenschein traitent en quatre pages des goûts qui dépendent aussi des autres [@ShaferSonnenschein1975].
+:::
+
+::: {.sources}
+Ces articles sont cités d'après leur notice, leur résumé, ou des textes qui les commentent ; nous ne les avons pas lus en entier. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Dire ce que l'on préfère, et rien de plus {#sec-ds-dire}
+
+Oublions les nombres. On ne garde qu'une question : « Vous avez le panier $x$. Lesquels prendriez-vous à la place ? »
+
+::: {#def-ds-gout}
+## Goût, goût ouvert, goût jamais comblé
+
+Un **goût** donne, pour chaque panier $x$, l'ensemble $P(x)$ des paniers préférés à $x$. Il est :
+
+- **ouvert** (G1) si, quand $z$ est préféré à $x$, tout panier assez proche de $z$ est préféré à tout panier assez proche de $x$ ;
+- **jamais comblé** (G3) si, aussi près que l'on veut de $x$, il y a un panier préféré à $x$.
+
+Une condition (G2) viendra à la section [-@sec-ds-exigence].
+:::
+
+« Ouvert » remplace la continuité : une préférence nette ne disparaît pas pour un grain de blé. Rien n'oblige $P$ à être cohérent. Si $z \notin P(x)$ et $x \notin P(z)$, la personne peut être **indifférente**, ou **ne pas savoir**. On ne fait pas la différence.
+
+::: {#exm-ds-accord}
+## Deux personnes d'accord
+
+Un couple a pour goûts $x^{1/4}y^{3/4}$ et $x^{3/4}y^{1/4}$, où $x$ est le blé et $y$ l'huile. Il ne change de panier que si **les deux** y gagnent. Il a $(6 ; 6)$. Que pense-t-il de $(9 ; 6)$, de $(10 ; 5{,}5)$ et de $(9 ; 5)$ ?
+:::
+
+**Résolution.** On compare les logarithmes. Pour $(9 ; 6)$, les deux gagnent. Pour $(10 ; 5{,}5)$, la première personne gagne $\frac14\ln\frac{10}6 + \frac34\ln\frac{5{,}5}6 = 0{,}06$, la seconde $0{,}36$ : oui. Pour $(9 ; 5)$, la première change de $\frac14\ln\frac96 + \frac34\ln\frac56 = -0{,}04$ : elle refuse.
+
+**Résultat.** Les deux premiers paniers sont dans $P(6 ; 6)$, le troisième non. Le couple ne préfère pas non plus $(6 ; 6)$ à $(9 ; 5)$, puisque l'autre personne y perdrait. Il ne répond pas. Aucune utilité ne dit cela : deux nombres se comparent toujours.
+
+::: {#exm-ds-seuil}
+## Celui qui ne remarque pas les petites différences
+
+Une personne ne préfère $z$ à $x$ que si $z_1z_2$ dépasse $x_1x_2$ de plus de $10\,\%$. Elle a $20$ à dépenser, et les prix valent $1$. Le panier $(9{,}6 ; 9{,}6)$ peut-il lui suffire ?
+:::
+
+**Résolution.** Le plus grand produit possible est $10 \times 10 = 100$. Ici, le produit est $92{,}16$, et $1{,}1 \times 92{,}16 = 101{,}4$. Aucun panier accessible ne fait mieux.
+
+**Résultat.** Oui, et il lui reste $0{,}8$ en poche. Ce goût est ouvert, mais il n'est pas « jamais comblé » : tout près de $x$, rien ne vaut le dérangement. Sans (G3), l'argent peut dormir.
+
+::: {#prp-ds-utilite}
+## Une utilité donne un goût
+
+Si $u$ vérifie (C1) et (C2) du chapitre 1, le goût $P(x) = \{z : u(z) > u(x)\}$ est ouvert et jamais comblé. De plus, $P(x)$ est convexe et ne contient pas $x$.
+:::
+
+::: {.proof}
+*Ouvert* : si $u(z) > u(x)$, l'inégalité reste vraie tout près, par continuité. *Jamais comblé* : (C2) donne $z$ préféré à $x$ ; d'après (C1), avancer un peu de $x$ vers $z$, c'est déjà y gagner. *Convexe* : c'est la quasi-concavité. Enfin, $u(x) > u(x)$ est faux.
+:::
+
+Tout ce qui suit contient donc l'ancien cas.
+
+## Des goûts qui ne répondent pas toujours {#sec-ds-couple}
+
+Donnons un budget au couple de l'@exm-ds-accord. Un panier **tient** s'il est accessible et si aucun panier accessible ne lui est préféré.
+
+::: {#exm-ds-parts}
+## Vingt-quatre pièces pour deux
+
+Les prix valent $1$, et le couple a $24$. Si chacun décidait seul, l'un prendrait $6$ de blé et $18$ d'huile, l'autre l'inverse. Le panier $(12 ; 12)$ tient-il ? Et $(4 ; 20)$ ?
+:::
+
+**Résolution.** De $(4 ; 20)$, passer à $(6 ; 18)$ plaît aux deux : c'est le meilleur panier de la première, et il rapproche la seconde du sien. De $(12 ; 12)$, ajouter du blé déplaît à la première, ajouter de l'huile déplaît à la seconde.
+
+**Résultat.** $(12 ; 12)$ tient, $(4 ; 20)$ non. En fait, tout tient entre $6$ et $18$ (@fig-ds-couple). La demande n'est plus un point, mais un segment.
+
+::: {#fig-ds-couple}
+
+```{=latex}
+\begin{tikzpicture}[x=0.235cm, y=0.235cm]
+  \begin{scope}
+    \clip (0,0) rectangle (25,25);
+    \fill[vertA!16] plot[domain=9.35:12, samples=30] (\x,{20.736/((\x/10)^3)}) -- plot[domain=12:25, samples=40] (\x,{27.473/(\x^0.33333)}) -- (25,25) -- (9.35,25) -- cycle;
+    \draw[line width=1.2pt, bleuA, domain=1.4:25, samples=60] plot (\x,{27.473/(\x^0.33333)});
+    \draw[line width=1.2pt, orangeA, domain=9.35:25, samples=60] plot (\x,{20.736/((\x/10)^3)});
+  \end{scope}
+  \draw[axe] (0,0) -- (27,0) node[below left=5mm and -4mm, etiq] {blé}; \draw[axe] (0,0) -- (0,26) node[above, etiq] {huile};
+  \draw[line width=0.9pt, grisA] (0,24) -- (24,0); \draw[line width=3pt, rougeA] (6,18) -- (18,6);
+  \fill (12,12) circle (2.6pt); \fill[bleuA] (6,18) circle (2.8pt); \fill[orangeA] (18,6) circle (2.8pt);
+  \foreach \v in {6,12,18,24} {\node[etiq, anchor=north] at (\v,-0.4) {$\v$}; \node[etiq, anchor=east] at (-0.4,\v) {$\v$};}
+  \node[etiq, text=vertA!60!black] at (19.5,19.5) {préféré par les deux};
+  \node[etiq, text=bleuA, anchor=west] at (28.5,17.5) {le meilleur pour l'une : $(6 ; 18)$}; \node[etiq, text=orangeA, anchor=west] at (28.5,14.3) {le meilleur pour l'autre : $(18 ; 6)$}; \node[etiq, text=rougeA, anchor=west] at (28.5,11.1) {tout ce qui tient};
+\end{tikzpicture}
+```
+
+Un couple et son budget. Les deux courbes passent par $(12 ; 12)$. La zone claire, préférée par les deux, ne touche le budget qu'en ce point.
+
+:::
+
+::: {#prp-ds-couple}
+## Tout ce qui tient dans un couple
+
+Les goûts sont $x^{a}y^{1-a}$, avec $a = a_1$ pour l'une et $a = a_2$ pour l'autre, $0 < a_1 < a_2 < 1$. Les prix et le revenu sont positifs. Un panier tient si et seulement si tout le revenu est dépensé, et si la part du blé dans la dépense est entre $a_1$ et $a_2$.
+:::
+
+::: {.proof}
+*S'il reste de l'argent*, on achète un peu plus de tout, et les deux y gagnent. *Si la part du blé est sous $a_1$*, l'augmenter un peu plaît aux deux, car chacun a son meilleur choix plus haut. De même au-dessus de $a_2$.
+
+*Si la part $s$ est entre $a_1$ et $a_2$*, soit $z$ un panier préféré par les deux au panier $x$. On pose $\phi(a) = a\ln\frac{z_1}{x_1} + (1 - a)\ln\frac{z_2}{x_2}$. Cette fonction de $a$ est une droite, positive en $a_1$ et en $a_2$ : elle l'est donc en $s$. Une personne de goût $x^sy^{1-s}$ préférerait donc $z$ à $x$. Or $x$ est son meilleur panier : $z$ n'est pas accessible.
+:::
+
+Que devient l'équilibre, si la demande est un segment ?
+
+::: {#exm-ds-couple}
+## Tous les prix entre deux tiers et deux
+
+Le couple possède $12$ sacs de blé. En face, une personne possède $12$ litres d'huile et partage son budget en deux. L'huile vaut $1$. Quels sont les prix d'équilibre du blé ?
+:::
+
+**Résolution.** Le couple met une part $a$ de son revenu $12p$ dans le blé : il garde $12a$ sacs, avec $\frac14 \le a \le \frac34$. L'autre dépense $6$ en blé, soit $\frac6p$ sacs. Le marché demande $12a + \frac6p = 12$, donc $p = \dfrac1{2\,(1 - a)}$. Pour $a = \frac14$, $p = \frac23$ ; pour $a = \frac12$, $p = 1$ ; pour $a = \frac34$, $p = 2$.
+
+**Résultat.** **Tout** prix entre $\frac23$ et $2$ est un prix d'équilibre (@fig-ds-prix). Dans tous les cas, chacun a $6$ litres d'huile. Mais le couple garde $3$ sacs à un bout, et $9$ à l'autre. Pour prévoir le prix, il faudrait savoir qui a pesé dans la décision.
+
+::: {#fig-ds-prix}
+
+```{=latex}
+\begin{tikzpicture}[x=9cm, y=1.75cm]
+  \fill[rougeA!10] (0.25,0) rectangle (0.75,2.35); \draw[axe] (0,0) -- (1.02,0) node[below left=8mm and -4mm, etiq] {part du blé dans la dépense du couple, $a$}; \draw[axe] (0,0) -- (0,2.5) node[above, etiq] {prix du blé};
+  \draw[line width=0.9pt, grisA, domain=0.04:0.785, samples=50] plot (\x,{0.5/(1-\x)}); \draw[line width=2pt, rougeA, domain=0.25:0.75, samples=50] plot (\x,{0.5/(1-\x)});
+  \foreach \x/\y/\t/\s in {0.25/0.6667/{\frac14}/{\frac23},0.5/1/{\frac12}/1,0.75/2/{\frac34}/2} {\draw[repere] (\x,0) -- (\x,\y) -- (0,\y); \fill[rougeA] (\x,\y) circle (2.4pt); \node[etiq, anchor=north] at (\x,-0.05) {$\t$}; \node[etiq, anchor=east] at (-0.012,\y) {$\s$};}
+  \node[etiq, text=bleuA, anchor=north west] at (0.26,0.42) {l'une décide}; \node[etiq, text=orangeA, anchor=north east] at (0.74,0.42) {l'autre décide};
+\end{tikzpicture}
+```
+
+Le prix d'équilibre dépend de l'accord trouvé dans le couple. Toute la courbe rouge convient.
+
+:::
+
+::: {.attention titre="Ne pas savoir n'est pas être indifférent"}
+Une personne indifférente entre $x$ et $z$ accepterait $z$ dès qu'on y ajoute un grain de blé. Le couple, non : de $(6 ; 6)$, il refuse $(9 ; 5)$, et il refuserait encore $(9 ; 5{,}01)$. Un silence résiste à un petit cadeau.
+:::
+
+## Des goûts qui tournent {#sec-ds-vote}
+
+Revenons à l'étal. Trois personnes, trois biens, et le vote : la famille préfère $z$ à $x$ si **au moins deux** personnes sur trois le préfèrent. Chaque pièce achète un fruit. Chacun voudrait mettre la moitié des $24$ pièces dans son fruit, et un quart dans chacun des deux autres. L'utilité de la mère est $x_1^{1/2}x_2^{1/4}x_3^{1/4}$ ; celles du père et de la fille s'en déduisent, avec leur fruit à la place du premier. C'est l'**exemple principal**.
+
+::: {#exm-ds-cycle}
+## Trois paniers en rond
+
+Comparer au vote les paniers $(12 ; 8 ; 4)$, $(8 ; 4 ; 12)$ et $(4 ; 12 ; 8)$.
+:::
+
+**Résolution.** Les trois paniers contiennent les mêmes nombres, dans un autre ordre. Le produit $x_1^{1/4}x_2^{1/4}x_3^{1/4}$ y est le même. Chacun regarde donc seulement son propre fruit. La mère les classe $12$, $8$, $4$ ; le père a, dans le même ordre, $8$, $4$, $12$ ; la fille $4$, $12$, $8$.
+
+- Entre le premier et le deuxième, la mère ($12$ contre $8$) et le père ($8$ contre $4$) votent pour le premier.
+- Entre le deuxième et le troisième, la mère et la fille votent pour le deuxième.
+- Entre le troisième et le premier, le père et la fille votent pour le troisième.
+
+**Résultat.** Chaque panier en bat un autre, et chacun est battu (@fig-ds-cycle). Chaque personne a des goûts parfaitement rangés ; la famille, non.
+
+::: {#fig-ds-cycle}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[boite=bleuA, text width=30mm] (a) at (0,2.7) {\textbf{(12 ; 8 ; 4)}\\ 12 figues}; \node[boite=orangeA, text width=30mm] (b) at (4.3,0) {\textbf{(8 ; 4 ; 12)}\\ 12 dattes}; \node[boite=vertA, text width=30mm] (c) at (-4.3,0) {\textbf{(4 ; 12 ; 8)}\\ 12 amandes};
+  \draw[fleche] (a) -- node[right=2mm, etiq] {bat : mère, père} (b); \draw[fleche] (b) -- node[below, etiq] {bat : mère, fille} (c); \draw[fleche] (c) -- node[left=2mm, etiq] {bat : père, fille} (a);
+\end{tikzpicture}
+```
+
+Le vote de la famille. Figues, amandes, dattes, dans cet ordre.
+
+:::
+
+Ces trois paniers sont mal choisis, dira-t-on. Prenons plutôt le milieu.
+
+::: {#exm-ds-milieu}
+## Même le partage égal
+
+Le panier $(8 ; 8 ; 8)$ tient-il au vote ?
+:::
+
+**Résolution.** On propose $(9 ; 9 ; 6)$. Pour la mère, $\frac12\ln\frac98 + \frac14\ln\frac98 + \frac14\ln\frac68 = 0{,}088 - 0{,}072 = 0{,}016$ : elle gagne. Le père aussi, par symétrie.
+
+**Résultat.** Non. Et $(9 ; 9 ; 6)$ ne tient pas mieux : la mère et la fille lui préfèrent $(10 ; 7 ; 7)$ (@exr-ds-12).
+
+Y a-t-il un panier qui tienne ? La réponse est dans un dessin. On repère un panier par ses **parts de dépense**, trois nombres positifs de somme $1$. C'est un point d'un triangle.
+
+::: {#prp-ds-deux}
+## Quand deux personnes ne peuvent plus s'entendre
+
+Deux personnes ont les goûts $x_1^{a_1}x_2^{a_2}x_3^{a_3}$ et $x_1^{b_1}x_2^{b_2}x_3^{b_3}$, d'exposants positifs, de somme $1$. Tout le budget est dépensé, avec des parts $s$ positives. Elles peuvent gagner toutes les deux, avec le même budget, si et seulement si $s$ n'est **pas** sur le segment qui joint $a$ et $b$.
+:::
+
+::: {.proof}
+*Si $s$ est sur le segment*, $s = \lambda a + (1 - \lambda)b$. Un panier $z$ préféré par les deux le serait aussi par une personne d'exposants $s$, car $\sum_j s_j\ln\frac{z_j}{x_j}$ est la moyenne, avec les poids $\lambda$ et $1 - \lambda$, de deux nombres positifs. Mais $x$ est le meilleur panier de cette personne.
+
+*Si $s$ n'y est pas*, un plan le sépare du segment (*Mathématiques 3*, chapitre 1) : il existe $w$ tel que $a \cdot w > s \cdot w$ et $b \cdot w > s \cdot w$. Retrancher un même nombre aux trois composantes de $w$ ne change rien, car les parts ont pour somme $1$ : on peut donc supposer $s \cdot w = 0$. On remplace alors chaque part $s_j$ par $s_j\,(1 + \varepsilon w_j)$. Le total reste $1$. L'utilité de la première personne, en logarithme, change de $\sum_j a_j\ln(1 + \varepsilon w_j)$, soit environ $\varepsilon\,a \cdot w$. C'est positif si $\varepsilon$ est assez petit. De même pour la seconde.
+:::
+
+::: {#thm-ds-famille}
+## La famille qui vote
+
+Trois personnes ont des goûts de cette forme, et votent. Les prix et le revenu sont positifs. Un panier tient si et seulement si les trois partages préférés sont **alignés**. Il est alors unique : c'est le partage préféré de la personne du milieu.
+:::
+
+::: {.proof}
+Un panier qui tient dépense tout, et contient un peu de chaque bien : sinon, les trois gagneraient à en changer. Il tient au vote si et seulement si **aucune paire** ne peut gagner. D'après la @prp-ds-deux, cela veut dire que $s$ est sur les trois segments qui joignent les partages préférés.
+
+*S'ils ne sont pas alignés*, ces segments sont les trois côtés d'un triangle, et aucun point n'est sur les trois à la fois. *S'ils sont alignés*, soit $b$ celui du milieu, entre $a$ et $c$. Les segments $[a, b]$ et $[b, c]$ n'ont que $b$ en commun, et $b$ est aussi sur $[a, c]$.
+:::
+
+::: {#fig-ds-triangle}
+
+```{=latex}
+\begin{tikzpicture}[x=1.08cm, y=1.08cm]
+  \begin{scope}
+    \draw[grisA, line width=0.8pt] (0,0) -- (6,0) -- (3,5.196) -- cycle; \node[etiq, anchor=north] at (0,-0.1) {figues}; \node[etiq, anchor=north] at (6,-0.1) {amandes}; \node[etiq, anchor=south] at (3,5.25) {dattes};
+    \fill[rougeA!12] (2.25,1.299) -- (3.75,1.299) -- (3,2.598) -- cycle; \draw[rougeA, line width=1.5pt] (2.25,1.299) -- (3.75,1.299) -- (3,2.598) -- cycle;
+    \fill[bleuA] (2.25,1.299) circle (3pt) node[left=1mm, etiq, text=bleuA] {mère}; \fill[orangeA] (3.75,1.299) circle (3pt) node[right=1mm, etiq, text=orangeA] {père}; \fill[vertA] (3,2.598) circle (3pt) node[above=1mm, etiq, text=vertA!70!black] {fille};
+    \fill (3,1.732) circle (2pt); \foreach \x/\y in {3/1.36,2.68/1.917,3.32/1.917} \draw[-{Latex[length=1.8mm]}, line width=0.8pt] (3,1.732) -- (\x,\y);
+    \node[etiq] at (3,-0.95) {aucun panier ne tient};
+  \end{scope}
+  \begin{scope}[xshift=8cm]
+    \draw[grisA, line width=0.8pt] (0,0) -- (6,0) -- (3,5.196) -- cycle; \node[etiq, anchor=north] at (0,-0.1) {figues}; \node[etiq, anchor=north] at (6,-0.1) {amandes}; \node[etiq, anchor=south] at (3,5.25) {dattes};
+    \draw[vertA, line width=1.5pt] (2.25,1.299) -- (3,2.598); \fill[bleuA] (2.25,1.299) circle (3pt) node[left=1mm, etiq, text=bleuA] {mère}; \fill[vertA] (3,2.598) circle (3pt) node[above=1mm, etiq, text=vertA!70!black] {fille}; \fill[orangeA] (2.625,1.949) circle (4pt) node[right=1mm, etiq, text=orangeA] {père};
+    \node[etiq] at (3,-0.95) {le panier du père tient};
+  \end{scope}
+\end{tikzpicture}
+```
+
+Les parts de dépense, dans un triangle ; à chaque sommet, tout l'argent va à un seul fruit. À gauche, l'exemple principal : du centre, trois paires veulent partir, chacune vers son côté. À droite, le père préfère un partage entre ceux des deux autres.
+
+:::
+
+Avec **deux** biens, les partages préférés sont trois nombres entre $0$ et $1$ : ils sont toujours alignés.
+
+::: {#exm-ds-median}
+## Deux fruits seulement
+
+Il n'y a que des figues et des amandes. Les trois personnes voudraient mettre dans les figues $\frac14$, $\frac12$ et $\frac34$ de la dépense. Que choisit la famille ?
+:::
+
+**Résolution.** Celle du milieu veut la moitié. Pour monter au-dessus, il manque deux voix ; pour descendre aussi.
+
+**Résultat.** La famille se conduit exactement comme cette personne. Le désordre du vote demande trois biens. Avec davantage de biens et de votants, il devient plus étrange encore : Richard McKelvey a montré que, dans un cadre voisin, celui qui fixe l'ordre des votes peut en général mener le groupe presque où il veut [@McKelvey1976].
+
+::: {#cor-ds-aucun}
+## Une famille suffit à tout arrêter
+
+Une économie d'échange contient une famille comme celle du @thm-ds-famille, dont les partages préférés ne sont pas alignés, et qui possède un peu de tout. Elle n'a **aucun** équilibre.
+:::
+
+::: {.proof}
+La famille possède un peu de tout, donc son revenu est positif. *Si tous les prix sont positifs*, aucun panier ne tient. *Si un bien est gratuit*, un panier qui tiendrait contiendrait un peu de tout, puisque le revenu est positif ; mais prendre plus du bien gratuit plairait aux trois.
+:::
+
+Le chapitre 1 accusait ce que l'on possède. Ici, la famille possède de tout. Ce sont ses goûts qui empêchent l'équilibre, et aucun membre n'y est pour rien.
+
+## La seule exigence {#sec-ds-exigence}
+
+Qu'a donc la famille de si grave ? Tourner en rond n'est pas la bonne réponse : on verra des goûts qui tournent et qui ne gênent rien. Regardons encore le milieu.
+
+::: {#exm-ds-moyenne}
+## Une moyenne de paniers préférés
+
+Trouver trois paniers que la famille préfère à $(8 ; 8 ; 8)$, et dont la moyenne est $(8 ; 8 ; 8)$.
+:::
+
+**Résolution.** Chaque paire a le sien : $(9 ; 9 ; 6)$ pour la mère et le père, $(9 ; 6 ; 9)$ pour la mère et la fille, $(6 ; 9 ; 9)$ pour le père et la fille. Chaque fruit y apparaît $9 + 9 + 6 = 24$ fois, soit $8$ en moyenne.
+
+**Résultat.** La famille préfère chacun des trois à leur moyenne. Elle est tirée dans trois directions qui s'annulent. C'est cela, et non le cercle, qui empêche de s'arrêter.
+
+::: {#def-ds-melange}
+## Goût non mélangé
+
+Un goût est **non mélangé** (G2) si aucun panier $x$ n'est un mélange de paniers préférés à $x$ : $x \notin \operatorname{conv} P(x)$.
+:::
+
+Autrement dit, tous les paniers préférés à $x$ sont, vus de $x$, d'un même côté. Une utilité quasi-concave convient, puisque $P(x)$ est alors convexe et ne contient pas $x$.
+
+::: {.portrait nom="Hugo Sonnenschein" dates="1940 – 2021" lieux="New York, Rochester, Purdue, Princeton, Chicago" initiales="HS" image="images/portraits/sonnenschein.jpg" index="Sonnenschein, Hugo"}
+**Que reste-t-il si l'on retire ?** Il naît à New York. Sa mère meurt quand il est très jeune, et une tante l'élève à Brooklyn. Il étudie les mathématiques à Rochester, puis l'économie à Purdue, où il soutient sa thèse en 1964. Il enseigne longtemps à Princeton, et dirige pendant sept ans la revue *Econometrica*. De 1993 à 2000, il préside l'université de Chicago. Il veut y accueillir plus d'étudiants et revoir les programmes ; la résistance est vive, et il ne recule pas.
+
+**Lien avec le chapitre.** En 1971, il montre qu'un consommateur peut avoir une demande sans goûts transitifs. En 1975, avec Wayne Shafer, il étend l'équilibre à des goûts sans ordre, qui dépendent même des autres. Sa question est toujours la même : de quoi la théorie a-t-elle **vraiment** besoin ? Le chapitre 9 lui devra une réponse plus dure.
+
+::: {.plusloin}
+Notice de la National Academy of Sciences [@SonnenscheinNAS] ; @Sonnenschein1971 ; @ShaferSonnenschein1975.
+:::
+:::
+
+::: {#thm-ds-choisir}
+## On peut choisir (dans la lignée de Fan et de Sonnenschein)
+
+Un goût est ouvert (G1) et non mélangé (G2). Alors, dans tout ensemble $K$ de paniers, convexe, fermé, borné et non vide, il y a un panier $x$ auquel aucun autre panier de $K$ n'est préféré.
+:::
+
+::: {.proof}
+**L'idée** : mesurer de combien un panier est préféré, prendre les meilleurs, puis leurs mélanges.
+
+*Mesurer.* Soit $g(x, z)$ la distance entre le couple $(x, z)$ et l'ensemble des couples $(x', z')$ où $z'$ n'est **pas** préféré à $x'$. D'après (G1), cet ensemble est fermé ; il n'est pas vide, puisque (G2) interdit $x \in P(x)$. Donc $g$ est continue, et $g(x, z) > 0$ si et seulement si $z \in P(x)$.
+
+*Répondre.* Soit $F(x)$ l'ensemble des $z \in K$ où $g(x, z)$ est le plus grand. Il n'est pas vide, il est fermé et borné. Et, puisque $g$ est continue, une limite de meilleures réponses est une meilleure réponse : le graphe de $F$ est fermé.
+
+*Mélanger.* $F(x)$ n'est pas forcément convexe, mais $\operatorname{conv} F(x)$ l'est, et reste dans $K$. Son graphe est encore fermé. En effet, d'après Carathéodory, un mélange de réponses n'en demande que $n + 1$, si $n$ est le nombre de biens. Quand $x_k \to x$, on extrait une suite où ces $n + 1$ réponses et leurs poids convergent ; les limites sont des réponses à $x$.
+
+*Conclure.* Le théorème de Kakutani donne $x \in \operatorname{conv} F(x)$. S'il y avait dans $K$ un panier préféré à $x$, le maximum de $g(x, \cdot)$ serait positif, et toutes les réponses seraient dans $P(x)$. On aurait $x \in \operatorname{conv} P(x)$, ce que (G2) interdit.
+:::
+
+::: {#fig-ds-preuve}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 14mm, font=\small]
+  \node[boite=grisA, text width=56mm] (a) {Un goût ouvert, sans utilité};
+  \node[boite=bleuA, text width=56mm, below=of a] (b) {\textbf{Mesurer} : une fonction continue,\\ positive si l'on préfère};
+  \node[boite=bleuA, text width=56mm, below=of b] (c) {\textbf{Répondre} : les paniers\\ les plus préférés};
+  \node[boite=orangeA, text width=56mm, below=of c] (d) {\textbf{Mélanger} : une réponse convexe,\\ donc un point fixe (Kakutani)};
+  \node[decision, below=of d] (e) {Un panier est-il\\ préféré à ce point ?};
+  \node[boite=rougeA, text width=42mm, right=of e] (f) {\textbf{Oui :} le point mélange\\ des paniers préférés.\\ Impossible};
+  \node[boite=vertA, text width=56mm, below=of e] (g) {\textbf{Non :} ce panier tient};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- node[above, etiq] {oui} (f); \draw[fleche] (e) -- node[left, etiq] {non} (g);
+\end{tikzpicture}
+```
+
+Organigramme : la preuve du @thm-ds-choisir.
+
+:::
+
+Le mathématicien Ky Fan a publié en 1961 un théorème de cette famille, sans penser aux goûts [@Fan1961]. Sonnenschein l'a retrouvé pour les consommateurs. Suivons la preuve sur un seul bien, où tout se voit.
+
+::: {#exm-ds-pas}
+## Des petits pas seulement
+
+Une quantité $x$ va de $1$ à $2$. On préfère $z$ à $x$ si $x < z < x + 0{,}3$ : un peu plus plaît, beaucoup plus fait peur. Ce goût est-il transitif ? Que donne la preuve ?
+:::
+
+**Résolution.** $1{,}2$ est préféré à $1$, et $1{,}4$ à $1{,}2$ ; mais $1{,}4$ n'est pas préféré à $1$. Il n'est pas transitif. Il est ouvert, et non mélangé : tout ce qui est préféré à $x$ est au-dessus de $x$. La distance $g$ est la plus grande au milieu de la bande : $F(x) = x + 0{,}15$, ou $2$ si l'on dépasse. Le seul point fixe est $x = 2$.
+
+**Résultat.** On choisit $2$ (@fig-ds-pas). La mesure $g$ joue le rôle d'une utilité, avec une différence : elle change avec le panier que l'on a déjà.
+
+::: {#fig-ds-pas}
+
+```{=latex}
+\begin{tikzpicture}[x=5.6cm, y=5.6cm]
+  \begin{scope} \clip (1,1) rectangle (2,2); \fill[vertA!18] (1,1) -- (2,2) -- (1.7,2) -- (1,1.3) -- cycle; \end{scope}
+  \draw[grisA] (1,1) rectangle (2,2); \draw[line width=0.9pt, grisA] (1,1) -- (2,2); \draw[line width=0.8pt, vertA, dashed] (1,1.3) -- (1.7,2);
+  \draw[line width=1.8pt, bleuA] (1,1.15) -- (1.85,2) -- (2,2); \fill[rougeA] (2,2) circle (3.2pt);
+  \foreach \v/\t in {1/1,1.5/{1{,}5},2/2} {\node[etiq, anchor=north] at (\v,0.98) {$\t$}; \node[etiq, anchor=east] at (0.98,\v) {$\t$};}
+  \node[etiq] at (1.5,0.86) {ce que l'on a, $x$}; \node[etiq, rotate=90] at (0.8,1.5) {autre quantité, $z$};
+  \node[etiq, text=rougeA, anchor=west] at (2.07,2) {point fixe : on s'arrête}; \node[etiq, text=bleuA, anchor=west] at (2.07,1.82) {la réponse $F(x)$}; \draw[bleuA, line width=0.5pt] (2.06,1.82) -- (1.69,1.83); \node[etiq, text=vertA!70!black, anchor=west] at (2.07,1.62) {bande des quantités préférées}; \draw[vertA, line width=0.5pt] (2.06,1.62) -- (1.56,1.62); \node[etiq, anchor=west] at (2.07,1.42) {diagonale, $z = x$}; \draw[grisA, line width=0.5pt] (2.06,1.42) -- (1.43,1.42);
+\end{tikzpicture}
+```
+
+Le goût des petits pas. La réponse rencontre la diagonale en un seul point.
+
+:::
+
+## L'équilibre résiste {#sec-ds-equilibre}
+
+Pour une économie entière, la définition change à peine.
+
+::: {#def-ds-equilibre}
+## Équilibre sans utilité
+
+Des prix $p \in \Delta$ et des paniers $x^h$ forment un **équilibre** si :
+
+1. $x^h$ coûte au plus $m^h$, et aucun panier de $P^h(x^h)$ ne coûte au plus $m^h$ ;
+2. on ne consomme pas plus que ce qui existe, et un bien dont il reste une partie est gratuit.
+:::
+
+::: {#thm-ds-equilibre}
+## L'équilibre sans utilité (d'après Mas-Colell, Gale, Shafer et Sonnenschein)
+
+Dans une économie d'échange, tous les goûts sont ouverts (G1), non mélangés (G2) et jamais comblés (G3), et chacun possède un peu de tout. Alors un équilibre existe.
+:::
+
+::: {.proof}
+**L'idée** : faire choisir tout le monde en même temps, et ajouter un joueur qui fixe les prix. On borne d'abord les paniers, puis on éloigne la borne.
+
+*Étape 1 : des paniers bornés.* Soit $\Omega = \sum_h \omega^h$ ce qui existe, et $k$ un entier plus grand que toutes les quantités de $\Omega$. On oblige chacun à rester dans la boîte $K$ des paniers dont aucune quantité ne dépasse $k$. Soit $B^h(p)$ les paniers de $K$ qui coûtent au plus $p \cdot \omega^h$, et $g^h$ la mesure de la preuve précédente.
+
+- La personne $h$ répond par $F^h(p, x^h)$ : les paniers de $B^h(p)$ où $g^h(x^h, \cdot)$ est le plus grand.
+- Le joueur des prix répond par les $q \in \Delta$ où $q \cdot \left(\sum_h x^h - \Omega\right)$ est le plus grand : il fait monter le prix de ce qui manque.
+
+*Le graphe de $F^h$ est fermé.* Soit $p_j \to p$, $x_j \to x$, et des réponses $z_j \to z$. Le panier $z$ est accessible. Soit $y \in B^h(p)$, et $\lambda < 1$. Comme $p \cdot \omega^h > 0$, le panier $\lambda y$ coûte **strictement** moins que le revenu : il est accessible aux prix $p_j$ pour les grands $j$. Donc $g^h(x_j, z_j) \ge g^h(x_j, \lambda y)$. À la limite, puis en faisant tendre $\lambda$ vers $1$, $g^h(x, z) \ge g^h(x, y)$ : $z$ est bien une réponse.
+
+*Un point fixe.* L'ensemble des listes $(p, x^1, \dots, x^H)$ est convexe, fermé et borné. Le joueur des prix a des réponses convexes. Pour les personnes, on prend $\operatorname{conv} F^h$, comme au @thm-ds-choisir. Kakutani donne une liste où $x^h \in \operatorname{conv} F^h(p, x^h)$ pour chaque $h$. Ce panier est dans $B^h(p)$, qui est convexe. Et aucun panier de $B^h(p)$ ne lui est préféré, toujours d'après (G2).
+
+*Rien ne manque.* Chaque $x^h$ coûte au plus $p \cdot \omega^h$, donc $p \cdot \left(\sum_h x^h - \Omega\right) \le 0$. Comme $p$ rend ce nombre le plus grand possible, il reste négatif ou nul pour **tout** $q \in \Delta$, et en particulier si l'on met tout le poids sur un bien : on ne consomme pas plus que $\Omega$.
+
+*Étape 2 : éloigner la borne.* Pour chaque $k$, on a des prix $p_k$ et des paniers $x_k^h$. Les paniers ne dépassent jamais $\Omega$. On extrait donc une suite où tout converge, vers $p$ et $x^h$. Supposons qu'un panier $z$, préféré à $x^h$, coûte au plus $m^h$. Par (G1), $\lambda z$ est encore préféré à $x^h$ pour un $\lambda < 1$, et il coûte strictement moins que $m^h$, qui est positif. Pour $k$ assez grand, $\lambda z$ est donc préféré à $x_k^h$, accessible aux prix $p_k$, et dans la boîte : c'est exclu.
+
+*Étape 3 : ce qui reste est gratuit.* Si $x^h$ coûtait strictement moins que $m^h$, (G3) donnerait, tout près, un panier préféré et encore accessible. Chacun dépense donc tout, et $p \cdot \left(\sum_h x^h - \Omega\right) = 0$. Aucun terme de cette somme n'est positif : ils sont tous nuls. Un bien dont il reste une partie a un prix nul.
+:::
+
+Il n'y a nulle part d'utilité, ni de comparaison entre deux paniers que l'on ne possède pas. La preuve ne pose à chacun qu'une question : « avec ce que vous avez, voulez-vous autre chose ? »
+
+::: {#cor-ds-unanime}
+## Décider à l'unanimité ne détruit pas l'équilibre
+
+Une économie d'échange est faite de familles, de tailles quelconques. Chacune possède un peu de tout, et ne change de panier que si **tous** ses membres y gagnent. Chaque membre a une utilité qui vérifie (C1), et qui augmente quand on ajoute un peu de tout. Alors un équilibre existe.
+:::
+
+::: {.proof}
+$P(x)$ est l'ensemble des paniers préférés à $x$ par tous. C'est une intersection finie d'ensembles ouverts au sens de (G1), donc (G1) est vraie. C'est une intersection d'ensembles convexes qui ne contiennent pas $x$ : (G2) est vraie. Enfin, $x$ augmenté d'un peu de tout plaît à tous : (G3) est vraie.
+:::
+
+::: {#exm-ds-unanime}
+## Le panier du soir
+
+La famille de l'exemple principal possède $8$ fruits de chaque sorte, et vit seule. Elle ne vote plus : il faut l'accord des trois. Les prix $(1, 1, 1)$ conviennent-ils ?
+:::
+
+**Résolution.** Elle garde $(8 ; 8 ; 8)$, soit un tiers de la dépense pour chaque fruit. Supposons un panier $z$ préféré par les trois. La somme de leurs trois gains, en logarithme, est $\sum_j \ln\frac{z_j}8$, car chaque fruit reçoit les poids $\frac12 + \frac14 + \frac14 = 1$. Elle serait positive, donc $z_1z_2z_3 > 8^3$. Mais, avec $24$ pièces, le plus grand produit est $8^3$.
+
+**Résultat.** Oui. Les mêmes trois personnes, avec les mêmes goûts, ont un équilibre à l'unanimité, et n'en ont aucun au vote. Ce n'est pas la dispute qui compte, mais la règle.
+
+Reste une dette. Le chapitre 1 savait se passer de « un peu de tout ». Le peut-on encore ?
+
+::: {#prp-ds-quasi}
+## Le chapitre 1 tient toujours
+
+Les goûts vérifient (G1), (G2) et (G3).
+
+1. Même si personne ne possède de tout, il existe un **quasi-équilibre** : tout panier préféré à $x^h$ y coûte au moins $m^h$.
+2. Si de plus l'économie est irréductible, il existe un équilibre, et tous les revenus y sont positifs.
+:::
+
+::: {.proof}
+*1.* On donne $\frac1k$ de chaque bien à chacun. Le @thm-ds-equilibre donne un équilibre, de prix $p_k$ et de paniers $x_k^h$. Tout est borné ; on extrait une suite qui converge. Si $z$ est préféré à $x^h$, il est préféré à $x^h_k$ pour les grands $k$, par (G1) : il coûtait donc plus que $p_k \cdot \omega^h + \frac1k$. À la limite, il coûte au moins $m^h$. Un bien dont il reste une partie à la limite était déjà gratuit pour les grands $k$.
+
+*2.* La preuve du @thm-mq-irreductible n'utilise que deux faits. Avec un revenu positif, un quasi-équilibre donne à chacun un panier qui tient : si $z$ est préféré et accessible, $\lambda z$ l'est aussi, et coûte moins. Et une personne qui préfère $x^h + w$, où $w$ est gratuit, peut se l'offrir. Aucun des deux ne demande une utilité.
+:::
+
+La @fig-ds-hypotheses résume ce que l'on peut lâcher, et ce qu'il faut garder.
+
+::: {#fig-ds-hypotheses}
+
+```{=latex}
+\begin{tikzpicture}[node distance=5mm and 14mm, font=\small]
+  \node[decision] (a) {Un panier est-il parfois\\ un mélange de paniers\\ qu'on lui préfère ?};
+  \node[boite=rougeA, text width=46mm, right=of a] (a1) {\textbf{Oui :} l'équilibre peut manquer\\ (la famille qui vote)};
+  \node[decision, below=of a] (b) {Y a-t-il toujours mieux,\\ tout près ?};
+  \node[boite=orangeA, text width=46mm, right=of b] (b1) {\textbf{Non :} de l'argent peut dormir,\\ et des biens rester};
+  \node[decision, below=of b] (c) {Chacun a-t-il\\ un peu de tout ?};
+  \node[boite=bleuA, text width=46mm, right=of c] (c1) {\textbf{Non :} regarder les flèches\\ du chapitre 1};
+  \node[boite=vertA, text width=52mm, below=of c] (d) {\textbf{Oui :} un équilibre existe,\\ même si l'on ne sait pas comparer,\\ même si l'on tourne en rond};
+  \draw[fleche] (a) -- node[above, etiq] {oui} (a1); \draw[fleche] (a) -- node[left, etiq] {non} (b); \draw[fleche] (b) -- node[above, etiq] {non} (b1); \draw[fleche] (b) -- node[left, etiq] {oui} (c); \draw[fleche] (c) -- node[above, etiq] {non} (c1); \draw[fleche] (c) -- node[left, etiq] {oui} (d);
+\end{tikzpicture}
+```
+
+Organigramme : quelle hypothèse peut-on lâcher ? Les goûts sont supposés ouverts.
+
+:::
+
+::: {.portrait nom="Andreu Mas-Colell" dates="né en 1944" lieux="Barcelone, Minnesota, Berkeley, Harvard" initiales="AMC" image="images/portraits/mascolell.jpg" index="Mas-Colell, Andreu"}
+**De Barcelone à Barcelone.** Il commence l'économie à Barcelone en 1961, au temps de Franco, et obtient sa licence à Valladolid en 1966. Il part ensuite pour le Minnesota, où il soutient sa thèse en 1972. Il enseigne l'économie et les mathématiques à Berkeley, puis l'économie à Harvard. En 1995, il revient à Barcelone, à l'université Pompeu Fabra. Il sera deux fois ministre du gouvernement catalan, pour les universités, puis pour l'économie. Beaucoup d'étudiants connaissent son nom par un gros manuel de microéconomie, écrit à trois.
+
+**Lien avec le chapitre.** En 1974, il démontre qu'un équilibre existe sans goûts complets ni transitifs. On les écrivait en tête de chaque exposé. La théorie pouvait s'en passer.
+
+::: {.plusloin}
+*Gran Enciclopèdia Catalana* [@MasColellGEC] ; @MasColell1974 ; @GaleMasColell1975.
+:::
+:::
+
+## Des valeurs sans utilité {#sec-ds-valeurs}
+
+Le vote tournait, et il détruisait l'équilibre. Voici un goût qui tourne aussi, et qui ne détruit rien.
+
+::: {#def-ds-valeurs}
+## Goût donné par des valeurs
+
+À chaque panier $x$, une personne attache une liste de **valeurs** $q(x)$, une par bien. Elles changent avec ce qu'elle a. Elle préfère $z$ à $x$ si $z$ vaut plus que $x$, compté avec les valeurs **du moment** : $q(x) \cdot z > q(x) \cdot x$.
+:::
+
+::: {#prp-ds-valeurs}
+## Des valeurs suffisent
+
+Les valeurs sont continues et toujours positives.
+
+1. Le goût vérifie (G1), (G2) et (G3). Les théorèmes de la section [-@sec-ds-equilibre] s'appliquent.
+2. Un panier $x$ qui contient un peu de tout tient, aux prix $p > 0$, si et seulement si tout le revenu est dépensé et si les valeurs $q(x)$ sont proportionnelles aux prix.
+:::
+
+::: {.proof}
+*1.* L'inégalité est stricte et tout est continu : (G1). Les paniers préférés à $x$ sont tous du même côté du plan $q(x) \cdot z = q(x) \cdot x$, et leurs mélanges aussi : (G2). Ajouter un peu de tout plaît : (G3).
+
+*2.* Le panier $x$ tient s'il rend $q(x) \cdot z$ le plus grand possible parmi les paniers accessibles. *Si $q(x) = \mu p$*, cette valeur est $\mu\,p \cdot z$, au plus $\mu m$, et $x$ l'atteint s'il dépense tout. *Sinon*, un bien rapporte plus de valeur par pièce qu'un autre : en acheter un peu plus, en vendant un peu de l'autre, plaît.
+:::
+
+::: {#exm-ds-ronde}
+## Le blé, l'huile et la laine
+
+Les valeurs sont $q(x) = (1 + x_2,\ 1 + x_3,\ 1 + x_1)$ : le blé compte selon l'huile que l'on a, l'huile selon la laine, la laine selon le blé. Comparer une unité de blé, une unité d'huile, une unité de laine.
+:::
+
+**Résolution.** *Avec la laine*, $x = (0, 0, 1)$ et $q = (1, 2, 1)$ : la laine vaut $1$, l'huile $2$. *Avec l'huile*, $x = (0, 1, 0)$ et $q = (2, 1, 1)$ : l'huile vaut $1$, le blé $2$. *Avec le blé*, $q = (1, 1, 2)$ : le blé vaut $1$, la laine $2$.
+
+**Résultat.** On lâche la laine pour l'huile, l'huile pour le blé, le blé pour la laine (@fig-ds-valeurs). Ce goût tourne en rond, comme la famille. Mais il est non mélangé, et l'équilibre existe.
+
+::: {#fig-ds-valeurs}
+
+```{=latex}
+\begin{tikzpicture}[font=\small]
+  \node[boite=orA, text width=30mm] (a) at (0,2.5) {\textbf{une laine}\\ valeurs (1, 2, 1)}; \node[boite=vertA, text width=30mm] (b) at (4.3,0) {\textbf{une huile}\\ valeurs (2, 1, 1)}; \node[boite=bleuA, text width=30mm] (c) at (-4.3,0) {\textbf{un blé}\\ valeurs (1, 1, 2)};
+  \draw[fleche] (a) -- node[right=2mm, etiq] {préfère l'huile} (b); \draw[fleche] (b) -- node[below, etiq] {préfère le blé} (c); \draw[fleche] (c) -- node[left=2mm, etiq] {préfère la laine} (a);
+\end{tikzpicture}
+```
+
+Des valeurs qui changent avec ce que l'on tient. Les nombres donnent la valeur du blé, de l'huile, puis de la laine.
+
+:::
+
+::: {#exm-ds-trois}
+## Un équilibre pour ceux qui tournent
+
+Trois personnes ont ces valeurs. La première possède $27$ sacs de blé, la deuxième $57$ litres d'huile, la troisième $87$ pelotes de laine. Trouver un équilibre.
+:::
+
+**Résolution.** Si un panier tient, $1 + x_2 = \mu p_1$, $1 + x_3 = \mu p_2$ et $1 + x_1 = \mu p_3$, avec un nombre $\mu$ propre à chacun. On additionne sur les trois personnes. Les totaux augmentés de $3$ valent $30$ de blé, $60$ d'huile et $90$ de laine. Les prix sont donc proportionnels à $(60, 90, 30)$, soit $p = (2, 3, 1)$.
+
+Le revenu de la première est $54$. Son panier est $(\mu - 1,\ 2\mu - 1,\ 3\mu - 1)$, et coûte $11\mu - 6$ : $\mu = \frac{60}{11}$. Pour les deux autres, les revenus $171$ et $87$ donnent $\frac{177}{11}$ et $\frac{93}{11}$. Le total des $\mu$ est $\frac{330}{11} = 30$.
+
+| | Blé | Huile | Laine |
+|:--|--:|--:|--:|
+| Première | $4{,}45$ | $9{,}91$ | $15{,}36$ |
+| Deuxième | $15{,}09$ | $31{,}18$ | $47{,}27$ |
+| Troisième | $7{,}45$ | $15{,}91$ | $24{,}36$ |
+| Total | $27$ | $57$ | $87$ |
+
+**Résultat.** Aux prix $(2, 3, 1)$, tout s'accorde. Chacun a des goûts sans utilité, et le marché ne s'en aperçoit pas.
+
+Vraiment sans utilité ? Il se pourrait qu'une utilité cachée donne les mêmes achats. *Microéconomie 2* fournit le test : une demande qui vient d'une utilité a une matrice de Slutsky **symétrique**.
+
+::: {#prp-ds-slutsky}
+## Aucune utilité ne donne ces achats
+
+La demande de l'@exm-ds-ronde ne vient d'aucune utilité continue.
+:::
+
+::: {.proof}
+Les trois égalités $1 + x_2 = \mu p_1$, $1 + x_3 = \mu p_2$, $1 + x_1 = \mu p_3$ et le budget donnent, avec $T = p_1 + p_2 + p_3$ et $S = p_1p_2 + p_2p_3 + p_3p_1$,
+$$x_1 = \frac{(m + T)\,p_3}S - 1, \qquad x_2 = \frac{(m + T)\,p_1}S - 1, \qquad x_3 = \frac{(m + T)\,p_2}S - 1.$$
+Prenons des prix proches de $1$ et un revenu proche de $27$. Un panier où un bien manque ne tient pas : c'est l'@exr-ds-20. La demande est donc unique, et donnée par ces formules.
+
+Au point $p = (1, 1, 1)$, $m = 27$ : $x = (9, 9, 9)$, $T = S = 3$, et chaque $\frac{\partial x_i}{\partial m}$ vaut $\frac13$. On calcule
+$$S_{12} = \frac{\partial x_1}{\partial p_2} + x_2\frac{\partial x_1}{\partial m} = \left(\frac13 - \frac{30 \times 2}9\right) + 3 = -\frac{10}3,$$
+$$S_{21} = \frac{\partial x_2}{\partial p_1} + x_1\frac{\partial x_2}{\partial m} = \left(\frac13 + \frac{30}3 - \frac{30 \times 2}9\right) + 3 = \frac{20}3.$$
+La matrice n'est pas symétrique.
+:::
+
+Le piège inverse existe aussi. Des goûts étranges peuvent donner des achats tout à fait ordinaires.
+
+::: {#exm-ds-pourcent}
+## Toujours envie de l'autre panier
+
+Une personne compte en pourcentages : elle préfère $z$ à $x$ si $\frac{z_1}{x_1} + \frac{z_2}{x_2} > 2$. (On ne regarde que des paniers qui contiennent les deux biens.) Comparer $(1 ; 2)$ et $(2 ; 1)$. Qu'achète-t-elle ?
+:::
+
+**Résolution.** De $(1 ; 2)$, elle voit en $(2 ; 1)$ le premier bien doublé et l'autre réduit de moitié : $2 + \frac12 > 2$. Elle préfère $(2 ; 1)$. Mais de $(2 ; 1)$, elle préfère $(1 ; 2)$, pour la même raison. Ses valeurs sont $\left(\frac1{x_1}, \frac1{x_2}\right)$. Un panier tient si elles sont proportionnelles aux prix : $p_1x_1 = p_2x_2$.
+
+**Résultat.** Elle dépense la moitié de son revenu dans chaque bien, comme quelqu'un dont l'utilité est $x_1x_2$. En regardant ses achats, on ne saura jamais qu'elle regrette toujours l'autre panier.
+
+## Tenir à ce que l'on a {#sec-ds-attache}
+
+Comptons encore en pourcentages, mais supposons qu'une perte pèse **plus** qu'un gain. Amos Tversky et Daniel Kahneman ont proposé en 1991 un modèle de ce genre [@TverskyKahneman1991]. Ici, c'est le panier que l'on examine qui sert de repère, qu'on le possède depuis longtemps ou non.
+
+::: {#prp-ds-attache}
+## Une perte compte $c$ fois
+
+Il y a deux biens, et l'on ne regarde que des paniers qui contiennent les deux. On additionne les gains en pourcentage, et l'on retire $c$ fois les pertes en pourcentage, avec $c \ge 1$. On préfère $z$ à $x$ si le total est positif. Un panier $x$ tient si et seulement si tout le revenu est dépensé, et
+$$\frac1c \le \frac{p_1x_1}{p_2x_2} \le c.$$
+:::
+
+::: {.proof}
+S'il reste de l'argent, on achète. Sinon, déplaçons une dépense $\delta$ du second bien vers le premier. Le gain est $\frac\delta{p_1x_1}$, la perte $\frac\delta{p_2x_2}$. L'échange plaît si $\frac1{p_1x_1} > \frac c{p_2x_2}$, c'est-à-dire si $\frac{p_1x_1}{p_2x_2} < \frac1c$. Dans l'autre sens, il plaît si ce rapport dépasse $c$. Tout panier qui dépense le revenu s'obtient par un tel déplacement ; s'il dépense moins, il plaît moins.
+:::
+
+Avec $c = 1$, on retrouve l'@exm-ds-pourcent. Avec $c = 2$, le choix devient large.
+
+::: {#exm-ds-attache}
+## De quatre à huit
+
+Les prix valent $1$, le revenu $12$, et une perte compte double. Quels paniers tiennent ?
+:::
+
+**Résolution.** Il faut $\frac12 \le \frac{x_1}{12 - x_1} \le 2$, soit $4 \le x_1 \le 8$.
+
+**Résultat.** Du panier $(4 ; 8)$ au panier $(8 ; 4)$, tous tiennent. Inversement, de $(6 ; 6)$, on ne bouge pas tant que le prix du premier bien reste entre $\frac12$ et $2$ (@fig-ds-attache). La frontière des paniers préférés a un **coin** là où l'on est.
+
+::: {#fig-ds-attache}
+
+```{=latex}
+\begin{tikzpicture}[x=0.42cm, y=0.42cm]
+  \begin{scope} \clip (0,0) rectangle (14,14); \fill[vertA!16] (2,14) -- (6,6) -- (14,2) -- (14,14) -- cycle; \draw[line width=1.8pt, vertA] (2,14) -- (6,6) -- (14,2); \draw[line width=1.1pt, bleuA] (0,12) -- (12,0); \draw[line width=1pt, orangeA, dashed] (0,9) -- (14,2); \draw[line width=1pt, violetA, dashed] (2,14) -- (9,0); \end{scope}
+  \draw[axe] (0,0) -- (15,0) node[below left=5mm and -5mm, etiq] {premier bien}; \draw[axe] (0,0) -- (0,15) node[above, etiq] {second bien};
+  \fill[rougeA] (6,6) circle (3pt); \draw[repere] (6,0) -- (6,6) -- (0,6);
+  \foreach \v in {6,12} {\node[etiq, anchor=north] at (\v,-0.3) {$\v$}; \node[etiq, anchor=east] at (-0.3,\v) {$\v$};}
+  \node[etiq, text=vertA!60!black] at (10.3,10.3) {préféré};
+  \node[etiq, text=rougeA, anchor=west] at (15.5,11) {ce que l'on a : $(6 ; 6)$}; \node[etiq, text=violetA, anchor=west] at (15.5,9) {budget si le premier bien vaut $2$}; \node[etiq, text=bleuA, anchor=west] at (15.5,7) {budget s'il vaut $1$}; \node[etiq, text=orangeA, anchor=west] at (15.5,5) {budget s'il vaut $\frac12$};
+\end{tikzpicture}
+```
+
+Une perte compte double. Aucun des trois budgets n'entre dans la zone préférée : au même endroit, on accepte des prix très différents.
+
+:::
+
+::: {#exm-ds-immobile}
+## Ne rien échanger, ou échanger
+
+Deux personnes comptent leurs pertes double. L'une possède $(4 ; 8)$, l'autre $(8 ; 4)$. Au prix $1$, peuvent-elles rester chez elles ? Finir à $(6 ; 6)$ toutes les deux ?
+:::
+
+**Résolution.** Le revenu de chacune est $12$. Les paniers $(4 ; 8)$ et $(8 ; 4)$ sont les deux bouts de ce qui tient. Le panier $(6 ; 6)$ est au milieu. Dans les deux cas, le total est $(12 ; 12)$.
+
+**Résultat.** Les deux sont des équilibres, au **même** prix. Sans attachement ($c = 1$), seul $(6 ; 6)$ en est un. Le prix ne suffit plus à prévoir les échanges. Et, à d'autres prix entre $\frac12$ et $2$, il y a encore d'autres équilibres.
+
+## Regarder chez le voisin {#sec-ds-voisin}
+
+Une personne peut envier, imiter, ou souffrir du bruit d'à côté. Elle peut aussi aimer un bien parce qu'il est cher. Dans tous ces cas, ce qu'elle préfère dépend des autres paniers, ou des prix.
+
+::: {#def-ds-voisin}
+## Goût qui dépend des autres
+
+Pour chaque liste de prix et chaque liste de paniers des autres, une personne a un goût $P^h$. Il est **ouvert** si une préférence résiste aussi à un petit changement des prix et des autres paniers. (G2) et (G3) sont demandées pour chaque situation des autres.
+:::
+
+::: {#prp-ds-voisin}
+## La même preuve (d'après Shafer et Sonnenschein)
+
+Le @thm-ds-equilibre reste vrai avec de tels goûts.
+:::
+
+::: {.proof}
+On mesure la préférence avec une distance qui tient compte de tout : $g^h$ dépend de $x^h$, de $z$, des prix et des autres paniers. Elle est continue, et positive si $z$ est préféré. *Étape 1* : le point fixe porte déjà sur tous les paniers et les prix à la fois ; rien ne change. *Étape 2* : quand $k$ grandit, les prix et les paniers des autres convergent aussi, et (G1) s'applique à la situation limite. *Étape 3* : (G3) est utilisée dans la situation d'équilibre.
+:::
+
+L'existence est sauvée. Mais l'existence n'était pas la seule promesse des prix. Quand les goûts ne regardent que le panier de chacun, ils en tiennent une autre.
+
+::: {#prp-ds-efficace}
+## Rien à redire, si chacun regarde son panier
+
+Chaque goût ne dépend que de son propre panier, et n'est jamais comblé. À l'équilibre, on ne peut pas, avec les mêmes ressources, donner à certains un panier qu'ils préfèrent en laissant aux autres **leur** panier.
+:::
+
+::: {.proof}
+Celui qui préfère son nouveau panier ne pouvait pas l'acheter : il coûte plus que son revenu. Les autres gardent un panier qui coûte exactement leur revenu, puisque personne n'est comblé. La somme coûte donc plus que $p \cdot \sum_h \omega^h$. Elle ne tient pas dans les ressources.
+:::
+
+C'est le premier théorème du bien-être, sans utilité. Il est démontré, avec d'autres, dans un article de Vincy Fon et Yoshihiko Otani [@FonOtani1979]. On dit « leur panier », et non « un panier équivalent » : sans utilité, ce mot n'a plus de sens sûr.
+
+::: {#exm-ds-voisin}
+## La fumée du four
+
+Deux personnes ont pour goût $\ln x + \ln y$, où $x$ est le blé. Mais, quand B cuit son blé, la fumée gêne A, qui perd $0{,}2$ par sac de B. A possède $10$ sacs, B $10$ litres. Trouver l'équilibre. Peut-on faire mieux pour les deux ?
+:::
+
+**Résolution.** A n'achète pas le blé de B : la fumée ne change pas ses achats. Chacun dépense la moitié de son revenu dans chaque bien. Le prix est $1$, et chacun a $(5 ; 5)$. Donnons maintenant $(6 ; 3{,}7)$ à A et $(4 ; 6{,}3)$ à B. *Pour B* : $4 \times 6{,}3 = 25{,}2$, plus que $25$. *Pour A* : $\ln\frac{6 \times 3{,}7}{25} + 0{,}2 = -0{,}12 + 0{,}20 = 0{,}08$.
+
+**Résultat.** Les deux y gagnent. A paie volontiers un peu d'huile pour respirer. Mais aucun marché ne vend « un sac de moins chez B ». L'équilibre existe toujours, et il n'est plus efficace. *Microéconomie 1* (chapitre 12) étudie les remèdes.
+
+## Regards et données {#sec-ds-regards}
+
+::: {.donnees titre="Des tasses au Canada"}
+Dans une université canadienne, $77$ étudiants participent à une expérience de Daniel Kahneman, Jack Knetsch et Richard Thaler [@KahnemanKnetschThaler1990]. Certains reçoivent une tasse, et peuvent la vendre. D'autres peuvent en acheter une. D'autres encore choisissent entre une tasse et une somme d'argent. On demande à chacun à partir de quel prix il change d'avis. La @fig-ds-tasses donne le prix médian de chaque groupe. On attendait $12{,}5$ ventes ; il y en a eu $3$.
+
+**Lecture.** Vendre et choisir reviennent au même : repartir avec une tasse, ou avec de l'argent. Pourtant, ceux qui tiennent déjà la tasse en demandent plus du double. C'est le coin de la @fig-ds-attache. **Prudence.** John List observe que, sur un vrai marché, l'effet s'affaiblit chez les gens qui échangent beaucoup [@List2004]. Charles Plott et Kathryn Zeiler ne le retrouvent plus quand ils expliquent longuement la règle du jeu aux participants [@PlottZeiler2005].
+:::
+
+::: {#fig-ds-tasses}
+
+```{=latex}
+\begin{tikzpicture}[x=1.15cm, y=0.95cm]
+  \draw[axe] (0,-0.35) -- (8.6,-0.35) node[below left=4mm and -6mm, etiq] {dollars}; \foreach \v in {0,2,4,6,8} {\draw (\v,-0.35) -- (\v,-0.45); \node[etiq, anchor=north] at (\v,-0.45) {$\v$};}
+  \foreach \y/\v/\t/\n/\c in {2/7.12/{7{,}12}/{ils ont la tasse, et la vendent}/rougeA,1/3.12/{3{,}12}/{ils choisissent : tasse ou argent}/orA,0/2.87/{2{,}87}/{ils n'ont rien, et l'achètent}/bleuA} {\fill[\c!55] (0,\y) rectangle (\v,\y+0.62); \draw (0,\y) rectangle (\v,\y+0.62); \node[etiq, anchor=west] at (\v+0.08,\y+0.31) {$\t$}; \node[etiq, anchor=east] at (-0.1,\y+0.31) {\n};}
+\end{tikzpicture}
+```
+
+La valeur médiane d'une tasse, selon la place que l'on occupe. Source : Kahneman, Knetsch et Thaler (1990), expérience 6.
+
+:::
+
+::: {.donnees titre="Un ménage n'est pas une personne"}
+Martin Browning et Pierre-André Chiappori étudient les dépenses de ménages canadiens [@BrowningChiappori1998]. Si chaque ménage avait une utilité, sa matrice de Slutsky serait symétrique. Ils testent cette symétrie. Elle est rejetée pour les ménages de deux personnes. Elle ne l'est pas pour les personnes seules.
+
+**Lecture.** La famille de l'étal n'est pas une plaisanterie de théoricien. Traiter un ménage comme une personne, ce que font beaucoup de modèles, est contredit par ces données. **Prudence.** Ne pas rejeter n'est pas démontrer. Leur modèle suppose que le ménage décide sans gaspillage, avec un pouvoir qui dépend des prix et des revenus ; ce n'est ni notre vote, ni notre accord à deux.
+:::
+
+::: {.donnees titre="Nos goûts tournent-ils ?"}
+En 1969, Amos Tversky annonce que oui, dans certaines expériences où les différences sont petites [@Tversky1969]. En 2011, Michel Regenwetter, Jason Dana et Clintin Davis-Stober reprennent ses données, et celles de plus de vingt autres études [@RegenwetterDanaDavisStober2011]. Une personne qui hésite répond tantôt une chose, tantôt une autre. Il faut distinguer ce flottement d'un vrai cercle. Ils concluent que beaucoup de ces données s'accordent avec des goûts transitifs.
+
+**Lecture.** On ne sait donc pas si nos goûts tournent souvent. Le théorème de ce chapitre a un mérite : il n'a pas besoin de la réponse. **Prudence.** Deux articles ne closent pas un débat de cinquante ans, et nous n'en avons lu que les notices et un résumé.
+:::
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Que veut dire « mieux » ?** Avec une utilité, l'équilibre donne à chacun le meilleur panier possible. Ici, il lui donne un panier dont il ne veut pas partir. C'est beaucoup moins. Celui qui tourne en rond peut être mené, de petit échange en petit échange, à payer pour revenir à son point de départ.
+
+**Trop d'équilibres.** Avec le couple, tout un intervalle de prix convient. Une théorie qui permet tout n'annonce rien. Il faut alors regarder ce que le modèle laisse dehors : qui décide, qui possède, qui a commencé.
+
+**Les gens sont encore dociles.** Ils connaissent les prix, comparent sans peine, et ne se trompent pas de panier. On a retiré la cohérence, non le calcul.
+
+**La famille existe.** Le @cor-ds-aucun dit que, dans ce modèle, le vote arrête tout. Les vraies familles rentrent avec un panier : elles discutent, elles se fatiguent, elles alternent. Le modèle n'a pas de temps, et c'est peut-être ce qui lui manque.
+:::
+
+## Sur ordinateur {#sec-ds-numerique}
+
+### Faire voter tous les partages
+
+On découpe les $24$ pièces par pas d'une demi-pièce. Un premier programme compte les partages qu'aucun autre ne bat, au vote, puis à l'unanimité. Le second cherche, prix par prix, si le couple peut garder ce que l'autre personne lui laisse.
+
+```{r}
+#| label: ds-vote
+G <- subset(expand.grid(a = 1:46, b = 1:46), a + b <= 47)
+G <- as.matrix(cbind(G, d = 48 - G$a - G$b)) / 2   # 24 pièces
+W <- matrix(1, 3, 3) + diag(3); W <- W / 4         # 1/2, 1/4, 1/4
+U <- log(G) %*% t(W)
+tient <- function(U, voix) sum(sapply(seq_len(nrow(U)), function(k)
+  !any(rowSums(sweep(U, 2, U[k, ]) > 1e-12) >= voix)))
+c(partages = nrow(G), vote = tient(U, 2), accord = tient(U, 3))
+# attendu : 1081 0 121
+sum(G[, 1] >= 6 & G[, 2] >= 6 & G[, 3] >= 6)       # dans le triangle
+# attendu : 91
+W2 <- rbind(c(2, 1, 1) / 4, c(3, 2, 3) / 8, c(1, 1, 2) / 4)
+tient(log(G) %*% t(W2), 2)                         # partages alignés
+# attendu : 1
+
+garde <- function(p) {                 # le couple : 12 blés, revenu 12p
+  x <- 12 - 6 / p; y <- 12 * p - p * x # ce que l'autre lui laisse
+  if (x <= 0) return(FALSE)
+  z <- seq(0.001, 11.999, length.out = 20000); t <- 12 * p - p * z
+  l <- log(z / x); g <- log(t / y)
+  !any(l / 4 + 3 * g / 4 > 1e-9 & 3 * l / 4 + g / 4 > 1e-9)
+}
+prix <- seq(0.52, 3, by = 0.01)
+range(prix[sapply(prix, garde)])
+# attendu : 0.67 2
+```
+
+### Un équilibre sans utilité
+
+On ne donne à la machine que les valeurs $q(x)$. Elle cherche des paniers où ces valeurs sont proportionnelles aux prix.
+
+```{python}
+#| label: ds-valeurs
+import numpy as np
+from scipy.optimize import fsolve
+
+def q(x):                                    # les valeurs du moment
+    return 1 + np.roll(x, -1)
+
+def achats(p, m):
+    def ecart(v):                            # v : panier, puis mu
+        return np.append(q(v[:3]) - v[3] * p, p @ v[:3] - m)
+    return fsolve(ecart, [m / 9, m / 9, m / 9, m / 27], xtol=1e-13)[:3]
+
+W = np.diag([27., 57, 87]); total = W.sum(0)
+def reste(r):
+    p = np.append(r, 1.)
+    return (sum(achats(p, p @ w) for w in W) - total)[:2]
+
+r = fsolve(reste, [1., 1.]); p = np.append(r, 1.)
+print(p.round(4), achats(p, p @ W[0]).round(2))
+# attendu : 2 3 1 et 4.45 9.91 15.36
+
+def slutsky(p, m, h=1e-4):
+    x = achats(p, m); S = np.empty((3, 3))
+    dm = (achats(p, m + h) - achats(p, m - h)) / (2 * h)
+    for j in range(3):
+        e = h * np.eye(3)[j]
+        S[:, j] = (achats(p + e, m) - achats(p - e, m)) / (2 * h)
+    return S + np.outer(dm, x)
+print((3 * slutsky(np.ones(3), 27.)).round(3))
+# attendu : -10 -10 20 / 20 -10 -10 / -10 20 -10
+```
+
+**Ce que montrent les nombres.** Au vote, les $1\,081$ partages sont tous battus. À l'unanimité, $121$ tiennent : les $91$ points du triangle de la @fig-ds-triangle, et $30$ points juste à côté. Ces derniers seraient battus avec des pièces plus petites : le découpage laisse passer un peu trop. Si les trois partages préférés sont alignés, un seul tient. Et la matrice de Slutsky, multipliée par $3$, montre des $-10$ là où la symétrie demanderait des $20$.
+
+## Synthèse {#sec-ds-synthese}
+
+La @fig-ds-demonstrations montre l'ordre des démonstrations, et le @tbl-ds-methodes rassemble les méthodes.
+
+::: {#fig-ds-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Kakutani}\\ (\textit{Mathématiques 3})};
+  \node[boite=orangeA, text width=37mm, right=of a1] (b1) {\textbf{On peut}\\ choisir};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Un équilibre}\\ sans utilité};
+  \node[boite=rougeA, text width=37mm, below=of a1] (a2) {\textbf{Deux personnes}\\ et un segment};
+  \node[boite=violetA, text width=37mm, below=of b1] (b2) {\textbf{Des valeurs}\\ suffisent};
+  \node[boite=vertA, text width=37mm, below=of c1] (c2) {\textbf{L'unanimité, le voisin,}\\ le chapitre 1};
+  \node[boite=rougeA, text width=37mm, below=of a2] (a3) {\textbf{La famille}\\ qui vote};
+  \node[boite=violetA, text width=37mm, below=of b2] (b3) {\textbf{Aucune utilité}\\ derrière ces achats};
+  \node[boite=bleuA, text width=37mm, below=of c2] (c3) {\textbf{Chacun son panier :}\\ rien à redire};
+  \node[boite=rougeA, text width=37mm, below=of a3] (a4) {\textbf{Une famille}\\ arrête tout};
+  \node[boite=bleuA, text width=37mm, below=of b3] (b4) {\textbf{Tout ce qui tient}\\ dans un couple};
+  \node[boite=bleuA, text width=37mm, below=of c3] (c4) {\textbf{Une perte}\\ compte $c$ fois};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (c1) -- (c2); \draw[fleche] (c1) -- (b2); \draw[fleche] (a2) -- (a3); \draw[fleche] (a3) -- (a4); \draw[fleche] (b2) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les résultats sans flèche se démontrent directement.
+
+:::
+
+::: {.retenir titre="L'essentiel"}
+- **Un goût** est, pour chaque panier, l'ensemble de ceux que l'on prendrait à la place. L'utilité n'est qu'un cas.
+- **Ne pas répondre** est permis. La demande devient large, et beaucoup de prix peuvent convenir.
+- **Tourner en rond** est permis aussi.
+- **La seule exigence** sur la forme des goûts : un panier n'est jamais un mélange de paniers qu'on lui préfère.
+- **Une famille qui vote** peut la violer, même si chacun de ses membres est cohérent. Elle n'a alors aucune demande.
+- **À l'unanimité**, la même famille retrouve un équilibre.
+- **Regarder le voisin** ne détruit pas l'équilibre, mais peut lui ôter son efficacité.
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Un panier tient-il ? | Chercher un panier accessible et préféré (@exm-ds-parts) | `garde()` |
+| Que veut un couple ? | Encadrer la part de dépense (@prp-ds-couple) | `garde()` |
+| Un vote a-t-il un gagnant ? | Les partages préférés sont-ils alignés ? (@thm-ds-famille) | `tient()` |
+| Le goût est-il non mélangé ? | Chercher une moyenne de paniers préférés (@exm-ds-moyenne) | une moyenne |
+| Quel équilibre avec des valeurs ? | Valeurs proportionnelles aux prix, puis additionner (@exm-ds-trois) | `achats()` |
+| Une utilité se cache-t-elle ? | Calculer deux termes de Slutsky (@prp-ds-slutsky) | `slutsky()` |
+
+: Méthodes du chapitre {#tbl-ds-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** Le quasi-équilibre et les flèches, qui servent encore ici.
+- ***Mathématiques 3*, chapitres 3 et 9.** Les mélanges, et le théorème de Kakutani.
+- ***Microéconomie avancée*, chapitre 1.** Les goûts imparfaits devant un menu fini.
+- ***Microéconomie 2*, chapitre 4.** La symétrie de Slutsky.
+- **Chapitre 3.** Des goûts mélangés, chez des gens très nombreux : le désordre s'y efface.
+- **Chapitre 9.** Même avec des goûts parfaits, la demande de tout un pays peut presque tout faire.
+:::
+
+**Retour au problème.** *Faut-il des goûts bien rangés pour qu'un équilibre existe ?* Non. On peut ne pas savoir, regretter, tenir à ce que l'on a, tourner en rond. Il faut seulement ne pas être tiré de tous les côtés à la fois. Devant l'étal, il fait presque nuit. « On arrête de voter, dit la petite. On ne change que si personne ne râle. » Le vendeur met huit figues, huit amandes, huit dattes. Quelqu'un ouvre la bouche, et la referme. Personne n'aurait choisi ce panier. Ils l'ont mangé en marchant, et il n'en restait plus à la maison.
+
+## Questions de compréhension {#sec-ds-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Sans utilité, il n'y a pas de demande, donc pas d'équilibre. »
+
+*Réponse.* Faux. Un panier peut tenir sans utilité, et un équilibre existe sous (G1), (G2) et (G3) (@thm-ds-equilibre).
+
+**Question 2.** « Un goût qui tourne en rond empêche l'équilibre. »
+
+*Réponse.* Faux. Celui de l'@exm-ds-ronde tourne, et l'équilibre existe (@exm-ds-trois).
+
+**Question 3.** « Si chaque membre d'une famille est cohérent, la famille l'est aussi. »
+
+*Réponse.* Faux. Le vote de l'@exm-ds-cycle tourne en rond.
+
+**Question 4.** « Avec deux biens et des goûts $x^ay^{1-a}$, trois votants arrivent toujours à choisir. »
+
+*Réponse.* Vrai. Trois nombres sont toujours alignés, et celui du milieu gagne (@exm-ds-median).
+
+**Question 5.** « Refuser d'échanger dans un sens et dans l'autre, c'est être indifférent. »
+
+*Réponse.* Faux. On peut aussi ne pas savoir. Un petit cadeau décide l'indifférent, pas toujours l'autre.
+
+**Question 6.** « Si un équilibre existe, on ne peut pas faire mieux pour tous. »
+
+*Réponse.* Faux dès que les goûts dépendent des autres (@exm-ds-voisin). Vrai si chacun ne regarde que son panier (@prp-ds-efficace).
+
+## Exercices corrigés {#sec-ds-exercices}
+
+Tous les nombres sont fictifs. « Le couple » est celui de l'@exm-ds-accord, « la famille » celle de l'exemple principal. L'huile vaut $1$ quand rien n'est dit. Chaque énoncé est encadré ; la solution est rédigée à la suite, hors de l'encadré.
+
+### Dire ce que l'on préfère
+
+::: {#exr-ds-01}
+## Trois offres au couple
+
+Le couple a $(6 ; 6)$. Accepte-t-il $(3 ; 12)$ ? $(5 ; 8)$ ? $(5 ; 6{,}5)$ ?
+:::
+
+**Solution.** *$(3 ; 12)$* : la seconde personne change de $\frac34\ln\frac12 + \frac14\ln2 = -0{,}35$. Non. *$(5 ; 8)$* : la première gagne $\frac14\ln\frac56 + \frac34\ln\frac86 = 0{,}17$, la seconde change de $\frac34\ln\frac56 + \frac14\ln\frac86 = -0{,}06$. Non. *$(5 ; 6{,}5)$* : la seconde perd plus encore, $-0{,}12$. Non. Aucune offre ne passe, et le couple ne préfère son panier à aucune des trois, puisque la première y gagne toujours.
+
+::: {#exr-ds-02}
+## Le silence ne s'enchaîne pas
+
+Montrer que le couple ne se prononce ni entre $(6 ; 6)$ et $(9 ; 5)$, ni entre $(9 ; 5)$ et $(7 ; 6{,}5)$. Et entre $(6 ; 6)$ et $(7 ; 6{,}5)$ ?
+:::
+
+**Solution.** Première paire : c'est l'@exm-ds-accord. Deuxième : de $(9 ; 5)$ à $(7 ; 6{,}5)$, la première gagne $0{,}13$, la seconde perd $0{,}12$. Mais $(7 ; 6{,}5)$ contient plus de tout que $(6 ; 6)$ : les deux le préfèrent. L'absence de préférence ne passe pas d'une paire à l'autre. Avec une utilité, « ni l'un ni l'autre » voudrait dire « même nombre », et passerait.
+
+::: {#exr-ds-03}
+## Combien d'argent peut dormir ?
+
+Dans l'@exm-ds-seuil, quelle est la plus petite dépense qui peut suffire à la personne ?
+:::
+
+**Solution.** Il faut $1{,}1\,z_1z_2 \ge 100$, soit $z_1z_2 \ge 90{,}9$. À prix égaux, on l'atteint au moindre coût avec deux quantités égales : $2\sqrt{90{,}9} = 19{,}07$. Il peut rester jusqu'à $0{,}93$.
+
+::: {#exr-ds-04}
+## Deux goûts à contrôler
+
+Dire si (G1), (G2) et (G3) sont vraies : a) on ne regarde que le blé, $P(x) = \{z : z_1 > x_1\}$ ; b) on préfère toujours autre chose, $P(x) = \{z : z \ne x\}$.
+:::
+
+**Solution.** *a)* Les trois sont vraies : l'inégalité est stricte et continue, $P(x)$ est convexe sans $x$, et l'on ajoute un peu de blé. *b)* (G1) et (G3) sont vraies. (G2) est fausse : $x$ est le milieu de deux paniers différents de lui. Cette personne ne s'arrête jamais.
+
+### Le couple
+
+::: {#exr-ds-05}
+## D'autres parts
+
+Un couple a les goûts $x^{1/3}y^{2/3}$ et $x^{1/2}y^{1/2}$. Son revenu est $60$, le blé vaut $2$. Quels paniers tiennent ?
+:::
+
+**Solution.** La part du blé est entre $\frac13$ et $\frac12$ : une dépense de $20$ à $30$, soit $10$ à $15$ sacs, et $40$ à $30$ litres.
+
+::: {#exr-ds-06}
+## Deux fois plus d'huile
+
+Dans l'@exm-ds-couple, l'autre personne possède $24$ litres. Quels sont les prix d'équilibre ? Que mange chacun ?
+:::
+
+**Solution.** Elle dépense $12$ en blé : $12a + \frac{12}p = 12$, donc $p = \frac1{1 - a}$, de $\frac43$ à $4$. Le couple garde $12a$ sacs, de $3$ à $9$, et achète $12\,(1 - a)\,p = 12$ litres. L'autre a aussi $12$ litres. Tous les prix ont doublé.
+
+::: {#exr-ds-07}
+## Le couple seul
+
+Le couple possède $10$ de chaque bien, et vit seul. À quels prix du blé ne change-t-il rien ?
+:::
+
+**Solution.** La part du blé est $\frac{10p}{10p + 10} = \frac p{1 + p}$. Elle est entre $\frac14$ et $\frac34$ si $\frac13 \le p \le 3$. Une personne seule n'aurait qu'un prix d'équilibre.
+
+::: {#exr-ds-08}
+## Celui qui ne veut que du blé
+
+Un couple possède $10$ sacs. L'une a l'utilité $\sqrt x + \sqrt y$, l'autre $x$ : l'huile ne lui fait rien. En face, une personne possède $10$ litres, avec $\sqrt x + \sqrt y$. Le couple désire-t-il toujours l'huile ? Trouver tous les prix d'équilibre.
+:::
+
+**Solution.** Recevoir de l'huile ne plaît qu'à l'une : le couple, qui veut l'accord des deux, ne bouge pas. Aucune flèche ne va du couple vers la propriétaire de l'huile. L'économie n'est pas irréductible.
+
+Un équilibre existe pourtant. Au prix $p$, l'une voudrait garder $\frac{10}{1 + p}$ sacs, l'autre les $10$. Tout ce qui est entre les deux tient. La personne d'en face achète $\frac{10}{p\,(1 + p)}$ sacs. Il en reste au couple $10 - \frac{10}{p\,(1 + p)}$, et ce doit être au moins $\frac{10}{1 + p}$ : on trouve $p \ge 1$. **Tous** les prix à partir de $1$ conviennent. Un prix nul ne convient pas, car chacun des biens serait demandé sans limite.
+
+### Le vote
+
+::: {#exr-ds-09}
+## Trois nombres quelconques
+
+Soit $a > b > c > 0$. Montrer que les paniers $(a ; b ; c)$, $(b ; c ; a)$ et $(c ; a ; b)$ tournent toujours en rond au vote.
+:::
+
+**Solution.** Les trois ont le même produit : chacun compare son propre fruit. La mère les classe $a > b > c$ : premier, deuxième, troisième. Le père voit $b$, $c$, $a$ : troisième, premier, deuxième. La fille voit $c$, $a$, $b$ : deuxième, troisième, premier. Le premier bat le deuxième (mère, père), le deuxième bat le troisième (mère, fille), le troisième bat le premier (père, fille).
+
+::: {#exr-ds-10}
+## Le panier rêvé de la mère
+
+La mère obtient son meilleur panier, $(12 ; 6 ; 6)$. Trouver un panier qui le bat au vote.
+:::
+
+**Solution.** Les deux autres veulent moins de figues : $(10 ; 7 ; 7)$. Le père gagne $\frac14\ln\frac{10}{12} + \frac12\ln\frac76 + \frac14\ln\frac76 = -0{,}05 + 0{,}12 = 0{,}07$, la fille autant. Même un membre qui déciderait seul du premier panier serait battu.
+
+::: {#exr-ds-11}
+## Alignés
+
+Trois personnes voudraient les parts $(\frac12, \frac14, \frac14)$, $(\frac14, \frac14, \frac12)$ et $(\frac38, \frac14, \frac38)$. Le revenu est $24$, les prix $1$, $2$ et $3$. Que choisit le vote ?
+:::
+
+**Solution.** Le troisième partage est la moyenne des deux autres : ils sont alignés, et il est au milieu. Dépenses : $9$, $6$, $9$. Panier : $(9 ; 3 ; 3)$.
+
+::: {#exr-ds-12}
+## Battre le vainqueur
+
+Montrer que la mère et la fille préfèrent $(10 ; 7 ; 7)$ à $(9 ; 9 ; 6)$. Quelle paire ne pourra jamais s'entendre pour quitter $(9 ; 9 ; 6)$ ?
+:::
+
+**Solution.** La mère : $\frac12\ln\frac{10}9 + \frac14\ln\frac79 + \frac14\ln\frac76 = 0{,}053 - 0{,}063 + 0{,}039 = 0{,}028$. La fille : $\frac14\ln\frac{10}9 + \frac14\ln\frac79 + \frac12\ln\frac76 = 0{,}026 - 0{,}063 + 0{,}077 = 0{,}041$. Les parts de $(9 ; 9 ; 6)$ sont au milieu du segment de la mère et du père : cette paire-là ne peut plus gagner.
+
+### Choisir
+
+::: {#exr-ds-13}
+## Trois hypothèses, trois échecs
+
+Dans chaque cas, montrer qu'aucun choix ne tient, et dire quelle hypothèse du @thm-ds-choisir est fausse. a) $K$ contient les nombres $x$ avec $1 \le x < 2$, et l'on préfère toujours plus. b) $K = [1, 2]$, et l'on préfère tout nombre différent de $x$, à moins de $0{,}3$. c) $K = [0, 1]$ ; on préfère toujours plus, sauf si l'on a $1$ : on ne préfère alors que $0$.
+:::
+
+**Solution.** *a)* Il y a toujours mieux, et $K$ n'est pas fermé. *b)* Près de chaque $x$ de $K$, il y a d'autres nombres de $K$. Le goût est mélangé : $x$ est entre $x - 0{,}1$ et $x + 0{,}1$. *c)* Tout $x < 1$ est battu par $1$, et $1$ par $0$. Le goût n'est pas ouvert : $0$ est préféré à $1$, mais pas à $0{,}99$.
+
+::: {#exr-ds-14}
+## Des pas plus grands
+
+Dans l'@exm-ds-pas, on accepte des pas jusqu'à $0{,}5$. Que devient $F$ ? Calculer $F(1{,}5)$ et $F(1{,}9)$. Que choisit-on ?
+:::
+
+**Solution.** La bande est plus large, son milieu est à $0{,}25$ : $F(x) = x + 0{,}25$, ou $2$ si l'on dépasse. $F(1{,}5) = 1{,}75$ et $F(1{,}9) = 2$. On choisit encore $2$.
+
+::: {#exr-ds-15}
+## La cohérence remplace la convexité
+
+Un goût est ouvert et **transitif**, et l'on n'a jamais $x \in P(x)$. Montrer que l'on peut choisir dans tout ensemble $K$ fermé, borné et non vide, même s'il n'est pas convexe et si le goût est mélangé.
+:::
+
+**Solution.** Supposons que chaque $x \in K$ soit battu par un $z \in K$. Par (G1), $z$ bat aussi tous les paniers assez proches de $x$. Comme $K$ est fermé et borné, un nombre **fini** de paniers $z_1, \dots, z_N$ suffit à battre tous les paniers de $K$. En particulier, chaque $z_i$ est battu par un autre $z_j$. En remontant, on finit par revenir au même : c'est un cercle. Par transitivité, un panier serait préféré à lui-même, ce qui est exclu. De la cohérence, ou l'absence de mélange : **l'une des deux suffit** pour choisir. La famille qui vote n'a ni l'une ni l'autre.
+
+### L'équilibre
+
+::: {#exr-ds-16}
+## D'autres prix pour la famille
+
+La famille possède $8$ fruits de chaque sorte, vit seule, et décide à l'unanimité. Les prix $(2, 1, 1)$ conviennent-ils ? Et $(3, 1, 1)$ ?
+:::
+
+**Solution.** *$(2, 1, 1)$* : les parts sont $(\frac12, \frac14, \frac14)$, celles que préfère la mère. Elle ne peut pas gagner : le panier tient, et les prix conviennent. *$(3, 1, 1)$* : les parts sont $(0{,}6 ; 0{,}2 ; 0{,}2)$. Chacun voudrait moins de $60\,\%$ de figues, et au moins $25\,\%$ des deux autres. Vendre un peu de figues pour acheter autant d'amandes que de dattes, en valeur, plaît aux trois : la mère gagne $\frac14 \cdot \frac12\cdot\frac1{0{,}2} \times 2 - \frac12 \cdot \frac1{0{,}6} = 1{,}25 - 0{,}83 > 0$ par unité de dépense déplacée, et les autres plus encore. Ces prix ne conviennent pas.
+
+::: {#exr-ds-17}
+## Où sert chaque hypothèse ?
+
+Dans la preuve du @thm-ds-equilibre, trouver où l'on utilise (G1), (G2), (G3), et « un peu de tout ».
+:::
+
+**Solution.** *(G1)* : pour que la mesure $g$ soit continue, puis pour revenir de la limite aux grands $k$. *(G2)* : pour dire qu'un mélange de paniers préférés à $x$ n'est pas $x$. *(G3)* : à la fin seulement, pour que chacun dépense tout. *Un peu de tout* : deux fois, pour que le revenu soit positif et que $\lambda y$, puis $\lambda z$, coûtent strictement moins.
+
+::: {#exr-ds-18}
+## Voter ou s'accorder
+
+Trois frères possèdent $12$ sacs de blé. Leurs parts préférées pour le blé sont $0{,}2$, $0{,}5$ et $0{,}6$. En face, une personne possède $12$ litres et partage son budget en deux. Trouver les prix d'équilibre s'ils votent, puis s'ils veulent l'accord des trois.
+:::
+
+**Solution.** Comme dans l'@exm-ds-couple, $p = \frac1{2(1 - a)}$. *Au vote*, $a = 0{,}5$ : un seul prix, $p = 1$. *À l'unanimité*, le raisonnement de la @prp-ds-couple donne $0{,}2 \le a \le 0{,}6$ : de $p = 0{,}625$ à $p = 1{,}25$. Avec deux biens, le vote tranche mieux que l'accord. Avec trois, il peut ne rien trancher du tout.
+
+### Des valeurs, des pertes, un voisin
+
+::: {#exr-ds-19}
+## L'axiome faible
+
+Une personne a les valeurs de l'@exm-ds-ronde. Aux prix $p = (41 ; 1{,}5 ; 2)$, elle tient à $x = (1 ; 40 ; 0{,}5)$ ; aux prix $p' = (42 ; 2{,}5 ; 1{,}9)$, à $y = (0{,}9 ; 41 ; 1{,}5)$. Le vérifier. Pouvait-elle s'offrir $y$ quand elle a pris $x$ ? Et $x$ quand elle a pris $y$ ?
+:::
+
+**Solution.** $q(x) = (41 ; 1{,}5 ; 2) = p$ et $q(y) = (42 ; 2{,}5 ; 1{,}9) = p'$ : les deux paniers tiennent. Aux prix $p$, $x$ coûte $41 + 60 + 1 = 102$, et $y$ coûte $36{,}9 + 61{,}5 + 3 = 101{,}4$ : $y$ était accessible. Aux prix $p'$, $y$ coûte $37{,}8 + 102{,}5 + 2{,}85 = 143{,}15$, et $x$ coûte $42 + 100 + 0{,}95 = 142{,}95$ : $x$ l'était aussi. Chaque fois, elle a laissé l'autre panier, moins cher. C'est ce que l'axiome faible interdit : une seconde preuve qu'aucune utilité ne se cache ici.
+
+::: {#exr-ds-20}
+## Il ne manque rien dans son panier
+
+Avec les valeurs de l'@exm-ds-ronde, des prix proches de $1$ et un revenu proche de $27$, montrer qu'un panier sans blé ne tient pas. En déduire qu'un panier qui tient contient les trois biens.
+:::
+
+**Solution.** Dans un panier qui tient, on n'achète que des biens dont la valeur par pièce est la plus grande. Supposons $x_1 = 0$ : la laine a donc la valeur $1$.
+
+*Seulement de l'huile* : $x_2$ est proche de $27$, le blé a une valeur proche de $28$, l'huile $1$. On voudrait du blé. *Seulement de la laine* : l'huile a une valeur proche de $28$, la laine $1$. On voudrait de l'huile. *De l'huile et de la laine* : leurs valeurs par pièce sont égales, $\frac{1 + x_3}{p_2} = \frac1{p_3}$, donc $x_3$ est proche de $0$ et $x_2$ de $27$. On voudrait encore du blé.
+
+Les trois valeurs se déduisent l'une de l'autre en tournant : le raisonnement est le même s'il manque l'huile, ou la laine.
+
+::: {#exr-ds-21}
+## Une utilité cachée
+
+Avec deux biens, les valeurs sont $q(x) = (1 + x_2,\ 1 + x_1)$. Les prix valent $1$, le revenu $10$. Quel panier contenant les deux biens tient ? Montrer que l'on achète comme quelqu'un dont l'utilité est $(1 + x_1)(1 + x_2)$, mais que l'on ne préfère pas les mêmes paniers.
+:::
+
+**Solution.** Les valeurs doivent être égales : $x_1 = x_2 = 5$. Les valeurs sont les dérivées de $(1 + x_1)(1 + x_2)$ : un panier qui contient les deux biens tient quand ces dérivées sont proportionnelles aux prix, comme pour l'utilité. Mais, de $(5 ; 5)$, les valeurs sont $(6, 6)$, et le panier $(11 ; 0)$ vaut $66$ contre $60$ : il est préféré. Son utilité est $12$, contre $36$. Il coûte $11$, et on ne le verra jamais dans les achats.
+
+::: {#exr-ds-22}
+## Tenir un peu, tenir beaucoup
+
+Le revenu est $30$, le premier bien vaut $1$, le second $2$. Quels paniers tiennent si une perte compte double ? Et si elle compte une fois et demie ?
+:::
+
+**Solution.** *Double* : la part du premier bien est entre $\frac13$ et $\frac23$, soit $10$ à $20$ unités, avec $10$ à $5$ du second. *Une fois et demie* : le rapport des dépenses est entre $\frac23$ et $\frac32$, la part entre $0{,}4$ et $0{,}6$ : $12$ à $18$ unités, avec $9$ à $6$ du second.
+
+::: {#exr-ds-23}
+## Le prix de la fumée
+
+Dans l'@exm-ds-voisin, à partir de $(5 ; 5)$ chacun, B cède un sac à A. Combien d'huile B demande-t-il au moins ? Combien A peut-elle donner au plus ?
+:::
+
+**Solution.** *B* passe à $4$ sacs : il faut $4y \ge 25$, soit $y = 6{,}25$. Il demande au moins $1{,}25$ litre. *A* passe à $6$ sacs et respire mieux : $\ln\bigl(6\,(5 - t)\bigr) + 0{,}2 \ge \ln25$, soit $5 - t \ge \frac{25}{6\,\mathrm e^{0{,}2}} = 3{,}41$. Elle peut donner jusqu'à $1{,}59$ litre. Tout échange entre $1{,}25$ et $1{,}59$ leur convient.
+
+### Tout ensemble
+
+::: {#exr-ds-24}
+## Synthèse : le couple, l'attaché et la marchande
+
+Un marché a deux biens et trois participants. Le **couple** possède $12$ sacs de blé ; ses parts préférées pour le blé sont $\frac14$ et $\frac34$, et il veut l'accord des deux. L'**attaché** possède $(4 ; 8)$, et compte ses pertes double. La **marchande** possède $12$ litres d'huile, et partage son budget en deux. L'huile vaut $1$, le blé $p$. Tous les nombres sont fictifs.
+
+1. Écrire le marché du blé, avec $a$ la part du couple et $b$ celle de l'attaché.
+2. Montrer que $p = 1$ est un prix d'équilibre où l'attaché ne bouge pas. Que mange chacun ?
+3. Trouver, au même prix, un équilibre où l'attaché échange.
+4. Quels sont tous les prix d'équilibre ?
+5. L'enfant du couple grandit. Sa part préférée est $\frac12$, et l'on vote. Que deviennent les prix possibles ?
+6. L'attaché s'habitue au marché, et ne compte plus ses pertes double. Que reste-t-il ?
+7. On ajoute un troisième bien. Que peut-il arriver à la famille, et au marché ?
+:::
+
+**Solution.** *1.* Il y a $16$ sacs. Le couple garde $12a$ ; l'attaché a le revenu $4p + 8$ ; la marchande achète $\frac6p$ :
+$$12\,a + b\left(4 + \frac8p\right) + \frac6p = 16, \qquad \tfrac14 \le a \le \tfrac34,\quad \tfrac13 \le b \le \tfrac23.$$
+
+*2.* À $p = 1$, garder $(4 ; 8)$ veut dire $b = \frac13$ : c'est permis. Il reste $12a = 16 - 4 - 6 = 6$, donc $a = \frac12$ : permis aussi. Le couple a $(6 ; 6)$, l'attaché $(4 ; 8)$, la marchande $(6 ; 6)$. Total : $16$ sacs et $20$ litres.
+
+*3.* Avec $b = \frac12$, l'attaché prend $(6 ; 6)$. Alors $12a = 4$ et $a = \frac13$ : le couple a $(4 ; 8)$.
+
+*4.* Le prix monte avec $a$ et avec $b$. Avec les plus petites parts, $3 + \frac43 + \frac{26}{3p} = 16$ : $p = \frac{26}{35} \approx 0{,}74$. Avec les plus grandes, $9 + \frac83 + \frac{34}{3p} = 16$ : $p = \frac{34}{13} \approx 2{,}62$. Tous les prix entre les deux conviennent.
+
+*5.* Avec deux biens, le vote suit la personne du milieu : $a = \frac12$. Les prix vont de $1$ ($b = \frac13$) à $\frac{17}{11} \approx 1{,}55$ ($b = \frac23$).
+
+*6.* Alors $b = \frac12$, et $6 + 2 + \frac{10}p = 16$ : un seul prix, $p = 1{,}25$ (@fig-ds-marche).
+
+*7.* Si les trois partages préférés ne sont pas alignés, la famille n'a plus de demande. Il suffit qu'elle possède un peu de chaque bien pour que le marché n'ait plus **aucun** équilibre.
+
+::: {#fig-ds-marche}
+
+```{=latex}
+\begin{tikzpicture}[x=3.1cm, y=0.95cm]
+  \draw[axe] (0,-0.4) -- (3.05,-0.4) node[below left=5mm and -5mm, etiq] {prix du blé}; \foreach \v in {0,1,2} {\draw (\v,-0.4) -- (\v,-0.5); \node[etiq, anchor=north] at (\v,-0.5) {$\v$};}
+  \draw[repere] (1,-0.4) -- (1,2.75);
+  \draw[line width=5pt, rougeA!75] (0.743,2.4) -- (2.615,2.4); \draw[line width=5pt, orangeA!75] (1,1.4) -- (1.545,1.4); \fill[vertA] (1.25,0.4) circle (3.6pt);
+  \node[etiq, anchor=south] at (0.743,2.55) {$0{,}74$}; \node[etiq, anchor=south] at (2.615,2.55) {$2{,}62$}; \node[etiq, anchor=south west] at (1.01,1.55) {$1$}; \node[etiq, anchor=south] at (1.545,1.55) {$1{,}55$}; \node[etiq, anchor=south] at (1.25,0.55) {$1{,}25$};
+  \node[etiq, anchor=east] at (-0.08,2.4) {accord à deux, un attaché}; \node[etiq, anchor=east] at (-0.08,1.4) {vote à trois, un attaché}; \node[etiq, anchor=east] at (-0.08,0.4) {vote à trois, plus d'attaché};
+\end{tikzpicture}
+```
+
+Les prix d'équilibre du même marché, selon la façon dont les gens décident. Les nombres sont fictifs.
+
+:::
+
+**Interprétation.** Les ressources n'ont pas changé, ni les règles du marché. Seule a changé la façon de décider chez soi. Plus les goûts répondent nettement, plus la théorie prévoit. Mais une réponse nette n'est pas toujours possible, et la forcer par un vote peut tout faire disparaître.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-ds-25}
+## Entre un cinquième et trois cinquièmes
+
+Un couple a les parts préférées $0{,}2$ et $0{,}6$ pour le blé, un revenu de $50$, et les prix valent $1$. Combien de blé peut-il garder ?
+:::
+
+*Réponse.* De $10$ à $30$.
+
+::: {#exr-ds-26}
+## Moins d'huile
+
+Dans l'@exm-ds-couple, l'autre personne ne possède que $6$ litres. Quels sont les prix d'équilibre ?
+:::
+
+*Réponse.* De $\frac13$ à $1$.
+
+::: {#exr-ds-27}
+## Trois voix
+
+Avec deux biens, trois personnes préfèrent les parts $0{,}3$, $0{,}4$ et $0{,}9$. Que choisit le vote ?
+:::
+
+*Réponse.* $0{,}4$.
+
+::: {#exr-ds-28}
+## Trois biens, et un gagnant
+
+Les partages préférés sont $(0{,}6 ; 0{,}2 ; 0{,}2)$, $(0{,}2 ; 0{,}6 ; 0{,}2)$ et $(0{,}4 ; 0{,}4 ; 0{,}2)$. Avec $50$ à dépenser et des prix égaux à $1$, que choisit le vote ?
+:::
+
+*Réponse.* $(20 ; 20 ; 10)$.
+
+::: {#exr-ds-29}
+## Un blé et une huile
+
+Avec les valeurs de l'@exm-ds-ronde, on a un sac de blé et un litre d'huile. Préfère-t-on un blé et une laine ? Une huile et une laine ?
+:::
+
+*Réponse.* Le premier vaut $4$ contre $3$ : oui. Le second vaut $3$ : non.
+
+::: {#exr-ds-30}
+## Une perte compte triple
+
+Une perte compte $3$ fois. Entre quelles valeurs est la part du premier bien, dans un panier qui tient ?
+:::
+
+*Réponse.* Entre $\frac14$ et $\frac34$ : le même intervalle que le couple.
+
+::: {#exr-ds-31}
+## Trop inégaux pour rester chez soi
+
+Deux personnes possèdent $(3 ; 9)$ et $(9 ; 3)$, et comptent leurs pertes double. Peuvent-elles ne rien échanger, à l'équilibre ?
+:::
+
+*Réponse.* Non : la première demande $p \ge \frac32$, la seconde $p \le \frac23$.
+
+::: {#exr-ds-32}
+## Programmer des pièces entières
+
+Reprendre le premier programme avec des nombres entiers de pièces, au moins une par fruit. Combien de partages ? Combien tiennent à l'unanimité ? Combien sont dans le triangle ?
+:::
+
+*Réponse.* $253$ ; $40$ ; $28$.
