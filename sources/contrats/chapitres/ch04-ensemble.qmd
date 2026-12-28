@@ -1,0 +1,1077 @@
+# Ensemble {#sec-en}
+
+```{r}
+#| label: en-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Le samedi, tout le village est dans les oliviers de Na Ouiza. Les hommes montent sur les échelles, les femmes ramassent sur les bâches, et quelqu'un chante pour que les bras suivent. Samedi prochain, on ira chez un autre. Cela s'appelle *tiwizi*.
+
+À midi, il y a un grand tas au milieu du champ. Il est beau, et tout le monde le regarde. Un garçon est resté assis derrière un arbre depuis dix heures. Il regarde le tas, lui aussi. Il le trouve beau.
+
+Personne n'a vu qu'il en manquait un peu.
+
+::: {.enonce titre="Le problème du chapitre"}
+Comment payer une équipe, quand on ne voit que ce qu'elle a fait ensemble ?
+:::
+
+Jusqu'ici, il y avait un travailleur, et un résultat. Quand le résultat était mauvais, on hésitait entre deux coupables : lui, ou la chance. Maintenant il y en a d'autres. Le garçon sait que son absence se perdra dans le tas. Les autres le savent aussi, et chacun peut penser à s'asseoir.
+
+Quatre réponses. **Partager ne suffit pas, et moins encore quand on est nombreux.** **On peut pourtant tout se partager, si l'on sait qui n'y est pour rien.** Sinon, **il faut accepter de perdre**, ou d'être payé moins que son voisin, pour le même travail. Et **s'aider se paie à part**. La @fig-en-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, corollaire ou théorème est démontré. On emprunte à *Mathématiques 3* une forme du lemme de Farkas (corollaire 2.2). Deux prolongements sont **signalés**.
+
+**Outils mathématiques.** Des systèmes d'inégalités linéaires, des équilibres de Nash, une fonction du second degré.
+
+**Lettres.** $N$ est le nombre de personnes, $j$ l'une d'elles, $s_{ji}$ ce qu'elle reçoit au résultat $i$. $\kappa$ est la peine que l'on s'épargne en travaillant moins. $\delta$ est une **trace** : ce que cela change aux chances. $P(k)$ est la chance de réussir quand $k$ personnes travaillent, et $\Delta_k = P(k) - P(k - 1)$.
+
+**Ce que l'on suppose connu.** Le chapitre 1, l'équilibre de Nash, et l'équipe de *Microéconomie avancée* (chapitre 12). Personne, dans ce chapitre, ne craint le risque, et la peine se compte en argent.
+
+::: {#fig-en-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-en-tas} Un tas},\\ plusieurs bras};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-en-qui} À cause}\\ de qui ?};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-en-innocent} Qui n'y est}\\ pour rien};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-en-perte} Celui qui}\\ encaisse l'amende};
+  \node[boite=violetA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-en-deux} Deux}\\ équilibres};
+  \node[boite=bleuA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-en-aide} S'aider}};
+  \node[boite=grisA, text width=36mm, below=of f] (g) {\textbf{\ref*{sec-en-regard} Se regarder}};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1972" lieu="dans l'American Economic Review"}
+Armen Alchian et Harold Demsetz partent d'un travail à plusieurs que l'on ne sait pas mesurer personne par personne, et en tirent une théorie de l'entreprise [@AlchianDemsetz1972].
+:::
+
+::: {.jalon an="1982" lieu="dans The Bell Journal of Economics"}
+Bengt Holmström donne un autre rôle au patron : permettre à l'équipe de ne pas tout se partager [@Holmstrom1982].
+:::
+
+::: {.jalon an="1984" lieu="dans The RAND Journal of Economics"}
+Mukesh Eswaran et Ashok Kotwal répondent que ce patron-là peut lui-même tricher [@EswaranKotwal1984].
+:::
+
+::: {.jalon an="1991" lieu="dans Econometrica"}
+Hideshi Itoh demande quand il faut payer les gens pour qu'ils s'aident [@Itoh1991].
+:::
+
+::: {.jalon an="1992" lieu="dans le Journal of Political Economy"}
+Eugene Kandel et Edward Lazear étudient ce que fait le regard des autres [@KandelLazear1992].
+:::
+
+::: {.jalon an="1993" lieu="dans la Review of Economic Studies"}
+Patrick Legros et Steven Matthews donnent la condition exacte pour qu'une société d'associés soit efficace [@LegrosMatthews1993].
+:::
+
+::: {.jalon an="2004" lieu="dans l'American Economic Review"}
+Eyal Winter montre qu'il peut être moins cher de payer différemment des gens identiques [@Winter2004].
+:::
+
+::: {.sources}
+Nous avons lu des résumés et des notices, non les textes entiers, sauf mention contraire. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Un tas, plusieurs bras {#sec-en-tas}
+
+::: {#def-en-equipe}
+## Équipe, partage
+
+Une **équipe** est un groupe de $N \ge 2$ personnes. La personne $j$ choisit un effort $a_j$, qui lui coûte la peine $c_j(a_j)$. Tous les efforts ensemble donnent les chances $p_i(a)$ de chaque résultat $i$, qui vaut $x_i$.
+
+Un **partage** donne $s_{ji}$ à la personne $j$ au résultat $i$. Il est **complet** si $\sum_j s_{ji} = x_i$ pour tout $i$ : rien ne se perd, et rien ne vient d'ailleurs.
+:::
+
+Commençons par le partage le plus simple : chacun un $N$-ième.
+
+::: {#prp-en-nieme}
+## Un $N$-ième chacun
+
+La récolte est $\theta\,(a_1 + \dots + a_N)$, et l'effort $a$ coûte $\frac{a^2}2$. Avec des parts égales :
+
+1. chacun fait l'effort $\frac\theta N$, au lieu de $\theta$ si l'on voyait tout ;
+2. l'équipe garde la fraction $\dfrac2N - \dfrac1{N^2}$ du gain possible ;
+3. le gain de l'équipe entière est inférieur à **deux fois** celui d'une personne qui travaillerait seule, quel que soit $N$.
+:::
+
+::: {.proof}
+*1.* Un effort de plus rapporte $\theta$ à l'équipe, et $\frac\theta N$ à celui qui le fait. Il s'arrête quand $a = \frac\theta N$. *2.* Le gain total est $N\bigl(\frac{\theta^2}N - \frac{\theta^2}{2N^2}\bigr) = \theta^2\bigl(1 - \frac1{2N}\bigr)$. Le gain possible est $N\,\frac{\theta^2}2$. On divise. *3.* Une personne seule garde tout, fait l'effort $\theta$, et gagne $\frac{\theta^2}2$. Or $\theta^2\bigl(1 - \frac1{2N}\bigr) < 2 \times \frac{\theta^2}2$.
+:::
+
+::: {#exm-en-nieme}
+## Deux, cinq, dix
+
+Quelle fraction du gain possible garde une équipe de deux personnes ? De cinq ? De dix ? Avec $\theta = 20$, que gagne chacun dans une équipe de dix ? Et s'il partait avec un dixième du champ ?
+:::
+
+**Résolution.** $1 - \frac14 = 75\,\%$ ; $\frac25 - \frac1{25} = 36\,\%$ ; $\frac15 - \frac1{100} = 19\,\%$. *À dix* : $400 \times 0{,}95 = 380$ en tout, donc $38$ chacun. *Seul* : $200$.
+
+**Résultat.** Dix personnes ensemble gagnent $380$ : moins que deux personnes séparées, qui auraient $400$ (@fig-en-nieme). Si rien d'autre ne les retient, elles couperont le champ. Elles n'auront pas besoin de se disputer pour cela.
+
+::: {#fig-en-nieme}
+
+```{=latex}
+\begin{tikzpicture}[x=0.82cm, y=0.036cm]
+  \draw[axe] (0,0) -- (12.8,0) node[below left=6mm and -5mm, etiq] {nombre de personnes}; \draw[axe] (0,0) -- (0,112) node[above, etiq] {gain gardé, en \% du possible};
+  \foreach \v in {25,50,75,100} {\draw (0,\v) -- (-0.1,\v); \node[etiq, anchor=east] at (-0.15,\v) {$\v$};}
+  \foreach \n/\v in {1/100,2/75,3/55.56,4/43.75,5/36,6/30.56,7/26.53,8/23.44,9/20.99,10/19,11/17.36,12/15.97} {\fill[bleuA!45] (\n-0.32,0) rectangle (\n+0.32,\v); \draw (\n-0.32,0) rectangle (\n+0.32,\v); \node[etiq, anchor=north] at (\n,-2) {$\n$};}
+  \foreach \n/\v in {2/75,5/36,10/19} \node[etiq, anchor=south] at (\n,\v+1) {$\v$};
+\end{tikzpicture}
+```
+
+Ce que garde une équipe qui partage à parts égales.
+
+:::
+
+Travailler ensemble a pourtant des avantages. On achète un tracteur à dix. On finit avant la pluie. Combien faut-il gagner à être ensemble, pour que cela compense ?
+
+::: {#prp-en-rester}
+## Rester ensemble, ou couper
+
+On suppose que le travail en commun multiplie $\theta$ par $m > 1$. Une équipe de $N$ personnes à parts égales fait mieux que $N$ personnes séparées si et seulement si
+$$m \ \ge\ \frac N{\sqrt{2N - 1}}.$$
+:::
+
+::: {.proof}
+Ensemble, chacun gagne $m^2\theta^2\bigl(\frac1N - \frac1{2N^2}\bigr) = \frac{m^2\theta^2\,(2N - 1)}{2N^2}$. Séparé, il gagne $\frac{\theta^2}2$. On compare.
+:::
+
+::: {#exm-en-rester}
+## Le tracteur
+
+Un tracteur acheté en commun augmente de $30\,\%$ ce que rapporte chaque effort. Combien de personnes peuvent rester associées ? Et s'il l'augmentait de $70\,\%$ ?
+:::
+
+**Résolution.** Le seuil est $\frac2{\sqrt3} = 1{,}15$ à deux, $\frac3{\sqrt5} = 1{,}34$ à trois, $\frac5{\sqrt9} = 1{,}67$ à cinq, $\frac6{\sqrt{11}} = 1{,}81$ à six.
+
+**Résultat.** Deux personnes avec $30\,\%$ ; cinq avec $70\,\%$. Les petites équipes résistent. Les grandes ont besoin d'autre chose que d'un tracteur.
+
+## À cause de qui ? {#sec-en-qui}
+
+Le partage en parts égales n'est qu'un partage parmi d'autres. Peut-être en existe-t-il de plus malins. Regardons une équipe de deux.
+
+::: {#exm-en-maison}
+## Le maçon et le couvreur
+
+Akli fait les murs, Meziane le toit. La maison vaut $60$ si elle est bonne, $20$ si elle a un défaut. Bien travailler coûte $10$ à chacun.
+
+| Qui travaille bien | Bonne | Défaut du mur | Défaut du toit |
+|:--|:--:|:--:|:--:|
+| les deux | $0{,}8$ | $0{,}1$ | $0{,}1$ |
+| seulement Meziane | $0{,}4$ | $0{,}5$ | $0{,}1$ |
+| seulement Akli | $0{,}4$ | $0{,}1$ | $0{,}5$ |
+
+Vaut-il la peine que chacun travaille bien ? Peut-on les y amener par un partage complet, si l'on sait seulement que la maison est bonne ou mauvaise ? Et si l'on voit d'où vient le défaut ?
+:::
+
+**Résolution.** *Cela vaut la peine* : le bon travail d'un seul ajoute $0{,}4 \times 40 = 16$, pour une peine de $10$.
+
+*Bonne ou mauvaise.* Soit $g_1$ et $g_2$ ce que chacun reçoit de plus quand la maison est bonne. Il faut $0{,}4\,g_1 \ge 10$ et $0{,}4\,g_2 \ge 10$ : au moins $25$ chacun, donc $50$ en tout. Or il n'y a que $40$ de plus à partager. C'est impossible.
+
+*D'où vient le défaut.* Bonne maison : $30$ et $30$. Défaut du mur : $0$ pour Akli, $20$ pour Meziane. Défaut du toit : l'inverse. Si Akli travaille mal, il échange $0{,}4$ de chance d'avoir $30$ contre $0{,}4$ de chance d'avoir $0$ : il perd $12$, et s'épargne $10$. Il travaille. Meziane aussi.
+
+**Résultat.** La même maison, les mêmes hommes, le même argent. Dans un cas, aucun partage ne convient. Dans l'autre, un partage tout simple suffit, et rien ne se perd (@fig-en-maison).
+
+::: {#fig-en-maison}
+
+```{=latex}
+\begin{tikzpicture}[x=1.55cm, y=0.058cm]
+  \draw[axe] (0,0) -- (7.6,0); \draw[axe] (0,0) -- (0,70) node[above, etiq] {partage}; \foreach \v in {20,40,60} {\draw (0,\v) -- (-0.05,\v); \node[etiq, anchor=east] at (-0.08,\v) {$\v$};}
+  \foreach \x/\t in {1.2/{bonne},3.7/{défaut du mur},6.2/{défaut du toit}} \node[etiq, anchor=north] at (\x,-2) {\t};
+  \fill[bleuA!50] (0.25,0) rectangle (2.15,30); \draw (0.25,0) rectangle (2.15,30); \fill[orangeA!50] (0.25,30) rectangle (2.15,60); \draw (0.25,30) rectangle (2.15,60);
+  \fill[orangeA!50] (2.75,0) rectangle (4.65,20); \draw (2.75,0) rectangle (4.65,20); \fill[bleuA!50] (5.25,0) rectangle (7.15,20); \draw (5.25,0) rectangle (7.15,20);
+  \node[etiq] at (1.2,15) {Akli : $30$}; \node[etiq] at (1.2,45) {Meziane : $30$}; \node[etiq] at (3.7,10) {Meziane : $20$}; \node[etiq] at (6.2,10) {Akli : $20$};
+\end{tikzpicture}
+```
+
+Un partage complet qui fait travailler les deux. On ne punit pas le défaut : on le fait payer à celui dont il vient, et l'autre reçoit ce qui reste.
+
+:::
+
+## Savoir qui n'y est pour rien {#sec-en-innocent}
+
+Quelle est la différence entre les deux cas ? On n'a pas trouvé un coupable : un mur se fend parfois tout seul, une fois sur dix. On a trouvé quelqu'un qui n'y est **pour rien**, et à qui l'on peut donner l'argent.
+
+::: {#def-en-trace}
+## Trace
+
+On veut que les personnes fassent les efforts $a = (a_1, \dots, a_N)$. Si $j$ choisit $b$ au lieu de $a_j$, pendant que les autres ne changent rien, sa **trace** est la liste
+$$\delta^{jb}_i = p_i(a) - p_i(b, a_{-j}),$$
+et il s'épargne la peine $\kappa_{jb} = c_j(a_j) - c_j(b)$.
+:::
+
+La trace dit quels résultats deviennent plus rares, et lesquels plus fréquents. Le mauvais travail d'Akli a la trace $(0{,}4 ; -0{,}4 ; 0)$ ; celui de Meziane, $(0{,}4 ; 0 ; -0{,}4)$.
+
+::: {#thm-en-partage}
+## Quand peut-on tout se partager ? (dans l'esprit de Legros et Matthews, et de Rahman et Obara)
+
+Un partage complet, où les sommes peuvent être négatives, obtient les efforts $a$ si et seulement s'il n'existe **pas** de poids $y_{jb} \ge 0$ tels que :
+
+- **même trace** : la liste $\eta = \sum_b y_{jb}\,\delta^{jb}$ est la même pour toutes les personnes $j$ ;
+- **peine trop grande** : $\displaystyle \sum_j \sum_b y_{jb}\,\kappa_{jb} > \sum_i \eta_i\,x_i$.
+:::
+
+::: {.proof}
+**L'idée** : c'est encore le lemme de Farkas. Les inconnues sont les parts, et la condition « rien ne se perd » relie les personnes entre elles.
+
+On cherche des nombres $s_{ji}$, de signe quelconque, tels que
+$$\sum_i \delta^{jb}_i\,s_{ji} \ge \kappa_{jb} \ \text{ pour tous } j, b, \qquad \sum_j s_{ji} = x_i \ \text{ pour tout } i.$$ {#eq-en-systeme}
+La première ligne dit que $j$ ne gagne pas à choisir $b$.
+
+*Nécessaire.* On suppose que de tels poids existent, et que $s$ convient. On multiplie chaque inégalité par $y_{jb}$, et l'on additionne : $\sum_j \sum_i \eta_i\,s_{ji} \ge \sum_{j, b} y_{jb}\,\kappa_{jb}$. Le membre de gauche est $\sum_i \eta_i\,x_i$, puisque $\eta$ ne dépend pas de $j$. C'est contraire à la seconde condition.
+
+*Suffisant.* On écrit chaque égalité de l'@eq-en-systeme comme deux inégalités. Si le système n'a pas de solution, *Mathématiques 3* (corollaire 2.2) donne des poids $y_{jb} \ge 0$ pour les inégalités, et des nombres $\eta_i$ de signe quelconque pour les égalités, tels que le coefficient de chaque inconnue s'annule, et que les membres de droite se contredisent. Le coefficient de $s_{ji}$ est $\sum_b y_{jb}\,\delta^{jb}_i - \eta_i$ : il est nul pour tous $j$ et $i$, ce qui est la première condition. La contradiction s'écrit $\sum_{j, b} y_{jb}\,\kappa_{jb} > \sum_i \eta_i\,x_i$ : c'est la seconde.
+:::
+
+(Et l'envie d'entrer dans l'équipe ? On peut ajouter à chacun une somme fixe, de total nul, sans rien changer aux choix. Si l'équipe gagne assez en tout, on s'arrange pour que chacun y trouve son compte.)
+
+Le théorème se lit mieux dans deux cas extrêmes.
+
+::: {#cor-en-pareil}
+## Rien ne les distingue
+
+Chaque personne n'a que deux efforts, et toutes laissent la même trace $\delta \ne 0$. Un partage complet convient si et seulement si la **somme** des peines épargnées ne dépasse pas ce que rapporte le bon travail **d'une seule** :
+$$\sum_j \kappa_j \le \sum_i \delta_i\,x_i.$$
+:::
+
+::: {.proof}
+« Même trace » demande $y_j\,\delta = \eta$ pour tout $j$, donc des poids tous égaux à un même $y$. La seconde condition devient $y \sum_j \kappa_j > y \sum_i \delta_i\,x_i$. Il existe de tels poids si et seulement si l'inégalité de l'énoncé est fausse.
+:::
+
+::: {#cor-en-deux}
+## Deux traces différentes suffisent
+
+Chaque personne n'a que deux efforts, et aucune trace n'est nulle. Si les traces de **deux** d'entre elles ne sont pas des multiples positifs l'une de l'autre, un partage complet convient, quelles que soient les peines, et quel que soit le nombre des autres.
+:::
+
+::: {.proof}
+Soit $1$ et $2$ ces deux personnes. « Même trace » demande $y_1\,\delta^1 = y_2\,\delta^2 = \eta$. Si $\eta \ne 0$, alors $\delta^1 = \frac{y_2}{y_1}\,\delta^2$, un multiple positif : c'est exclu. Donc $\eta = 0$. Aucune trace n'est nulle : donc $y_j = 0$ pour tout $j$, et la seconde condition serait $0 > 0$. Il n'existe pas de tels poids.
+:::
+
+::: {#exm-en-trois}
+## Deux maçons et un couvreur
+
+Idir et Akli font les murs, Meziane le toit. La maison vaut $90$ si elle est bonne, $30$ sinon. Chaque bon travail coûte $10$. Quand les trois travaillent, les chances d'une bonne maison, d'un défaut du mur et d'un défaut du toit sont $(0{,}7 ; 0{,}15 ; 0{,}15)$. Un maçon qui travaille mal ajoute $0{,}4$ au défaut du mur, le couvreur $0{,}4$ au défaut du toit. Comment partager ?
+:::
+
+**Résolution.** *Si l'on ne voit que « bonne » ou « mauvaise »* : un bon travail rapporte $0{,}4 \times 60 = 24$, et la somme des peines est $30$. Le @cor-en-pareil dit non.
+
+*Si l'on voit le défaut* : deux traces sont différentes, donc oui. Bonne maison : $30$ chacun. Défaut du mur : $5$, $5$, et $20$ pour Meziane. Défaut du toit : $12{,}5$ pour chaque maçon, et $5$ pour lui. Chacun perd $0{,}4 \times 25 = 10$ s'il travaille mal : c'est juste assez.
+
+**Résultat.** On ne saura jamais lequel des deux maçons a mal travaillé. Ce n'est pas nécessaire. Il suffit d'un troisième homme, dont on sait que ce n'est pas lui.
+
+::: {#fig-en-question}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=grisA, text width=54mm] (a) {Cette équipe peut-elle tout se partager, et bien travailler ?};
+  \node[decision, below=of a, text width=40mm] (b) {Deux personnes laissent-elles des traces différentes ?};
+  \node[boite=vertA, text width=46mm, right=of b] (c) {\textbf{Oui} : possible. Payer ceux qui n'y sont pour rien};
+  \node[decision, below=of b, text width=40mm] (d) {La somme des peines dépasse-t-elle ce que rapporte un bon travail ?};
+  \node[boite=vertA, text width=46mm, right=of d] (e) {\textbf{Non} : possible, même sans rien distinguer};
+  \node[decision, below=of d, text width=40mm] (f) {Peut-on accepter de perdre quand c'est raté ?};
+  \node[boite=orangeA, text width=46mm, right=of f] (g) {\textbf{Oui} : une amende, mais à qui ? (section \ref*{sec-en-perte})};
+  \node[boite=rougeA, text width=54mm, below=of f] (h) {\textbf{Non} : quelqu'un s'assoit. Équipe plus petite, ou regarder autre chose};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (b) -- node[right, etiq] {non} (d); \draw[fleche] (d) -- (e); \draw[fleche] (d) -- node[right, etiq] {oui} (f); \draw[fleche] (f) -- (g); \draw[fleche] (f) -- (h);
+\end{tikzpicture}
+```
+
+Organigramme : tout se partager, ou non ? Il résume les deux corollaires, quand chacun n'a que deux efforts.
+
+:::
+
+**Signalé, sans démonstration.** Quand aucun partage n'est parfait, Legros et Matthews montrent que l'on peut souvent s'en approcher : l'un des associés s'assoit exprès, de temps en temps, et cela permet de surveiller les autres [@LegrosMatthews1993]. Rahman et Obara confient ce rôle à un médiateur, qui donne en secret des consignes différentes [@RahmanObara2010].
+
+## Celui qui encaisse l'amende {#sec-en-perte}
+
+Revenons au cas où l'on ne voit qu'une maison bonne ou mauvaise. Il manquait $10$ pour récompenser les deux. On ne peut pas les ajouter quand la maison est bonne. On peut les **retirer** quand elle est mauvaise.
+
+::: {#prp-en-perte}
+## Ce qu'il faut accepter de perdre
+
+Il y a deux résultats, de valeurs $x_S > x_E$. Chaque personne a deux efforts ; son mauvais travail fait perdre $d_j > 0$ de chance de réussir, et lui épargne $\kappa_j$. Soit $g = \sum_j \frac{\kappa_j}{d_j}$. Pour obtenir le bon travail de tous, il faut détruire, ou donner à quelqu'un d'autre, au moins $g - (x_S - x_E)$ en cas d'échec, si ce nombre est positif. Et cela suffit.
+:::
+
+::: {.proof}
+Soit $g_j$ ce que $j$ reçoit de plus en cas de succès. L'incitation demande $d_j\,g_j \ge \kappa_j$, donc $\sum_j g_j \ge g$. En cas de succès, on distribue au plus $x_S$ ; en cas d'échec, au plus $x_S - g$. On détruit donc au moins $x_E - (x_S - g)$. *Cela suffit* : on distribue $x_S$ en cas de succès, on prend $g_j = \frac{\kappa_j}{d_j}$, et l'on distribue $x_S - g$ en cas d'échec.
+:::
+
+::: {#exm-en-amende}
+## Dix de perdus
+
+Dans l'@exm-en-maison, on ne voit que « bonne » ou « mauvaise ». Quelle est la plus petite perte ? Comment partager ?
+:::
+
+**Résolution.** $g = 25 + 25 = 50$, et $x_S - x_E = 40$. Il faut perdre $10$ quand la maison est mauvaise, donc $0{,}2 \times 10 = 2$ en moyenne. On donne $30$ et $30$ si elle est bonne, $5$ et $5$ sinon.
+
+**Résultat.** On perd $2$ en moyenne, pour gagner les $16 - 10 = 6$ que rapporte chaque bon travail. C'est une bonne affaire. Reste une question toute simple : à qui donne-t-on les $10$ ?
+
+::: {#exm-en-tiers}
+## Un ami de l'échec
+
+Les $10$ vont au patron du chantier. Meziane reçoit une visite un soir. Combien faut-il lui proposer pour qu'il bâcle le toit ? Le patron y gagne-t-il ?
+:::
+
+**Résolution.** Meziane hésite déjà : bien travailler lui rapporte $0{,}4 \times 25 = 10$, et lui coûte $10$. Un dinar suffit. Le patron gagne $0{,}4 \times 10 = 4$ de plus en moyenne.
+
+**Résultat.** Celui qui encaisse l'amende souhaite l'échec, et il peut l'acheter. Eswaran et Kotwal y voient la raison pour laquelle on rencontre si peu de contrats de cette sorte, et tant de chefs qui surveillent [@EswaranKotwal1984]. On peut brûler les $10$, ou les donner à une école lointaine. Mais une équipe qui voit $10$ sur la table, un jour d'échec, demande à en reparler.
+
+::: {#exm-en-reparler}
+## On en reparle
+
+La maison est mauvaise. Les deux hommes disent : « C'est fait, c'est fait. Partageons quand même les $20$. » Chacun sait à l'avance qu'ils le diront. Que se passe-t-il ?
+:::
+
+**Résolution.** L'écart entre succès et échec devient $30 - 10 = 20$. Bien travailler rapporte $0{,}4 \times 20 = 8 < 10$.
+
+**Résultat.** Plus personne ne travaille bien. La menace n'était utile que si l'on n'était pas assez raisonnable pour l'oublier. Le chapitre 9 est tout entier sur ce problème.
+
+## Deux équilibres {#sec-en-deux}
+
+Il y a un défaut dans tout ce qui précède. On a vérifié que chacun travaille **si les autres travaillent**. Le garçon derrière l'arbre pourrait répondre : justement, je n'en suis pas sûr.
+
+::: {#exm-en-trois-pareils}
+## Tous, ou personne
+
+Trois personnes identiques. Bien travailler coûte $3$ à chacune. L'affaire réussit avec la chance $0{,}1$, $0{,}2$, $0{,}4$ ou $0{,}8$ selon que zéro, une, deux ou trois personnes travaillent. Chacune reçoit $7{,}5$ en cas de succès. Quels sont les équilibres ?
+:::
+
+**Résolution.** *Si les deux autres travaillent*, travailler ajoute $0{,}4$ de chance : $0{,}4 \times 7{,}5 = 3$, juste assez. *Si personne ne travaille*, cela ajoute $0{,}1$ : $0{,}75 < 3$. *Avec une ou deux personnes au travail*, l'une d'elles gagne à s'arrêter : $0{,}1$ ou $0{,}2$ de chance ne suffisent pas.
+
+**Résultat.** Deux équilibres. Dans l'un, tous travaillent, et chacun a raison. Dans l'autre, personne ne travaille, et chacun a raison aussi. Rien, dans le contrat, ne dit lequel arrivera.
+
+Ici, plus les autres travaillent, plus on est utile. C'est ce qui rend l'équipe intéressante, et c'est ce qui la rend fragile.
+
+::: {#def-en-croissant}
+## Utile grâce aux autres
+
+$N$ personnes identiques ont chacune deux efforts, travailler ou non, et travailler coûte $c > 0$. L'affaire réussit avec la chance $P(k)$ si $k$ personnes travaillent. Elles sont **utiles grâce aux autres** si $\Delta_k = P(k) - P(k - 1)$ augmente strictement avec $k$, avec $\Delta_1 > 0$.
+
+Un contrat promet à $j$ la prime $b_j$ en cas de succès, et rien sinon. Il est **sans mauvaise surprise** si le seul équilibre est que tous travaillent.
+:::
+
+::: {#thm-en-winter}
+## Payer différemment des gens identiques (d'après Winter)
+
+On suppose les personnes utiles grâce aux autres. On range les primes de la plus grande à la plus petite, $b_1 \ge b_2 \ge \dots \ge b_N$. Alors :
+
+1. si le contrat est sans mauvaise surprise, $b_k > \dfrac c{\Delta_k}$ pour tout $k$ ;
+2. dès que $b_k > \dfrac c{\Delta_k}$ pour tout $k$, il est sans mauvaise surprise.
+
+Le moins cher est donc aussi proche que l'on veut des primes $\frac c{\Delta_1} > \frac c{\Delta_2} > \dots > \frac c{\Delta_N}$, toutes différentes.
+:::
+
+::: {.proof}
+*1.* On raisonne par récurrence sur $k$. On suppose $b_1 > \frac c{\Delta_1}, \dots, b_{k-1} > \frac c{\Delta_{k-1}}$ (rien, si $k = 1$). Regardons la situation où seules les personnes $1, \dots, k - 1$ travaillent. Ce n'est pas un équilibre, puisque $k - 1 < N$ : quelqu'un gagne à changer.
+
+Ce n'est pas une de celles qui travaillent. La personne $j \le k - 1$ perdrait $\Delta_{k-1}\,b_j$ en s'arrêtant, et $\Delta_{k-1}\,b_j \ge \Delta_j\,b_j > c$, car $\Delta$ augmente. C'est donc une personne qui ne travaille pas : elle a une prime $b$ avec $\Delta_k\,b > c$. Or $b_k$ est la plus grande des primes restantes. Donc $b_k > \frac c{\Delta_k}$.
+
+*2.* La personne $1$ travaille quoi que fassent les autres : elle est utile d'au moins $\Delta_1$, et $\Delta_1\,b_1 > c$. La personne $2$ le sait ; avec la première au travail, elle est utile d'au moins $\Delta_2$ : elle travaille aussi. Et ainsi de suite jusqu'à la dernière. Il n'y a qu'un équilibre.
+:::
+
+La première est payée pour travailler **même si tous les autres dorment**. La dernière est payée pour travailler quand tous les autres sont déjà debout. Elles font le même travail, et réussissent aussi souvent. Ce que l'on paie à la première, c'est de rassurer les autres.
+
+::: {#exm-en-winter}
+## Trente, quinze, sept et demi
+
+Reprendre les trois personnes de l'@exm-en-trois-pareils. Quel est le contrat le moins cher sans mauvaise surprise ? Que coûterait un contrat **égal** sans mauvaise surprise ?
+:::
+
+**Résolution.** Les $\Delta_k$ sont $0{,}1$, $0{,}2$ et $0{,}4$. Les primes sont $30$, $15$ et $7{,}5$, à un centime près. Un contrat égal doit donner $30$ à chacune : la plus petite prime est la même que la plus grande.
+
+| Primes | Équilibres | Coût moyen |
+|:--|:--|--:|
+| $7{,}5$ à chacune | tous, ou personne | $18$ |
+| $30$, $15$, $7{,}5$ | tous | $42$ |
+| $30$ à chacune | tous | $72$ |
+
+**Résultat.** Se protéger de la mauvaise surprise coûte $24$ si l'on accepte l'inégalité, $54$ sinon (@fig-en-escalier).
+
+::: {#fig-en-escalier}
+
+```{=latex}
+\begin{tikzpicture}[x=1.7cm, y=0.115cm]
+  \draw[axe] (0,0) -- (4.2,0); \draw[axe] (0,0) -- (0,37) node[above, etiq] {prime}; \foreach \v in {10,20,30} {\draw (0,\v) -- (-0.05,\v); \node[etiq, anchor=east] at (-0.08,\v) {$\v$};}
+  \foreach \x/\v/\n/\t in {0.7/30/{30}/{la première},1.95/15/{15}/{la deuxième},3.2/7.5/{7{,}5}/{la troisième}} {\fill[grisA!10] (\x-0.42,0) rectangle (\x+0.42,30); \draw[grisA, dashed] (\x-0.42,0) rectangle (\x+0.42,30); \fill[violetA!50] (\x-0.42,0) rectangle (\x+0.42,\v); \draw (\x-0.42,0) rectangle (\x+0.42,\v); \node[etiq, anchor=south] at (\x,\v+0.3) {$\n$}; \node[etiq, anchor=north] at (\x,-1) {\t};}
+  \node[etiq, anchor=west, align=left, text width=62mm] at (4.4,25) {travaille, même si les autres dorment}; \node[etiq, anchor=west, align=left, text width=62mm] at (4.4,15) {travaille, si la première travaille}; \node[etiq, anchor=west, align=left, text width=62mm] at (4.4,6) {travaille, si les deux autres travaillent};
+\end{tikzpicture}
+```
+
+L'escalier des primes. En pointillé, ce que coûterait l'égalité.
+
+:::
+
+Ce résultat met mal à l'aise, et il le faut. Il ne dit pas que l'inégalité est juste. Il dit que quelqu'un qui cherche seulement à payer moins peut la choisir, sans aucune différence entre les gens. Qui sera la première ? Le modèle ne le sait pas. Dans la vie, on le sait trop souvent d'avance.
+
+Et ce n'est pas toujours nécessaire.
+
+::: {#prp-en-decroissant}
+## Quand les autres nous rendent moins utiles
+
+On suppose que $\Delta_k$ diminue quand $k$ augmente, et que $\Delta_N > 0$. Alors la prime égale $b = \frac c{\Delta_N}$, plus un centime, est sans mauvaise surprise, et aucun contrat où tous travaillent n'est moins cher, à ces centimes près.
+:::
+
+::: {.proof}
+Avec $b > \frac c{\Delta_N}$, chacun est utile d'au moins $\Delta_N$, quoi que fassent les autres : il travaille. Et si tous travaillent, chacun doit avoir $\Delta_N\,b_j \ge c$, quel que soit le contrat.
+:::
+
+Il y a aussi un moyen de garder l'égalité quand on s'aide les uns les autres : que l'on se **voie**.
+
+::: {#exm-en-tour}
+## L'un après l'autre
+
+Les trois personnes de l'@exm-en-trois-pareils travaillent maintenant l'une après l'autre. Chacune voit si les précédentes ont travaillé. La prime est de $7{,}5$ pour toutes. Que se passe-t-il ?
+:::
+
+**Résolution.** *La troisième* travaille si les deux premières ont travaillé ($0{,}4 \times 7{,}5 = 3$), et pas sinon. *La deuxième*, si la première a travaillé : en travaillant, elle entraîne la troisième, et a $0{,}8 \times 7{,}5 - 3 = 3$ ; en s'arrêtant, $0{,}2 \times 7{,}5 = 1{,}5$. Elle travaille. *La première* : si elle s'arrête, tout s'arrête, et elle a $0{,}75$ ; si elle travaille, tous suivent, et elle a $3$.
+
+**Résultat.** Tous travaillent, pour $18$, et il n'y a pas d'autre issue. Voir le travail du précédent vaut ici $24$. C'est peut-être pour cela que l'on commence une *tiwizi* tous ensemble, au même endroit, à la même heure.
+
+## S'aider {#sec-en-aide}
+
+Dans une équipe, chacun a souvent sa tâche. Et de temps en temps, il pourrait tenir l'échelle du voisin.
+
+::: {#prp-en-aide}
+## Une aide se paie à part
+
+Deux personnes ont chacune une tâche, qui réussit ou non. Bien travailler ajoute $\alpha$ à la chance de réussir **sa** tâche, et coûte $c$. Aider ajoute $\beta$ à la chance de **l'autre**, et coûte $c' > 0$. On paie à chacun $b$ si sa tâche réussit, et $h$ si celle de l'autre réussit. Alors chacun travaille si et seulement si $b \ge \frac c\alpha$, et aide si et seulement si $h \ge \frac{c'}\beta$.
+:::
+
+::: {.proof}
+Son travail ne change que sa propre chance, et lui rapporte $\alpha\,b$. Son aide ne change que celle de l'autre, et lui rapporte $\beta\,h$. Les deux choix sont séparés.
+:::
+
+Une prime sur sa seule tâche, si forte qu'elle soit, ne fait donc jamais tenir une échelle.
+
+::: {#exm-en-aide}
+## Tenir l'échelle
+
+Une tâche réussit avec la chance $0{,}3$ ; $0{,}3$ de plus si l'on travaille bien, pour une peine de $3$ ; $0{,}2$ de plus si l'autre aide, pour une peine de $1$. Une réussite vaut $R$. À partir de quel $R$ l'aide est-elle utile ? À partir de quel $R$ vaut-il la peine de la payer ?
+:::
+
+**Résolution.** *Utile* : $0{,}2\,R \ge 1$, donc $R \ge 5$. *La payer* : $b = 10$ et $h = 5$. Sans aide, une tâche coûte $0{,}6 \times 10 = 6$. Avec, $0{,}8 \times (10 + 5) = 12$. Il faut $0{,}2\,R \ge 6$, donc $R \ge 30$.
+
+**Résultat.** Entre $5$ et $30$, on laisse chacun chez soi, alors qu'un coup de main serait utile à tous. L'aide ne coûte que $1$. Mais pour l'obtenir, il faut payer quelqu'un d'un succès qu'il aurait vu de toute façon plus d'une fois sur deux.
+
+On peut faire mieux, si l'on ose tout lier.
+
+::: {#exm-en-lier}
+## Réussir à deux
+
+On ne paie plus que si **les deux** tâches réussissent : une prime $B$ à chacun. Quel $B$ faut-il pour que chacun travaille et aide ? Combien cela coûte-t-il ? Quel est le danger ?
+:::
+
+**Résolution.** Les deux tâches réussissent avec la chance $0{,}8 \times 0{,}8 = 0{,}64$. *Ne pas travailler* : $0{,}5 \times 0{,}8 = 0{,}40$, donc $0{,}24\,B \ge 3$, et $B \ge 12{,}5$. *Ne pas aider* : $0{,}8 \times 0{,}6 = 0{,}48$, donc $B \ge 6{,}25$. *Ni l'un ni l'autre* : $0{,}5 \times 0{,}6 = 0{,}30$, donc $0{,}34\,B \ge 4$, et $B \ge 11{,}8$. On prend $12{,}5$, qui coûte $0{,}64 \times 12{,}5 = 8$ par personne.
+
+**Résultat.** $8$ au lieu de $12$ : l'aide devient intéressante dès $R = 10$, puisque $0{,}2\,R \ge 8 - 6$. *Le danger* : si l'autre ne fait rien, travailler ne rapporte que $0{,}3 \times 0{,}3 \times 12{,}5 = 1{,}1$, moins que $3$. Ne rien faire est aussi un équilibre. On retrouve la section précédente. Ce qui lie les gens les rend plus forts, et tous en même temps.
+
+Itoh montre, dans un cadre plus général, qu'il n'y a pas de demi-mesure : on veut ou bien que chacun reste à sa place, ou bien que l'on s'aide beaucoup [@Itoh1991].
+
+## Se regarder {#sec-en-regard}
+
+Le garçon derrière l'arbre n'a rien perdu. Mais si sa tante l'avait vu ?
+
+::: {#def-en-pression}
+## Pression
+
+Dans l'équipe de la @prp-en-nieme, on attend de chacun un effort $\bar a$. Celui qui fait $a < \bar a$ subit une gêne $\gamma\,(\bar a - a)$, où $\gamma \ge 0$ est la force du regard des autres. Cette gêne n'enrichit personne.
+:::
+
+::: {#prp-en-pression}
+## Le regard des autres (dans l'esprit de Kandel et Lazear)
+
+On suppose $\bar a \ge \frac\theta N$.
+
+1. Si $\bar a \le \frac\theta N + \gamma$, chacun fait $\bar a$, et personne ne subit de gêne.
+2. Si $\bar a > \frac\theta N + \gamma$, chacun fait $\frac\theta N + \gamma$, et subit une gêne positive.
+
+L'attente qui donne le plus grand gain à l'équipe est $\bar a = \min\bigl(\theta, \frac\theta N + \gamma\bigr)$.
+:::
+
+::: {.proof}
+Sous $\bar a$, un effort de plus rapporte $\frac\theta N + \gamma$, et coûte $a$. On augmente l'effort jusqu'à $\frac\theta N + \gamma$, ou jusqu'à $\bar a$ si on l'atteint avant ; au-delà de $\bar a$, il ne rapporte plus que $\frac\theta N$, et l'on s'arrête. D'où 1 et 2. *Le gain* par personne est $\theta\,a - \frac{a^2}2$ moins la gêne. Dans le cas 1, il augmente avec $\bar a$ tant que $\bar a \le \theta$. Dans le cas 2, l'effort ne change plus, et la gêne augmente avec $\bar a$.
+:::
+
+::: {#exm-en-cinq}
+## Cinq personnes, trois attentes
+
+$\theta = 20$, $N = 5$ et $\gamma = 6$. Comparer le gain par personne sans aucune attente, avec une attente de $10$, puis de $20$.
+:::
+
+**Résolution.** *Sans attente* : effort $4$, gain $80 - 8 = 72$. *Attente de $10$* : $\frac{20}5 + 6 = 10$, tout juste ; gain $200 - 50 = 150$. *Attente de $20$* : effort $10$, gêne $6 \times 10 = 60$ ; gain $90$.
+
+**Résultat.** Une attente raisonnable double le gain, et personne n'a honte. Une attente idéale fait travailler autant, et rend tout le monde malheureux. (Si l'on voyait tout, le gain serait de $200$.)
+
+La force du regard dépend du nombre. À cinq, on voit tout le monde. À cinquante, il y a toujours un arbre. C'est une raison de plus de rester petit : le partage donne $\frac\theta N$, et $\gamma$ diminue aussi avec $N$.
+
+::: {#fig-en-choix}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=grisA, text width=54mm] (a) {Je paie une équipe sur son résultat commun};
+  \node[decision, below=of a, text width=40mm] (b) {Peut-on la couper en petites équipes ?};
+  \node[boite=vertA, text width=46mm, right=of b] (c) {\textbf{Oui} : le faire d'abord. Partager, et se voir};
+  \node[decision, below=of b, text width=40mm] (d) {Chacun est-il plus utile quand les autres travaillent ?};
+  \node[boite=bleuA, text width=46mm, right=of d] (e) {\textbf{Non} : la même prime pour tous suffit};
+  \node[decision, below=of d, text width=40mm] (f) {Peuvent-ils se voir travailler ?};
+  \node[boite=vertA, text width=46mm, right=of f] (g) {\textbf{Oui} : la même prime, et un ordre connu de tous};
+  \node[boite=violetA, text width=54mm, below=of f] (h) {\textbf{Non} : primes inégales, ou beaucoup d'argent. Le dire, et s'en expliquer};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (b) -- node[right, etiq] {non} (d); \draw[fleche] (d) -- (e); \draw[fleche] (d) -- node[right, etiq] {oui} (f); \draw[fleche] (f) -- (g); \draw[fleche] (f) -- (h);
+\end{tikzpicture}
+```
+
+Organigramme : quelle prime d'équipe ? Il range les exemples des trois dernières sections. Ce n'est pas un théorème.
+
+:::
+
+Il manque un acteur à cette section : le samedi suivant. On travaille aussi aujourd'hui pour que les autres viennent demain. Ce sera le chapitre 10.
+
+## Regards et données {#sec-en-regards}
+
+::: {.donnees titre="Des parts égales, écrites dans la loi"}
+La loi algérienne n° 87-19 du 8 décembre 1987 partage de grandes fermes d'État entre des groupes de travailleurs [@Benbarkat2011]. Ce sont les exploitations agricoles collectives. La terre doit y être travaillée **en commun**, avec des parts **égales**. Travailler seul est l'exception.
+
+Que s'est-il passé ? À Mouzaïa, dans la Mitidja, Amar Imache enquête en 2005 auprès de $182$ de ces fermes [@Imache2008]. Dans $73\,\%$ des cas, les membres se sont déjà partagé la terre, sans le dire. Faouzi Bouchaib et Anne-Marie Jouve décrivent un morcellement qui s'est répandu très vite, malgré l'interdiction [@BouchaibJouve2010]. Dans le Bas-Chéliff, Hichem Amichi note que l'absence de certains aux périodes de travail est à l'origine de conflits, et que l'on finit par diviser en parts égales [@Amichi2008].
+
+**Lecture.** C'est la @prp-en-nieme, à l'échelle d'un pays. Avec des parts égales et un travail que l'on ne mesure pas, chacun préfère un petit champ dont il garde tout. La @prp-en-rester ajoute que de petits groupes peuvent survivre, si un puits ou un tracteur les lie. **Prudence.** Ce n'est pas la seule explication. Bouchaib et Jouve insistent sur un passage brutal d'un système à l'autre, sans préparation. Le crédit, l'eau et les héritages comptent aussi. Nous avons lu des résumés et des extraits, non la thèse ni les articles entiers.
+:::
+
+::: {#fig-en-mouzaia}
+
+```{=latex}
+\begin{tikzpicture}[x=0.105cm, y=0.85cm]
+  \fill[orangeA!55] (0,0) rectangle (73,0.7); \fill[vertA!45] (73,0) rectangle (100,0.7); \draw (0,0) rectangle (100,0.7); \draw (73,0) -- (73,0.7);
+  \node[etiq] at (36.5,0.35) {terre partagée entre les membres : $73\,\%$}; \node[etiq] at (86.5,0.35) {les autres : $27\,\%$};
+\end{tikzpicture}
+```
+
+Les exploitations agricoles collectives de Mouzaïa. Source : enquête d'Imache sur $182$ fermes, citée par Bouchaib et Jouve.
+
+:::
+
+::: {.donnees titre="Tiwizi"}
+Le Centre de recherche berbère décrit la *tiwizi* comme une entraide où les villageois passent, à tour de rôle, d'un champ à l'autre, pour les travaux qui demandent beaucoup de bras, et d'abord la cueillette des olives [@CRBTiwizi]. On y chante en chœur, et les chants font dialoguer le maître du champ et ceux qui l'aident. La même page dit que l'usage est devenu rare. Un dictionnaire de noms de famille de la vallée de la Soummam, publié par le Haut-Commissariat à l'amazighité précise le mot : une aide gratuite, **à charge de retour** [@HCATidjet].
+
+**Lecture.** Il n'y a ni prime, ni partage. Il y a trois choses que ce chapitre a rencontrées : un petit groupe, des gens qui se voient, un rythme commun. Et une quatrième, qu'il n'a pas : le retour. **Prudence.** Nous lisons des notices, non une enquête. Elles décrivent une règle, et ne disent pas qui restait derrière l'arbre.
+:::
+
+::: {.donnees titre="L'usine où l'équipe marche"}
+Une usine américaine de vêtements payait chaque ouvrière à la pièce. En trois ans, elle passe à des équipes payées sur leur production commune. Barton Hamilton, Jack Nickerson et Hideo Owan suivent les chiffres [@HamiltonEtAl2003]. La production par personne **augmente** de $14\,\%$ en moyenne. Les plus rapides rejoignent les équipes les premières, et beaucoup d'entre elles y perdent de l'argent. Les équipes de niveaux mélangés produisent davantage.
+
+**Lecture.** Notre première section prédisait le contraire. Il faut donc que l'équipe ait apporté autre chose : s'aider, apprendre l'une de l'autre, ou simplement y être mieux. Une ouvrière qui accepte de gagner moins pour ne pas travailler seule n'a pas de place dans nos modèles. **Prudence.** Une seule usine, et l'on y entrait d'abord par choix. L'effet diminue quand les dernières arrivent. Nous avons lu le résumé.
+:::
+
+::: {.donnees titre="Au magasin"}
+**Des primes tirées au sort.** Guido Friebel et ses coauteurs étudient une chaîne de $193$ magasins [@FriebelEtAl2017]. Dans une partie d'entre eux, tirés au sort, l'équipe de vente reçoit une prime commune. Les ventes augmentent de $3\,\%$, et chaque dollar de prime rapporte $3{,}80$ dollars de ventes. Les auteurs pensent que les vendeurs se rendent utiles les uns aux autres. Ils trouvent peu de signes d'une pression entre collègues.
+
+**Des caissières qui se voient.** Alexandre Mas et Enrico Moretti observent les caisses d'une chaîne de supermarchés [@MasMoretti2009]. Quand une collègue rapide prend son poste, les autres accélèrent. Mais seulement celles **qu'elle voit**, et non celles qui la voient.
+
+**Lecture.** Les deux études ne disent pas la même chose de la pression. La seconde donne une image exacte de notre $\gamma$ : ce n'est pas l'exemple qui pousse, c'est le regard. **Prudence.** Nous avons lu les deux résumés.
+:::
+
+::: {.portrait nom="Eyal Winter" dates="né en 1959" lieux="Jérusalem, Lancaster" initiales="EW" image="images/portraits/winter.jpg" index="Winter, Eyal"}
+**Des jeux et des émotions.** Né à Jérusalem, il y soutient une thèse de théorie des jeux à l'Université hébraïque, où il enseigne ensuite. Il y dirige le département d'économie, puis le centre d'étude de la rationalité. Il enseigne aussi à Lancaster, en Angleterre. Il a reçu le prix de recherche Humboldt. Ses sujets vont des votes aux salaires. Un de ses livres défend l'idée que nos émotions sont plus raisonnables qu'on ne le croit.
+
+**Lien avec le chapitre.** Son article de 2004 pose une question que l'on préfère éviter : et si l'inégalité ne venait d'aucune différence ? Le @thm-en-winter en donne le cas principal.
+
+::: {.plusloin}
+@Winter2004 ; notices de l'Université hébraïque [@WinterHUJI] et du Wissenschaftskolleg de Berlin [@WinterWiko].
+:::
+:::
+
+::: {.portrait nom="Armen Alchian" dates="1914 – 2013" lieux="Fresno, Stanford, Los Angeles" initiales="AA" image="images/portraits/alchian.jpg" index="Alchian, Armen"}
+**Peu d'articles, beaucoup de lecteurs.** Né à Fresno, en Californie, dans une famille arménienne, il étudie à Stanford et y soutient sa thèse pendant la guerre. Il arrive à l'université de Californie à Los Angeles en 1946, et y reste toute sa vie. Il travaille aussi longtemps pour la RAND. Un collègue garde le souvenir de cours provocants, et parfois terrifiants.
+
+**Lien avec le chapitre.** Avec Harold Demsetz, il part de deux hommes qui chargent ensemble un camion. Qui a porté quoi ? Leur réponse est un surveillant, qui garde ce qui reste : ainsi, il a envie de bien surveiller. Holmström répondra autrement dix ans plus tard.
+
+::: {.plusloin}
+@AlchianDemsetz1972 ; notices de l'université de Californie [@AlchianUCLA; @AlchianRiley].
+:::
+:::
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Ils se connaissent.** Nos équipes sont faites de gens qui ne se parlent pas, ou seulement pour tricher. Les vraies équipes s'expliquent, se fâchent, se remplacent quand l'une est malade.
+
+**On apprend des autres.** L'usine de vêtements le montre. Un modèle où chacun sait déjà tout ne peut pas le voir.
+
+**L'inégalité a un prix.** Le @thm-en-winter suppose que la troisième accepte $7{,}5$ en sachant que la première a $30$. Beaucoup refuseraient, ou travailleraient moins bien. Le moins cher sur le papier ne l'est pas toujours dans l'atelier.
+
+**Le résultat commun est peut-être ce que l'on voulait.** On n'organise pas une *tiwizi* seulement pour cueillir des olives.
+:::
+
+## Sur ordinateur {#sec-en-numerique}
+
+### Tous les équilibres, et le moins cher
+
+À la main, on a trouvé deux équilibres, puis un seul (@exm-en-winter). Le programme essaie toutes les situations. Pour trois personnes, il y en a huit.
+
+```{r}
+#| label: en-equilibres
+P <- c(.1, .2, .4, .8); peine <- 3        # chances selon le nombre
+equilibres <- function(b) {
+  S <- expand.grid(rep(list(0:1), length(b)))
+  bon <- apply(S, 1, function(a) {
+    k <- sum(a)
+    all(ifelse(a == 1,
+               (P[k + 1] - P[pmax(k, 1)]) * b >= peine - 1e-9,
+               (P[pmin(k + 2, 4)] - P[k + 1]) * b <= peine + 1e-9))
+  })
+  unname(rowSums(S[bon, , drop = FALSE])) # combien y travaillent
+}
+equilibres(rep(7.5, 3))                   # attendu : 0 3
+equilibres(c(30, 15, 7.5) + .01)          # attendu : 3
+equilibres(c(15, 15, 15) + .01)           # attendu : 0 3
+
+# chercher le moins cher parmi beaucoup de contrats
+g <- seq(2.5, 40, 2.5) + .01
+C <- expand.grid(g, g, g); C <- C[C[, 1] >= C[, 2] & C[, 2] >= C[, 3], ]
+seul <- apply(C, 1, function(b) identical(equilibres(b), 3))
+bon <- C[seul, ]
+moins <- unlist(bon[which.min(rowSums(bon)), ])
+round(unname(moins), 1)                           # attendu : 30 15 7.5
+round(P[4] * min(rowSums(bon)))                   # attendu : 42
+```
+
+### Existe-t-il un partage complet ?
+
+L'@eq-en-systeme est un système linéaire. On demande à l'ordinateur une solution, d'abord avec des sommes de signe quelconque, puis sans que personne ne paie de sa poche.
+
+```{python}
+#| label: en-partage
+import numpy as np
+from scipy.optimize import linprog
+
+def partage(traces, peines, x, poche=True):
+    N, n = len(traces), len(x)
+    A = np.zeros((N, N * n))
+    for j in range(N):                     # chacun travaille
+        A[j, j * n:(j + 1) * n] = -np.array(traces[j])
+    rien_ne_se_perd = np.tile(np.eye(n), N)
+    s = linprog(np.zeros(N * n), A_ub=A, b_ub=-np.array(peines),
+                A_eq=rien_ne_se_perd, b_eq=x,
+                bounds=(None, None) if poche else (0, None))
+    return s.status == 0
+
+akli, meziane = [.4, -.4, 0], [.4, 0, -.4]
+print(partage([[.4, -.4]] * 2, [10, 10], [60, 20]))    # False
+print(partage([akli, meziane], [10, 10], [60, 20, 20],
+              poche=False))                            # True
+print(partage([akli, akli, meziane], [10] * 3,
+              [90, 30, 30], poche=False))              # True
+
+for x_, d in (([60, 20, 20], .4), ([60, 20, 20], .3)):
+    t = [[d, -d, 0], [d, 0, -d]]
+    print([bool(partage(t, [10, 10], x_, poche=q))
+           for q in (True, False)])
+# [True, True] puis [True, False]
+```
+
+**Ce que montrent les nombres.** Le programme ne trouve pas de contrat moins cher que $30$, $15$ et $7{,}5$. Il confirme aussi les deux corollaires. La dernière ligne ajoute une nuance : quand le mauvais travail se voit moins ($0{,}3$ au lieu de $0{,}4$), un partage complet existe encore, mais quelqu'un doit parfois payer de sa poche. C'est l'@exr-en-05.
+
+## Synthèse {#sec-en-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Un $N$-ième chacun** : l'équipe garde $\frac2N - \frac1{N^2}$ du gain possible. Une grande équipe gagne moins que deux personnes seules.
+- **Rester ensemble** demande un avantage qui grandit avec le nombre.
+- **Une trace** : ce que le mauvais travail de quelqu'un change aux chances.
+- **Tout se partager** est possible dès que deux personnes laissent des traces différentes. On ne cherche pas le coupable : on paie celui qui n'y est pour rien.
+- **Si rien ne les distingue**, il faut que toutes les peines tiennent dans ce que rapporte un seul bon travail.
+- **Sinon, il faut perdre** quand c'est raté. Celui qui encaisse souhaite alors l'échec, et l'équipe veut en reparler.
+- **Deux équilibres** : tous, ou personne. Le contrat le moins cher qui écarte le second paie différemment des gens identiques. Se voir travailler l'évite.
+- **Aider se paie** sur la réussite de l'autre.
+- **Le regard des autres** ne coûte rien si l'attente est raisonnable.
+:::
+
+La @fig-en-demonstrations montre l'ordre des démonstrations, et le @tbl-en-methodes rassemble les méthodes.
+
+::: {#fig-en-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Farkas}\\ (\textit{Mathématiques 3})};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Quand peut-on}\\ tout se partager ?};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Rien ne les distingue}\\ / deux traces};
+  \node[boite=grisA, text width=37mm, below=of a1] (a2) {\textbf{Un $N$-ième}\\ chacun};
+  \node[boite=bleuA, text width=37mm, below=of b1] (b2) {\textbf{Rester ensemble},\\ ou couper};
+  \node[boite=bleuA, text width=37mm, below=of c1] (c2) {\textbf{Le regard}\\ des autres};
+  \node[boite=grisA, text width=37mm, below=of a2] (a3) {\textbf{Ce n'est pas}\\ un équilibre};
+  \node[boite=violetA, text width=37mm, below=of b2] (b3) {\textbf{Payer différemment}\\ des gens identiques};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b2); \draw[fleche] (a2) to[bend right=16] (c2); \draw[fleche] (a3) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. « Ce qu'il faut perdre », « une aide se paie à part » et le cas des primes égales se démontrent directement.
+
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Que garde l'équipe ? | $\frac2N - \frac1{N^2}$ (@exm-en-nieme) | une ligne |
+| Peut-on tout se partager ? | Comparer les traces (@exm-en-maison, @exm-en-trois) | `partage()` |
+| Combien faut-il perdre ? | Additionner les $\frac{\kappa_j}{d_j}$ (@exm-en-amende) | une soustraction |
+| Quels sont les équilibres ? | Se demander qui changerait (@exm-en-trois-pareils) | `equilibres()` |
+| Quelles primes, sans mauvaise surprise ? | $\frac c{\Delta_k}$ (@exm-en-winter) | une recherche |
+| Faut-il payer l'aide ? | Comparer les coûts par tâche (@exm-en-aide) | une soustraction |
+| Quelle attente ? | $\frac\theta N + \gamma$ (@exm-en-cinq) | une ligne |
+
+: Méthodes du chapitre {#tbl-en-methodes}
+
+::: {.passerelles}
+- **Chapitre 1.** Farkas, et ce que l'on peut obtenir d'une seule personne.
+- ***Microéconomie avancée*, chapitre 12.** L'équipe à effort continu ; la somme versée à une œuvre.
+- ***Théorie des jeux*, chapitre 2.** Le plus lent de l'équipe ; plusieurs équilibres.
+- **Chapitre 5.** Se comparer : quand on voit chacun, faut-il payer le rang ?
+- **Chapitre 9.** Ne plus pouvoir changer : l'équipe qui veut en reparler.
+- **Chapitre 10.** La parole donnée : aujourd'hui chez toi, demain chez moi.
+:::
+
+**Retour au problème.** *Comment payer une équipe, quand on ne voit que ce qu'elle a fait ensemble ?* D'abord, la garder petite. Ensuite, regarder autre chose que le tas : non pour trouver qui a dormi, mais pour savoir qui n'a pas dormi. Si l'on ne peut rien voir, accepter de perdre un peu, ou de payer sans égalité, et savoir ce que l'on fait. Dans le champ de Na Ouiza, on n'a rien fait de tout cela. À une heure, quelqu'un a crié le nom du garçon, sans le chercher, juste pour qu'il tienne le bout de la bâche. Il s'est levé. Il a couru.
+
+## Questions de compréhension {#sec-en-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une équipe plus grande produit toujours plus. »
+
+*Réponse.* Faux, dans la @prp-en-nieme : elle produit $\theta^2$, quel que soit $N$. Seule la peine diminue un peu, et chacun reçoit de moins en moins.
+
+**Question 2.** « Pour bien partager, il faut découvrir le coupable. »
+
+*Réponse.* Faux. Il suffit de savoir que l'un des membres n'y est pour rien (@cor-en-deux).
+
+**Question 3.** « Une amende collective est toujours injuste, donc toujours inefficace. »
+
+*Réponse.* Elle peut être efficace (@exm-en-amende) ; elle frappe pourtant aussi celui qui a bien travaillé. Ce sont deux questions différentes.
+
+**Question 4.** « Si tous travaillent à l'équilibre, le contrat est bon. »
+
+*Réponse.* Pas forcément : il peut y avoir un autre équilibre, où personne ne travaille (@exm-en-trois-pareils).
+
+**Question 5.** « Des salaires différents prouvent que les gens sont différents. »
+
+*Réponse.* Faux. Le @thm-en-winter donne des salaires différents à des gens identiques. Il ne prouve pas non plus que ce soit la raison des différences que l'on observe.
+
+**Question 6.** « Une grosse prime individuelle favorise l'entraide. »
+
+*Réponse.* Faux. Elle ne paie pas l'aide (@prp-en-aide).
+
+## Exercices corrigés {#sec-en-exercices}
+
+Tous les nombres sont fictifs, sauf mention d'une source. « La maison » est celle de l'@exm-en-maison. « Le champ » est l'équipe de la @prp-en-nieme, avec $\theta = 20$.
+
+### Le tas
+
+::: {#exr-en-01}
+## Un tiers
+
+À partir de combien de personnes une équipe à parts égales garde-t-elle moins d'un tiers du gain possible ?
+:::
+
+**Solution.** À cinq, $36\,\%$ ; à six, $\frac13 - \frac1{36} = 30{,}6\,\%$. À partir de six.
+
+::: {#exr-en-02}
+## Des parts inégales
+
+Dans le champ, deux personnes reçoivent les parts $\sigma$ et $1 - \sigma$. Calculer le gain total. Quelle part est la meilleure ? Que se passe-t-il si l'on donne tout à l'une ?
+:::
+
+**Solution.** Les efforts sont $\theta\,\sigma$ et $\theta\,(1 - \sigma)$. Le gain est $\theta^2\bigl(1 - \frac{\sigma^2 + (1 - \sigma)^2}2\bigr)$. Il est le plus grand quand $\sigma^2 + (1 - \sigma)^2$ est le plus petit, donc à $\sigma = \frac12$ : $0{,}75 \times 400 = 300$. Si tout va à l'une, $200$ : l'autre ne fait rien.
+
+::: {#exr-en-03}
+## Combien de voisins ?
+
+Un puits commun augmente de moitié ce que rapporte chaque effort. Combien de voisins peuvent rester associés à parts égales ? Que faudrait-il pour vingt ?
+:::
+
+**Solution.** Il faut $\frac N{\sqrt{2N - 1}} \le 1{,}5$. À trois, $1{,}34$ ; à quatre, $\frac4{\sqrt7} = 1{,}51$. Trois, de justesse. Pour vingt : $\frac{20}{\sqrt{39}} = 3{,}2$. Il faudrait plus que tripler ce que rapporte un effort.
+
+::: {#exr-en-04}
+## Des peines qui montent plus vite
+
+L'effort coûte $\frac{a^3}3$ au lieu de $\frac{a^2}2$. Quelle fraction du gain possible garde une équipe de $N$ personnes à parts égales ? Comparer pour $N = 5$.
+:::
+
+**Solution.** Chacun fait $a = \sqrt{\theta / N}$, au lieu de $\sqrt\theta$. Le gain par personne est $\theta\,a - \frac{a^3}3 = \theta^{3/2}\bigl(N^{-1/2} - \frac13 N^{-3/2}\bigr)$, au lieu de $\frac23\,\theta^{3/2}$. La fraction est $\frac{3N - 1}{2\,N^{3/2}}$. À cinq : $\frac{14}{22{,}4} = 63\,\%$, au lieu de $36\,\%$. Quand la peine monte vite, on travaille à peu près autant quelle que soit la récompense, et l'équipe souffre moins.
+
+### Partager
+
+::: {#exr-en-05}
+## De sa poche
+
+Dans la maison, le mauvais travail se voit moins : il fait passer la chance d'une bonne maison de $0{,}8$ à $0{,}5$, et celle du défaut correspondant de $0{,}1$ à $0{,}4$. Existe-t-il un partage complet ? Peut-il ne demander d'argent à personne ?
+:::
+
+**Solution.** Les traces sont différentes : il en existe un (@cor-en-deux). Chacun doit perdre au moins $\frac{10}{0{,}3} = 33{,}3$ quand son propre défaut apparaît. Si personne ne paie, chacun doit donc recevoir au moins $33{,}3$ pour une bonne maison : $66{,}7$ en tout, plus que $60$. Non. Avec $30$ chacun, le fautif verse $3{,}3$, et l'autre reçoit $23{,}3$.
+
+::: {#exr-en-06}
+## Vérifier un partage
+
+Dans l'@exm-en-trois, vérifier que les trois personnes travaillent, et que rien ne se perd.
+:::
+
+**Solution.** *Sommes* : $90$ ; $5 + 5 + 20 = 30$ ; $12{,}5 + 12{,}5 + 5 = 30$. *Un maçon* qui travaille mal échange $0{,}4$ de chance d'avoir $30$ contre $0{,}4$ d'avoir $5$ : il perd $10$, sa peine. *Le couvreur* : $30$ contre $5$ aussi. Chacun est juste au bord ; en pratique, on laisserait une marge.
+
+::: {#exr-en-07}
+## Des traces proportionnelles
+
+L'affaire vaut $40$ de plus si elle réussit. Le mauvais travail de Dahbia fait perdre $0{,}2$ de chance, et lui épargne $5$ ; celui de Lounis, $0{,}4$, et $8$. On ne voit que la réussite. Un partage complet convient-il ?
+:::
+
+**Solution.** Il faut un écart de $\frac5{0{,}2} = 25$ pour elle, et de $\frac8{0{,}4} = 20$ pour lui : $45$ en tout, plus que $40$. Non. *Avec le théorème* : les poids $y = (2, 1)$ donnent la même trace ; $2 \times 5 + 8 = 18$, et la trace vaut $0{,}4 \times 40 = 16$. Dix-huit dépasse seize.
+
+::: {#exr-en-08}
+## Un témoin
+
+On ne voit que « bonne » ou « mauvaise », mais un passant dit parfois quelque chose. Si Akli a mal travaillé, il dit « Akli » avec la chance $0{,}3$, et ne dit rien sinon. Il ne parle jamais à tort, et ne parle jamais de Meziane. Un partage complet existe-t-il ?
+:::
+
+**Solution.** Il y a maintenant plus de résultats : la maison, et ce que dit le passant. La trace d'Akli contient « Akli », celle de Meziane non. Elles ne sont pas proportionnelles : oui, quelles que soient les peines. *Par exemple*, on promet à Meziane une grosse somme, versée par Akli, si le passant dit « Akli ». Cela règle Akli, à qui l'on peut laisser un petit écart sur la maison. Le reste de l'écart, au moins $25$, va à Meziane. Un seul des deux est observé, et les deux travaillent.
+
+### Perdre
+
+::: {#exr-en-09}
+## Plus de peine
+
+Dans la maison, avec « bonne » ou « mauvaise » seulement, la peine est de $12$. Combien faut-il perdre ? Et si elle est de $13$ ?
+:::
+
+**Solution.** $g = \frac{24}{0{,}4} = 60$ : on perd $20$ en cas d'échec, c'est-à-dire tout, soit $4$ en moyenne. Avec $13$ : $g = 65$, et il faudrait perdre $25$, alors qu'il n'y a que $20$. Les deux hommes doivent verser $5$ de leur poche. Et l'effort est encore utile : il rapporte $16$.
+
+::: {#exr-en-10}
+## Résister à la visite
+
+Dans l'@exm-en-tiers, on donne $30$ et $30$ si la maison est bonne, et rien sinon ; les $20$ vont au patron. Combien Meziane perd-il à bâcler ? Combien le patron y gagne-t-il ? La visite aura-t-elle lieu ?
+:::
+
+**Solution.** Meziane perd $0{,}4 \times 30 - 10 = 2$. Le patron gagne $0{,}4 \times 20 = 8$. Oui : ils s'entendent pour n'importe quelle somme entre $2$ et $8$. Augmenter l'amende rend l'effort plus sûr, et l'échec plus tentant.
+
+::: {#exr-en-11}
+## Un surveillant, ou une perte
+
+Pour $3$, on peut faire venir quelqu'un qui dit d'où vient le défaut. Vaut-il mieux le payer, ou accepter la perte de l'@exm-en-amende ? Et si la peine est de $12$ ?
+:::
+
+**Solution.** Avec une peine de $10$, la perte moyenne est de $2$ : on s'en passe. Avec $12$, elle est de $4$ : on le fait venir. Avec lui, le partage $30$, $30$ convient encore, puisque $0{,}4 \times 30 = 12$.
+
+::: {#exr-en-12}
+## La perte a aussi deux équilibres
+
+Avec le partage de l'@exr-en-10, on suppose que la maison est bonne avec la chance $0{,}1$ si aucun ne travaille bien. Ne rien faire est-il un équilibre ? Trouver un partage qui l'évite, avec au plus $60$ à distribuer.
+:::
+
+**Solution.** Si l'autre travaille mal, bien travailler ajoute $0{,}3$ : $0{,}3 \times 30 = 9 < 10$. Oui, c'en est un. D'après le @thm-en-winter, il faut un écart de plus de $\frac{10}{0{,}3} = 33{,}3$ pour l'un et de $25$ pour l'autre : $58{,}4$, à peine moins que $60$. C'est possible, à condition de ne pas être égal.
+
+### Tous, ou personne
+
+::: {#exr-en-13}
+## Deux personnes
+
+Deux personnes identiques, une peine de $4$, et des chances de $0{,}2$, $0{,}4$ et $0{,}8$. Calculer les trois contrats de l'@exm-en-winter, et leur coût.
+:::
+
+**Solution.** $\Delta = (0{,}2 ; 0{,}4)$. *Avec risque de mauvaise surprise* : $10$ chacune, soit $16$. *Sans, inégal* : $20$ et $10$, soit $24$. *Sans, égal* : $20$ chacune, soit $32$.
+
+::: {#exr-en-14}
+## Quand on se gêne
+
+Même exercice, avec des chances de $0{,}2$, $0{,}6$ et $0{,}8$.
+:::
+
+**Solution.** $\Delta = (0{,}4 ; 0{,}2)$ diminue. La prime $20$, plus un centime, est égale et sans mauvaise surprise (@prp-en-decroissant). Elle coûte $32$. Il n'y a rien à gagner à payer différemment : si l'une n'avait que $10$, elle s'arrêterait dès que l'autre travaille.
+
+::: {#exr-en-15}
+## Encore moins cher, l'un après l'autre
+
+Dans l'@exm-en-tour, on peut payer des primes différentes. Trouver la plus petite prime pour chaque personne. Laquelle est payée le moins ? Comparer à l'escalier de la @fig-en-escalier.
+:::
+
+**Solution.** *La troisième* : $0{,}4\,b \ge 3$, donc $7{,}5$. *La deuxième* : elle compare $0{,}8$ et $0{,}2$, donc $0{,}6\,b \ge 3$, et $b = 5$. *La première* : $0{,}7\,b \ge 3$, donc $4{,}3$. Total : $0{,}8 \times 16{,}8 = 13{,}4$. L'ordre est renversé : celle qui commence est payée le moins, parce que tout dépend d'elle, et qu'elle le voit.
+
+::: {#exr-en-16}
+## L'équilibre qui hésite
+
+Dans l'@exr-en-13, on paie $15$ à chacune. Trouver les trois équilibres, dont un où chacune travaille au hasard. Qu'arrive-t-il si l'on croit que l'autre travaille une fois sur deux ?
+:::
+
+**Solution.** *Personne* : $0{,}2 \times 15 = 3 < 4$, oui. *Toutes* : $0{,}4 \times 15 = 6 \ge 4$, oui. *Au hasard* : si l'autre travaille avec la chance $\tau$, être utile de $0{,}2 + 0{,}2\,\tau$ doit valoir $\frac4{15} = 0{,}267$, donc $\tau = \frac13$. Si l'on croit à une fois sur deux, on travaille. Avec $15$, il suffit d'un peu de confiance ; avec $10$, il en faut une totale.
+
+::: {#exr-en-17}
+## Qui commence ?
+
+Dans l'@exr-en-13, la peine est de $3$ pour l'une et de $6$ pour l'autre. À qui donner la grande prime ?
+:::
+
+**Solution.** Si celle de peine $3$ est la première : $\frac3{0{,}2} + \frac6{0{,}4} = 30$. Dans l'autre ordre : $\frac6{0{,}2} + \frac3{0{,}4} = 37{,}5$. On rassure par celle à qui cela coûte le moins. En général, on range par peine croissante.
+
+### Aider, regarder
+
+::: {#exr-en-18}
+## Une aide plus dure
+
+Dans l'@exm-en-aide, aider coûte $2$. À partir de quel $R$ l'aide est-elle utile ? À partir de quel $R$ la paie-t-on, avec les primes $b$ et $h$ ?
+:::
+
+**Solution.** Utile : $R \ge 10$. $h = \frac2{0{,}2} = 10$ ; une tâche coûte $0{,}8 \times 20 = 16$, soit $10$ de plus que sans aide : $R \ge 50$.
+
+::: {#exr-en-19}
+## La prime qui empêche d'aider
+
+On paie $b$ à celui qui réussit quand l'autre **échoue**. Montrer que l'on ne s'aide jamais, et que l'on a même intérêt à gêner l'autre.
+:::
+
+**Solution.** On touche $b$ avec la chance « je réussis » fois « il échoue ». Aider diminue la seconde : on y perd, même si l'aide ne coûtait rien. Gêner l'augmente. Le chapitre 5 étudie ce genre de prime, et ce danger.
+
+::: {#exr-en-20}
+## Une attente de trop
+
+Dans le champ, à quatre, avec $\gamma = 5$. Quel effort peut-on attendre sans gêne ? Quel est le gain par personne ? Et si l'on attend $15$ ?
+:::
+
+**Solution.** $\frac{20}4 + 5 = 10$ ; gain $200 - 50 = 150$. Avec $15$ : l'effort reste $10$, la gêne est $25$, et le gain tombe à $125$.
+
+::: {#exr-en-21}
+## Un groupe, ou quatre
+
+Vingt personnes travaillent dans des champs semblables. En un seul groupe, $\gamma = 1$ ; en groupes de cinq, $\gamma = 6$. Comparer le gain par personne, avec la meilleure attente.
+:::
+
+**Solution.** *À vingt* : effort $1 + 1 = 2$, gain $40 - 2 = 38$. *À cinq* : effort $10$, gain $150$. Quatre fois plus, sans rien changer d'autre que la taille.
+
+::: {#exr-en-22}
+## Payer l'équipe, ou chacun ?
+
+Dans l'@exm-en-lier, on renonce à l'aide. Montrer que payer « si les deux réussissent » coûte alors autant que payer chacun sur sa tâche. Pourquoi préférer malgré tout la prime individuelle ?
+:::
+
+**Solution.** Sans aide, les deux réussissent avec la chance $0{,}36$. Il faut $0{,}3 \times 0{,}6\,B \ge 3$, donc $B = 16{,}7$, qui coûte $0{,}36 \times 16{,}7 = 6$ : autant que $0{,}6 \times 10$. Mais avec la prime individuelle, travailler vaut la peine quoi que fasse l'autre : il n'y a pas de mauvaise surprise.
+
+### Tout ensemble
+
+::: {#exr-en-23}
+## Le chantier, une dernière fois
+
+Dans la maison, on ne voit que « bonne » ou « mauvaise », et la chance d'une bonne maison est de $0{,}1$ si aucun ne travaille bien. On a le choix entre : (a) accepter une perte, avec des primes égales ; (b) accepter une perte, sans mauvaise surprise ; (c) payer $3$ pour connaître l'origine du défaut. Comparer le gain total quand tous travaillent bien, et le risque pris.
+:::
+
+**Solution.** Si les deux travaillent, la maison vaut $0{,}8 \times 60 + 0{,}2 \times 20 = 52$, moins $20$ de peine : $32$. *(a)* perte de $2$ : $30$, mais personne ne travaille si l'on se méfie. *(b)* les écarts font $58{,}3$ : on perd $18{,}3$ en cas d'échec, soit $3{,}7$ en moyenne ; reste $28{,}3$, sans risque. *(c)* il reste $29$. On vérifie le partage $30$, $30$ : si l'autre travaille mal, bien travailler fait passer la chance d'une bonne maison de $0{,}1$ à $0{,}4$, et celle de son propre défaut de $0{,}45$ à $0{,}1$ (en supposant $0{,}45$ et $0{,}45$ quand les deux travaillent mal). Akli gagne $0{,}3 \times 30 + 0{,}05 \times 20 = 10$ : juste assez. Savoir d'où vient le défaut est donc presque aussi bon que (a), et bien plus sûr.
+
+::: {#exr-en-24}
+## La ferme
+
+Six personnes reçoivent ensemble une ferme et un tracteur. Seul, sur son sixième, chacun a $\theta = 20$. En partageant le tracteur, $\theta$ passe à $26$. L'effort $a$ coûte $\frac{a^2}2$.
+
+1. Quel serait le gain par personne si l'on voyait tout ?
+2. Que gagne chacun si les six partagent la récolte à parts égales ? Et si chacun travaille seul, sans tracteur ? Que va-t-il se passer ?
+3. On garde le tracteur en commun, mais on cultive par deux, à parts égales. Ou par trois. Comparer.
+4. Pourquoi ne pas garder le tracteur en commun, et cultiver chacun pour soi ? Que gagnerait-on, et que faut-il pour que ce soit possible ?
+5. Les six se connaissent bien : $\gamma = 8$. Quelle est la meilleure attente ? Le gain ? À partir de quel $\gamma$ les six préfèrent-ils rester ensemble plutôt que d'être seuls sans tracteur ?
+:::
+
+**Solution.** *1.* $\frac{26^2}2 = 338$.
+
+*2.* *À six* : $676 \times \bigl(\frac16 - \frac1{72}\bigr) = 103$. *Seul, sans tracteur* : $200$. Ils diviseront la terre, même si la loi l'interdit, et le tracteur rouillera.
+
+*3.* *Par deux* : $676 \times \bigl(\frac12 - \frac18\bigr) = 253{,}5$. *Par trois* : $676 \times \bigl(\frac13 - \frac1{18}\bigr) = 188$. Les paires font mieux que le travail seul ; les groupes de trois, un peu moins bien.
+
+*4.* On aurait $338$ : tout l'avantage, et tout l'effort. Il faut pouvoir partager l'usage du tracteur sans partager la récolte : un tour, un carnet, un prix à l'heure. Ce que l'on peut mesurer n'a pas besoin d'être commun.
+
+*5.* $\frac{26}6 + 8 = 12{,}3$ ; gain $26 \times 12{,}33 - \frac{12{,}33^2}2 = 245$. *Le seuil* : il faut $26\,a - \frac{a^2}2 = 200$, donc $a = 26 - \sqrt{676 - 400} = 9{,}4$, et $\gamma = 9{,}4 - 4{,}3 = 5{,}1$ (@fig-en-ferme).
+
+::: {#fig-en-ferme}
+
+```{=latex}
+\begin{tikzpicture}[x=0.0245cm, y=0.88cm]
+  \draw[axe] (0,-0.4) -- (385,-0.4) node[below left=6mm and -5mm, etiq] {gain par personne}; \foreach \v in {100,200,300} {\draw (\v,-0.4) -- (\v,-0.48); \node[etiq, anchor=north] at (\v,-0.52) {$\v$};} \draw[repere] (200,-0.4) -- (200,5.5);
+  \foreach \y/\v/\n/\c/\l in {5/338/{338}/vertA/{tracteur commun, récolte à chacun},4/253.5/{253{,}5}/bleuA/{par deux},3/245/{245}/violetA/{à six, qui se regardent},2/200/{200}/grisA/{chacun seul, sans tracteur},1/188/{188}/bleuA/{par trois},0/103/{103}/rougeA/{à six, parts égales}} {\fill[\c!45] (0,\y-0.32) rectangle (\v,\y+0.32); \draw (0,\y-0.32) rectangle (\v,\y+0.32); \node[etiq, anchor=west, fill=white, inner sep=1.5pt] at (\v+4,\y) {$\n$}; \node[etiq, anchor=east] at (-5,\y) {\l};}
+\end{tikzpicture}
+```
+
+Six façons de tenir la même ferme. En pointillé, ce que chacun a en coupant la terre et en laissant le tracteur.
+
+:::
+
+**Interprétation.** La loi avait choisi la dernière ligne. Les gens ont choisi la quatrième. Entre les deux, il y avait des solutions que personne n'avait écrites : de petits groupes, un tracteur avec un carnet. Dans ce modèle, le problème n'était pas d'être ensemble. C'était de tout mettre en commun, y compris ce que l'on pouvait compter.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-en-25}
+## À quatre
+
+Quelle fraction du gain possible garde une équipe de quatre personnes à parts égales ?
+:::
+
+*Réponse.* $43{,}75\,\%$.
+
+::: {#exr-en-26}
+## Dix personnes
+
+Quel avantage faut-il pour que dix personnes restent ensemble, à parts égales ?
+:::
+
+*Réponse.* Multiplier par $\frac{10}{\sqrt{19}} = 2{,}3$ ce que rapporte un effort.
+
+::: {#exr-en-27}
+## Une trace
+
+Le mauvais travail de Tassadit fait passer les chances de $(0{,}6 ; 0{,}3 ; 0{,}1)$ à $(0{,}4 ; 0{,}3 ; 0{,}3)$. Quelle est sa trace ?
+:::
+
+*Réponse.* $(0{,}2 ; 0 ; -0{,}2)$.
+
+::: {#exr-en-28}
+## Trois, sans rien distinguer
+
+Trois personnes ont une peine de $5$ chacune, et le bon travail d'une seule rapporte $14$. On ne voit que la réussite. Peuvent-elles tout se partager ?
+:::
+
+*Réponse.* Non : $15 > 14$.
+
+::: {#exr-en-29}
+## Quatre marches
+
+Quatre personnes identiques, une peine de $2$, et des chances de $0{,}1$, $0{,}15$, $0{,}25$, $0{,}45$ et $0{,}85$. Quelles primes, sans mauvaise surprise ?
+:::
+
+*Réponse.* $40$, $20$, $10$ et $5$, plus un centime.
+
+::: {#exr-en-30}
+## Une perte
+
+Dans la maison, la peine est de $9$, et l'on ne voit que « bonne » ou « mauvaise ». Que faut-il perdre en cas d'échec ?
+:::
+
+*Réponse.* $5$, soit $1$ en moyenne.
+
+::: {#exr-en-31}
+## Le bon regard
+
+Dans le champ, à deux, quel est le plus petit $\gamma$ qui permet l'effort idéal ?
+:::
+
+*Réponse.* $10$.
+
+::: {#exr-en-32}
+## Sur ordinateur
+
+Dans le programme R, remplacer les chances par $0{,}1$, $0{,}4$, $0{,}6$ et $0{,}7$. Quels sont les équilibres avec une prime de $16$ pour chacune ? Pourquoi « personne » n'en est-il pas un ?
+:::
+
+*Réponse.* Deux personnes travaillent, et la troisième non (trois équilibres, selon qui se repose). Ici, on est le plus utile quand on est seul : la première travaille toujours.
