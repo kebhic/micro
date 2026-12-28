@@ -69,3 +69,13 @@ Aseg=seg(p2,W2,8); v('ex17',(Aseg@p1).min()>=4-1e-9)
 r1,r2,R1,R2=A([2,4.]),A([3,3.]),A([10,20.]),A([40,10.]); c('24',[r1@R1,r2@R2,r1@R2],[100,150,120],0); X=seg(r1,R1,88);Y=seg(r2,R2,90); c('24b',[X[0,0],X[-1,0],(X@r2).min(),(X@r2).max(),(Y@r1).max()],[4,10,72,81,80],1e-9); v('24 refute',not expl(r1,r2,R1,R2,88,90)); v('24 corrige',expl(r1,r2,R1,R2,78,90)); c('24d',[r1@[20,10],r1@[20,0],r2@[20,0]],[80,40,60],0); c('11 %',10/88,.114)
 c('c26',[4+2-3*2],[0],0); c('c28',part(p,[0,0],10),[[3.84,-2.88],[-3.84,2.88]],1e-9); c('c25',[np.hypot(3,4),(4+9+36)**.5],[5,7],0)
 print(ok,'bons',ko,'ecarts')
+# un seul meilleur choix (theoreme 9.2)
+e,K,th=.15,20,20; al=(9,7,5)
+for _ in range(60):
+    q_=rng.uniform(.3,1,3); q_/=np.linalg.norm(q_); i=rng.integers(3); X=part(q_,z_(q_,al),th)[i]; d=rng.normal(size=3); d-=(d@q_)*q_; d*=.3/np.linalg.norm(d); best=9e9
+    for s in 10.**-np.arange(1,7,.5):
+        r_=q_-s*d; r_/=np.linalg.norm(r_)
+        if r_.min()<e: continue
+        b=z_(r_,al)[i]+th*r_[i]; best=min(best,(-np.exp(K*r_[i])+K*np.exp(K*r_[i])/b*(r_@(X+d)))/np.exp(K*q_[i]))
+    v('unique',best<-1)
+print(ok,'bons',ko,'ecarts (total)')
