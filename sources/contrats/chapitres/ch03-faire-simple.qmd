@@ -1,0 +1,1139 @@
+# Faire simple {#sec-fs}
+
+```{r}
+#| label: fs-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Le blé est battu. Il est au milieu de l'aire, en un seul tas. Slimane a travaillé un an sur cette terre, qui n'est pas à lui. Si Tahar, à qui elle est, arrive avec la mesure en bois.
+
+On remplit la mesure, on la vide. Une pour Slimane, quatre pour Si Tahar. Une, puis quatre. Personne ne parle de probabilités. Un enfant assis sur le mur compte aussi, et il ne se trompe pas.
+
+Celui qui reçoit le cinquième s'appelle un *khammès*, du mot arabe qui veut dire cinq. Son père l'était aussi.
+
+::: {.enonce titre="Le problème du chapitre"}
+Pourquoi tant de contrats sont-ils de simples parts ?
+:::
+
+Les chapitres 1 et 2 cherchaient le meilleur contrat. Il dépendait de chaque chance, au centième près. Ici, il dépend de cinq tas. Soit les gens se trompent depuis des siècles, soit la théorie a oublié quelque chose.
+
+Elle a oublié trois choses. **Celui qui travaille voit où il en est**, et un seuil lui dit quand s'arrêter. **Il peut parier**, et tout contrat qui aime le hasard lui en donne envie. **Celui qui paie ne sait pas tout**, et la part est le contrat qui résiste le mieux à son ignorance. Il reste une question que ces théorèmes ne règlent pas : qui a fixé le cinquième ? La @fig-fs-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme lemme, proposition, corollaire ou théorème est démontré, pour un nombre fini de résultats et de jours. On emprunte à *Mathématiques 3* la dualité en programmation linéaire (chapitre 8). Les versions en temps continu sont seulement **signalées**.
+
+**Outils mathématiques.** Raisonner depuis le dernier jour, des exponentielles, un programme linéaire et son dual.
+
+**Lettres.** $x_i$ est ce que rapporte le résultat $i$, $w_i$ le salaire. $\alpha$ est une part. $r$ mesure la peur du risque. $m$ et $c$ sont la récolte moyenne et la peine d'une façon de travailler. $\Gamma(w)$ est ce qu'un contrat garantit.
+
+**Ce que l'on suppose connu.** Le chapitre 1, et la section 2.6 pour l'employé qui n'a rien à perdre. Dans tout ce chapitre, sauf mention contraire, la peine se compte **en argent**, ou en mesures de blé.
+
+::: {#fig-fs-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-fs-part} Un}\\ cinquième};
+  \node[boite=rougeA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-fs-seuil} Dix jours},\\ un seuil};
+  \node[boite=vertA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-fs-jours} Tous les jours}\\ le même contrat};
+  \node[boite=orangeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-fs-pari} Celui}\\ qui parie};
+  \node[boite=bleuA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-fs-garantie} Ne pas}\\ tout savoir};
+  \node[boite=vertA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-fs-quelle} Quelle}\\ part ?};
+  \node[boite=violetA, text width=36mm, below=of f] (g) {\textbf{\ref*{sec-fs-usage} Une part}\\ qui ne bouge pas};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="1869" lieu="dans la Revue des Deux Mondes"}
+Arsène Vacherot décrit le partage de la récolte entre le fellah et le khammès, en Algérie [@Vacherot1869].
+:::
+
+::: {.jalon an="1974" lieu="dans la Review of Economic Studies"}
+Joseph Stiglitz explique le métayage par deux forces contraires : partager le risque, et donner envie de travailler [@Stiglitz1974].
+:::
+
+::: {.jalon an="1987" lieu="dans Econometrica"}
+Bengt Holmström et Paul Milgrom montrent que, si l'on agit jour après jour, le meilleur contrat ne fait que compter [@HolmstromMilgrom1987].
+:::
+
+::: {.jalon an="1995" lieu="El Oulja, en Tunisie"}
+Jean-Jacques Laffont et Mohamed Salah Matoussi mesurent ce que la part change à la production [@LaffontMatoussi1995].
+:::
+
+::: {.jalon an="2015" lieu="dans l'American Economic Review"}
+Gabriel Carroll suppose que celui qui paie ignore une partie de ce que l'autre peut faire. La part devient le meilleur contrat [@Carroll2015].
+:::
+
+::: {.jalon an="2020" lieu="dans Theoretical Economics"}
+Daniel Barron, George Georgiadis et Jeroen Swinkels étudient un employé qui peut parier sans le dire [@BarronEtAl2020].
+:::
+
+::: {.sources}
+Nous avons lu des résumés, des notices et des extraits, non les textes entiers, sauf mention contraire. Les démonstrations sont rédigées pour ce livre.
+:::
+
+:::
+
+## Un cinquième {#sec-fs-part}
+
+::: {#def-fs-part}
+## Part, part avec un fixe
+
+Le résultat rapporte $x_i$, avec $0 = x_1 < x_2 < \dots < x_n$. Un contrat est une **part** $\alpha$, avec $0 \le \alpha \le 1$, si $w_i = \alpha\,x_i$ pour tout $i$. C'est une **part avec un fixe** $s$ si $w_i = s + \alpha\,x_i$.
+:::
+
+Une part se dit en un mot. Elle s'explique à un enfant. Elle a aussi un prix, que le chapitre 2 a calculé.
+
+::: {#exm-fs-prix}
+## Ce que la part coûte de trop
+
+Slimane peut travailler, pour une peine de $3$, ou presque pas. La récolte est de $0$, $50$ ou $100$ mesures, avec les chances $(0{,}2 ; 0{,}3 ; 0{,}5)$ s'il travaille, $(0{,}5 ; 0{,}3 ; 0{,}2)$ sinon. Il ne craint pas le risque, et n'a rien. Combien coûte la meilleure prime ? La plus petite part qui le fait travailler ?
+:::
+
+**Résolution.** Ce sont les nombres de l'@exm-fo-prime. *Prime* : tout sur le meilleur résultat, $\frac3{0{,}3} = 10$, qui coûte $5$. *Part* : travailler ajoute $30$ mesures ; il faut lui en laisser $\frac3{30} = 10\,\%$, qui coûtent $6{,}5$.
+
+**Résultat.** La part coûte $1{,}5$ de trop. Pour la défendre, il faut dire ce que l'on achète avec.
+
+## Dix jours, un seuil {#sec-fs-seuil}
+
+On oublie d'habitude que le travail dure. L'année n'est pas un seul effort que l'on choisit en octobre. C'est une suite de matins.
+
+Prenons dix jours. Chaque jour est bon ou mauvais. Travailler coûte $c$ et donne une bonne journée avec la chance $p$, au lieu de $q < p$. Chaque soir, on sait combien de bonnes journées on a eues.
+
+::: {#prp-fs-fin}
+## Raisonner depuis le dernier jour
+
+Un employé sans peur du risque touche à la fin $B(N)$, où $N$ est le nombre de bonnes journées. Soit $v_t(n)$ ce qu'il espère encore, peines à venir comprises, quand il reste $t$ jours et qu'il a eu $n$ bonnes journées. Alors $v_0(n) = B(n)$, et
+$$v_t(n) = v_{t-1}(n) + \max\bigl(q\,\Delta,\ p\,\Delta - c\bigr), \qquad \Delta = v_{t-1}(n + 1) - v_{t-1}(n).$$
+Il travaille ce jour-là si $(p - q)\,\Delta \ge c$.
+:::
+
+::: {.proof}
+Le lendemain, il espérera $v_{t-1}(n + 1)$ après une bonne journée, $v_{t-1}(n)$ sinon. S'il travaille, il espère $v_{t-1}(n) + p\,\Delta - c$ ; sinon, $v_{t-1}(n) + q\,\Delta$. Il prend le plus grand des deux.
+:::
+
+Le nombre $\Delta$ est ce que vaut, **aujourd'hui**, une bonne journée de plus. Avec une somme fixe par bonne journée, il ne change jamais. Avec un seuil, il dépend de l'endroit où l'on est.
+
+::: {#exm-fs-avant}
+## Deux jours, pour commencer
+
+Travailler coûte $3$ et fait passer la chance d'une bonne journée de $0{,}3$ à $0{,}6$. On ne travaille que deux jours, et l'on paie $30$ s'il y a au moins une bonne journée. Quand Slimane travaille-t-il ?
+:::
+
+**Résolution.** Il travaille si $0{,}3\,\Delta \ge 3$, donc si $\Delta \ge 10$. *Second jour, après une bonne journée* : tout est gagné, $\Delta = 0$. Il se repose. *Après une mauvaise* : $\Delta = 30$. Il travaille, et espère $0{,}6 \times 30 - 3 = 15$. *Premier jour* : $\Delta = 30 - 15 = 15$. Il travaille.
+
+**Résultat.** Le premier jour, puis le second seulement si le premier a été mauvais : $1{,}4$ jour en moyenne. Remarquer que la première journée ne vaut que $15$, et non $30$ : si elle échoue, il aura une seconde chance.
+
+::: {#prp-fs-seuil}
+## Un seuil fait toujours perdre des jours
+
+Il y a au moins deux jours, et $c > 0$. On paie une prime $B$ si $N \ge K$, avec $1 \le K \le T$. Quelle que soit la prime, il y a des situations, qui arrivent avec une chance positive, où l'employé ne travaille pas.
+:::
+
+::: {.proof}
+*Si $K < T$* : il peut avoir $K$ bonnes journées dans les $K$ premiers jours. La prime est alors gagnée, $\Delta = 0$ pour toujours, et il reste au moins un jour. *Si $K = T$* : il peut manquer le premier jour. La prime est perdue, $\Delta = 0$ aussi, et il reste au moins un jour.
+:::
+
+::: {#exm-fs-dix}
+## Six sur dix
+
+Travailler coûte $3$ et fait passer la chance d'une bonne journée de $0{,}3$ à $0{,}6$. Comparer $10$ par bonne journée, et une prime de $100$ si l'on en a au moins six. Quand Slimane travaille-t-il ?
+:::
+
+**Résolution.** *Somme fixe* : $0{,}3 \times 10 = 3$, juste ce qu'il faut. Il travaille les dix jours. *Seuil* : on remplit le tableau en partant de la fin (@sec-fs-numerique). La @fig-fs-jours donne la carte.
+
+| Contrat | Jours travaillés | Bonnes journées | Coût moyen |
+|:--|--:|--:|--:|
+| $10$ par bonne journée | $10$ | $6$ | $60$ |
+| $100$ à partir de six | $8{,}2$ | $5{,}5$ | $62{,}9$ |
+| $80$ à partir de six | $8{,}0$ | $5{,}4$ | $49{,}7$ |
+
+**Résultat.** Avec le seuil, il s'arrête quand c'est perdu, et quand c'est gagné. Il s'arrête même quand c'est **presque** gagné : avec cinq bonnes journées et cinq jours devant lui, il se repose. (Pourquoi ? C'est l'@exr-fs-03.)
+
+Soyons justes. La troisième ligne coûte moins par bonne journée que la première. Le seuil n'est donc pas toujours une mauvaise affaire pour quelqu'un qui n'a pas peur. Ce qu'il ne sait pas faire, à aucun prix, c'est obtenir le travail **tous les jours**.
+
+::: {#fig-fs-jours}
+
+```{=latex}
+\begin{tikzpicture}[x=0.86cm, y=0.62cm]
+  \foreach \j in {1,...,10} {\node[etiq] at (\j,-0.8) {$\j$};} \node[etiq] at (5.5,-1.5) {jour}; \foreach \n in {0,...,9} \node[etiq] at (0.1,\n) {$\n$}; \node[etiq, rotate=90] at (-0.6,4.5) {bonnes journées déjà eues};
+  \foreach \j/\l in {1/{0},2/{0,1},3/{0,1,2},4/{0,1,2,3},5/{1,2,3,4},6/{2,3,4},7/{2,3,4,5},8/{3,4,5},9/{4,5},10/{5}} \foreach \n in \l {\fill[vertA!55] (\j-0.44,\n-0.42) rectangle (\j+0.44,\n+0.42);}
+  \foreach \j/\l in {5/{0},6/{0,1},7/{0,1},8/{0,1,2},9/{0,1,2,3},10/{0,1,2,3,4}} \foreach \n in \l {\fill[rougeA!35] (\j-0.44,\n-0.42) rectangle (\j+0.44,\n+0.42);}
+  \foreach \j/\l in {6/{5},7/{6},8/{6,7},9/{6,7,8},10/{6,7,8,9}} \foreach \n in \l {\fill[orangeA!45] (\j-0.44,\n-0.42) rectangle (\j+0.44,\n+0.42);}
+  \draw[repere] (0.5,5.5) -- (10.5,5.5); \node[etiq, anchor=west] at (10.6,5.5) {seuil};
+  \fill[vertA!55] (11.3,3.6) rectangle (11.7,4); \node[etiq, anchor=west] at (11.8,3.8) {il travaille}; \fill[rougeA!35] (11.3,2.6) rectangle (11.7,3); \node[etiq, anchor=west] at (11.8,2.8) {c'est perdu, ou presque}; \fill[orangeA!45] (11.3,1.6) rectangle (11.7,2); \node[etiq, anchor=west] at (11.8,1.8) {c'est gagné, ou presque};
+\end{tikzpicture}
+```
+
+La prime de $100$ à partir de six bonnes journées. Chaque case est une situation possible, le matin.
+
+:::
+
+## Tous les jours, le même contrat {#sec-fs-jours}
+
+Quel est donc le meilleur contrat, si l'on veut que Slimane travaille chaque jour, et s'il craint le risque ? On s'attend à quelque chose de compliqué. Le contrat peut dépendre de toute l'histoire : dix jours, cela fait $1\,024$ histoires.
+
+Une hypothèse change tout. On suppose que la peur du risque ne dépend pas de ce que l'on possède déjà.
+
+::: {#def-fs-peur}
+## Une peur constante
+
+L'employé a une **peur constante** $r > 0$ s'il juge une somme $z$, peines déduites, par $-\mathrm e^{-rz}$. L'**équivalent sûr** d'un gain au hasard $Z$ est la somme sûre qu'il juge aussi bonne :
+$$k = -\frac1r \ln \mathrm E\bigl[\mathrm e^{-rZ}\bigr].$$
+:::
+
+C'est l'aversion absolue constante de *Microéconomie avancée* (chapitre 5).
+
+::: {#lem-fs-fixe}
+## Un fixe ne change rien
+
+Si l'on ajoute une même somme $s$ à tous les salaires, aucun choix ne change, et l'équivalent sûr augmente de $s$.
+:::
+
+::: {.proof}
+$\mathrm E[\mathrm e^{-r(Z + s)}] = \mathrm e^{-rs}\,\mathrm E[\mathrm e^{-rZ}]$ : toutes les valeurs sont multipliées par le même nombre positif, et leur ordre ne change pas. On prend le logarithme.
+:::
+
+Ce que l'on a gagné hier est un fixe, aujourd'hui. Voilà tout le théorème qui suit.
+
+::: {#thm-fs-jours}
+## Compter suffit (d'après Holmström et Milgrom)
+
+Le travail dure $T$ jours. Chaque jour, l'employé choisit un effort dans la même liste finie, et voit le résultat du jour, dont les chances ne dépendent que de l'effort du jour. Il a une peur constante. On veut qu'il fasse l'effort $a$ **chaque jour**, quoi qu'il soit arrivé, avec un équivalent sûr d'au moins $k$. On suppose qu'un contrat d'un seul jour obtient $a$.
+
+Alors il y a un seul meilleur contrat. Il paie $k$, plus, pour chaque jour, le meilleur contrat d'un seul jour, d'équivalent sûr nul. Il ne dépend que du **nombre de fois** où chaque résultat est arrivé, non de leur ordre.
+:::
+
+::: {.proof}
+**L'idée** : on raisonne depuis la fin. Chaque matin, le reste du contrat n'est qu'une promesse, et la promesse vaut une somme sûre.
+
+*Un seul jour.* Soit $z_i = -\mathrm e^{-rw_i}$. L'incitation et la participation sont linéaires en $z$, et le salaire $w_i = -\frac1r\ln(-z_i)$ en est une fonction strictement convexe. La participation empêche chaque $z_i$ de descendre trop bas, et le coût empêche chaque $w_i$ de monter trop haut. La preuve du @thm-ot-moindre donne donc un seul meilleur contrat. Notons-le $m = (m_i)$, pour un équivalent sûr d'au moins $0$, et $C$ son coût. La participation y est serrée : sinon, on retirerait un peu à tous les salaires (@lem-fs-fixe). Pour un équivalent sûr d'au moins $k$, le meilleur est $m + k$, de coût $C + k$, d'après le même lemme.
+
+*De $T - 1$ jours à $T$.* On suppose le résultat vrai pour $T - 1$ jours, avec un coût $(T - 1)\,C + k$. Soit un contrat de $T$ jours qui obtient $a$ chaque jour, avec un équivalent sûr d'au moins $k$. Après le premier résultat $i$, il reste un contrat de $T - 1$ jours. La peine du premier jour est passée : c'est un fixe, elle ne change plus aucun choix. Ce contrat obtient donc $a$ chacun des jours suivants. Soit $k_i$ son équivalent sûr. Son coût moyen est au moins $(T - 1)\,C + k_i$.
+
+Le premier jour, l'employé qui choisit un effort obtient, pour chaque résultat $i$, l'équivalent de la somme sûre $k_i$. La liste $(k_i)$ est donc un contrat d'un seul jour, qui obtient $a$ avec un équivalent sûr d'au moins $k$. Son coût moyen est au moins $C + k$. Au total, le contrat coûte au moins $(T - 1)\,C + C + k$.
+
+*L'égalité.* Elle demande $k_i = m_i + k$, puis, d'après l'hypothèse, que le reste du contrat paie $k_i$ plus la somme des $m$ de chaque jour. C'est le contrat annoncé, et lui seul. Il obtient bien $a$ chaque jour, puisque ce qui est déjà gagné est un fixe.
+:::
+
+::: {#cor-fs-bonnes}
+## Deux résultats : un fixe et une part
+
+Si chaque jour est bon ou mauvais, le meilleur contrat paie un fixe, plus une même somme pour chaque bonne journée.
+:::
+
+::: {.proof}
+Avec $N$ bonnes journées, on paie $k + N\,m_S + (T - N)\,m_E = (k + T\,m_E) + N\,(m_S - m_E)$.
+:::
+
+::: {#exm-fs-jour}
+## Un jour, puis dix
+
+La peur est $r = 0{,}1$. Les chances et la peine sont celles de l'@exm-fs-dix. Slimane aurait l'équivalent de $0$ ailleurs. Trouver le meilleur contrat d'un jour, puis de dix.
+:::
+
+**Résolution.** Soit $a = \mathrm e^{-0{,}1\,m_S}$ et $b = \mathrm e^{-0{,}1\,m_E}$. *Participation* : $0{,}6\,a + 0{,}4\,b = \mathrm e^{-0{,}3} = 0{,}741$. *Incitation serrée* : ne pas travailler vaut aussi $0$, donc $0{,}3\,a + 0{,}7\,b = 1$. On double la seconde et l'on soustrait la première : $b = 1{,}259$, puis $a = 0{,}395$. Donc $m_S = 9{,}28$ et $m_E = -2{,}30$.
+
+**Résultat.** Un jour coûte $0{,}6 \times 9{,}28 - 0{,}4 \times 2{,}30 = 4{,}65$, au lieu de $3$ si l'on voyait le travail. Pour dix jours, on paie $-23{,}0$, plus $11{,}6$ par bonne journée, soit $46{,}5$ en moyenne. (Le fixe est négatif parce qu'il n'a rien de mieux ailleurs. S'il valait $30$ ailleurs, on ajouterait $30$ à tout.)
+
+::: {#exm-fs-trop}
+## Trop de peur
+
+La peur est maintenant $r = 0{,}2$. Quel est le contrat d'un jour ?
+:::
+
+**Résolution.** On refait le calcul : $\mathrm e^{-0{,}6} = 0{,}549$, donc $b = 2 - 0{,}549 = 1{,}451$, et $a = \frac{0{,}549 - 0{,}4 \times 1{,}451}{0{,}6} = -0{,}05$. Or $a$ est une exponentielle : il doit être positif.
+
+**Résultat.** Aucun contrat ne convient. Avec cette peur, même une prime immense ne vaut guère plus qu'une grosse prime, et elle est incertaine. Le théorème suppose qu'un contrat d'un jour **existe** : ce n'est pas une formule de politesse. Ici, il en existe un tant que $r$ ne dépasse pas $0{,}18$.
+
+Revenons à $r = 0{,}1$. Pour deux jours, on peut vérifier sans théorème. On cherche parmi **tous** les contrats à quatre histoires, et l'on trouve $18{,}6$ ; $7{,}0$ ; $7{,}0$ ; $-4{,}6$ (@fig-fs-arbre). C'est bien deux fois le même jour.
+
+::: {#fig-fs-arbre}
+
+```{=latex}
+\begin{tikzpicture}[x=1cm, y=0.72cm, font=\small]
+  \node[boite=grisA, text width=16mm] (o) at (0,0) {matin 1}; \node[boite=vertA, text width=22mm] (s) at (4,1.9) {bon : $+9{,}3$}; \node[boite=rougeA, text width=22mm] (e) at (4,-1.9) {mauvais : $-2{,}3$};
+  \node[boite=vertA, text width=22mm] (ss) at (8.4,2.9) {bon : $+9{,}3$}; \node[boite=rougeA, text width=22mm] (se) at (8.4,0.95) {mauvais : $-2{,}3$}; \node[boite=vertA, text width=22mm] (es) at (8.4,-0.95) {bon : $+9{,}3$}; \node[boite=rougeA, text width=22mm] (ee) at (8.4,-2.9) {mauvais : $-2{,}3$};
+  \draw[fleche] (o) -- (s); \draw[fleche] (o) -- (e); \draw[fleche] (s) -- (ss); \draw[fleche] (s) -- (se); \draw[fleche] (e) -- (es); \draw[fleche] (e) -- (ee);
+  \node[anchor=west] at (10.2,2.9) {$18{,}6$}; \node[anchor=west] at (10.2,0.95) {$7{,}0$}; \node[anchor=west] at (10.2,-0.95) {$7{,}0$}; \node[anchor=west] at (10.2,-2.9) {$-4{,}6$};
+\end{tikzpicture}
+```
+
+Deux jours. Le second matin, ce que Slimane a gagné la veille ne change ni son choix, ni ce qu'il faut lui promettre.
+
+:::
+
+Le théorème demande que la peur soit constante. L'hypothèse n'est pas une décoration.
+
+::: {#exm-fs-racine}
+## Un homme déjà payé
+
+Dans le pressoir du chapitre 1, l'utilité est $\sqrt w$, et l'on obtient l'effort du milieu en payant $44{,}4$ ou $11{,}1$. On répète ce contrat deux jours, et l'on paie tout à la fin. Samir travaille-t-il le second jour ?
+:::
+
+**Résolution.** Il lui faut un écart d'utilité de $3{,}33$. *Après un bon jour*, il a déjà $44{,}4$ : l'écart est $\sqrt{88{,}9} - \sqrt{55{,}6} = 9{,}43 - 7{,}45 = 1{,}97$. *Après un mauvais* : $\sqrt{55{,}6} - \sqrt{22{,}2} = 2{,}74$.
+
+**Résultat.** Non, dans aucun cas. Celui qui a déjà reçu tient moins au dinar suivant. Avec une telle utilité, le second jour doit offrir davantage, et le contrat se souvient de tout. Ce sera le chapitre 7.
+
+**Signalé, sans démonstration.** Holmström et Milgrom passent à la limite, quand les jours deviennent de plus en plus courts. La récolte suit alors une loi normale, et le contrat linéaire de *Microéconomie avancée* (théorème 12.4) est le meilleur **parmi tous**, et non plus parmi les contrats linéaires [@HolmstromMilgrom1987].
+
+## Celui qui parie {#sec-fs-pari}
+
+Changeons de défaut. Slimane ne craint plus le risque, et n'a rien : c'est l'@exm-fs-prix, où la prime battait la part. Mais on ajoute une chose. Au milieu de l'année, il peut jouer. Semer une variété qui donne beaucoup ou rien. Attendre la pluie une semaine de plus. En moyenne, cela ne change rien. Seul le hasard augmente.
+
+::: {#def-fs-pari}
+## Parier
+
+Quand il tient le résultat $x_i$, l'employé peut **parier** : le remplacer par un tirage entre des résultats, dont la moyenne est $x_i$. On ne le voit pas.
+:::
+
+::: {#prp-fs-corde}
+## Le contrat vécu
+
+Un employé sans peur du risque, qui peut parier, vit le contrat $w$ comme
+$$\hat w_i = \max\Bigl\{\sum_j \tau_j\,w_j \ :\ \tau_j \ge 0,\ \sum_j \tau_j = 1,\ \sum_j \tau_j\,x_j = x_i\Bigr\}.$$
+C'est le plus petit contrat **sans creux** (concave en $x$) qui soit partout au moins égal à $w$.
+:::
+
+::: {.proof}
+Il choisit le tirage qui paie le mieux : c'est la définition de $\hat w$, et ne pas parier est un des choix, donc $\hat w \ge w$. *Sans creux* : si $x_i$ est la moyenne d'un tirage entre des $x_j$, parier d'abord ce tirage, puis au mieux depuis chaque $x_j$, est un pari permis depuis $x_i$ ; donc $\hat w_i$ est au moins la moyenne des $\hat w_j$. *Le plus petit* : si $g \ge w$ est concave, l'inégalité de Jensen donne $g(x_i) \ge \sum_j \tau_j\,g(x_j) \ge \sum_j \tau_j\,w_j$ pour chaque tirage, donc $g(x_i) \ge \hat w_i$.
+:::
+
+On tend une corde au-dessus du contrat. Partout où il y a un creux, on parie.
+
+::: {#thm-fs-pari}
+## Contre celui qui parie, la part (d'après Barron, Georgiadis et Swinkels)
+
+Il y a deux efforts, $b$ sans peine et $a$ de peine $c > 0$, et les résultats sont bien rangés. L'employé n'a rien, ne craint pas le risque, et peut parier. Alors, parmi les contrats qui obtiennent $a$, avec $w_i \ge 0$, le moins cher est la part $\alpha = \dfrac c{m_a - m_b}$, où $m_a$ et $m_b$ sont les récoltes moyennes, dès qu'elle ne dépasse pas $1$.
+:::
+
+::: {.proof}
+**L'idée** : c'est la preuve de la dette, à l'envers. Une courbe sans creux, partie d'au-dessus de zéro, ne croise une droite qu'une fois.
+
+Soit $w$ un contrat qui obtient $a$. Un pari ne change pas la récolte moyenne : il coûte à celui qui paie la moyenne de $\hat w$. Soit $s$ la part de même coût : $\sum_i p_i(a)\,\hat w_i = s\,m_a$. On pose $\delta_i = \hat w_i - s\,x_i$. Cette suite est concave en $x$, positive ou nulle en $x_1 = 0$, et de moyenne nulle avec l'effort $a$. Elle est donc positive ou nulle d'abord, négative ou nulle ensuite.
+
+Les résultats sont bien rangés : $\rho_i = \frac{p_i(b)}{p_i(a)}$ n'augmente jamais avec $i$. Soit $\rho^*$ sa valeur là où $\delta$ change de signe. Alors $\sum_i p_i(b)\,\delta_i = \sum_i p_i(a)\,\rho_i\,\delta_i \ge \rho^* \sum_i p_i(a)\,\delta_i = 0$. Donc $\sum_i p_i(b)\,\hat w_i \ge s\,m_b$.
+
+L'incitation donne $c \le \sum_i \bigl(p_i(a) - p_i(b)\bigr)\,\hat w_i \le s\,(m_a - m_b)$. Donc $s \ge \alpha$, et le contrat coûte au moins $\alpha\,m_a$. La part $\alpha$ obtient $a$, à ce prix ; et avec elle, parier ne rapporte rien.
+:::
+
+::: {#exm-fs-corde}
+## Une prime qui coûte ce que coûte la part
+
+Slimane reçoit la prime de $10$ de l'@exm-fs-prix, et il peut parier. Que fait-il quand la récolte s'annonce moyenne ? Que coûte le contrat ?
+:::
+
+**Résolution.** Avec $50$, il ne touche rien. Il joue $100$ ou rien, à une chance sur deux : il espère $5$. Le contrat vécu est $(0 ; 5 ; 10)$. Il coûte $0{,}3 \times 5 + 0{,}5 \times 10 = 6{,}5$.
+
+**Résultat.** C'est exactement la part de $10\,\%$, au grain près (@fig-fs-corde). L'économie de la prime a disparu. Il ne reste d'elle que le hasard, et un propriétaire qui ne comprend pas pourquoi ses récoltes sont si irrégulières.
+
+::: {#fig-fs-corde}
+
+```{=latex}
+\begin{tikzpicture}[x=0.072cm, y=0.4cm]
+  \draw[axe] (0,0) -- (118,0) node[below left=6mm and -5mm, etiq] {récolte}; \draw[axe] (0,0) -- (0,11.6) node[above, etiq] {ce que reçoit Slimane}; \foreach \v in {50,100} {\draw (\v,0) -- (\v,-0.2); \node[etiq, anchor=north] at (\v,-0.3) {$\v$};} \foreach \v in {5,10} {\draw (0,\v) -- (-1.2,\v); \node[etiq, anchor=east] at (-1.6,\v) {$\v$};}
+  \fill[orangeA!14] (0,0) -- (100,10) -- (50,0) -- cycle; \draw[line width=1.5pt, rougeA, dashed] (0,0) -- (50,0) -- (100,10); \draw[line width=1.7pt, vertA] (0,0) -- (100,10);
+  \fill[rougeA] (0,0) circle (2.5pt); \fill[rougeA] (50,0) circle (2.5pt); \fill[vertA] (50,5) circle (2.5pt); \fill[vertA] (100,10) circle (2.5pt); \draw[fleche, orangeA] (50,0.4) -- (50,4.4);
+  \node[etiq, text=vertA, anchor=south east] at (48,5.2) {la corde}; \node[etiq, text=rougeA, anchor=west] at (76,3.4) {la prime, telle qu'écrite}; \node[etiq, text=orangeA, anchor=west] at (104,7.6) {il parie : $100$ ou rien};\draw[orangeA, line width=0.5pt] (103.5,7.5) -- (52,2.6);
+\end{tikzpicture}
+```
+
+La prime laisse un creux. Le pari le remplit. La corde est la part de $10\,\%$.
+
+:::
+
+Il y a là une leçon de prudence. La dette du chapitre 2 laisse aussi un creux : l'@exm-fo-risque l'avait vu, et l'@exr-fs-11 le mesure. Quand on peut parier, il vaut mieux que l'argent monte tout droit.
+
+## Ne pas tout savoir {#sec-fs-garantie}
+
+Jusqu'ici, celui qui paie connaît le tableau. Il sait ce que l'autre peut faire, et avec quelles chances. Personne ne sait cela.
+
+Si Tahar connaît **une** façon de cultiver, celle de son père. Il sait ce qu'elle donne en moyenne, et ce qu'elle coûte de fatigue. Slimane en connaît peut-être d'autres. Certaines sont meilleures. Certaines sont des façons de ne rien faire en ayant l'air occupé. Si Tahar ne les imagine pas. Il sait seulement qu'il ne les imagine pas.
+
+::: {#def-fs-garantie}
+## Garantie
+
+Une **façon de travailler** est une liste de chances $p$ et une peine $c \ge 0$. Celui qui paie en connaît une liste finie $A_0$, toutes de peine strictement positive. L'employé dispose d'une liste $A$ qui contient $A_0$, et peut-être d'autres façons. Il n'a rien, ne craint pas le risque, et choisit ce qui lui rapporte le plus.
+
+La **garantie** $\Gamma(w)$ d'un contrat $w \ge 0$ est le plus petit gain moyen de celui qui paie, sur toutes les listes $A$ possibles.
+:::
+
+C'est une façon très prudente de juger : on regarde le pire. Mais on n'est pas sans défense. Si l'employé fait autre chose que ce que l'on connaît, c'est que cela lui rapporte **au moins autant**.
+
+::: {#lem-fs-pire}
+## Le pire des cas
+
+Soit $U_0(w) = \max_{(p, c) \in A_0} \bigl(\sum_i p_i\,w_i - c\bigr)$ ce que l'employé est sûr d'avoir. Alors
+$$\Gamma(w) = \min\Bigl\{\sum_i q_i\,(x_i - w_i) \ :\ q_i \ge 0,\ \sum_i q_i = 1,\ \sum_i q_i\,w_i \ge U_0(w)\Bigr\}.$$
+:::
+
+::: {.proof}
+*Au moins.* Quelle que soit la liste $A$, l'employé choisit une façon $(q, c)$ qui lui laisse au moins $U_0(w)$. Donc $\sum_i q_i\,w_i \ge U_0(w) + c \ge U_0(w)$ : $q$ est permis dans le minimum.
+
+*Au plus.* Soit $q$ une liste qui atteint le minimum. Les peines connues sont strictement positives : $U_0(w) < \max_i w_i$. En ajoutant à $q$ un peu de chances au résultat le mieux payé, on obtient une liste $q'$ aussi proche que l'on veut de $q$, avec $\sum_i q'_i\,w_i > U_0(w)$. Si l'employé dispose de $q'$ sans aucune peine, en plus de $A_0$, c'est elle qu'il choisit. Le gain est alors aussi proche que l'on veut du minimum.
+:::
+
+::: {#exm-fs-garanties}
+## Trois contrats, au pire
+
+La récolte est de $0$, $50$ ou $100$ mesures. La façon connue donne les chances $(0{,}2 ; 0{,}6 ; 0{,}2)$, soit $50$ en moyenne, pour une peine de $2$. Que garantissent : une prime de $20$ au meilleur résultat ; $10$ dès que la récolte n'est pas nulle ; une part d'un cinquième ?
+:::
+
+**Résolution.** *Prime.* $U_0 = 0{,}2 \times 20 - 2 = 2$. Il suffit à Slimane d'une façon qui réussit une fois sur dix, et échoue sinon : $0{,}1 \times (100 - 20) = 8$.
+
+*Dès que la récolte n'est pas nulle.* $U_0 = 8 - 2 = 6$. Au pire, il obtient $50$ six fois sur dix, et rien sinon : $0{,}6 \times (50 - 10) = 24$.
+
+*La part.* $U_0 = 10 - 2 = 8$. S'il reçoit $8$ en moyenne, c'est que la récolte est de $40$ en moyenne, quelle que soit sa façon. Il en reste $32$.
+
+**Résultat.** $8$, $24$ et $32$. La façon dont il s'y prend n'importe plus : avec une part, **ce qu'il gagne dit ce que l'on gagne**.
+
+::: {#exm-fs-semblant}
+## À quoi ressemble le pire
+
+Dans le deuxième contrat ($10$ dès que la récolte n'est pas nulle), que gagne-t-on si Slimane suit la façon connue ? Décrire une façon inconnue qui fait tomber le gain à $24$. Que fait la même façon avec la part d'un cinquième ?
+:::
+
+**Résolution.** *Façon connue* : $50 - 8 = 42$. *Le pire* : les chances $(0{,}4 ; 0{,}6 ; 0)$, sans peine. Slimane y gagne $6$, autant qu'avec l'autre. Un grain de plus, et il l'adopte. Il reste $30 - 6 = 24$. *Avec la part* : cette façon lui donnerait $6$, contre $8$ avec la façon connue. Il n'en veut pas.
+
+**Résultat.** Le pire n'a rien d'un complot. C'est une façon de travailler moins, pour le même salaire. La part ne l'empêche pas d'exister. Elle fait qu'il n'a pas envie de la prendre.
+
+::: {#prp-fs-part}
+## Ce que garantit une part
+
+Une part $\alpha$, avec $0 < \alpha \le 1$, garantit
+$$\Gamma(\alpha) = \max\Bigl\{0,\ \max_{(p, c) \in A_0} (1 - \alpha)\Bigl(m - \frac c\alpha\Bigr)\Bigr\}, \qquad m = \sum_i p_i\,x_i.$$
+:::
+
+::: {.proof}
+Ici, $\sum_i q_i\,w_i = \alpha \sum_i q_i\,x_i$, et ce qui reste est $(1 - \alpha) \sum_i q_i\,x_i$. Le minimum du @lem-fs-pire est donc atteint quand la récolte moyenne est la plus petite permise : $\frac{U_0}\alpha$, ou $0$ si $U_0 < 0$. Et $U_0 = \max (\alpha\,m - c)$.
+:::
+
+::: {#thm-fs-carroll}
+## Rien ne garantit plus qu'une part (d'après Carroll)
+
+Pour tout contrat $w \ge 0$, il existe une part $\alpha$ telle que $\Gamma(\alpha) \ge \Gamma(w)$.
+:::
+
+::: {.proof}
+**L'idée** : la dualité trace une droite au-dessus du contrat. La part de même pente fait au moins aussi bien.
+
+Si $\Gamma(w) \le 0$, la part $\alpha = 1$ convient, puisqu'elle garantit $0$. On suppose $\Gamma(w) > 0$.
+
+*La droite.* Le @lem-fs-pire est un programme linéaire en $q$, qui a des choix permis et une valeur bornée. D'après *Mathématiques 3* (chapitre 8), son dual a la même valeur : il existe $\mu \ge 0$ et un nombre $\kappa$ tels que
+$$\Gamma(w) = \kappa + \mu\,U_0(w), \qquad \kappa + \mu\,w_i \le x_i - w_i \ \text{ pour tout } i.$$ {#eq-fs-dual}
+En $i = 1$, $x_1 = 0$ : $\kappa \le -(1 + \mu)\,w_1 \le 0$. Comme $\Gamma(w) > 0$, on a donc $\mu > 0$. On pose $\alpha = \frac1{1 + \mu}$, qui est entre $0$ et $1$. L'inégalité s'écrit $w_i \le \alpha\,x_i - \alpha\,\kappa$ : le contrat est sous une droite de pente $\alpha$.
+
+*La part de même pente.* Pour chaque façon connue, $\alpha\,m - c \ge \sum_i p_i\,w_i + \alpha\,\kappa - c$. Donc $U_0(\alpha) \ge U_0(w) + \alpha\,\kappa$. Or $\frac{1 - \alpha}\alpha = \mu$, et la @prp-fs-part donne
+$$\Gamma(\alpha) \ \ge\ \mu\,U_0(\alpha) \ \ge\ \mu\,U_0(w) + \mu\,\alpha\,\kappa \ \ge\ \mu\,U_0(w) + \kappa = \Gamma(w).$$
+La dernière inégalité vient de $\kappa \le 0$ et $\mu\,\alpha = \frac\mu{1 + \mu} < 1$.
+:::
+
+Rien n'a été supposé sur les chances. Ni qu'elles sont bien rangées, ni que les efforts sont de moins en moins utiles. C'est assez rare pour être remarqué.
+
+::: {#fig-fs-dual}
+
+```{=latex}
+\begin{tikzpicture}[x=0.075cm, y=0.19cm]
+  \draw[axe] (0,0) -- (118,0) node[below left=6mm and -5mm, etiq] {récolte}; \draw[axe] (0,0) -- (0,24) node[above, etiq] {salaire}; \foreach \v in {50,100} {\draw (\v,0) -- (\v,-0.4); \node[etiq, anchor=north] at (\v,-0.6) {$\v$};} \foreach \v in {5,10,15,20} {\draw (0,\v) -- (-1.2,\v); \node[etiq, anchor=east] at (-1.6,\v) {$\v$};}
+  \draw[line width=1.3pt, bleuA, dashed] (0,0) -- (105,21); \draw[line width=1.7pt, vertA] (0,0) -- (105,21);
+  \fill[orangeA] (0,0) circle (2.6pt); \fill[orangeA] (50,10) circle (2.6pt); \fill[orangeA] (100,10) circle (2.6pt); \draw[line width=1.4pt, orangeA] (0,0) -- (50,10) -- (100,10);
+  \node[etiq, text=orangeA, anchor=west] at (102,10) {$10$ dès que ce n'est pas nul : $24$}; \node[etiq, text=vertA, anchor=west] at (107,21) {la droite, part de $20\,\%$ : $32$}; \draw[fleche, vertA] (100,11) -- (100,19);
+\end{tikzpicture}
+```
+
+Le deuxième contrat de l'@exm-fs-garanties est sous la droite de pente $0{,}2$. Pour une très belle récolte, il paie moins. C'est pourquoi il garantit moins : Slimane n'a plus de raison d'aller au-delà de $50$.
+
+:::
+
+::: {.attention titre="Garantir n'est pas gagner"}
+La part garantit le plus. Elle ne rapporte pas toujours le plus. Si l'on connaissait vraiment toutes les façons de travailler, on ferait mieux, comme au chapitre 2. Le théorème s'adresse à quelqu'un qui sait qu'il ne sait pas.
+:::
+
+## Quelle part ? {#sec-fs-quelle}
+
+::: {#cor-fs-racine}
+## Une seule façon connue
+
+Si l'on ne connaît qu'une façon de travailler, de moyenne $m$ et de peine $c < m$, la part qui garantit le plus est
+$$\alpha^* = \sqrt{\frac cm}, \qquad \text{et elle garantit} \qquad \bigl(\sqrt m - \sqrt c\bigr)^2.$$
+:::
+
+::: {.proof}
+$(1 - \alpha)\bigl(m - \frac c\alpha\bigr) = m + c - \bigl(\alpha\,m + \frac c\alpha\bigr)$. La somme de deux nombres positifs dont le produit est $m\,c$ est au moins $2\sqrt{m\,c}$, avec égalité s'ils sont égaux : $\alpha\,m = \frac c\alpha$.
+:::
+
+Deux nombres suffisent : une moyenne et une peine. On n'a pas besoin des chances. C'est sans doute la meilleure défense de la part. Elle ne demande que ce que les gens savent.
+
+::: {#exm-fs-cinq}
+## Quand faut-il donner un cinquième ?
+
+Pour quelle peine la meilleure part est-elle un cinquième ? La moitié ?
+:::
+
+**Résolution.** $\sqrt{c / m} = \frac15$ donne $c = \frac m{25}$. Pour la moitié, $c = \frac m4$.
+
+**Résultat.** Un cinquième convient si la peine de l'année vaut $4\,\%$ de la récolte, pour celui qui la fournit. C'est très peu. Avec une peine de $10\,\%$, il faudrait donner $32\,\%$. Le modèle peut **décrire** un cinquième ; il ne dit pas qu'il est juste.
+
+::: {#prp-fs-plusieurs}
+## Plusieurs façons connues
+
+La meilleure garantie est la plus grande des $(\sqrt m - \sqrt c)^2$, parmi les façons connues avec $c < m$ ; la meilleure part est celle qui lui correspond.
+:::
+
+::: {.proof}
+D'après la @prp-fs-part, $\Gamma(\alpha)$ est un maximum sur les façons connues. Chercher ensuite le meilleur $\alpha$, c'est prendre le maximum des maximums, dans l'ordre que l'on veut. Pour chaque façon, le @cor-fs-racine donne la réponse.
+:::
+
+::: {#exm-fs-deux}
+## Une seconde façon
+
+En plus de la façon de l'@exm-fs-garanties ($m = 50$, $c = 2$), Si Tahar en découvre une autre : $80$ en moyenne, pour une peine de $10$. Doit-il changer la part ?
+:::
+
+**Résolution.** *Première* : $(7{,}07 - 1{,}41)^2 = 32$, avec $20\,\%$. *Seconde* : $(8{,}94 - 3{,}16)^2 = 33{,}4$, avec $\sqrt{0{,}125} = 35\,\%$.
+
+**Résultat.** Oui, pour gagner $1{,}4$ : il passe d'un cinquième à plus d'un tiers. Quand la meilleure façon de cultiver demande plus de travail, la part de celui qui travaille doit monter. Si elle ne monte pas, il gardera l'ancienne.
+
+Que perd-on à se tromper ?
+
+::: {#prp-fs-erreur}
+## Le prix d'une mauvaise part
+
+Avec une seule façon connue, choisir $\alpha$ au lieu de $\alpha^*$ fait perdre $\dfrac{m\,(\alpha - \alpha^*)^2}\alpha$ de garantie, tant que $\Gamma(\alpha) > 0$.
+:::
+
+::: {.proof}
+La perte est $\alpha\,m + \frac c\alpha - 2\sqrt{m\,c}$. Avec $c = \alpha^{*2}\,m$, c'est $\frac m\alpha\,(\alpha^2 + \alpha^{*2} - 2\,\alpha\,\alpha^*)$.
+:::
+
+La perte est un **carré** : une petite erreur coûte presque rien.
+
+::: {#fig-fs-choix}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=grisA, text width=54mm] (a) {Je paie quelqu'un que je ne vois pas travailler};
+  \node[decision, below=of a, text width=40mm] (b) {Le résultat mesure-t-il l'essentiel du travail ?};
+  \node[boite=violetA, text width=46mm, right=of b] (c) {\textbf{Non} : un fixe. Toute prime détourne};
+  \node[decision, below=of b, text width=40mm] (d) {Peut-il voir où il en est, parier, ou faire ce que j'ignore ?};
+  \node[boite=orangeA, text width=46mm, right=of d] (e) {\textbf{Non}, rien de cela : une prime bien placée coûte moins (chapitre 2)};
+  \node[decision, below=of d, text width=40mm] (f) {A-t-il peur du risque ?};
+  \node[boite=bleuA, text width=46mm, right=of f] (g) {\textbf{Oui} : un fixe, et une part plus petite};
+  \node[boite=vertA, text width=54mm, below=of f] (h) {\textbf{Non} : une part. Si je ne connais qu'une façon, $\sqrt{c / m}$};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (b) -- node[right, etiq] {oui} (d); \draw[fleche] (d) -- (e); \draw[fleche] (d) -- node[right, etiq] {oui, l'un des trois} (f); \draw[fleche] (f) -- (g); \draw[fleche] (f) -- (h);
+\end{tikzpicture}
+```
+
+Organigramme : fixe, prime ou part ? Il range les résultats du chapitre et de *Microéconomie avancée*. Ce n'est pas un théorème.
+
+:::
+
+## Une part qui ne bouge pas {#sec-fs-usage}
+
+Voici ce qui gêne. La meilleure part dépend de la terre. Une bonne terre facile demande une petite part. Une terre dure en demande une grande. Or, d'un champ à l'autre, on disait partout : un cinquième.
+
+::: {#exm-fs-terres}
+## Quatre terres, un usage
+
+Quatre terres donnent $50$ en moyenne, avec des peines de $1$, $2$, $4{,}5$ et $8$. Comparer, sur chacune, la meilleure part et l'usage d'un cinquième.
+:::
+
+**Résolution.** On applique le @cor-fs-racine, puis la @prp-fs-part avec $\alpha = 0{,}2$ : $0{,}8 \times (50 - 5\,c)$.
+
+| Peine | Meilleure part | Garantie | Avec un cinquième | Ce que reçoit Slimane, peine déduite |
+|--:|--:|--:|--:|--:|
+| $1$ | $14\,\%$ | $36{,}9$ | $36$ | $9$ |
+| $2$ | $20\,\%$ | $32$ | $32$ | $8$ |
+| $4{,}5$ | $30\,\%$ | $24{,}5$ | $22$ | $5{,}5$ |
+| $8$ | $40\,\%$ | $18$ | $8$ | $2$ |
+
+**Résultat.** Sur les trois premières, l'usage coûte peu : au plus un dixième. On peut préférer cela à une dispute chaque automne. Sur la dernière, il est mauvais pour tous les deux (@fig-fs-usage). Un usage est une bonne règle pour des terres qui se ressemblent.
+
+::: {#fig-fs-usage}
+
+```{=latex}
+\begin{tikzpicture}[x=10.5cm, y=0.115cm]
+  \draw[axe] (0,0) -- (0.86,0) node[below left=6mm and -5mm, etiq] {part $\alpha$}; \draw[axe] (0,0) -- (0,42) node[above, etiq] {garantie}; \foreach \v/\n in {0.2/{0{,}2},0.4/{0{,}4},0.6/{0{,}6},0.8/{0{,}8}} {\draw (\v,0) -- (\v,-0.7); \node[etiq, anchor=north] at (\v,-1) {$\n$};} \foreach \v in {10,20,30,40} {\draw (0,\v) -- (-0.008,\v); \node[etiq, anchor=east] at (-0.012,\v) {$\v$};}
+  \draw[line width=1.5pt, vertA] plot[domain=0.0401:0.82, samples=90] (\x,{(1-\x)*(50-2/\x)}); \draw[line width=1.5pt, orangeA] plot[domain=0.0901:0.82, samples=90] (\x,{(1-\x)*(50-4.5/\x)}); \draw[line width=1.5pt, rougeA] plot[domain=0.1601:0.82, samples=90] (\x,{(1-\x)*(50-8/\x)});
+  \draw[repere] (0.2,0) -- (0.2,41); \node[etiq, anchor=south] at (0.2,41) {l'usage}; \fill[vertA] (0.2,32) circle (2.3pt); \fill[orangeA] (0.3,24.5) circle (2.3pt); \fill[rougeA] (0.4,18) circle (2.3pt); \fill[grisA] (0.2,22) circle (2pt); \fill[grisA] (0.2,8) circle (2pt);
+  \foreach \y/\c/\l in {37/vertA/{peine $2$},33.5/orangeA/{peine $4{,}5$},30/rougeA/{peine $8$}} {\draw[line width=1.5pt, \c] (0.62,\y) -- (0.67,\y); \node[etiq, text=\c, anchor=west] at (0.68,\y) {\l};}
+\end{tikzpicture}
+```
+
+Ce que garantit une part, pour trois terres. Les sommets sont plats : près d'eux, se tromper coûte peu. À l'usage d'un cinquième, la terre dure est loin de son sommet.
+
+:::
+
+Un cinquième, mais **de quoi** ?
+
+::: {#exm-fs-semence}
+## Avant ou après la semence
+
+La récolte est de $45$ mesures. Il en faut $12$ pour la semence de l'an prochain. Combien reçoit Slimane, si le cinquième se prend sur le tas entier ? S'il se prend après la semence ? On a aussi écrit qu'il recevait « trois onzièmes ». De quoi ?
+:::
+
+**Résolution.** *Sur le tas* : $\frac{45}5 = 9$. *Après la semence* : $\frac{33}5 = 6{,}6$. *Trois onzièmes* : $\frac9{33} = \frac3{11}$.
+
+**Résultat.** Un cinquième du tas, ou trois onzièmes de ce qui reste, c'est la même chose. Mais un cinquième de ce qui reste est bien moins : il manque $2{,}4$ mesures, plus d'un quart de l'année de Slimane. Le mot n'a pas changé. Tout est dans l'ordre des gestes. Au bord d'une mauvaise année, avec $12$ mesures en tout, l'une des lectures donne $2{,}4$ mesures, et l'autre rien.
+
+La simplicité d'une part a donc une limite. Elle est simple si l'on est d'accord sur le tas.
+
+::: {#exm-fs-sarmia}
+## L'avance
+
+Slimane reçoit $9$ mesures par an, et sa famille en mange $11$. Si Tahar lui avance la différence, sans intérêt. S'il veut partir, il doit d'abord tout rendre. Que se passe-t-il au bout de cinq ans ? Que devient la participation ?
+:::
+
+**Résolution.** La dette augmente de $2$ par an : $10$ mesures au bout de cinq ans. Ailleurs, on lui propose $10$ mesures par an. Il ne pourrait pas y aller sans payer d'abord l'équivalent d'une année entière.
+
+**Résultat.** Dans tous nos modèles, l'employé accepte s'il n'a pas mieux **ailleurs**. L'avance supprime l'ailleurs. On n'a plus besoin de lui offrir ce qu'il vaut, et la part peut rester à un cinquième, même si la terre d'à côté donne un quart. Une bonne théorie de la part n'explique pas cette part-là. Il faut regarder la dette à côté.
+
+## Regards et données {#sec-fs-regards}
+
+::: {.donnees titre="Trois récits du même cinquième"}
+**1869.** Arsène Vacherot décrit l'Algérie dans la *Revue des Deux Mondes* [@Vacherot1869]. À la moisson, le fellah reprend d'abord la semence, et souvent l'argent avancé. Du reste, il prend quatre parts sur cinq. Le khammès vit avec la cinquième, parfois avec un sixième.
+
+**1912.** Raymond Aynard, dans la même revue, parle de l'avance, la *sarmia* [@Aynard1912]. Elle se rembourse sur la part, et le khammès la doit presque toujours encore. Dans beaucoup de régions, celui qui l'embauche doit rembourser le maître précédent. Faute de preneur, il reste.
+
+**1984.** Mohamed Gherras enquête dans les hautes plaines de l'Est algérien [@Gherras1999]. Sur un compte de $45$ mesures, dont $12$ de semence, le khammès en reçoit $9$ : un cinquième du tas. C'est l'@exm-fs-semence. Le tracteur a remplacé l'homme, et il est payé, lui aussi, d'un cinquième.
+
+**Lecture.** La part est restée, et son contenu a changé. Entre $6{,}6$ et $9$ mesures, il y a la différence entre deux usages, ou entre deux observateurs. **Prudence.** Les deux premiers auteurs écrivent pour un public français, dans l'Algérie coloniale, et parlent de gens qui ne leur répondent pas. Nous avons lu des extraits, et un compte rendu du troisième texte.
+:::
+
+::: {.donnees titre="« La terre à ceux qui la travaillent »"}
+L'ordonnance du 8 novembre 1971 lance en Algérie la « révolution agraire ». Elle vise les terres que leur propriétaire n'exploite pas lui-même. Son article 120 maintient sur place ceux qui y travaillaient : salariés, fermiers, métayers, khammès. Hamid Aït Amara observe que peu d'anciens métayers ont fait valoir ce droit [@AitAmara1999].
+
+**Lecture.** La loi a traité le contrat comme une dépendance, non comme une part mal choisie. Nos théorèmes comparent des contrats entre deux personnes libres de partir. Ils ne disent rien de ce qu'il faut faire quand l'une ne l'est pas. **Prudence.** Nous citons une étude, non le texte de l'ordonnance.
+:::
+
+::: {.donnees titre="Tirer la part au sort"}
+En Ouganda, Konrad Burchardi et ses coauteurs signent avec des paysans un contrat à moitié [@BurchardiEtAl2019]. Ensuite, ils tirent au sort. Une partie des paysans garde la moitié de la récolte, comme prévu. D'autres en gardent les trois quarts. D'autres encore gardent la moitié, et reçoivent une somme en plus. Ceux qui gardent les trois quarts produisent $60\,\%$ de plus que les premiers (@fig-fs-ouganda). Ils utilisent davantage d'engrais et d'outils, et sèment des plantes plus risquées. La somme en plus, elle, ne change presque rien.
+
+**Lecture.** Ce n'est pas l'argent qui fait produire, c'est la **pente**. Et l'on voit ici la moitié de Slimane que nos modèles ignorent : il choisit aussi les plantes, l'engrais, le risque. **Prudence.** Nous avons lu le résumé. Il s'agit de petites parcelles, dans un seul pays.
+:::
+
+::: {#fig-fs-ouganda}
+
+```{=latex}
+\begin{tikzpicture}[x=0.052cm, y=0.85cm]
+  \foreach \y/\v/\c/\l in {1.2/100/grisA/{il garde la moitié},0/160/vertA/{il garde les trois quarts}} {\fill[\c!50] (0,\y) rectangle (\v,\y+0.62); \draw (0,\y) rectangle (\v,\y+0.62); \node[etiq, anchor=east] at (-2,\y+0.31) {\l}; \node[etiq, anchor=west] at (\v+2,\y+0.31) {$\v$};}
+\end{tikzpicture}
+```
+
+Récolte moyenne, en prenant $100$ pour le premier groupe. Source : résumé de Burchardi, Gulesci, Lerva et Sulaiman.
+
+:::
+
+::: {.donnees titre="L'argent, et le voisin"}
+**El Oulja, Tunisie.** Laffont et Matoussi étudient une région où beaucoup de contrats se côtoient [@LaffontMatoussi1995]. Plus la part de celui qui travaille est petite, moins la terre produit. Et le contrat choisi dépend de l'argent dont chacun dispose : on ne partage pas toujours parce que c'est mieux, mais parce que l'on ne peut pas payer un loyer.
+
+**Illinois, États-Unis.** Peyton Young et Mary Burke observent des parts bien plus uniformes que les terres [@YoungBurke2001]. Leur explication : on suit l'usage du voisin. Il se forme des zones où tout le monde partage pareil, et des frontières où la part saute d'un coup.
+
+**Lecture.** C'est l'@exm-fs-terres, vu d'avion. **Prudence.** Nous avons lu les deux résumés.
+:::
+
+::: {.portrait nom="Gabriel Carroll" dates="né en 1982" lieux="Oakland, Harvard, MIT, Stanford, Toronto" initiales="GC" image="images/portraits/carroll.jpg" index="Carroll, Gabriel"}
+**Des concours aux contrats.** Lycéen, il gagne deux médailles d'or aux olympiades internationales de mathématiques, dont une avec la note maximale en 2001. Il étudie les mathématiques et la linguistique à Harvard, enseigne un an l'anglais dans le Hunan, en Chine, puis soutient une thèse d'économie au MIT en 2012. Il enseigne à Stanford, puis à l'université de Toronto.
+
+**Lien avec le chapitre.** Il ne demande pas quel contrat est le meilleur quand on sait tout. Il demande lequel tient encore quand on s'est trompé. Le @thm-fs-carroll est la version finie de sa réponse.
+
+::: {.plusloin}
+@Carroll2015 ; @WaltonCarroll2022 ; page personnelle [@CarrollToronto] et notice biographique [@CarrollWiki].
+:::
+:::
+
+::: {.portrait nom="H. Peyton Young" dates="né en 1945" lieux="Harvard, Michigan, Johns Hopkins, Oxford" initiales="PY" image="images/portraits/young.jpg" index="Young, Peyton"}
+**Comment naît un usage.** Il soutient une thèse de mathématiques à l'université du Michigan en 1970. Il travaille ensuite sur les partages équitables, puis sur les jeux où l'on apprend, se trompe et recommence. Il a enseigné à Johns Hopkins et à Oxford, et présidé la société de théorie des jeux de 2006 à 2008.
+
+**Lien avec le chapitre.** Un usage n'a pas d'auteur. Young montre comment il peut se former sans que personne le décide, et durer sans être le meilleur.
+
+::: {.plusloin}
+@YoungBurke2001 ; notices de l'Académie américaine des arts et des sciences [@YoungAmacad] et de VoxDev [@YoungVoxdev].
+:::
+:::
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Le pire des cas est un étrange conseiller.** Celui qui le suit toujours ne sort pas de chez lui. La garantie est une façon de juger un contrat, non la seule.
+
+**Ce n'est pas pour cela qu'on le faisait.** Personne, sur l'aire, n'a résolu un programme linéaire. Montrer qu'une part a de bonnes raisons d'exister ne montre pas que ces raisons l'ont fait naître.
+
+**Une part traite mal les mauvaises années.** Un cinquième de rien est rien. Nos trois théorèmes supposent que l'employé n'a pas peur du risque, ou que sa peur ne dépend pas de ce qu'il a. Un homme qui a faim ne vérifie ni l'un ni l'autre.
+
+**On a parlé de la part, non de celui qui la fixe.** L'un possède la terre, l'autre deux bras. Le contrat vient après.
+:::
+
+## Sur ordinateur {#sec-fs-numerique}
+
+### La carte des jours
+
+À la main, on écrit la @prp-fs-fin pour le dernier jour, puis pour l'avant-dernier : l'@exr-fs-03 le fait pour une ligne. Le programme fait les autres, puis suit Slimane du premier jour au dernier.
+
+```{r}
+#| label: fs-jours
+jours <- function(paie, Tj = 10, p = .6, q = .3, peine = 3) {
+  v <- paie(0:(Tj + 1)); W <- matrix(FALSE, Tj, Tj + 1)
+  for (j in Tj:1) {                    # du dernier jour au premier
+    ecart <- diff(v)
+    W[j, ] <- ((p - q) * ecart >= peine - 1e-9)[1:(Tj + 1)]
+    v <- c(v[-length(v)] + pmax(q * ecart, p * ecart - peine), NA)
+    v[is.na(v)] <- v[Tj + 1]
+  }
+  d <- c(1, rep(0, Tj)); travail <- 0  # où en est-il chaque matin ?
+  for (j in 1:Tj) {
+    travail <- travail + sum(d * W[j, ])
+    s <- ifelse(W[j, ], p, q)
+    d <- d * (1 - s) + c(0, (d * s)[-(Tj + 1)])
+  }
+  list(W = W, bilan = c(jours = travail, bonnes = sum(d * 0:Tj),
+                        cout = sum(d * paie(0:Tj))))
+}
+round(jours(function(n) 10 * n)$bilan, 1)         # attendu : 10 6 60
+round(jours(function(n) 100 * (n >= 6))$bilan, 1)
+# attendu : 8.2 5.5 62.9
+round(jours(function(n) 80 * (n >= 6))$bilan, 1)
+# attendu : 8 5.4 49.7
+W <- jours(function(n) 100 * (n >= 6))$W
+which(W[6, ]) - 1          # sixième jour ; attendu : 2 3 4
+which(W[7, ]) - 1          # septième jour ; attendu : 2 3 4 5
+```
+
+### Ce que garantit un contrat
+
+Le @lem-fs-pire est un programme linéaire. On vérifie l'@exm-fs-garanties, puis on cherche au hasard un contrat qui ferait mieux que la part.
+
+```{python}
+#| label: fs-garantie
+import numpy as np
+from scipy.optimize import linprog
+
+x = np.array([0., 50., 100.])
+connues = [(np.array([.2, .6, .2]), 2.)]       # chances, peine
+
+def garantie(w, connues=connues):
+    U0 = max(p @ w - c for p, c in connues)
+    s = linprog(x - w, A_ub=[-w], b_ub=[-U0],
+                A_eq=[np.ones(3)], b_eq=[1])
+    return s.fun
+
+for w in ([0, 0, 20], [0, 10, 10], .2 * x):
+    print(round(garantie(np.array(w, float)), 1))
+# attendu : 8 24 32
+
+rng = np.random.default_rng(1)
+essais = [garantie(np.r_[0, rng.uniform(0, 60, 2)])
+          for _ in range(3000)]
+print(max(essais) <= 32)                       # True
+
+connues2 = connues + [(np.array([.1, .2, .7]), 10.)]
+G = [garantie(a * x, connues2) for a in np.arange(1, 100) / 100]
+print(np.argmax(G) + 1, round(max(G), 1))      # attendu : 35 33.4
+```
+
+**Ce que montrent les nombres.** Trois mille contrats tirés au hasard, et aucun ne garantit plus de $32$. Ce n'est pas une preuve : le @thm-fs-carroll en est une. Avec la seconde façon de cultiver, le programme retrouve la part de $35\,\%$ de l'@exm-fs-deux, sans connaître la formule.
+
+## Synthèse {#sec-fs-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Une part coûte trop** dans le modèle du chapitre 2. Il faut dire ce qu'elle achète.
+- **Un seuil** fait perdre des jours : quand c'est perdu, quand c'est gagné, et un peu avant. Aucun seuil n'obtient le travail tous les jours.
+- **Une peur constante** : ce que l'on a gagné hier ne change rien aujourd'hui. Le meilleur contrat répète le même jour, et ne fait que compter.
+- **Celui qui parie** tend une corde au-dessus du contrat. Contre lui, la part est le contrat le moins cher.
+- **La garantie** : ce que rapporte un contrat, au pire. Aucun contrat ne garantit plus que la meilleure part.
+- **Quelle part ?** $\sqrt{c / m}$. Il suffit de connaître une moyenne et une peine.
+- **Se tromper un peu** coûte très peu : un usage peut durer sans être le meilleur.
+- **Une part ne dit pas tout** : il faut savoir sur quel tas elle se prend, et si celui qui la reçoit peut partir.
+:::
+
+La @fig-fs-demonstrations montre l'ordre des démonstrations, et le @tbl-fs-methodes rassemble les méthodes.
+
+::: {#fig-fs-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Un seul meilleur}\\ contrat (ch. 1)};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Compter}\\ suffit};
+  \node[boite=vertA, text width=37mm, right=of b1] (c1) {\textbf{Un fixe}\\ et une part};
+  \node[boite=grisA, text width=37mm, below=of a1] (a2) {\textbf{Un fixe}\\ ne change rien};
+  \node[boite=orangeA, text width=37mm, below=of b1] (b2) {\textbf{La corde}};
+  \node[boite=orangeA, text width=37mm, below=of c1] (c2) {\textbf{Contre celui}\\ qui parie};
+  \node[boite=grisA, text width=37mm, below=of a2] (a3) {\textbf{Dualité}\\ (\textit{Mathématiques 3})};
+  \node[boite=bleuA, text width=37mm, below=of b2] (b3) {\textbf{Rien ne garantit}\\ plus qu'une part};
+  \node[boite=violetA, text width=37mm, below=of c2] (c3) {\textbf{Quelle part},\\ quelle perte ?};
+  \node[boite=bleuA, text width=37mm, below=of a3] (a4) {\textbf{Le pire}\\ des cas};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (b1) -- (c1); \draw[fleche] (a2) -- (b1); \draw[fleche] (b2) -- (c2); \draw[fleche] (a3) -- (b3); \draw[fleche] (b3) -- (c3); \draw[fleche] (a4) -- (b3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. Les deux résultats sur les seuils se démontrent directement.
+
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Quand s'arrête-t-il ? | Depuis le dernier jour, comparer $\Delta$ à $\frac c{p - q}$ (@exr-fs-03) | `jours()` |
+| Quel contrat, chaque jour ? | Deux équations, puis un logarithme (@exm-fs-jour) | un système linéaire |
+| Comment vit-on un contrat, si l'on parie ? | Tendre la corde (@exm-fs-corde) | `chull()` |
+| Que garantit un contrat ? | Trouver $U_0$, puis la façon la moins rentable de l'atteindre (@exm-fs-garanties) | `garantie()` |
+| Quelle part choisir ? | $\sqrt{c / m}$ (@exm-fs-cinq) | `argmax` |
+| Que coûte un usage ? | Un carré (@exm-fs-terres) | une soustraction |
+
+: Méthodes du chapitre {#tbl-fs-methodes}
+
+::: {.passerelles}
+- **Chapitre 2.** La prime sur le meilleur signe ; le lemme du croisement, qui sert ici à l'envers.
+- ***Microéconomie avancée*, chapitre 12.** La meilleure part quand le hasard suit une loi normale ; la prime qui détourne d'une tâche.
+- ***Mathématiques 3*, chapitre 8.** La dualité en programmation linéaire.
+- ***Théorie des jeux*.** Apprendre, se tromper, recommencer : comment se forme un usage.
+- **Chapitre 7.** Se souvenir : quand la peur dépend de ce que l'on a, le contrat n'oublie rien.
+- **Chapitre 10.** La parole donnée : ce que l'on fait quand la mesure en bois n'est pas la même pour les deux.
+:::
+
+**Retour au problème.** *Pourquoi tant de contrats sont-ils de simples parts ?* Parce qu'une part ne dit jamais à celui qui travaille que c'est fini. Parce qu'elle ne lui donne aucune raison de jouer. Parce qu'elle ne demande, à celui qui paie, que ce qu'il sait. Ce sont de vraies raisons, et elles sont démontrées. Elles expliquent qu'il y ait des parts. Elles n'expliquent pas un cinquième. Sur l'aire, le tas est fini. Slimane charge ses neuf mesures sur l'âne. Si Tahar en garde deux, pour l'avance. L'enfant, sur le mur, refait le compte.
+
+## Questions de compréhension {#sec-fs-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Une grosse prime à partir d'un seuil fait travailler jusqu'au bout. »
+
+*Réponse.* Faux. Elle fait travailler jusqu'à ce que ce soit gagné, ou perdu (@prp-fs-seuil).
+
+**Question 2.** « Un seuil coûte toujours plus cher qu'une somme par bonne journée. »
+
+*Réponse.* Faux. Pour quelqu'un qui n'a pas peur, il peut coûter moins par bonne journée (@exm-fs-dix). Il n'obtient pas le travail tous les jours.
+
+**Question 3.** « Le meilleur contrat récompense davantage les bonnes journées qui viennent tard. »
+
+*Réponse.* Faux, si la peur est constante : l'ordre ne compte pas (@thm-fs-jours).
+
+**Question 4.** « Si un pari ne change pas la moyenne, il ne change rien. »
+
+*Réponse.* Faux. Il ne change pas la récolte moyenne, mais il change ce que l'on paie, partout où le contrat a un creux (@prp-fs-corde).
+
+**Question 5.** « La meilleure part exige de connaître les chances de chaque récolte. »
+
+*Réponse.* Faux, si l'on veut la meilleure garantie : une moyenne et une peine suffisent (@cor-fs-racine).
+
+**Question 6.** « Le @thm-fs-carroll démontre que le cinquième était un bon contrat. »
+
+*Réponse.* Faux. Il dit qu'une part est un bon choix de **forme**, pour celui qui paie. Il ne dit ni laquelle, ni si l'autre pouvait refuser.
+
+## Exercices corrigés {#sec-fs-exercices}
+
+Tous les nombres sont fictifs, sauf mention d'une source. « Les dix jours » sont ceux de l'@exm-fs-dix : chances $0{,}6$ et $0{,}3$, peine $3$. « La façon connue » est celle de l'@exm-fs-garanties : récoltes $0$, $50$, $100$, chances $(0{,}2 ; 0{,}6 ; 0{,}2)$, peine $2$.
+
+### Compter les jours
+
+::: {#exr-fs-01}
+## Deux jours, deux succès
+
+On ne travaille que deux jours, avec les chances et la peine des dix jours. La prime $B$ n'est payée que si les deux journées sont bonnes. À partir de quel $B$ travaille-t-il le premier jour ? Que coûte alors le contrat ? Comparer à $10$ par bonne journée.
+:::
+
+**Solution.** *Second jour, après un succès* : $0{,}3\,B \ge 3$, donc $B \ge 10$. *Premier jour* : un succès vaut $\Delta = 0{,}6\,B - 3$, un échec rien. Il faut $0{,}3\,(0{,}6\,B - 3) \ge 3$ : $B \ge 21{,}7$. *Coût* : $0{,}36 \times 21{,}7 = 7{,}8$, pour $1{,}6$ jour travaillé et $0{,}6 + 0{,}36 + 0{,}4 \times 0{,}3 = 1{,}08$ bonne journée. À $10$ par bonne journée : $12$, pour deux jours et $1{,}2$ bonne journée.
+
+::: {#exr-fs-02}
+## À neuf
+
+Dans les dix jours, on paie $9$ par bonne journée au lieu de $10$. Que se passe-t-il ?
+:::
+
+**Solution.** $0{,}3 \times 9 = 2{,}7 < 3$ : il ne travaille plus jamais. Trois bonnes journées en moyenne, qui coûtent $27$. Une petite économie, et tout s'arrête. La part ne craint pas le temps ; elle a pourtant, elle aussi, son seuil.
+
+::: {#exr-fs-03}
+## Presque gagné
+
+Dans les dix jours, avec la prime de $100$ à partir de six, Slimane a cinq bonnes journées. Calculer ce qu'il espère quand il reste un, deux, trois, puis quatre jours. Montrer qu'il se repose quand il en reste cinq.
+:::
+
+**Solution.** Avec six, il a $100$. Avec cinq, et un jour : $0{,}6 \times 100 - 3 = 57$. *Deux jours* : $\Delta = 43 \ge 10$, il travaille, et espère $57 + 25{,}8 - 3 = 79{,}8$. *Trois* : $\Delta = 20{,}2$, il espère $79{,}8 + 12{,}1 - 3 = 88{,}9$. *Quatre* : $\Delta = 11{,}1$, il espère $92{,}6$. *Cinq* : $\Delta = 7{,}4 < 10$. Il se repose. Il a tant de chances d'y arriver sans effort, ou plus tard, que la journée d'aujourd'hui ne vaut plus sa peine.
+
+::: {#exr-fs-04}
+## Un second seuil
+
+Pour éviter que l'on s'arrête à six, on ajoute une prime à partir de huit. La @prp-fs-seuil s'applique-t-elle encore ? Combien de seuils faut-il pour que l'on travaille tous les jours ?
+:::
+
+**Solution.** Le raisonnement tient : avec huit bonnes journées les huit premiers jours, tout est gagné, et il reste deux jours. Pour ne jamais avoir $\Delta = 0$ le dernier jour, quel que soit $n$ de $0$ à $T - 1$, il faut une marche à **chaque** nombre de $1$ à $T$. Et chaque marche doit valoir au moins $10$ : le dernier jour, $\Delta$ est la marche. À force d'ajouter des seuils, on a écrit une somme par bonne journée.
+
+### La peur constante
+
+::: {#exr-fs-05}
+## Un équivalent sûr
+
+La peur est $r = 0{,}1$. Quel est l'équivalent sûr d'une loterie qui paie $10$ ou $0$, à pile ou face ? Et de $15$ ou $5$ ?
+:::
+
+**Solution.** $-10\,\ln\frac{\mathrm e^{-1} + 1}2 = 3{,}80$. On ajoute $5$ : $8{,}80$, d'après le @lem-fs-fixe. Une personne à $\sqrt w$ aurait $2{,}5$ dans le premier cas, et $9{,}33$ dans le second : sa peur diminue quand elle a plus.
+
+::: {#exr-fs-06}
+## Un autre métier
+
+Le travail fait passer la chance d'une bonne journée de $0{,}2$ à $0{,}5$, pour une peine de $2$. La peur est $r = 0{,}2$. Trouver le meilleur contrat d'un jour, et son coût.
+:::
+
+**Solution.** $0{,}5\,a + 0{,}5\,b = \mathrm e^{-0{,}4} = 0{,}670$ et $0{,}2\,a + 0{,}8\,b = 1$. De la seconde, $a = 5 - 4\,b$ ; on trouve $b = 1{,}220$ et $a = 0{,}121$. Donc $m_S = 10{,}57$, $m_E = -0{,}99$, et le coût est $4{,}79$, contre $2$ si l'on voyait le travail.
+
+::: {#exr-fs-07}
+## La peur et la prime
+
+Dans les dix jours, comparer la somme par bonne journée quand $r = 0{,}1$ et quand on n'a pas peur. Pourquoi augmente-t-elle, alors que l'on voudrait assurer davantage celui qui a peur ?
+:::
+
+**Solution.** Sans peur : $\frac3{0{,}3} = 10$. Avec : $9{,}28 + 2{,}30 = 11{,}6$. On **demande** ici l'effort chaque jour, quoi qu'il en coûte. Celui qui a peur tient moins à la bonne journée, parce qu'elle est incertaine : il faut lui offrir plus. Assurer davantage, ce serait accepter qu'il travaille moins ; c'est l'autre question, celle de la part à choisir.
+
+::: {#exr-fs-08}
+## Trois sortes de journées
+
+Une journée peut être mauvaise, moyenne ou bonne, et l'employé a une peur constante. Combien de nombres faut-il pour écrire le meilleur contrat de $T$ jours ? Combien d'histoires différentes y a-t-il en trente jours ?
+:::
+
+**Solution.** Trois : ce que l'on paie pour chaque sorte de journée (un fixe s'ajoute au total). Il y a $3^{30}$ histoires, soit plus de deux cent mille milliards. Le contrat en regroupe l'essentiel en trois compteurs.
+
+::: {#exr-fs-09}
+## Combien promettre le second jour ?
+
+Dans l'@exm-fs-racine, Samir a déjà gagné $44{,}4$, et toucherait $11{,}1$ de plus si le second jour est mauvais. Que faut-il lui promettre pour un second bon jour ?
+:::
+
+**Solution.** $\sqrt{44{,}4 + S} \ge \sqrt{55{,}6} + 3{,}33 = 10{,}79$, donc $S \ge 116{,}4 - 44{,}4 = 71{,}9$, au lieu de $44{,}4$. La même journée coûte plus cher après une bonne journée. (On ne dit pas que c'est le meilleur contrat : seulement que répéter ne suffit pas.)
+
+### Parier
+
+::: {#exr-fs-10}
+## Tendre la corde
+
+Les récoltes sont $0$, $10$, $20$ et $30$, et le salaire $0$, $0$, $12$ et $12$. Quel est le contrat vécu, si l'on peut parier ? Où parie-t-on ?
+:::
+
+**Solution.** La corde va de $0$ à $20$, puis reste à $12$ : $(0 ; 6 ; 12 ; 12)$. On parie quand la récolte est de $10$ : $20$ ou rien. On ne parie pas à $30$, où l'on n'a rien à gagner.
+
+::: {#exr-fs-11}
+## La dette et les dés
+
+Dans l'@exm-fo-dette, le pressoir rapporte $20$, $60$ ou $120$, et Samir doit $53{,}7$. Il peut parier. Que garde-t-il, en moyenne, quand il tient $60$ ? Que reçoit alors le prêteur ?
+:::
+
+**Solution.** Sans parier, il garde $6{,}3$. Il joue $20$ ou $120$, avec les chances $0{,}6$ et $0{,}4$, dont la moyenne est $60$ : il garde $0{,}4 \times 66{,}3 = 26{,}5$. Le prêteur reçoit $0{,}6 \times 20 + 0{,}4 \times 53{,}7 = 33{,}5$, au lieu de $53{,}7$. La dette était la meilleure tant que personne ne jouait.
+
+::: {#exr-fs-12}
+## Un contrat sans creux, mais plus cher
+
+Dans l'@exm-fs-prix, on paie $10$ dès que la récolte n'est pas nulle. Vérifier que Slimane travaille, qu'il ne parie pas, et que ce contrat coûte plus que la part.
+:::
+
+**Solution.** Travailler rapporte $0{,}8 \times 10 - 0{,}5 \times 10 = 3$ : juste assez. Le contrat $(0 ; 10 ; 10)$ est concave : aucun pari ne paie. Il coûte $8$, contre $6{,}5$. Le @thm-fs-pari est respecté.
+
+::: {#exr-fs-13}
+## Quand la pire récolte n'est pas nulle
+
+Les récoltes sont $20$, $60$ et $120$ au lieu de $0$, $50$ et $100$, avec les chances et la peine de l'@exm-fs-prix. Montrer qu'une part de **ce qui dépasse $20$** coûte moins qu'une part du tout. Pourquoi la preuve du @thm-fs-pari s'adapte-t-elle ?
+:::
+
+**Solution.** Travailler ajoute $0{,}3 \times 100 = 30$ : il faut $10\,\%$ dans les deux cas. *Du tout* : $0{,}1 \times (4 + 18 + 60) = 8{,}2$. *De ce qui dépasse* : $0{,}1 \times (0{,}3 \times 40 + 0{,}5 \times 100) = 6{,}2$. *La preuve* : on remplace $s\,x_i$ par $s\,(x_i - x_1)$. L'écart $\delta$ est encore positif ou nul au premier résultat, et concave.
+
+### Garantir
+
+::: {#exr-fs-14}
+## Une garantie à la main
+
+Avec la façon connue, que garantit le contrat $(0 ; 5 ; 30)$ ?
+:::
+
+**Solution.** $U_0 = 3 + 6 - 2 = 7$. Chaque unité payée au résultat $50$ laisse $\frac{45}5 = 9$ ; au résultat $100$, $\frac{70}{30} = 2{,}3$. Le pire est donc que Slimane gagne tout au résultat $100$ : une chance de $\frac7{30}$, et rien sinon. Garantie : $\frac7{30} \times 70 = 16{,}3$.
+
+::: {#exr-fs-15}
+## Un salaire fixe
+
+Que garantit un salaire fixe $s$ ?
+:::
+
+**Solution.** Au pire, la récolte est nulle, et l'on paie $s$ : la garantie est $-s$. Il ne travaille pas contre nous. Il ne travaille pour personne.
+
+::: {#exr-fs-16}
+## Calculer une part
+
+On connaît une façon qui donne $80$ en moyenne, pour une peine de $5$. Quelle est la meilleure part ? La garantie ? À partir de quelle part la garantie est-elle positive ?
+:::
+
+**Solution.** $\sqrt{5 / 80} = 0{,}25$, et $(\sqrt{80} - \sqrt5)^2 = 85 - 2 \times 20 = 45$. Il faut $\alpha\,m > c$, donc $\alpha > \frac5{80} = 6{,}25\,\%$, et $\alpha < 1$.
+
+::: {#exr-fs-17}
+## Savoir plus ne nuit pas
+
+Montrer que, si celui qui paie apprend l'existence d'une façon de plus, la garantie de tout contrat augmente ou ne change pas. Est-ce vrai si c'est l'**employé** qui l'apprend ?
+:::
+
+**Solution.** $U_0(w)$ est un maximum sur $A_0$ : il ne peut qu'augmenter. La contrainte du @lem-fs-pire est plus forte, et le minimum ne descend pas. *Pour l'employé*, une façon de plus peut faire baisser le gain de celui qui paie : c'est justement contre cela que l'on se garantit.
+
+::: {#exr-fs-18}
+## Un fixe en plus
+
+Montrer que $\Gamma(s + \alpha\,x) = \Gamma(\alpha) - s$ pour $s \ge 0$, quand $U_0(\alpha) \ge 0$. Pourquoi donne-t-on parfois un fixe quand même ?
+:::
+
+**Solution.** Le fixe s'ajoute à $U_0$ et à chaque salaire : la contrainte est la même, et l'on paie $s$ de plus. Il ne sert donc à rien contre l'ignorance. On le donne pour que l'autre accepte, ou pour qu'il mange les mauvaises années : deux raisons que ce modèle a laissées dehors.
+
+::: {#exr-fs-19}
+## Se tromper d'un quart
+
+On connaît une façon de moyenne $100$ et de peine $9$. Combien perd-on de garantie à donner $25\,\%$ au lieu de la meilleure part ? Et $15\,\%$ ?
+:::
+
+**Solution.** La meilleure est $30\,\%$, et garantit $49$. Avec $25\,\%$ : $\frac{100 \times 0{,}05^2}{0{,}25} = 1$. Avec $15\,\%$ : $\frac{100 \times 0{,}15^2}{0{,}15} = 15$. Trois fois plus loin, quinze fois plus cher. Et il est plus grave de donner trop peu que trop : avec $45\,\%$, on ne perdrait que $5$.
+
+### L'usage
+
+::: {#exr-fs-20}
+## Trois années
+
+La semence est de $12$ mesures. Calculer ce que reçoit Slimane avec un cinquième du tas, puis avec un cinquième après la semence, pour des récoltes de $24$, $45$ et $60$. Montrer que les deux contrats ont la même pente. Quelle est la différence ?
+:::
+
+**Solution.** *Du tas* : $4{,}8$ ; $9$ ; $12$. *Après* : $2{,}4$ ; $6{,}6$ ; $9{,}6$. Une mesure de plus lui en rapporte $0{,}2$ dans les deux cas : l'envie de travailler est la même. La différence est un **fixe** de $-2{,}4$. Le second contrat lui fait payer un cinquième de la semence.
+
+::: {#exr-fs-21}
+## Une seule part pour deux terres
+
+Il y a autant de terres de peine $2$ que de terres de peine $4{,}5$, toutes de moyenne $50$. On ne veut qu'une seule part. Laquelle garantit le plus en moyenne ? Que perd-on par rapport à deux parts différentes ?
+:::
+
+**Solution.** La garantie moyenne est $(1 - \alpha)\bigl(50 - \frac{3{,}25}\alpha\bigr)$ : celle d'une terre de peine $3{,}25$. La meilleure part est $\sqrt{0{,}065} = 25{,}5\,\%$, et garantit $53{,}25 - 2\sqrt{162{,}5} = 27{,}8$. Avec deux parts : $\frac{32 + 24{,}5}2 = 28{,}25$. On perd $0{,}5$ : moins de $2\,\%$.
+
+::: {#exr-fs-22}
+## Partir
+
+Slimane doit $10$ mesures. Il reçoit $9$ par an, et on lui en offre $11$ ailleurs. Celui qui l'embauche doit rembourser la dette, et la lui retient ensuite, $2$ par an. Au bout de combien de temps Slimane gagne-t-il à être parti ? Que se passe-t-il si le nouveau maître refuse d'avancer les $10$ ?
+:::
+
+**Solution.** Il reçoit $11 - 2 = 9$ pendant cinq ans, autant qu'avant, puis $11$. Il y gagne à partir de la sixième année, et il est libre. Si personne n'avance les $10$, il reste, et rien ne l'aidera à les réunir : il ne lui reste rien à la fin de l'année. Ce n'est pas la part qui le retient.
+
+### Tout ensemble
+
+::: {#exr-fs-23}
+## La prime contre la part, trois fois
+
+Dans l'@exm-fs-prix, on suppose maintenant que celui qui paie connaît les **deux** façons, et une troisième, inconnue de lui : une chance sur dix d'avoir $100$, rien sinon, sans aucune peine. Que fait Slimane avec la prime de $10$ ? Avec la part de $10\,\%$ ? Que gagne le propriétaire ?
+:::
+
+**Solution.** *Prime* : travailler rapporte $5 - 3 = 2$, ne presque rien faire $0{,}2 \times 10 = 2$, la troisième façon $1$. Il travaille (il hésite, et fait ce qu'on lui demande). Le propriétaire a $65 - 5 = 60$. *Part* : $6{,}5 - 3 = 3{,}5$ ; $3{,}5$ ; $1$. Il travaille aussi, et il reste $58{,}5$. Cette façon-là n'est pas dangereuse. Avec **trois** chances sur dix, elle vaudrait $3$ pour la prime comme pour la part. Avec la prime, il l'adopterait, et il resterait $27$. Avec la part, il travaillerait encore. Il fallait la bonne surprise pour les départager.
+
+::: {#exr-fs-24}
+## Le verger
+
+Un verger donne $0$, $60$ ou $120$ caisses. Le propriétaire connaît une façon de le tenir : chances $(0{,}25 ; 0{,}5 ; 0{,}25)$, peine $2{,}4$.
+
+1. Quelle part garantit le plus, et combien ?
+2. Que garantit un contrat qui paie $8$ dès que la récolte n'est pas nulle ? Une prime de $20$ pour $120$ caisses ?
+3. Il apprend qu'en taillant autrement, on obtient $90$ caisses en moyenne, pour une peine de $10$. Que devient la meilleure part ? La garantie ?
+4. L'usage est d'un cinquième. Que garantit-il maintenant ?
+5. On suppose que l'employé n'a **que** ces deux façons. Que choisit-il avec un cinquième ? Avec un tiers ? Que gagne le propriétaire ?
+6. Comparer les réponses 3 et 5. Que dit la garantie, et que ne dit-elle pas ?
+:::
+
+**Solution.** *1.* La moyenne est $60$ : $\alpha = \sqrt{0{,}04} = 20\,\%$, et la garantie $62{,}4 - 2\sqrt{144} = 38{,}4$.
+
+*2.* *Dès que ce n'est pas nul* : $U_0 = 0{,}75 \times 8 - 2{,}4 = 3{,}6$. Au pire, $60$ caisses avec la chance $\frac{3{,}6}8 = 0{,}45$ : $0{,}45 \times 52 = 23{,}4$. *Prime* : $U_0 = 5 - 2{,}4 = 2{,}6$, une chance de $0{,}13$, et $0{,}13 \times 100 = 13$.
+
+*3.* $\sqrt{\frac{10}{90}} = \frac13$, et la garantie est $100 - 2\sqrt{900} = 40$. La part passe d'un cinquième à un tiers.
+
+*4.* La seconde façon donnerait $0{,}8 \times (90 - 50) = 32$. On garde donc $38{,}4$, grâce à la première. L'usage coûte $1{,}6$ (@fig-fs-verger).
+
+*5.* *Un cinquième* : $12 - 2{,}4 = 9{,}6$ contre $18 - 10 = 8$. Il garde l'ancienne façon, et il reste $48$. *Un tiers* : $20 - 2{,}4 = 17{,}6$ contre $30 - 10 = 20$. Il taille autrement, et il reste $60$.
+
+*6.* La garantie ne bouge que de $1{,}6$. Le vrai gain, lui, passe de $48$ à $60$. La garantie dit ce que l'on ne peut pas perdre. Elle ne dit pas ce que l'on **pourrait gagner** à changer l'usage. Un propriétaire prudent peut garder longtemps une part qui bloque un progrès, et ne jamais s'en rendre compte.
+
+::: {#fig-fs-verger}
+
+```{=latex}
+\begin{tikzpicture}[x=11cm, y=0.105cm]
+  \draw[axe] (0,0) -- (0.86,0) node[below left=6mm and -5mm, etiq] {part $\alpha$}; \draw[axe] (0,0) -- (0,47) node[above, etiq] {garantie}; \foreach \v/\n in {0.2/{0{,}2},0.4/{0{,}4},0.6/{0{,}6},0.8/{0{,}8}} {\draw (\v,0) -- (\v,-0.7); \node[etiq, anchor=north] at (\v,-1) {$\n$};} \foreach \v in {10,20,30,40} {\draw (0,\v) -- (-0.008,\v); \node[etiq, anchor=east] at (-0.012,\v) {$\v$};}
+  \draw[line width=1.5pt, bleuA] plot[domain=0.0401:0.82, samples=90] (\x,{(1-\x)*(60-2.4/\x)}); \draw[line width=1.5pt, orangeA] plot[domain=0.1112:0.82, samples=90] (\x,{(1-\x)*(90-10/\x)});
+  \fill[bleuA] (0.2,38.4) circle (2.3pt); \fill[orangeA] (0.3333,40) circle (2.3pt); \draw[repere] (0.2,0) -- (0.2,38.4); \draw[repere] (0.3333,0) -- (0.3333,40);
+  \node[etiq, text=bleuA, anchor=south east] at (0.195,39) {l'usage : $38{,}4$}; \node[etiq, text=orangeA, anchor=south west] at (0.335,40.6) {un tiers : $40$}; \node[etiq, text=bleuA, anchor=west] at (0.48,12) {ancienne taille}; \node[etiq, text=orangeA, anchor=west] at (0.62,31) {nouvelle taille};
+\end{tikzpicture}
+```
+
+Ce que garantit une part, dans le verger. La garantie est la plus haute des deux courbes.
+
+:::
+
+**Interprétation.** L'usage n'est pas absurde : il coûte peu, mesuré au pire. Il coûte cher, mesuré à ce qui devient possible. Les expériences où l'on augmente la part, comme en Ouganda, regardent justement ce second nombre.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-fs-25}
+## Dernier jour
+
+Dans les dix jours, avec la prime de $100$ à partir de six, il reste un jour. Pour combien de bonnes journées déjà eues Slimane travaille-t-il ?
+:::
+
+*Réponse.* Cinq, et seulement cinq.
+
+::: {#exr-fs-26}
+## Dix jours, sept bonnes journées
+
+Avec le contrat de l'@exm-fs-jour, que reçoit Slimane pour sept bonnes journées sur dix ?
+:::
+
+*Réponse.* $58{,}1$.
+
+::: {#exr-fs-27}
+## Un autre ailleurs
+
+Dans le même contrat, il aurait l'équivalent de $20$ ailleurs. Que coûtent les dix jours, en moyenne ?
+:::
+
+*Réponse.* $66{,}5$.
+
+::: {#exr-fs-28}
+## La corde, encore
+
+Les récoltes sont $0$, $40$ et $100$, le salaire $0$, $2$ et $20$. Que vit l'employé qui parie, à $40$ ?
+:::
+
+*Réponse.* $8$.
+
+::: {#exr-fs-29}
+## Un tiers
+
+Pour quelle peine un tiers est-il la meilleure part, si la récolte moyenne est de $90$ ?
+:::
+
+*Réponse.* $10$.
+
+::: {#exr-fs-30}
+## Garantir la moitié
+
+On connaît une façon de moyenne $50$ et de peine $2$. Que garantit une part de $50\,\%$ ?
+:::
+
+*Réponse.* $23$.
+
+::: {#exr-fs-31}
+## Trois onzièmes
+
+La récolte est de $60$ mesures, la semence de $12$. Quelle fraction de ce qui reste après la semence représente un cinquième du tas ?
+:::
+
+*Réponse.* $\frac{12}{48} = \frac14$ : la fraction dépend de l'année, le cinquième non.
+
+::: {#exr-fs-32}
+## Sur ordinateur
+
+Dans le programme R, mettre le seuil à quatre au lieu de six, avec la prime de $100$. Combien de jours travaille-t-il ? Pourquoi ?
+:::
+
+*Réponse.* $5{,}6$ jours, au lieu de $8{,}2$. Le but est trop facile : la prime est gagnée plus tôt, et il s'arrête.
