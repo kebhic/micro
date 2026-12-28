@@ -1,0 +1,163 @@
+# Python pour l'équilibre général {#sec-ax-python}
+
+```{r}
+#| include: false
+reticulate::py_require("numpy")
+```
+
+Python sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-r fait la même chose avec R : mêmes exemples, mêmes nombres ; seuls les exercices changent. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe C de *Microéconomie 1*. Il suffit ici d'une bibliothèque : `pip install numpy`.
+
+## La boîte à outils {#sec-pb-outils}
+
+Douze fonctions, une par chapitre. Elles sont dans le fichier `code/equilibre.py`, livré avec les sources ; `test_equilibre.py` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:---------------------------------------------|:----------------------------|
+| `chaine` | peut-on aller de chacun à chacun ? | @prp-mq-chaine |
+| `alignes` | trois partages sont-ils alignés ? | @thm-ds-famille |
+| `montee` | prix les plus bas, pour des maisons | @thm-be-montee |
+| `coeur` | borne basse du cœur, $r$ copies | @prp-al-bornes |
+| `geant` | le plus que garde un petit, face au géant | @prp-lf-geant |
+| `compter` | tous les prix d'équilibre de l'exemple principal | @prp-co-carte |
+| `don` | gains de celui qui donne et de celui qui reçoit | @thm-dp-autres |
+| `crieur` | suite des prix annoncés | @prp-at-pas |
+| `debreu` | échanges de chacun, qui font $z$ | @lem-tp-partage |
+| `patience` | part de chacun, à la date $t$ | @prp-sf-log |
+| `limite` | prix et part de A, avec la limite $K$ | @prp-mt-borne |
+| `feuille` | valeurs successives du papier | @thm-gn-papier |
+
+: Les fonctions de la boîte à outils {#tbl-pb-outils}
+
+Le @tbl-pb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier.
+
+```{python}
+#| label: pb-outils
+#| file: ../code/equilibre.py
+```
+
+Pour les employer ailleurs, écrire en tête du programme `from equilibre import *`.
+
+## Exister (chapitres 1 à 3) {#sec-pb-existe}
+
+**À la main.** *Le village* (@exm-mq-village, @exm-mq-casse). Berger → meunier → potier → berger : on fait le tour. Sans la première flèche, on ne le fait plus. *La famille* (@exm-ds-cycle). Chacun met la moitié du budget dans son fruit, et un quart dans chacun des deux autres : trois points qui forment un triangle, donc aucun panier ne tient. *Les maisons* (@exm-be-familles). On trouve $5$, $2$ et $0$.
+
+```{python}
+#| label: pb-existe
+M = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]])
+print(chaine(M))                            # attendu : True
+M[0, 1] = 0
+print(chaine(M))                            # attendu : False
+print(alignes([.5, .25, .25], [.25, .5, .25], [.25, .25, .5]))
+# attendu : False
+print(montee([[8, 6, 3], [9, 5, 4], [7, 4, 1]]))   # attendu : 5 2 0
+```
+
+`montee` essaie les groupes du plus petit au plus grand. C'est clair, et lent : avec vingt maisons, il y a plus d'un million de groupes.
+
+## S'allier (chapitres 4 et 5) {#sec-pb-groupes}
+
+**À la main.** *Les copies* (@exm-al-copies). Avec $1$, $2$ et $10$ copies, $t_r$ vaut $0$, $4{,}14$ et $4{,}87$. *Le géant* (@exm-lf-geant). Face à cent personnes, $\frac{10}{1 + \sqrt{0{,}99}} = 5{,}01$ ; face à deux, $5{,}86$.
+
+```{python}
+#| label: pb-groupes
+print(coeur(np.array([1, 2, 10])).round(2)) # attendu : 0 4.14 4.87
+print(geant(np.array([100, 2])).round(2))   # attendu : 5.01 5.86
+```
+
+## Compter, déplacer, atteindre, partager (chapitres 6 à 9) {#sec-pb-savoir}
+
+**À la main.** *Trois prix* (@exm-co-trois). $r = s = \frac27$ : $\frac18$, $1$ et $8$. *Le cadeau* (@exm-dp-formule). $\frac53$ pour celui qui donne, $-\frac13$ pour celui qui reçoit. *Le crieur* (@exm-at-hesite). Avec un pas de $0{,}3$, il annonce $1{,}1$, $0{,}96$, $1{,}02$, $0{,}99$. *Le partage* (@exm-tp-main). $(1{,}28 ; -0{,}96)$ et $(-5{,}28 ; 3{,}96)$.
+
+```{python}
+#| label: pb-savoir
+print(compter(2/7, 2/7).round(3))           # attendu : 0.125 1 8
+print(np.round(don(0, .3, [-1], [.6], .5, .1), 2))   # attendu : 1.67 -0.33
+print(crieur(lambda p: 5/p - 5, 1.1, .3, 3).round(2))
+# attendu : 1.1 0.96 1.02 0.99
+print(debreu([-4, 3], [.6, .8], 10).round(2))
+# attendu, en ligne : 1.28 -0.96 ; -5.28 3.96
+```
+
+`compter` ne sert que pour l'exemple principal. Pour une autre économie, il faut chercher les zéros de la demande excédentaire, et l'on n'est jamais sûr de les avoir tous : c'est tout le sujet du chapitre 6. `debreu` ramène d'abord les prix à la taille $1$.
+
+## Attendre (chapitres 10 à 12) {#sec-pb-temps}
+
+**À la main.** *Alia et Badis* (@exm-sf-central). Au bout de quarante ans, $1{,}96$ et $0{,}04$ sac, sur $2$. *Dix titres* (@exm-mt-limite-dix). $p_1 = \frac{15}{13} = 1{,}154$, et A a la part $\frac12 + \frac1{14} = 0{,}571$. *La feuille* (@exm-gn-meurt). $\frac9{9 + 3^t}$ : $0{,}9$, $0{,}75$, $0{,}5$, $0{,}25$.
+
+```{python}
+#| label: pb-temps
+print((2 * patience([.5, .5], [.9, .8], 40)).round(2))   # attendu : 1.96 0.04
+print(np.round(limite(10), 3))              # attendu : 1.154 0.571
+print(feuille(.9, 3, 1, 3).round(2))        # attendu : 0.9 0.75 0.5 0.25
+```
+
+`feuille` ne dit pas si une suite est un équilibre. Si l'on part trop haut, elle rend des nombres négatifs, ou absurdes : c'est le signe qu'il n'y en a pas.
+
+## Exercices {#sec-pb-exercices}
+
+Les faire d'abord à la main, puis avec les fonctions de l'annexe.
+
+::: {#exr-pb-1}
+## Une autre famille
+
+Trois votants partagent leur budget ainsi : $(0{,}6 ; 0{,}2 ; 0{,}2)$, $(0{,}2 ; 0{,}6 ; 0{,}2)$ et $(0{,}3 ; 0{,}3 ; 0{,}4)$. Un panier tient-il ? Et si le troisième choisit $(0{,}4 ; 0{,}4 ; 0{,}2)$ ?
+:::
+
+::: {#exr-pb-2}
+## Cinq de chaque
+
+Dans l'exemple principal du chapitre 4, quelle est la largeur du cœur avec cinq copies ?
+:::
+
+::: {#exr-pb-3}
+## Un géant et quatre petits
+
+Combien un petit peut-il espérer, au plus ?
+:::
+
+::: {#exr-pb-4}
+## Un cadeau pour rien
+
+$\lvert S \rvert = 0{,}1$. A achète $2{,}25$ sacs, B en vend $1{,}25$, C un. Leurs propensions sont $0{,}5$, $0{,}1$ et $0{,}6$. A donne un peu à B. Qui gagne ?
+:::
+
+::: {#exr-pb-5}
+## Partager deux biens
+
+Au prix $(1 ; 1)$, il faut que deux personnes demandent, ensemble, $2$ de plus du premier bien et $2$ de moins du second. Appliquer le partage de Debreu avec $\theta = 3\sqrt2$.
+:::
+
+::: {#exr-pb-6}
+## Cinq titres
+
+Dans l'exemple du chapitre 11, la limite est $K = 5$. Trouver le prix du blé dans le premier état, et la part de A.
+:::
+
+```{=latex}
+\needspace{6\baselineskip}
+```
+
+**Solutions, à la main.**
+
+1. Les deux premiers mettent $0{,}2$ dans le troisième bien, et le dernier $0{,}4$ : pas d'alignement, aucun panier. Avec $0{,}2$, il est au milieu des deux autres, et son choix tient.
+2. $s = \sqrt{0{,}8} = 0{,}894$ et $t_5 = \frac{8{,}94}{1{,}894} = 4{,}72$. Largeur : $10 - 2 \times 4{,}72 = 0{,}56$.
+3. $\frac{10}{1 + \sqrt{0{,}75}} = 5{,}36$.
+4. $D = 0{,}1 + 2{,}25 \times 0{,}5 - 1{,}25 \times 0{,}1 - 0{,}6 = 0{,}5$. $dW_A = -\frac{0{,}1 - 0{,}5}{0{,}5} = 0{,}8$ et $dW_B = \frac{0{,}1 - 0{,}1}{0{,}5} = 0$. A gagne, B n'a rien, et C paie tout : $-0{,}8$.
+5. $p = \left(\frac1{\sqrt2} ; \frac1{\sqrt2}\right)$, $\beta = (2 + 3 ; -2 + 3) = (5 ; 1)$, $a_1 = (0{,}5 ; -0{,}5)$. Échanges : $(2{,}5 ; -2{,}5)$ et $(-0{,}5 ; 0{,}5)$. Somme : $(2 ; -2)$.
+6. $p_1 = \frac{10}8 = 1{,}25$, et la part est $\frac12 + \frac19 = 0{,}611$.
+
+**Vérification.**
+
+```{python}
+#| label: pb-solutions
+a, b = [.6, .2, .2], [.2, .6, .2]
+print(alignes(a, b, [.3, .3, .4]), alignes(a, b, [.4, .4, .2]))
+# attendu : False True
+print(round(10 - 2 * coeur(5), 2), round(geant(4), 2))   # attendu : 0.56 5.36
+print(np.round(don(.1, .5, [-1], [.6], .5, .1), 2))      # attendu : 0.8 0
+print(debreu([2, -2], [1, 1], 3 * 2**.5).round(2))
+# attendu, en ligne : 2.5 -2.5 ; -0.5 0.5
+print(np.round(limite(5), 3))               # attendu : 1.25 0.611
+```

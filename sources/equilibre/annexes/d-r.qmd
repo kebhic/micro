@@ -1,0 +1,162 @@
+# R pour l'équilibre général {#sec-ax-r}
+
+R sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-python fait la même chose avec Python : mêmes exemples, mêmes nombres ; seuls les exercices changent. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe B de *Microéconomie 1*. Il suffit ici de R de base.
+
+## La boîte à outils {#sec-rb-outils}
+
+Douze fonctions, une par chapitre. Elles sont dans le fichier `code/equilibre.R`, livré avec les sources ; `test_equilibre.R` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:---------------------------------------------|:----------------------------|
+| `chaine` | peut-on aller de chacun à chacun ? | @prp-mq-chaine |
+| `alignes` | trois partages sont-ils alignés ? | @thm-ds-famille |
+| `montee` | prix les plus bas, pour des maisons | @thm-be-montee |
+| `coeur` | borne basse du cœur, $r$ copies | @prp-al-bornes |
+| `geant` | le plus que garde un petit, face au géant | @prp-lf-geant |
+| `compter` | tous les prix d'équilibre de l'exemple principal | @prp-co-carte |
+| `don` | gains de celui qui donne et de celui qui reçoit | @thm-dp-autres |
+| `crieur` | suite des prix annoncés | @prp-at-pas |
+| `debreu` | échanges de chacun, qui font $z$ | @lem-tp-partage |
+| `patience` | part de chacun, à la date $t$ | @prp-sf-log |
+| `limite` | prix et part de A, avec la limite $K$ | @prp-mt-borne |
+| `feuille` | valeurs successives du papier | @thm-gn-papier |
+
+: Les fonctions de la boîte à outils {#tbl-rb-outils}
+
+Le @tbl-rb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier.
+
+```{r}
+#| label: rb-outils
+#| file: ../code/equilibre.R
+```
+
+Pour les employer ailleurs, écrire en tête du programme `source("equilibre.R")`.
+
+## Exister (chapitres 1 à 3) {#sec-rb-existe}
+
+**À la main.** *Le village* (@exm-mq-village, @exm-mq-casse). Berger → meunier → potier → berger : on fait le tour. Sans la première flèche, on ne le fait plus. *La famille* (@exm-ds-cycle). Chacun met la moitié du budget dans son fruit, et un quart dans chacun des deux autres : trois points qui forment un triangle, donc aucun panier ne tient. *Les maisons* (@exm-be-familles). On trouve $5$, $2$ et $0$.
+
+```{r}
+#| label: rb-existe
+M <- rbind(c(0, 1, 0), c(0, 0, 1), c(1, 0, 0)) == 1
+chaine(M)                                   # attendu : TRUE
+M[1, 2] <- FALSE
+chaine(M)                                   # attendu : FALSE
+alignes(c(.5, .25, .25), c(.25, .5, .25), c(.25, .25, .5))
+# attendu : FALSE
+montee(rbind(c(8, 6, 3), c(9, 5, 4), c(7, 4, 1)))   # attendu : 5 2 0
+```
+
+`montee` essaie les groupes du plus petit au plus grand. C'est clair, et lent : avec vingt maisons, il y a plus d'un million de groupes.
+
+## S'allier (chapitres 4 et 5) {#sec-rb-groupes}
+
+**À la main.** *Les copies* (@exm-al-copies). Avec $1$, $2$ et $10$ copies, $t_r$ vaut $0$, $4{,}14$ et $4{,}87$. *Le géant* (@exm-lf-geant). Face à cent personnes, $\frac{10}{1 + \sqrt{0{,}99}} = 5{,}01$ ; face à deux, $5{,}86$.
+
+```{r}
+#| label: rb-groupes
+round(coeur(c(1, 2, 10)), 2)                # attendu : 0 4.14 4.87
+round(geant(c(100, 2)), 2)                  # attendu : 5.01 5.86
+```
+
+## Compter, déplacer, atteindre, partager (chapitres 6 à 9) {#sec-rb-savoir}
+
+**À la main.** *Trois prix* (@exm-co-trois). $r = s = \frac27$ : $\frac18$, $1$ et $8$. *Le cadeau* (@exm-dp-formule). $\frac53$ pour celui qui donne, $-\frac13$ pour celui qui reçoit. *Le crieur* (@exm-at-hesite). Avec un pas de $0{,}3$, il annonce $1{,}1$, $0{,}96$, $1{,}02$, $0{,}99$. *Le partage* (@exm-tp-main). $(1{,}28 ; -0{,}96)$ et $(-5{,}28 ; 3{,}96)$.
+
+```{r}
+#| label: rb-savoir
+round(compter(2/7, 2/7), 3)                 # attendu : 0.125 1 8
+round(don(0, .3, -1, .6, cA = .5, cB = .1), 2)   # attendu : 1.67 -0.33
+round(crieur(function(p) 5/p - 5, 1.1, .3, 3), 2)
+# attendu : 1.1 0.96 1.02 0.99
+round(debreu(c(-4, 3), c(.6, .8), 10), 2)
+# attendu, en ligne : 1.28 -0.96 ; -5.28 3.96
+```
+
+`compter` ne sert que pour l'exemple principal. Pour une autre économie, il faut chercher les zéros de la demande excédentaire, et l'on n'est jamais sûr de les avoir tous : c'est tout le sujet du chapitre 6. `debreu` ramène d'abord les prix à la taille $1$.
+
+## Attendre (chapitres 10 à 12) {#sec-rb-temps}
+
+**À la main.** *Alia et Badis* (@exm-sf-central). Au bout de quarante ans, $1{,}96$ et $0{,}04$ sac, sur $2$. *Dix titres* (@exm-mt-limite-dix). $p_1 = \frac{15}{13} = 1{,}154$, et A a la part $\frac12 + \frac1{14} = 0{,}571$. *La feuille* (@exm-gn-meurt). $\frac9{9 + 3^t}$ : $0{,}9$, $0{,}75$, $0{,}5$, $0{,}25$.
+
+```{r}
+#| label: rb-temps
+round(2 * patience(c(.5, .5), c(.9, .8), 40), 2)   # attendu : 1.96 0.04
+round(limite(10), 3)                        # attendu : 1.154 0.571
+round(feuille(.9, 3, 1, 3), 2)              # attendu : 0.9 0.75 0.5 0.25
+```
+
+`feuille` ne dit pas si une suite est un équilibre. Si l'on part trop haut, elle rend des nombres négatifs, ou absurdes : c'est le signe qu'il n'y en a pas.
+
+## Exercices {#sec-rb-exercices}
+
+Les faire d'abord à la main, puis avec les fonctions de l'annexe.
+
+::: {#exr-rb-1}
+## Deux couples
+
+1 et 2 dépendent l'un de l'autre ; 3 et 4 aussi. L'économie est-elle irréductible à coup sûr ? Combien de flèches faut-il ajouter ?
+:::
+
+::: {#exr-rb-2}
+## Deux familles, deux maisons
+
+La première famille donne $10$ et $7$ aux deux maisons, la seconde $9$ et $3$. Trouver les prix les plus bas.
+:::
+
+::: {#exr-rb-3}
+## Trois prix encore
+
+Dans l'exemple principal du chapitre 6, $r = s = \frac14$. Combien d'équilibres ?
+:::
+
+::: {#exr-rb-4}
+## Le bon pas
+
+Il manque $\frac4p - 8$ sacs. Quel est le plus grand pas du crieur ? Partir de $0{,}4$ avec un pas de $0{,}1$.
+:::
+
+::: {#exr-rb-5}
+## Trente ans
+
+Deux personnes récoltent autant l'une que l'autre. Leurs patiences sont $0{,}95$ et $0{,}9$. Que reste-t-il à la moins patiente après trente ans ?
+:::
+
+::: {#exr-rb-6}
+## Cinq sacs, puis un
+
+$y = 5$, $o = 1$, et la feuille vaut $1$ sac au départ. Suivre sa valeur pendant trois dates.
+:::
+
+```{=latex}
+\needspace{6\baselineskip}
+```
+
+**Solutions, à la main.**
+
+1. Les flèches ne mènent pas d'un couple à l'autre : rien ne le garantit. Il en faut deux, une dans chaque sens.
+2. Les deux veulent la première maison. On monte son prix jusqu'à $3$ : la première famille gagne alors $7$ partout, et prend la seconde maison. Prix : $3$ et $0$. Valeur : $7 + 9 = 16$, contre $10 + 3 = 13$.
+3. $t^3 - 4t^2 + 4t - 1 = (t - 1)(t^2 - 3t + 1)$ : trois racines, $1$ et $\frac{3 \pm \sqrt5}2$. Les prix sont leurs cubes : $0{,}056$, $1$ et $17{,}9$.
+4. $p^* = 0{,}5$, la pente y est $-\frac4{0{,}25} = -16$, donc $\lambda < 0{,}125$. Avec $0{,}1$, il arrive : $0{,}6$, $0{,}47$, $0{,}52$…
+5. Poids $0{,}05$ et $0{,}10$. $\left(\frac{0{,}9}{0{,}95}\right)^{30} = 0{,}198$. Il lui reste $\frac{0{,}10 \times 0{,}198}{0{,}05 + 0{,}10 \times 0{,}198} = 28\,\%$ ; elle avait commencé à $67\,\%$.
+6. $v_1 = \frac1{5 - 2} = 0{,}333$ ; $v_2 = \frac{0{,}333}{4{,}333} = 0{,}077$ ; $v_3 = 0{,}016$. Elle valait la moitié de $v^* = 2$ : elle meurt.
+
+**Vérification.**
+
+```{r}
+#| label: rb-solutions
+M <- matrix(FALSE, 4, 4)
+M[cbind(c(1, 2, 3, 4), c(2, 1, 4, 3))] <- TRUE
+c(chaine(M), chaine(M | row(M) == 2 & col(M) == 3))   # attendu : FALSE FALSE
+M[cbind(c(2, 4), c(3, 1))] <- TRUE
+chaine(M)                                   # attendu : TRUE
+montee(rbind(c(10, 7), c(9, 3)))            # attendu : 3 0
+round(compter(1/4, 1/4), 3)                 # attendu : 0.056 1 17.944
+round(crieur(function(p) 4/p - 8, .4, .1, 3), 2)
+# attendu : 0.4 0.6 0.47 0.52
+round(sapply(c(0, 30), patience, s = c(1, 1), beta = c(.95, .9))[2, ], 2)
+# attendu : 0.67 0.28
+round(feuille(1, 5, 1, 3), 3)               # attendu : 1 0.333 0.077 0.016
+```

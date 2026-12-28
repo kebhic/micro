@@ -70,4 +70,5 @@ def bl(y,fort):
 Y=list(it.permutations((1,2,3))); v('ex22',[y for y in Y if not bl(y,0)]==[] and sorted(y for y in Y if not bl(y,1))==[(1,3,2),(2,1,3)])
 v('sortes',exact([dem(c2,1,20)]*99+[[(10,10)]]*500,(5990,5990))==10 and round(10/599,3)==.017 and 50*20-990==10); v('pareils',eqv([6]*10,4)==[6]); v('controle',(6-2)+(4-0)+(7-5)+5+2==17)
 pr={1:2,2:2,3:2,4:1,5:1}; v('tarif',all(cercles(P)[i-1]==next(j for j in P[i] if pr[j]<=pr[i]) for i in P))
+V7=[9,8,7,5]; V=sorted([9,8,7,6,5],reverse=True); v('huitieme, 6',(V[3],V[2])==(6,7)); V=sorted([9,8,7,7.5,5],reverse=True); v('huitieme, 7,5',(V[3],V[2])==(7,7.5) and sum(V[:3])==24.5 and 9+8+7==24)
 print(ok,'bons',ko,'ecarts')
