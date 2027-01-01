@@ -1,0 +1,1055 @@
+# Surveiller le surveillant {#sec-su}
+
+```{r}
+#| label: su-python-requis
+#| include: false
+# Modules Python nécessaires au chapitre (environnement géré par reticulate)
+reticulate::py_require(c("numpy", "scipy"))
+```
+
+Sur le chantier, il y a un registre. Un contrôleur le remplit chaque soir. Le lundi, il écrit : « Rien à signaler. » Le mardi aussi. Et le mercredi.
+
+Au bout de trois mois, le patron feuillette. L'écriture est belle. Elle est toujours la même. L'encre aussi. Il regarde la page du vendredi. On est jeudi.
+
+::: {.enonce titre="Le problème du chapitre"}
+Qui dit la vérité au patron, et qu'est-ce qui l'y pousse ?
+:::
+
+Aux chapitres 4 et 5, on savait au moins ce qui avait été produit, ou qui était devant. Ici, le patron ne voit rien. Il paie quelqu'un pour regarder à sa place. Ce quelqu'un peut dormir. Il peut aussi être acheté. Il peut même, si on le paie pour accuser, accuser n'importe qui.
+
+Quatre réponses. **Si l'on est sûr que tout va bien, personne ne regarde** : il faut mettre des défauts exprès. **Une prime pour dénoncer arrête les billets cachés, mais elle menace les innocents** : une seule inégalité dit quand on évite les deux. **Un contrôleur que l'on peut acheter vaut moins**, et parfois rien. Et **un contrôleur au-dessus de chaque contrôleur** ne suffit que sous une condition. La @fig-su-carte montre le chemin.
+
+**Statut des résultats.** Tout ce qui est énoncé comme proposition, corollaire ou théorème est démontré. Les modèles plus généraux sont **signalés**.
+
+**Outils mathématiques.** Des moyennes, des inégalités, une suite géométrique.
+
+**Lettres.** $c$ est la peine que l'on s'épargne en travaillant mal, $h$ celle que coûte un regard. $\varepsilon$ est la fréquence des défauts mis exprès. $S$ est la sanction du maçon, $r$ la prime du contrôleur, $\pi$ la chance de trouver une preuve. Un dinar donné en cachette en vaut $\kappa$ pour celui qui le reçoit. Fabriquer une fausse preuve coûte $f$.
+
+**Ce que l'on suppose connu.** Le chapitre 1. Personne ne craint le risque. Combien de contrôles faut-il faire, et pourquoi tripler l'amende ne change pas la fraude : c'est le chapitre 3 de *Théorie des jeux*, et l'on n'y revient pas.
+
+::: {#fig-su-carte}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\small]
+  \node[boite=grisA, text width=36mm] (a) {\textbf{\ref*{sec-su-rien} Rien}\\ à signaler};
+  \node[boite=vertA, text width=36mm, right=of a] (b) {\textbf{\ref*{sec-su-expres} Un défaut}\\ mis exprès};
+  \node[boite=orangeA, text width=36mm, right=of b] (c) {\textbf{\ref*{sec-su-billet} Le billet}\\ plié};
+  \node[boite=rougeA, text width=36mm, below=of c] (d) {\textbf{\ref*{sec-su-faux} L'autre}\\ danger};
+  \node[boite=bleuA, text width=36mm, below=of b] (e) {\textbf{\ref*{sec-su-preuve} Quand la preuve}\\ arrive};
+  \node[boite=violetA, text width=36mm, below=of a] (f) {\textbf{\ref*{sec-su-place} La place,}\\ ou le nombre};
+  \node[boite=violetA, text width=36mm, below=of f] (g) {\textbf{\ref*{sec-su-dernier} Et qui surveille}\\ le dernier ?};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e); \draw[fleche] (e) -- (f); \draw[fleche] (f) -- (g);
+\end{tikzpicture}
+```
+
+Carte du chapitre.
+
+:::
+
+::: {.reperes}
+
+::: {.jalon an="IIe siècle" lieu="à Rome"}
+Un vers attribué à Juvenal demande qui gardera les gardiens. Il parle d'épouses que l'on fait garder.
+:::
+
+::: {.jalon an="1974" lieu="dans The Journal of Legal Studies"}
+Gary Becker et George Stigler étudient le salaire de ceux qui font respecter la loi, et que l'on peut acheter [@BeckerStigler1974].
+:::
+
+::: {.jalon an="1986" lieu="dans The Journal of Law, Economics, and Organization"}
+Jean Tirole étudie un patron, un contrôleur et un employé, quand les deux derniers peuvent s'entendre [@Tirole1986].
+:::
+
+::: {.jalon an="1993" lieu="dans Econometrica"}
+Fred Kofman et Jacques Lawarrée remarquent que punir plus fort fait monter le prix du silence [@KofmanLawarree1993].
+:::
+
+::: {.jalon an="2001" lieu="dans le Journal of Public Economics"}
+Mitchell Polinsky et Steven Shavell ajoutent l'autre danger : accuser un innocent, ou le menacer de le faire [@PolinskyShavell2001].
+:::
+
+::: {.jalon an="2012" lieu="dans l'American Economic Review"}
+David Rahman propose un contrat qui rend le contrôleur responsable de son propre regard [@Rahman2012].
+:::
+
+::: {.sources}
+Le vers de Juvenal est cité d'après la conférence Nobel de Leonid Hurwicz [@Hurwicz2008]. Pour les articles, nous avons lu des résumés et des notices, non les textes entiers. Les démonstrations sont rédigées pour ce livre, avec des modèles plus simples que les leurs.
+:::
+
+:::
+
+## Rien à signaler {#sec-su-rien}
+
+::: {#def-su-rapport}
+## Regard, rapport
+
+Le maçon travaille **bien** ou **mal**. Le patron ne le voit pas. Un contrôleur peut **regarder** : cela lui coûte $h > 0$, et lui montre ce qu'il en est. Personne ne voit s'il a regardé. Le soir, il fait un **rapport** : « bien » ou « défaut ».
+:::
+
+::: {#prp-su-regarder}
+## Personne ne regarde ce qu'il sait déjà
+
+Si le maçon travaille bien à coup sûr, et si le contrôleur le sait, alors aucune prime ne le fait regarder, que l'on paie un rapport ou l'autre.
+:::
+
+::: {.proof}
+S'il regarde, il voit « bien », toujours. Il fait alors un certain rapport. Il peut faire le même sans regarder. Sa paie dépend du rapport, et de ce que voit le patron, mais pas du regard. Elle est donc la même, et il s'épargne $h$.
+:::
+
+::: {#exm-su-registre}
+## Un bon salaire, et une belle écriture
+
+Travailler mal épargne $10$ au maçon. Regarder coûte $4$ au contrôleur. On lui promet $100$ pour chaque rapport « bien », et $500$ pour chaque « défaut ». Le maçon perdrait $20$ si l'on écrivait « défaut ». Peut-on avoir à la fois un maçon qui travaille bien à coup sûr, et un contrôleur qui regarde ?
+:::
+
+**Résolution.** Non, d'après la @prp-su-regarder. Ici, c'est même pire : le contrôleur écrit « défaut » tous les soirs, et touche $500$. Inversons les primes : il écrit « bien » tous les soirs. Dans les deux cas, le rapport ne dépend plus du travail. Le maçon le comprend, et travaille mal.
+
+**Résultat.** Le contrôle marche si bien qu'il ne sert plus, et alors il ne marche plus. Le contrôleur n'est pas un mauvais homme. On lui demande de vérifier tous les jours une chose qui est vraie tous les jours.
+
+Il faut donc que le rapport puisse être faux, et que l'on puisse le savoir.
+
+## Un défaut mis exprès {#sec-su-expres}
+
+::: {#def-su-cache}
+## Défaut caché
+
+Avec la chance $\varepsilon$, entre $0$ et $1$, le patron demande en secret au maçon de mal faire. Le contrôleur ignore si c'est un de ces jours. Le maçon, lui, n'est pas puni ces jours-là.
+:::
+
+Cette fois, le patron connaît la vérité : c'est lui qui l'a commandée. Il peut comparer, et payer les rapports **justes**. C'est ce que l'on fait quand on glisse, dans un tas de copies, une copie dont on connaît déjà la note.
+
+::: {#thm-su-deuxfois}
+## Deux fois sa peine (dans l'esprit de Rahman)
+
+Le contrôleur ne peut pas être payé moins de $0$. Le maçon obéit aux deux demandes. Pour que le contrôleur regarde et dise la vérité, il faut et il suffit de le payer en moyenne au moins $2h$, **quel que soit** $\varepsilon$. On y arrive en payant
+$$\frac h\varepsilon \ \text{ pour un défaut trouvé}, \qquad \frac h{1 - \varepsilon} \ \text{ pour un « bien » exact},$$
+et rien pour un rapport faux.
+:::
+
+::: {.proof}
+Notons $d$ la paie d'un « défaut » juste, $d'$ celle d'un « défaut » faux, $b$ celle d'un « bien » juste, $b'$ celle d'un « bien » faux.
+
+*Regarder et dire vrai* donne $\varepsilon\,d + (1 - \varepsilon)\,b - h$. *Écrire « défaut » sans regarder* donne $\varepsilon\,d + (1 - \varepsilon)\,d'$. *Écrire « bien » sans regarder* donne $\varepsilon\,b' + (1 - \varepsilon)\,b$. Il regarde si
+$$(1 - \varepsilon)\,(b - d') \ge h \qquad\text{et}\qquad \varepsilon\,(d - b') \ge h.$$
+Les paies $d'$ et $b'$ sont positives ou nulles, donc $(1 - \varepsilon)\,b \ge h$ et $\varepsilon\,d \ge h$. En ajoutant, la paie moyenne $\varepsilon\,d + (1 - \varepsilon)\,b$ vaut au moins $2h$. Avec les primes de l'énoncé, les deux conditions sont des égalités, et la paie moyenne est exactement $2h$. (Une fois qu'il a regardé, dire vrai est mieux que mentir, puisqu'un rapport faux n'est pas payé.)
+:::
+
+::: {#exm-su-dixieme}
+## Un jour sur dix
+
+$h = 4$, et $\varepsilon = \frac1{10}$. Quelles primes ? Quelle paie moyenne ? Que gagne le contrôleur, une fois sa peine comptée ? Et s'il écrit « bien » sans se lever ?
+:::
+
+**Résolution.** $\frac4{0{,}1} = 40$ pour un défaut trouvé, $\frac4{0{,}9} = 4{,}4$ pour un « bien » exact. *Moyenne* : $0{,}1 \times 40 + 0{,}9 \times 4{,}4 = 4 + 4 = 8$. Il garde $8 - 4 = 4$. *Sans se lever* : $0{,}9 \times 4{,}4 = 4$. C'est pareil : un centime de plus par défaut trouvé, et il se lève.
+
+**Résultat.** Le patron paie deux fois la peine : une fois pour le regard, et une fois pour que ne pas regarder ne soit pas plus tentant. Ce second morceau ne dépend pas de la fréquence des défauts. On peut donc les rendre très rares. Ce qui change, c'est la taille de la prime (@fig-su-primes).
+
+::: {#fig-su-primes}
+
+```{=latex}
+\begin{tikzpicture}[x=18cm, y=0.042cm]
+  \draw[axe] (0,0) -- (0.54,0) node[below left=6mm and -5mm, etiq] {fréquence des défauts cachés, $\varepsilon$}; \draw[axe] (0,0) -- (0,110) node[above, etiq] {prime};
+  \foreach \v/\t in {0.1/{0{,}1},0.2/{0{,}2},0.3/{0{,}3},0.4/{0{,}4},0.5/{0{,}5}} {\draw (\v,0) -- (\v,-1.8); \node[etiq, anchor=north] at (\v,-3) {$\t$};} \foreach \v in {20,40,60,80,100} {\draw (0,\v) -- (-0.005,\v); \node[etiq, anchor=east] at (-0.007,\v) {$\v$};}
+  \draw[very thick, orangeA, domain=0.039:0.5, samples=90] plot (\x,{4/\x}); \draw[very thick, bleuA, domain=0:0.5, samples=40] plot (\x,{4/(1-\x)}); \draw[repere] (0,50) -- (0.08,50) -- (0.08,0); \fill[orangeA] (0.1,40) circle (2.2pt);
+  \node[etiq, anchor=south west] at (0.105,40) {un sur dix : $40$}; \node[etiq, anchor=south west] at (0.25,18) {défaut trouvé : $\frac4\varepsilon$}; \node[etiq, anchor=south] at (0.17,7) {« bien » exact}; \node[etiq, anchor=south west] at (0.083,52) {prime d'au plus $50$ : $\varepsilon \ge 0{,}08$};
+\end{tikzpicture}
+```
+
+Les primes selon la fréquence des défauts, avec $h = 4$. La paie moyenne reste $8$.
+
+:::
+
+::: {#cor-su-plafond}
+## Une prime a une taille
+
+Si aucune paie ne peut dépasser $M$, on peut faire regarder le contrôleur, avec des défauts cachés, si et seulement si
+$$\frac hM \le \varepsilon \le 1 - \frac hM.$$
+:::
+
+::: {.proof}
+La démonstration du théorème donne $d \ge \frac h\varepsilon$ et $b \ge \frac h{1 - \varepsilon}$. Il faut donc que ces deux nombres ne dépassent pas $M$. Cela suffit aussi, avec les primes du théorème.
+:::
+
+::: {#exm-su-plafond}
+## Cinquante au plus
+
+$h = 4$, et l'on ne peut pas donner plus de $50$. Un défaut mis exprès coûte $30$ à réparer. Quelle est la meilleure fréquence ? Que coûte le contrôle, par jour ?
+:::
+
+**Résolution.** La paie moyenne est toujours $8$. On veut donc le moins de défauts possible : $\varepsilon = \frac4{50} = 0{,}08$. *Coût* : $8 + 0{,}08 \times 30 = 10{,}4$.
+
+**Résultat.** Huit jours sur cent, on abîme un mur pour savoir si quelqu'un regarde les murs. C'est un peu triste. C'est moins cher que de ne pas savoir.
+
+::: {#exm-su-bavard}
+## Le maçon bavard
+
+Dans l'@exm-su-dixieme, le maçon prévient le contrôleur le matin : « Aujourd'hui, il y en a un. » Que gagne le contrôleur ? Regarde-t-il ? Que peut faire ensuite le maçon ?
+:::
+
+**Résolution.** Il sait tout sans se lever. Il fait toujours un rapport juste, et gagne $8$ au lieu de $4$. Il ne regarde plus. Le maçon n'a plus qu'à travailler mal, et à dire : « Aujourd'hui, c'est bien. »
+
+**Résultat.** Le secret était dans une seule tête, et il en est sorti. Dès que les deux se parlent, tout change. C'est la suite.
+
+## Le billet plié {#sec-su-billet}
+
+À partir d'ici, regarder ne coûte plus rien. Le contrôleur regarde, et voit. La question est ce qu'il en fait.
+
+Si le maçon travaille mal, le contrôleur trouve une **preuve** avec la chance $\pi$ : une photo, un morceau de mur. S'il la donne, le maçon perd $S$, et le contrôleur reçoit la prime $r$. S'il ne trouve rien, il ne peut rien montrer.
+
+::: {#def-su-entente}
+## Entente
+
+Le contrôleur a une preuve. Il y a **entente** s'il la cache contre un billet de $t$ dinars. Ce billet coûte $t$ au maçon, et vaut $\kappa\,t$ pour le contrôleur, avec $0 < \kappa \le 1$ : il faut le cacher, le dépenser sans bruit, et avoir peur. On dit qu'elle est **possible** s'il existe un $t$ que les deux acceptent, l'un des deux y gagnant vraiment.
+:::
+
+::: {#prp-su-billet}
+## Le prix du silence
+
+1. Une entente est possible si et seulement si $r < \kappa\,S$.
+2. Si $r \ge \kappa\,S$ et $\pi\,S \ge c$, le maçon travaille bien, et la prime n'est **jamais** versée.
+:::
+
+::: {.proof}
+*1.* Le maçon accepte $t \le S$. Le contrôleur accepte $\kappa\,t \ge r$. Si $r < \kappa\,S$, le billet $t = S$ convient, et le contrôleur y gagne. Si $r > \kappa\,S$, aucun $t$ ne convient. Si $r = \kappa\,S$, seul $t = S$ convient, et personne n'y gagne.
+
+*2.* Sans entente, travailler mal coûte $\pi\,S$ en moyenne, et épargne $c$. Le maçon travaille donc bien. Il n'y a pas de défaut, donc pas de preuve, donc pas de prime.
+:::
+
+::: {#exm-su-billet}
+## Vingt dinars de peur
+
+$c = 10$, $\pi = \frac12$, $\kappa = 0{,}6$. Quelle sanction faut-il ? Sans prime, quels billets les deux acceptent-ils ? Le maçon obtient un silence à $10$ : travaille-t-il bien ? Quelle prime faut-il ? Combien coûte-t-elle ?
+:::
+
+**Résolution.** *Sanction* : $\frac12\,S \ge 10$, donc $S = 20$. *Sans prime*, tout billet entre $0$ et $20$ convient. *À $10$* : travailler mal coûte $\frac12 \times 10 = 5$ en moyenne, et épargne $10$. Il travaille mal. *La prime* : $0{,}6 \times 20 = 12$ (@fig-su-billet). Elle ne coûte rien, puisque personne ne la touche.
+
+**Résultat.** Une prime que l'on ne paie jamais, et qui fait tout le travail. C'est presque trop beau. La section suivante dit pourquoi.
+
+::: {#fig-su-billet}
+
+```{=latex}
+\begin{tikzpicture}[x=0.52cm, y=0.3cm]
+  \draw[axe] (0,0) -- (23,0) node[below left=6mm and -5mm, etiq] {billet $t$, payé par le maçon}; \draw[axe] (0,0) -- (0,15.5) node[above, etiq] {ce qu'il vaut pour le contrôleur};
+  \foreach \v in {5,10,15,20} {\draw (\v,0) -- (\v,-0.3); \node[etiq, anchor=north] at (\v,-0.45) {$\v$};} \foreach \v in {3,6,9,12} {\draw (0,\v) -- (-0.15,\v); \node[etiq, anchor=east] at (-0.2,\v) {$\v$};}
+  \fill[rougeA!18] (10,6) -- (20,6) -- (20,12) -- cycle; \draw[very thick, orangeA] (0,0) -- (20,12); \draw[repere] (20,0) -- (20,12); \draw[thick, bleuA] (0,6) -- (21.5,6); \draw[thick, vertA] (0,12) -- (21.5,12);
+  \node[etiq, anchor=south west] at (0.4,6.1) {prime de $6$}; \node[etiq, anchor=south west] at (0.4,12.1) {prime de $12$ : plus d'entente}; \node[etiq, anchor=north, fill=white, inner sep=1.5pt] at (15.3,5.4) {ententes possibles : de $10$ à $20$}; \node[etiq, anchor=north west] at (20.1,3.4) {$S$};
+\end{tikzpicture}
+```
+
+Le silence s'achète tant que le billet vaut plus que la prime.
+
+:::
+
+## L'autre danger {#sec-su-faux}
+
+On a promis $12$ dinars à qui trouve un défaut. Le maçon travaille bien. Le contrôleur ne trouve rien. Il a un marteau.
+
+::: {#def-su-fausse}
+## Fausse preuve, contrat sûr
+
+Le contrôleur peut fabriquer une **fausse preuve** contre un honnête maçon : cela lui coûte $f \ge 0$. Il peut ensuite la donner, ou la vendre à sa victime.
+
+Un contrat $(S, r)$ est **sûr** si :
+
+- *(a)* le maçon travaille bien, **quel que soit** le billet sur lequel les deux s'entendraient ;
+- *(b)* le contrôleur ne gagne rien à fabriquer une fausse preuve, ni pour la prime, ni pour un billet.
+:::
+
+::: {#thm-su-fenetre}
+## La fenêtre
+
+Un contrat sûr existe si et seulement si
+$$\frac{\kappa\,c}\pi \le f.$$ {#eq-su-fenetre}
+On peut alors prendre $S = \frac c\pi$ et $r = \frac{\kappa\,c}\pi$. Personne n'est puni, et aucune prime n'est versée.
+:::
+
+::: {.proof}
+*Il faut.* Un maçon qui travaille mal ne perd jamais plus que $S$ : sinon, il préférerait être dénoncé. La condition *(a)* demande donc $\pi\,S \ge c$, soit $S \ge \frac c\pi$. Un honnête maçon accusé à tort donnerait jusqu'à $S$ pour que la fausse preuve disparaisse. Elle vaut donc au moins $\kappa\,S$ pour celui qui la tient. La condition *(b)* demande $\kappa\,S \le f$. Ensemble : $\frac{\kappa\,c}\pi \le \kappa\,S \le f$.
+
+*Il suffit.* Prenons $S = \frac c\pi$ et $r = \kappa\,S$. D'après la @prp-su-billet, aucune entente n'est possible, et $\pi\,S = c$ : le maçon travaille bien. Une fausse preuve rapporte la prime $r = \kappa\,S$, ou un billet qui vaut au plus $\kappa\,S$. Dans les deux cas, $\frac{\kappa\,c}\pi \le f$ : on n'y gagne rien.
+:::
+
+Il y a deux portes : celle par où le coupable sort, et celle par où l'innocent entre. L'inégalité dit s'il existe une façon de les fermer toutes les deux. Quatre choses aident. Une preuve plus facile à trouver. Une preuve plus difficile à imiter. Un billet plus difficile à dépenser. Et une tentation plus petite. Le montant de la sanction n'y figure pas.
+
+::: {#exm-su-fenetre}
+## Quinze, puis huit
+
+$c = 10$, $\pi = \frac12$, $\kappa = 0{,}6$. Existe-t-il un contrat sûr si $f = 15$ ? Si $f = 8$ ? Dans ce second cas, quelle chance de trouver une preuve faudrait-il ? Quel serait le contrat ?
+:::
+
+**Résolution.** $\frac{0{,}6 \times 10}{0{,}5} = 12$. *$f = 15$* : oui, avec $S = 20$ et $r = 12$. *$f = 8$* : non. Il faut $\frac6\pi \le 8$, donc $\pi \ge \frac34$. Alors $S = \frac{10}{0{,}75} = 13{,}3$ et $r = 8$.
+
+**Résultat.** Avec $f = 8$, aucune somme ne règle le problème. Une prime de $12$ protège des billets et fait accuser des innocents ; une prime de $8$ fait l'inverse. Il ne faut pas un autre contrat. Il faut un meilleur appareil photo (@fig-su-fenetre).
+
+::: {#fig-su-fenetre}
+
+```{=latex}
+\begin{tikzpicture}[x=9.5cm, y=0.24cm]
+  \fill[vertA!14] plot[domain=0.3:1, samples=60] (\x,{6/\x}) -- (1,21.5) -- (0.3,21.5) -- cycle; \fill[rougeA!12] (0.3,0) -- plot[domain=0.3:1, samples=60] (\x,{6/\x}) -- (1,0) -- cycle;
+  \draw[axe] (0.3,0) -- (1.06,0) node[below left=6mm and -5mm, etiq] {chance de trouver une preuve, $\pi$}; \draw[axe] (0.3,0) -- (0.3,23.5) node[above, etiq] {coût d'une fausse preuve, $f$};
+  \foreach \v/\t in {0.4/{0{,}4},0.5/{0{,}5},0.75/{0{,}75},1/{1}} {\draw (\v,0) -- (\v,-0.4); \node[etiq, anchor=north] at (\v,-0.6) {$\t$};} \foreach \v in {6,8,12,15,20} {\draw (0.3,\v) -- (0.293,\v); \node[etiq, anchor=east] at (0.29,\v) {$\v$};}
+  \draw[very thick, orangeA, domain=0.3:1, samples=60] plot (\x,{6/\x}); \draw[repere] (0.3,8) -- (0.75,8) -- (0.75,0); \draw[repere] (0.3,15) -- (0.5,15) -- (0.5,0);
+  \fill[vertA] (0.5,15) circle (2.4pt); \fill[rougeA] (0.5,8) circle (2.4pt); \fill[vertA] (0.75,8) circle (2.4pt); \draw[fleche] (0.52,8) -- (0.73,8);
+  \node[etiq] at (0.78,16) {un contrat sûr existe}; \node[etiq, fill=rougeA!12, inner sep=2pt] at (0.62,3.4) {un coupable sort, ou un innocent entre}; \node[etiq, anchor=south west] at (0.86,8.2) {$f = \frac{\kappa\,c}\pi$};
+\end{tikzpicture}
+```
+
+La fenêtre, avec $\kappa\,c = 6$. De $0{,}5$ à $0{,}75$, on passe d'un monde à l'autre.
+
+:::
+
+::: {#cor-su-parole}
+## Parole contre parole
+
+1. Si accuser ne demande aucune preuve ($f = 0$), il n'existe pas de contrat sûr.
+2. Si une preuve se fabrique pour moins de $\kappa\,c$, il n'en existe pas non plus, même quand on trouve tous les défauts.
+3. Dans un contrat sûr, la sanction est comprise entre $\frac c\pi$ et $\frac f\kappa$.
+:::
+
+::: {.proof}
+*1* et *2* : $\frac{\kappa\,c}\pi \ge \kappa\,c > 0$, et l'on utilise l'@eq-su-fenetre. *3* : les deux bornes sont dans la démonstration du théorème.
+:::
+
+::: {#exm-su-soixante}
+## Punir trois fois plus
+
+Dans l'@exm-su-fenetre, avec $f = 15$, un nouveau patron porte la sanction de $20$ à $60$, « pour qu'ils comprennent ». Combien un honnête maçon donnerait-il pour ne pas être accusé ? Le contrôleur a-t-il intérêt à prendre son marteau ? Quelle était la plus grande sanction possible ?
+:::
+
+**Résolution.** Jusqu'à $60$, qui valent $36$ pour le contrôleur. La fausse preuve coûte $15$ : il y gagne, dès que le billet dépasse $\frac{15}{0{,}6} = 25$. *La plus grande* : $\frac f\kappa = 25$.
+
+**Résultat.** Le maçon a compris. Il travaille toujours aussi bien, et il paie en plus. Une punition énorme donne un pouvoir énorme à celui qui tient le carnet.
+
+::: {#fig-su-quatre}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=grisA, text width=54mm] (a) {Je paie quelqu'un pour me dire la vérité};
+  \node[decision, below=of a, text width=40mm] (b) {Son rapport change-t-il d'un jour à l'autre ?};
+  \node[boite=vertA, text width=46mm, right=of b] (c) {\textbf{Non} : mettre des défauts exprès, et payer les rapports justes};
+  \node[decision, below=of b, text width=40mm] (d) {Montre-t-il des preuves ?};
+  \node[boite=rougeA, text width=46mm, right=of d] (e) {\textbf{Non} : pas de prime pour accuser. Chercher d'abord des preuves};
+  \node[decision, below=of d, text width=40mm] (f) {Une fausse preuve coûte-t-elle plus que $\frac{\kappa\,c}\pi$ ?};
+  \node[boite=orangeA, text width=46mm, right=of f] (g) {\textbf{Non} : mieux chercher, mieux sceller, suivre l'argent. Ne pas punir plus};
+  \node[boite=bleuA, text width=54mm, below=of f] (h) {\textbf{Oui} : sanction $\frac c\pi$, prime $\frac{\kappa\,c}\pi$};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (b) -- node[right, etiq] {oui} (d); \draw[fleche] (d) -- (e); \draw[fleche] (d) -- node[right, etiq] {oui} (f); \draw[fleche] (f) -- (g); \draw[fleche] (f) -- (h);
+\end{tikzpicture}
+```
+
+Organigramme : que faire de ce que l'on me dit ? Il range les exemples des premières sections.
+
+:::
+
+**Signalé, sans démonstration.** Polinsky et Shavell étudient les billets, les menaces et les fausses accusations avec des coupables de toutes sortes ; la meilleure prime y est tantôt faible, tantôt forte, selon le danger qui domine [@PolinskyShavell2001].
+
+## Quand la preuve arrive pour de bon {#sec-su-preuve}
+
+Jusqu'ici, la prime était gratuite, car personne ne fautait. Mais un contrôleur cherche parfois autre chose qu'une faute. Il cherche un secret.
+
+Certains jours, le mur est **facile** : il ne coûte que $c_0$ au maçon. Les autres jours, il est **difficile** et coûte $c_1 > c_0$. Seul le maçon le sait. Le patron veut le mur tous les jours : sans rien savoir, il doit payer $c_1$. Les jours faciles, le maçon garde donc $R = c_1 - c_0$. Un jour est facile avec la chance $\nu$. Ces jours-là, le contrôleur en trouve la preuve avec la chance $\pi$.
+
+On considère tous les contrats faits de trois nombres : un salaire $w \ge c_1$ sans preuve, un salaire $w' \ge c_0$ avec preuve, et une prime $r \ge 0$ pour la preuve. Il n'y a pas de fausse preuve.
+
+::: {#thm-su-preuve}
+## Ce que vaut un contrôleur (dans l'esprit de Tirole)
+
+Parmi ces contrats, le moins cher pour le patron est $w = c_1$, $w' = c_0$ et $r = \kappa\,R$. Aucune entente n'y est possible. Par rapport au cas où il n'y a pas de contrôleur, il épargne en moyenne
+$$\nu\,\pi\,(1 - \kappa)\,R.$$
+:::
+
+::: {.proof}
+Sans preuve, le patron paie au moins $c_1$. Regardons un jour où le contrôleur tient une preuve. La cacher rapporte $w - w'$ au maçon.
+
+*Si une entente est possible*, la preuve est cachée, et le patron paie $w \ge c_1$ : il n'épargne rien. *Sinon*, $r \ge \kappa\,(w - w')$, comme dans la @prp-su-billet, et le patron paie
+$$w' + r \ge w' + \kappa\,(w - w') = (1 - \kappa)\,w' + \kappa\,w \ge (1 - \kappa)\,c_0 + \kappa\,c_1 = c_1 - (1 - \kappa)\,R.$$
+Il épargne donc au plus $(1 - \kappa)\,R$, et un tel jour arrive avec la chance $\nu\,\pi$. Le contrat de l'énoncé atteint cette borne.
+:::
+
+::: {#exm-su-facile}
+## Un jour sur deux
+
+Un mur coûte $2$ ou $10$ au maçon, un jour sur deux. Les jours faciles, le contrôleur en trouve la preuve une fois sur deux. Que rapporterait un contrôleur toujours honnête ? Et un contrôleur que l'on peut acheter, avec $\kappa = 0{,}6$ ? Quelle prime reçoit-il ?
+:::
+
+**Résolution.** $R = 8$. *Honnête* : $\frac12 \times \frac12 \times 8 = 2$ par jour. *Achetable* : $2 \times 0{,}4 = 0{,}8$. La prime est $0{,}6 \times 8 = 4{,}8$, et elle est vraiment versée, un jour sur quatre : $1{,}2$ en moyenne. C'est justement ce qui manque.
+
+**Résultat.** Le patron n'est jamais trahi. Il paie pour ne pas l'être. Ce que l'on perd à cause des billets ne se voit dans aucun billet.
+
+::: {#exm-su-circule}
+## Quand les billets circulent bien
+
+Dans l'exemple précédent, le contrôleur demande un salaire de $1$ par jour. Pour quels $\kappa$ vaut-il la peine de l'engager ? Et si $\kappa = 1$ ?
+:::
+
+**Résolution.** $2\,(1 - \kappa) \ge 1$, donc $\kappa \le \frac12$. Si $\kappa = 1$, il ne rapporte rien, même gratuit (@fig-su-valeur).
+
+**Résultat.** Un service rendu à un cousin n'a pas de numéro de série. Il ne perd rien en route : $\kappa$ est proche de $1$. Dans un petit village, le contrôleur vient souvent d'ailleurs.
+
+::: {#fig-su-valeur}
+
+```{=latex}
+\begin{tikzpicture}[x=9cm, y=1.8cm]
+  \draw[axe] (0,0) -- (1.1,0) node[below left=6mm and -5mm, etiq] {valeur d'un dinar donné en cachette, $\kappa$}; \draw[axe] (0,0) -- (0,2.35) node[above, etiq] {ce que rapporte le contrôleur, par jour};
+  \foreach \v/\t in {0.5/{0{,}5},0.6/{0{,}6},1/{1}} {\draw (\v,0) -- (\v,-0.05); \node[etiq, anchor=north] at (\v,-0.08) {$\t$};} \foreach \v/\t in {0.8/{0{,}8},1/{1},2/{2}} {\draw (0,\v) -- (-0.01,\v); \node[etiq, anchor=east] at (-0.015,\v) {$\t$};}
+  \draw[very thick, bleuA] (0,2) -- (1,0); \draw[thick, orangeA, dashed] (0,1) -- (1.05,1); \draw[repere] (0.5,1) -- (0.5,0); \draw[repere] (0,0.8) -- (0.6,0.8) -- (0.6,0); \fill[rougeA] (0.6,0.8) circle (2.2pt); \fill[bleuA] (0.5,1) circle (2.2pt); \node[etiq, anchor=south west] at (0.72,1.02) {son salaire};
+\end{tikzpicture}
+```
+
+Plus les billets circulent facilement, moins le contrôleur vaut.
+
+:::
+
+**Signalé, sans démonstration.** Dans l'article de Tirole, l'effort varie, le contrôleur craint le risque, et il peut aussi cacher ce qui nuirait au maçon [@Tirole1986]. Kofman et Lawarrée ajoutent un contrôleur extérieur, cher mais honnête, que l'on envoie au hasard [@KofmanLawarree1993].
+
+## La place, ou le nombre {#sec-su-place}
+
+Une prime n'est pas toujours permise. On peut alors jouer sur deux autres choses : ce que vaut la place, et combien l'on est.
+
+::: {#prp-su-place}
+## Une place qui vaut cher (dans l'esprit de Becker et Stigler)
+
+Il n'y a pas de prime. Sa place vaut $G$ de plus au contrôleur que ce qu'il trouverait ailleurs. S'il prend un billet, il garde le billet, mais il est découvert avec la chance $q$, et perd sa place. Il refuse tous les billets que le maçon peut offrir si et seulement si
+$$G \ge \frac{\kappa\,S}q.$$
+:::
+
+::: {.proof}
+Un billet $t$ lui vaut $\kappa\,t$, et lui coûte $q\,G$ en moyenne. Le plus gros est $t = S$. Il les refuse tous si $\kappa\,S \le q\,G$.
+:::
+
+::: {#exm-su-place}
+## Trois chances sur dix
+
+$S = 20$, $\kappa = 0{,}6$, $q = 0{,}3$. Combien doit valoir la place ? Le contrôleur n'est pas riche, mais il peut déposer $40$ en arrivant, rendus à son départ s'il est resté honnête. Que devient le coût pour le patron ?
+:::
+
+**Résolution.** $G = \frac{12}{0{,}3} = 40$. *Avec le dépôt*, perdre sa place, c'est perdre $40$. Il n'est plus nécessaire de le payer mieux qu'ailleurs.
+
+**Résultat.** Un bon salaire ne rend pas honnête. Il donne quelque chose à perdre. Le dépôt fait la même chose sans rien coûter, sauf à celui qui ne l'a pas. On choisirait alors les contrôleurs parmi ceux qui ont de l'argent, ce qui n'est pas le but.
+
+::: {#prp-su-plusieurs}
+## Il faut les acheter tous
+
+$n$ contrôleurs tiennent la même preuve. La prime $r$ est versée **une seule fois**, à celui qui la donne ; s'ils sont plusieurs, on tire au sort. Le maçon n'est sauvé que si **tous** se taisent. Une entente est possible si et seulement si $n\,r < \kappa\,S$. Il suffit donc d'une prime $r = \frac{\kappa\,S}n$.
+:::
+
+::: {.proof}
+Si les autres se taisent, chacun peut avoir $r$ en parlant. Il demande donc un billet qui vaut au moins $r$, soit $\frac r\kappa$ dinars. Le maçon doit payer $\frac{n\,r}\kappa$ au moins, et n'acceptera pas plus que $S$. Si $n\,r < \kappa\,S$, le partage de $S$ en $n$ billets égaux convient, et les contrôleurs y gagnent. Si $n\,r \ge \kappa\,S$, personne n'y gagne.
+:::
+
+::: {#exm-su-deux}
+## Deux carnets
+
+$S = 20$, $\kappa = 0{,}6$. Quelle prime avec un contrôleur ? Avec deux ? Avec trois ? Que se passe-t-il si les deux contrôleurs sont mari et femme ?
+:::
+
+**Résolution.** $12$, puis $6$, puis $4$. *Mariés*, ils ne se trahissent pas. S'ils parlent, le ménage reçoit $6$ ; s'ils se taisent, il peut recevoir un billet de $20$, qui vaut $12$. Ils comptent pour un, et il faut remonter la prime à $12$.
+
+**Résultat.** Deux carnets valent mieux qu'un, à condition de ne pas les ranger dans le même tiroir. Kofman et Lawarrée vont plus loin : ils récompensent celui qui dénonce son collègue, et les mettent dans la situation du dilemme du prisonnier [@KofmanLawarree1996].
+
+::: {#exm-su-tourne}
+## Changer de chantier
+
+Un billet vaut peu quand on se connaît mal : $\kappa = 0{,}3$ la première année, puis $0{,}6$, puis $0{,}9$. La sanction est $20$. Quelle prime faut-il chaque année ? Et si l'on déplace le contrôleur tous les ans ? Qu'y perd-on ?
+:::
+
+**Résolution.** $6$, $12$, $18$. En le déplaçant, $6$ chaque année. On y perd ce qu'il avait appris : où sont les murs, et qui les monte.
+
+**Résultat.** Celui qui connaît bien les lieux voit mieux : $\pi$ monte. Il connaît aussi les gens : $\kappa$ monte. La fenêtre dépend du rapport $\frac\kappa\pi$. Il n'y a pas de règle sans ces deux nombres.
+
+## Et qui surveille le dernier ? {#sec-su-dernier}
+
+On peut mettre un chef au-dessus du contrôleur. Mais le chef peut être acheté aussi, par le contrôleur cette fois. Et ainsi de suite.
+
+Chaque contrôleur est surveillé par le suivant. S'il prend un billet, le suivant le découvre avec la chance $q$, et il perd alors un **enjeu**. Notons $S_0 = S$ l'enjeu du maçon, et $S_j$ celui du $j$-ième contrôleur. Pour se sauver, chacun peut offrir à celui qui le surveille jusqu'à son propre enjeu.
+
+::: {#prp-su-chaine}
+## La chaîne
+
+1. Pour que personne n'accepte de billet, les plus petits enjeux sont $S_j = \bigl(\frac\kappa q\bigr)^j\,S$. Ils s'éteignent si $\kappa < q$, restent les mêmes si $\kappa = q$, et grossissent si $\kappa > q$.
+2. Supposons que chacun refuse de lui-même tout billet qui vaut moins que $\delta > 0$, avec $\delta \le \kappa\,S$. Si $\kappa < q$, un nombre fini de contrôleurs suffit, et personne ne surveille le dernier. Si $\kappa \ge q$, aucun nombre ne suffit.
+:::
+
+::: {.proof}
+*1.* Le contrôleur $j$ peut recevoir jusqu'à $S_{j-1}$, qui vaut $\kappa\,S_{j-1}$. Il risque $q\,S_j$. Il faut $S_j \ge \frac\kappa q\,S_{j-1}$, et l'on recommence.
+
+*2.* Le dernier contrôleur n'est surveillé par personne : il doit refuser de lui-même, donc $\kappa\,S_{j-1} < \delta$. Si $\kappa < q$, les $S_j$ descendent vers $0$, et cela finit par arriver. Si $\kappa \ge q$, on a toujours $\kappa\,S_{j-1} \ge \kappa\,S \ge \delta$.
+:::
+
+::: {#exm-su-chaine}
+## Cinq étages
+
+$S = 20$, $\kappa = 0{,}6$, $q = 0{,}8$. Quels sont les enjeux ? Combien font-ils ensemble, si la chaîne ne finit jamais ? Chacun refuse de lui-même un billet qui vaut moins de $5$ : combien de contrôleurs faut-il ?
+:::
+
+**Résolution.** On multiplie par $0{,}75$ : $20$ ; $15$ ; $11{,}25$ ; $8{,}44$ ; $6{,}33$… *La somme* est $\frac{20}{1 - 0{,}75} = 80$. *Les billets* proposés aux contrôleurs valent $12$ ; $9$ ; $6{,}75$ ; $5{,}06$ ; $3{,}80$. Le cinquième refuse tout seul. Il en faut cinq (@fig-su-chaine).
+
+**Résultat.** La chaîne peut finir, et elle finit sur quelqu'un que personne ne regarde. Tout repose donc, à la fin, sur un peu d'honnêteté. Il n'en faut pas beaucoup. Il en faut.
+
+::: {#fig-su-chaine}
+
+```{=latex}
+\begin{tikzpicture}[x=1.75cm, y=0.27cm]
+  \draw[axe] (0.3,0) -- (6.1,0) node[below left=6mm and -5mm, etiq] {contrôleur}; \draw[axe] (0.3,0) -- (0.3,15) node[above, etiq] {valeur du plus gros billet offert};
+  \foreach \v in {3,6,9,12} {\draw (0.3,\v) -- (0.25,\v); \node[etiq, anchor=east] at (0.22,\v) {$\v$};}
+  \foreach \k/\v/\t/\c in {1/12/{12}/violetA,2/9/{9}/violetA,3/6.75/{6{,}75}/violetA,4/5.06/{5{,}06}/violetA,5/3.80/{3{,}80}/vertA} {\fill[\c!45] (\k-0.34,0) rectangle (\k+0.34,\v); \draw (\k-0.34,0) rectangle (\k+0.34,\v); \node[etiq, anchor=north] at (\k,-0.3) {$\k$};}
+  \draw[thick, rougeA, dashed] (0.3,5) -- (5.9,5); \foreach \k/\v/\t in {1/12/{12},2/9/{9},3/6.75/{6{,}75},4/5.06/{5{,}06}} {\node[etiq, anchor=south] at (\k,\v+0.25) {$\t$};} \node[etiq] at (5,1.9) {$3{,}80$}; \node[etiq, anchor=south east] at (6.1,8.6) {sous $5$, chacun refuse de lui-même}; \draw[fleche] (5.3,8.5) -- (5.3,5.25);
+\end{tikzpicture}
+```
+
+La tentation diminue à chaque étage, quand $\kappa < q$.
+
+:::
+
+::: {#fig-su-que}
+
+```{=latex}
+\begin{tikzpicture}[node distance=7mm and 14mm, font=\small]
+  \node[boite=grisA, text width=54mm] (a) {Mon contrôleur peut être acheté};
+  \node[decision, below=of a, text width=40mm] (b) {Est-il payé, ou choisi, par celui qu'il contrôle ?};
+  \node[boite=rougeA, text width=46mm, right=of b] (c) {\textbf{Oui} : changer cela d'abord};
+  \node[decision, below=of b, text width=40mm] (d) {Les primes sont-elles permises, et les preuves solides ?};
+  \node[boite=bleuA, text width=46mm, right=of d] (e) {\textbf{Oui} : prime $\kappa\,S$, ou $\frac{\kappa\,S}n$ avec $n$ contrôleurs};
+  \node[decision, below=of d, text width=40mm] (f) {Peut-on découvrir un billet ?};
+  \node[boite=violetA, text width=46mm, right=of f] (g) {\textbf{Oui} : une place qui vaut cher, ou un dépôt};
+  \node[boite=orangeA, text width=54mm, below=of f] (h) {\textbf{Non} : le changer souvent de chantier, ou s'en passer (section \ref*{sec-su-preuve})};
+  \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (b) -- node[right, etiq] {non} (d); \draw[fleche] (d) -- (e); \draw[fleche] (d) -- node[right, etiq] {non} (f); \draw[fleche] (f) -- (g); \draw[fleche] (f) -- (h);
+\end{tikzpicture}
+```
+
+Organigramme : que faire de mon contrôleur ? Il range les exemples des dernières sections.
+
+:::
+
+**Signalé, sans démonstration.** Leonid Hurwicz a consacré sa conférence Nobel à cette question. Il ne cherche pas un dernier gardien parfait : il compte sur des personnes ou des groupes, autour du jeu, capables d'intervenir [@Hurwicz2008].
+
+## Regards et données {#sec-su-regards}
+
+::: {.donnees titre="Une loi, et trois portes"}
+La loi algérienne du 20 février 2006 porte sur la prévention et la lutte contre la corruption [@Loi0601]. On y lit, entre autres, ceci.
+
+- *Article 25.* Celui qui offre un avantage à un agent public pour qu'il fasse ou ne fasse pas son travail, et l'agent qui l'accepte ou le demande, risquent la **même** peine : de $2$ à $10$ ans de prison, et une amende.
+- *Article 49.* Celui qui a participé, mais qui prévient les autorités **avant** les poursuites et aide à identifier les autres, est excusé. S'il aide après, sa peine maximale est réduite de moitié.
+- *Article 45.* Menacer un témoin ou celui qui dénonce est puni de $6$ mois à $5$ ans.
+- *Article 46.* Dénoncer quelqu'un en sachant que c'est faux est puni de $6$ mois à $5$ ans.
+
+**Lecture.** La peine des deux côtés fait baisser $\kappa$ : un billet fait peur à celui qui le donne, et à celui qui le prend. L'article 49 met un traître possible dans chaque entente ; c'est l'idée de la @prp-su-plusieurs, avec le maçon dans le rôle du second carnet. L'article 46 fait monter $f$. Les deux côtés de l'@eq-su-fenetre bougent donc dans le bon sens. **Prudence.** Cette lecture est la nôtre, non celle du législateur. Nous citons le texte de 2006. Il a été modifié depuis : les articles 17 à 24, au moins, ont été abrogés en 2022 [@MaghrebEmergentHATPLC]. Et une loi écrite ne dit pas comment on l'applique. Ce livre n'est pas un conseil juridique.
+:::
+
+::: {.donnees titre="Dix mois de contrôles"}
+Pendant les dix premiers mois de 2022, les services du ministère algérien du Commerce comptent $1\,773\,842$ interventions et $171\,712$ infractions [@CommerceBilan2022]. Cela fait à peu près $10$ infractions pour $100$ interventions.
+
+**Lecture.** Ce nombre n'est pas la part des commerçants qui fautent. On contrôle peut-être d'abord ceux que l'on soupçonne. Et une visite peut trouver plusieurs infractions. Il dit au moins une chose : un rapport y change souvent d'un jour à l'autre. On est loin du registre du début. **Prudence.** Ces nombres ne disent rien de l'honnêteté des contrôleurs, et nous n'en suggérons rien.
+:::
+
+::: {.donnees titre="Payé par celui que l'on contrôle"}
+Dans l'État du Gujarat, en Inde, des usines doivent faire mesurer leur pollution par un contrôleur privé. Elles le choisissent, et le paient. Esther Duflo, Michael Greenstone, Rohini Pande et Nicholas Ryan changent la règle pour une partie d'entre elles, tirées au sort [@DufloEtAl2013]. Le contrôleur est désormais désigné au hasard, et payé par une caisse commune. Un cinquième de ses mesures est refait sans prévenir. La seconde année, sa paie dépend de son exactitude.
+
+Avec l'ancienne règle, les rapports déclarent une usine conforme bien plus souvent que les mesures refaites : $29$ points de plus. Avec la nouvelle, cet écart baisse de $23$ points. Et les usines polluent moins.
+
+**Lecture.** On retrouve trois idées du chapitre : ne pas être choisi par celui que l'on contrôle, des mesures refaites comme des défauts cachés (@thm-su-deuxfois), et une prime pour l'exactitude, non pour l'accusation. **Prudence.** Tout a changé à la fois : on ne sait pas laquelle des trois a compté le plus. Nous avons lu la version de travail, par extraits.
+:::
+
+::: {#fig-su-gujarat}
+
+```{=latex}
+\begin{tikzpicture}[x=0.3cm, y=0.95cm]
+  \draw[axe] (0,-0.5) -- (34,-0.5) node[below left=6mm and -5mm, etiq] {conformes à tort, en points}; \foreach \v in {10,20,30} {\draw (\v,-0.5) -- (\v,-0.57); \node[etiq, anchor=north] at (\v,-0.62) {$\v$};}
+  \fill[rougeA!45] (0,0.68) rectangle (29,1.32); \draw (0,0.68) rectangle (29,1.32); \node[etiq, anchor=east] at (-0.4,1) {choisi et payé par l'usine}; \node[etiq, anchor=west] at (29.3,1) {$29$};
+  \fill[vertA!45] (0,-0.32) rectangle (6,0.32); \draw (0,-0.32) rectangle (6,0.32); \node[etiq, anchor=east] at (-0.4,0) {désigné au hasard, payé par une caisse}; \node[etiq, anchor=west] at (6.3,0) {$6$};
+\end{tikzpicture}
+```
+
+Des usines de l'Inde : rapports du contrôleur, moins mesures refaites. Source : Duflo, Greenstone, Pande et Ryan ; le second nombre est $29 - 23$.
+
+:::
+
+::: {.donnees titre="Des routes de village"}
+Benjamin Olken suit plus de $600$ projets de routes dans des villages d'Indonésie [@Olken2007]. Des ingénieurs estiment ce que chaque route a coûté, et il compare aux comptes. Il manque de l'argent. Dans certains villages, on annonce que l'État contrôlera à coup sûr, au lieu de $4$ fois sur $100$. L'argent disparu baisse de $8$ points. Faire participer les habitants a peu d'effet en moyenne.
+
+**Lecture.** Ici, c'est la fréquence du contrôle qui change, comme dans *Théorie des jeux*. Le contrôle certain ne fait pas tout disparaître : même contrôlé, on n'est pas toujours puni. **Prudence.** Nous avons lu le résumé. Surveiller son voisin prend du temps, et profite à tous ; il n'est pas surprenant que peu s'en chargent.
+:::
+
+::: {.portrait nom="Rohini Pande" dates="économiste contemporaine" lieux="Delhi, Oxford, Londres, Harvard, Yale" initiales="RP" image="images/portraits/pande.jpg" index="Pande, Rohini"}
+**Ce qui retient l'État.** Elle étudie l'économie à l'université de Delhi, puis la philosophie, la politique et l'économie à Oxford, et soutient sa thèse à la London School of Economics. Elle enseigne à Harvard, puis à Yale, où elle dirige le centre de recherche sur la croissance. Elle a reçu le prix Carolyn Shaw Bell en 2018, et le prix Infosys en 2022.
+
+**Lien avec le chapitre.** Elle cherche comment rendre l'État responsable devant ceux qui ont peu de pouvoir. Les contrôleurs du Gujarat en font partie : on n'a pas remplacé les gens, on a changé celui qui signe leur chèque.
+
+::: {.plusloin}
+@DufloEtAl2013 ; notices de l'université Yale [@PandeYale] et du CEPR [@PandeCEPR].
+:::
+:::
+
+::: {.portrait nom="Fred Kofman" dates="économiste contemporain" lieux="Buenos Aires, Berkeley, Boston" initiales="FK" image="images/portraits/kofman.jpg" index="Kofman, Fred"}
+**L'homme qui a changé de sujet.** Né en Argentine, il étudie à Buenos Aires, puis soutient sa thèse à Berkeley. Au MIT, il enseigne la comptabilité et le contrôle, de 1990 à 1996. Avec Jacques Lawarrée, il écrit sur les contrôleurs que l'on achète, et sur la façon de les faire se dénoncer. Puis il quitte l'université. Il devient conseiller d'entreprises, chez LinkedIn et chez Google, et écrit des livres sur le sens du travail et la confiance.
+
+**Lien avec le chapitre.** Il avait montré comment se passer de la confiance. Il a ensuite passé des années à en parler. Les deux ne se contredisent pas forcément : voir la @prp-su-chaine.
+
+::: {.plusloin}
+@KofmanLawarree1993 ; @KofmanLawarree1996 ; notices d'éditeurs et de conférences [@KofmanNotice; @KofmanEntrepreneur].
+:::
+:::
+
+::: {.critique titre="Ce que le chapitre laisse de côté"}
+**Être surveillé fait quelque chose.** Un honnête maçon que l'on photographie chaque soir peut finir par se dire que l'on ne compte pas sur lui. Notre maçon ne se dit rien.
+
+**Tout n'est pas un billet.** On aide un cousin, on ne veut pas d'histoires, on a pitié. Le modèle appelle cela $\kappa = 1$. C'est un peu court.
+
+**Une preuve n'est pas une vérité.** On a supposé que l'on ne trouve jamais, par erreur, une preuve contre un innocent. L'@exr-su-14 corrige un peu cela.
+
+**La règle peut être mauvaise.** Si le patron demande un mur inutile ou dangereux, un contrôleur qui ferme les yeux rend service. Le chapitre a toujours été du côté du patron.
+:::
+
+## Sur ordinateur {#sec-su-numerique}
+
+### La fenêtre, sans la formule
+
+À la main, on a trouvé qu'un contrat sûr existe si $\frac{\kappa\,c}\pi \le f$ (@thm-su-fenetre). Le programme ne connaît que la définition. Il essaie beaucoup de sanctions et de primes, et prend toujours le billet le plus favorable au maçon.
+
+```{r}
+#| label: su-fenetre
+surs <- function(c, pi, k, f) {
+  g <- expand.grid(S = seq(0, 60, .25), r = seq(0, 40, .25))
+  perte <- ifelse(g$r < k * g$S, g$r / k, g$S)  # le moins qu'il perde
+  bien <- pi * perte >= c - 1e-9
+  honnete <- pmax(g$r, k * g$S) <= f + 1e-9
+  g[bien & honnete, ]
+}
+nrow(surs(10, .5, .6, 15)) > 0            # attendu : TRUE
+nrow(surs(10, .5, .6, 8)) > 0             # attendu : FALSE
+unlist(surs(10, .5, .6, 12), use.names = FALSE)   # attendu : 20 12
+range(surs(10, .5, .6, 15)$S)             # attendu : 20 25
+
+# la plus petite valeur de f qui convient, selon pi
+f <- seq(0, 30, .5)
+sapply(c(.4, .5, .75, 1), function(p)     # attendu : 15 12 8.5 6
+  min(f[sapply(f, function(x) nrow(surs(10, p, .6, x)) > 0)]))
+```
+
+### La paie la moins chère
+
+Le @thm-su-deuxfois dit que la paie moyenne est $2h$. On demande à l'ordinateur la paie la moins chère, sans lui donner la formule. C'est un programme linéaire à quatre inconnues.
+
+```{python}
+#| label: su-paie
+import numpy as np
+from scipy.optimize import linprog
+
+def paie(h, eps, plafond=None):
+    # defaut juste, bien juste, defaut faux, bien faux
+    vrai = np.array([eps, 1 - eps, 0, 0])
+    defaut = np.array([eps, 0, 1 - eps, 0])   # sans regarder
+    bien = np.array([0, 1 - eps, 0, eps])     # sans regarder
+    r = linprog(vrai, A_ub=[defaut - vrai, bien - vrai],
+                b_ub=[-h, -h], bounds=(0, plafond))
+    return r
+
+for eps in (.05, .1, .3):
+    r = paie(4, eps)
+    print(eps, round(r.fun, 2), [round(float(x), 2) for x in r.x[:2]])
+# 8.0 chaque fois ; primes 80 et 4.21, 40 et 4.44, 13.33 et 5.71
+
+print(paie(4, .081, 50).status, paie(4, .079, 50).status)
+# 0 (possible), puis 2 (impossible)
+
+enjeux = 20 * (.6 / .8) ** np.arange(6)
+print([round(float(.6 * s), 2) for s in enjeux])
+# [12.0, 9.0, 6.75, 5.06, 3.8, 2.85]
+```
+
+**Ce que montrent les nombres.** Avec $f = 12$, un seul contrat est sûr : $S = 20$ et $r = 12$. La fenêtre est réduite à un point. Avec $f = 15$, la sanction peut aller de $20$ à $25$, et pas au-delà. Pour $\pi = 0{,}75$, la formule donne $8$, et le programme $8{,}5$. C'est sa grille qui est en faute : elle avance par quarts, et ne contient pas $13{,}3$. Une machine aussi peut faire un rapport inexact, sans qu'on l'ait payée.
+
+## Synthèse {#sec-su-synthese}
+
+::: {.retenir titre="L'essentiel"}
+- **Personne ne regarde ce qu'il sait déjà.** Il faut des défauts mis exprès.
+- **La paie moyenne est $2h$**, quelle que soit leur fréquence. Plus ils sont rares, plus la prime est grosse : $\frac h\varepsilon$.
+- **Un silence s'achète** tant que $r < \kappa\,S$.
+- **La fenêtre** : on évite les billets et les fausses accusations si et seulement si $\frac{\kappa\,c}\pi \le f$.
+- **Punir trop fort** rend l'accusation rentable : $S \le \frac f\kappa$.
+- **Un contrôleur que l'on peut acheter** rapporte $\nu\,\pi\,(1 - \kappa)\,R$, et rien si $\kappa = 1$.
+- **Sans prime**, sa place doit valoir $\frac{\kappa\,S}q$ de plus qu'ailleurs.
+- **À $n$ contrôleurs**, la prime est divisée par $n$, s'ils ne s'entendent pas.
+- **Une chaîne de contrôleurs** s'éteint si $\kappa < q$, et finit sur quelqu'un que personne ne regarde.
+:::
+
+La @fig-su-demonstrations montre l'ordre des démonstrations, et le @tbl-su-methodes rassemble les méthodes.
+
+::: {#fig-su-demonstrations}
+
+```{=latex}
+\begin{tikzpicture}[node distance=6mm and 11mm, font=\small, every node/.append style={minimum height=11mm}]
+  \node[boite=grisA, text width=37mm] (a1) {\textbf{Deux fois sa peine}};
+  \node[boite=vertA, text width=37mm, right=of a1] (b1) {\textbf{Une prime}\\ a une taille};
+  \node[boite=orangeA, text width=37mm, below=of a1] (a2) {\textbf{Le prix du silence}\\ $r \ge \kappa\,S$};
+  \node[boite=rougeA, text width=37mm, right=of a2] (b2) {\textbf{La fenêtre}};
+  \node[boite=rougeA, text width=37mm, right=of b2] (c2) {\textbf{Parole contre}\\ parole};
+  \node[boite=bleuA, text width=37mm, below=of a2] (a3) {\textbf{Ce que vaut}\\ un contrôleur};
+  \draw[fleche] (a1) -- (b1); \draw[fleche] (a2) -- (b2); \draw[fleche] (b2) -- (c2); \draw[fleche] (a2) -- (a3);
+\end{tikzpicture}
+```
+
+Qui démontre quoi. « Personne ne regarde », « une place qui vaut cher », « les acheter tous » et « la chaîne » se démontrent directement.
+
+:::
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+| Question | Méthode à la main | Vérification R / Python |
+|:---------------------------|:----------------------------------------------|:-------------------|
+| Regarde-t-il vraiment ? | Le rapport change-t-il ? (@exm-su-registre) | aucune |
+| Quelles primes pour regarder ? | $\frac h\varepsilon$ et $\frac h{1 - \varepsilon}$ (@exm-su-dixieme) | `paie()` |
+| Quelle prime contre les billets ? | $\kappa\,S$ (@exm-su-billet) | `surs()` |
+| Un contrat sûr existe-t-il ? | $\frac{\kappa\,c}\pi \le f$ (@exm-su-fenetre) | `surs()` |
+| Vaut-il son salaire ? | $\nu\,\pi\,(1 - \kappa)\,R$ (@exm-su-facile) | une ligne |
+| Et sans prime ? | $\frac{\kappa\,S}q$ (@exm-su-place) | une ligne |
+| Combien d'étages ? | Multiplier par $\frac\kappa q$ (@exm-su-chaine) | une suite |
+
+: Méthodes du chapitre {#tbl-su-methodes}
+
+::: {.passerelles}
+- ***Théorie des jeux*, chapitre 3.** Combien de contrôles, et pourquoi l'amende ne change pas la fraude.
+- **Chapitre 1.** Ce que l'on ne peut pas prouver ne sert à rien.
+- **Chapitre 4.** Un tiers, ou une perte : qui reçoit l'amende ?
+- **Chapitre 5.** Qui dit qui est premier ? Un contrôleur, lui aussi.
+- **Chapitre 7.** Se souvenir : quand on se retrouve demain.
+- **Chapitre 10.** La parole donnée : les ententes tiennent sans juge, les promesses aussi.
+:::
+
+**Retour au problème.** *Qui dit la vérité au patron, et qu'est-ce qui l'y pousse ?* Celui qui peut se tromper, et que l'on peut vérifier. Celui pour qui parler vaut plus que se taire, et pour qui inventer coûte plus que cela ne rapporte. Quand l'une des trois choses manque, aucun contrat ne la remplace. Le patron a refermé le registre. Il n'a rien dit. Le vendredi, il est monté sur l'échafaudage, et il a dessiné une petite croix à la craie derrière une poutre. Le soir, il a ouvert le registre. « Rien à signaler, avait écrit le contrôleur. Sauf une croix. » Le patron a regardé longtemps l'écriture. Puis il s'est demandé qui le lui avait dit.
+
+## Questions de compréhension {#sec-su-questions}
+
+Vrai ou faux ? Justifier en une ou deux phrases.
+
+**Question 1.** « Si le contrôleur n'a jamais rien trouvé, c'est que le contrôle est efficace. »
+
+*Réponse.* On ne peut pas le savoir. S'il est sûr de ne rien trouver, il n'a aucune raison de regarder (@prp-su-regarder).
+
+**Question 2.** « Plus les défauts cachés sont rares, moins le contrôle coûte en primes. »
+
+*Réponse.* Faux : la paie moyenne reste $2h$ (@thm-su-deuxfois). On économise seulement les défauts.
+
+**Question 3.** « Une prime pour dénoncer coûte cher. »
+
+*Réponse.* Faux, si la preuve porte sur une faute que la prime empêche : on ne la paie jamais (@prp-su-billet). Vrai, si elle porte sur un secret (@thm-su-preuve).
+
+**Question 4.** « Pour arrêter les fraudes, il suffit d'augmenter la sanction. »
+
+*Réponse.* Faux. La sanction n'est pas dans la condition de la fenêtre, et trop forte, elle fait accuser des innocents (@cor-su-parole).
+
+**Question 5.** « Un contrôleur bien payé est honnête. »
+
+*Réponse.* Faux en général. Il faut qu'il puisse perdre sa place : si $q = 0$, aucun salaire ne suffit (@prp-su-place).
+
+**Question 6.** « En ajoutant assez de chefs, on peut se passer de confiance. »
+
+*Réponse.* Faux. Même quand la chaîne s'éteint, le dernier n'est surveillé par personne (@prp-su-chaine).
+
+## Exercices corrigés {#sec-su-exercices}
+
+Tous les nombres sont fictifs, sauf mention d'une source. « Le chantier » est celui de l'@exm-su-billet : $c = 10$, $\pi = \frac12$, $\kappa = 0{,}6$.
+
+### Regarder
+
+::: {#exr-su-01}
+## Un jour sur cinq
+
+$h = 4$ et $\varepsilon = \frac15$. Quelles primes ? Quelle paie moyenne ?
+:::
+
+**Solution.** $\frac4{0{,}2} = 20$ et $\frac4{0{,}8} = 5$. Moyenne : $0{,}2 \times 20 + 0{,}8 \times 5 = 8$.
+
+::: {#exr-su-02}
+## Un jour sur vingt
+
+$h = 3$ et $\varepsilon = 0{,}05$. Mêmes questions. Que garde le contrôleur, sa peine comptée ?
+:::
+
+**Solution.** $60$ et $3{,}16$. Moyenne : $6$. Il garde $3$.
+
+::: {#exr-su-03}
+## Petites primes
+
+$h = 4$. Quelles fréquences conviennent si aucune paie ne dépasse $20$ ? Et si aucune ne dépasse $7$ ?
+:::
+
+**Solution.** *$20$* : de $0{,}2$ à $0{,}8$. *$7$* : il faudrait $\frac47 \le \varepsilon \le \frac37$, impossible. En général, il faut $M \ge 2h$.
+
+::: {#exr-su-04}
+## Deviner
+
+Avec les primes du @thm-su-deuxfois, le contrôleur ne regarde pas, et écrit « défaut » au hasard, avec la chance $p$. Montrer qu'il gagne $h$ en moyenne, quel que soit $p$. Qu'en déduire ?
+:::
+
+**Solution.** Avec la chance $p$, il écrit « défaut », et gagne $\varepsilon \times \frac h\varepsilon = h$ en moyenne. Sinon, il écrit « bien », et gagne $(1 - \varepsilon) \times \frac h{1 - \varepsilon} = h$. Deviner ne sert à rien, de quelque façon que l'on devine. Regarder donne aussi $2h - h = h$ : il suffit d'un centime de plus.
+
+::: {#exr-su-05}
+## Si l'on peut faire payer
+
+On peut maintenant infliger une amende $A$ pour un rapport faux. On paie la même somme $p$ pour tout rapport juste. Le contrôleur doit gagner au moins $0$, sa peine comptée. Avec $h = 4$ et $\varepsilon = \frac12$, quelle est la paie la moins chère ? Quelle amende faut-il ? Et avec $\varepsilon = \frac1{10}$ ?
+:::
+
+**Solution.** S'il regarde, il reçoit $p$ à coup sûr : il faut $p = 4$, et cela suffit pour qu'il vienne. *$\varepsilon = \frac12$* : ne pas regarder fait perdre $\frac12\,(p + A) \ge 4$, donc $A \ge 4$. *$\varepsilon = \frac1{10}$* : écrire « bien » fait perdre $\frac1{10}\,(p + A) \ge 4$, donc $A \ge 36$. Les amendes divisent la paie par deux. Mais il faut qu'il ait de quoi les payer.
+
+::: {#exr-su-06}
+## Une vitre ou un mur
+
+Un défaut mis exprès coûte $30$ à réparer sur un mur, et $5$ sur une vitre. $h = 4$, et aucune paie ne dépasse $50$. Que coûte le contrôle, dans chaque cas ? Que conseiller ?
+:::
+
+**Solution.** $\varepsilon = 0{,}08$ dans les deux cas. *Mur* : $8 + 2{,}4 = 10{,}4$. *Vitre* : $8 + 0{,}4 = 8{,}4$. On cache les défauts là où ils se réparent vite, à condition que le contrôleur ne devine pas qu'il suffit de regarder les vitres.
+
+### Se taire, accuser
+
+::: {#exr-su-07}
+## Un billet de combien ?
+
+$S = 30$, $\kappa = \frac12$. Quelle prime empêche toute entente ? Si la prime est $10$, quels billets sont possibles ?
+:::
+
+**Solution.** $r = 15$. *Avec $10$* : le contrôleur demande $\frac{10}{0{,}5} = 20$ au moins, et le maçon accepte $30$ au plus.
+
+::: {#exr-su-08}
+## Qui négocie le mieux ?
+
+Sur le chantier, $S = 20$ et $r = 6$. Le maçon travaille-t-il bien s'il obtient toujours le plus petit billet ? Et si le contrôleur obtient toujours le plus gros ?
+:::
+
+**Solution.** Les billets possibles vont de $10$ à $20$. *Le plus petit* : travailler mal coûte $\frac12 \times 10 = 5 < 10$. Il travaille mal. *Le plus gros* : $\frac12 \times 20 = 10$. Il travaille bien. Un contrôleur très gourmand fait le même effet qu'un contrôleur honnête, du moins sur le mur.
+
+::: {#exr-su-09}
+## Un autre chantier
+
+$c = 6$, $\pi = 0{,}3$, $\kappa = 0{,}5$. Trouver le contrat du @thm-su-fenetre, et la plus petite valeur de $f$ qui convient.
+:::
+
+**Solution.** $S = 20$, $r = 10$. Il faut $f \ge 10$.
+
+::: {#exr-su-10}
+## Chercher mieux
+
+Sur le chantier, $f = 9$. Quelle chance $\pi$ faut-il ? Donner le contrat.
+:::
+
+**Solution.** $\pi \ge \frac69 = 0{,}67$. Alors $S = 15$ et $r = 9$.
+
+::: {#exr-su-11}
+## Entre deux bornes
+
+Sur le chantier, $f = 15$. Montrer que $(S, r)$ est sûr si $20 \le S \le 25$ et $0{,}6\,S \le r \le 15$. Ces contrats sont-ils les seuls sans entente possible ?
+:::
+
+**Solution.** Aucune entente n'est possible, car $r \ge 0{,}6\,S$. Le maçon travaille bien, car $\frac12\,S \ge 10$. Une fausse preuve rapporte au plus $r \le 15$, ou un billet qui vaut $0{,}6\,S \le 15$. Le contrat est sûr. *Les seuls* : sans entente, il faut $r \ge 0{,}6\,S$, $S \ge 20$, et les deux conditions sur $f$ donnent $r \le 15$ et $S \le 25$. Oui.
+
+::: {#exr-su-12}
+## Trois façons de dépenser
+
+Sur le chantier, $f = 8$. On peut choisir une seule dépense : (a) un appareil photo, qui porte $\pi$ à $0{,}8$ ; (b) des sceaux numérotés, qui portent $f$ à $11$ ; (c) un paiement par banque, qui ramène $\kappa$ à $0{,}4$. Lesquelles suffisent ?
+:::
+
+**Solution.** *(a)* $\frac6{0{,}8} = 7{,}5 \le 8$ : oui. *(b)* $12 > 11$ : non. *(c)* $\frac4{0{,}5} = 8 \le 8$ : oui, tout juste.
+
+::: {#exr-su-13}
+## Accuser sans preuve
+
+Une école demande aux élèves de dénoncer ceux qui trichent, sans preuve, contre une récompense $r > 0$. Un élève honnête peut être accusé. Que dit le @cor-su-parole ? Que se passe-t-il si $r = 0$ ?
+:::
+
+**Solution.** $f = 0$ : aucun contrat n'est sûr. Avec $r > 0$, chacun gagne à accuser quelqu'un. Avec $r = 0$, on ne gagne plus à accuser pour la prime, mais on peut encore faire peur : un honnête élève donnerait jusqu'à $S$ pour que l'on se taise. Et le tricheur achète son silence pour presque rien.
+
+::: {#exr-su-14}
+## Une erreur de bonne foi
+
+Sur le chantier, on trouve aussi une « preuve » contre un honnête maçon, par erreur, une fois sur dix. Il n'y a pas d'entente. Quelle sanction faut-il ? Quelle prime ? Que coûte-t-elle en moyenne ? Que perd l'honnête maçon ?
+:::
+
+**Solution.** Travailler mal fait passer la chance d'être puni de $0{,}1$ à $0{,}5$ : il faut $0{,}4\,S \ge 10$, donc $S = 25$. *Prime* : $0{,}6 \times 25 = 15$, versée une fois sur dix : $1{,}5$. *Le maçon* perd $2{,}5$ en moyenne, sans avoir rien fait. Il faudra le payer $2{,}5$ de plus pour qu'il vienne. La prime n'est plus gratuite, et l'erreur non plus.
+
+### Ce que vaut un contrôleur
+
+::: {#exr-su-15}
+## Un bon œil
+
+Dans l'@exm-su-facile, $\pi$ monte à $0{,}8$. Le contrôleur demande $1$ par jour. Faut-il l'engager ? À partir de quel $\pi$ ?
+:::
+
+**Solution.** $\frac12 \times 0{,}8 \times 0{,}4 \times 8 = 1{,}28 > 1$ : oui. Il faut $1{,}6\,\pi \ge 1$, donc $\pi \ge 0{,}625$.
+
+::: {#exr-su-16}
+## Laisser un peu
+
+Dans l'@exm-su-facile, on laisse $5$ au maçon, au lieu de $2$, quand la preuve arrive. Quelle prime faut-il ? Combien épargne-t-on ? Est-ce mieux ?
+:::
+
+**Solution.** Cacher rapporte $10 - 5 = 5$ : prime de $3$. On paie $8$ au lieu de $10$ : on épargne $2$, un jour sur quatre, soit $0{,}5$. C'est moins bien que $0{,}8$.
+
+::: {#exr-su-17}
+## Deux yeux
+
+Dans l'@exm-su-facile, deux contrôleurs trouvent toujours la même preuve en même temps, et ne s'entendent pas entre eux. La prime est versée une seule fois. Qu'épargne-t-on ? Et avec $n$ contrôleurs ?
+:::
+
+**Solution.** La prime descend à $\frac{0{,}6 \times 8}2 = 2{,}4$ (@prp-su-plusieurs). On épargne $8 - 2{,}4 = 5{,}6$, un jour sur quatre : $1{,}4$. Avec $n$ : $2\,\bigl(1 - \frac{0{,}6}n\bigr)$, qui s'approche de $2$. Il faut encore payer leurs salaires.
+
+### La place et la chaîne
+
+::: {#exr-su-18}
+## Découvrir plus souvent
+
+$S = 20$, $\kappa = 0{,}6$. Combien doit valoir la place si $q = 0{,}1$ ? Si $q = 0{,}5$ ?
+:::
+
+**Solution.** $120$ ; $24$. Découvrir cinq fois plus souvent divise par cinq.
+
+::: {#exr-su-19}
+## Une prime et une place
+
+$S = 20$, $\kappa = 0{,}6$, $q = 0{,}3$. On donne une prime de $6$. Combien doit valoir la place ? Écrire la condition générale.
+:::
+
+**Solution.** Prendre un billet fait perdre la prime, et la place avec la chance $q$ : $r + q\,G \ge \kappa\,S$. Donc $G = \frac{12 - 6}{0{,}3} = 20$.
+
+::: {#exr-su-20}
+## Combien de carnets ?
+
+$S = 20$, $\kappa = 0{,}6$. On ne peut pas donner une prime de plus de $5$. Combien de contrôleurs faut-il ?
+:::
+
+**Solution.** $\frac{12}n \le 5$ : $n = 3$, avec une prime de $4$.
+
+::: {#exr-su-21}
+## Une chaîne qui s'éteint
+
+$S = 16$, $\kappa = 0{,}5$, $q = 0{,}8$. Donner les quatre premiers enjeux, et la somme de tous.
+:::
+
+**Solution.** On multiplie par $0{,}625$ : $16$ ; $10$ ; $6{,}25$ ; $3{,}91$. Somme : $\frac{16}{0{,}375} = 42{,}7$.
+
+::: {#exr-su-22}
+## Une chaîne qui grossit
+
+$S = 20$, $\kappa = 0{,}6$, $q = 0{,}5$. Donner les enjeux des trois premiers contrôleurs. Que se passe-t-il si l'on ajoute des étages ?
+:::
+
+**Solution.** $24$ ; $28{,}8$ ; $34{,}6$. Chaque chef a plus à perdre que celui qu'il surveille, donc plus à offrir. Ajouter des étages n'arrange rien.
+
+::: {#exr-su-23}
+## Un peu moins d'honnêteté
+
+Dans l'@exm-su-chaine, chacun refuse de lui-même les billets qui valent moins de $2$, au lieu de $5$. Combien de contrôleurs faut-il ?
+:::
+
+**Solution.** Les billets valent $12 \times 0{,}75^{\,j-1}$ : $12$ ; $9$ ; $6{,}75$ ; $5{,}06$ ; $3{,}80$ ; $2{,}85$ ; $2{,}14$ ; $1{,}60$. Il en faut huit, au lieu de cinq.
+
+### Tout ensemble
+
+::: {#exr-su-24}
+## Les balances du marché
+
+Dans un marché de gros, un vendeur peut régler sa balance pour gagner $12$ par jour. Un contrôleur passe. Si la balance est fausse, il le prouve avec la chance $0{,}6$. Un billet vaut la moitié pour lui. Faire croire qu'une bonne balance est fausse lui coûterait $12$.
+
+1. Quelle sanction et quelle prime ? Le contrat est-il sûr ? Quelle est la plus grande sanction possible ?
+2. La commune change de contrôleur tous les mois, et $\kappa$ tombe à $0{,}3$. Que devient la prime ?
+3. Deux contrôleurs passent ensemble, et ne s'entendent pas entre eux ($\kappa = 0{,}5$). Que devient la prime ?
+4. Le matériel est vieux, et $\pi$ tombe à $0{,}4$ ($\kappa = 0{,}5$). Un contrat sûr existe-t-il ?
+5. Les vendeurs choisissent maintenant leur contrôleur. Celui qui dénonce perd son client, qui vaut $15$ pour lui. On garde $S = 20$ et $\kappa = 0{,}5$. Quelle prime faut-il ? Est-ce possible sans danger pour les honnêtes vendeurs ?
+6. Que conseiller à la commune ?
+:::
+
+**Solution.** *1.* $S = \frac{12}{0{,}6} = 20$, $r = 10$. Sûr, car $10 \le 12$. Au plus, $S = \frac{12}{0{,}5} = 24$.
+
+*2.* $0{,}3 \times 20 = 6$.
+
+*3.* $\frac{10}2 = 5$.
+
+*4.* $\frac{0{,}5 \times 12}{0{,}4} = 15 > 12$ : non.
+
+*5.* Dénoncer fait perdre $15$, et se taire rapporte jusqu'à $10$ : il faut $r \ge 25$. Une fausse preuve, elle, rapporterait $25$, moins le client perdu : $10$, pour un coût de $12$. Contre ses propres clients, le contrôleur n'inventera donc rien. Mais contre le client d'un **autre**, il gagnerait $25 - 12 = 13$. Ce n'est plus sans danger.
+
+*6.* D'abord, ne pas laisser les vendeurs choisir. Ensuite, entretenir le matériel : c'est lui qui ouvre ou ferme la fenêtre. Changer souvent de contrôleur, ou en envoyer deux, permet une prime plus petite (@fig-su-marche).
+
+::: {#fig-su-marche}
+
+```{=latex}
+\begin{tikzpicture}[x=0.31cm, y=0.88cm]
+  \draw[axe] (0,-0.5) -- (29,-0.5) node[below left=6mm and -5mm, etiq] {prime nécessaire}; \foreach \v in {5,10,15,20,25} {\draw (\v,-0.5) -- (\v,-0.58); \node[etiq, anchor=north] at (\v,-0.62) {$\v$};}
+  \foreach \y/\v/\c/\l in {4/10/bleuA/{au départ},3/6/vertA/{contrôleur changé tous les mois},2/5/vertA/{deux contrôleurs},1/15/orangeA/{vieux matériel},0/25/rougeA/{choisi par le vendeur}} {\fill[\c!45] (0,\y-0.32) rectangle (\v,\y+0.32); \draw (0,\y-0.32) rectangle (\v,\y+0.32); \node[etiq, anchor=west] at (\v+0.25,\y) {$\v$}; \node[etiq, anchor=east] at (-0.4,\y) {\l};}
+  \draw[thick, rougeA, dashed] (12,-0.5) -- (12,4.6); \node[etiq, anchor=south] at (12,4.6) {coût d'une fausse preuve : $12$};
+\end{tikzpicture}
+```
+
+La prime nécessaire dans cinq situations. À droite du trait, elle paierait aussi une fausse accusation.
+
+:::
+
+**Interprétation.** La question n'était pas de savoir si le contrôleur est honnête. Elle était de savoir ce qu'on lui demande d'être. Dans les mauvaises situations, on lui demande d'être un héros tous les jours, pour un salaire ordinaire.
+
+## Exercices complémentaires {.unnumbered}
+
+Les réponses sont brèves ; la rédaction est laissée au lecteur.
+
+::: {#exr-su-25}
+## Un sur quatre
+
+$h = 5$, $\varepsilon = \frac14$. Quelles primes ? Quelle paie moyenne ?
+:::
+
+*Réponse.* $20$ et $6{,}67$ ; $10$.
+
+::: {#exr-su-26}
+## Entre quoi et quoi ?
+
+$h = 5$, et aucune paie ne dépasse $12$. Quelles fréquences conviennent ?
+:::
+
+*Réponse.* De $0{,}42$ à $0{,}58$.
+
+::: {#exr-su-27}
+## Une grosse sanction
+
+$S = 40$, $\kappa = 0{,}7$. Quelle prime empêche les ententes ?
+:::
+
+*Réponse.* $28$.
+
+::: {#exr-su-28}
+## La fenêtre
+
+$c = 8$, $\pi = 0{,}4$, $\kappa = 0{,}5$. Combien une fausse preuve doit-elle coûter ?
+:::
+
+*Réponse.* Au moins $10$.
+
+::: {#exr-su-29}
+## Un secret
+
+$\nu = 0{,}4$, $\pi = 0{,}5$, $\kappa = 0{,}5$, $R = 10$. Que rapporte le contrôleur ?
+:::
+
+*Réponse.* $1$.
+
+::: {#exr-su-30}
+## Une place
+
+$S = 30$, $\kappa = 0{,}5$, $q = 0{,}25$. Combien doit valoir la place ?
+:::
+
+*Réponse.* $60$.
+
+::: {#exr-su-31}
+## Une somme
+
+$S = 10$, $\kappa = 0{,}4$, $q = 0{,}8$. Que font ensemble tous les enjeux ?
+:::
+
+*Réponse.* $20$.
+
+::: {#exr-su-32}
+## Sur ordinateur
+
+Avec le programme R, $c = 10$, $\pi = 0{,}5$ et $f = 10$. Un contrat sûr existe-t-il si $\kappa = 0{,}6$ ? Si $\kappa = 0{,}5$ ? Lequel ?
+:::
+
+*Réponse.* Non ; oui, et un seul : $S = 20$, $r = 10$.
