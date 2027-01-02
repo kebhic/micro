@@ -25,7 +25,7 @@ for _ in range(200):
     C=np.maximum(C0[:,None]-k*base[:,None]*x,0); p0=rng.uniform(-50,50); liv=p0+vv-C>p0; kam=(w[:,None]*np.where(liv,p0+vv-C,p0)).sum(0)-x**2/2; tot=(w[:,None]*np.maximum(vv-C,0)).sum(0)-x**2/2
     b&=pr(tot[kam.argmax()],tot.max(),1e-9) and bool((liv==(C<vv)).all())
 v('droit de livrer, 200 tirages',b)
-v('moule',T(10,10)==50 and T(10,5)==37.5 and 25-12.5==12.5 and 75-50==25)
+v('moule',T(10,10)==50 and T(10,5)==37.5 and 25-12.5==12.5 and 100-70==30 and 70-50==20)
 v('deux',pr([100-25,100-50*25*75/(50*100)*1],[75,81.25]) and pr(100-1600/100,84) and 80/4+20/4==25)
 v('ailleurs',T(10,7)==45.5 and 28+21-24.5==24.5 and 70-49==21 and T(10,8)==48 and pr(T(10,6.84)/50,.9,.001))
 v('vitrine',.5*6*3==9 and 9-4.5==4.5 and 4**2/2==8 and pr(1.6**2/2,1.28))
