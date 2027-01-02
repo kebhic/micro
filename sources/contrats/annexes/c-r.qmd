@@ -1,0 +1,160 @@
+# R pour les contrats {#sec-ax-r}
+
+R sert à **vérifier** un calcul déjà fait à la main. Chaque section rappelle un résultat du livre, puis montre comment le retrouver. L'@sec-ax-python fait la même chose avec Python : mêmes exemples, mêmes nombres ; seuls les exercices changent. On peut lire l'une sans l'autre.
+
+L'installation et la lecture d'un bloc sont expliquées dans l'annexe B de *Microéconomie 1*. Il suffit ici de R de base.
+
+## La boîte à outils {#sec-rb-outils}
+
+Douze fonctions, une par chapitre. Elles sont dans le fichier `code/contrats.R`, livré avec les sources ; `test_contrats.R` les vérifie d'un coup.
+
+| Fonction | Ce qu'elle fait | Énoncé qui la justifie |
+|:-----------------|:---------------------------------------------|:----------------------------|
+| `effort` | plus petit écart et coût d'un effort, avec une racine | @prp-ot-deux, @cor-ot-racine |
+| `dette` | effort de l'emprunteur, et ce qu'il rend en moyenne | @exm-fo-financer |
+| `garantie` | ce que rapporte une part, au pire | @prp-fs-part |
+| `equipe` | fraction du gain que garde une équipe | @prp-en-nieme |
+| `sabotage` | meilleur écart, effort, gêne | @prp-sc-sabotage |
+| `fenetre` | sanction, prime ; un contrat sûr existe-t-il ? | @thm-su-fenetre |
+| `secret` | coût du secret en plusieurs dates | @thm-so-harmonique |
+| `carriere` | effort de chaque année, sans prime | @thm-ca-carriere |
+| `cache` | jours où le rapide se cache | @cor-nc-tard |
+| `parole` | une promesse sans juge tient-elle ? | @thm-pd-tenir, @prp-pd-ailleurs |
+| `moule` | soin d'un investissement, et gain à deux | @thm-tr-moitie, @prp-tr-ailleurs |
+| `apport` | apport pour un ou plusieurs projets | @thm-fi-promettre, @exr-fi-08 |
+
+: Les fonctions de la boîte à outils {#tbl-rb-outils}
+
+Le @tbl-rb-outils donne pour chacune l'énoncé qui dit quand on peut s'y fier.
+
+```{r}
+#| label: rb-outils
+#| file: ../code/contrats.R
+```
+
+Pour les employer ailleurs, écrire en tête du programme `source("contrats.R")`. Dans `effort`, le nombre `a` est le rang de l'effort voulu, compté depuis **un**.
+
+## Un seul travailleur (chapitres 1 à 3) {#sec-rb-un}
+
+**À la main.** *Le pressoir* (@exm-ot-couts). Presser le soir même : $g = \frac1{0{,}3} = 3{,}33$, et $25 + 0{,}25 \times 11{,}1 = 27{,}8$. Trier : $g = \frac2{0{,}3} = 6{,}67$, et $49 + 0{,}16 \times 44{,}4 = 56{,}1$. Avec les peines $0$, $3$ et $4$, l'effort du milieu est introuvable (@exm-ot-milieu). *Une dette* (@exm-fo-financer) de $40$ : l'effort est $0{,}6$, et l'on rend $20 + 0{,}6 \times 20 = 32$. *Un cinquième* (@exm-fs-garanties) : $0{,}8 \times (50 - 10) = 32$.
+
+```{r}
+#| label: rb-un
+p <- c(.2, .5, .8)
+round(effort(p, c(0, 1, 3), 2, U = 4), 1)       # attendu : 3.3 27.8
+round(effort(p, c(0, 1, 3), 3, U = 4), 1)       # attendu : 6.7 56.1
+effort(p, c(0, 3, 4), 2, U = 4)["cout"]         # attendu : Inf
+round(c(dette(40), dette(60)), 1)               # attendu : 0.6 32 0.4 36
+parts <- seq(.01, .99, .01)
+parts[which.max(garantie(parts, 50, 2))]        # attendu : 0.2
+garantie(.2, 50, 2)                             # attendu : 32
+```
+
+Aucune formule ne dit ici que la meilleure part est $\sqrt{\frac2{50}} = 0{,}2$. On essaie toutes les parts, et l'on retrouve le @cor-fs-racine.
+
+## Plusieurs personnes (chapitres 4 à 6) {#sec-rb-plusieurs}
+
+**À la main.** *Deux, cinq, dix* (@exm-en-nieme) : $75$ %, $36$ %, $19$ %. *Trois fois plus pénible* (@exm-sc-gener) : $g^* = 10 \times \frac24 = 5$, un écart de $80$, et l'on se gêne de $1{,}67$. *Quinze, puis huit* (@exm-su-fenetre) : il faut une sanction de $20$ et une prime de $12$. C'est possible si fabriquer une preuve coûte $15$, et non si cela coûte $8$.
+
+```{r}
+#| label: rb-plusieurs
+equipe(c(2, 5, 10))                             # attendu : 0.75 0.36 0.19
+round(sabotage(8, 10, 3), 2)                    # attendu : 80 5 1.67
+fenetre(10, .5, .6, 15)                         # attendu : 20 12 1
+fenetre(10, .5, .6, 8)                          # attendu : 20 12 0
+```
+
+R écrit `1` pour « oui » et `0` pour « non », parce que le résultat est rangé avec des nombres. `sabotage` suppose $k > 1$ : sinon, aucun tournoi ne rapporte.
+
+## Le temps (chapitres 7 à 9) {#sec-rb-temps}
+
+**À la main.** *Une semaine de six jours* (@exm-so-six) : $4 \times 2{,}45 = 9{,}8$, au lieu de $24$. *Cinq ans* (@exm-ca-cinq) : $0{,}76$ ; $0{,}51$ ; $0{,}31$ ; $0{,}14$ ; $0$. *Dix jours de chantier* (@exm-nc-dix) : on tient deux jours, et l'on se cache pendant sept.
+
+```{r}
+#| label: rb-temps
+secret(4, 6)                                    # attendu : 9.8
+round(carriere(3, 5), 2)                    # attendu : 0.76 0.51 0.31 0.14 0
+cache(10, rente = 3, E = 6)                     # attendu : 7
+annees <- 2:30                                  # à partir de quand trop ?
+annees[which(sapply(annees, function(n) carriere(3, n)[1]) > 1)[1]]
+# attendu : 8
+```
+
+La dernière ligne retrouve l'@exm-ca-huit : à partir de huit ans, on travaille trop la première année.
+
+## Quand le contrat se tait (chapitres 10 à 12) {#sec-rb-tait}
+
+**À la main.** *La patience qu'il faut* (@exm-pd-moitie) : $\delta \ge \frac12$. Avec $\delta = 0{,}6$, la parole résiste à $5$ gagnés ailleurs, et non à $7$ (@exm-pd-ailleurs). *L'hiver de Kamel* (@exm-tr-moitie) : un soin de $5$, et $37{,}5$ de gain ; $7$ et $45{,}5$ si le moule sert ailleurs (@exm-tr-ailleurs). *Le pressoir de Samir* (@exm-fi-promettre, @exm-fi-deux) : $20$ d'apport pour un, $9{,}2$ pour deux.
+
+```{r}
+#| label: rb-tait
+sapply(c(.49, .5, .6), parole, c = 20, S = 20)  # attendu : FALSE TRUE TRUE
+sapply(c(5, 7), function(a) parole(.6, 20, 20, a))  # attendu : TRUE FALSE
+moule(.5, 10)                                   # attendu : 5 37.5
+moule(.5, 10, ailleurs = 4)                     # attendu : 7 45.5
+round(sapply(1:3, function(n)
+  apport(100, 150, .8, .5, 15, n)), 1)          # attendu : 20 9.2 -0.5
+```
+
+Un apport négatif veut dire que l'on n'a besoin de rien. `apport` suppose des projets **indépendants** : si tous dépendent de la même pluie, il ne faut pas s'en servir (@prp-fi-pluie).
+
+## Six exercices {#sec-rb-exercices}
+
+Faire d'abord le calcul à la main.
+
+::: {#exr-rb-1}
+## Deux efforts
+
+Ne rien faire réussit trois fois sur dix. Travailler réussit six fois sur dix, et coûte $2$. L'employé aurait $5$ ailleurs, et son utilité est une racine. Combien coûte l'effort ?
+:::
+
+::: {#exr-rb-2}
+## Une dette de cinquante
+
+Dans l'@exm-fo-financer, on doit $50$. Quel est l'effort ? Que rend-on en moyenne ?
+:::
+
+::: {#exr-rb-3}
+## Quatre associés
+
+Quelle fraction du gain garde une équipe de quatre ?
+:::
+
+::: {#exr-rb-4}
+## Une preuve bon marché
+
+$c = 12$, $\pi = 0{,}6$, $\kappa = 0{,}5$ et $f = 9$. Existe-t-il un contrat sûr ?
+:::
+
+::: {#exr-rb-5}
+## Dix dates
+
+Le secret d'un jour coûte $9$. Que coûte-t-il en tout, sur dix dates, avec mémoire ?
+:::
+
+::: {#exr-rb-6}
+## Un petit partage
+
+Le moule du chapitre 11, mais Kamel ne garde que $30$ % du reste. Quel soin ? Quel gain ?
+:::
+
+**Solutions, à la main.**
+
+1. $g = \frac2{0{,}3} = 6{,}67$ ; $49 + 0{,}24 \times 44{,}4 = 59{,}7$.
+2. $e = 0{,}5$ ; $20 + 0{,}5 \times 30 = 35$.
+3. $\frac24 - \frac1{16} = 0{,}44$.
+4. Il faudrait une prime de $\frac{0{,}5 \times 12}{0{,}6} = 10 > 9$ : non.
+5. $9 \times 2{,}93 = 26{,}4$, au lieu de $90$.
+6. $3$ ; $30 - 4{,}5 = 25{,}5$.
+
+**Vérification.**
+
+```{r}
+#| label: rb-solutions
+round(effort(c(.3, .6), c(0, 2), 2, U = 5), 1)  # attendu : 6.7 59.7
+dette(50)                                       # attendu : 0.5 35
+equipe(4)                                       # attendu : 0.4375
+fenetre(12, .6, .5, 9)                          # attendu : 20 10 0
+round(secret(9, 10), 1)                         # attendu : 26.4
+moule(.3, 10)                                   # attendu : 3 25.5
+```
